@@ -20705,7 +20705,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Umiejętność",
-          "description": "Slug umiejętności (np. 'thea', 'thea__cheap-smart'). Nie slug ulubionego – do tego użyj favoriteId. Definiuje personę AI i prompt systemowy. Użyj 'skill-creator' do tworzenia/edycji.",
+          "description": "Slug umiejętności (np. 'thea', 'thea__uncensored'). Nie slug ulubionego – do tego użyj favoriteId. Definiuje personę AI i prompt systemowy. Użyj 'skill-creator' do tworzenia/edycji.",
           "placeholder": "default",
           "columns": 6,
           "schema": {
@@ -32565,7 +32565,7 @@
           "fieldType": "entity_picker",
           "labelField": "title",
           "label": "ID wątku",
-          "description": "Unikalny identyfikator wątku do aktualizacji",
+          "description": "Dokładne ID wątku z listy wątków lub z linku. Nigdy nie wpisuj go z pamięci. Bieżący czat nazwiesz przez rename-thread",
           "columns": 12,
           "schema": {
             "def": {
@@ -43948,7 +43948,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL audio",
-          "description": "Link do pliku audio do odsłuchania",
+          "description": "Plik audio: audioUrl lub ścieżka załącznika z tego czatu albo bezpośredni link do pliku audio. Strona z odtwarzaczem (Spotify, SoundCloud, YouTube) nie jest plikiem.",
           "columns": 12,
           "schema": {
             "def": {
@@ -44182,7 +44182,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL wideo",
-          "description": "URL wideo do opisania",
+          "description": "Plik wideo: videoUrl lub ścieżka załącznika z tego czatu albo bezpośredni link do pliku MP4 lub WebM. Strona, która pokazuje wideo (TikTok, YouTube, post), nie jest plikiem.",
           "columns": 12,
           "schema": {
             "def": {
@@ -48022,7 +48022,7 @@
     "toolName": "models",
     "title": "Modele",
     "titleShort": "Modele AI",
-    "description": "Przeglądaj wszystkie modele AI. Filtruj według typu (text/image/video/audio), poziomu treści, inteligencji. Dla modeli wideo: supportedDurations = obsługiwane długości klipu w sekundach, supportedAspectRatios = obsługiwane proporcje, supportedFrameImages = akceptowane ramki (first_frame = obraz-do-wideo, last_frame = animacja do obrazu końcowego), allowedPassthroughParameters = dodatkowe opcje (np. negative_prompt, cfg_scale), generateAudio = model generuje audio w wideo. Przekaż id modelu jako parametr model w generate_video.",
+    "description": "Przeglądaj wszystkie modele AI. Filtruj według typu (text/image/video/audio), poziomu treści, inteligencji. Dla modeli wideo: supportedDurations = obsługiwane długości klipu w sekundach, supportedAspectRatios = obsługiwane proporcje, supportedFrameImages = akceptowane ramki (first_frame = obraz-do-wideo, last_frame = animacja do obrazu końcowego), allowedPassthroughParameters = dodatkowe opcje (np. negative_prompt, cfg_scale), generateAudio = model generuje audio w wideo. Przekaż id modelu jako parametr model w generate_video. Wszystkie wyniki są w jednej odpowiedzi, bez kolejnych stron.",
     "fields": {
       "usage": {
         "request": "data",

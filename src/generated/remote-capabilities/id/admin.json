@@ -111000,6 +111000,116 @@
           },
           "schemaType": "primitive"
         },
+        "fiscalYears": {
+          "type": "text",
+          "label": "Tahun buku",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "year": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "from": {
+                          "def": {
+                            "type": "string",
+                            "format": "date",
+                            "check": "string_format",
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "through": {
+                          "def": {
+                            "type": "string",
+                            "format": "date",
+                            "check": "string_format",
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "year": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "from": {
+                        "def": {
+                          "type": "string",
+                          "format": "date",
+                          "check": "string_format",
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "through": {
+                        "def": {
+                          "type": "string",
+                          "format": "date",
+                          "check": "string_format",
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "summary": {
           "type": "container",
           "layoutType": "grid",
@@ -129127,7 +129237,7 @@
   {
     "toolName": "support-ticket-admin-reply",
     "title": "Balas tiket dukungan (tim dukungan)",
-    "titleShort": "Balasan dukungan",
+    "titleShort": "Balas",
     "description": "Jawab tiket pelanggan: balasan disimpan di tiket dan dikirim ke email mereka beserta tautan tiketnya. Pilih jenis 'catatan' untuk catatan internal, atau 'email dari pelanggan' untuk mencatat email yang dikirim pelanggan. Email dikirim dari kotak surat tim dukungan, jadi jawaban pelanggan kembali ke tim dukungan. Tim dukungan menjawab tiket dengan alat ini.",
     "fields": {
       "usage": {
@@ -136413,6 +136523,7 @@
           "fieldType": "entity_picker",
           "label": "Bagian dari",
           "description": "Isi untuk orang atau alamat tambahan yang berada di bawah kontak perusahaan.",
+          "emptyLabel": "fields.parentId.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -136828,10 +136939,10 @@
         },
         "country": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Negara",
-          "description": "Kode negara ISO dua huruf.",
-          "placeholder": "ID",
+          "description": "Negara alamat, dalam kode misalnya DE.",
+          "placeholder": "Pilih negara",
           "columns": 4,
           "schema": {
             "def": {
@@ -136853,10 +136964,10 @@
         },
         "language": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "language_select",
           "label": "Bahasa dokumen",
           "description": "Bahasa penawaran harga dan faktur untuk kontak ini.",
-          "placeholder": "id",
+          "placeholder": "Pilih bahasa",
           "columns": 4,
           "schema": {
             "def": {
@@ -137043,6 +137154,7 @@
           "label": "Daftar harga",
           "description": "Harga pelanggan untuk baris penawaran, pesanan, dan faktur baru. Kosong = daftar harga default perusahaan.",
           "placeholder": "Default perusahaan",
+          "emptyLabel": "fields.pricelistId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -137078,6 +137190,7 @@
           "label": "Syarat pembayaran pelanggan",
           "description": "Cicilan dan diskon bayar cepat pada faktur pelanggan ini. Menggantikan jangka waktu dalam hari.",
           "placeholder": "Jangka waktu hari",
+          "emptyLabel": "fields.customerPaymentTermsId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -137113,6 +137226,7 @@
           "label": "Syarat pembayaran pemasok",
           "description": "Menentukan jatuh tempo tagihan baru dari pemasok ini. Menggantikan jangka waktu dalam hari.",
           "placeholder": "Jangka waktu hari",
+          "emptyLabel": "fields.vendorPaymentTermsId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -137819,6 +137933,7 @@
           "label": "Syarat pembayaran pelanggan",
           "description": "Cicilan dan diskon bayar cepat pada faktur pelanggan ini. Menggantikan jangka waktu dalam hari.",
           "placeholder": "Jangka waktu hari",
+          "emptyLabel": "fields.customerPaymentTermsId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -137854,6 +137969,7 @@
           "label": "Syarat pembayaran pemasok",
           "description": "Menentukan jatuh tempo tagihan baru dari pemasok ini. Menggantikan jangka waktu dalam hari.",
           "placeholder": "Jangka waktu hari",
+          "emptyLabel": "fields.vendorPaymentTermsId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -137889,6 +138005,7 @@
           "label": "Daftar harga",
           "description": "Harga pelanggan untuk baris penawaran, pesanan, dan faktur baru. Kosong = daftar harga default perusahaan.",
           "placeholder": "Default perusahaan",
+          "emptyLabel": "fields.pricelistId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -137920,10 +138037,10 @@
         },
         "country": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Negara",
-          "description": "Kode negara ISO dua huruf.",
-          "placeholder": "ID",
+          "description": "Negara alamat, dalam kode misalnya DE.",
+          "placeholder": "Pilih negara",
           "columns": 4,
           "schema": {
             "def": {
@@ -137945,10 +138062,10 @@
         },
         "language": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "language_select",
           "label": "Bahasa dokumen",
           "description": "Bahasa penawaran harga dan faktur untuk kontak ini.",
-          "placeholder": "id",
+          "placeholder": "Pilih bahasa",
           "columns": 4,
           "schema": {
             "def": {
@@ -138216,6 +138333,7 @@
           "fieldType": "entity_picker",
           "label": "Bagian dari",
           "description": "Isi untuk orang atau alamat tambahan yang berada di bawah kontak perusahaan.",
+          "emptyLabel": "fields.parentId.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -138631,10 +138749,10 @@
         },
         "country": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Negara",
-          "description": "Kode negara ISO dua huruf.",
-          "placeholder": "ID",
+          "description": "Negara alamat, dalam kode misalnya DE.",
+          "placeholder": "Pilih negara",
           "columns": 4,
           "schema": {
             "def": {
@@ -138656,10 +138774,10 @@
         },
         "language": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "language_select",
           "label": "Bahasa dokumen",
           "description": "Bahasa penawaran harga dan faktur untuk kontak ini.",
-          "placeholder": "id",
+          "placeholder": "Pilih bahasa",
           "columns": 4,
           "schema": {
             "def": {
@@ -138846,6 +138964,7 @@
           "label": "Daftar harga",
           "description": "Harga pelanggan untuk baris penawaran, pesanan, dan faktur baru. Kosong = daftar harga default perusahaan.",
           "placeholder": "Default perusahaan",
+          "emptyLabel": "fields.pricelistId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -138881,6 +139000,7 @@
           "label": "Syarat pembayaran pelanggan",
           "description": "Cicilan dan diskon bayar cepat pada faktur pelanggan ini. Menggantikan jangka waktu dalam hari.",
           "placeholder": "Jangka waktu hari",
+          "emptyLabel": "fields.customerPaymentTermsId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -138916,6 +139036,7 @@
           "label": "Syarat pembayaran pemasok",
           "description": "Menentukan jatuh tempo tagihan baru dari pemasok ini. Menggantikan jangka waktu dalam hari.",
           "placeholder": "Jangka waktu hari",
+          "emptyLabel": "fields.vendorPaymentTermsId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -139683,6 +139804,144 @@
           "label": "Hanya perusahaan dan perorangan",
           "description": "Sembunyikan alamat dan orang yang berada di bawah perusahaan.",
           "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
+                        },
+                        {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "true": "true",
+                              "false": "false"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "true": "true",
+                            "false": "false"
+                          },
+                          "options": ["true", "false"]
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "boolean"
+                        },
+                        "type": "boolean"
+                      },
+                      {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "true": "true",
+                            "false": "false"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "true": "true",
+                          "false": "false"
+                        },
+                        "options": ["true", "false"]
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "boolean"
+                        },
+                        "type": "boolean"
+                      },
+                      {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "true": "true",
+                            "false": "false"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "true": "true",
+                          "false": "false"
+                        },
+                        "options": ["true", "false"]
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "true": "true",
+                          "false": "false"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "true": "true",
+                        "false": "false"
+                      },
+                      "options": ["true", "false"]
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "recordsOnly": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Kontak",
+          "hidden": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -223403,50 +223662,6 @@
           },
           "schemaType": "primitive"
         },
-        "replacedAnswers": {
-          "type": "text",
-          "label": "Jawaban yang diganti",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                {}
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "replacedAnswerUsd": {
-          "type": "text",
-          "label": "Biaya jawaban yang diganti",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
         "daily": {
           "type": "text",
           "label": "Per hari dan penyedia",
@@ -232675,6 +232890,196 @@
           },
           "schemaType": "primitive"
         },
+        "undo": {
+          "type": "form_field",
+          "fieldType": "json",
+          "label": "Urungkan",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "lineId": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "targetType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "journal_line": "journal_line",
+                              "invoice": "invoice",
+                              "bill": "bill"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "journal_line": "journal_line",
+                            "invoice": "invoice",
+                            "bill": "bill"
+                          },
+                          "options": ["journal_line", "invoice", "bill"]
+                        },
+                        "targetId": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "amount": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "currency": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "bookedDate": {
+                          "def": {
+                            "type": "string",
+                            "format": "date",
+                            "check": "string_format",
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "checks": []
+                    },
+                    "type": "object"
+                  },
+                  "checks": [{}, {}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "lineId": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "targetType": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "journal_line": "journal_line",
+                            "invoice": "invoice",
+                            "bill": "bill"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "journal_line": "journal_line",
+                          "invoice": "invoice",
+                          "bill": "bill"
+                        },
+                        "options": ["journal_line", "invoice", "bill"]
+                      },
+                      "targetId": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "amount": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "currency": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "bookedDate": {
+                        "def": {
+                          "type": "string",
+                          "format": "date",
+                          "check": "string_format",
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "checks": []
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "undoneCount": {
+          "type": "text",
+          "label": "Diurungkan: {{count}}. Transaksi kembali terbuka.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "preview": {
           "type": "text",
           "label": "Hanya pratinjau",
@@ -232904,6 +233309,18 @@
                       },
                       "type": "string"
                     },
+                    "targetDescription": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "matchKind": {
                       "def": {
                         "type": "enum",
@@ -233046,6 +233463,18 @@
                       "type": "string"
                     },
                     "type": "string"
+                  },
+                  "targetDescription": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "optional"
                   },
                   "matchKind": {
                     "def": {
@@ -233368,6 +233797,18 @@
                               "type": "string"
                             },
                             "type": "string"
+                          },
+                          "targetDescription": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "optional"
                           },
                           "matchKind": {
                             "def": {
@@ -235333,7 +235774,7 @@
         },
         "billId": {
           "type": "text",
-          "label": "Buat draf tagihan pemasok dari transaksi bank",
+          "label": "Buat tagihan pemasok untuk ini",
           "schema": {
             "def": {
               "type": "nullable",
@@ -235868,6 +236309,18 @@
                                 },
                                 "type": "string"
                               },
+                              "targetDescription": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "matchKind": {
                                 "def": {
                                   "type": "enum",
@@ -236369,6 +236822,18 @@
                                 "type": "string"
                               },
                               "type": "string"
+                            },
+                            "targetDescription": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "optional"
                             },
                             "matchKind": {
                               "def": {
@@ -268406,8 +268871,8 @@
   {
     "toolName": "supplier-invoice-upload",
     "title": "Unggah tagihan pemasok",
-    "titleShort": "Unggah PDF tagihan",
-    "description": "Unggah tagihan PDF dari pemasok. Tagihan dibaca, disimpan sebagai draf, dan dicocokkan dengan pembayaran bank yang melunasinya.",
+    "titleShort": "Unggah tagihan",
+    "description": "Pilih PDF atau foto tagihan. Periksa rinciannya sebelum menyimpan draf.",
     "fields": {
       "usage": {
         "request": "data",
@@ -268459,8 +268924,8 @@
         "file": {
           "type": "form_field",
           "fieldType": "file",
-          "label": "PDF tagihan",
-          "description": "Tagihan pemasok dalam PDF, maksimal 2 MB.",
+          "label": "File tagihan",
+          "description": "PDF, JPG, atau PNG. PDF yang berisi teks dapat mengisi beberapa kolom. Masukkan rincian dari foto secara manual.",
           "accept": ".pdf,application/pdf",
           "maxSize": 2097152,
           "schema": {
@@ -459314,8 +459779,8 @@
   },
   {
     "toolName": "payment_bill_billId_approve_POST",
-    "title": "Tinjau status tagihan",
-    "titleShort": "Tinjau status tagihan",
+    "title": "Setujui tagihan",
+    "titleShort": "Setujui tagihan",
     "description": "Memperbarui status tagihan pemasok yang masih draf atau sudah diterima.",
     "fields": {
       "usage": {
@@ -460780,6 +461245,36 @@
             "type": "optional"
           },
           "hidden": true,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "purchaseOrderId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "response": true
           },
@@ -464445,6 +464940,7 @@
           "label": "Pusat biaya / proyek",
           "description": "Pusat biaya, proyek, atau departemen yang menanggung biaya ini di laba rugi per dimensi.",
           "placeholder": "Tanpa dimensi",
+          "emptyLabel": "dimensionId.placeholder",
           "columns": 12,
           "schema": {
             "def": {
@@ -472315,9 +472811,9 @@
   },
   {
     "toolName": "company-payment-settings",
-    "title": "Pengaturan pembayaran perusahaan",
-    "titleShort": "Pengaturan pembayaran perusahaan",
-    "description": "Atur IBAN/BIC yang tercetak di PDF faktur dan kode QR, aktifkan tautan bayar online dan faktur berulang.",
+    "title": "Pengaturan pembayaran",
+    "titleShort": "Pengaturan pembayaran",
+    "description": "Cara pelanggan membayar Anda: transfer bank, online, atau faktur berulang.",
     "fields": {
       "usage": {
         "request": "data",
@@ -472481,6 +472977,32 @@
           },
           "schemaType": "primitive"
         },
+        "stripeClearingAccountName": {
+          "type": "text",
+          "label": "Akun kliring pembayaran online",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "autoBookStripePayments": {
           "type": "text",
           "label": "Bukukan pembayaran online secara otomatis",
@@ -472497,7 +473019,7 @@
         },
         "recurringInvoicesEnabled": {
           "type": "text",
-          "label": "Aktifkan penerbitan otomatis faktur berulang terjadwal untuk perusahaan ini",
+          "label": "Terbitkan faktur berulang otomatis pada tanggalnya",
           "schema": {
             "def": {
               "type": "boolean"
@@ -472558,9 +473080,9 @@
   },
   {
     "toolName": "company-payment-settings-save",
-    "title": "Simpan pengaturan pembayaran",
-    "titleShort": "Simpan pengaturan pembayaran",
-    "description": "Atur IBAN/BIC yang tercetak di PDF faktur dan kode QR, aktifkan tautan bayar online dan faktur berulang.",
+    "title": "Ubah pengaturan pembayaran",
+    "titleShort": "Ubah pengaturan pembayaran",
+    "description": "Cara pelanggan membayar Anda: transfer bank, online, atau faktur berulang.",
     "fields": {
       "usage": {
         "request": "data",
@@ -472696,6 +473218,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Nama akun pembayaran",
+          "description": "Catatan untuk Anda. Pelanggan tidak melihatnya.",
           "schema": {
             "def": {
               "type": "optional",
@@ -472776,7 +473299,7 @@
         "recurringInvoicesEnabled": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Aktifkan penerbitan otomatis faktur berulang terjadwal untuk perusahaan ini",
+          "label": "Terbitkan faktur berulang otomatis pada tanggalnya",
           "schema": {
             "def": {
               "type": "default",
@@ -479483,6 +480006,56 @@
                     "enums.invoiceStatus.void",
                     "enums.invoiceStatus.uncollectible"
                   ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "displayStatus": {
+                "type": "text",
+                "label": "Faktur terbaru",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "DRAFT": "enums.invoiceStatus.draft",
+                          "OPEN": "enums.invoiceStatus.open",
+                          "PAID": "enums.invoiceStatus.paid",
+                          "VOID": "enums.invoiceStatus.void",
+                          "UNCOLLECTIBLE": "enums.invoiceStatus.uncollectible",
+                          "OVERDUE": "widget.overdue",
+                          "PARTLY_PAID": "widget.partlyPaid",
+                          "CREDIT_NOTE": "widget.creditNote"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "DRAFT": "enums.invoiceStatus.draft",
+                        "OPEN": "enums.invoiceStatus.open",
+                        "PAID": "enums.invoiceStatus.paid",
+                        "VOID": "enums.invoiceStatus.void",
+                        "UNCOLLECTIBLE": "enums.invoiceStatus.uncollectible",
+                        "OVERDUE": "widget.overdue",
+                        "PARTLY_PAID": "widget.partlyPaid",
+                        "CREDIT_NOTE": "widget.creditNote"
+                      },
+                      "options": [
+                        "enums.invoiceStatus.draft",
+                        "enums.invoiceStatus.open",
+                        "enums.invoiceStatus.paid",
+                        "enums.invoiceStatus.void",
+                        "enums.invoiceStatus.uncollectible",
+                        "widget.overdue",
+                        "widget.partlyPaid",
+                        "widget.creditNote"
+                      ]
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true
@@ -494404,6 +494977,36 @@
           },
           "schemaType": "primitive"
         },
+        "orderId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "customerName": {
           "type": "text",
           "label": "Berhasil",
@@ -495494,7 +496097,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["payment", "estimate"],
+    "tags": ["payment", "quote"],
     "aliases": ["payment-estimate-get"],
     "credits": 0
   },
@@ -497229,12 +497832,12 @@
   },
   {
     "toolName": "payment_estimate_estimateId_send_POST",
-    "title": "Tandai estimasi sudah dikirim",
-    "titleShort": "Tandai estimasi sudah dikirim",
-    "description": "Catat bahwa estimasi sudah dikirim ke pelanggan",
+    "title": "Kirim penawaran",
+    "titleShort": "Kirim penawaran",
+    "description": "Kirim penawaran ke pelanggan lewat email, atau catat bahwa Anda sudah mengirimnya sendiri.",
     "fields": {
       "usage": {
-        "request": "urlPathParams",
+        "request": "data&urlPathParams",
         "response": true
       },
       "children": {
@@ -497257,6 +497860,31 @@
           "labelField": "estimateNumber",
           "usage": {
             "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "emailTo": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Kirim ke",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "email",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
           },
           "schemaType": "primitive"
         },
@@ -497341,9 +497969,9 @@
   },
   {
     "toolName": "payment_estimate_create_POST",
-    "title": "Buat penawaran harga",
-    "titleShort": "Buat penawaran harga",
-    "description": "Buat draf penawaran harga penjualan baru",
+    "title": "Penawaran harga baru",
+    "titleShort": "Penawaran harga baru",
+    "description": "Apa yang Anda tawarkan dan berapa harganya. Tetap draf sampai dikirim.",
     "fields": {
       "usage": {
         "request": "data",
@@ -501324,9 +501952,9 @@
   },
   {
     "toolName": "invoice-deliver-email",
-    "title": "Kirim dokumen via email",
-    "titleShort": "Kirim dokumen via email",
-    "description": "Kirim dokumen PDF ke pelanggan melalui akun hi@ milik platform.",
+    "title": "Kirim faktur lewat email",
+    "titleShort": "Kirim faktur lewat email",
+    "description": "Pelanggan menerima faktur sebagai lampiran PDF.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -502869,6 +503497,67 @@
           },
           "schemaType": "primitive"
         },
+        "records": {
+          "type": "text",
+          "label": "Rincian yang kurang",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "companyId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "partnerId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "frozen": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "training": {
           "type": "text",
           "label": "Jalankan uji coba Peppol",
@@ -503456,6 +504145,29 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "amountCredited": {
+          "type": "text",
+          "label": "Dikurangi nota kredit",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -504562,7 +505274,7 @@
               },
               "reversed": {
                 "type": "text",
-                "label": "Dibalik",
+                "label": "Dibatalkan",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -504854,6 +505566,133 @@
                         "type": "string"
                       },
                       "note": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sentReminders": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "id": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "sentAt": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "stage": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "pre_due": "pre_due",
+                              "stage_1": "stage_1",
+                              "stage_2": "stage_2",
+                              "stage_3": "stage_3"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "pre_due": "pre_due",
+                            "stage_1": "stage_1",
+                            "stage_2": "stage_2",
+                            "stage_3": "stage_3"
+                          },
+                          "options": [
+                            "pre_due",
+                            "stage_1",
+                            "stage_2",
+                            "stage_3"
+                          ]
+                        },
+                        "recipientEmail": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "id": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "sentAt": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "stage": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "pre_due": "pre_due",
+                            "stage_1": "stage_1",
+                            "stage_2": "stage_2",
+                            "stage_3": "stage_3"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "pre_due": "pre_due",
+                          "stage_1": "stage_1",
+                          "stage_2": "stage_2",
+                          "stage_3": "stage_3"
+                        },
+                        "options": ["pre_due", "stage_1", "stage_2", "stage_3"]
+                      },
+                      "recipientEmail": {
                         "def": {
                           "type": "nullable",
                           "innerType": {
@@ -506778,9 +507617,9 @@
   },
   {
     "toolName": "invoice-reverse-payment",
-    "title": "Balikkan penerimaan pembayaran pelanggan",
-    "titleShort": "Balikkan penerimaan pembayaran pelanggan",
-    "description": "Catat alasan koreksi penerimaan ini. Entri awal tetap tercatat di jurnal.",
+    "title": "Batalkan pembayaran",
+    "titleShort": "Batalkan pembayaran",
+    "description": "Untuk uang yang kembali atau pembayaran yang salah dicatat. Setelah itu faktur kembali belum lunas. Pembukuan menyimpan kedua catatan.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -506810,7 +507649,7 @@
         "paymentEntryId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Referensi pembukuan penerimaan",
+          "label": "Pembukuan",
           "schema": {
             "def": {
               "type": "string",
@@ -506829,7 +507668,7 @@
         "reversalDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Tanggal pembalikan",
+          "label": "Batalkan per tanggal",
           "placeholder": "Hari ini",
           "schema": {
             "def": {
@@ -506967,7 +507806,7 @@
         "reason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Alasan pembalikan",
+          "label": "Mengapa?",
           "placeholder": "Misalnya, bank mengembalikan pembayaran ini",
           "schema": {
             "def": {
@@ -506983,7 +507822,7 @@
         },
         "reversalId": {
           "type": "text",
-          "label": "Entri pembalikan",
+          "label": "Catatan pembalik",
           "schema": {
             "def": {
               "type": "string",
@@ -507002,7 +507841,7 @@
         },
         "reversalEntryNumber": {
           "type": "text",
-          "label": "Entri pembalikan",
+          "label": "Catatan pembalik",
           "schema": {
             "def": {
               "type": "string"
@@ -507381,10 +508220,10 @@
     "toolName": "payment_invoice_invoiceId_send_POST",
     "title": "Terbitkan faktur",
     "titleShort": "Terbitkan faktur",
-    "description": "Terbitkan draf dan buat entri jurnalnya.",
+    "description": "Faktur mendapat nomor resmi dan masuk ke pembukuan. Setelah itu faktur hanya bisa dibatalkan atau dikoreksi dengan nota kredit. Tidak ada email yang dikirim.",
     "fields": {
       "usage": {
-        "request": "urlPathParams",
+        "request": "data&urlPathParams",
         "response": true
       },
       "children": {
@@ -507407,6 +508246,57 @@
           "labelField": "invoiceSequenceNumber",
           "usage": {
             "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "emailTo": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Kirim ke",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "email",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "emailedTo": {
+          "type": "text",
+          "label": "Kirim ke",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
           },
           "schemaType": "primitive"
         },
@@ -507645,7 +508535,7 @@
         "customerId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Pelanggan",
+          "label": "Akun pelanggan (daftar online)",
           "description": "Cari pelanggan berdasarkan nama.",
           "columns": 12,
           "schema": {
@@ -507674,7 +508564,7 @@
           "type": "form_field",
           "fieldType": "datetime",
           "label": "Jatuh tempo",
-          "description": "Tanggal jatuh tempo faktur ini",
+          "description": "Kosongkan untuk memakai syarat pembayaran pelanggan, atau 30 hari jika belum ada.",
           "placeholder": "Pilih tanggal jatuh tempo",
           "columns": 6,
           "schema": {
@@ -509183,6 +510073,7 @@
           "label": "Akun pendapatan",
           "description": "Membukukan nilai bersih baris ini ke akun ini. Kosong: akun pendapatan default perusahaan.",
           "placeholder": "Akun pendapatan default",
+          "emptyLabel": "revenueAccountId.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -509212,6 +510103,7 @@
           "label": "Pusat biaya / proyek",
           "description": "Pusat biaya, proyek, atau departemen tempat baris ini dihitung di laba rugi per dimensi.",
           "placeholder": "Tanpa dimensi",
+          "emptyLabel": "dimensionId.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -510348,6 +511240,71 @@
           },
           "schemaType": "primitive"
         },
+        "collectionOpenTotals": {
+          "type": "text",
+          "label": "Sisa yang harus dibayar",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "currency": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        },
+                        "amount": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "currency": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "amount": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "invoices": {
           "type": "container",
           "columns": 12,
@@ -511038,6 +511995,27 @@
                 },
                 "schemaType": "primitive"
               },
+              "canRemind": {
+                "type": "text",
+                "label": "Lewat jatuh tempo",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "createdAt": {
                 "type": "text",
                 "label": "Waktu dibuat",
@@ -511670,7 +512648,7 @@
         "lineDescription": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Deskripsi item",
+          "label": "Untuk apa",
           "schema": {
             "def": {
               "type": "string",
@@ -511728,7 +512706,7 @@
         "lineTaxRate": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Tarif PPN (mis. 0.19)",
+          "label": "Tarif PPN",
           "schema": {
             "def": {
               "type": "default",
@@ -511774,7 +512752,7 @@
         "isEnabled": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Aktif",
+          "label": "Langsung mulai",
           "schema": {
             "def": {
               "type": "default",
@@ -511795,7 +512773,7 @@
         "autoIssue": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Terbitkan faktur otomatis",
+          "label": "Terbitkan faktur tanpa bertanya",
           "schema": {
             "def": {
               "type": "default",
@@ -511816,7 +512794,7 @@
         "autoSendEmail": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Kirim PDF otomatis lewat hi@",
+          "label": "Kirim PDF ke pelanggan lewat email",
           "schema": {
             "def": {
               "type": "default",
@@ -514825,7 +515803,7 @@
   {
     "toolName": "invoice-reminders-run",
     "title": "Jalankan pengingat pembayaran",
-    "titleShort": "Jalankan pengingat",
+    "titleShort": "Ingatkan",
     "description": "Pratinjau atau kirim pengingat pembayaran bertahap untuk faktur terbuka yang jatuh tempo.",
     "fields": {
       "usage": {
@@ -514854,6 +515832,32 @@
             "type": "optional"
           },
           "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "invoiceId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "label": "Nomor faktur",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "request": "data"
           },
@@ -514941,6 +515945,43 @@
               }
             },
             "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "approvedMessages": {
+          "type": "form_field",
+          "fieldType": "json",
+          "label": "Pratinjau pesan",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}, {}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -515365,6 +516406,38 @@
                         }
                       },
                       "type": "nullable"
+                    },
+                    "message": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "subject": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "text": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "reviewToken": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "optional"
                     }
                   }
                 },
@@ -515588,6 +516661,38 @@
                       }
                     },
                     "type": "nullable"
+                  },
+                  "message": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "subject": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "text": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "reviewToken": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "optional"
                   }
                 }
               },
@@ -547971,7 +549076,7 @@
   },
   {
     "toolName": "catalog-product-get",
-    "title": "Ambil produk dari katalog",
+    "title": "Lihat produk",
     "titleShort": "Detail produk",
     "description": "Ambil satu produk dari katalog berdasarkan ID.",
     "fields": {
@@ -548032,6 +549137,48 @@
                             "type": "string"
                           },
                           "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "categoryName": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "stock": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "onHand": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "reserved": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            }
+                          },
+                          "type": "object"
                         }
                       },
                       "type": "optional"
@@ -548402,7 +549549,7 @@
             },
             "sku": {
               "type": "text",
-              "label": "SKU",
+              "label": "Kode barang",
               "schema": {
                 "def": {
                   "type": "nullable",
@@ -548456,7 +549603,7 @@
             },
             "basePrice": {
               "type": "text",
-              "label": "Harga dasar",
+              "label": "Harga bersih",
               "schema": {
                 "def": {
                   "type": "number",
@@ -548486,7 +549633,7 @@
             },
             "defaultTaxRate": {
               "type": "text",
-              "label": "Tarif pajak bawaan",
+              "label": "PPN",
               "schema": {
                 "def": {
                   "type": "nullable",
@@ -548647,8 +549794,8 @@
   },
   {
     "toolName": "products_catalog_productId_update_PATCH",
-    "title": "Perbarui produk",
-    "titleShort": "Perbarui produk",
+    "title": "Ubah produk",
+    "titleShort": "Ubah produk",
     "description": "Perbarui kolom pada produk katalog yang sudah ada.",
     "fields": {
       "usage": {
@@ -548788,8 +549935,8 @@
             "sku": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "SKU",
-              "description": "Kode unit penyimpanan stok yang diperbarui",
+              "label": "Kode barang",
+              "description": "Kode Anda sendiri untuk produk ini",
               "placeholder": "WD-001",
               "schema": {
                 "def": {
@@ -548822,7 +549969,7 @@
               "type": "form_field",
               "fieldType": "text",
               "label": "Satuan",
-              "description": "Satuan penagihan yang diperbarui",
+              "description": "Satuan harga: jam, buah, lisensi",
               "placeholder": "jam",
               "schema": {
                 "def": {
@@ -548845,8 +549992,8 @@
             "basePrice": {
               "type": "form_field",
               "fieldType": "number",
-              "label": "Harga dasar",
-              "description": "Harga dasar yang diperbarui",
+              "label": "Harga bersih",
+              "description": "Tanpa PPN, per satuan",
               "placeholder": "150.00",
               "schema": {
                 "def": {
@@ -548869,7 +550016,7 @@
             },
             "currency": {
               "type": "form_field",
-              "fieldType": "text",
+              "fieldType": "currency_select",
               "label": "Mata uang",
               "description": "Kode mata uang ISO 3 huruf yang diperbarui",
               "placeholder": "EUR",
@@ -548894,8 +550041,8 @@
             "defaultTaxRate": {
               "type": "form_field",
               "fieldType": "number",
-              "label": "Tarif pajak bawaan",
-              "description": "Tarif pajak bawaan dalam bentuk desimal",
+              "label": "PPN",
+              "description": "Dipakai pada penawaran dan faktur baru. Dalam desimal: 0,19 untuk 19%",
               "placeholder": "0.19",
               "schema": {
                 "def": {
@@ -548921,19 +550068,25 @@
               "fieldType": "entity_picker",
               "labelField": "name",
               "label": "Kategori",
-              "description": "Kategori produk yang diperbarui",
+              "description": "Mengelompokkan produk Anda di daftar",
               "schema": {
                 "def": {
                   "type": "optional",
                   "innerType": {
                     "def": {
-                      "type": "string",
-                      "format": "uuid",
-                      "check": "string_format",
-                      "abort": false,
-                      "pattern": {}
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
                     },
-                    "type": "string"
+                    "type": "nullable"
                   }
                 },
                 "type": "optional"
@@ -549552,8 +550705,8 @@
   },
   {
     "toolName": "products_catalog_create_POST",
-    "title": "Buat produk",
-    "titleShort": "Buat produk",
+    "title": "Produk baru",
+    "titleShort": "Produk baru",
     "description": "Tambahkan produk atau jasa ke katalog Anda.",
     "fields": {
       "usage": {
@@ -549659,8 +550812,8 @@
             "sku": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "SKU",
-              "description": "Unit penyimpanan stok: kode produk internal Anda",
+              "label": "Kode barang",
+              "description": "Kode Anda sendiri untuk produk ini",
               "placeholder": "WD-001",
               "schema": {
                 "def": {
@@ -549684,7 +550837,7 @@
               "type": "form_field",
               "fieldType": "text",
               "label": "Satuan",
-              "description": "Satuan penagihan (mis. jam, buah, lisensi)",
+              "description": "Satuan harga: jam, buah, lisensi",
               "placeholder": "jam",
               "schema": {
                 "def": {
@@ -549707,8 +550860,8 @@
             "basePrice": {
               "type": "form_field",
               "fieldType": "number",
-              "label": "Harga dasar",
-              "description": "Harga bawaan dalam mata uang terpilih",
+              "label": "Harga bersih",
+              "description": "Tanpa PPN, per satuan",
               "placeholder": "150.00",
               "schema": {
                 "def": {
@@ -549725,7 +550878,7 @@
             },
             "currency": {
               "type": "form_field",
-              "fieldType": "text",
+              "fieldType": "currency_select",
               "label": "Mata uang",
               "description": "Kode mata uang ISO 3 huruf",
               "placeholder": "EUR",
@@ -549750,8 +550903,8 @@
             "defaultTaxRate": {
               "type": "form_field",
               "fieldType": "number",
-              "label": "Tarif pajak bawaan",
-              "description": "Tarif PPN/pajak bawaan dalam desimal (mis. 0.19 untuk 19%)",
+              "label": "PPN",
+              "description": "Dipakai pada penawaran dan faktur baru. Dalam desimal: 0,19 untuk 19%",
               "placeholder": "0.19",
               "schema": {
                 "def": {
@@ -549804,7 +550957,7 @@
               "fieldType": "entity_picker",
               "labelField": "name",
               "label": "Kategori",
-              "description": "Kategori produk",
+              "description": "Mengelompokkan produk Anda di daftar",
               "schema": {
                 "def": {
                   "type": "optional",
@@ -563704,7 +564857,7 @@
   },
   {
     "toolName": "purchasing_order_poId_get_GET",
-    "title": "Ambil pesanan pembelian",
+    "title": "Lihat pesanan pembelian",
     "titleShort": "Detail pesanan",
     "description": "Ambil pesanan pembelian beserta semua item dan riwayat penerimaan barang.",
     "fields": {
@@ -565147,7 +566300,7 @@
   {
     "toolName": "purchasing_order_poId_update_PATCH",
     "title": "Perbarui pesanan pembelian",
-    "titleShort": "Perbarui pesanan",
+    "titleShort": "Ubah pesanan",
     "description": "Edit detail dan daftar item pada draf pesanan pembelian.",
     "fields": {
       "usage": {
@@ -565234,17 +566387,105 @@
           "type": "form_field",
           "fieldType": "date",
           "label": "Perkiraan pengiriman",
-          "description": "Perkiraan tanggal pengiriman",
-          "placeholder": "2024-03-01",
+          "description": "Kapan barang seharusnya tiba.",
+          "placeholder": "Pilih tanggal",
           "columns": 4,
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "pipe",
-                  "in": {
+                  "type": "nullable",
+                  "innerType": {
                     "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
                       "type": "union",
                       "options": [
                         {
@@ -565270,97 +566511,15 @@
                         }
                       ]
                     },
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
+                    "out": {
+                      "def": {
+                        "type": "transform"
                       },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "out": {
-                    "def": {
                       "type": "transform"
-                    },
-                    "type": "transform"
+                    }
                   }
                 },
-                "type": "pipe",
-                "in": {
-                  "def": {
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "type": "union",
-                  "options": [
-                    {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    {
-                      "def": {
-                        "type": "date"
-                      },
-                      "type": "date"
-                    },
-                    {
-                      "def": {
-                        "type": "number",
-                        "coerce": true,
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  ]
-                },
-                "out": {
-                  "def": {
-                    "type": "transform"
-                  },
-                  "type": "transform"
-                }
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -565383,13 +566542,19 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string",
-                  "format": "uuid",
-                  "check": "string_format",
-                  "abort": false,
-                  "pattern": {}
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
                 },
-                "type": "string"
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -565404,7 +566569,7 @@
           "fieldType": "textarea",
           "label": "Catatan",
           "description": "Catatan internal untuk pesanan pembelian ini",
-          "placeholder": "Pesanan mendesak",
+          "placeholder": "Opsional",
           "columns": 12,
           "schema": {
             "def": {
@@ -565441,7 +566606,7 @@
                         "description": {
                           "def": {
                             "type": "string",
-                            "checks": [{}, {}]
+                            "checks": [{}, {}, {}]
                           },
                           "type": "string"
                         },
@@ -565471,11 +566636,17 @@
                         },
                         "unitPrice": {
                           "def": {
-                            "type": "number",
-                            "checks": [{}]
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [{}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
                           },
-                          "type": "number",
-                          "isFinite": true
+                          "type": "optional"
                         },
                         "taxRate": {
                           "def": {
@@ -565529,7 +566700,7 @@
                       "description": {
                         "def": {
                           "type": "string",
-                          "checks": [{}, {}]
+                          "checks": [{}, {}, {}]
                         },
                         "type": "string"
                       },
@@ -565559,11 +566730,17 @@
                       },
                       "unitPrice": {
                         "def": {
-                          "type": "number",
-                          "checks": [{}]
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
                         },
-                        "type": "number",
-                        "isFinite": true
+                        "type": "optional"
                       },
                       "taxRate": {
                         "def": {
@@ -565797,8 +566974,8 @@
   },
   {
     "toolName": "purchasing_order_create_POST",
-    "title": "Buat pesanan pembelian",
-    "titleShort": "Buat pesanan",
+    "title": "Pesanan pembelian baru",
+    "titleShort": "Pesanan baru",
     "description": "Buat draf pesanan pembelian baru.",
     "fields": {
       "usage": {
@@ -565879,8 +567056,8 @@
           "type": "form_field",
           "fieldType": "date",
           "label": "Perkiraan pengiriman",
-          "description": "Perkiraan tanggal pengiriman (opsional)",
-          "placeholder": "2024-03-01",
+          "description": "Kapan barang seharusnya tiba.",
+          "placeholder": "Pilih tanggal",
           "columns": 4,
           "schema": {
             "def": {
@@ -566049,7 +567226,7 @@
           "fieldType": "textarea",
           "label": "Catatan",
           "description": "Catatan internal untuk pesanan pembelian ini",
-          "placeholder": "Pesanan mendesak",
+          "placeholder": "Opsional",
           "columns": 12,
           "schema": {
             "def": {
@@ -566059,6 +567236,163 @@
                   "type": "string"
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "lines": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Daftar item",
+          "description": "Produk dan jumlah yang ingin dipesan",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "description": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}, {}, {}]
+                          },
+                          "type": "string"
+                        },
+                        "productId": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "quantity": {
+                          "def": {
+                            "type": "number",
+                            "checks": [{}]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "unitPrice": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [{}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "taxRate": {
+                          "def": {
+                            "type": "default",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [{}, {}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "default"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "description": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}, {}, {}]
+                        },
+                        "type": "string"
+                      },
+                      "productId": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "quantity": {
+                        "def": {
+                          "type": "number",
+                          "checks": [{}]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "unitPrice": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "taxRate": {
+                        "def": {
+                          "type": "default",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}, {}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "default"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
               }
             },
             "type": "optional"
@@ -579486,6 +580820,7 @@
           "label": "PPN yang ditagih pemasok",
           "description": "PPN yang dicantumkan pemasok di fakturnya dan sudah termasuk dalam yang Anda bayar. Kosongkan jika pemasok tidak menagih PPN.",
           "placeholder": "Tanpa PPN",
+          "emptyLabel": "defaultTaxRate.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -580100,6 +581435,7 @@
           "label": "PPN yang ditagih pemasok",
           "description": "PPN yang dicantumkan pemasok di fakturnya dan sudah termasuk dalam yang Anda bayar. Kosongkan jika pemasok tidak menagih PPN.",
           "placeholder": "Tanpa PPN",
+          "emptyLabel": "defaultTaxRate.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -599475,6 +600811,7 @@
           "label": "Produk",
           "description": "Produk dari katalog. Produk fisik keluar dari stok.",
           "placeholder": "Baris teks bebas",
+          "emptyLabel": "fields.productId.placeholder",
           "columns": 12,
           "schema": {
             "def": {
@@ -599906,6 +601243,7 @@
           "label": "Alamat pengiriman",
           "description": "Kirim ke alamat lain milik pelanggan. Jika kosong, dikirim ke alamat pelanggan.",
           "placeholder": "Sama dengan pelanggan",
+          "emptyLabel": "fields.deliveryPartnerId.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -599981,9 +601319,97 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "pipe",
-                  "in": {
+                  "type": "nullable",
+                  "innerType": {
                     "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
                       "type": "union",
                       "options": [
                         {
@@ -600009,97 +601435,15 @@
                         }
                       ]
                     },
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
+                    "out": {
+                      "def": {
+                        "type": "transform"
                       },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "out": {
-                    "def": {
                       "type": "transform"
-                    },
-                    "type": "transform"
+                    }
                   }
                 },
-                "type": "pipe",
-                "in": {
-                  "def": {
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "type": "union",
-                  "options": [
-                    {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    {
-                      "def": {
-                        "type": "date"
-                      },
-                      "type": "date"
-                    },
-                    {
-                      "def": {
-                        "type": "number",
-                        "coerce": true,
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  ]
-                },
-                "out": {
-                  "def": {
-                    "type": "transform"
-                  },
-                  "type": "transform"
-                }
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -600121,25 +601465,31 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "number",
-                  "coerce": true,
-                  "checks": [
-                    {
-                      "def": {
-                        "type": "number",
-                        "check": "number_format",
-                        "abort": false,
-                        "format": "safeint"
-                      },
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
                       "type": "number",
-                      "isFinite": true
+                      "coerce": true,
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
                     },
-                    {},
-                    {}
-                  ]
+                    "type": "number",
+                    "isFinite": true
+                  }
                 },
-                "type": "number",
-                "isFinite": true
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -600202,6 +601552,191 @@
                   }
                 },
                 "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "lines": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Baris",
+          "description": "Daftar baris baru yang lengkap. Kosongkan untuk mempertahankan baris tersimpan.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "productId": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "description": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}, {}, {}]
+                          },
+                          "type": "string"
+                        },
+                        "quantity": {
+                          "def": {
+                            "type": "number",
+                            "checks": [{}, {}]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "unitPrice": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [{}, {}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "discountPercent": {
+                          "def": {
+                            "type": "default",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [{}, {}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "default"
+                        },
+                        "taxRate": {
+                          "def": {
+                            "type": "default",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [{}, {}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "default"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "productId": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "description": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}, {}, {}]
+                        },
+                        "type": "string"
+                      },
+                      "quantity": {
+                        "def": {
+                          "type": "number",
+                          "checks": [{}, {}]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "unitPrice": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}, {}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "discountPercent": {
+                        "def": {
+                          "type": "default",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}, {}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "default"
+                      },
+                      "taxRate": {
+                        "def": {
+                          "type": "default",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}, {}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "default"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
               }
             },
             "type": "optional"
@@ -600409,6 +601944,7 @@
           "label": "Alamat pengiriman",
           "description": "Kirim ke alamat lain milik pelanggan. Jika kosong, dikirim ke alamat pelanggan.",
           "placeholder": "Sama dengan pelanggan",
+          "emptyLabel": "fields.deliveryPartnerId.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -601713,6 +603249,66 @@
                 },
                 "schemaType": "primitive"
               },
+              "canConfirm": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "canInvoice": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "canCancel": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "orderNumber": {
                 "type": "text",
                 "label": "Pesanan",
@@ -601782,6 +603378,7 @@
               },
               "orderDate": {
                 "type": "text",
+                "fieldType": "date",
                 "label": "Tanggal pesanan",
                 "schema": {
                   "def": {
@@ -603090,6 +604687,7 @@
           "label": "Produk",
           "description": "Kosongkan agar aturan berlaku untuk semua produk.",
           "placeholder": "Semua produk",
+          "emptyLabel": "fields.productId.placeholder",
           "columns": 12,
           "schema": {
             "def": {
@@ -644919,6 +646517,163 @@
                   "response": true
                 },
                 "schemaType": "primitive"
+              },
+              "rows": {
+                "type": "text",
+                "label": "Jumlah",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "direction": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "sales": "sales",
+                                    "posSales": "posSales",
+                                    "creditNotes": "creditNotes",
+                                    "purchases": "purchases",
+                                    "reverseCharge": "reverseCharge",
+                                    "nonDeductible": "nonDeductible"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "sales": "sales",
+                                  "posSales": "posSales",
+                                  "creditNotes": "creditNotes",
+                                  "purchases": "purchases",
+                                  "reverseCharge": "reverseCharge",
+                                  "nonDeductible": "nonDeductible"
+                                },
+                                "options": [
+                                  "sales",
+                                  "posSales",
+                                  "creditNotes",
+                                  "purchases",
+                                  "reverseCharge",
+                                  "nonDeductible"
+                                ]
+                              },
+                              "rate": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "taxableAmount": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "taxAmount": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "direction": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "sales": "sales",
+                                  "posSales": "posSales",
+                                  "creditNotes": "creditNotes",
+                                  "purchases": "purchases",
+                                  "reverseCharge": "reverseCharge",
+                                  "nonDeductible": "nonDeductible"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "sales": "sales",
+                                "posSales": "posSales",
+                                "creditNotes": "creditNotes",
+                                "purchases": "purchases",
+                                "reverseCharge": "reverseCharge",
+                                "nonDeductible": "nonDeductible"
+                              },
+                              "options": [
+                                "sales",
+                                "posSales",
+                                "creditNotes",
+                                "purchases",
+                                "reverseCharge",
+                                "nonDeductible"
+                              ]
+                            },
+                            "rate": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": []
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "taxableAmount": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "taxAmount": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
               }
             },
             "schemaType": "object"
@@ -644976,7 +646731,7 @@
         },
         "reconciliation": {
           "type": "text",
-          "label": "Rekonsiliasi PPN",
+          "label": "Pemeriksaan sebelum lapor",
           "schema": {
             "def": {
               "type": "object",
@@ -681482,7 +683237,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Skill",
-          "description": "Slug skill, misalnya 'thea' atau 'thea__cheap-smart'. Untuk slug favorit, gunakan favoriteId. Slug menentukan persona AI dan prompt sistem. Gunakan 'skill-creator' untuk membuat atau mengedit skill.",
+          "description": "Slug skill, misalnya 'thea' atau 'thea__uncensored'. Untuk slug favorit, gunakan favoriteId. Slug menentukan persona AI dan prompt sistem. Gunakan 'skill-creator' untuk membuat atau mengedit skill.",
           "placeholder": "default",
           "columns": 6,
           "schema": {
@@ -731037,7 +732792,7 @@
           "fieldType": "entity_picker",
           "labelField": "title",
           "label": "ID utas",
-          "description": "Pengenal unik utas yang akan diperbarui",
+          "description": "ID utas yang tepat, disalin dari daftar utas atau tautan utas. Jangan pernah menulisnya dari ingatan. Untuk menamai chat ini, pakai rename-thread",
           "columns": 12,
           "schema": {
             "def": {
@@ -761048,7 +762803,7 @@
     "toolName": "cortex-tree",
     "title": "Tampilkan struktur folder",
     "titleShort": "Struktur berkas",
-    "description": "Lihat struktur folder secara lengkap. Untuk jalur /ssh/, lihat daftar mesin dan ringkasan titik mount. Jelajahi isinya lebih jauh dengan cortex-list atau cortex-exec.",
+    "description": "Lihat struktur folder secara lengkap. Untuk melihat isi satu folder, pakai cortex-list.",
     "fields": {
       "usage": {
         "request": "data",
@@ -761932,7 +763687,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL audio",
-          "description": "Tautan file audio yang akan didengarkan",
+          "description": "File audionya: audioUrl atau path lampiran dari chat ini, atau tautan langsung ke file audio. Halaman dengan pemutar (Spotify, SoundCloud, YouTube) bukan file.",
           "columns": 12,
           "schema": {
             "def": {
@@ -762166,7 +763921,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL video",
-          "description": "URL video yang ingin dijelaskan",
+          "description": "File videonya: videoUrl atau path lampiran dari chat ini, atau tautan langsung ke file MP4 atau WebM. Halaman yang menampilkan video (TikTok, YouTube, postingan) bukan file.",
           "columns": 12,
           "schema": {
             "def": {
@@ -770260,7 +772015,7 @@
     "toolName": "models",
     "title": "Model",
     "titleShort": "Model AI",
-    "description": "Jelajahi semua model AI. Filter berdasarkan jenis (teks/gambar/video/audio), tingkat konten, dan kecerdasan. Untuk model video: supportedDurations mencantumkan durasi klip valid dalam detik, supportedAspectRatios mencantumkan rasio valid, supportedFrameImages menunjukkan input bingkai yang diterima (first_frame = gambar ke video, last_frame = animasi menuju gambar akhir), allowedPassthroughParameters mencantumkan opsi tambahan yang diterima model (mis. negative_prompt, cfg_scale), generateAudio menandakan model menghasilkan audio dalam video. Kirim model id sebagai parameter model saat memanggil generate_video.",
+    "description": "Jelajahi semua model AI. Filter berdasarkan jenis (teks/gambar/video/audio), tingkat konten, dan kecerdasan. Untuk model video: supportedDurations mencantumkan durasi klip valid dalam detik, supportedAspectRatios mencantumkan rasio valid, supportedFrameImages menunjukkan input bingkai yang diterima (first_frame = gambar ke video, last_frame = animasi menuju gambar akhir), allowedPassthroughParameters mencantumkan opsi tambahan yang diterima model (mis. negative_prompt, cfg_scale), generateAudio menandakan model menghasilkan audio dalam video. Kirim model id sebagai parameter model saat memanggil generate_video. Semua hasil ada dalam satu jawaban, tanpa halaman berikutnya.",
     "fields": {
       "usage": {
         "request": "data",

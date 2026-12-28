@@ -20697,7 +20697,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Zručnosť",
-          "description": "Identifikátor zručnosti, napríklad 'thea' alebo 'thea__cheap-smart'. Určuje osobnosť AI a systémové zadanie. Pre obľúbenú konfiguráciu použite favoriteId. Na tvorbu a úpravu zručností použite 'skill-creator'.",
+          "description": "Identifikátor zručnosti, napríklad 'thea' alebo 'thea__uncensored'. Určuje osobnosť AI a systémové zadanie. Pre obľúbenú konfiguráciu použite favoriteId. Na tvorbu a úpravu zručností použite 'skill-creator'.",
           "placeholder": "default",
           "columns": 6,
           "schema": {
@@ -32557,7 +32557,7 @@
           "fieldType": "entity_picker",
           "labelField": "title",
           "label": "ID vlákna",
-          "description": "Jedinečné ID konverzácie, ktorú chceš upraviť",
+          "description": "Presné ID konverzácie zo zoznamu alebo z odkazu. Nikdy ho nepíš spamäti. Aktuálny chat pomenuješ cez rename-thread",
           "columns": 12,
           "schema": {
             "def": {
@@ -43940,7 +43940,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL zvuku",
-          "description": "Odkaz na zvukový súbor, ktorý sa má vypočuť",
+          "description": "Zvukový súbor: audioUrl alebo cesta prílohy z tohto chatu, alebo priamy odkaz na zvukový súbor. Stránka s prehrávačom (Spotify, SoundCloud, YouTube) nie je súbor.",
           "columns": 12,
           "schema": {
             "def": {
@@ -44174,7 +44174,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL videa",
-          "description": "Adresa videa, ktoré chceš opísať",
+          "description": "Video súbor: videoUrl alebo cesta prílohy z tohto chatu, alebo priamy odkaz na súbor MP4 či WebM. Stránka, ktorá video iba zobrazuje (TikTok, YouTube, príspevok), nie je súbor.",
           "columns": 12,
           "schema": {
             "def": {
@@ -48014,7 +48014,7 @@
     "toolName": "models",
     "title": "Modely",
     "titleShort": "Modely AI",
-    "description": "Prehľad všetkých modelov AI. Filtrujte podľa typu (text, obrázok, video, zvuk), úrovne filtrovania obsahu a inteligencie. Pri modeloch na tvorbu videa uvádza supportedDurations podporované dĺžky v sekundách, supportedAspectRatios pomery strán a supportedFrameImages podporované vstupné snímky. first_frame slúži na animáciu počiatočného obrázka, last_frame určuje záverečný obrázok. allowedPassthroughParameters uvádza ďalšie voľby modelu (napr. negative_prompt a cfg_scale) a generateAudio informuje, či model vytvára aj zvuk. Pri volaní generate_video zadajte ID modelu v parametri model.",
+    "description": "Prehľad všetkých modelov AI. Filtrujte podľa typu (text, obrázok, video, zvuk), úrovne filtrovania obsahu a inteligencie. Pri modeloch na tvorbu videa uvádza supportedDurations podporované dĺžky v sekundách, supportedAspectRatios pomery strán a supportedFrameImages podporované vstupné snímky. first_frame slúži na animáciu počiatočného obrázka, last_frame určuje záverečný obrázok. allowedPassthroughParameters uvádza ďalšie voľby modelu (napr. negative_prompt a cfg_scale) a generateAudio informuje, či model vytvára aj zvuk. Pri volaní generate_video zadajte ID modelu v parametri model. Všetky výsledky prídu v jednej odpovedi, ďalšie stránky nie sú.",
     "fields": {
       "usage": {
         "request": "data",

@@ -20692,7 +20692,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "स्किल",
-          "description": "स्किल slug (जैसे 'thea', 'thea__cheap-smart')। पसंदीदा slug नहीं, उसके लिए favoriteId इस्तेमाल करें। AI पर्सोना और सिस्टम प्रॉम्प्ट तय करता है। स्किल बनाने/एडिट करने के लिए 'skill-creator' इस्तेमाल करें।",
+          "description": "स्किल slug (जैसे 'thea', 'thea__uncensored')। पसंदीदा slug नहीं, उसके लिए favoriteId इस्तेमाल करें। AI पर्सोना और सिस्टम प्रॉम्प्ट तय करता है। स्किल बनाने/एडिट करने के लिए 'skill-creator' इस्तेमाल करें।",
           "placeholder": "default",
           "columns": 6,
           "schema": {
@@ -32552,7 +32552,7 @@
           "fieldType": "entity_picker",
           "labelField": "title",
           "label": "थ्रेड ID",
-          "description": "जिस थ्रेड को अपडेट करना है उसकी यूनिक पहचान",
+          "description": "थ्रेड की सूची या थ्रेड लिंक से कॉपी की गई सही थ्रेड ID। याद से कभी न लिखें। मौजूदा चैट को नाम देने के लिए rename-thread इस्तेमाल करें",
           "columns": 12,
           "schema": {
             "def": {
@@ -43935,7 +43935,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "ऑडियो URL",
-          "description": "सुनी जाने वाली ऑडियो फ़ाइल का लिंक",
+          "description": "ऑडियो फ़ाइल: इस चैट का audioUrl या अटैचमेंट पाथ, या ऑडियो फ़ाइल का सीधा लिंक। प्लेयर वाला पेज (Spotify, SoundCloud, YouTube) फ़ाइल नहीं है।",
           "columns": 12,
           "schema": {
             "def": {
@@ -44169,7 +44169,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "वीडियो URL",
-          "description": "जिस वीडियो का वर्णन करना है उसका URL",
+          "description": "वीडियो फ़ाइल: इस चैट का videoUrl या अटैचमेंट पाथ, या MP4 या WebM फ़ाइल का सीधा लिंक। वीडियो दिखाने वाला पेज (TikTok, YouTube, कोई पोस्ट) फ़ाइल नहीं है।",
           "columns": 12,
           "schema": {
             "def": {
@@ -48009,7 +48009,7 @@
     "toolName": "models",
     "title": "मॉडल",
     "titleShort": "AI मॉडल",
-    "description": "सारे AI मॉडल ब्राउज़ करें। टाइप (टेक्स्ट/इमेज/वीडियो/ऑडियो), कंटेंट लेवल और इंटेलिजेंस से फ़िल्टर करें। वीडियो मॉडल के लिए: supportedDurations में क्लिप की मान्य लंबाई (सेकंड में) होती है, supportedAspectRatios में मान्य रेशियो, supportedFrameImages में मंज़ूर फ़्रेम इनपुट (first_frame = इमेज-टू-वीडियो, last_frame = आख़िरी इमेज की तरफ़ एनिमेट करना), allowedPassthroughParameters में वे अतिरिक्त विकल्प जो मॉडल लेता है (जैसे negative_prompt, cfg_scale), और generateAudio बताता है कि मॉडल वीडियो में ऑडियो बनाता है या नहीं। generate_video कॉल करते समय मॉडल id को model पैरामीटर में दें।",
+    "description": "सारे AI मॉडल ब्राउज़ करें। टाइप (टेक्स्ट/इमेज/वीडियो/ऑडियो), कंटेंट लेवल और इंटेलिजेंस से फ़िल्टर करें। वीडियो मॉडल के लिए: supportedDurations में क्लिप की मान्य लंबाई (सेकंड में) होती है, supportedAspectRatios में मान्य रेशियो, supportedFrameImages में मंज़ूर फ़्रेम इनपुट (first_frame = इमेज-टू-वीडियो, last_frame = आख़िरी इमेज की तरफ़ एनिमेट करना), allowedPassthroughParameters में वे अतिरिक्त विकल्प जो मॉडल लेता है (जैसे negative_prompt, cfg_scale), और generateAudio बताता है कि मॉडल वीडियो में ऑडियो बनाता है या नहीं। generate_video कॉल करते समय मॉडल id को model पैरामीटर में दें। सारे नतीजे एक ही जवाब में आते हैं, अगला पेज नहीं होता।",
     "fields": {
       "usage": {
         "request": "data",

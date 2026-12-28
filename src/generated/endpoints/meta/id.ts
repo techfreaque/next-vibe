@@ -8035,7 +8035,7 @@ const chunk0: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
     title: "Balas tiket dukungan (tim dukungan)",
-    titleShort: "Balasan dukungan",
+    titleShort: "Balas",
     description:
       "Jawab tiket pelanggan: balasan disimpan di tiket dan dikirim ke email mereka beserta tautan tiketnya. Pilih jenis 'catatan' untuk catatan internal, atau 'email dari pelanggan' untuk mencatat email yang dikirim pelanggan. Email dikirim dari kotak surat tim dukungan, jadi jawaban pelanggan kembali ke tim dukungan. Tim dukungan menjawab tiket dengan alat ini.",
     icon: "send",
@@ -8086,6 +8086,10 @@ const chunk0: EndpointMeta[] = [
         rows: "tickets",
         identity: "id",
         title: "title",
+        presentation: {
+          reference: "requesterName",
+          priority: ["waitingSince", "status", "lastActivityAt"],
+        },
         columns: [
           "title",
           "requesterName",
@@ -8155,6 +8159,16 @@ const chunk0: EndpointMeta[] = [
           path: ["contact", "tickets", "admin", "[ticketId]"],
           bind: { urlPathParams: { ticketId: "id" } },
         },
+        actions: [
+          {
+            method: "POST",
+            path: ["contact", "tickets", "admin", "[ticketId]", "reply"],
+            bind: { urlPathParams: { ticketId: "id" } },
+            ask: ["body"],
+            placement: "button",
+            when: { field: "waitingOnSupport", in: [true] },
+          },
+        ],
       },
       recordOf: "support-ticket",
       scope: "platform",
@@ -8720,6 +8734,7 @@ const chunk0: EndpointMeta[] = [
         rows: "partners",
         identity: "id",
         title: "name",
+        presentation: { priority: ["city", "kind", "email"] },
         columns: [
           "name",
           "parentName",
@@ -9590,6 +9605,10 @@ const chunk0: EndpointMeta[] = [
         rows: "contracts",
         identity: "id",
         title: "title",
+        presentation: {
+          reference: "partnerName",
+          priority: ["endDate", "status", "totalValue"],
+        },
         columns: [
           "contractNumber",
           "title",
@@ -12136,6 +12155,10 @@ const chunk1: EndpointMeta[] = [
         rows: "opportunities",
         identity: "id",
         title: "title",
+        presentation: {
+          reference: "customer",
+          priority: ["expectedCloseDate", "stageName", "expectedRevenue"],
+        },
         columns: [
           "title",
           "customer",
@@ -13495,6 +13518,11 @@ const chunk1: EndpointMeta[] = [
         rows: "reports",
         identity: "id",
         title: "reportNumber",
+        presentation: {
+          heading: "employeeName",
+          reference: "reportNumber",
+          priority: ["title", "status", "total"],
+        },
         columns: [
           "reportNumber",
           "employeeName",
@@ -14065,8 +14093,6 @@ const chunk1: EndpointMeta[] = [
           totalAttempts: 412,
           sharePct: 4.7,
           unsettledAttempts: 38,
-          replacedAnswers: 3,
-          replacedAnswerUsd: 0.0412,
           daily: [
             {
               day: "2026-12-05",
@@ -14508,8 +14534,7 @@ const chunk1: EndpointMeta[] = [
     uiHints: { companyInput: true },
     title: "Rekening bank terhubung",
     titleShort: "Rekening bank terhubung",
-    description:
-      "Tinjau atau impor transaksi yang sudah dibukukan dari rekening bank yang telah memberi izin akses.",
+    description: "Bank mengirim transaksi baru ke sini secara otomatis.",
     icon: "wallet",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -14535,8 +14560,7 @@ const chunk1: EndpointMeta[] = [
     uiHints: { companyInput: true },
     title: "Sinkronkan transaksi bank",
     titleShort: "Sinkronkan transaksi bank",
-    description:
-      "Tinjau atau impor transaksi yang sudah dibukukan dari rekening bank yang telah memberi izin akses.",
+    description: "Bank mengirim transaksi baru ke sini secara otomatis.",
     icon: "wallet",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -14850,7 +14874,7 @@ const chunk1: EndpointMeta[] = [
     uiHints: { companyInput: true },
     title: "Impor rekening koran",
     titleShort: "Impor rekening koran",
-    description: "Unggah atau tempel rekening koran untuk satu rekening bank.",
+    description: "Ambil transaksi satu rekening bank dari file.",
     icon: "upload",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -17265,12 +17289,12 @@ const chunk1: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    ui: { kind: "action", scope: "company" },
+    ui: { kind: "action", recordOf: "bill", scope: "company" },
     uiHints: { companyInput: true },
     title: "Unggah tagihan pemasok",
-    titleShort: "Unggah PDF tagihan",
+    titleShort: "Unggah tagihan",
     description:
-      "Unggah tagihan PDF dari pemasok. Tagihan dibaca, disimpan sebagai draf, dan dicocokkan dengan pembayaran bank yang melunasinya.",
+      "Pilih PDF atau foto tagihan. Periksa rinciannya sebelum menyimpan draf.",
     icon: "upload",
     category: "finance",
     subCategory: "Finance: Suppliers",
@@ -28728,8 +28752,8 @@ const chunk2: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin", "enums.userRole.customer"],
     aliases: [],
     ui: { kind: "action", job: "pay-bills", scope: "company" },
-    title: "Tinjau status tagihan",
-    titleShort: "Tinjau status tagihan",
+    title: "Setujui tagihan",
+    titleShort: "Setujui tagihan",
     description:
       "Memperbarui status tagihan pemasok yang masih draf atau sudah diterima.",
     icon: "check-circle",
@@ -29133,6 +29157,11 @@ const chunk2: EndpointMeta[] = [
         rows: "bills",
         identity: "id",
         title: "billNumber",
+        presentation: {
+          heading: "supplierName",
+          reference: "billNumber",
+          priority: ["dueDate", "status", "openAmount"],
+        },
         columns: [
           "billNumber",
           "supplierName",
@@ -29918,10 +29947,10 @@ const chunk2: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Pengaturan pembayaran perusahaan",
-    titleShort: "Pengaturan pembayaran perusahaan",
+    title: "Pengaturan pembayaran",
+    titleShort: "Pengaturan pembayaran",
     description:
-      "Atur IBAN/BIC yang tercetak di PDF faktur dan kode QR, aktifkan tautan bayar online dan faktur berulang.",
+      "Cara pelanggan membayar Anda: transfer bank, online, atau faktur berulang.",
     icon: "settings",
     category: "payments",
     subCategory: "Transactions",
@@ -29958,10 +29987,10 @@ const chunk2: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Simpan pengaturan pembayaran",
-    titleShort: "Simpan pengaturan pembayaran",
+    title: "Ubah pengaturan pembayaran",
+    titleShort: "Ubah pengaturan pembayaran",
     description:
-      "Atur IBAN/BIC yang tercetak di PDF faktur dan kode QR, aktifkan tautan bayar online dan faktur berulang.",
+      "Cara pelanggan membayar Anda: transfer bank, online, atau faktur berulang.",
     icon: "save",
     category: "payments",
     subCategory: "Transactions",
@@ -31278,7 +31307,7 @@ const chunk3: EndpointMeta[] = [
     icon: "file-text",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "estimate"],
+    tags: ["payment", "quote"],
     examples: {
       inputs: {
         default: { estimateId: "456e7890-e89b-12d3-a456-426614174000" },
@@ -31494,16 +31523,20 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Tandai estimasi sudah dikirim",
-    titleShort: "Tandai estimasi sudah dikirim",
-    description: "Catat bahwa estimasi sudah dikirim ke pelanggan",
+    title: "Kirim penawaran",
+    titleShort: "Kirim penawaran",
+    description:
+      "Kirim penawaran ke pelanggan lewat email, atau catat bahwa Anda sudah mengirimnya sendiri.",
     icon: "send",
     category: "payments",
     subCategory: "Transactions",
     tags: ["pembayaran", "estimasi"],
     examples: {
       inputs: {
-        default: { estimateId: "456e7890-e89b-12d3-a456-426614174000" },
+        default: {
+          emailTo: "buyer@example.com",
+          estimateId: "456e7890-e89b-12d3-a456-426614174000",
+        },
       },
       responses: {
         default: {
@@ -31528,9 +31561,10 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Buat penawaran harga",
-    titleShort: "Buat penawaran harga",
-    description: "Buat draf penawaran harga penjualan baru",
+    title: "Penawaran harga baru",
+    titleShort: "Penawaran harga baru",
+    description:
+      "Apa yang Anda tawarkan dan berapa harganya. Tetap draf sampai dikirim.",
     icon: "file-plus",
     category: "payments",
     subCategory: "Transactions",
@@ -31669,6 +31703,11 @@ const chunk3: EndpointMeta[] = [
         rows: "estimates",
         identity: "id",
         title: "estimateNumber",
+        presentation: {
+          heading: "customerName",
+          reference: "estimateNumber",
+          priority: ["validUntil", "status", "total"],
+        },
         columns: [
           "estimateNumber",
           "customerName",
@@ -32022,10 +32061,9 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Kirim dokumen via email",
-    titleShort: "Kirim dokumen via email",
-    description:
-      "Kirim dokumen PDF ke pelanggan melalui akun hi@ milik platform.",
+    title: "Kirim faktur lewat email",
+    titleShort: "Kirim faktur lewat email",
+    description: "Pelanggan menerima faktur sebagai lampiran PDF.",
     icon: "send",
     category: "payments",
     subCategory: "Transactions",
@@ -32175,14 +32213,6 @@ const chunk3: EndpointMeta[] = [
     aliases: [],
     ui: {
       kind: "record",
-      status: {
-        field: "status",
-        stages: [
-          "enums.invoiceStatus.draft",
-          "enums.invoiceStatus.open",
-          "enums.invoiceStatus.paid",
-        ],
-      },
       recordOf: "invoice",
       scope: "company",
       answer: { steady: "widget.recordTotal", up: "widget.recordDue" },
@@ -32375,10 +32405,10 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Balikkan penerimaan pembayaran pelanggan",
-    titleShort: "Balikkan penerimaan pembayaran pelanggan",
+    title: "Batalkan pembayaran",
+    titleShort: "Batalkan pembayaran",
     description:
-      "Catat alasan koreksi penerimaan ini. Entri awal tetap tercatat di jurnal.",
+      "Untuk uang yang kembali atau pembayaran yang salah dicatat. Setelah itu faktur kembali belum lunas. Pembukuan menyimpan kedua catatan.",
     icon: "refresh-cw",
     category: "payments",
     subCategory: "Transactions",
@@ -32493,14 +32523,18 @@ const chunk3: EndpointMeta[] = [
     aliases: [],
     title: "Terbitkan faktur",
     titleShort: "Terbitkan faktur",
-    description: "Terbitkan draf dan buat entri jurnalnya.",
+    description:
+      "Faktur mendapat nomor resmi dan masuk ke pembukuan. Setelah itu faktur hanya bisa dibatalkan atau dikoreksi dengan nota kredit. Tidak ada email yang dikirim.",
     icon: "send",
     category: "payments",
     subCategory: "Transactions",
     tags: ["pembayaran", "faktur"],
     examples: {
       inputs: {
-        default: { invoiceId: "456e7890-e89b-12d3-a456-426614174000" },
+        default: {
+          emailTo: "billing@example.com",
+          invoiceId: "456e7890-e89b-12d3-a456-426614174000",
+        },
       },
       responses: {
         default: {
@@ -32762,15 +32796,19 @@ const chunk3: EndpointMeta[] = [
       view: {
         rows: "invoices",
         identity: "id",
-        title: "invoiceNumber",
+        title: "customerName",
+        presentation: {
+          reference: "invoiceNumber",
+          priority: ["dueDate", "displayStatus", "amountDue"],
+        },
         columns: [
-          "invoiceNumber",
           "customerName",
-          "amount",
-          "invoiceDate",
+          "amountDue",
           "dueDate",
           "displayStatus",
-          "amountDue",
+          "invoiceNumber",
+          "invoiceDate",
+          "amount",
         ],
         filters: ["search", "status", "customerId", "partnerId"],
         paging: {
@@ -32786,7 +32824,11 @@ const chunk3: EndpointMeta[] = [
         totals: "collectionTotals",
         sums: [
           { field: "amount", currency: "currency", total: "collectionTotals" },
-          { field: "amountDue", currency: "currency" },
+          {
+            field: "amountDue",
+            currency: "currency",
+            total: "collectionOpenTotals",
+          },
         ],
         company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["status"],
@@ -32795,6 +32837,7 @@ const chunk3: EndpointMeta[] = [
             id: "unpaid",
             title: "unpaid",
             request: { status: "enums.invoiceStatus.open" },
+            default: true,
           },
           {
             id: "overdue",
@@ -32813,6 +32856,21 @@ const chunk3: EndpointMeta[] = [
             method: "GET",
             path: ["users", "user", "[id]"],
             bind: { urlPathParams: { id: { row: "customerId" } } },
+          },
+        ],
+        actions: [
+          {
+            method: "POST",
+            path: ["payment", "invoice", "reminders", "run"],
+            bind: {
+              data: {
+                companyId: { row: "companyId" },
+                invoiceId: { row: "id" },
+              },
+            },
+            placement: "button",
+            openForm: true,
+            when: { field: "canRemind", in: [true] },
           },
         ],
         activity: {
@@ -33173,7 +33231,7 @@ const chunk3: EndpointMeta[] = [
     aliases: [],
     uiHints: { companyInput: true },
     title: "Jalankan pengingat pembayaran",
-    titleShort: "Jalankan pengingat",
+    titleShort: "Ingatkan",
     description:
       "Pratinjau atau kirim pengingat pembayaran bertahap untuk faktur terbuka yang jatuh tempo.",
     icon: "bell",
@@ -33656,7 +33714,7 @@ const chunk3: EndpointMeta[] = [
         rows: "terms",
         identity: "id",
         title: "name",
-        columns: ["name", "summary", "isDefault"],
+        columns: ["name", "summary"],
         paging: { kind: "complete", max: 200 },
         company: { request: "companyId", response: "selectedCompanyId" },
         actions: [
@@ -35266,6 +35324,11 @@ const chunk3: EndpointMeta[] = [
         rows: "notes",
         identity: "id",
         title: "creditNoteNumber",
+        presentation: {
+          heading: "supplierName",
+          reference: "creditNoteNumber",
+          priority: ["issueDate", "status", "remaining"],
+        },
         columns: [
           "creditNoteNumber",
           "supplierName",
@@ -36434,7 +36497,7 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Ambil produk dari katalog",
+    title: "Lihat produk",
     titleShort: "Detail produk",
     description: "Ambil satu produk dari katalog berdasarkan ID.",
     icon: "package",
@@ -36481,8 +36544,8 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Perbarui produk",
-    titleShort: "Perbarui produk",
+    title: "Ubah produk",
+    titleShort: "Ubah produk",
     description: "Perbarui kolom pada produk katalog yang sudah ada.",
     icon: "package",
     category: "products",
@@ -36567,8 +36630,8 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Buat produk",
-    titleShort: "Buat produk",
+    title: "Produk baru",
+    titleShort: "Produk baru",
     description: "Tambahkan produk atau jasa ke katalog Anda.",
     icon: "package",
     category: "products",
@@ -37114,6 +37177,10 @@ const chunk3: EndpointMeta[] = [
         rows: "projects",
         identity: "id",
         title: "name",
+        presentation: {
+          reference: "partnerName",
+          priority: ["managerName", "status", "toInvoiceAmount"],
+        },
         columns: [
           "name",
           "partnerName",
@@ -37474,6 +37541,10 @@ const chunk3: EndpointMeta[] = [
         rows: "tasks",
         identity: "id",
         title: "title",
+        presentation: {
+          reference: "projectName",
+          priority: ["deadline", "status", "assigneeName"],
+        },
         columns: [
           "title",
           "projectName",
@@ -38104,7 +38175,7 @@ const chunk3: EndpointMeta[] = [
         ],
       },
     },
-    title: "Ambil pesanan pembelian",
+    title: "Lihat pesanan pembelian",
     titleShort: "Detail pesanan",
     description:
       "Ambil pesanan pembelian beserta semua item dan riwayat penerimaan barang.",
@@ -38231,7 +38302,7 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     title: "Perbarui pesanan pembelian",
-    titleShort: "Perbarui pesanan",
+    titleShort: "Ubah pesanan",
     description: "Edit detail dan daftar item pada draf pesanan pembelian.",
     icon: "file-text",
     category: "purchasing",
@@ -38270,8 +38341,8 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Buat pesanan pembelian",
-    titleShort: "Buat pesanan",
+    title: "Pesanan pembelian baru",
+    titleShort: "Pesanan baru",
     description: "Buat draf pesanan pembelian baru.",
     icon: "file-text",
     category: "purchasing",
@@ -38283,6 +38354,14 @@ const chunk3: EndpointMeta[] = [
           companyId: "123e4567-e89b-12d3-a456-426614174000",
           vendorId: "456e7890-e89b-12d3-a456-426614174000",
           currency: "EUR",
+          lines: [
+            {
+              description: "Toner black",
+              quantity: 10,
+              unitPrice: 37.9,
+              taxRate: 0.19,
+            },
+          ],
         },
       },
       responses: {
@@ -38291,9 +38370,9 @@ const chunk3: EndpointMeta[] = [
             id: "789e1234-e89b-12d3-a456-426614174000",
             poNumber: "PO-2024-0001",
             status: "enums.poStatus.draft",
-            subtotal: 0,
-            taxAmount: 0,
-            total: 0,
+            subtotal: 379,
+            taxAmount: 72.01,
+            total: 451.01,
             createdAt: "2024-06-01T00:00:00.000Z",
           },
         },
@@ -38394,6 +38473,11 @@ const chunk3: EndpointMeta[] = [
         rows: "result",
         identity: "id",
         title: "poNumber",
+        presentation: {
+          heading: "vendorName",
+          reference: "poNumber",
+          priority: ["expectedDeliveryDate", "status", "total"],
+        },
         columns: [
           "poNumber",
           "vendorName",
@@ -41969,6 +42053,11 @@ const chunk4: EndpointMeta[] = [
         rows: "orders",
         identity: "id",
         title: "orderNumber",
+        presentation: {
+          heading: "partnerName",
+          reference: "orderNumber",
+          priority: ["commitmentDate", "invoiceStatus", "total"],
+        },
         columns: [
           "orderNumber",
           "partnerName",
@@ -42020,11 +42109,23 @@ const chunk4: EndpointMeta[] = [
             method: "POST",
             path: ["sales", "order", "[orderId]", "confirm"],
             bind: { urlPathParams: { orderId: "id" } },
+            placement: "button",
+            openForm: true,
+            when: { field: "canConfirm", in: [true] },
+          },
+          {
+            method: "POST",
+            path: ["sales", "order", "[orderId]", "invoice"],
+            bind: { urlPathParams: { orderId: "id" } },
+            placement: "button",
+            openForm: true,
+            when: { field: "canInvoice", in: [true] },
           },
           {
             method: "POST",
             path: ["sales", "order", "[orderId]", "cancel"],
             bind: { urlPathParams: { orderId: "id" } },
+            when: { field: "canCancel", in: [true] },
           },
         ],
       },
@@ -42437,6 +42538,11 @@ const chunk4: EndpointMeta[] = [
         rows: "sales",
         identity: "id",
         title: "number",
+        presentation: {
+          heading: "customerName",
+          reference: "number",
+          priority: ["day", "kind", "total"],
+        },
         columns: [
           "day",
           "number",
@@ -48702,7 +48808,7 @@ const chunk4: EndpointMeta[] = [
           maxTurns: 1,
         },
         withSkill: {
-          skill: "uuid-of-your-skill",
+          skill: "data-analyst",
           prompt: "Analyse last week's signups and write a brief report.",
           instructions: "Use bullet points. Max 5 items.",
           maxTurns: 1,
@@ -48713,12 +48819,12 @@ const chunk4: EndpointMeta[] = [
           prompt:
             "Summarise the available skills. Which is most suitable for customer support?",
           instructions: "One paragraph max.",
-          preCalls: [{ routeId: "agent_skills_GET", args: {} }],
+          preCalls: [{ routeId: "skills", args: {} }],
           maxTurns: 1,
         },
         agentic: {
           model: "claude-sonnet-5",
-          skill: "uuid-of-research-skill",
+          skill: "researcher",
           prompt:
             "Search for the latest news about AI assistants and write a brief report.",
           availableTools: [
@@ -48728,7 +48834,7 @@ const chunk4: EndpointMeta[] = [
         },
         publicBot: {
           model: "claude-haiku-4.5",
-          skill: "uuid-of-public-bot-skill",
+          skill: "friendly",
           prompt: "Answer this forum question concisely.",
           excludeMemories: true,
           maxTurns: 1,
@@ -48752,9 +48858,7 @@ const chunk4: EndpointMeta[] = [
           promptTokens: 412,
           completionTokens: 87,
           creditCost: 0.3,
-          preCallResults: [
-            { routeId: "agent_skills_GET", success: true, error: null },
-          ],
+          preCallResults: [{ routeId: "skills", success: true, error: null }],
         },
       },
     },
@@ -49069,15 +49173,14 @@ const chunk4: EndpointMeta[] = [
       inputs: {
         default: {
           audioUrls: [
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/part-1.mp3",
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/part-2.mp3",
+            "https://example.com/part-1.mp3",
+            "https://example.com/part-2.mp3",
           ],
         },
       },
       responses: {
         default: {
-          audioUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/joined-audio.mp3",
+          audioUrl: "https://example.com/joined-audio.mp3",
           durationSeconds: 412.6,
           clipCount: 2,
         },
@@ -49106,16 +49209,14 @@ const chunk4: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          inputAudioUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/chapter-1.mp3",
+          inputAudioUrl: "https://example.com/chapter-1.mp3",
           startMs: 12500,
           endMs: 95000,
         },
       },
       responses: {
         default: {
-          audioUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/trimmed-audio.mp3",
+          audioUrl: "https://example.com/trimmed-audio.mp3",
           durationSeconds: 82.5,
           durationMs: 82500,
           trimmedStartMs: 12500,
@@ -54504,8 +54605,7 @@ const chunk5: EndpointMeta[] = [
       responses: {
         saved: {
           responsePath: "/documents/media/red-fox-in-snow-4f9c2b1e.md",
-          mediaUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/9d2e4f6a-1b3c-4d5e-8f7a-2b4c6d8e0f1a/c3d4e5f6.png",
+          mediaUrl: "https://example.com/red-fox-in-snow.png",
           mimeType: "image/png",
           size: 482133,
         },
@@ -54597,7 +54697,7 @@ const chunk5: EndpointMeta[] = [
     title: "Tampilkan struktur folder",
     titleShort: "Struktur berkas",
     description:
-      "Lihat struktur folder secara lengkap. Untuk jalur /ssh/, lihat daftar mesin dan ringkasan titik mount. Jelajahi isinya lebih jauh dengan cortex-list atau cortex-exec.",
+      "Lihat struktur folder secara lengkap. Untuk melihat isi satu folder, pakai cortex-list.",
     icon: "folder-tree",
     category: "cortex",
     subCategory: "",
@@ -54703,8 +54803,7 @@ const chunk5: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          fileUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/chapter-1.mp3",
+          fileUrl: "https://example.com/chapter-1.mp3",
           context: "Check for muffled sound, clipping and artifacts.",
         },
       },
@@ -55191,16 +55290,13 @@ const chunk5: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          imageUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/cover.png",
-          audioUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/chapter-1.mp3",
+          imageUrl: "https://example.com/cover.png",
+          audioUrl: "https://example.com/chapter-1.mp3",
         },
       },
       responses: {
         default: {
-          videoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/image-audio-video.mp4",
+          videoUrl: "https://example.com/image-audio-video.mp4",
           durationSeconds: 412.6,
           width: 1024,
           height: 1024,
@@ -55231,17 +55327,17 @@ const chunk5: EndpointMeta[] = [
       inputs: {
         default: {
           imageUrls: [
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/face.png",
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/outfit.png",
+            "https://example.com/face.png",
+            "https://example.com/outfit.png",
           ],
           layout: "horizontal",
         },
         grid: {
           imageUrls: [
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/a.png",
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/b.png",
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/c.png",
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/d.png",
+            "https://example.com/a.png",
+            "https://example.com/b.png",
+            "https://example.com/c.png",
+            "https://example.com/d.png",
           ],
           layout: "grid",
           gap: 16,
@@ -55251,15 +55347,13 @@ const chunk5: EndpointMeta[] = [
       },
       responses: {
         default: {
-          imageUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/combined-image.png",
+          imageUrl: "https://example.com/combined-image.png",
           width: 2048,
           height: 1024,
           imageCount: 2,
         },
         grid: {
-          imageUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/combined-image.webp",
+          imageUrl: "https://example.com/combined-image.webp",
           width: 2064,
           height: 2064,
           imageCount: 4,
@@ -55289,14 +55383,12 @@ const chunk5: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          inputMediaUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/photo.png",
+          inputMediaUrl: "https://example.com/photo.png",
           aspectRatio: "1:1",
           fit: "crop",
         },
         box: {
-          inputMediaUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/photo.png",
+          inputMediaUrl: "https://example.com/photo.png",
           x: 120,
           y: 40,
           cropWidth: 800,
@@ -55306,16 +55398,14 @@ const chunk5: EndpointMeta[] = [
       },
       responses: {
         default: {
-          imageUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/cropped-image.webp",
+          imageUrl: "https://example.com/cropped-image.webp",
           width: 1536,
           height: 1536,
           sourceWidth: 1536,
           sourceHeight: 2048,
         },
         box: {
-          imageUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/cropped-image.webp",
+          imageUrl: "https://example.com/cropped-image.webp",
           width: 800,
           height: 800,
           sourceWidth: 1536,
@@ -55798,7 +55888,7 @@ const chunk5: EndpointMeta[] = [
     title: "Model",
     titleShort: "Model AI",
     description:
-      "Jelajahi semua model AI. Filter berdasarkan jenis (teks/gambar/video/audio), tingkat konten, dan kecerdasan. Untuk model video: supportedDurations mencantumkan durasi klip valid dalam detik, supportedAspectRatios mencantumkan rasio valid, supportedFrameImages menunjukkan input bingkai yang diterima (first_frame = gambar ke video, last_frame = animasi menuju gambar akhir), allowedPassthroughParameters mencantumkan opsi tambahan yang diterima model (mis. negative_prompt, cfg_scale), generateAudio menandakan model menghasilkan audio dalam video. Kirim model id sebagai parameter model saat memanggil generate_video.",
+      "Jelajahi semua model AI. Filter berdasarkan jenis (teks/gambar/video/audio), tingkat konten, dan kecerdasan. Untuk model video: supportedDurations mencantumkan durasi klip valid dalam detik, supportedAspectRatios mencantumkan rasio valid, supportedFrameImages menunjukkan input bingkai yang diterima (first_frame = gambar ke video, last_frame = animasi menuju gambar akhir), allowedPassthroughParameters mencantumkan opsi tambahan yang diterima model (mis. negative_prompt, cfg_scale), generateAudio menandakan model menghasilkan audio dalam video. Kirim model id sebagai parameter model saat memanggil generate_video. Semua hasil ada dalam satu jawaban, tanpa halaman berikutnya.",
     icon: "sparkles",
     category: "ai",
     subCategory: "Inference",
@@ -57539,8 +57629,7 @@ const chunk5: EndpointMeta[] = [
           platform: "enums.platform.characterAi",
           creatorName: "L41nn",
           sourceUrl: "https://character.ai/character/GgU-v9j5",
-          avatarUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/00000000-0000-4000-8000-00000000a7a1/5b0c7e4a-9d2f-4c1e-8a6b-3f0d2e1c9b7a.webp",
+          avatarUrl: "https://example.com/avatar.webp",
           alreadyImported: false,
           importedFields: ["name", "avatar", "description", "definition"],
         },
@@ -58275,15 +58364,11 @@ const chunk6: EndpointMeta[] = [
     tags: ["Video", "Audio", "AI"],
     examples: {
       inputs: {
-        default: {
-          inputVideoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/chapter-1.mp4",
-        },
+        default: { inputVideoUrl: "https://example.com/chapter-1.mp4" },
       },
       responses: {
         default: {
-          audioUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/video-audio.m4a",
+          audioUrl: "https://example.com/video-audio.m4a",
           durationSeconds: 1106.4,
           codec: "aac",
           sourceCodec: "aac",
@@ -58314,10 +58399,8 @@ const chunk6: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          inputVideoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-1.mp4",
-          audioUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/music.mp3",
+          inputVideoUrl: "https://example.com/scene-1.mp4",
+          audioUrl: "https://example.com/music.mp3",
           audioMode: "replace",
           audioVolume: 1,
           audioFit: "trim",
@@ -58325,8 +58408,7 @@ const chunk6: EndpointMeta[] = [
       },
       responses: {
         default: {
-          videoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/video-audio-mux.mp4",
+          videoUrl: "https://example.com/video-audio-mux.mp4",
           durationSeconds: 10,
           width: 1280,
           height: 720,
@@ -58360,15 +58442,14 @@ const chunk6: EndpointMeta[] = [
       inputs: {
         default: {
           videoUrls: [
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-1.mp4",
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-2.mp4",
+            "https://example.com/scene-1.mp4",
+            "https://example.com/scene-2.mp4",
           ],
         },
       },
       responses: {
         default: {
-          videoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/joined-video.mp4",
+          videoUrl: "https://example.com/joined-video.mp4",
           durationSeconds: 16.1,
           clipCount: 2,
           reencoded: false,
@@ -58398,21 +58479,18 @@ const chunk6: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          videoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-1.mp4",
+          videoUrl: "https://example.com/scene-1.mp4",
           position: "last",
         },
         atTimestamp: {
-          videoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-1.mp4",
+          videoUrl: "https://example.com/scene-1.mp4",
           timestamp: "0:14.9",
           format: "png",
         },
       },
       responses: {
         default: {
-          imageUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/video-frame.webp",
+          imageUrl: "https://example.com/video-frame.webp",
           timestampSeconds: 14.96,
           videoDurationSeconds: 15,
           width: 720,
@@ -58482,16 +58560,14 @@ const chunk6: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          inputVideoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-1.mp4",
+          inputVideoUrl: "https://example.com/scene-1.mp4",
           startMs: 1250,
           endMs: 4500,
         },
       },
       responses: {
         default: {
-          videoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/trimmed-video.mp4",
+          videoUrl: "https://example.com/trimmed-video.mp4",
           durationSeconds: 3.25,
           durationMs: 3250,
           trimmedStartMs: 1250,
@@ -58522,11 +58598,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Tools",
     tags: ["Gambar", "AI"],
     examples: {
-      inputs: {
-        default: {
-          url: "/api/en-GLOBAL/vibe/agent/chat/threads/files/thread-123/screenshot-abc.png",
-        },
-      },
+      inputs: { default: { url: "https://example.com/screenshot.png" } },
     },
   },
   {

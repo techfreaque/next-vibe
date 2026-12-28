@@ -20697,7 +20697,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Skill",
-          "description": "Slug skill, misalnya 'thea' atau 'thea__cheap-smart'. Untuk slug favorit, gunakan favoriteId. Slug menentukan persona AI dan prompt sistem. Gunakan 'skill-creator' untuk membuat atau mengedit skill.",
+          "description": "Slug skill, misalnya 'thea' atau 'thea__uncensored'. Untuk slug favorit, gunakan favoriteId. Slug menentukan persona AI dan prompt sistem. Gunakan 'skill-creator' untuk membuat atau mengedit skill.",
           "placeholder": "default",
           "columns": 6,
           "schema": {
@@ -32557,7 +32557,7 @@
           "fieldType": "entity_picker",
           "labelField": "title",
           "label": "ID utas",
-          "description": "Pengenal unik utas yang akan diperbarui",
+          "description": "ID utas yang tepat, disalin dari daftar utas atau tautan utas. Jangan pernah menulisnya dari ingatan. Untuk menamai chat ini, pakai rename-thread",
           "columns": 12,
           "schema": {
             "def": {
@@ -43940,7 +43940,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL audio",
-          "description": "Tautan file audio yang akan didengarkan",
+          "description": "File audionya: audioUrl atau path lampiran dari chat ini, atau tautan langsung ke file audio. Halaman dengan pemutar (Spotify, SoundCloud, YouTube) bukan file.",
           "columns": 12,
           "schema": {
             "def": {
@@ -44174,7 +44174,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL video",
-          "description": "URL video yang ingin dijelaskan",
+          "description": "File videonya: videoUrl atau path lampiran dari chat ini, atau tautan langsung ke file MP4 atau WebM. Halaman yang menampilkan video (TikTok, YouTube, postingan) bukan file.",
           "columns": 12,
           "schema": {
             "def": {
@@ -48014,7 +48014,7 @@
     "toolName": "models",
     "title": "Model",
     "titleShort": "Model AI",
-    "description": "Jelajahi semua model AI. Filter berdasarkan jenis (teks/gambar/video/audio), tingkat konten, dan kecerdasan. Untuk model video: supportedDurations mencantumkan durasi klip valid dalam detik, supportedAspectRatios mencantumkan rasio valid, supportedFrameImages menunjukkan input bingkai yang diterima (first_frame = gambar ke video, last_frame = animasi menuju gambar akhir), allowedPassthroughParameters mencantumkan opsi tambahan yang diterima model (mis. negative_prompt, cfg_scale), generateAudio menandakan model menghasilkan audio dalam video. Kirim model id sebagai parameter model saat memanggil generate_video.",
+    "description": "Jelajahi semua model AI. Filter berdasarkan jenis (teks/gambar/video/audio), tingkat konten, dan kecerdasan. Untuk model video: supportedDurations mencantumkan durasi klip valid dalam detik, supportedAspectRatios mencantumkan rasio valid, supportedFrameImages menunjukkan input bingkai yang diterima (first_frame = gambar ke video, last_frame = animasi menuju gambar akhir), allowedPassthroughParameters mencantumkan opsi tambahan yang diterima model (mis. negative_prompt, cfg_scale), generateAudio menandakan model menghasilkan audio dalam video. Kirim model id sebagai parameter model saat memanggil generate_video. Semua hasil ada dalam satu jawaban, tanpa halaman berikutnya.",
     "fields": {
       "usage": {
         "request": "data",

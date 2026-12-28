@@ -65757,6 +65757,116 @@
           },
           "schemaType": "primitive"
         },
+        "fiscalYears": {
+          "type": "text",
+          "label": "Rok obrotowy",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "year": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "from": {
+                          "def": {
+                            "type": "string",
+                            "format": "date",
+                            "check": "string_format",
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "through": {
+                          "def": {
+                            "type": "string",
+                            "format": "date",
+                            "check": "string_format",
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "year": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "from": {
+                        "def": {
+                          "type": "string",
+                          "format": "date",
+                          "check": "string_format",
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "through": {
+                        "def": {
+                          "type": "string",
+                          "format": "date",
+                          "check": "string_format",
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "summary": {
           "type": "container",
           "layoutType": "grid",
@@ -83259,6 +83369,7 @@
           "fieldType": "entity_picker",
           "label": "Należy do",
           "description": "Uzupełnij dla osoby kontaktowej lub dodatkowego adresu firmy.",
+          "emptyLabel": "fields.parentId.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -83674,10 +83785,10 @@
         },
         "country": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Kraj",
-          "description": "Dwuliterowy kod kraju ISO.",
-          "placeholder": "PL",
+          "description": "Kraj adresu, jako kod na przykład DE.",
+          "placeholder": "Wybierz kraj",
           "columns": 4,
           "schema": {
             "def": {
@@ -83699,10 +83810,10 @@
         },
         "language": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "language_select",
           "label": "Język dokumentów",
           "description": "W tym języku kontrahent dostaje oferty i faktury.",
-          "placeholder": "pl",
+          "placeholder": "Wybierz język",
           "columns": 4,
           "schema": {
             "def": {
@@ -83889,6 +84000,7 @@
           "label": "Cennik",
           "description": "Ceny klienta dla nowych pozycji ofert, zamówień i faktur. Puste = cennik domyślny firmy.",
           "placeholder": "Domyślny cennik",
+          "emptyLabel": "fields.pricelistId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -83924,6 +84036,7 @@
           "label": "Warunki płatności klienta",
           "description": "Raty i skonto na fakturach dla tego klienta. Zastępują termin w dniach.",
           "placeholder": "Termin w dniach",
+          "emptyLabel": "fields.customerPaymentTermsId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -83959,6 +84072,7 @@
           "label": "Warunki płatności dostawcy",
           "description": "Ustalają termin płatności nowych faktur od tego dostawcy. Zastępują termin w dniach.",
           "placeholder": "Termin w dniach",
+          "emptyLabel": "fields.vendorPaymentTermsId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -84665,6 +84779,7 @@
           "label": "Warunki płatności klienta",
           "description": "Raty i skonto na fakturach dla tego klienta. Zastępują termin w dniach.",
           "placeholder": "Termin w dniach",
+          "emptyLabel": "fields.customerPaymentTermsId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -84700,6 +84815,7 @@
           "label": "Warunki płatności dostawcy",
           "description": "Ustalają termin płatności nowych faktur od tego dostawcy. Zastępują termin w dniach.",
           "placeholder": "Termin w dniach",
+          "emptyLabel": "fields.vendorPaymentTermsId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -84735,6 +84851,7 @@
           "label": "Cennik",
           "description": "Ceny klienta dla nowych pozycji ofert, zamówień i faktur. Puste = cennik domyślny firmy.",
           "placeholder": "Domyślny cennik",
+          "emptyLabel": "fields.pricelistId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -84766,10 +84883,10 @@
         },
         "country": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Kraj",
-          "description": "Dwuliterowy kod kraju ISO.",
-          "placeholder": "PL",
+          "description": "Kraj adresu, jako kod na przykład DE.",
+          "placeholder": "Wybierz kraj",
           "columns": 4,
           "schema": {
             "def": {
@@ -84791,10 +84908,10 @@
         },
         "language": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "language_select",
           "label": "Język dokumentów",
           "description": "W tym języku kontrahent dostaje oferty i faktury.",
-          "placeholder": "pl",
+          "placeholder": "Wybierz język",
           "columns": 4,
           "schema": {
             "def": {
@@ -85062,6 +85179,7 @@
           "fieldType": "entity_picker",
           "label": "Należy do",
           "description": "Uzupełnij dla osoby kontaktowej lub dodatkowego adresu firmy.",
+          "emptyLabel": "fields.parentId.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -85477,10 +85595,10 @@
         },
         "country": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Kraj",
-          "description": "Dwuliterowy kod kraju ISO.",
-          "placeholder": "PL",
+          "description": "Kraj adresu, jako kod na przykład DE.",
+          "placeholder": "Wybierz kraj",
           "columns": 4,
           "schema": {
             "def": {
@@ -85502,10 +85620,10 @@
         },
         "language": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "language_select",
           "label": "Język dokumentów",
           "description": "W tym języku kontrahent dostaje oferty i faktury.",
-          "placeholder": "pl",
+          "placeholder": "Wybierz język",
           "columns": 4,
           "schema": {
             "def": {
@@ -85692,6 +85810,7 @@
           "label": "Cennik",
           "description": "Ceny klienta dla nowych pozycji ofert, zamówień i faktur. Puste = cennik domyślny firmy.",
           "placeholder": "Domyślny cennik",
+          "emptyLabel": "fields.pricelistId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -85727,6 +85846,7 @@
           "label": "Warunki płatności klienta",
           "description": "Raty i skonto na fakturach dla tego klienta. Zastępują termin w dniach.",
           "placeholder": "Termin w dniach",
+          "emptyLabel": "fields.customerPaymentTermsId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -85762,6 +85882,7 @@
           "label": "Warunki płatności dostawcy",
           "description": "Ustalają termin płatności nowych faktur od tego dostawcy. Zastępują termin w dniach.",
           "placeholder": "Termin w dniach",
+          "emptyLabel": "fields.vendorPaymentTermsId.placeholder",
           "columns": 4,
           "schema": {
             "def": {
@@ -86529,6 +86650,144 @@
           "label": "Tylko firmy i osoby",
           "description": "Ukryj adresy i osoby kontaktowe przypisane do firm.",
           "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
+                        },
+                        {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "true": "true",
+                              "false": "false"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "true": "true",
+                            "false": "false"
+                          },
+                          "options": ["true", "false"]
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "boolean"
+                        },
+                        "type": "boolean"
+                      },
+                      {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "true": "true",
+                            "false": "false"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "true": "true",
+                          "false": "false"
+                        },
+                        "options": ["true", "false"]
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "boolean"
+                        },
+                        "type": "boolean"
+                      },
+                      {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "true": "true",
+                            "false": "false"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "true": "true",
+                          "false": "false"
+                        },
+                        "options": ["true", "false"]
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "true": "true",
+                          "false": "false"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "true": "true",
+                        "false": "false"
+                      },
+                      "options": ["true", "false"]
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "recordsOnly": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Kontrahenci",
+          "hidden": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -140860,6 +141119,196 @@
           },
           "schemaType": "primitive"
         },
+        "undo": {
+          "type": "form_field",
+          "fieldType": "json",
+          "label": "Cofnij",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "lineId": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "targetType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "journal_line": "journal_line",
+                              "invoice": "invoice",
+                              "bill": "bill"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "journal_line": "journal_line",
+                            "invoice": "invoice",
+                            "bill": "bill"
+                          },
+                          "options": ["journal_line", "invoice", "bill"]
+                        },
+                        "targetId": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "amount": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "currency": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "bookedDate": {
+                          "def": {
+                            "type": "string",
+                            "format": "date",
+                            "check": "string_format",
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "checks": []
+                    },
+                    "type": "object"
+                  },
+                  "checks": [{}, {}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "lineId": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "targetType": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "journal_line": "journal_line",
+                            "invoice": "invoice",
+                            "bill": "bill"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "journal_line": "journal_line",
+                          "invoice": "invoice",
+                          "bill": "bill"
+                        },
+                        "options": ["journal_line", "invoice", "bill"]
+                      },
+                      "targetId": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "amount": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "currency": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "bookedDate": {
+                        "def": {
+                          "type": "string",
+                          "format": "date",
+                          "check": "string_format",
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "checks": []
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "undoneCount": {
+          "type": "text",
+          "label": "Cofnięto: {{count}}. Transakcje są znów do przypisania.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "preview": {
           "type": "text",
           "label": "Tylko podgląd",
@@ -141089,6 +141538,18 @@
                       },
                       "type": "string"
                     },
+                    "targetDescription": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "matchKind": {
                       "def": {
                         "type": "enum",
@@ -141231,6 +141692,18 @@
                       "type": "string"
                     },
                     "type": "string"
+                  },
+                  "targetDescription": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "optional"
                   },
                   "matchKind": {
                     "def": {
@@ -141553,6 +142026,18 @@
                               "type": "string"
                             },
                             "type": "string"
+                          },
+                          "targetDescription": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "optional"
                           },
                           "matchKind": {
                             "def": {
@@ -143518,7 +144003,7 @@
         },
         "billId": {
           "type": "text",
-          "label": "Szkic faktury z wyciągu",
+          "label": "Utwórz do tego fakturę dostawcy",
           "schema": {
             "def": {
               "type": "nullable",
@@ -144053,6 +144538,18 @@
                                 },
                                 "type": "string"
                               },
+                              "targetDescription": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "matchKind": {
                                 "def": {
                                   "type": "enum",
@@ -144554,6 +145051,18 @@
                                 "type": "string"
                               },
                               "type": "string"
+                            },
+                            "targetDescription": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "optional"
                             },
                             "matchKind": {
                               "def": {
@@ -167723,8 +168232,8 @@
   {
     "toolName": "supplier-invoice-upload",
     "title": "Wgraj fakturę dostawcy",
-    "titleShort": "Prześlij PDF faktury",
-    "description": "Wgraj fakturę dostawcy w PDF. Zostanie odczytana, zapisana jako szkic i połączona z przelewem, którym ją opłacono.",
+    "titleShort": "Dodaj plik faktury",
+    "description": "Wybierz PDF lub zdjęcie faktury. Sprawdź dane przed zapisaniem wersji roboczej.",
     "fields": {
       "usage": {
         "request": "data",
@@ -167776,8 +168285,8 @@
         "file": {
           "type": "form_field",
           "fieldType": "file",
-          "label": "Faktura PDF",
-          "description": "Faktura dostawcy w PDF, do 2 MB.",
+          "label": "Plik faktury",
+          "description": "PDF, JPG lub PNG. Z pliku PDF zawierającego tekst można uzupełnić część pól. Dane ze zdjęcia wpisz ręcznie.",
           "accept": ".pdf,application/pdf",
           "maxSize": 2097152,
           "schema": {
@@ -205827,8 +206336,8 @@
   },
   {
     "toolName": "payment_bill_billId_approve_POST",
-    "title": "Sprawdź status faktury",
-    "titleShort": "Sprawdź status faktury",
+    "title": "Zatwierdź fakturę",
+    "titleShort": "Zatwierdź fakturę",
     "description": "Zmienia status wersji roboczej lub otrzymanej faktury od dostawcy.",
     "fields": {
       "usage": {
@@ -207293,6 +207802,36 @@
             "type": "optional"
           },
           "hidden": true,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "purchaseOrderId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "response": true
           },
@@ -210958,6 +211497,7 @@
           "label": "MPK / projekt",
           "description": "Miejsce powstawania kosztów, projekt lub dział, który ponosi ten koszt w rachunku wyników według wymiarów.",
           "placeholder": "Bez przypisania",
+          "emptyLabel": "dimensionId.placeholder",
           "columns": 12,
           "schema": {
             "def": {
@@ -218843,9 +219383,9 @@
   },
   {
     "toolName": "company-payment-settings",
-    "title": "Ustawienia płatności firmy",
-    "titleShort": "Ustawienia płatności firmy",
-    "description": "Ustaw IBAN/BIC drukowany na fakturach PDF i w kodach QR, włącz linki do płatności online na fakturach i faktury cykliczne.",
+    "title": "Ustawienia płatności",
+    "titleShort": "Ustawienia płatności",
+    "description": "Jak płacą klienci: przelewem, online albo na podstawie faktur cyklicznych.",
     "fields": {
       "usage": {
         "request": "data",
@@ -219009,6 +219549,32 @@
           },
           "schemaType": "primitive"
         },
+        "stripeClearingAccountName": {
+          "type": "text",
+          "label": "Konto rozliczeniowe płatności online",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "autoBookStripePayments": {
           "type": "text",
           "label": "Automatycznie księguj płatności online",
@@ -219025,7 +219591,7 @@
         },
         "recurringInvoicesEnabled": {
           "type": "text",
-          "label": "Włącz automatyczne wystawianie faktur cyklicznych dla tej firmy",
+          "label": "Wystawiaj faktury cykliczne automatycznie w ustalonym dniu",
           "schema": {
             "def": {
               "type": "boolean"
@@ -219086,9 +219652,9 @@
   },
   {
     "toolName": "company-payment-settings-save",
-    "title": "Zapisz ustawienia płatności",
-    "titleShort": "Zapisz ustawienia płatności",
-    "description": "Ustaw IBAN/BIC drukowany na fakturach PDF i w kodach QR, włącz linki do płatności online na fakturach i faktury cykliczne.",
+    "title": "Edytuj ustawienia płatności",
+    "titleShort": "Edytuj ustawienia płatności",
+    "description": "Jak płacą klienci: przelewem, online albo na podstawie faktur cyklicznych.",
     "fields": {
       "usage": {
         "request": "data",
@@ -219224,6 +219790,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Nazwa konta płatności",
+          "description": "Notatka dla Ciebie. Klienci jej nie widzą.",
           "schema": {
             "def": {
               "type": "optional",
@@ -219304,7 +219871,7 @@
         "recurringInvoicesEnabled": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Włącz automatyczne wystawianie faktur cyklicznych dla tej firmy",
+          "label": "Wystawiaj faktury cykliczne automatycznie w ustalonym dniu",
           "schema": {
             "def": {
               "type": "default",
@@ -225366,6 +225933,56 @@
                 },
                 "schemaType": "primitive"
               },
+              "displayStatus": {
+                "type": "text",
+                "label": "Ostatnie faktury",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "DRAFT": "enums.invoiceStatus.draft",
+                          "OPEN": "enums.invoiceStatus.open",
+                          "PAID": "enums.invoiceStatus.paid",
+                          "VOID": "enums.invoiceStatus.void",
+                          "UNCOLLECTIBLE": "enums.invoiceStatus.uncollectible",
+                          "OVERDUE": "widget.overdue",
+                          "PARTLY_PAID": "widget.partlyPaid",
+                          "CREDIT_NOTE": "widget.creditNote"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "DRAFT": "enums.invoiceStatus.draft",
+                        "OPEN": "enums.invoiceStatus.open",
+                        "PAID": "enums.invoiceStatus.paid",
+                        "VOID": "enums.invoiceStatus.void",
+                        "UNCOLLECTIBLE": "enums.invoiceStatus.uncollectible",
+                        "OVERDUE": "widget.overdue",
+                        "PARTLY_PAID": "widget.partlyPaid",
+                        "CREDIT_NOTE": "widget.creditNote"
+                      },
+                      "options": [
+                        "enums.invoiceStatus.draft",
+                        "enums.invoiceStatus.open",
+                        "enums.invoiceStatus.paid",
+                        "enums.invoiceStatus.void",
+                        "enums.invoiceStatus.uncollectible",
+                        "widget.overdue",
+                        "widget.partlyPaid",
+                        "widget.creditNote"
+                      ]
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "amount": {
                 "type": "text",
                 "label": "Ostatnie faktury",
@@ -229091,6 +229708,36 @@
           },
           "schemaType": "primitive"
         },
+        "orderId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "customerName": {
           "type": "text",
           "label": "Sukces",
@@ -231916,12 +232563,12 @@
   },
   {
     "toolName": "payment_estimate_estimateId_send_POST",
-    "title": "Oznacz ofertę jako wysłaną",
-    "titleShort": "Oznacz ofertę jako wysłaną",
-    "description": "Oznacz ofertę jako wysłaną do klienta",
+    "title": "Wyślij ofertę",
+    "titleShort": "Wyślij ofertę",
+    "description": "Wyślij ofertę klientowi e-mailem albo zaznacz, że już ją wysłano.",
     "fields": {
       "usage": {
-        "request": "urlPathParams",
+        "request": "data&urlPathParams",
         "response": true
       },
       "children": {
@@ -231944,6 +232591,31 @@
           "labelField": "estimateNumber",
           "usage": {
             "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "emailTo": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Wyślij na adres",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "email",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
           },
           "schemaType": "primitive"
         },
@@ -232028,9 +232700,9 @@
   },
   {
     "toolName": "payment_estimate_create_POST",
-    "title": "Utwórz ofertę",
-    "titleShort": "Utwórz wycenę",
-    "description": "Utwórz nową ofertę handlową w stanie roboczym",
+    "title": "Nowa oferta",
+    "titleShort": "Nowa oferta",
+    "description": "Co oferujesz i za ile. Do wysłania pozostaje szkicem.",
     "fields": {
       "usage": {
         "request": "data",
@@ -236011,9 +236683,9 @@
   },
   {
     "toolName": "invoice-deliver-email",
-    "title": "Wyślij dokument e-mailem",
-    "titleShort": "Wyślij dokument e-mailem",
-    "description": "Wyślij plik PDF do klienta z systemowego konta hi@.",
+    "title": "Wyślij fakturę e-mailem",
+    "titleShort": "Wyślij fakturę e-mailem",
+    "description": "Klient dostanie fakturę jako załącznik PDF.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -237556,6 +238228,67 @@
           },
           "schemaType": "primitive"
         },
+        "records": {
+          "type": "text",
+          "label": "Brakujące dane",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "companyId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "partnerId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "frozen": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "training": {
           "type": "text",
           "label": "Uruchom test Peppol",
@@ -238143,6 +238876,29 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "amountCredited": {
+          "type": "text",
+          "label": "Skorygowano",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -239541,6 +240297,133 @@
                         "type": "string"
                       },
                       "note": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sentReminders": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "id": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "sentAt": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "stage": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "pre_due": "pre_due",
+                              "stage_1": "stage_1",
+                              "stage_2": "stage_2",
+                              "stage_3": "stage_3"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "pre_due": "pre_due",
+                            "stage_1": "stage_1",
+                            "stage_2": "stage_2",
+                            "stage_3": "stage_3"
+                          },
+                          "options": [
+                            "pre_due",
+                            "stage_1",
+                            "stage_2",
+                            "stage_3"
+                          ]
+                        },
+                        "recipientEmail": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "id": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "sentAt": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "stage": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "pre_due": "pre_due",
+                            "stage_1": "stage_1",
+                            "stage_2": "stage_2",
+                            "stage_3": "stage_3"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "pre_due": "pre_due",
+                          "stage_1": "stage_1",
+                          "stage_2": "stage_2",
+                          "stage_3": "stage_3"
+                        },
+                        "options": ["pre_due", "stage_1", "stage_2", "stage_3"]
+                      },
+                      "recipientEmail": {
                         "def": {
                           "type": "nullable",
                           "innerType": {
@@ -241465,9 +242348,9 @@
   },
   {
     "toolName": "invoice-reverse-payment",
-    "title": "Cofnij wpłatę klienta",
-    "titleShort": "Cofnij wpłatę klienta",
-    "description": "Podaj powód korekty. Pierwotny zapis pozostanie w dzienniku.",
+    "title": "Cofnij wpłatę",
+    "titleShort": "Cofnij wpłatę",
+    "description": "Gdy pieniądze wróciły albo wpłatę wpisano przez pomyłkę. Faktura znów będzie nieopłacona. W księgach zostają oba zapisy.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -241497,7 +242380,7 @@
         "paymentEntryId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Numer księgowania wpłaty",
+          "label": "Zapis",
           "schema": {
             "def": {
               "type": "string",
@@ -241516,7 +242399,7 @@
         "reversalDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Data korekty",
+          "label": "Cofnij z datą",
           "placeholder": "Dzisiaj",
           "schema": {
             "def": {
@@ -241654,7 +242537,7 @@
         "reason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Powód korekty",
+          "label": "Dlaczego?",
           "placeholder": "Na przykład: bank zwrócił wpłatę",
           "schema": {
             "def": {
@@ -242068,10 +242951,10 @@
     "toolName": "payment_invoice_invoiceId_send_POST",
     "title": "Wystaw fakturę",
     "titleShort": "Wystaw fakturę",
-    "description": "Wystaw szkic i zaksięguj należność.",
+    "description": "Faktura dostanie ostateczny numer i trafi do ksiąg. Potem można ją już tylko anulować albo poprawić korektą. Żaden e-mail nie zostanie wysłany.",
     "fields": {
       "usage": {
-        "request": "urlPathParams",
+        "request": "data&urlPathParams",
         "response": true
       },
       "children": {
@@ -242094,6 +242977,57 @@
           "labelField": "invoiceSequenceNumber",
           "usage": {
             "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "emailTo": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Wyślij na adres",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "email",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "emailedTo": {
+          "type": "text",
+          "label": "Wyślij na adres",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
           },
           "schemaType": "primitive"
         },
@@ -242332,7 +243266,7 @@
         "customerId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Klient",
+          "label": "Konto klienta (z rejestracji online)",
           "description": "Wyszukaj klienta według nazwy.",
           "columns": 12,
           "schema": {
@@ -242361,7 +243295,7 @@
           "type": "form_field",
           "fieldType": "datetime",
           "label": "Termin płatności",
-          "description": "Kiedy faktura jest wymagalna",
+          "description": "Zostaw puste, a zadziałają warunki płatności klienta. Jeśli ich nie ma, 30 dni.",
           "placeholder": "Wybierz datę",
           "columns": 6,
           "schema": {
@@ -243870,6 +244804,7 @@
           "label": "Konto przychodów",
           "description": "Księguje kwotę netto tej pozycji na to konto. Puste pole oznacza domyślne konto przychodów firmy.",
           "placeholder": "Domyślne konto przychodów",
+          "emptyLabel": "revenueAccountId.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -243899,6 +244834,7 @@
           "label": "MPK / projekt",
           "description": "Miejsce powstawania kosztów, projekt lub dział, do którego ta pozycja trafi w rachunku wyników według wymiarów.",
           "placeholder": "Bez przypisania",
+          "emptyLabel": "dimensionId.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -245035,6 +245971,71 @@
           },
           "schemaType": "primitive"
         },
+        "collectionOpenTotals": {
+          "type": "text",
+          "label": "Do zapłaty",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "currency": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        },
+                        "amount": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "currency": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "amount": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "invoices": {
           "type": "container",
           "columns": 12,
@@ -245725,6 +246726,27 @@
                 },
                 "schemaType": "primitive"
               },
+              "canRemind": {
+                "type": "text",
+                "label": "Przeterminowana",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "createdAt": {
                 "type": "text",
                 "label": "Utworzono dnia",
@@ -246357,7 +247379,7 @@
         "lineDescription": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Opis pozycji",
+          "label": "Opis",
           "schema": {
             "def": {
               "type": "string",
@@ -246415,7 +247437,7 @@
         "lineTaxRate": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Stawka VAT (np. 0.23)",
+          "label": "Stawka VAT",
           "schema": {
             "def": {
               "type": "default",
@@ -246461,7 +247483,7 @@
         "isEnabled": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Włączony",
+          "label": "Uruchom od razu",
           "schema": {
             "def": {
               "type": "default",
@@ -246482,7 +247504,7 @@
         "autoIssue": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Automatycznie wystawiaj",
+          "label": "Wystaw fakturę bez pytania",
           "schema": {
             "def": {
               "type": "default",
@@ -246503,7 +247525,7 @@
         "autoSendEmail": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Automatycznie wysyłaj PDF przez hi@",
+          "label": "Wyślij PDF klientowi e-mailem",
           "schema": {
             "def": {
               "type": "default",
@@ -249512,7 +250534,7 @@
   {
     "toolName": "invoice-reminders-run",
     "title": "Uruchom przypomnienia o płatności",
-    "titleShort": "Uruchom przypomnienia",
+    "titleShort": "Przypomnij",
     "description": "Podgląd lub wysyłka etapowych przypomnień o płatności dla przeterminowanych otwartych faktur.",
     "fields": {
       "usage": {
@@ -249541,6 +250563,32 @@
             "type": "optional"
           },
           "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "invoiceId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "label": "Numer faktury",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "request": "data"
           },
@@ -249628,6 +250676,43 @@
               }
             },
             "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "approvedMessages": {
+          "type": "form_field",
+          "fieldType": "json",
+          "label": "Podgląd wiadomości",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}, {}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -250052,6 +251137,38 @@
                         }
                       },
                       "type": "nullable"
+                    },
+                    "message": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "subject": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "text": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "reviewToken": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "optional"
                     }
                   }
                 },
@@ -250275,6 +251392,38 @@
                       }
                     },
                     "type": "nullable"
+                  },
+                  "message": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "subject": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "text": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "reviewToken": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "optional"
                   }
                 }
               },
@@ -267679,7 +268828,7 @@
   },
   {
     "toolName": "catalog-product-get",
-    "title": "Pobierz produkt z katalogu",
+    "title": "Zobacz produkt",
     "titleShort": "Szczegóły produktu",
     "description": "Pobierz jeden produkt z katalogu na podstawie ID.",
     "fields": {
@@ -267740,6 +268889,48 @@
                             "type": "string"
                           },
                           "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "categoryName": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "stock": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "onHand": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "reserved": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            }
+                          },
+                          "type": "object"
                         }
                       },
                       "type": "optional"
@@ -268110,7 +269301,7 @@
             },
             "sku": {
               "type": "text",
-              "label": "SKU",
+              "label": "Numer artykułu",
               "schema": {
                 "def": {
                   "type": "nullable",
@@ -268164,7 +269355,7 @@
             },
             "basePrice": {
               "type": "text",
-              "label": "Cena bazowa",
+              "label": "Cena netto",
               "schema": {
                 "def": {
                   "type": "number",
@@ -268194,7 +269385,7 @@
             },
             "defaultTaxRate": {
               "type": "text",
-              "label": "Domyślna stawka podatkowa",
+              "label": "VAT",
               "schema": {
                 "def": {
                   "type": "nullable",
@@ -268355,8 +269546,8 @@
   },
   {
     "toolName": "products_catalog_productId_update_PATCH",
-    "title": "Aktualizuj produkt",
-    "titleShort": "Zaktualizuj produkt",
+    "title": "Edytuj produkt",
+    "titleShort": "Edytuj produkt",
     "description": "Zaktualizuj pola istniejącego produktu w katalogu.",
     "fields": {
       "usage": {
@@ -268496,8 +269687,8 @@
             "sku": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "SKU",
-              "description": "Zaktualizowany wewnętrzny kod produktu",
+              "label": "Numer artykułu",
+              "description": "Własny numer tego produktu",
               "placeholder": "WD-001",
               "schema": {
                 "def": {
@@ -268530,7 +269721,7 @@
               "type": "form_field",
               "fieldType": "text",
               "label": "Jednostka",
-              "description": "Zaktualizowana jednostka rozliczeniowa",
+              "description": "Czego dotyczy cena: godzina, sztuka, licencja",
               "placeholder": "godzina",
               "schema": {
                 "def": {
@@ -268553,8 +269744,8 @@
             "basePrice": {
               "type": "form_field",
               "fieldType": "number",
-              "label": "Cena bazowa",
-              "description": "Zaktualizowana cena bazowa",
+              "label": "Cena netto",
+              "description": "Bez VAT, za jednostkę",
               "placeholder": "150,00",
               "schema": {
                 "def": {
@@ -268577,7 +269768,7 @@
             },
             "currency": {
               "type": "form_field",
-              "fieldType": "text",
+              "fieldType": "currency_select",
               "label": "Waluta",
               "description": "Zaktualizowany 3-literowy kod waluty ISO",
               "placeholder": "EUR",
@@ -268602,8 +269793,8 @@
             "defaultTaxRate": {
               "type": "form_field",
               "fieldType": "number",
-              "label": "Domyślna stawka podatku",
-              "description": "Zaktualizowana domyślna stawka VAT jako ułamek dziesiętny",
+              "label": "VAT",
+              "description": "Trafia na nowe oferty i faktury. Jako ułamek: 0,19 dla 19%",
               "placeholder": "0,23",
               "schema": {
                 "def": {
@@ -268629,19 +269820,25 @@
               "fieldType": "entity_picker",
               "labelField": "name",
               "label": "Kategoria",
-              "description": "Zaktualizowana kategoria produktu",
+              "description": "Grupuje produkty na listach",
               "schema": {
                 "def": {
                   "type": "optional",
                   "innerType": {
                     "def": {
-                      "type": "string",
-                      "format": "uuid",
-                      "check": "string_format",
-                      "abort": false,
-                      "pattern": {}
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
                     },
-                    "type": "string"
+                    "type": "nullable"
                   }
                 },
                 "type": "optional"
@@ -269260,8 +270457,8 @@
   },
   {
     "toolName": "products_catalog_create_POST",
-    "title": "Utwórz produkt",
-    "titleShort": "Utwórz produkt",
+    "title": "Nowy produkt",
+    "titleShort": "Nowy produkt",
     "description": "Dodaj produkt lub usługę do swojego katalogu.",
     "fields": {
       "usage": {
@@ -269367,8 +270564,8 @@
             "sku": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "SKU",
-              "description": "Wewnętrzny kod produktu",
+              "label": "Numer artykułu",
+              "description": "Własny numer tego produktu",
               "placeholder": "WD-001",
               "schema": {
                 "def": {
@@ -269392,7 +270589,7 @@
               "type": "form_field",
               "fieldType": "text",
               "label": "Jednostka",
-              "description": "Jednostka rozliczeniowa (np. godzina, sztuka, licencja)",
+              "description": "Czego dotyczy cena: godzina, sztuka, licencja",
               "placeholder": "godzina",
               "schema": {
                 "def": {
@@ -269415,8 +270612,8 @@
             "basePrice": {
               "type": "form_field",
               "fieldType": "number",
-              "label": "Cena bazowa",
-              "description": "Domyślna cena w wybranej walucie",
+              "label": "Cena netto",
+              "description": "Bez VAT, za jednostkę",
               "placeholder": "150,00",
               "schema": {
                 "def": {
@@ -269433,7 +270630,7 @@
             },
             "currency": {
               "type": "form_field",
-              "fieldType": "text",
+              "fieldType": "currency_select",
               "label": "Waluta",
               "description": "3-literowy kod waluty ISO",
               "placeholder": "EUR",
@@ -269458,8 +270655,8 @@
             "defaultTaxRate": {
               "type": "form_field",
               "fieldType": "number",
-              "label": "Domyślna stawka podatku",
-              "description": "Domyślna stawka VAT jako ułamek dziesiętny (np. 0,23 dla 23%)",
+              "label": "VAT",
+              "description": "Trafia na nowe oferty i faktury. Jako ułamek: 0,19 dla 19%",
               "placeholder": "0,23",
               "schema": {
                 "def": {
@@ -269512,7 +270709,7 @@
               "fieldType": "entity_picker",
               "labelField": "name",
               "label": "Kategoria",
-              "description": "Kategoria produktu",
+              "description": "Grupuje produkty na listach",
               "schema": {
                 "def": {
                   "type": "optional",
@@ -283412,7 +284609,7 @@
   },
   {
     "toolName": "purchasing_order_poId_get_GET",
-    "title": "Pobierz zamówienie zakupu",
+    "title": "Zobacz zamówienie",
     "titleShort": "Szczegóły zamówienia",
     "description": "Pobierz zamówienie zakupu z pozycjami i historią odbioru.",
     "fields": {
@@ -284855,7 +286052,7 @@
   {
     "toolName": "purchasing_order_poId_update_PATCH",
     "title": "Aktualizuj zamówienie",
-    "titleShort": "Zaktualizuj zamówienie",
+    "titleShort": "Edytuj zamówienie",
     "description": "Edytuj dane i pozycje zamówienia roboczego.",
     "fields": {
       "usage": {
@@ -284942,17 +286139,105 @@
           "type": "form_field",
           "fieldType": "date",
           "label": "Oczekiwana dostawa",
-          "description": "Oczekiwana data dostawy",
-          "placeholder": "2024-03-01",
+          "description": "Kiedy towar powinien dotrzeć.",
+          "placeholder": "Wybierz datę",
           "columns": 4,
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "pipe",
-                  "in": {
+                  "type": "nullable",
+                  "innerType": {
                     "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
                       "type": "union",
                       "options": [
                         {
@@ -284978,97 +286263,15 @@
                         }
                       ]
                     },
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
+                    "out": {
+                      "def": {
+                        "type": "transform"
                       },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "out": {
-                    "def": {
                       "type": "transform"
-                    },
-                    "type": "transform"
+                    }
                   }
                 },
-                "type": "pipe",
-                "in": {
-                  "def": {
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "type": "union",
-                  "options": [
-                    {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    {
-                      "def": {
-                        "type": "date"
-                      },
-                      "type": "date"
-                    },
-                    {
-                      "def": {
-                        "type": "number",
-                        "coerce": true,
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  ]
-                },
-                "out": {
-                  "def": {
-                    "type": "transform"
-                  },
-                  "type": "transform"
-                }
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -285091,13 +286294,19 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string",
-                  "format": "uuid",
-                  "check": "string_format",
-                  "abort": false,
-                  "pattern": {}
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
                 },
-                "type": "string"
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -285112,7 +286321,7 @@
           "fieldType": "textarea",
           "label": "Notatki",
           "description": "Notatki wewnętrzne",
-          "placeholder": "Pilne zamówienie",
+          "placeholder": "Opcjonalnie",
           "columns": 12,
           "schema": {
             "def": {
@@ -285149,7 +286358,7 @@
                         "description": {
                           "def": {
                             "type": "string",
-                            "checks": [{}, {}]
+                            "checks": [{}, {}, {}]
                           },
                           "type": "string"
                         },
@@ -285179,11 +286388,17 @@
                         },
                         "unitPrice": {
                           "def": {
-                            "type": "number",
-                            "checks": [{}]
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [{}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
                           },
-                          "type": "number",
-                          "isFinite": true
+                          "type": "optional"
                         },
                         "taxRate": {
                           "def": {
@@ -285237,7 +286452,7 @@
                       "description": {
                         "def": {
                           "type": "string",
-                          "checks": [{}, {}]
+                          "checks": [{}, {}, {}]
                         },
                         "type": "string"
                       },
@@ -285267,11 +286482,17 @@
                       },
                       "unitPrice": {
                         "def": {
-                          "type": "number",
-                          "checks": [{}]
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
                         },
-                        "type": "number",
-                        "isFinite": true
+                        "type": "optional"
                       },
                       "taxRate": {
                         "def": {
@@ -285505,8 +286726,8 @@
   },
   {
     "toolName": "purchasing_order_create_POST",
-    "title": "Utwórz zamówienie zakupu",
-    "titleShort": "Utwórz zamówienie",
+    "title": "Nowe zamówienie do dostawcy",
+    "titleShort": "Nowe zamówienie",
     "description": "Nowe zamówienie zakupu w statusie Szkic.",
     "fields": {
       "usage": {
@@ -285587,8 +286808,8 @@
           "type": "form_field",
           "fieldType": "date",
           "label": "Oczekiwana dostawa",
-          "description": "Oczekiwana data dostawy (opcjonalnie)",
-          "placeholder": "2024-03-01",
+          "description": "Kiedy towar powinien dotrzeć.",
+          "placeholder": "Wybierz datę",
           "columns": 4,
           "schema": {
             "def": {
@@ -285757,7 +286978,7 @@
           "fieldType": "textarea",
           "label": "Notatki",
           "description": "Notatki wewnętrzne do zamówienia",
-          "placeholder": "Pilne zamówienie",
+          "placeholder": "Opcjonalnie",
           "columns": 12,
           "schema": {
             "def": {
@@ -285767,6 +286988,163 @@
                   "type": "string"
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "lines": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Pozycje",
+          "description": "Zamówione produkty i ilości",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "description": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}, {}, {}]
+                          },
+                          "type": "string"
+                        },
+                        "productId": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "quantity": {
+                          "def": {
+                            "type": "number",
+                            "checks": [{}]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "unitPrice": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [{}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "taxRate": {
+                          "def": {
+                            "type": "default",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [{}, {}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "default"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "description": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}, {}, {}]
+                        },
+                        "type": "string"
+                      },
+                      "productId": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "quantity": {
+                        "def": {
+                          "type": "number",
+                          "checks": [{}]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "unitPrice": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "taxRate": {
+                        "def": {
+                          "type": "default",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}, {}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "default"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
               }
             },
             "type": "optional"
@@ -299194,6 +300572,7 @@
           "label": "VAT naliczany przez dostawcę",
           "description": "VAT, który dostawca wykazuje na fakturach i który jest już w kwocie, którą mu płacisz. Zostaw puste, jeśli dostawca nie nalicza VAT.",
           "placeholder": "Bez VAT",
+          "emptyLabel": "defaultTaxRate.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -299808,6 +301187,7 @@
           "label": "VAT naliczany przez dostawcę",
           "description": "VAT, który dostawca wykazuje na fakturach i który jest już w kwocie, którą mu płacisz. Zostaw puste, jeśli dostawca nie nalicza VAT.",
           "placeholder": "Bez VAT",
+          "emptyLabel": "defaultTaxRate.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -308645,6 +310025,7 @@
           "label": "Produkt",
           "description": "Produkt z katalogu. Produkty fizyczne wychodzą z magazynu.",
           "placeholder": "Pozycja opisowa",
+          "emptyLabel": "fields.productId.placeholder",
           "columns": 12,
           "schema": {
             "def": {
@@ -309076,6 +310457,7 @@
           "label": "Adres dostawy",
           "description": "Wysyłka na inny adres klienta. Puste pole oznacza wysyłkę na adres klienta.",
           "placeholder": "Jak adres klienta",
+          "emptyLabel": "fields.deliveryPartnerId.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -309151,9 +310533,97 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "pipe",
-                  "in": {
+                  "type": "nullable",
+                  "innerType": {
                     "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
                       "type": "union",
                       "options": [
                         {
@@ -309179,97 +310649,15 @@
                         }
                       ]
                     },
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
+                    "out": {
+                      "def": {
+                        "type": "transform"
                       },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "out": {
-                    "def": {
                       "type": "transform"
-                    },
-                    "type": "transform"
+                    }
                   }
                 },
-                "type": "pipe",
-                "in": {
-                  "def": {
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "type": "union",
-                  "options": [
-                    {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    {
-                      "def": {
-                        "type": "date"
-                      },
-                      "type": "date"
-                    },
-                    {
-                      "def": {
-                        "type": "number",
-                        "coerce": true,
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  ]
-                },
-                "out": {
-                  "def": {
-                    "type": "transform"
-                  },
-                  "type": "transform"
-                }
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -309291,25 +310679,31 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "number",
-                  "coerce": true,
-                  "checks": [
-                    {
-                      "def": {
-                        "type": "number",
-                        "check": "number_format",
-                        "abort": false,
-                        "format": "safeint"
-                      },
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
                       "type": "number",
-                      "isFinite": true
+                      "coerce": true,
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
                     },
-                    {},
-                    {}
-                  ]
+                    "type": "number",
+                    "isFinite": true
+                  }
                 },
-                "type": "number",
-                "isFinite": true
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -309372,6 +310766,191 @@
                   }
                 },
                 "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "lines": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Pozycje",
+          "description": "Nowa pełna lista pozycji. Pomiń, aby zachować zapisane.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "productId": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "description": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}, {}, {}]
+                          },
+                          "type": "string"
+                        },
+                        "quantity": {
+                          "def": {
+                            "type": "number",
+                            "checks": [{}, {}]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "unitPrice": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [{}, {}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "discountPercent": {
+                          "def": {
+                            "type": "default",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [{}, {}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "default"
+                        },
+                        "taxRate": {
+                          "def": {
+                            "type": "default",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [{}, {}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "default"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "productId": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "description": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}, {}, {}]
+                        },
+                        "type": "string"
+                      },
+                      "quantity": {
+                        "def": {
+                          "type": "number",
+                          "checks": [{}, {}]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "unitPrice": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}, {}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "discountPercent": {
+                        "def": {
+                          "type": "default",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}, {}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "default"
+                      },
+                      "taxRate": {
+                        "def": {
+                          "type": "default",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}, {}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "default"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
               }
             },
             "type": "optional"
@@ -309579,6 +311158,7 @@
           "label": "Adres dostawy",
           "description": "Wysyłka na inny adres klienta. Puste pole oznacza wysyłkę na adres klienta.",
           "placeholder": "Jak adres klienta",
+          "emptyLabel": "fields.deliveryPartnerId.placeholder",
           "columns": 6,
           "schema": {
             "def": {
@@ -310883,6 +312463,66 @@
                 },
                 "schemaType": "primitive"
               },
+              "canConfirm": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "canInvoice": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "canCancel": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "orderNumber": {
                 "type": "text",
                 "label": "Zamówienie",
@@ -310952,6 +312592,7 @@
               },
               "orderDate": {
                 "type": "text",
+                "fieldType": "date",
                 "label": "Data zamówienia",
                 "schema": {
                   "def": {
@@ -312260,6 +313901,7 @@
           "label": "Produkt",
           "description": "Zostaw puste, a reguła obejmie wszystkie produkty.",
           "placeholder": "Wszystkie produkty",
+          "emptyLabel": "fields.productId.placeholder",
           "columns": 12,
           "schema": {
             "def": {
@@ -331625,6 +333267,163 @@
                   "response": true
                 },
                 "schemaType": "primitive"
+              },
+              "rows": {
+                "type": "text",
+                "label": "Kwota",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "direction": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "sales": "sales",
+                                    "posSales": "posSales",
+                                    "creditNotes": "creditNotes",
+                                    "purchases": "purchases",
+                                    "reverseCharge": "reverseCharge",
+                                    "nonDeductible": "nonDeductible"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "sales": "sales",
+                                  "posSales": "posSales",
+                                  "creditNotes": "creditNotes",
+                                  "purchases": "purchases",
+                                  "reverseCharge": "reverseCharge",
+                                  "nonDeductible": "nonDeductible"
+                                },
+                                "options": [
+                                  "sales",
+                                  "posSales",
+                                  "creditNotes",
+                                  "purchases",
+                                  "reverseCharge",
+                                  "nonDeductible"
+                                ]
+                              },
+                              "rate": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "taxableAmount": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "taxAmount": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "direction": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "sales": "sales",
+                                  "posSales": "posSales",
+                                  "creditNotes": "creditNotes",
+                                  "purchases": "purchases",
+                                  "reverseCharge": "reverseCharge",
+                                  "nonDeductible": "nonDeductible"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "sales": "sales",
+                                "posSales": "posSales",
+                                "creditNotes": "creditNotes",
+                                "purchases": "purchases",
+                                "reverseCharge": "reverseCharge",
+                                "nonDeductible": "nonDeductible"
+                              },
+                              "options": [
+                                "sales",
+                                "posSales",
+                                "creditNotes",
+                                "purchases",
+                                "reverseCharge",
+                                "nonDeductible"
+                              ]
+                            },
+                            "rate": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": []
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "taxableAmount": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "taxAmount": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
               }
             },
             "schemaType": "object"
@@ -331682,7 +333481,7 @@
         },
         "reconciliation": {
           "type": "text",
-          "label": "Uzgodnienie VAT",
+          "label": "Kontrola przed złożeniem",
           "schema": {
             "def": {
               "type": "object",
@@ -342674,7 +344473,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Umiejętność",
-          "description": "Slug umiejętności (np. 'thea', 'thea__cheap-smart'). Nie slug ulubionego – do tego użyj favoriteId. Definiuje personę AI i prompt systemowy. Użyj 'skill-creator' do tworzenia/edycji.",
+          "description": "Slug umiejętności (np. 'thea', 'thea__uncensored'). Nie slug ulubionego – do tego użyj favoriteId. Definiuje personę AI i prompt systemowy. Użyj 'skill-creator' do tworzenia/edycji.",
           "placeholder": "default",
           "columns": 6,
           "schema": {
@@ -366931,7 +368730,7 @@
           "fieldType": "entity_picker",
           "labelField": "title",
           "label": "ID wątku",
-          "description": "Unikalny identyfikator wątku do aktualizacji",
+          "description": "Dokładne ID wątku z listy wątków lub z linku. Nigdy nie wpisuj go z pamięci. Bieżący czat nazwiesz przez rename-thread",
           "columns": 12,
           "schema": {
             "def": {
@@ -393363,7 +395162,7 @@
     "toolName": "cortex-tree",
     "title": "Drzewo",
     "titleShort": "Drzewo plików",
-    "description": "Cała struktura folderów na jeden rzut oka. Dla ścieżek /ssh/: maszyny i ich punkty montowania — do nawigacji użyj cortex-list lub cortex-exec.",
+    "description": "Cała struktura folderów na jeden rzut oka. Zawartość jednego folderu pokaże cortex-list.",
     "fields": {
       "usage": {
         "request": "data",
@@ -394247,7 +396046,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL audio",
-          "description": "Link do pliku audio do odsłuchania",
+          "description": "Plik audio: audioUrl lub ścieżka załącznika z tego czatu albo bezpośredni link do pliku audio. Strona z odtwarzaczem (Spotify, SoundCloud, YouTube) nie jest plikiem.",
           "columns": 12,
           "schema": {
             "def": {
@@ -394481,7 +396280,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL wideo",
-          "description": "URL wideo do opisania",
+          "description": "Plik wideo: videoUrl lub ścieżka załącznika z tego czatu albo bezpośredni link do pliku MP4 lub WebM. Strona, która pokazuje wideo (TikTok, YouTube, post), nie jest plikiem.",
           "columns": 12,
           "schema": {
             "def": {
@@ -399862,7 +401661,7 @@
     "toolName": "models",
     "title": "Modele",
     "titleShort": "Modele AI",
-    "description": "Przeglądaj wszystkie modele AI. Filtruj według typu (text/image/video/audio), poziomu treści, inteligencji. Dla modeli wideo: supportedDurations = obsługiwane długości klipu w sekundach, supportedAspectRatios = obsługiwane proporcje, supportedFrameImages = akceptowane ramki (first_frame = obraz-do-wideo, last_frame = animacja do obrazu końcowego), allowedPassthroughParameters = dodatkowe opcje (np. negative_prompt, cfg_scale), generateAudio = model generuje audio w wideo. Przekaż id modelu jako parametr model w generate_video.",
+    "description": "Przeglądaj wszystkie modele AI. Filtruj według typu (text/image/video/audio), poziomu treści, inteligencji. Dla modeli wideo: supportedDurations = obsługiwane długości klipu w sekundach, supportedAspectRatios = obsługiwane proporcje, supportedFrameImages = akceptowane ramki (first_frame = obraz-do-wideo, last_frame = animacja do obrazu końcowego), allowedPassthroughParameters = dodatkowe opcje (np. negative_prompt, cfg_scale), generateAudio = model generuje audio w wideo. Przekaż id modelu jako parametr model w generate_video. Wszystkie wyniki są w jednej odpowiedzi, bez kolejnych stron.",
     "fields": {
       "usage": {
         "request": "data",

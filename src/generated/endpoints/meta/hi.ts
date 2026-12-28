@@ -8021,7 +8021,7 @@ const chunk0: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
     title: "सपोर्ट टिकट पर जवाब दें (सपोर्ट)",
-    titleShort: "सपोर्ट का जवाब",
+    titleShort: "जवाब दें",
     description:
       "ग्राहक के टिकट का जवाब दें: जवाब टिकट पर सेव होता है और टिकट लिंक के साथ उन्हें ईमेल किया जाता है। इंटरनल नोट के लिए 'नोट' चुनें, ग्राहक का भेजा ईमेल दर्ज करने के लिए 'ग्राहक का ईमेल'। मेल सपोर्ट मेलबॉक्स से जाता है, इसलिए ग्राहक का जवाब सपोर्ट के पास ही लौटता है। सपोर्ट इसी टूल से टिकट का जवाब देता है।",
     icon: "send",
@@ -8072,6 +8072,10 @@ const chunk0: EndpointMeta[] = [
         rows: "tickets",
         identity: "id",
         title: "title",
+        presentation: {
+          reference: "requesterName",
+          priority: ["waitingSince", "status", "lastActivityAt"],
+        },
         columns: [
           "title",
           "requesterName",
@@ -8141,6 +8145,16 @@ const chunk0: EndpointMeta[] = [
           path: ["contact", "tickets", "admin", "[ticketId]"],
           bind: { urlPathParams: { ticketId: "id" } },
         },
+        actions: [
+          {
+            method: "POST",
+            path: ["contact", "tickets", "admin", "[ticketId]", "reply"],
+            bind: { urlPathParams: { ticketId: "id" } },
+            ask: ["body"],
+            placement: "button",
+            when: { field: "waitingOnSupport", in: [true] },
+          },
+        ],
       },
       recordOf: "support-ticket",
       scope: "platform",
@@ -8705,6 +8719,7 @@ const chunk0: EndpointMeta[] = [
         rows: "partners",
         identity: "id",
         title: "name",
+        presentation: { priority: ["city", "kind", "email"] },
         columns: [
           "name",
           "parentName",
@@ -9575,6 +9590,10 @@ const chunk0: EndpointMeta[] = [
         rows: "contracts",
         identity: "id",
         title: "title",
+        presentation: {
+          reference: "partnerName",
+          priority: ["endDate", "status", "totalValue"],
+        },
         columns: [
           "contractNumber",
           "title",
@@ -12122,6 +12141,10 @@ const chunk1: EndpointMeta[] = [
         rows: "opportunities",
         identity: "id",
         title: "title",
+        presentation: {
+          reference: "customer",
+          priority: ["expectedCloseDate", "stageName", "expectedRevenue"],
+        },
         columns: [
           "title",
           "customer",
@@ -13479,6 +13502,11 @@ const chunk1: EndpointMeta[] = [
         rows: "reports",
         identity: "id",
         title: "reportNumber",
+        presentation: {
+          heading: "employeeName",
+          reference: "reportNumber",
+          priority: ["title", "status", "total"],
+        },
         columns: [
           "reportNumber",
           "employeeName",
@@ -14049,8 +14077,6 @@ const chunk1: EndpointMeta[] = [
           totalAttempts: 412,
           sharePct: 4.7,
           unsettledAttempts: 38,
-          replacedAnswers: 3,
-          replacedAnswerUsd: 0.0412,
           daily: [
             {
               day: "2026-12-05",
@@ -14492,8 +14518,7 @@ const chunk1: EndpointMeta[] = [
     uiHints: { companyInput: true },
     title: "कनेक्टेड बैंक अकाउंट",
     titleShort: "कनेक्टेड बैंक अकाउंट",
-    description:
-      "सहमति वाले बैंक अकाउंट से बुक किए ट्रांज़ैक्शन का प्रीव्यू या इंपोर्ट करें।",
+    description: "आपका बैंक नए लेनदेन अपने आप यहाँ भेजता है।",
     icon: "wallet",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -14519,8 +14544,7 @@ const chunk1: EndpointMeta[] = [
     uiHints: { companyInput: true },
     title: "बैंक ट्रांज़ैक्शन सिंक करें",
     titleShort: "बैंक ट्रांज़ैक्शन सिंक करें",
-    description:
-      "सहमति वाले बैंक अकाउंट से बुक किए ट्रांज़ैक्शन का प्रीव्यू या इंपोर्ट करें।",
+    description: "आपका बैंक नए लेनदेन अपने आप यहाँ भेजता है।",
     icon: "wallet",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -14835,7 +14859,7 @@ const chunk1: EndpointMeta[] = [
     uiHints: { companyInput: true },
     title: "बैंक स्टेटमेंट इम्पोर्ट करें",
     titleShort: "बैंक स्टेटमेंट इम्पोर्ट करें",
-    description: "एक बैंक अकाउंट का स्टेटमेंट अपलोड या पेस्ट करें।",
+    description: "फ़ाइल से एक बैंक खाते के लेनदेन लाएँ।",
     icon: "upload",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -17246,12 +17270,12 @@ const chunk1: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    ui: { kind: "action", scope: "company" },
+    ui: { kind: "action", recordOf: "bill", scope: "company" },
     uiHints: { companyInput: true },
     title: "सप्लायर का बिल अपलोड करें",
-    titleShort: "बिल की PDF अपलोड करें",
+    titleShort: "बिल अपलोड करें",
     description:
-      "सप्लायर का PDF बिल अपलोड करें। उसे पढ़कर ड्राफ़्ट बिल के रूप में सेव किया जाता है और उस बैंक भुगतान से जोड़ा जाता है जिससे वह चुकाया गया।",
+      "बिल की PDF या फ़ोटो चुनें। ड्राफ़्ट सहेजने से पहले जानकारी जाँचें।",
     icon: "upload",
     category: "finance",
     subCategory: "Finance: Suppliers",
@@ -28694,8 +28718,8 @@ const chunk2: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin", "enums.userRole.customer"],
     aliases: [],
     ui: { kind: "action", job: "pay-bills", scope: "company" },
-    title: "बिल की स्थिति की समीक्षा करें",
-    titleShort: "बिल की स्थिति की समीक्षा करें",
+    title: "बिल मंज़ूर करें",
+    titleShort: "बिल मंज़ूर करें",
     description: "ड्राफ़्ट या प्राप्त सप्लायर बिल की स्थिति अपडेट करता है।",
     icon: "check-circle",
     category: "payments",
@@ -29098,6 +29122,11 @@ const chunk2: EndpointMeta[] = [
         rows: "bills",
         identity: "id",
         title: "billNumber",
+        presentation: {
+          heading: "supplierName",
+          reference: "billNumber",
+          priority: ["dueDate", "status", "openAmount"],
+        },
         columns: [
           "billNumber",
           "supplierName",
@@ -29883,10 +29912,10 @@ const chunk2: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "कंपनी की पेमेंट सेटिंग्स",
-    titleShort: "कंपनी की पेमेंट सेटिंग्स",
+    title: "पेमेंट सेटिंग्स",
+    titleShort: "पेमेंट सेटिंग्स",
     description:
-      "इनवॉइस PDF और QR कोड पर छपने वाला IBAN/BIC सेट करें, जारी इनवॉइस पर ऑनलाइन पेमेंट लिंक और रिकरिंग इनवॉइस चालू करें।",
+      "आपके ग्राहक कैसे भुगतान करते हैं: बैंक ट्रांसफ़र, ऑनलाइन या आवर्ती इनवॉइस से।",
     icon: "settings",
     category: "payments",
     subCategory: "Transactions",
@@ -29923,10 +29952,10 @@ const chunk2: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "पेमेंट सेटिंग्स सेव करें",
-    titleShort: "पेमेंट सेटिंग्स सेव करें",
+    title: "पेमेंट सेटिंग्स बदलें",
+    titleShort: "पेमेंट सेटिंग्स बदलें",
     description:
-      "इनवॉइस PDF और QR कोड पर छपने वाला IBAN/BIC सेट करें, जारी इनवॉइस पर ऑनलाइन पेमेंट लिंक और रिकरिंग इनवॉइस चालू करें।",
+      "आपके ग्राहक कैसे भुगतान करते हैं: बैंक ट्रांसफ़र, ऑनलाइन या आवर्ती इनवॉइस से।",
     icon: "save",
     category: "payments",
     subCategory: "Transactions",
@@ -31103,7 +31132,7 @@ const chunk2: EndpointMeta[] = [
     icon: "check",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "estimate"],
+    tags: ["payment", "quote"],
     examples: {
       inputs: {
         default: { estimateId: "456e7890-e89b-12d3-a456-426614174000" },
@@ -31171,7 +31200,7 @@ const chunk3: EndpointMeta[] = [
     icon: "x",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "estimate"],
+    tags: ["payment", "quote"],
     examples: {
       inputs: {
         default: { estimateId: "456e7890-e89b-12d3-a456-426614174000" },
@@ -31196,7 +31225,7 @@ const chunk3: EndpointMeta[] = [
     icon: "copy",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "estimate"],
+    tags: ["payment", "quote"],
     examples: {
       inputs: {
         default: { estimateId: "456e7890-e89b-12d3-a456-426614174000" },
@@ -31241,7 +31270,7 @@ const chunk3: EndpointMeta[] = [
     icon: "file-text",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "estimate"],
+    tags: ["payment", "quote"],
     examples: {
       inputs: {
         default: { estimateId: "456e7890-e89b-12d3-a456-426614174000" },
@@ -31457,16 +31486,20 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "एस्टिमेट को भेजा हुआ चिह्नित करें",
-    titleShort: "एस्टिमेट को भेजा हुआ चिह्नित करें",
-    description: "एस्टिमेट को ग्राहक को भेजा हुआ चिह्नित करें",
+    title: "कोटेशन भेजें",
+    titleShort: "कोटेशन भेजें",
+    description:
+      "कोटेशन ग्राहक को ईमेल करें, या दर्ज करें कि आपने इसे खुद भेज दिया है।",
     icon: "send",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "estimate"],
+    tags: ["payment", "quote"],
     examples: {
       inputs: {
-        default: { estimateId: "456e7890-e89b-12d3-a456-426614174000" },
+        default: {
+          emailTo: "buyer@example.com",
+          estimateId: "456e7890-e89b-12d3-a456-426614174000",
+        },
       },
       responses: {
         default: {
@@ -31491,9 +31524,10 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "कोटेशन बनाएँ",
-    titleShort: "कोटेशन बनाएँ",
-    description: "ड्राफ़्ट स्टेटस में नया सेल्स कोटेशन बनाएँ",
+    title: "नया कोटेशन",
+    titleShort: "नया कोटेशन",
+    description:
+      "आप क्या दे रहे हैं और किस कीमत पर। भेजने तक यह ड्राफ़्ट रहता है।",
     icon: "file-plus",
     category: "payments",
     subCategory: "Transactions",
@@ -31553,7 +31587,7 @@ const chunk3: EndpointMeta[] = [
     icon: "trash",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "estimate", "lines"],
+    tags: ["payment", "quote", "lines"],
     examples: {
       inputs: { default: { lineId: "789e0123-e89b-12d3-a456-426614174000" } },
       responses: {
@@ -31632,6 +31666,11 @@ const chunk3: EndpointMeta[] = [
         rows: "estimates",
         identity: "id",
         title: "estimateNumber",
+        presentation: {
+          heading: "customerName",
+          reference: "estimateNumber",
+          priority: ["validUntil", "status", "total"],
+        },
         columns: [
           "estimateNumber",
           "customerName",
@@ -31984,10 +32023,9 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "दस्तावेज़ ईमेल से भेजें",
-    titleShort: "दस्तावेज़ ईमेल से भेजें",
-    description:
-      "प्लेटफ़ॉर्म के hi@ अकाउंट से PDF दस्तावेज़ ग्राहक को ईमेल करें।",
+    title: "बिल ईमेल से भेजें",
+    titleShort: "बिल ईमेल से भेजें",
+    description: "ग्राहक को बिल PDF अटैचमेंट के रूप में मिलेगा।",
     icon: "send",
     category: "payments",
     subCategory: "Transactions",
@@ -32137,14 +32175,6 @@ const chunk3: EndpointMeta[] = [
     aliases: [],
     ui: {
       kind: "record",
-      status: {
-        field: "status",
-        stages: [
-          "enums.invoiceStatus.draft",
-          "enums.invoiceStatus.open",
-          "enums.invoiceStatus.paid",
-        ],
-      },
       recordOf: "invoice",
       scope: "company",
       answer: { steady: "widget.recordTotal", up: "widget.recordDue" },
@@ -32336,10 +32366,10 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "ग्राहक रसीद उलटें",
-    titleShort: "ग्राहक रसीद उलटें",
+    title: "भुगतान रद्द करें",
+    titleShort: "भुगतान रद्द करें",
     description:
-      "दर्ज करें कि यह रसीद क्यों सुधारी जा रही है। उसकी मूल एंट्री जर्नल में बनी रहती है।",
+      "जब पैसा वापस चला गया हो या भुगतान गलती से दर्ज हुआ हो। इसके बाद बिल फिर से बकाया हो जाता है। खातों में दोनों प्रविष्टियां रहती हैं।",
     icon: "refresh-cw",
     category: "payments",
     subCategory: "Transactions",
@@ -32453,14 +32483,18 @@ const chunk3: EndpointMeta[] = [
     aliases: [],
     title: "इनवॉइस जारी करें",
     titleShort: "इनवॉइस जारी करें",
-    description: "ड्राफ़्ट जारी करें और उसकी जर्नल एंट्री बनाएँ।",
+    description:
+      "बिल को उसका पक्का नंबर मिलेगा और वह आपके खातों में दर्ज हो जाएगा। इसके बाद उसे सिर्फ़ रद्द किया जा सकता है या क्रेडिट नोट से ठीक किया जा सकता है। कोई ईमेल नहीं जाएगा।",
     icon: "send",
     category: "payments",
     subCategory: "Transactions",
     tags: ["payment", "invoice"],
     examples: {
       inputs: {
-        default: { invoiceId: "456e7890-e89b-12d3-a456-426614174000" },
+        default: {
+          emailTo: "billing@example.com",
+          invoiceId: "456e7890-e89b-12d3-a456-426614174000",
+        },
       },
       responses: {
         default: {
@@ -32722,15 +32756,19 @@ const chunk3: EndpointMeta[] = [
       view: {
         rows: "invoices",
         identity: "id",
-        title: "invoiceNumber",
+        title: "customerName",
+        presentation: {
+          reference: "invoiceNumber",
+          priority: ["dueDate", "displayStatus", "amountDue"],
+        },
         columns: [
-          "invoiceNumber",
           "customerName",
-          "amount",
-          "invoiceDate",
+          "amountDue",
           "dueDate",
           "displayStatus",
-          "amountDue",
+          "invoiceNumber",
+          "invoiceDate",
+          "amount",
         ],
         filters: ["search", "status", "customerId", "partnerId"],
         paging: {
@@ -32746,7 +32784,11 @@ const chunk3: EndpointMeta[] = [
         totals: "collectionTotals",
         sums: [
           { field: "amount", currency: "currency", total: "collectionTotals" },
-          { field: "amountDue", currency: "currency" },
+          {
+            field: "amountDue",
+            currency: "currency",
+            total: "collectionOpenTotals",
+          },
         ],
         company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["status"],
@@ -32755,6 +32797,7 @@ const chunk3: EndpointMeta[] = [
             id: "unpaid",
             title: "unpaid",
             request: { status: "enums.invoiceStatus.open" },
+            default: true,
           },
           {
             id: "overdue",
@@ -32773,6 +32816,21 @@ const chunk3: EndpointMeta[] = [
             method: "GET",
             path: ["users", "user", "[id]"],
             bind: { urlPathParams: { id: { row: "customerId" } } },
+          },
+        ],
+        actions: [
+          {
+            method: "POST",
+            path: ["payment", "invoice", "reminders", "run"],
+            bind: {
+              data: {
+                companyId: { row: "companyId" },
+                invoiceId: { row: "id" },
+              },
+            },
+            placement: "button",
+            openForm: true,
+            when: { field: "canRemind", in: [true] },
           },
         ],
         activity: {
@@ -33131,7 +33189,7 @@ const chunk3: EndpointMeta[] = [
     aliases: [],
     uiHints: { companyInput: true },
     title: "भुगतान अनुस्मारक चलाएं",
-    titleShort: "अनुस्मारक चलाएं",
+    titleShort: "याद दिलाएँ",
     description:
       "सक्षम नीतियों के अंतर्गत अतिदेय खुले इनवॉइस के लिए चरणबद्ध अनुस्मारक देखें या भेजें।",
     icon: "bell",
@@ -33632,7 +33690,7 @@ const chunk3: EndpointMeta[] = [
         rows: "terms",
         identity: "id",
         title: "name",
-        columns: ["name", "summary", "isDefault"],
+        columns: ["name", "summary"],
         paging: { kind: "complete", max: 200 },
         company: { request: "companyId", response: "selectedCompanyId" },
         actions: [
@@ -35234,6 +35292,11 @@ const chunk3: EndpointMeta[] = [
         rows: "notes",
         identity: "id",
         title: "creditNoteNumber",
+        presentation: {
+          heading: "supplierName",
+          reference: "creditNoteNumber",
+          priority: ["issueDate", "status", "remaining"],
+        },
         columns: [
           "creditNoteNumber",
           "supplierName",
@@ -36398,7 +36461,7 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "कैटलॉग प्रोडक्ट पाएँ",
+    title: "प्रोडक्ट देखें",
     titleShort: "प्रोडक्ट का ब्योरा",
     description: "ID से एक कैटलॉग प्रोडक्ट निकालें।",
     icon: "package",
@@ -36445,8 +36508,8 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "प्रोडक्ट अपडेट करें",
-    titleShort: "प्रोडक्ट अपडेट करें",
+    title: "प्रोडक्ट बदलें",
+    titleShort: "प्रोडक्ट बदलें",
     description: "मौजूदा कैटलॉग प्रोडक्ट के फ़ील्ड अपडेट करें।",
     icon: "package",
     category: "products",
@@ -36531,8 +36594,8 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "प्रोडक्ट बनाएँ",
-    titleShort: "प्रोडक्ट बनाएँ",
+    title: "नया प्रोडक्ट",
+    titleShort: "नया प्रोडक्ट",
     description: "अपने कैटलॉग में कोई प्रोडक्ट या सर्विस जोड़ें।",
     icon: "package",
     category: "products",
@@ -37079,6 +37142,10 @@ const chunk3: EndpointMeta[] = [
         rows: "projects",
         identity: "id",
         title: "name",
+        presentation: {
+          reference: "partnerName",
+          priority: ["managerName", "status", "toInvoiceAmount"],
+        },
         columns: [
           "name",
           "partnerName",
@@ -37437,6 +37504,10 @@ const chunk3: EndpointMeta[] = [
         rows: "tasks",
         identity: "id",
         title: "title",
+        presentation: {
+          reference: "projectName",
+          priority: ["deadline", "status", "assigneeName"],
+        },
         columns: [
           "title",
           "projectName",
@@ -38066,7 +38137,7 @@ const chunk3: EndpointMeta[] = [
         ],
       },
     },
-    title: "परचेज़ ऑर्डर पाएँ",
+    title: "परचेज़ ऑर्डर देखें",
     titleShort: "ऑर्डर का ब्योरा",
     description: "सभी लाइन और रसीद हिस्ट्री के साथ परचेज़ ऑर्डर निकालें।",
     icon: "file-text",
@@ -38192,7 +38263,7 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     title: "परचेज़ ऑर्डर अपडेट करें",
-    titleShort: "ऑर्डर अपडेट करें",
+    titleShort: "ऑर्डर बदलें",
     description: "ड्राफ़्ट परचेज़ ऑर्डर की जानकारी और लाइन आइटम एडिट करें।",
     icon: "file-text",
     category: "purchasing",
@@ -38231,8 +38302,8 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "परचेज़ ऑर्डर बनाएँ",
-    titleShort: "ऑर्डर बनाएँ",
+    title: "नया खरीद ऑर्डर",
+    titleShort: "नया ऑर्डर",
     description: "ड्राफ़्ट स्टेटस में नया परचेज़ ऑर्डर बनाएँ।",
     icon: "file-text",
     category: "purchasing",
@@ -38244,6 +38315,14 @@ const chunk3: EndpointMeta[] = [
           companyId: "123e4567-e89b-12d3-a456-426614174000",
           vendorId: "456e7890-e89b-12d3-a456-426614174000",
           currency: "EUR",
+          lines: [
+            {
+              description: "Toner black",
+              quantity: 10,
+              unitPrice: 37.9,
+              taxRate: 0.19,
+            },
+          ],
         },
       },
       responses: {
@@ -38252,9 +38331,9 @@ const chunk3: EndpointMeta[] = [
             id: "789e1234-e89b-12d3-a456-426614174000",
             poNumber: "PO-2024-0001",
             status: "enums.poStatus.draft",
-            subtotal: 0,
-            taxAmount: 0,
-            total: 0,
+            subtotal: 379,
+            taxAmount: 72.01,
+            total: 451.01,
             createdAt: "2024-06-01T00:00:00.000Z",
           },
         },
@@ -38355,6 +38434,11 @@ const chunk3: EndpointMeta[] = [
         rows: "result",
         identity: "id",
         title: "poNumber",
+        presentation: {
+          heading: "vendorName",
+          reference: "poNumber",
+          priority: ["expectedDeliveryDate", "status", "total"],
+        },
         columns: [
           "poNumber",
           "vendorName",
@@ -41923,6 +42007,11 @@ const chunk4: EndpointMeta[] = [
         rows: "orders",
         identity: "id",
         title: "orderNumber",
+        presentation: {
+          heading: "partnerName",
+          reference: "orderNumber",
+          priority: ["commitmentDate", "invoiceStatus", "total"],
+        },
         columns: [
           "orderNumber",
           "partnerName",
@@ -41974,11 +42063,23 @@ const chunk4: EndpointMeta[] = [
             method: "POST",
             path: ["sales", "order", "[orderId]", "confirm"],
             bind: { urlPathParams: { orderId: "id" } },
+            placement: "button",
+            openForm: true,
+            when: { field: "canConfirm", in: [true] },
+          },
+          {
+            method: "POST",
+            path: ["sales", "order", "[orderId]", "invoice"],
+            bind: { urlPathParams: { orderId: "id" } },
+            placement: "button",
+            openForm: true,
+            when: { field: "canInvoice", in: [true] },
           },
           {
             method: "POST",
             path: ["sales", "order", "[orderId]", "cancel"],
             bind: { urlPathParams: { orderId: "id" } },
+            when: { field: "canCancel", in: [true] },
           },
         ],
       },
@@ -42390,6 +42491,11 @@ const chunk4: EndpointMeta[] = [
         rows: "sales",
         identity: "id",
         title: "number",
+        presentation: {
+          heading: "customerName",
+          reference: "number",
+          priority: ["day", "kind", "total"],
+        },
         columns: [
           "day",
           "number",
@@ -48648,7 +48754,7 @@ const chunk4: EndpointMeta[] = [
           maxTurns: 1,
         },
         withSkill: {
-          skill: "uuid-of-your-skill",
+          skill: "data-analyst",
           prompt: "Analyse last week's signups and write a brief report.",
           instructions: "Use bullet points. Max 5 items.",
           maxTurns: 1,
@@ -48659,12 +48765,12 @@ const chunk4: EndpointMeta[] = [
           prompt:
             "Summarise the available skills. Which is most suitable for customer support?",
           instructions: "One paragraph max.",
-          preCalls: [{ routeId: "agent_skills_GET", args: {} }],
+          preCalls: [{ routeId: "skills", args: {} }],
           maxTurns: 1,
         },
         agentic: {
           model: "claude-sonnet-5",
-          skill: "uuid-of-research-skill",
+          skill: "researcher",
           prompt:
             "Search for the latest news about AI assistants and write a brief report.",
           availableTools: [
@@ -48674,7 +48780,7 @@ const chunk4: EndpointMeta[] = [
         },
         publicBot: {
           model: "claude-haiku-4.5",
-          skill: "uuid-of-public-bot-skill",
+          skill: "friendly",
           prompt: "Answer this forum question concisely.",
           excludeMemories: true,
           maxTurns: 1,
@@ -48698,9 +48804,7 @@ const chunk4: EndpointMeta[] = [
           promptTokens: 412,
           completionTokens: 87,
           creditCost: 0.3,
-          preCallResults: [
-            { routeId: "agent_skills_GET", success: true, error: null },
-          ],
+          preCallResults: [{ routeId: "skills", success: true, error: null }],
         },
       },
     },
@@ -49015,15 +49119,14 @@ const chunk4: EndpointMeta[] = [
       inputs: {
         default: {
           audioUrls: [
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/part-1.mp3",
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/part-2.mp3",
+            "https://example.com/part-1.mp3",
+            "https://example.com/part-2.mp3",
           ],
         },
       },
       responses: {
         default: {
-          audioUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/joined-audio.mp3",
+          audioUrl: "https://example.com/joined-audio.mp3",
           durationSeconds: 412.6,
           clipCount: 2,
         },
@@ -49052,16 +49155,14 @@ const chunk4: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          inputAudioUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/chapter-1.mp3",
+          inputAudioUrl: "https://example.com/chapter-1.mp3",
           startMs: 12500,
           endMs: 95000,
         },
       },
       responses: {
         default: {
-          audioUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/trimmed-audio.mp3",
+          audioUrl: "https://example.com/trimmed-audio.mp3",
           durationSeconds: 82.5,
           durationMs: 82500,
           trimmedStartMs: 12500,
@@ -54444,8 +54545,7 @@ const chunk5: EndpointMeta[] = [
       responses: {
         saved: {
           responsePath: "/documents/media/red-fox-in-snow-4f9c2b1e.md",
-          mediaUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/9d2e4f6a-1b3c-4d5e-8f7a-2b4c6d8e0f1a/c3d4e5f6.png",
+          mediaUrl: "https://example.com/red-fox-in-snow.png",
           mimeType: "image/png",
           size: 482133,
         },
@@ -54537,7 +54637,7 @@ const chunk5: EndpointMeta[] = [
     title: "ट्री दिखाएँ",
     titleShort: "फ़ाइल ट्री",
     description:
-      "पूरा फ़ोल्डर ढाँचा एक नज़र में देखें। /ssh/ पाथ के लिए मशीनें और माउंट का सार दिखता है। और गहराई में जाने के लिए cortex-list या cortex-exec इस्तेमाल करें।",
+      "पूरा फ़ोल्डर ढाँचा एक नज़र में देखें। किसी एक फ़ोल्डर के अंदर क्या है, यह देखने के लिए cortex-list इस्तेमाल करें।",
     icon: "folder-tree",
     category: "cortex",
     subCategory: "",
@@ -54643,8 +54743,7 @@ const chunk5: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          fileUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/chapter-1.mp3",
+          fileUrl: "https://example.com/chapter-1.mp3",
           context: "Check for muffled sound, clipping and artifacts.",
         },
       },
@@ -55129,16 +55228,13 @@ const chunk5: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          imageUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/cover.png",
-          audioUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/chapter-1.mp3",
+          imageUrl: "https://example.com/cover.png",
+          audioUrl: "https://example.com/chapter-1.mp3",
         },
       },
       responses: {
         default: {
-          videoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/image-audio-video.mp4",
+          videoUrl: "https://example.com/image-audio-video.mp4",
           durationSeconds: 412.6,
           width: 1024,
           height: 1024,
@@ -55169,17 +55265,17 @@ const chunk5: EndpointMeta[] = [
       inputs: {
         default: {
           imageUrls: [
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/face.png",
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/outfit.png",
+            "https://example.com/face.png",
+            "https://example.com/outfit.png",
           ],
           layout: "horizontal",
         },
         grid: {
           imageUrls: [
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/a.png",
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/b.png",
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/c.png",
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/d.png",
+            "https://example.com/a.png",
+            "https://example.com/b.png",
+            "https://example.com/c.png",
+            "https://example.com/d.png",
           ],
           layout: "grid",
           gap: 16,
@@ -55189,15 +55285,13 @@ const chunk5: EndpointMeta[] = [
       },
       responses: {
         default: {
-          imageUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/combined-image.png",
+          imageUrl: "https://example.com/combined-image.png",
           width: 2048,
           height: 1024,
           imageCount: 2,
         },
         grid: {
-          imageUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/combined-image.webp",
+          imageUrl: "https://example.com/combined-image.webp",
           width: 2064,
           height: 2064,
           imageCount: 4,
@@ -55227,14 +55321,12 @@ const chunk5: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          inputMediaUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/photo.png",
+          inputMediaUrl: "https://example.com/photo.png",
           aspectRatio: "1:1",
           fit: "crop",
         },
         box: {
-          inputMediaUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/photo.png",
+          inputMediaUrl: "https://example.com/photo.png",
           x: 120,
           y: 40,
           cropWidth: 800,
@@ -55244,16 +55336,14 @@ const chunk5: EndpointMeta[] = [
       },
       responses: {
         default: {
-          imageUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/cropped-image.webp",
+          imageUrl: "https://example.com/cropped-image.webp",
           width: 1536,
           height: 1536,
           sourceWidth: 1536,
           sourceHeight: 2048,
         },
         box: {
-          imageUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/cropped-image.webp",
+          imageUrl: "https://example.com/cropped-image.webp",
           width: 800,
           height: 800,
           sourceWidth: 1536,
@@ -55736,7 +55826,7 @@ const chunk5: EndpointMeta[] = [
     title: "मॉडल",
     titleShort: "AI मॉडल",
     description:
-      "सारे AI मॉडल ब्राउज़ करें। टाइप (टेक्स्ट/इमेज/वीडियो/ऑडियो), कंटेंट लेवल और इंटेलिजेंस से फ़िल्टर करें। वीडियो मॉडल के लिए: supportedDurations में क्लिप की मान्य लंबाई (सेकंड में) होती है, supportedAspectRatios में मान्य रेशियो, supportedFrameImages में मंज़ूर फ़्रेम इनपुट (first_frame = इमेज-टू-वीडियो, last_frame = आख़िरी इमेज की तरफ़ एनिमेट करना), allowedPassthroughParameters में वे अतिरिक्त विकल्प जो मॉडल लेता है (जैसे negative_prompt, cfg_scale), और generateAudio बताता है कि मॉडल वीडियो में ऑडियो बनाता है या नहीं। generate_video कॉल करते समय मॉडल id को model पैरामीटर में दें।",
+      "सारे AI मॉडल ब्राउज़ करें। टाइप (टेक्स्ट/इमेज/वीडियो/ऑडियो), कंटेंट लेवल और इंटेलिजेंस से फ़िल्टर करें। वीडियो मॉडल के लिए: supportedDurations में क्लिप की मान्य लंबाई (सेकंड में) होती है, supportedAspectRatios में मान्य रेशियो, supportedFrameImages में मंज़ूर फ़्रेम इनपुट (first_frame = इमेज-टू-वीडियो, last_frame = आख़िरी इमेज की तरफ़ एनिमेट करना), allowedPassthroughParameters में वे अतिरिक्त विकल्प जो मॉडल लेता है (जैसे negative_prompt, cfg_scale), और generateAudio बताता है कि मॉडल वीडियो में ऑडियो बनाता है या नहीं। generate_video कॉल करते समय मॉडल id को model पैरामीटर में दें। सारे नतीजे एक ही जवाब में आते हैं, अगला पेज नहीं होता।",
     icon: "sparkles",
     category: "ai",
     subCategory: "Inference",
@@ -57475,8 +57565,7 @@ const chunk5: EndpointMeta[] = [
           platform: "enums.platform.characterAi",
           creatorName: "L41nn",
           sourceUrl: "https://character.ai/character/GgU-v9j5",
-          avatarUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/00000000-0000-4000-8000-00000000a7a1/5b0c7e4a-9d2f-4c1e-8a6b-3f0d2e1c9b7a.webp",
+          avatarUrl: "https://example.com/avatar.webp",
           alreadyImported: false,
           importedFields: ["name", "avatar", "description", "definition"],
         },
@@ -58210,15 +58299,11 @@ const chunk6: EndpointMeta[] = [
     tags: ["वीडियो", "ऑडियो", "AI"],
     examples: {
       inputs: {
-        default: {
-          inputVideoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/chapter-1.mp4",
-        },
+        default: { inputVideoUrl: "https://example.com/chapter-1.mp4" },
       },
       responses: {
         default: {
-          audioUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/video-audio.m4a",
+          audioUrl: "https://example.com/video-audio.m4a",
           durationSeconds: 1106.4,
           codec: "aac",
           sourceCodec: "aac",
@@ -58249,10 +58334,8 @@ const chunk6: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          inputVideoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-1.mp4",
-          audioUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/music.mp3",
+          inputVideoUrl: "https://example.com/scene-1.mp4",
+          audioUrl: "https://example.com/music.mp3",
           audioMode: "replace",
           audioVolume: 1,
           audioFit: "trim",
@@ -58260,8 +58343,7 @@ const chunk6: EndpointMeta[] = [
       },
       responses: {
         default: {
-          videoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/video-audio-mux.mp4",
+          videoUrl: "https://example.com/video-audio-mux.mp4",
           durationSeconds: 10,
           width: 1280,
           height: 720,
@@ -58295,15 +58377,14 @@ const chunk6: EndpointMeta[] = [
       inputs: {
         default: {
           videoUrls: [
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-1.mp4",
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-2.mp4",
+            "https://example.com/scene-1.mp4",
+            "https://example.com/scene-2.mp4",
           ],
         },
       },
       responses: {
         default: {
-          videoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/joined-video.mp4",
+          videoUrl: "https://example.com/joined-video.mp4",
           durationSeconds: 16.1,
           clipCount: 2,
           reencoded: false,
@@ -58333,21 +58414,18 @@ const chunk6: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          videoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-1.mp4",
+          videoUrl: "https://example.com/scene-1.mp4",
           position: "last",
         },
         atTimestamp: {
-          videoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-1.mp4",
+          videoUrl: "https://example.com/scene-1.mp4",
           timestamp: "0:14.9",
           format: "png",
         },
       },
       responses: {
         default: {
-          imageUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/video-frame.webp",
+          imageUrl: "https://example.com/video-frame.webp",
           timestampSeconds: 14.96,
           videoDurationSeconds: 15,
           width: 720,
@@ -58417,16 +58495,14 @@ const chunk6: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          inputVideoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-1.mp4",
+          inputVideoUrl: "https://example.com/scene-1.mp4",
           startMs: 1250,
           endMs: 4500,
         },
       },
       responses: {
         default: {
-          videoUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/trimmed-video.mp4",
+          videoUrl: "https://example.com/trimmed-video.mp4",
           durationSeconds: 3.25,
           durationMs: 3250,
           trimmedStartMs: 1250,
@@ -58457,11 +58533,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Tools",
     tags: ["विज़न", "AI"],
     examples: {
-      inputs: {
-        default: {
-          url: "/api/en-GLOBAL/vibe/agent/chat/threads/files/thread-123/screenshot-abc.png",
-        },
-      },
+      inputs: { default: { url: "https://example.com/screenshot.png" } },
     },
   },
   {
