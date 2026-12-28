@@ -13,6 +13,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { Platform } from "next-vibe/platforms/platforms";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -22,6 +23,7 @@ import {
 import { z } from "zod";
 
 import { CORTEX_SAVE_MEDIA_ALIAS } from "../constants";
+import { togetherSchema } from "../revisions/constants";
 import { scopedTranslation } from "./i18n";
 
 const CortexSaveMediaWidget = lazyWidget(() =>
@@ -92,6 +94,14 @@ const { POST } = createEndpoint({
         description: "post.fields.title.description" as const,
         columns: 12,
         schema: z.string().trim().max(200).optional(),
+      }),
+
+      changeId: requestField(scopedTranslation, {
+        hidden: true,
+        hiddenForPlatforms: [Platform.AI, Platform.MCP],
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        schema: togetherSchema,
       }),
 
       // === RESPONSE ===
@@ -184,8 +194,7 @@ const { POST } = createEndpoint({
     responses: {
       saved: {
         responsePath: "/documents/media/red-fox-in-snow-4f9c2b1e.md",
-        mediaUrl:
-          "https://example.com/red-fox-in-snow.png",
+        mediaUrl: "https://example.com/red-fox-in-snow.png",
         mimeType: "image/png",
         size: 482133,
       },

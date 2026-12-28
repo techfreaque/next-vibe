@@ -24,6 +24,7 @@ export const { POST, tools } = endpointsHandler({
         path: data.path,
         protectionMode: data.protectionMode,
         platform,
+        changeId: data.changeId,
         logger,
         t,
       }),

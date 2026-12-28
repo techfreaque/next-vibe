@@ -11,6 +11,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { Platform } from "next-vibe/platforms/platforms";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -23,6 +24,7 @@ import { z } from "zod";
 import { shownPath } from "../_shared/roots";
 import { pinDetailSchema } from "../_shared/pin-note";
 import { CORTEX_PIN_ALIAS, resolveCortexIcon } from "../constants";
+import { togetherSchema } from "../revisions/constants";
 import { scopedTranslation } from "./i18n";
 
 const CortexPinWidget = lazyWidget(() =>
@@ -107,6 +109,14 @@ const { POST } = createEndpoint({
         description: "post.fields.pinned.description" as const,
         columns: 12,
         schema: z.boolean().optional().default(true),
+      }),
+
+      changeId: requestField(scopedTranslation, {
+        hidden: true,
+        hiddenForPlatforms: [Platform.AI, Platform.MCP],
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        schema: togetherSchema,
       }),
 
       responsePath: responseField(scopedTranslation, {

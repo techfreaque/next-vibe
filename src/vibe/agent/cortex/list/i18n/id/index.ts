@@ -56,6 +56,7 @@ export const translations: typeof enTranslations = {
         nodeType: { text: "Jenis" },
         size: { text: "Ukuran" },
         updatedAt: { content: "Diperbarui" },
+        lastChange: { content: "Terakhir diubah oleh" },
         pinned: { text: "Disematkan" },
         pinFits: { text: "Muat di prompt" },
       },

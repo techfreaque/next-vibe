@@ -28,6 +28,7 @@ import {
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 
 import {
   cortexAttachmentDisposition,
@@ -75,8 +76,11 @@ import {
   normalizeToCanonicalPath,
   parentPath,
 } from "../repository";
+import { lastChanges } from "../revert/revisions";
+import { isPerson } from "../store";
 import { listFolder } from "../workspace-index";
 import type { CortexReadResponseOutput } from "./definition";
+import { downloadFolder } from "./folder-archive";
 import type { CortexReadT } from "./i18n";
 import type { ReadLineRange } from "./line-range";
 import {
@@ -149,6 +153,7 @@ export class CortexReadRepository {
     endLine,
     locale,
     request,
+    platform,
     ...params
   }: {
     userId: string;
@@ -166,6 +171,8 @@ export class CortexReadRepository {
     request?: Request;
     /** The caller's tool context: error hints name only tools it may call. */
     toolExecutionContext?: ToolExecutionContext;
+    /** Where the call came from. */
+    platform?: Platform;
     logger: EndpointLogger;
     t: CortexReadT;
   } & ReadLineRange): Promise<HandlerResponse<CortexReadResponseOutput>> {
@@ -193,6 +200,18 @@ export class CortexReadRepository {
         ? referrer
         : undefined;
     const linkedPath = workspaceReferrer?.searchParams.get("path");
+    if (download && request) {
+      const archive = await downloadFolder({
+        user: params.user,
+        path: CortexReadRepository.normalizeReadPath(params.path, locale),
+        locale,
+        logger: params.logger,
+        t: params.t,
+      });
+      if (archive) {
+        return createStreamingResponse(archive);
+      }
+    }
     const result = await CortexReadRepository.readFile({
       ...params,
       locale,
@@ -304,9 +323,13 @@ export class CortexReadRepository {
       logger: params.logger,
       nameUnread: false,
     });
+    const lastChange = isPerson(params.toolExecutionContext, platform)
+      ? (await lastChanges(params.userId, [responsePath])).get(responsePath)
+      : undefined;
     return success({
       ...result.data,
       ...(coverage && { coverage }),
+      ...(lastChange && { lastChange }),
       downloadUrl: cortexDownloadUrl(
         coreEnv.NEXT_PUBLIC_APP_URL,
         locale,

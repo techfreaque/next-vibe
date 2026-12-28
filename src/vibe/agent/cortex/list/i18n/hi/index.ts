@@ -56,6 +56,7 @@ export const translations: typeof enTranslations = {
         nodeType: { text: "टाइप" },
         size: { text: "साइज़" },
         updatedAt: { content: "अपडेट हुआ" },
+        lastChange: { content: "आखिरी बदलाव किसने किया" },
         pinned: { text: "पिन किया गया" },
         pinFits: { text: "प्रॉम्प्ट में पूरा आता है" },
       },

@@ -31,6 +31,7 @@ import {
   resolveCortexIcon,
 } from "../constants";
 import { CortexProtectionModeDB } from "../enum";
+import { lastChangeSchema } from "../revisions/constants";
 import { scopedTranslation } from "./i18n";
 
 const CortexListWidget = lazyWidget(() =>
@@ -136,6 +137,12 @@ const { GET } = createEndpoint({
               type: WidgetType.BADGE,
               text: "get.response.entries.size.text" as const,
               schema: z.number().nullable(),
+            }),
+            // Only for people: a model would pay for it on every line.
+            lastChange: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.entries.lastChange.content" as const,
+              schema: lastChangeSchema.optional(),
             }),
             updatedAt: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

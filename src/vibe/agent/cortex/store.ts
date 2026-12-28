@@ -124,6 +124,19 @@ export function cortexActor(origin: CortexOrigin): CortexRevisionSourceValue {
   return CortexRevisionSource.USER;
 }
 
+/** The answer goes to a person's screen, not to a model that pays per word. */
+export function isPerson(
+  toolExecutionContext: ToolExecutionContext | undefined,
+  platform: Platform | undefined,
+): boolean {
+  return (
+    toolExecutionContext !== undefined &&
+    platform !== undefined &&
+    cortexActor({ toolExecutionContext, platform }) ===
+      CortexRevisionSource.USER
+  );
+}
+
 export async function cortexCaller({
   userId,
   user,
@@ -131,7 +144,10 @@ export async function cortexCaller({
   toolExecutionContext,
   platform,
   relayed = false,
+  changeId,
 }: {
+  /** Calls of a person that belong together. A model cannot choose it. */
+  changeId?: string | undefined;
   /** Owner of the files: the caller, or the owner of a shared project. */
   userId: string;
   user: JwtPayloadType;
@@ -180,7 +196,9 @@ export async function cortexCaller({
     confirmed,
     canAsk: actor === CortexRevisionSource.AI && platform === Platform.AI,
     skillRules,
-    requestId: await changeRequest(toolExecutionContext),
+    requestId:
+      (actor === CortexRevisionSource.USER && changeId) ||
+      (await changeRequest(toolExecutionContext)),
     ...(scope && { changeScope: scope }),
   };
 }

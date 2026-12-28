@@ -16,6 +16,7 @@ export const { GET, tools } = endpointsHandler({
       t,
       request,
       toolExecutionContext,
+      platform,
     }) =>
       CortexReadRepository.readOrDownload({
         userId: user.id,
@@ -29,6 +30,7 @@ export const { GET, tools } = endpointsHandler({
         download: data.download,
         request,
         toolExecutionContext,
+        platform,
         logger,
         t,
       }),

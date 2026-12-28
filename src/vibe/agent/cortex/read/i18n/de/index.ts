@@ -73,11 +73,17 @@ export const translations: typeof enTranslations = {
       pinFits: { text: "Passt in den Prompt" },
       nodeType: { text: "Typ" },
       updatedAt: { content: "Aktualisiert" },
+      lastChange: { content: "Zuletzt geändert von" },
       link: { content: "Link für Notizen" },
       links: { content: "Verlinkte Dateien" },
       usedIn: { content: "Verwendet in" },
       downloadUrl: { content: "Download-Link" },
       note: { content: "Hinweis" },
+    },
+    archive: {
+      missingFile: "NICHT-ENTHALTEN.txt",
+      missing:
+        "Diese Dateien ließen sich nicht lesen und fehlen in diesem Zip:",
     },
     errors: {
       endBeforeStart:

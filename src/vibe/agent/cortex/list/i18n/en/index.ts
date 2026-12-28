@@ -54,6 +54,7 @@ export const translations = {
         nodeType: { text: "Type" },
         size: { text: "Size" },
         updatedAt: { content: "Updated" },
+        lastChange: { content: "Last changed by" },
         pinned: { text: "Pinned" },
         pinFits: { text: "Fits the prompt" },
       },

@@ -164,7 +164,10 @@ export class CortexSaveMediaRepository {
     t,
     toolExecutionContext,
     platform,
+    changeId,
   }: {
+    /** Calls made together share it. */
+    changeId?: string | undefined;
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
     source: string;
@@ -301,6 +304,7 @@ export class CortexSaveMediaRepository {
 
     const { t: writeT } = writeScopedTranslation.scopedT(locale);
     const written = await CortexWriteRepository.writeFile({
+      changeId,
       userId: user.id,
       user,
       locale,

@@ -89,7 +89,10 @@ export class CortexWriteRepository {
     platform,
     revisionOperation = CortexRevisionOperation.WRITE,
     fileId,
+    changeId,
   }: {
+    /** Calls made together share it. */
+    changeId?: string | undefined;
     userId: string;
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
@@ -155,6 +158,7 @@ export class CortexWriteRepository {
     }
 
     const caller = await cortexCaller({
+      changeId,
       userId,
       user,
       locale,

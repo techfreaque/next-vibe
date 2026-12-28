@@ -25,6 +25,7 @@ export const { DELETE, tools } = endpointsHandler({
         locale,
         path: data.path,
         recursive: data.recursive,
+        changeId: data.changeId,
         logger,
         t,
       }),

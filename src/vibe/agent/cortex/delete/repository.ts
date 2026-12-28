@@ -114,7 +114,10 @@ export class CortexDeleteRepository {
     relayed = false,
     toolExecutionContext,
     platform,
+    changeId,
   }: {
+    /** Calls made together share it. */
+    changeId?: string | undefined;
     userId: string;
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
@@ -161,6 +164,7 @@ export class CortexDeleteRepository {
     }
 
     const caller = await cortexCaller({
+      changeId,
       userId,
       user,
       locale,

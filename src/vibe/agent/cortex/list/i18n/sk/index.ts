@@ -56,6 +56,7 @@ export const translations: typeof enTranslations = {
         nodeType: { text: "Typ" },
         size: { text: "Veľkosť" },
         updatedAt: { content: "Aktualizované" },
+        lastChange: { content: "Naposledy zmenil" },
         pinned: { text: "Pripnuté" },
         pinFits: { text: "Zmestí sa do promptu" },
       },

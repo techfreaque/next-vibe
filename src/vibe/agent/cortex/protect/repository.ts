@@ -35,7 +35,10 @@ export class CortexProtectRepository {
     platform,
     logger,
     t,
+    changeId,
   }: {
+    /** Calls made together share it. */
+    changeId?: string | undefined;
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
     path: string;
@@ -59,6 +62,7 @@ export class CortexProtectRepository {
 
     try {
       const caller = await cortexCaller({
+        changeId,
         userId: user.id,
         user,
         locale,

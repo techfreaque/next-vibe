@@ -16,6 +16,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
  * Lists directory contents from both document workspace and virtual mounts
  */
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 
 import { loadPinnedRules } from "../_shared/pinned-rules";
 import { cortexCoverage } from "../_shared/read-ledger";
@@ -31,6 +32,8 @@ import {
   normalizeToCanonicalPath,
   VIRTUAL_MOUNTS,
 } from "../repository";
+import { lastChanges } from "../revert/revisions";
+import { isPerson } from "../store";
 import { listFolder } from "../workspace-index";
 import type { CortexListResponseOutput } from "./definition";
 import type { CortexListT } from "./i18n";
@@ -42,6 +45,7 @@ export class CortexListRepository {
     locale,
     path: rawPath,
     toolExecutionContext,
+    platform,
     logger,
     t,
   }: {
@@ -51,6 +55,8 @@ export class CortexListRepository {
     path: string;
     /** The caller's run: its reads give the coverage. */
     toolExecutionContext?: ToolExecutionContext;
+    /** Where the call came from. */
+    platform?: Platform;
     logger: EndpointLogger;
     t: CortexListT;
   }): Promise<ResponseType<CortexListResponseOutput>> {
@@ -127,6 +133,14 @@ export class CortexListRepository {
         listFolder({ userId, locale, isAdmin }, path),
         inMemories ? loadPinnedRules(userId) : [],
       ]);
+      const changeAt = isPerson(toolExecutionContext, platform)
+        ? await lastChanges(
+            userId,
+            listing.entries.flatMap(({ path: file, nodeType }) =>
+              nodeType === "file" ? [file] : [],
+            ),
+          )
+        : null;
       const ruleAt = new Map(rules.map((rule) => [rule.path, rule]));
       const entries: CortexListResponseOutput["entries"] = listing.entries.map(
         (entry) => ({
@@ -135,6 +149,7 @@ export class CortexListRepository {
           nodeType: entry.nodeType,
           size: entry.size,
           updatedAt: entry.updatedAt,
+          lastChange: changeAt?.get(entry.path),
           protectionMode: entry.protectionMode,
           ...(inMemories &&
             entry.nodeType === "file" && {

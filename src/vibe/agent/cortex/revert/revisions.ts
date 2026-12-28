@@ -10,12 +10,13 @@ import { structuredPatch } from "diff";
  * writes either side back. The newest CORTEX_REVISION_LIMITS_PER_FILE per file
  * are kept, never fewer than the change just made.
  */
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { requestKey } from "../_shared/change-request";
 import {
   CORTEX_DIFF_CONTEXT_LINES,
   CORTEX_DIFF_MAX_LINE_CHARS,
@@ -31,7 +32,10 @@ import {
 } from "../db";
 import { CortexNodeType } from "../enum";
 import { getMountPrefix, getNode, isVirtualWritable } from "../repository";
-import { CORTEX_REVISION_LIMITS_PER_FILE } from "../revisions/constants";
+import {
+  CORTEX_REVISION_LIMITS_PER_FILE,
+  type CortexLastChange,
+} from "../revisions/constants";
 import { CortexRevisionOperation } from "../revisions/enum";
 import { adoptVersions } from "../store";
 
@@ -314,4 +318,70 @@ export async function listCortexRevisions(
     )
     .orderBy(desc(cortexNodeRevisions.createdAt), desc(cortexNodeRevisions.id))
     .limit(CORTEX_REVISION_LIMITS_PER_FILE);
+}
+
+/**
+ * The newest change of each of these files, by path. A file without one was
+ * last written before versions were kept.
+ */
+export async function lastChanges(
+  userId: string,
+  paths: readonly string[],
+): Promise<Map<string, CortexLastChange>> {
+  if (paths.length === 0) {
+    return new Map();
+  }
+  const mine = eq(cortexNodeRevisions.userId, userId);
+  const change = {
+    source: cortexNodeRevisions.source,
+    at: cortexNodeRevisions.createdAt,
+    changeId: requestKey.as("change_id"),
+  };
+  const newest = db
+    .select(change)
+    .from(cortexNodeRevisions)
+    .where(and(mine, eq(cortexNodeRevisions.nodeId, cortexNodes.id)))
+    .orderBy(desc(cortexNodeRevisions.createdAt), desc(cortexNodeRevisions.id))
+    .limit(1)
+    .as("newest");
+  const [stored, byPath] = await Promise.all([
+    db
+      .select({
+        path: cortexNodes.path,
+        source: newest.source,
+        at: newest.at,
+        changeId: newest.changeId,
+      })
+      .from(cortexNodes)
+      .innerJoinLateral(newest, sql`true`)
+      .where(
+        and(
+          eq(cortexNodes.userId, userId),
+          eq(cortexNodes.isDeleted, false),
+          inArray(cortexNodes.path, [...paths]),
+        ),
+      ),
+    // Skill files have no row that stands for them.
+    db
+      .selectDistinctOn([cortexNodeRevisions.path], {
+        path: cortexNodeRevisions.path,
+        ...change,
+      })
+      .from(cortexNodeRevisions)
+      .where(
+        and(
+          mine,
+          isNull(cortexNodeRevisions.nodeId),
+          inArray(cortexNodeRevisions.path, paths.filter(isVirtualWritable)),
+        ),
+      )
+      .orderBy(
+        cortexNodeRevisions.path,
+        desc(cortexNodeRevisions.createdAt),
+        desc(cortexNodeRevisions.id),
+      ),
+  ]);
+  return new Map(
+    [...stored, ...byPath].map(({ path, ...last }) => [path, last]),
+  );
 }

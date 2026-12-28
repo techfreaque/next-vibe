@@ -75,11 +75,16 @@ export const translations: typeof enTranslations = {
       pinFits: { text: "Sta nel prompt" },
       nodeType: { text: "Tipologia" },
       updatedAt: { content: "Aggiornato" },
+      lastChange: { content: "Ultima modifica di" },
       link: { content: "Link per le note" },
       links: { content: "File collegati" },
       usedIn: { content: "Usato in" },
       downloadUrl: { content: "Link per scaricare" },
       note: { content: "Nota" },
+    },
+    archive: {
+      missingFile: "NON-INCLUSI.txt",
+      missing: "Questi file non sono leggibili e non si trovano in questo zip:",
     },
     errors: {
       endBeforeStart:
