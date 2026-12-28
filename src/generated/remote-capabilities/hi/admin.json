@@ -767736,7 +767736,7 @@
     "category": "ai",
     "tags": ["स्क्रैपिंग", "वेब", "कंटेंट"],
     "aliases": ["fetch-url-content", "fetch", "fetch-url"],
-    "credits": 0.169785
+    "credits": 0.176577
   },
   {
     "toolName": "image_audio_to_video",
@@ -1121030,7 +1121030,7 @@
     "category": "ai",
     "tags": ["सर्च", "वेब", "इंटरनेट"],
     "aliases": ["brave-search"],
-    "credits": 0.848925
+    "credits": 0.882883
   },
   {
     "toolName": "web-search",
@@ -1121534,7 +1121534,7 @@
     "category": "ai",
     "tags": ["सर्च", "वेब", "इंटरनेट"],
     "aliases": ["web-search"],
-    "credits": 0.848925
+    "credits": 0.882883
   },
   {
     "toolName": "kagi-search",
@@ -1121683,7 +1121683,7 @@
     "category": "ai",
     "tags": ["सर्च", "वेब", "AI"],
     "aliases": ["kagi-search"],
-    "credits": 2.546777
+    "credits": 2.648648
   },
   {
     "toolName": "mojeek-search",
@@ -1121931,7 +1121931,7 @@
     "category": "ai",
     "tags": ["सर्च", "वेब", "इंटरनेट"],
     "aliases": ["mojeek-search"],
-    "credits": 0.67914
+    "credits": 0.706306
   },
   {
     "toolName": "yep-search",
@@ -1122179,7 +1122179,7 @@
     "category": "ai",
     "tags": ["सर्च", "वेब", "इंटरनेट"],
     "aliases": ["yep-search"],
-    "credits": 0.33957
+    "credits": 0.353153
   },
   {
     "toolName": "db-health",

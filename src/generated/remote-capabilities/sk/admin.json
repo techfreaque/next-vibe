@@ -767739,7 +767739,7 @@
     "category": "ai",
     "tags": ["Získavanie obsahu z webu", "Web", "Obsah"],
     "aliases": ["fetch-url-content", "fetch", "fetch-url"],
-    "credits": 0.169785
+    "credits": 0.176577
   },
   {
     "toolName": "image_audio_to_video",
@@ -1121033,7 +1121033,7 @@
     "category": "ai",
     "tags": ["Hľadať", "Web", "Internet"],
     "aliases": ["brave-search"],
-    "credits": 0.848925
+    "credits": 0.882883
   },
   {
     "toolName": "web-search",
@@ -1121537,7 +1121537,7 @@
     "category": "ai",
     "tags": ["Hľadať", "Web", "Internet"],
     "aliases": ["web-search"],
-    "credits": 0.848925
+    "credits": 0.882883
   },
   {
     "toolName": "kagi-search",
@@ -1121686,7 +1121686,7 @@
     "category": "ai",
     "tags": ["Hľadať", "Web", "AI"],
     "aliases": ["kagi-search"],
-    "credits": 2.546777
+    "credits": 2.648648
   },
   {
     "toolName": "mojeek-search",
@@ -1121934,7 +1121934,7 @@
     "category": "ai",
     "tags": ["Hľadať", "Web", "Internet"],
     "aliases": ["mojeek-search"],
-    "credits": 0.67914
+    "credits": 0.706306
   },
   {
     "toolName": "yep-search",
@@ -1122182,7 +1122182,7 @@
     "category": "ai",
     "tags": ["Hľadať", "Web", "Internet"],
     "aliases": ["yep-search"],
-    "credits": 0.33957
+    "credits": 0.353153
   },
   {
     "toolName": "db-health",
