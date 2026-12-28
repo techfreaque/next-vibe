@@ -262,6 +262,7 @@ export const translations: typeof enTranslations = {
       description: "I totali della nota sono aggiornati.",
     },
     widget: {
+      chooseExpense: "Apri la nota spese e scegli la voce da rimuovere.",
       consequence: "La voce viene eliminata e i totali ricalcolati.",
       submit: "Elimina voce",
     },

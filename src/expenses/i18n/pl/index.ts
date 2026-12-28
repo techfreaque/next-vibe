@@ -261,6 +261,7 @@ export const translations: typeof enTranslations = {
       description: "Sumy rozliczenia zostały przeliczone.",
     },
     widget: {
+      chooseExpense: "Otwórz zestawienie i wybierz wydatek do usunięcia.",
       consequence: "Pozycja zostanie usunięta, a sumy przeliczone.",
       submit: "Usuń pozycję",
     },

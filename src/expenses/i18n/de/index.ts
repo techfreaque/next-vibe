@@ -266,6 +266,8 @@ export const translations: typeof enTranslations = {
       description: "Die Summen der Abrechnung sind aktualisiert.",
     },
     widget: {
+      chooseExpense:
+        "Öffnen Sie den Bericht und wählen Sie die Ausgabe aus, die Sie entfernen möchten.",
       consequence: "Die Position wird gelöscht und die Summen neu berechnet.",
       submit: "Position entfernen",
     },

@@ -255,6 +255,7 @@ export const translations: typeof enTranslations = {
       description: "रिपोर्ट का कुल अपडेट हो गया।",
     },
     widget: {
+      chooseExpense: "रिपोर्ट खोलें और वह खर्च चुनें जिसे हटाना है।",
       consequence: "लाइन डिलीट होगी और कुल राशि फिर से गिनी जाएगी।",
       submit: "लाइन हटाएं",
     },

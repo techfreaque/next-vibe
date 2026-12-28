@@ -261,6 +261,7 @@ export const translations: typeof enTranslations = {
       description: "Total laporan sudah diperbarui.",
     },
     widget: {
+      chooseExpense: "Buka laporan dan pilih pengeluaran yang ingin dihapus.",
       consequence: "Baris dihapus dan total dihitung ulang.",
       submit: "Hapus baris",
     },

@@ -262,6 +262,7 @@ export const translations: typeof enTranslations = {
       description: "Súčty vyúčtovania sú prepočítané.",
     },
     widget: {
+      chooseExpense: "Otvorte výkaz a vyberte výdavok, ktorý chcete odstrániť.",
       consequence: "Položka sa vymaže a súčty sa prepočítajú.",
       submit: "Odstrániť položku",
     },

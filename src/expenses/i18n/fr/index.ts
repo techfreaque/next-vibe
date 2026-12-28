@@ -267,6 +267,8 @@ export const translations: typeof enTranslations = {
       description: "Les totaux de la note sont mis à jour.",
     },
     widget: {
+      chooseExpense:
+        "Ouvrez la note de frais et choisissez la dépense à supprimer.",
       consequence: "La ligne est supprimée et les totaux sont recalculés.",
       submit: "Supprimer la ligne",
     },

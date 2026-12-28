@@ -14,8 +14,9 @@ import type definition from "./definition";
 export function ExpenseLineRemoveWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const reportId =
-    useWidgetForm<typeof definition.POST>()?.watch("reportId") ?? "";
+  const form = useWidgetForm<typeof definition.POST>();
+  const reportId = form?.watch("reportId") ?? "";
+  const lineId = form?.watch("lineId");
 
   return (
     <ExpenseActionPage
@@ -23,6 +24,7 @@ export function ExpenseLineRemoveWidget(): JSX.Element {
       title={t("lineRemove.title")}
       consequence={t("lineRemove.widget.consequence")}
       tone="warning"
+      needsLine={!lineId}
       allowed={(report) => report.canEdit}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>

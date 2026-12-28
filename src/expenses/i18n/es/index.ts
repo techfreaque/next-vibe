@@ -263,6 +263,7 @@ export const translations: typeof enTranslations = {
       description: "Los totales del informe se han actualizado.",
     },
     widget: {
+      chooseExpense: "Abre el informe y elige el gasto que quieres quitar.",
       consequence: "La línea se elimina y los totales se recalculan.",
       submit: "Eliminar línea",
     },
