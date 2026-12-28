@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { buildKey } from "next-vibe/unified-ui/hooks/query-key-builder";
@@ -19,21 +20,39 @@ test("warehouse picker cache distinguishes company, active sites and the opposit
     { companyId, activeOnly: true, excludeWarehouseId: warehouseId },
     { companyId: otherCompanyId, activeOnly: true },
   ].map((request) =>
-    buildKey("query", warehouses.GET, undefined, logger, request),
+    buildKey<CreateApiEndpointAny>(
+      "query",
+      warehouses.GET,
+      undefined,
+      logger,
+      request,
+    ),
   );
 
   expect(new Set(keys).size).toBe(keys.length);
 });
 
 test("transfer picker cache distinguishes dispatch and receipt eligibility", () => {
-  const dispatch = buildKey("query", transfers.GET, undefined, logger, {
-    companyId,
-    eligibleStatuses: [TransferStatus.DRAFT],
-  });
-  const receive = buildKey("query", transfers.GET, undefined, logger, {
-    companyId,
-    eligibleStatuses: [TransferStatus.IN_TRANSIT],
-  });
+  const dispatch = buildKey<CreateApiEndpointAny>(
+    "query",
+    transfers.GET,
+    undefined,
+    logger,
+    {
+      companyId,
+      eligibleStatuses: [TransferStatus.DRAFT],
+    },
+  );
+  const receive = buildKey<CreateApiEndpointAny>(
+    "query",
+    transfers.GET,
+    undefined,
+    logger,
+    {
+      companyId,
+      eligibleStatuses: [TransferStatus.IN_TRANSIT],
+    },
+  );
 
   expect(dispatch).not.toBe(receive);
 });
