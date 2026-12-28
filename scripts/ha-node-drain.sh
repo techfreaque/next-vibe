@@ -1021,6 +1021,7 @@ case "$verb" in
 status) cmd_status ;;
 preflight) cmd_preflight "${1:?node}" ;;
 require-serving-peer) require_serving_peer ;;
+wait-ready) settle_ready || die "$NODE app did not become steadily ready" ;;
 edge-drained) test -f "$CADDY_DRAIN_DIR/$NODE" ;;
 replacement-drain) cmd_replacement_drain ;;
 caddy-replace) cmd_caddy_replace ;;
@@ -1042,5 +1043,5 @@ app-wait) cmd_app_wait ;;
 app-undrain) cmd_app_undrain ;;
 probe) if probe "${1:?node}"; then echo ok; else echo fail; exit 1; fi ;;
 revision) docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" ;;
-*) die "usage: $0 status|preflight <node>|require-serving-peer|edge-drained|replacement-drain|caddy-replace|caddy-recreate|caddy-conns-wait|archive-app|stage-assets <image>|stage-running-assets|rollback|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
+*) die "usage: $0 status|preflight <node>|require-serving-peer|wait-ready|edge-drained|replacement-drain|caddy-replace|caddy-recreate|caddy-conns-wait|archive-app|stage-assets <image>|stage-running-assets|rollback|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
 esac

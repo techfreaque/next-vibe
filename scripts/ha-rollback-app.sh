@@ -107,10 +107,11 @@ else
   docker tag "$previous" "$active"
   compose up -d --no-deps --force-recreate --pull never --no-build app
 fi
-bash scripts/ha-edge-canary.sh --wait
-drain stage-running-assets
+drain wait-ready
 if [ "${owned_drain:-0}" = 1 ]; then
-  drain edge-off "$HA_NODE"
+  drain edge-off "$HA_NODE" --wait
+else
+  drain stage-running-assets
 fi
 if [ -n "${receipt:-}" ]; then
   new_container=$(docker inspect -f '{{.Id}}' "$HA_APP_CONTAINER")

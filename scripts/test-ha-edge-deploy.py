@@ -200,6 +200,7 @@ def verify_preflight_settles():
         ("steady", 0, 0, "120", True, 3, 1),
         ("stall-after-load", 2, 0, "120", True, 5, 1),
         ("canary-stall", 0, 1, "120", True, 6, 2),
+        ("rollback-cold-start", 20, 0, "120", True, 23, 1),
         ("never-ready", 99, 0, "0", False, 1, 0),
     ):
         with tempfile.TemporaryDirectory() as tmp:
@@ -225,7 +226,8 @@ n=$(( $(cat canaries 2>/dev/null || echo 0) + 1 )); echo $n > canaries
                 "HA_ZONE_DIR": str(root / "zones"), "HA_CADDY_DRAIN_DIR": str(root / "caddy-drain"),
                 "HA_PREFLIGHT_POLL": "0", "HA_PREFLIGHT_SETTLE_MAX": settle_max,
             }
-            p = subprocess.run(["bash", str(SCRIPTS / "ha-node-drain.sh"), "preflight", "s1"], cwd=root,
+            command = ["wait-ready"] if scenario == "rollback-cold-start" else ["preflight", "s1"]
+            p = subprocess.run(["bash", str(SCRIPTS / "ha-node-drain.sh"), *command], cwd=root,
                                env=env, capture_output=True, text=True, timeout=10)
             count = lambda name: int((root / name).read_text()) if (root / name).exists() else 0
             assert (p.returncode == 0) == ok, (scenario, p.stdout, p.stderr)
@@ -369,14 +371,10 @@ case "$*" in
   *) exit 5 ;;
 esac
 """)
-        write(root / "scripts/ha-edge-canary.sh", '''
-echo "$1" > verified
-[ "$SCENARIO" != failed-canary ]
-''')
         write(root / "scripts/ha-node-drain.sh", '''
 echo "$*" >> drain-calls
 case "$1:$SCENARIO" in
-  require-serving-peer:missing-peer|replacement-drain:failed-drain) exit 1 ;;
+  require-serving-peer:missing-peer|replacement-drain:failed-drain|wait-ready:failed-canary) exit 1 ;;
   require-serving-peer:lost-peer) [ "$(grep -c require-serving-peer drain-calls)" = 1 ] ;;
   edge-drained:*) test -f "${HA_CADDY_DRAIN_DIR}/$HA_NODE" ;;
 esac
@@ -420,10 +418,10 @@ esac
         assert compose.endswith("--no-deps --force-recreate --pull never --no-build app\n"), compose
         assert ("-p fixture-project" in compose) == (node == "s2"), compose
         assert ("-f docker-compose.s2-ha.yml" in compose) == (node == "s2"), compose
-        assert (root / "verified").read_text().strip() == "--wait"
         assert calls[4:6] == ["archive-app", "require-serving-peer"]
-        assert calls[6:] == {
-            "success": ["stage-running-assets", f"edge-off {node}"],
+        assert calls[6] == "wait-ready"
+        assert calls[7:] == {
+            "success": [f"edge-off {node} --wait"],
             "existing-drain": ["stage-running-assets"],
             "failed-canary": [],
         }[scenario]
