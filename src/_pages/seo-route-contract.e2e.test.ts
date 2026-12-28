@@ -13,7 +13,10 @@ import {
 } from "next-vibe/tooling/testing/test-fetch-guard";
 import { z } from "zod";
 
-import { SITEMAP_STATIC_PATHS } from "@/seo/sitemap/build-sitemap";
+import {
+  comparePairSitemapLocales,
+  SITEMAP_STATIC_PATHS,
+} from "@/seo/sitemap/build-sitemap";
 import { blogPostSeoLocales } from "@/seo/blog-posts";
 import { crawlLinkRel } from "../vibe/ui/crawl-link-rel";
 
@@ -374,11 +377,16 @@ async function checkIndexablePage(
     if (crawlLinkRel(href) === "nofollow") {
       expect(rel?.split(/\s+/), `${route} -> ${href}`).toContain("nofollow");
     }
-    if (/^\/[a-z]{2}-[A-Z]+\/models\/compare\/[^/]+\/[^/?#]+$/.test(href)) {
-      expect(
-        sitemapUrls.has(`${canonicalOrigin}${href}`),
-        `${route} -> ${href}`,
-      ).toBe(true);
+    const comparison = /^\/[a-z]{2}-[A-Z]+(\/models\/compare\/[^/]+\/[^/?#]+)$/.exec(
+      href,
+    )?.[1];
+    if (comparison) {
+      for (const listed of comparePairSitemapLocales(comparison)) {
+        expect(
+          sitemapUrls.has(`${canonicalOrigin}/${listed}${comparison}`),
+          `${route} -> ${href}, listed for ${listed}`,
+        ).toBe(true);
+      }
     }
   }
 }

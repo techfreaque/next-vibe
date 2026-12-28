@@ -246,7 +246,9 @@ describe("E2E: chat stream", () => {
     ).toBe(1);
     // Send-time guard: a send with an empty balance never reaches the AI
     const send = page.getByRole("button", {
-          name: t("actions.sendMessage"), exact: true });
+      name: t("actions.sendMessage"),
+      exact: true,
+    });
     if (await send.isEnabled()) {
       await send.click();
       await page.waitForTimeout(1_000);

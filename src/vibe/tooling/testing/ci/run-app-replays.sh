@@ -153,6 +153,8 @@ run_suite() { # <file>
 
 failed=0
 for file in \
+  src/user/public/login/login.e2e.test.ts \
+  src/user/public/signup/signup.e2e.test.ts \
   src/vibe/agent/ai-stream/cancel/cancel.e2e.test.ts \
   src/vibe/agent/skills/favorites/sync-browser.test.ts \
   src/vibe/agent/cortex/cortex-sync.test.ts \
@@ -165,8 +167,6 @@ done
 # On trial: a red file is reported and does not stop the release. After three
 # green runs in a row it moves up to the tests that do.
 for file in \
-  src/user/public/login/login.e2e.test.ts \
-  src/user/public/signup/signup.e2e.test.ts \
   src/vibe/agent/ai-stream/stream/guest-chat.e2e.test.ts \
   src/vibe/agent/ai-stream/stream/stream.e2e.test.ts \
   src/_pages/story/story-pages.e2e.test.ts \

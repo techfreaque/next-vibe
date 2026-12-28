@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../../unified-ui/_shared/cn";
+import { WidgetContextStoreContext } from "../../../unified-ui/_shared/use-widget-context";
 import {
   type ToolPageFrame,
   useToolPageFrame,
@@ -34,6 +35,7 @@ export function WidgetHeader({
 }: WidgetHeaderProps): React.JSX.Element {
   const frame = useToolPageFrame();
   const nested = useToolPageNested();
+  const screen = React.useContext(WidgetContextStoreContext);
   if (size === "page" && frame) {
     return (
       <FramedPageHeader
@@ -73,6 +75,9 @@ export function WidgetHeader({
     );
   }
   if (size === "page") {
+    // A screen shown as a sample or inside a chat leaves the h1 to its page.
+    const Title =
+      screen?.getState().context.isInteractive === false ? "h2" : "h1";
     return (
       <header
         className={cn(
@@ -87,9 +92,9 @@ export function WidgetHeader({
         <div className="flex flex-wrap items-start gap-3 @lg:items-center">
           <div className="mr-auto min-w-0 basis-full @lg:min-w-48 @lg:flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="min-w-0 break-words text-2xl font-semibold leading-tight tracking-tight">
+              <Title className="min-w-0 break-words text-2xl font-semibold leading-tight tracking-tight">
                 {title}
-              </h1>
+              </Title>
               {titleAccessory}
             </div>
             {subtitle && (
