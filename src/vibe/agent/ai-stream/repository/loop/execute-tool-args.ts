@@ -2004,7 +2004,14 @@ export function renameToolFieldAliases(
     // The list is always complete, so a count or an order asks for nothing it
     // leaves out (deepseek-1214, prod 2026-12-25 93s-qzbQ).
     // A later page stays and is refused: the answer has no second one.
-    for (const field of ["limit", "pageSize", "page_size", "sort", "sortBy"]) {
+    for (const field of [
+      "limit",
+      "maxResults",
+      "pageSize",
+      "page_size",
+      "sort",
+      "sortBy",
+    ]) {
       const value = result[field];
       if (typeof value === "number" || typeof value === "string") {
         result = without(result, field);

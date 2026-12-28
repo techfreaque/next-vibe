@@ -840,16 +840,22 @@ describe("normalizeExecuteToolArgs", () => {
     ).toEqual(conflicting);
   });
 
-  it("drops a page size from the model list, never a later page", () => {
-    expect(
-      normalizeExecuteToolArgs({
+  it.each(["pageSize", "maxResults"])(
+    "drops %s from the complete model list and leaves later pages for validation",
+    (field) => {
+      expect(
+        normalizeExecuteToolArgs({
+          toolName: "models",
+          input: { modelType: "image", [field]: 60, page: 1 },
+        }),
+      ).toEqual({ toolName: "models", input: { modelType: "image" } });
+      const later = { toolName: "models", input: { page: 2, [field]: 60 } };
+      expect(normalizeExecuteToolArgs(later)).toEqual({
         toolName: "models",
-        input: { modelType: "image", pageSize: 60, page: 1 },
-      }),
-    ).toEqual({ toolName: "models", input: { modelType: "image" } });
-    const later = { toolName: "models", input: { page: 2 } };
-    expect(normalizeExecuteToolArgs(later)).toEqual(later);
-  });
+        input: { page: 2 },
+      });
+    },
+  );
 
   it("keeps a real callbackMode sent in the wrong case", () => {
     expect(
