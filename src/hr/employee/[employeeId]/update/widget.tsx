@@ -1,12 +1,10 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
-  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -14,23 +12,13 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { CountrySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/country-select-field/widget";
-import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
-import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
-import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import { HrBackButton, pickerDay } from "../../../shared/widget-parts";
-import { EmployeeWorkCalendarFields } from "../../work-calendar-fields";
+import { EmployeeFormFields } from "../../employee-form-fields";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 
@@ -45,12 +33,8 @@ export function EmployeeUpdateWidget({
   const form = useWidgetForm<typeof definition.PATCH>();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
-  const employeeId = form?.watch("employeeId") ?? "";
+  const employeeId = form.watch("employeeId") ?? "";
   const c = field.children;
-  const locale = useWidgetLocale();
-  const workWeek = form?.watch("workWeek");
-  const extraWorkDays = form?.watch("extraWorkDays");
-  const daysOff = form?.watch("daysOff");
 
   // Open the form with the saved values.
   const getOptions = useMemo(
@@ -65,7 +49,7 @@ export function EmployeeUpdateWidget({
   const saved = useEndpoint(getDefinition, getOptions, logger, user).read?.data;
   const filledFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!saved || !form || filledFor.current === saved.id) {
+    if (!saved || filledFor.current === saved.id) {
       return;
     }
     filledFor.current = saved.id;
@@ -135,95 +119,17 @@ export function EmployeeUpdateWidget({
         />
       }
     >
-      <AdminFormSection title={t("widget.sectionIdentity")} columns={2}>
-        <TextFieldWidget
-          fieldName="name"
-          field={withValue(c.name, undefined, null)}
-        />
-        <TextFieldWidget
-          fieldName="jobTitle"
-          field={withValue(c.jobTitle, undefined, null)}
-        />
-        <TextFieldWidget
-          fieldName="employeeNumber"
-          field={withValue(c.employeeNumber, undefined, null)}
-        />
-      </AdminFormSection>
-      <AdminFormSection title={t("widget.sectionWork")} columns={2}>
-        <EntityPickerFieldWidget
-          fieldName="departmentId"
-          field={withValue(c.departmentId, undefined, null)}
-        />
-        <EntityPickerFieldWidget
-          fieldName="managerId"
-          field={withValue(c.managerId, undefined, null)}
-        />
-        <SelectFieldWidget
-          fieldName="employmentType"
-          field={c.employmentType}
-        />
-        <NumberFieldWidget
-          fieldName="weeklyHours"
-          field={withValue(c.weeklyHours, undefined, null)}
-        />
-        <DateFieldWidget
-          fieldName="startDate"
-          field={withValue(c.startDate, undefined, null)}
-        />
-        <DateFieldWidget
-          fieldName="endDate"
-          field={withValue(c.endDate, undefined, null)}
-        />
-        <EmailFieldWidget
-          fieldName="workEmail"
-          field={withValue(c.workEmail, undefined, null)}
-        />
-        <TextFieldWidget
-          fieldName="workPhone"
-          field={withValue(c.workPhone, undefined, null)}
-        />
-        <CountrySelectFieldWidget
-          fieldName="country"
-          field={withValue(c.country, undefined, null)}
-        />
-        <EmailFieldWidget
-          fieldName="loginEmail"
-          field={withValue(c.loginEmail, undefined, null)}
-        />
-      </AdminFormSection>
-      <EmployeeWorkCalendarFields
-        workWeek={workWeek}
-        extraWorkDays={extraWorkDays}
-        daysOff={daysOff}
-        onWorkWeekChange={(value) =>
-          form?.setValue("workWeek", value, { shouldDirty: true })
-        }
-        onExtraWorkDaysChange={(value) =>
-          form?.setValue("extraWorkDays", value, { shouldDirty: true })
-        }
-        onDaysOffChange={(value) =>
-          form?.setValue("daysOff", value, { shouldDirty: true })
-        }
-        locale={locale}
-      />
-      {saved?.canSeePrivate ? (
-        <AdminFormSection title={t("widget.sectionPrivate")} columns={2}>
+      <EmployeeFormFields
+        fields={c}
+        companyId={saved?.companyId}
+        saved={saved}
+        nameField={
           <TextFieldWidget
-            fieldName="iban"
-            field={withValue(c.iban, undefined, null)}
+            fieldName="name"
+            field={withValue(c.name, undefined, null)}
           />
-          <NumberFieldWidget
-            fieldName="hourlyCost"
-            field={withValue(c.hourlyCost, undefined, null)}
-          />
-          <Div className="@lg:col-span-2">
-            <TextareaFieldWidget
-              fieldName="notes"
-              field={withValue(c.notes, undefined, null)}
-            />
-          </Div>
-        </AdminFormSection>
-      ) : null}
+        }
+      />
     </AdminForm>
   );
 }

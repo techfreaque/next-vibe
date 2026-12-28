@@ -9,7 +9,6 @@ import { X } from "next-vibe/ui/components/icons/X";
 import { Label } from "next-vibe/ui/components/label";
 import { P } from "next-vibe/ui/components/typography";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
-import { AdminFormSection } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { type JSX, useId, useState } from "react";
 
 import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-date";
@@ -116,7 +115,7 @@ export function EmployeeWorkCalendarFields({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
-    <AdminFormSection title={t("widget.sectionWorkCalendar")} columns={2}>
+    <>
       <Div className="@lg:col-span-2 flex flex-col gap-2">
         <P className="text-sm font-medium">{t("fields.workWeek.label")}</P>
         <P className="text-sm text-muted-foreground">
@@ -162,6 +161,6 @@ export function EmployeeWorkCalendarFields({
         locale={locale}
         t={t}
       />
-    </AdminFormSection>
+    </>
   );
 }

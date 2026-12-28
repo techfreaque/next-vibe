@@ -547,7 +547,7 @@ export const translations: typeof enTranslations = {
   },
   requestCreate: {
     title: "Ajukan cuti",
-    titleShort: "Ajukan",
+    titleShort: "Ajukan cuti",
     description:
       "Pilih jenis dan tanggal. Pengajuan dikirim di langkah berikutnya.",
     success: {
@@ -661,9 +661,10 @@ export const translations: typeof enTranslations = {
     datedShiftsOnly: "Hanya sif dengan tanggal",
     sectionWork: "Pekerjaan",
     sectionPrivate: "Pribadi",
+    sectionMore: "Detail lainnya",
+    sectionPay: "Rekening bank, biaya, dan catatan (pribadi)",
     sectionTimeOff: "Cuti {{year}}",
     noLogin: "Tanpa login",
-    noDirectReports: "Tidak ada yang melapor ke orang ini.",
     remainingOf: "Sisa {{remaining}} dari {{allocated}}",
     unlimited: "Tanpa batas",
     headcount: "{{count}} orang",

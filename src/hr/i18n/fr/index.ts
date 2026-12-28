@@ -555,7 +555,7 @@ export const translations: typeof enTranslations = {
   },
   requestCreate: {
     title: "Demander une absence",
-    titleShort: "Demander",
+    titleShort: "Demander une absence",
     description:
       "Choisissez le type et les dates. Vous l'envoyez à l'étape suivante.",
     success: {
@@ -668,9 +668,10 @@ export const translations: typeof enTranslations = {
     datedShiftsOnly: "Uniquement les jours saisis par date",
     sectionWork: "Poste",
     sectionPrivate: "Données privées",
+    sectionMore: "Plus de détails",
+    sectionPay: "Compte bancaire, coût et notes (privé)",
     sectionTimeOff: "Absences {{year}}",
     noLogin: "Sans accès",
-    noDirectReports: "Aucun collaborateur direct.",
     remainingOf: "{{remaining}} restants sur {{allocated}}",
     unlimited: "Sans limite",
     headcount: "{{count}} personnes",

@@ -541,7 +541,7 @@ export const translations: typeof enTranslations = {
   },
   requestCreate: {
     title: "Wniosek o wolne",
-    titleShort: "Złóż wniosek",
+    titleShort: "Wniosek o wolne",
     description: "Wybierz rodzaj i daty. Wniosek złożysz w następnym kroku.",
     success: {
       title: "Szkic zapisany",
@@ -651,9 +651,10 @@ export const translations: typeof enTranslations = {
     datedShiftsOnly: "Tylko zmiany z wpisaną datą",
     sectionWork: "Praca",
     sectionPrivate: "Poufne",
+    sectionMore: "Więcej danych",
+    sectionPay: "Konto bankowe, koszt i notatki (poufne)",
     sectionTimeOff: "Nieobecności {{year}}",
     noLogin: "Bez loginu",
-    noDirectReports: "Ta osoba nie ma podwładnych.",
     remainingOf: "Zostało {{remaining}} z {{allocated}}",
     unlimited: "Bez limitu",
     headcount: "Osoby: {{count}}",

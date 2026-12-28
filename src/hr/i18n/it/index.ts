@@ -549,7 +549,7 @@ export const translations: typeof enTranslations = {
   },
   requestCreate: {
     title: "Richiedi un'assenza",
-    titleShort: "Richiedi",
+    titleShort: "Richiedi un'assenza",
     description: "Scelga tipo e date. L'invio avviene al passaggio successivo.",
     success: {
       title: "Bozza salvata",
@@ -660,9 +660,10 @@ export const translations: typeof enTranslations = {
     datedShiftsOnly: "Solo turni con una data",
     sectionWork: "Lavoro",
     sectionPrivate: "Riservato",
+    sectionMore: "Altri dati",
+    sectionPay: "Conto bancario, costo e note (riservato)",
     sectionTimeOff: "Assenze {{year}}",
     noLogin: "Nessun accesso",
-    noDirectReports: "Nessun collaboratore diretto.",
     remainingOf: "{{remaining}} residui su {{allocated}}",
     unlimited: "Nessun limite",
     headcount: "{{count}} persone",

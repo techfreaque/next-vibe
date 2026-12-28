@@ -104,8 +104,10 @@ export function TimeOffRequestCreateWidget({
           </Span>
         </Div>
       ) : null}
-      <DateFieldWidget fieldName="startDate" field={c.startDate} />
-      <DateFieldWidget fieldName="endDate" field={c.endDate} />
+      <Div className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
+        <DateFieldWidget fieldName="startDate" field={c.startDate} />
+        <DateFieldWidget fieldName="endDate" field={c.endDate} />
+      </Div>
       {balance?.unit === TimeOffUnit.HOURS ? (
         <NumberFieldWidget
           fieldName="hours"

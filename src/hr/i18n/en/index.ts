@@ -530,7 +530,7 @@ export const translations = {
   },
   requestCreate: {
     title: "Request time off",
-    titleShort: "Request",
+    titleShort: "Request time off",
     description: "Pick the type and the dates. You submit it in the next step.",
     success: {
       title: "Draft saved",
@@ -641,9 +641,10 @@ export const translations = {
     datedShiftsOnly: "Dated shifts only",
     sectionWork: "Work",
     sectionPrivate: "Private",
+    sectionMore: "More details",
+    sectionPay: "Bank account, cost and notes (private)",
     sectionTimeOff: "Time off {{year}}",
     noLogin: "No login",
-    noDirectReports: "Nobody reports to this person.",
     remainingOf: "{{remaining}} left of {{allocated}}",
     unlimited: "No limit",
     headcount: "{{count}} people",

@@ -543,7 +543,7 @@ export const translations: typeof enTranslations = {
   },
   requestCreate: {
     title: "Požiadať o voľno",
-    titleShort: "Požiadať",
+    titleShort: "Požiadať o voľno",
     description: "Vyberte druh a dátumy. Žiadosť podáte v ďalšom kroku.",
     success: {
       title: "Koncept uložený",
@@ -653,9 +653,10 @@ export const translations: typeof enTranslations = {
     datedShiftsOnly: "Len zmeny so zadaným dátumom",
     sectionWork: "Práca",
     sectionPrivate: "Dôverné",
+    sectionMore: "Ďalšie údaje",
+    sectionPay: "Bankový účet, náklady a poznámky (dôverné)",
     sectionTimeOff: "Neprítomnosti {{year}}",
     noLogin: "Bez prihlásenia",
-    noDirectReports: "Tento človek nemá podriadených.",
     remainingOf: "Zostáva {{remaining}} z {{allocated}}",
     unlimited: "Bez limitu",
     headcount: "Počet ľudí: {{count}}",

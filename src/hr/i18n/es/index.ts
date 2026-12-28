@@ -548,7 +548,7 @@ export const translations: typeof enTranslations = {
   },
   requestCreate: {
     title: "Solicitar ausencia",
-    titleShort: "Solicitar",
+    titleShort: "Solicitar ausencia",
     description: "Elija el tipo y las fechas. La envía en el siguiente paso.",
     success: {
       title: "Borrador guardado",
@@ -658,9 +658,10 @@ export const translations: typeof enTranslations = {
     datedShiftsOnly: "Solo turnos con fecha",
     sectionWork: "Trabajo",
     sectionPrivate: "Datos privados",
+    sectionMore: "Más datos",
+    sectionPay: "Cuenta bancaria, coste y notas (privado)",
     sectionTimeOff: "Ausencias {{year}}",
     noLogin: "Sin acceso",
-    noDirectReports: "Nadie reporta a esta persona.",
     remainingOf: "{{remaining}} disponibles de {{allocated}}",
     unlimited: "Sin límite",
     headcount: "{{count}} personas",

@@ -553,7 +553,7 @@ export const translations: typeof enTranslations = {
   },
   requestCreate: {
     title: "Abwesenheit beantragen",
-    titleShort: "Beantragen",
+    titleShort: "Abwesenheit beantragen",
     description:
       "Wählen Sie Art und Zeitraum. Eingereicht wird im nächsten Schritt.",
     success: {
@@ -668,9 +668,10 @@ export const translations: typeof enTranslations = {
     datedShiftsOnly: "Nur eingetragene Schichten",
     sectionWork: "Arbeit",
     sectionPrivate: "Vertraulich",
+    sectionMore: "Weitere Angaben",
+    sectionPay: "Bankverbindung, Kosten und Notizen (vertraulich)",
     sectionTimeOff: "Abwesenheiten {{year}}",
     noLogin: "Kein Login",
-    noDirectReports: "Dieser Person ist niemand unterstellt.",
     remainingOf: "{{remaining}} von {{allocated}} übrig",
     unlimited: "Kein Limit",
     headcount: "{{count}} Personen",

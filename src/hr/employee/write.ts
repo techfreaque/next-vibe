@@ -34,16 +34,16 @@ export interface EmployeeInput {
   departmentId?: string | null;
   managerId?: string | null;
   employmentType?: (typeof EmploymentTypeDB)[number];
-  weeklyHours?: number;
-  startDate?: Date;
-  endDate?: Date;
+  weeklyHours?: number | null;
+  startDate?: Date | null;
+  endDate?: Date | null;
   country?: string;
   workWeek?: WorkWeekdayCode[];
   extraWorkDays?: string[];
   daysOff?: string[];
   loginEmail?: string;
   iban?: string;
-  hourlyCost?: number;
+  hourlyCost?: number | null;
   notes?: string;
 }
 
@@ -106,8 +106,8 @@ export async function prepareEmployeeValues(
     managerId: input.managerId,
     employmentType: input.employmentType,
     weeklyHours: optionalNumber(input.weeklyHours),
-    startDate: input.startDate ? isoDay(input.startDate) : undefined,
-    endDate: input.endDate ? isoDay(input.endDate) : undefined,
+    startDate: input.startDate ? isoDay(input.startDate) : input.startDate,
+    endDate: input.endDate ? isoDay(input.endDate) : input.endDate,
     country:
       input.country === undefined
         ? undefined
@@ -156,8 +156,14 @@ export async function prepareEmployeeValues(
       return hrInvalid(t("errors.workCalendarOverlap"));
     }
   }
-  const startDate = values.startDate ?? stored?.startDate ?? null;
-  const endDate = values.endDate ?? stored?.endDate ?? null;
+  const startDate =
+    values.startDate === undefined
+      ? (stored?.startDate ?? null)
+      : values.startDate;
+  const endDate =
+    values.endDate === undefined
+      ? (stored?.endDate ?? null)
+      : values.endDate;
   if (startDate && endDate && endDate < startDate) {
     return hrInvalid(t("errors.invalidDates"));
   }

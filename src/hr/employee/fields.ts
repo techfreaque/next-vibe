@@ -88,7 +88,7 @@ export const employeeDirectoryFields = {
     description: "fields.weeklyHours.description" as const,
     placeholder: "fields.weeklyHours.placeholder" as const,
     columns: 4,
-    schema: z.coerce.number().min(0).max(168).optional(),
+    schema: z.coerce.number().min(0).max(168).nullable().optional(),
   }),
   startDate: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -96,7 +96,7 @@ export const employeeDirectoryFields = {
     label: "fields.startDate.label" as const,
     description: "fields.employeeStartDate.description" as const,
     columns: 4,
-    schema: hrDateSchema.optional(),
+    schema: hrDateSchema.nullable().optional(),
   }),
   endDate: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -104,7 +104,7 @@ export const employeeDirectoryFields = {
     label: "fields.endDate.label" as const,
     description: "fields.employeeEndDate.description" as const,
     columns: 4,
-    schema: hrDateSchema.optional(),
+    schema: hrDateSchema.nullable().optional(),
   }),
   workEmail: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -188,7 +188,7 @@ export const employeePrivateFields = {
     description: "fields.hourlyCost.description" as const,
     placeholder: "fields.hourlyCost.placeholder" as const,
     columns: 4,
-    schema: z.coerce.number().min(0).max(100_000).optional(),
+    schema: z.coerce.number().min(0).max(100_000).nullable().optional(),
   }),
   notes: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,

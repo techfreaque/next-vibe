@@ -38,11 +38,14 @@ export function EmployeeGetWidget(): JSX.Element {
   }
 
   const employeeId = data.id;
-  const day = (value: string | null): string =>
-    value ? formatDocDate(value, locale) : "";
+  const day = (value: string | null): string | null =>
+    value ? formatDocDate(value, locale) : null;
   const edit = (): void => {
     void import("../update/definition").then((def) =>
-      navigation.push(def.default.PATCH, { urlPathParams: { employeeId } }),
+      navigation.push(def.default.PATCH, {
+        urlPathParams: { employeeId },
+        popNavigationOnSuccess: 1,
+      }),
     );
   };
   const archive = (): void => {
@@ -131,14 +134,15 @@ export function EmployeeGetWidget(): JSX.Element {
         },
       ]}
     >
-      <Div className="grid min-w-0 items-start gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Div className="flex min-w-0 flex-col gap-4">
+      <Div className="flex min-w-0 flex-col gap-4">
           <SectionGroup title={t("widget.sectionWork")}>
             <DetailGrid columns={2}>
-              <DetailField
-                label={t("fields.employeeNumber.label")}
-                value={data.employeeNumber}
-              />
+              {data.employeeNumber && (
+                <DetailField
+                  label={t("fields.employeeNumber.label")}
+                  value={data.employeeNumber}
+                />
+              )}
               <DetailField
                 label={t("fields.employmentType.label")}
                 value={t(data.employmentType)}
@@ -147,10 +151,12 @@ export function EmployeeGetWidget(): JSX.Element {
                 label={t("fields.departmentId.label")}
                 value={data.departmentName}
               />
-              <DetailField
-                label={t("fields.managerId.label")}
-                value={data.managerName}
-              />
+              {data.managerName && (
+                <DetailField
+                  label={t("fields.managerId.label")}
+                  value={data.managerName}
+                />
+              )}
               <DetailField
                 label={t("fields.weeklyHours.label")}
                 value={
@@ -177,54 +183,67 @@ export function EmployeeGetWidget(): JSX.Element {
                   value={data.daysOff.map(day).join(", ")}
                 />
               )}
-              <DetailField
-                label={t("fields.country.label")}
-                value={
-                  data.country
-                    ? formatCountryDisplayName(data.country, locale)
-                    : null
-                }
-              />
+              {data.country && (
+                <DetailField
+                  label={t("fields.country.label")}
+                  value={
+                    data.country
+                      ? formatCountryDisplayName(data.country, locale)
+                      : null
+                  }
+                />
+              )}
               <DetailField
                 label={t("fields.startDate.label")}
                 value={day(data.startDate)}
               />
-              <DetailField
-                label={t("fields.endDate.label")}
-                value={day(data.endDate)}
-              />
-              <DetailField
-                label={t("fields.workEmail.label")}
-                value={data.workEmail}
-              />
-              <DetailField
-                label={t("fields.workPhone.label")}
-                value={data.workPhone}
-              />
+              {data.endDate && (
+                <DetailField
+                  label={t("fields.endDate.label")}
+                  value={day(data.endDate)}
+                />
+              )}
+              {data.workEmail && (
+                <DetailField
+                  label={t("fields.workEmail.label")}
+                  value={data.workEmail}
+                />
+              )}
+              {data.workPhone && (
+                <DetailField
+                  label={t("fields.workPhone.label")}
+                  value={data.workPhone}
+                />
+              )}
               <DetailField
                 label={t("fields.loginEmail.label")}
                 value={data.loginEmail ?? t("widget.noLogin")}
               />
             </DetailGrid>
           </SectionGroup>
-          {data.canSeePrivate ? (
+          {data.canSeePrivate &&
+          (data.iban || data.hourlyCost !== null || data.notes) ? (
             <SectionGroup title={t("widget.sectionPrivate")}>
               <DetailGrid columns={2}>
-                <DetailField
-                  label={t("fields.iban.label")}
-                  value={data.iban}
-                  mono
-                />
+                {data.iban && (
+                  <DetailField
+                    label={t("fields.iban.label")}
+                    value={data.iban}
+                    mono
+                  />
+                )}
                 <DetailField
                   label={t("fields.hourlyCost.label")}
                   value={
                     data.hourlyCost === null ? null : String(data.hourlyCost)
                   }
                 />
-                <DetailField
-                  label={t("fields.notes.label")}
-                  value={data.notes}
-                />
+                {data.notes && (
+                  <DetailField
+                    label={t("fields.notes.label")}
+                    value={data.notes}
+                  />
+                )}
               </DetailGrid>
             </SectionGroup>
           ) : null}
@@ -289,13 +308,8 @@ export function EmployeeGetWidget(): JSX.Element {
               />
             </SectionGroup>
           ) : null}
-        </Div>
-        <SectionGroup title={t("response.directReports")}>
-          {data.directReports.length === 0 ? (
-            <Span className="text-sm text-muted-foreground">
-              {t("widget.noDirectReports")}
-            </Span>
-          ) : (
+        {data.directReports.length > 0 && (
+          <SectionGroup title={t("response.directReports")}>
             <Div className="flex flex-col divide-y">
               {data.directReports.map((report) => (
                 <Div
@@ -318,8 +332,8 @@ export function EmployeeGetWidget(): JSX.Element {
                 </Div>
               ))}
             </Div>
-          )}
-        </SectionGroup>
+          </SectionGroup>
+        )}
       </Div>
     </AdminRecordDetail>
   );

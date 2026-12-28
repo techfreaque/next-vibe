@@ -531,7 +531,7 @@ export const translations: typeof enTranslations = {
   },
   requestCreate: {
     title: "छुट्टी माँगें",
-    titleShort: "माँगें",
+    titleShort: "छुट्टी माँगें",
     description: "प्रकार और तारीखें चुनें। अगले कदम में आप इसे सबमिट करेंगे।",
     success: {
       title: "ड्राफ्ट सेव हुआ",
@@ -641,9 +641,10 @@ export const translations: typeof enTranslations = {
     datedShiftsOnly: "केवल दर्ज तारीख़ों की शिफ़्ट",
     sectionWork: "काम",
     sectionPrivate: "निजी",
+    sectionMore: "और जानकारी",
+    sectionPay: "बैंक खाता, लागत और नोट (निजी)",
     sectionTimeOff: "छुट्टी {{year}}",
     noLogin: "लॉगिन नहीं",
-    noDirectReports: "कोई इस व्यक्ति को रिपोर्ट नहीं करता।",
     remainingOf: "{{allocated}} में से {{remaining}} बची",
     unlimited: "कोई लिमिट नहीं",
     headcount: "{{count}} लोग",
