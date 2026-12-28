@@ -202,6 +202,9 @@ const { GET } = createEndpoint({
       rows: "rules",
       identity: "id",
       title: "productName",
+      presentation: {
+        priority: ["belowMinimum", "onHand", "warehouseName", "reorderPoint"],
+      },
       columns: [
         "productName",
         "sku",

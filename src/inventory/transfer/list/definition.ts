@@ -186,6 +186,14 @@ const { GET } = createEndpoint({
       rows: "transfers",
       identity: "id",
       title: "reference",
+      presentation: {
+        priority: [
+          "status",
+          "fromWarehouseName",
+          "toWarehouseName",
+          "createdAt",
+        ],
+      },
       columns: [
         "reference",
         "fromWarehouseName",

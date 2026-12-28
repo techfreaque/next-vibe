@@ -155,6 +155,9 @@ const { GET } = createEndpoint({
       rows: "assets",
       identity: "id",
       title: "name",
+      presentation: {
+        priority: ["status", "acquisitionCost", "inventoryNumber", "location"],
+      },
       columns: [
         "inventoryNumber",
         "name",

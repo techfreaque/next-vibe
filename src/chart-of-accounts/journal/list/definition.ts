@@ -275,6 +275,9 @@ const { GET } = createEndpoint({
       rows: "entries",
       identity: "id",
       title: "entryNumber",
+      presentation: {
+        priority: ["amount", "status", "date", "description"],
+      },
       columns: [
         "entryNumber",
         "date",

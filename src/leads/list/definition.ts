@@ -457,6 +457,9 @@ const { GET } = createEndpoint({
       rows: "response.leads",
       identity: "id",
       title: "email",
+      presentation: {
+        priority: ["status", "businessName", "createdAt", "source"],
+      },
       columns: [
         "email",
         "businessName",

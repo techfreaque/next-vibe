@@ -541,7 +541,7 @@ function Kanban({
   return (
     <KanbanDragContext.Provider value={onMove !== undefined}>
       <Div
-        className="flex min-h-0 min-w-0 flex-1 flex-row gap-3 overflow-x-auto pb-2"
+        className="flex min-h-0 min-w-0 flex-1 flex-row gap-3 overflow-x-auto pt-3 pb-2"
         data-resource-kanban=""
       >
         {ordered.map((group) => {
@@ -779,6 +779,9 @@ export function ResourceWorkspace({
         ...secondaryColumns.filter(({ tag, align }) => !tag && align === "end"),
         ...secondaryColumns.filter(({ tag, align }) => !tag && align !== "end"),
       ].slice(0, 3);
+  // A board card shows what the view calls important; everything else is one
+  // click away in the record.
+  const boardColumns = preferred?.length ? preferred : visibleColumns;
   const tableColumns =
     previewRow && !previewState?.sheet
       ? visibleColumns.filter(
@@ -1193,6 +1196,15 @@ export function ResourceWorkspace({
       </Button>
     );
   };
+  // Two plain facts under the title: a due date or a warehouse decides what to
+  // do as often as the customer does.
+  const phoneFacts = (row: ResourceRowView): typeof secondaryColumns =>
+    (preferred?.length ? preferred : secondaryColumns)
+      .filter(
+        ({ tag, align, id }) =>
+          !tag && align === "start" && !row.empty?.includes(id),
+      )
+      .slice(0, 2);
   const renderCompactRow = (row: ResourceRowView): JSX.Element => (
     <Div
       key={row.key}
@@ -1230,20 +1242,15 @@ export function ResourceWorkspace({
                 </Span>
               )}
             </Button>
-            {(preferred?.length ? preferred : secondaryColumns)
-              .filter(
-                ({ tag, align, id }) =>
-                  !tag && align === "start" && !row.empty?.includes(id),
-              )
-              .slice(0, 1)
-              .map(({ id }) => (
-                <Div
-                  key={id}
-                  className="text-xs text-muted-foreground [&_*]:text-xs [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10"
-                >
-                  {row.cells[id]}
-                </Div>
-              ))}
+            {phoneFacts(row).length > 0 && (
+              <Div className="flex max-w-full flex-wrap items-center gap-x-3 text-xs text-muted-foreground [&_*]:text-xs [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10">
+                {phoneFacts(row).map(({ id }) => (
+                  <Div key={id} className="min-w-0 wrap-anywhere">
+                    {row.cells[id]}
+                  </Div>
+                ))}
+              </Div>
+            )}
           </>
         ) : (
           <RowTitle row={row} locale={locale} />
@@ -1442,7 +1449,7 @@ export function ResourceWorkspace({
       locale={locale}
       groups={groups}
       rows={[]}
-      columns={visibleColumns}
+      columns={boardColumns}
       titleColumn={titleColumn}
       groupColumn={groupColumn}
       columnBody={columnBody}
@@ -1455,7 +1462,7 @@ export function ResourceWorkspace({
       locale={locale}
       groups={groups}
       rows={rows}
-      columns={visibleColumns}
+      columns={boardColumns}
       titleColumn={titleColumn}
       groupColumn={groupColumn}
       columnBody={columnBody}

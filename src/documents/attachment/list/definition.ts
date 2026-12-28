@@ -320,6 +320,9 @@ const { GET } = createEndpoint({
       rows: "attachments",
       identity: "id",
       title: "filename",
+      presentation: {
+        priority: ["recordLabel", "createdAt", "recordType", "length"],
+      },
       columns: [
         "filename",
         "recordType",

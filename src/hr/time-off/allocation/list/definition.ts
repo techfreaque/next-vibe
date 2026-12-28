@@ -112,6 +112,9 @@ const { GET } = createEndpoint({
       rows: "allocations",
       identity: "id",
       title: "employeeName",
+      presentation: {
+        priority: ["amount", "typeName", "year"],
+      },
       empty: {
         title: "widget.emptyAllocations",
         hint: "widget.emptyAllocationsHint",
