@@ -1011,7 +1011,9 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     out = { ...out, input: middle["input"] };
   }
 
-  const nested = out["input"];
+  const nested = isRecord(out["input"])
+    ? withoutRepeatedInputFields(out["input"])
+    : out["input"];
   const redundantWrapper =
     out["toolName"] === EXECUTE_TOOL_ALIAS && !out["instanceId"];
   if (

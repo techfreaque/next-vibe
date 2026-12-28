@@ -404,6 +404,23 @@ describe("normalizeExecuteToolArgs", () => {
     expect(normalizeExecuteToolArgs(mixed).toolName).toBe("execute-tool");
   });
 
+  // glm-5.3, prod 2026-12-28 rNimmhmG: a rename wrapped in the dispatcher
+  // repeated its title and description beside the inner input.
+  it("unwraps a self-wrapped call that repeats its own fields", () => {
+    const input = { title: "Title", description: "Summary" };
+    const wrapped = (repeated: Record<string, string>) => ({
+      toolName: "execute-tool",
+      input: { toolName: "rename-thread", input, ...repeated },
+    });
+    expect(normalizeExecuteToolArgs(wrapped(input))).toEqual({
+      toolName: "rename-thread",
+      input,
+    });
+    // A second, different value stays for validation.
+    const conflict = wrapped({ ...input, title: "Other" });
+    expect(normalizeExecuteToolArgs(conflict)).toEqual(conflict);
+  });
+
   it("reads a bounded Cortex range sent without a target", () => {
     const input = { path: "/documents/draft.md", startLine: 3, endLine: 8 };
     const expected = { toolName: "cortex-read", input, callbackMode: "wait" };
