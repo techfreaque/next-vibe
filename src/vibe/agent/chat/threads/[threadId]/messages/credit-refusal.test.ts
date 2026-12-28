@@ -31,6 +31,7 @@ import {
 import {
   canSeeCreditRefusal,
   creditRefusalAuthor,
+  endsWithCreditCard,
   isCreditRefusalMessage,
   redactCreditRefusal,
 } from "./credit-refusal";
@@ -90,6 +91,24 @@ it("recognizes every stored shape of a credit refusal and nothing else", () => {
     role: ChatMessageRole.ASSISTANT,
     errorType: paymentRequired,
   }))).toBe(false);
+});
+
+it("tells the composer when the shown chat already ends with the credit card", () => {
+  const user: JwtPayloadType = { isPublic: false, id: crypto.randomUUID(), leadId: crypto.randomUUID(), roles: [] };
+  const refusal = errorRow({ errorType: paymentRequired, authorId: user.id, createdAt: new Date(2) });
+  const answer = errorRow({ role: ChatMessageRole.ASSISTANT, createdAt: new Date(1) });
+  const later = errorRow({ role: ChatMessageRole.ASSISTANT, createdAt: new Date(3) });
+  const ends = (messages: ChatMessage[], leaf: string | null = null, root = DefaultFolderId.PRIVATE): boolean =>
+    endsWithCreditCard(messages, leaf, root, user);
+
+  expect(ends([answer, refusal])).toBe(true);
+  // The chat went on after a refill, or another branch is shown.
+  expect(ends([answer, refusal, later])).toBe(false);
+  expect(ends([answer, refusal], answer.id)).toBe(false);
+  expect(ends([refusal, later], refusal.id)).toBe(true);
+  expect(ends([])).toBe(false);
+  // Someone else's refusal is hidden in Public, so the composer keeps its card.
+  expect(ends([{ ...refusal, authorId: crypto.randomUUID() }], null, DefaultFolderId.PUBLIC)).toBe(false);
 });
 
 it("lets only the sender see a refusal in Public and Shared, guests by lead", () => {

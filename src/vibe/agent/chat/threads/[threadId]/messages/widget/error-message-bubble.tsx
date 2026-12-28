@@ -5,7 +5,6 @@ import { useTranslation } from "next-vibe/core/i18n/core/client";
 import { scopedTranslation as vibeScopedTranslation } from "next-vibe/core/i18n/shared";
 import {
   type ErrorResponseType,
-  ErrorResponseTypes,
   inferenceAccessRefusalSchema,
 } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
@@ -54,7 +53,6 @@ import { useChatSettings } from "../../../../settings/hooks";
 import { canSeeCreditRefusal, isCreditRefusalMessage } from "../credit-refusal";
 import { getCachedMessages, removeMessage } from "../hooks/update-messages";
 import { scopedTranslation } from "../i18n";
-import { isBalanceCutStreamError } from "./balance-cut";
 import { CopyButton } from "./copy-button";
 import { useMessageGroupName } from "./embedded-context";
 import {
@@ -265,10 +263,9 @@ function VisibleErrorMessageBubble({
   );
 
   const structuredErrorCode = errorData?.errorType?.errorCode;
-  // Credit refusal (402) is an expected outcome rendered as a top-up card
-  const isCreditRefusal =
-    structuredErrorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode ||
-    isBalanceCutStreamError(message);
+  // Credit refusal (402) is an expected outcome rendered as a top-up card. The
+  // composer drops its own card by the same rule (endsWithCreditCard).
+  const isCreditRefusal = isCreditRefusalMessage(message);
   const clientFailure = message.metadata?.clientStreamFailure;
   const streamError = message.metadata?.streamError;
   const serverSetupReport = useMemo(
@@ -591,11 +588,7 @@ function VisibleErrorMessageBubble({
   // error. That includes a reply the balance cut off mid-stream (plain-text
   // content, the 402 lives in streamError): it used to render as a red
   // "auto-reported" error bubble (prod 2026-11-26).
-  if (
-    errorData?.errorType?.errorCode ===
-      ErrorResponseTypes.PAYMENT_REQUIRED.errorCode ||
-    isBalanceCutStreamError(message)
-  ) {
+  if (isCreditRefusal) {
     return (
       <Div className={cn("flex items-start gap-3", group)}>
         <OutOfCreditsCard

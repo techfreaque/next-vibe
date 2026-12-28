@@ -63,6 +63,7 @@ import { useChatNavigationStore } from "../../../chat/hooks/use-chat-navigation-
 import { useModelSelectorState } from "../../../chat/model-selector-state";
 import { useChatSettings } from "../../../chat/settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../chat/settings/repository-client";
+import { endsWithCreditCard } from "../../../chat/threads/[threadId]/messages/credit-refusal";
 import messagesDefinition from "../../../chat/threads/[threadId]/messages/definition";
 import {
   type MessageOperationsDeps,
@@ -664,6 +665,18 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     ...cachedMessages,
     select: (data) => data.streamingState,
   });
+  // The refusal in the chat already offers the plans.
+  const creditCardInChat = useCachedEndpointValue({
+    ...cachedMessages,
+    select: (data) =>
+      outOfCredits &&
+      endsWithCreditCard(
+        data.messages,
+        leafMessageId,
+        currentRootFolderId,
+        user,
+      ),
+  });
   const backgroundTasks =
     activeThreadId && activeThreadId !== NEW_MESSAGE_ID
       ? (cachedBackgroundTasks ?? [])
@@ -819,7 +832,8 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
       )}
 
       {/* Send refused for lack of credits (402): the way forward, not an error */}
-      {!retiredModel && (creditRefusal || outOfCredits) && (
+      {!retiredModel &&
+        (creditRefusal || (outOfCredits && !creditCardInChat)) && (
         <OutOfCreditsCard
           locale={locale}
           isGuest={user.isPublic}

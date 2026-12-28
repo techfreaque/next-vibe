@@ -57,6 +57,33 @@ export function isCreditRefusalMessage(
   }
 }
 
+/**
+ * The shown chat ends with the out-of-credits card. The composer then leaves
+ * its own card out: after a reload the same plans stood there twice.
+ */
+export function endsWithCreditCard(
+  messages: readonly ChatMessage[],
+  leafMessageId: string | null,
+  rootFolderId: DefaultFolderId,
+  user: JwtPayloadType,
+): boolean {
+  let last: ChatMessage | undefined;
+  for (const message of messages) {
+    if (message.id === leafMessageId) {
+      last = message;
+      break;
+    }
+    if (!last || message.createdAt >= last.createdAt) {
+      last = message;
+    }
+  }
+  return (
+    last !== undefined &&
+    isCreditRefusalMessage(last) &&
+    canSeeCreditRefusal(rootFolderId, user, last.authorId)
+  );
+}
+
 export function redactCreditRefusal(
   message: ChatMessage,
   rootFolderId: DefaultFolderId,
