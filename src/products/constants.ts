@@ -16,10 +16,10 @@ export const PAID_NET_CASH_PER_CREDIT_USD = 0.008909;
  * contribution margin at the measured $0.008414 per paid credit. Round the
  * factor up so the price meets the target before ledger rounding.
  */
-export const STANDARD_MARKUP_PERCENTAGE = 0.697851;
+export const STANDARD_MARKUP_PERCENTAGE = 0.765765;
 
 /** Markup on funded OpenRouter cost, targeting 32% net on the same payment mix. */
-export const OPENROUTER_MARKUP_PERCENTAGE = 0.716704;
+export const OPENROUTER_MARKUP_PERCENTAGE = 0.785372;
 
 /**
  * Markups free credits are charged at. The free tier is exempt from the price
