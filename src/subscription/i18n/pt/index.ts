@@ -900,7 +900,7 @@ export const translations: typeof enTranslations = {
         "Veja quantas mensagens você pode enviar por mês em alguns dos modelos mais usados.",
       perMessage: "cerca de {{credits}} créditos por mensagem",
       messages: "cerca de {{amount}} mensagens",
-      note: "Estimativa para uma mensagem típica, com {{input}} tokens de entrada (a conversa até aqui) e {{output}} de saída. Conversas curtas custam menos. Conversas longas e arquivos custam mais.",
+      note: "Medido em conversas reais dos nossos assinantes. Conversas longas custam mais; perguntas curtas, menos.",
     },
     faq: {
       heading: "Dúvidas antes de pagar",

@@ -901,7 +901,7 @@ export const translations: typeof enTranslations = {
       subheading: "Nachrichten pro Monat mit ein paar beliebten Modellen.",
       perMessage: "ca. {{credits}} Credits pro Nachricht",
       messages: "ca. {{amount}} Nachrichten",
-      note: "Geschätzt für eine typische Nachricht: {{input}} Tokens rein (dein bisheriger Chat) und {{output}} raus. Kurze Chats kosten weniger, lange Chats und Dateien mehr.",
+      note: "Gemessen an echten Chats unserer Mitglieder. Lange Chats kosten mehr, kurze Fragen weniger.",
     },
     faq: {
       heading: "Fragen vor dem Kauf",

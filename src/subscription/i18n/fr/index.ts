@@ -904,7 +904,7 @@ export const translations: typeof enTranslations = {
       subheading: "Messages par mois avec quelques modèles populaires.",
       perMessage: "env. {{credits}} crédits par message",
       messages: "env. {{amount}} messages",
-      note: "Estimation pour un message typique : {{input}} tokens en entrée (votre conversation jusqu’ici) et {{output}} en sortie. Les conversations courtes coûtent moins, les longues et les fichiers coûtent plus.",
+      note: "Mesuré sur les vraies conversations de nos abonnés. Les longues conversations coûtent plus, les questions courtes moins.",
     },
     faq: {
       heading: "Questions avant de payer",

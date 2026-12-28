@@ -894,7 +894,7 @@ export const translations: typeof enTranslations = {
         "Liczba wiadomości miesięcznie z kilkoma popularnymi modelami.",
       perMessage: "ok. {{credits}} kredytów za wiadomość",
       messages: "ok. {{amount}} wiadomości",
-      note: "Szacunek dla typowej wiadomości: {{input}} tokenów na wejściu (dotychczasowa rozmowa) i {{output}} na wyjściu. Krótkie rozmowy kosztują mniej, długie rozmowy i pliki więcej.",
+      note: "Zmierzone na prawdziwych rozmowach naszych subskrybentów. Długie rozmowy kosztują więcej, krótkie pytania mniej.",
     },
     faq: {
       heading: "Pytania przed zakupem",

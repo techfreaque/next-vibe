@@ -885,7 +885,7 @@ export const translations = {
       subheading: "Messages per month with a few popular models.",
       perMessage: "about {{credits}} credits per message",
       messages: "about {{amount}} messages",
-      note: "Estimated for a typical message: {{input}} tokens in (your chat so far) and {{output}} out. Short chats cost less, long chats and files cost more.",
+      note: "Measured on our members' real chats. Long chats cost more, short questions less.",
     },
     faq: {
       heading: "Questions before you pay",

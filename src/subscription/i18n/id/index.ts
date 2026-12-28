@@ -894,7 +894,7 @@ export const translations: typeof enTranslations = {
       subheading: "Perkiraan jumlah pesan per bulan di beberapa model populer.",
       perMessage: "sekitar {{credits}} kredit per pesan",
       messages: "sekitar {{amount}} pesan",
-      note: "Perkiraan per pesan memakai {{input}} token masukan (riwayat obrolan) dan {{output}} token keluaran. Obrolan singkat lebih hemat. Obrolan panjang dan berkas menambah biaya.",
+      note: "Diukur dari obrolan nyata para pelanggan kami. Obrolan panjang lebih mahal, pertanyaan singkat lebih murah.",
     },
     faq: {
       heading: "Pertanyaan sebelum berlangganan",

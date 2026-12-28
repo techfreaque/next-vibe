@@ -1,48 +1,48 @@
 import { describe, expect, it } from "bun:test";
 
 import { DEFAULT_CHAT_MODEL_ID } from "next-vibe/agent/ai-stream/constants";
-import {
-  ChatModelId,
-  chatModelOptionsIndex,
-} from "next-vibe/agent/ai-stream/models";
-import { estimateReferenceChatTurnCredits } from "next-vibe/agent/models/models";
+import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 
+import { type AnswerAverages, averageUses } from "@/credits/answer-averages";
 import { getSubscriptionTiers } from "@/products/repository-client";
 
 import { getCreditExamples } from "./credit-examples";
 
+const AVERAGES: AnswerAverages = {
+  [DEFAULT_CHAT_MODEL_ID]: 28.1,
+  [ChatModelId.UNCENSORED_LM_V1_2]: 9.79,
+  [ChatModelId.GLM_5_3_UNCENSORED]: 10.62,
+};
+
 describe("pricing credit examples", () => {
-  it("starts with the default chat model and has no duplicates", () => {
-    const examples = getCreditExamples(800);
-    expect(examples.length).toBeGreaterThanOrEqual(3);
+  it("counts with what answers really cost, the default model first", () => {
+    const examples = getCreditExamples(800, AVERAGES);
     expect(examples[0]?.modelId).toBe(DEFAULT_CHAT_MODEL_ID);
-    const ids = examples.map((example) => example.modelId);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it("uses the same per-message estimate as the model pages", () => {
-    const model = chatModelOptionsIndex[ChatModelId.UNCENSORED_LM_V1_2];
-    expect(model).toBeDefined();
-    if (!model) {
-      return;
+    expect(examples[0]?.messages).toBe(25);
+    expect(examples).toHaveLength(3);
+    for (const { modelId, creditsPerMessage, messages } of examples) {
+      expect(AVERAGES[modelId]).toBe(creditsPerMessage);
+      expect(messages).toBe(averageUses(800, creditsPerMessage));
     }
-    const credits = estimateReferenceChatTurnCredits(model);
-    const example = getCreditExamples(1000).find(
-      (entry) => entry.modelId === ChatModelId.UNCENSORED_LM_V1_2,
-    );
-    expect(example?.creditsPerMessage).toBe(credits);
-    expect(example?.messages).toBe(Math.floor(1000 / credits));
   });
 
-  it("gives every live tier more messages than the tier below it", () => {
+  it("names no number without a measured average", () => {
+    expect(getCreditExamples(800, null)).toEqual([]);
+    expect(getCreditExamples(800, {})).toEqual([]);
+    expect(
+      getCreditExamples(800, { [ChatModelId.UNCENSORED_LM_V1_2]: 9.79 }).map(
+        ({ modelId }) => modelId,
+      ),
+    ).toEqual([ChatModelId.UNCENSORED_LM_V1_2]);
+  });
+
+  it("gives every live tier more answers than the tier below it", () => {
     const tiers = getSubscriptionTiers("en-US");
     for (let i = 1; i < tiers.length; i++) {
-      const lower = getCreditExamples(tiers[i - 1]!.credits);
-      const higher = getCreditExamples(tiers[i]!.credits);
+      const lower = getCreditExamples(tiers[i - 1]!.credits, AVERAGES);
+      const higher = getCreditExamples(tiers[i]!.credits, AVERAGES);
       lower.forEach((example, index) => {
-        expect(higher[index]!.messages).toBeGreaterThanOrEqual(
-          example.messages,
-        );
+        expect(higher[index]!.messages).toBeGreaterThan(example.messages);
       });
     }
   });

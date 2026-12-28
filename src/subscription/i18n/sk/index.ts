@@ -894,7 +894,7 @@ export const translations: typeof enTranslations = {
       subheading: "Počet správ za mesiac pri niekoľkých obľúbených modeloch.",
       perMessage: "Cena správy v kreditoch: približne {{credits}}",
       messages: "Približný počet správ: {{amount}}",
-      note: "Odhad vychádza z bežnej správy so vstupom {{input}} tokenov (doterajší chat) a výstupom {{output}} tokenov. Krátke chaty stoja menej, dlhé chaty a súbory viac.",
+      note: "Zmerané na skutočných chatoch našich predplatiteľov. Dlhé chaty stoja viac, krátke otázky menej.",
     },
     faq: {
       heading: "Otázky pred nákupom",
