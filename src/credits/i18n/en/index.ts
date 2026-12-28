@@ -156,6 +156,7 @@ export const translations = {
     },
   },
   historyLabels: {
+    notCharged: "No answer arrived, nothing charged",
     signupCarryover: "Used as a guest before signup",
     sharedLimit: "Linked devices share one monthly limit",
     monthly: "Monthly free credits",

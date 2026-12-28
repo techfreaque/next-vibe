@@ -84,6 +84,11 @@ export const providerGenerationAttempts = pgTable(
         // The answer was stopped, or replaced by a retry or an edit, before
         // the request wrote any text (loop/finalize.ts): not charged.
         "cut-without-text",
+        // A fault ended the turn and it left the person no answer, no media
+        // and no finished work: its cost is ours (loop/finalize.ts). The
+        // charge's ledger row says the same (`waived`).
+        "nothing-delivered",
+        "provider-refusal",
       ],
     }),
     startedAt: timestamp("started_at").notNull(),

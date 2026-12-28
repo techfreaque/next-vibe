@@ -39,6 +39,7 @@ import type {
 import type { SoundEffectModelId } from "../vibe/agent/sound-effects/models";
 import type { VoiceCloneModelId } from "../vibe/agent/text-to-speech/voices/clone-models";
 import { CreditRevokeReasonDB } from "./admin-revoke/enum";
+import type { ChargeWaiver } from "./charge-waiver";
 import {
   CreditFundingTypeDB,
   CreditGrantReasonDB,
@@ -216,6 +217,11 @@ export interface UsageUpstreamCost {
    * or is likely to bill more than a finished answer with the same text.
    */
   cutOffCarriedUsd?: number;
+  /**
+   * Why nobody pays this charge. The ledger row has amount 0, the full cost
+   * and this reason; the cost is ours (`absorbedCostUsd`).
+   */
+  waived?: ChargeWaiver;
   requestType?: UsageRequestType;
   providerRequests?: UsageProviderRequest[];
   /** Gab quota credits reported for each request in this charge. */
@@ -261,7 +267,10 @@ export interface UsageCacheTokens {
 interface UsageChargeMetadata
   extends Partial<UsageUpstreamCost>, Partial<UsageCacheTokens> {
   cost: number;
-  /** Listed credits the pool could not cover, repeated on each row of the charge. */
+  /**
+   * Listed credits nobody paid, repeated on each row of the charge: the pool
+   * could not cover them, or the whole charge was waived (`waived`).
+   */
   uncollectedCredits?: number;
   /**
    * ISO time of the debit when the database was away at delivery. The row's

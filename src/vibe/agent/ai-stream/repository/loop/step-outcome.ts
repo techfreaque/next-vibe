@@ -27,6 +27,46 @@ export type StepOutcome =
   /** Delivered nothing and nobody is charged for it here. */
   | { kind: "empty" };
 
+/** A finished tool call, by what it does (`kindOfCall` in tool-work.ts). */
+export interface FinishedCall {
+  /** `lookup`: only the model read something, the person got nothing of it. */
+  kind: "work" | "lookup";
+  /** False for a failed, refused, declined or stopped call. */
+  succeeded: boolean;
+}
+
+/**
+ * The most a step or a whole turn gave the person. `work`: a tool saved,
+ * changed, sent or started something, or put search results in the chat.
+ * `lookup`: tools only read for the model. `nothing`: no call succeeded, or
+ * none ran. Reasoning counts as nothing.
+ */
+export type Delivery = "answer" | "media" | "work" | "lookup" | "nothing";
+
+/**
+ * What a step or turn delivered, from recorded outcomes alone, never from
+ * what a text says. It does not set a price: a turn a fault ended is free
+ * without an answer, media or work (finalize.ts); a rule for one step may
+ * count a `lookup` as paid work.
+ */
+export function deliveredBy(done: {
+  answerText: boolean;
+  mediaCount: number;
+  calls: readonly FinishedCall[];
+}): Delivery {
+  if (done.answerText) {
+    return "answer";
+  }
+  if (done.mediaCount > 0) {
+    return "media";
+  }
+  const succeeded = done.calls.filter((call) => call.succeeded);
+  if (succeeded.some((call) => call.kind === "work")) {
+    return "work";
+  }
+  return succeeded.length > 0 ? "lookup" : "nothing";
+}
+
 /** The latest finished step of a turn. */
 export interface FinishedStep {
   outcome: StepOutcome;

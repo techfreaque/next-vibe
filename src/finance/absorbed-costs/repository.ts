@@ -17,6 +17,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { CHARGE_WAIVERS } from "@/credits/charge-waiver";
 import {
   type AbsorbedCostGroup,
   absorbedCostGroups,
@@ -42,16 +43,16 @@ function providerLabel(apiProvider: string): string {
 const round4 = (value: number): number => Math.round(value * 1e4) / 1e4;
 
 function share(totals: Totals): number | null {
-  const { absorbedUsd, walletShortfallUsd, attemptCostUsd } = totals;
+  const { absorbedUsd, settlementUsd, attemptCostUsd } = totals;
   return attemptCostUsd > 0
-    ? Math.round(((absorbedUsd - walletShortfallUsd) / attemptCostUsd) * 1000) /
-        10
+    ? Math.round(((absorbedUsd - settlementUsd) / attemptCostUsd) * 1000) / 10
     : null;
 }
 
 interface Totals {
   absorbedUsd: number;
-  walletShortfallUsd: number;
+  /** Settlement records, not provider attempts: outside the share. */
+  settlementUsd: number;
   attempts: number;
   attemptCostUsd: number;
   unsettledAttempts: number;
@@ -59,7 +60,9 @@ interface Totals {
 
 function add(target: Totals, row: AbsorbedCostGroup): void {
   target.absorbedUsd += row.absorbedUsd;
-  target.walletShortfallUsd += row.walletShortfallUsd;
+  target.settlementUsd +=
+    row.walletShortfallUsd +
+    CHARGE_WAIVERS.reduce((sum, reason) => sum + row.waived[reason].usd, 0);
   target.attempts += row.attempts;
   target.attemptCostUsd += row.attemptCostUsd;
   target.unsettledAttempts += row.unsettledAttempts;
@@ -67,7 +70,7 @@ function add(target: Totals, row: AbsorbedCostGroup): void {
 
 const empty = (): Totals => ({
   absorbedUsd: 0,
-  walletShortfallUsd: 0,
+  settlementUsd: 0,
   attempts: 0,
   attemptCostUsd: 0,
   unsettledAttempts: 0,
@@ -87,8 +90,27 @@ export function shapeAbsorbedCosts(
     string,
     Totals & { apiProvider: string; modelId: string }
   >();
+  const waived = new Map<string, AbsorbedCostsResponse["waived"][number]>();
   for (const row of groups) {
     add(total, row);
+    for (const reason of CHARGE_WAIVERS) {
+      const { usd, charges } = row.waived[reason];
+      if (charges === 0) {
+        continue;
+      }
+      const key = `${reason}\u0000${row.apiProvider}\u0000${row.modelId ?? ""}`;
+      const line = waived.get(key) ?? {
+        reason,
+        apiProvider: row.apiProvider,
+        providerLabel: providerLabel(row.apiProvider),
+        modelId: row.modelId ?? "",
+        absorbedUsd: 0,
+        charges: 0,
+      };
+      line.absorbedUsd = round4(line.absorbedUsd + usd);
+      line.charges += charges;
+      waived.set(key, line);
+    }
     const dayKeyValue = `${row.day}\u0000${row.apiProvider}`;
     const day = byDay.get(dayKeyValue) ?? {
       ...empty(),
@@ -115,6 +137,9 @@ export function shapeAbsorbedCosts(
     totalAttempts: total.attempts,
     sharePct: share(total),
     unsettledAttempts: total.unsettledAttempts,
+    waived: [...waived.values()].toSorted(
+      (a, b) => b.charges - a.charges || b.absorbedUsd - a.absorbedUsd,
+    ),
     daily: [...byDay.values()]
       // Days with only unchecked attempts are counted in unsettledAttempts.
       .filter((day) => day.attempts > 0)

@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     sharePct: "Podiel na nákladoch pokusov",
     unsettledAttempts: "Čakajú na kontrolu v evidencii",
     days: "Podľa dňa a poskytovateľa",
+    waived: "Bez odpovede, neúčtované",
     models: "Dotknuté modely",
   },
   widget: {
@@ -30,7 +31,14 @@ export const translations: typeof enTranslations = {
       "Náklady, ktoré nesieme sami, vydelené nákladmi všetkých skontrolovaných pokusov",
     unsettledHint:
       "Zúčtovacia úloha ich skontroluje približne 2 hodiny po skončení",
+    waivedTotal: "{{amount}} · Otázky: {{charges}}",
+    waiver: {
+      nothingDelivered: "Prázdna, zlyhala alebo vypršal čas",
+      providerRefusal: "Poskytovateľ odmietol",
+    },
     columns: {
+      reason: "Dôvod",
+      charges: "Otázky",
       day: "Deň (UTC)",
       provider: "Poskytovateľ",
       model: "Model",
@@ -38,6 +46,7 @@ export const translations: typeof enTranslations = {
       attempts: "Pokusy",
       share: "Podiel",
     },
+    compactWaived: "{{provider}} · {{model}} · Otázky: {{charges}}",
     compactDay: "{{day}} · {{provider}}",
     compactAttempts: "Pokusy: {{attempts}} · podiel: {{share}}",
     empty: {

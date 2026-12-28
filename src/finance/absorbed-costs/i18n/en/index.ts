@@ -18,6 +18,7 @@ export const translations = {
     sharePct: "Share of attempt cost",
     unsettledAttempts: "Awaiting ledger check",
     days: "Per day and provider",
+    waived: "No answer delivered, not charged",
     models: "Models behind it",
   },
   widget: {
@@ -26,7 +27,14 @@ export const translations = {
     window: "{{from}} to {{to}} (UTC)",
     shareHint: "Absorbed cost divided by the cost of every checked attempt",
     unsettledHint: "Checked by the settle task about 2 hours after they end",
+    waivedTotal: "{{amount}} · Turns: {{charges}}",
+    waiver: {
+      nothingDelivered: "Empty, failed or timed out",
+      providerRefusal: "Provider refused",
+    },
     columns: {
+      reason: "Reason",
+      charges: "Turns",
       day: "Day (UTC)",
       provider: "Provider",
       model: "Model",
@@ -34,6 +42,7 @@ export const translations = {
       attempts: "Attempts",
       share: "Share",
     },
+    compactWaived: "{{provider}} · {{model}} · Turns: {{charges}}",
     compactDay: "{{day}} · {{provider}}",
     compactAttempts: "Attempts: {{attempts}} · share: {{share}}",
     empty: {

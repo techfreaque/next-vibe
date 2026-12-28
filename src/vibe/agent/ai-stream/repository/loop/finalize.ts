@@ -16,8 +16,11 @@ import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translat
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
+import type { ChargeWaiver } from "@/credits/charge-waiver";
 import type { UsageUpstreamCost } from "@/credits/db";
 import { toLedgerCredits } from "@/credits/precision";
+import { CreditUsageChannel } from "@/credits/usage-channel";
+import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
@@ -34,10 +37,10 @@ import { isProviderRequestFailureLogged } from "../../providers/shared/provider-
 import { RESPONSE_SHAPE_METADATA_KEY } from "../../providers/shared/streaming-tool-call-processor";
 import {
   AbortReason,
-  isProviderTimeoutAbort,
-  isStreamAbort,
   cutOffFinish,
+  isProviderTimeoutAbort,
   isReplaced,
+  isStreamAbort,
   StreamErrorType,
 } from "../core/constants";
 import { hostContentRefusalMessage } from "../core/route-refusal-failover";
@@ -52,6 +55,7 @@ import { summarizePromptImages } from "./prompt-size";
 import { absorbProviderCutStep } from "./provider-cut";
 import { inFlightGenerationId } from "./provider-request-ids";
 import type { StreamLoopState } from "./state";
+import { deliveredBy } from "./step-outcome";
 import {
   producedImageFile,
   readCacheUsage,
@@ -59,6 +63,7 @@ import {
   TokenAccumulator,
   type TokenCounters,
 } from "./token-accumulator";
+import { kindOfCall } from "./tool-work";
 import { settleTurnMeter, type TurnMeterMetadata } from "./turn-meter";
 import {
   formatTurnCredits,
@@ -195,6 +200,7 @@ async function deductRouteFailoverCharges(
   state: StreamLoopState,
   charges: readonly RouteChargeRow[],
   assistantMessageId: string | null,
+  waived: ChargeWaiver | undefined,
 ): Promise<number> {
   const { ctx, model, user } = state.p;
   let charged = 0;
@@ -213,6 +219,7 @@ async function deductRouteFailoverCharges(
       upstreamCost: charge.upstreamCost,
       apiProvider: charge.apiProvider,
       providerJob: charge.providerJob,
+      waived,
       meterChargeKey: `failover:${index}`,
     });
   }
@@ -331,6 +338,47 @@ function remainderCharge(
 }
 
 /**
+ * Whether the turn left the person nothing: no answer text, no media and no
+ * tool that saved, changed, sent or started something or put search results in
+ * the chat. When a fault ended such a turn, its finished tool steps are our
+ * cost too (prod 2026-12-28 Fj49NVqi: two tool steps, the answer step came
+ * back empty, 4.65 credits charged). Reasoning and reads for the model count
+ * as nothing; an API call keeps its price.
+ */
+async function leftNothing({ p }: StreamLoopState): Promise<boolean> {
+  const { ctx } = p;
+  if (
+    // Work before a message queued into this turn was answered already.
+    ctx.turnCreditOffset !== 0 ||
+    currentCreditUsageChannel()?.channel === CreditUsageChannel.API
+  ) {
+    return false;
+  }
+  const delivery = deliveredBy({
+    answerText: ctx.turnHasAnswerText,
+    mediaCount:
+      ctx.stepImageCount + (ctx.dbWriter.lastGeneratedMediaUrl ? 1 : 0),
+    calls: await Promise.all(
+      ctx.dbWriter.finishedCalls.map(async (call) => ({
+        kind: await kindOfCall(call),
+        succeeded: call.succeeded,
+      })),
+    ),
+  });
+  return delivery === "lookup" || delivery === "nothing";
+}
+
+/** The provider or our side ended the turn, not the person or a planned stop. */
+function endedByFailure(error: Error | undefined): boolean {
+  if (error === undefined) {
+    return false;
+  }
+  return isStreamAbort(error)
+    ? isProviderTimeoutAbort(error)
+    : error.name !== "AbortError";
+}
+
+/**
  * Bill the steps that already finished when a turn ends without complete():
  * endLoop / approve / wait park-aborts, user stop, client disconnect,
  * superseded, provider error. The provider charged for every finished step;
@@ -393,6 +441,10 @@ export async function billCompletedSteps(
     creditCost,
     ...(failoverCredits > 0 ? { routeFailoverCredits: failoverCredits } : {}),
   });
+  const waived: ChargeWaiver | undefined =
+    endedByFailure(abort) && (await leftNothing(state))
+      ? "nothing-delivered"
+      : undefined;
   if (ctx.tokensBilled) {
     return null;
   }
@@ -427,6 +479,7 @@ export async function billCompletedSteps(
       charged = debit;
     },
     user,
+    waived,
     amount: creditCost,
     feature: model,
     type: "model",
@@ -457,6 +510,7 @@ export async function billCompletedSteps(
     state,
     failoverCharges,
     assistantMessageId,
+    waived,
   );
   const turnCreditCost = toLedgerCredits(charged + chargedFailover);
   if (messageId) {
@@ -1192,17 +1246,6 @@ export async function complete(
         })
       : t(budgetMessageKey));
   const outputLimitedBeforeAnswer = isEmptyAnswer && finishReason === "length";
-  // Explain the charge on turns that ended without an answer.
-  const emptyAnswerKey =
-    actualCreditCost > 0
-      ? outputLimitedBeforeAnswer
-        ? "errors.outputLimitBeforeAnswerBilled"
-        : wireCharge
-          ? "errors.noResponse"
-          : "errors.emptyAnswerBilled"
-      : outputLimitedBeforeAnswer
-        ? "errors.outputLimitBeforeAnswerFree"
-        : "errors.emptyAnswerFree";
   const usage = {
     inputTokens: finalInputTokens,
     outputTokens: finalOutputTokens,
@@ -1253,12 +1296,36 @@ export async function complete(
   const assistantMessageId =
     ctx.turnHasAnswerText || producedMedia ? messageIdForTokens : null;
   state.p.ctx.tokensBilled = true;
+  // A paused or handed-over turn goes on; a turn the balance or the output
+  // limit ended was no fault, and Gab states a price for a refusal. A
+  // scheduled run may end without prose ("nothing new today"): it is free only
+  // when the provider failed or refused. All others keep their price.
+  const refused = finishReason === "content-filter";
+  const endedNormally =
+    !providerFailed &&
+    (finishReason === "stop" || finishReason === "tool-calls");
+  const endedByFault =
+    !endedNormally || endLoopNeedsAnswerStep(state.p.toolExecutionContext);
+  const waived: ChargeWaiver | undefined =
+    endedByFault &&
+    !producedMedia &&
+    pausedAt === null &&
+    !checkpointedToolStep &&
+    !ctx.creditBudgetStopped &&
+    finishReason !== "length" &&
+    ctx.lastStep?.outcome.kind !== "refusal-receipt" &&
+    (await leftNothing(state))
+      ? refused
+        ? "provider-refusal"
+        : "nothing-delivered"
+      : undefined;
   let charged = 0;
   await ctx.dbWriter.deductAndEmitCredits({
     onSettled: (debit) => {
       charged = debit;
     },
     user,
+    waived,
     amount: modelCreditCost,
     feature: model,
     type: "model",
@@ -1290,8 +1357,20 @@ export async function complete(
     state,
     routeCharges,
     assistantMessageId,
+    waived,
   );
   const walletCreditCost = toLedgerCredits(charged + chargedFailover);
+  // Explain the charge on turns that ended without an answer.
+  const emptyAnswerKey =
+    walletCreditCost > 0
+      ? outputLimitedBeforeAnswer
+        ? "errors.outputLimitBeforeAnswerBilled"
+        : wireCharge
+          ? "errors.noResponse"
+          : "errors.emptyAnswerBilled"
+      : outputLimitedBeforeAnswer
+        ? "errors.outputLimitBeforeAnswerFree"
+        : "errors.emptyAnswerFree";
 
   if (messageIdForTokens) {
     // True TTFT: time from request sent to first token received
@@ -1374,7 +1453,7 @@ export async function complete(
         },
         isEmptyAnswer,
         errorKey: ErrorResponseTypes.PAYMENT_REQUIRED.errorKey,
-        creditCost: actualCreditCost,
+        creditCost: walletCreditCost,
       });
       await ctx.dbWriter.emitErrorMessage({
         threadId,
@@ -1466,7 +1545,7 @@ export async function complete(
             emptySteps: ctx.emptyModelSteps,
             outputTokens: usage.outputTokens,
             reasoningTokens,
-            creditCost: actualCreditCost,
+            creditCost: walletCreditCost,
             providerStepEvidence,
             // Prompt-engineered routes: where the final step's output went
             // (reasoning field, whitespace, unclosed <think>, tool markup).
@@ -1513,7 +1592,7 @@ export async function complete(
       ? (providerKey ?? "errors.streamError")
       : ctx.creditBudgetStopped
         ? budgetMessageKey
-        : isEmptyAnswer || actualCreditCost > 0
+        : isEmptyAnswer || walletCreditCost > 0
           ? emptyAnswerKey
           : "errors.noResponse";
     const errorMessageId = crypto.randomUUID();

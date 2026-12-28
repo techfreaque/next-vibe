@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     sharePct: "Anteil an den Versuchskosten",
     unsettledAttempts: "Ledger-Prüfung ausstehend",
     days: "Je Tag und Anbieter",
+    waived: "Keine Antwort geliefert, nicht berechnet",
     models: "Betroffene Modelle",
   },
   widget: {
@@ -29,7 +30,14 @@ export const translations: typeof enTranslations = {
     shareHint:
       "Selbst getragene Kosten geteilt durch die Kosten aller geprüften Versuche",
     unsettledHint: "Der Abgleich-Task prüft sie etwa 2 Stunden nach ihrem Ende",
+    waivedTotal: "{{amount}} · Anfragen: {{charges}}",
+    waiver: {
+      nothingDelivered: "Leer, fehlgeschlagen oder Zeitüberschreitung",
+      providerRefusal: "Anbieter hat abgelehnt",
+    },
     columns: {
+      reason: "Grund",
+      charges: "Anfragen",
       day: "Tag (UTC)",
       provider: "Anbieter",
       model: "Modell",
@@ -37,6 +45,7 @@ export const translations: typeof enTranslations = {
       attempts: "Versuche",
       share: "Anteil",
     },
+    compactWaived: "{{provider}} · {{model}} · Anfragen: {{charges}}",
     compactDay: "{{day}} · {{provider}}",
     compactAttempts: "Versuche: {{attempts}} · Anteil: {{share}}",
     empty: {

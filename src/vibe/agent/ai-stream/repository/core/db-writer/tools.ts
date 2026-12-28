@@ -406,6 +406,13 @@ export async function emitToolResult(
 
   // Every failed call is one error row, grouped per tool + error class.
   const failure = params.error ?? toolCall.error;
+  if (!toolCall.waitingForConfirmation) {
+    w.finishedCalls.push({
+      toolName,
+      targetToolName: toolCallTarget(toolName, toolCall.args),
+      succeeded: !failure,
+    });
+  }
   if (failure) {
     logToolCallFailure({
       logger: w.deps.logger,

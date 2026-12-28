@@ -11,14 +11,19 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
+import type { ChargeWaiver } from "@/credits/charge-waiver";
 import type {
   UsageAttribution,
   UsageCacheTokens,
   UsageUpstreamCost,
 } from "@/credits/db";
 import { nativeWalletRunKey } from "@/credits/native-wallet/identity";
+import { CREDIT_VALUE_USD } from "@/products/constants";
 
-import { ApiProvider } from "../../../../models/models";
+import {
+  ApiProvider,
+  getProviderMarkupFactor,
+} from "../../../../models/models";
 import type { UsageTokens } from "../../../../usage-meter/measurement";
 import { isOwnerMetered } from "../../../../usage-meter/policy";
 import { AgentUsageMeterRepository } from "../../../../usage-meter/repository";
@@ -73,6 +78,11 @@ export type DeductAndEmitCreditsParams = (
        * summary) that this charge bills: deleted inside the same debit.
        */
       settlesHoldIds?: readonly string[];
+      /**
+       * Nobody pays this charge: the ledger row costs 0 and keeps the
+       * provider's cost and this reason. Owner runs still meter what they used.
+       */
+      waived?: ChargeWaiver;
       /** Provider request/generation ID(s) for matching provider dashboard charges. */
       providerJob?: {
         providerJobId?: string;
@@ -234,6 +244,28 @@ async function meterOwnerCharge(
   }
 }
 
+/** The cost a waived charge books: the measured one, else the route's price. */
+function waivedCost(
+  measured: UsageUpstreamCost | undefined,
+  charge: { amount: number; apiProvider?: UsageAttribution["apiProvider"] },
+  waived: ChargeWaiver,
+): UsageUpstreamCost {
+  return {
+    ...(measured ?? {
+      upstreamCostUsd: 0,
+      // Gab bills a flat plan, no single request.
+      fallbackCostUsd:
+        charge.apiProvider && charge.apiProvider !== ApiProvider.GAB_AI
+          ? (charge.amount * CREDIT_VALUE_USD) /
+            getProviderMarkupFactor(charge.apiProvider)
+          : 0,
+      upstreamProvider: null,
+      billingBasis: "token_price",
+    }),
+    waived,
+  };
+}
+
 /**
  * Deduct credits in DB (one retry). On final failure the writer is marked
  * billingFailed and the owning stream is aborted — fail closed.
@@ -327,7 +359,9 @@ export async function deductAndEmitCredits(
           w.deps.logger,
           w.deps.creditsT,
           w.deps.locale,
-          params.upstreamCost,
+          params.waived
+            ? waivedCost(params.upstreamCost, params, params.waived)
+            : params.upstreamCost,
           params.apiProvider,
           params.tokenUsage,
           params.providerJob,
@@ -385,7 +419,11 @@ export async function deductAndEmitCredits(
       }
       return charged;
     }
-    if (params.type === "model" && deducted + 1e-9 < params.amount) {
+    if (
+      params.type === "model" &&
+      !params.waived &&
+      deducted + 1e-9 < params.amount
+    ) {
       // Provider usage is already incurred. Output is never capped by the
       // balance (StreamLoop.stepOutputBudget), so a reply can cost more than
       // the wallet holds: the debit takes it to 0 and the rest is a counted
@@ -447,7 +485,12 @@ export async function deductAndEmitCredits(
       });
     }
     w.totalCreditsDeducted += deducted;
-    await guardTaskStep(w, params);
+    // A waived charge spends nothing of the task's budget.
+    await guardTaskStep(
+      w,
+      params,
+      params.type === "model" && params.waived ? 0 : params.amount,
+    );
     return charged;
   }
 

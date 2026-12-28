@@ -23,6 +23,7 @@ import {
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
+import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -31,6 +32,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { EmitResult } from "next-vibe/realtime/core/structured-events";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { CreditUsageChannel } from "@/credits/usage-channel";
+import { runWithCreditUsageChannel } from "@/credits/usage-channel-context";
 
 import { ThreadStreamingState } from "../../../chat/enum";
 import {
@@ -59,11 +62,13 @@ import { markProviderRequestFailureLogged } from "../../providers/shared/provide
 import { withBufferedToolCalls } from "../../providers/shared/tool-call-delta-buffer";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { scopedTranslation } from "../../stream/i18n";
+import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import {
   AbortReason,
   StreamAbortError,
   StreamErrorType,
 } from "../core/constants";
+import type { DeductAndEmitCreditsParams } from "../core/db-writer/credits";
 import { NativeRunMeter } from "../core/native-run-meter";
 import * as stream from "../core/stream";
 import {
@@ -128,8 +133,10 @@ interface Harness {
   run: (bookStep?: boolean) => ReturnType<typeof streamText>;
   /** Number of model charges attempted. */
   charges: () => number;
-  /** Amount of the first model charge, undefined when none. */
+  /** What the first model charge costs the person, undefined when none. */
   billed: () => number | undefined;
+  /** Its price before a turn without a result is made free. */
+  priced: () => number | undefined;
   /** Contents of the error bubbles shown. */
   errorContents: () => string[];
   interruptionTypes: () => string[];
@@ -153,6 +160,11 @@ function routeModelConfig(
   return route
     ? { ...option, apiProvider: route.apiProvider, providerModel: route.providerModel }
     : option;
+}
+
+/** What the person pays for a charge: nothing for a turn without a result. */
+function debitOf(params: DeductAndEmitCreditsParams): number {
+  return params.type === "model" && params.waived ? 0 : params.amount;
 }
 
 function setup(
@@ -201,8 +213,8 @@ function setup(
   spyOn(ctx.dbWriter, "writeTokenMetadataOnly").mockResolvedValue(undefined);
   spyOn(ctx.dbWriter, "emitContentDone").mockResolvedValue(undefined);
   const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockImplementation(
-    async ({ onSettled, amount }) => {
-      onSettled?.(amount);
+    async (params) => {
+      params.onSettled?.(debitOf(params));
     },
   );
   const absorbed = spyOn(
@@ -268,7 +280,11 @@ function setup(
         },
       }),
     charges: () => deduct.mock.calls.length,
-    billed: () => deduct.mock.calls[0]?.[0].amount,
+    billed: () => {
+      const params = deduct.mock.calls[0]?.[0];
+      return params && debitOf(params);
+    },
+    priced: () => deduct.mock.calls[0]?.[0].amount,
     errorContents: () =>
       reportedError.mock.calls.flatMap(([event]) => event.content ?? []),
     interruptionTypes: () =>
@@ -344,7 +360,7 @@ describe("turn completion (models without tools)", () => {
           { preconnect: fetch.preconnect },
         ),
       );
-      const { loop, ctx, run, billed, absorbedCharges } = setup(
+      const { loop, ctx, run, billed, priced, absorbedCharges } = setup(
         ChatModelId.KIMI_K3_1_PRO_OBLITERATUS,
         body,
         provider,
@@ -372,7 +388,8 @@ describe("turn completion (models without tools)", () => {
       await complete(loop, result);
 
       expect(await result.reasoningText).toBe("Reasoning only");
-      expect(billed()).toBe(
+      expect(billed()).toBe(0);
+      expect(priced()).toBe(
         tracked ? listedCostToCredits(0.01, loop.p.modelConfig) : 0,
       );
       expect(ctx.providerJobIds).toEqual(
@@ -512,11 +529,12 @@ describe("turn completion (models without tools)", () => {
   });
 
   it.each([
-    ["stop", "errors.noResponse"],
-    ["length", "errors.outputLimitBeforeAnswerBilled"],
+    ["stop", 0, "errors.emptyAnswerFree"],
+    // The output limit is no fault: the price stays.
+    ["length", 1.3, "errors.outputLimitBeforeAnswerBilled"],
   ] as const)(
     "settles and explains an OpenUncensored request ending with %s and no answer",
-    async (finishReason, errorKey) => {
+    async (finishReason, price, errorKey) => {
       const { loop, run, charges, billed, errorContents } = setup(
         ChatModelId.GLM_5_3_UNCENSORED,
         chunkStream({ finishReason }),
@@ -537,7 +555,7 @@ describe("turn completion (models without tools)", () => {
       await complete(loop, run());
       await billCompletedSteps(loop);
       expect(charges()).toBe(1);
-      expect(billed()).toBe(1.3);
+      expect(billed()).toBe(price);
       const { t } = scopedTranslation.scopedT(defaultLocale);
       expect(errorContents()).toEqual([t(errorKey)]);
     },
@@ -660,7 +678,7 @@ describe("turn completion (models without tools)", () => {
     expect(rows[1]?.type === "model" && rows[1].settlesTurnHolds).toBeFalsy();
   });
 
-  it("keeps the normal charge on a served failover row when the turn never answered", async () => {
+  it("charges nothing for a served failover row when the turn never answered", async () => {
     const { loop, run, ctx } = setup(
       ChatModelId.GLM_5_3_UNCENSORED,
       chunkStream({ finishReason: "stop" }),
@@ -695,7 +713,153 @@ describe("turn completion (models without tools)", () => {
       .find((params) => params.meterChargeKey === "failover:0");
     expect(failoverRow).toMatchObject({
       amount: 4,
+      waived: "nothing-delivered",
       apiProvider: ApiProvider.AIMLAPI,
+    });
+  });
+
+  // Prod 2026-12-28 Fj49NVqi: two tool steps, then the answer step came back
+  // empty; the two tool steps cost 4.65 credits.
+  describe("a turn that gave the person nothing", () => {
+    const toolStep = {
+      ...EMPTY_STEP,
+      toolCallCount: 1,
+      finishReason: "tool-calls",
+      response: { id: "gen-tool-step" },
+    } as const;
+
+    it("charges nothing for its finished tool steps and says so", async () => {
+      const { loop, run, billed, errorContents } = setup(
+        ChatModelId.GROK_4_7,
+        chunkStream({ finishReason: "stop" }),
+      );
+      onStepFinish(loop, toolStep);
+      await complete(loop, run());
+
+      expect(billed()).toBe(0);
+      const { t } = scopedTranslation.scopedT(defaultLocale);
+      expect(errorContents()).toEqual([t("errors.emptyAnswerFree")]);
+    });
+
+    it("keeps the price of tool steps next to answer text, media or a queued message's earlier answer", async () => {
+      for (const delivered of ["text", "media", "earlier-turn"] as const) {
+        const { loop, ctx, run, billed } = setup(
+          ChatModelId.GROK_4_7,
+          chunkStream({ finishReason: "stop" }),
+        );
+        onStepFinish(loop, toolStep);
+        if (delivered === "text") {
+          ctx.turnHasAnswerText = true;
+        } else if (delivered === "media") {
+          ctx.dbWriter.lastGeneratedMediaUrl = "/files/fixture.png";
+        } else {
+          ctx.turnCreditOffset = 0.5;
+        }
+        await complete(loop, run());
+        expect(billed()).toBeGreaterThan(0);
+      }
+    });
+
+    // Who pays is read from the recorded calls, never from a text.
+    it.each([
+      ["a file was read", "cortex-read", undefined, true, true],
+      ["the tool catalog was read", "tool-help", undefined, true, true],
+      ["a file was saved", "cortex-write", undefined, true, false],
+      [
+        "a file was saved through execute-tool",
+        EXECUTE_TOOL_ALIAS,
+        "cortex-write",
+        true,
+        false,
+      ],
+      ["saving a file failed", "cortex-write", undefined, false, true],
+      ["the web was searched", WEB_SEARCH_ALIAS, undefined, true, false],
+    ])(
+      "after %s",
+      async (_label, toolName, targetToolName, succeeded, free) => {
+        const { loop, ctx, run, billed, priced } = setup(
+          ChatModelId.GROK_4_7,
+          chunkStream({ finishReason: "stop" }),
+        );
+        onStepFinish(loop, toolStep);
+        ctx.dbWriter.finishedCalls.push({
+          toolName,
+          targetToolName,
+          succeeded,
+        });
+        await complete(loop, run());
+        expect(priced()).toBeGreaterThan(0);
+        expect(billed()).toBe(free ? 0 : priced());
+      },
+    );
+
+    it.each([
+      ["failed", { finishReason: "error" }, "nothing-delivered"],
+      ["refused", { finishReason: "content_filter" }, "provider-refusal"],
+      // Nothing to report is a result.
+      ["ended without prose", { finishReason: "stop" }, undefined],
+    ] as const)(
+      "a scheduled run the provider %s is waived as %#",
+      async (_label, chunk, waived) => {
+        const { loop, ctx, run } = setup(
+          ChatModelId.GROK_4_7,
+          chunkStream(chunk),
+        );
+        loop.p.toolExecutionContext.cronTaskId = "task-fixture";
+        onStepFinish(loop, toolStep);
+        await complete(loop, run());
+        const [params] =
+          spyOn(ctx.dbWriter, "deductAndEmitCredits").mock.calls[0] ?? [];
+        expect(params?.type === "model" ? params.waived : null).toBe(waived);
+      },
+    );
+
+    it("keeps the price of an API call", async () => {
+      const { loop, run, billed } = setup(
+        ChatModelId.GROK_4_7,
+        chunkStream({ finishReason: "stop" }),
+      );
+      onStepFinish(loop, toolStep);
+      await runWithCreditUsageChannel(
+        { channel: CreditUsageChannel.API, apiKeyId: "key-fixture" },
+        () => complete(loop, run()),
+      );
+      expect(billed()).toBeGreaterThan(0);
+    });
+
+    it("keeps the price when the balance stopped the turn", async () => {
+      const { loop, ctx, run, billed } = setup(
+        ChatModelId.GROK_4_7,
+        chunkStream({ finishReason: "stop" }),
+      );
+      onStepFinish(loop, toolStep);
+      ctx.creditBudgetStopped = true;
+      await complete(loop, run());
+      expect(billed()).toBeGreaterThan(0);
+    });
+
+    it.each([
+      ["a failed request", new Error("upstream closed"), true],
+      [
+        "a provider timeout",
+        new StreamAbortError(AbortReason.PROVIDER_STALL_TIMEOUT),
+        true,
+      ],
+      ["a user stop", new StreamAbortError(AbortReason.USER_CANCELLED), false],
+      [
+        "a wait for approval",
+        new StreamAbortError(AbortReason.TOOL_CONFIRMATION),
+        false,
+      ],
+    ])("ended by %s: free is %s", async (_label, error, free) => {
+      const { loop, billed } = setup(ChatModelId.GROK_4_7, "");
+      onStepFinish(loop, toolStep);
+      await billCompletedSteps(loop, error);
+      if (free) {
+        expect(billed()).toBe(0);
+      } else {
+        expect(billed()).toBeGreaterThan(0);
+      }
     });
   });
 
@@ -2173,8 +2337,10 @@ describe("provider-cut steps are absorbed, never billed", () => {
     );
     await complete(turn.loop, turn.run());
 
-    expect(control.billed()).toBeGreaterThan(0);
-    expect(turn.billed()).toBe(control.billed());
+    expect(control.priced()).toBeGreaterThan(0);
+    expect(turn.priced()).toBe(control.priced());
+    // The refusal left the person with nothing.
+    expect(turn.billed()).toBe(0);
     expect(turn.ctx.tokenStepCount).toBe(1);
     expect(turn.ctx.lastStep?.outcome.kind).toBe("absorbed");
     expect(turn.ctx.providerJobIds).toEqual(["req_finished_tool"]);

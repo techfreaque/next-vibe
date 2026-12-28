@@ -4684,8 +4684,11 @@ export class CreditRepository {
           cryptoOnly && !user.isPublic
             ? cryptoFundedPack(tx, user.id)
             : undefined;
-        let chargeable = amount;
-        if (cryptoOnly && access) {
+        const waived = modelCharge ? ledgerCost?.waived : undefined;
+        let chargeable = waived ? 0 : amount;
+        if (waived) {
+          // Nobody pays: the row below keeps the cost and the reason.
+        } else if (cryptoOnly && access) {
           const available = Math.max(
             0,
             roundHoldCredits(restriction.allowanceRemaining - reserved),
@@ -5321,6 +5324,7 @@ export class CreditRepository {
           if (
             allowPartial &&
             !(
+              !waived &&
               amount === remaining &&
               (paidOnly || clusterLimited) &&
               !(modelCharge && settlingPreReserved)
@@ -5396,9 +5400,10 @@ export class CreditRepository {
                   // A free-tier reply runs to completion (Max 2026-12-18,
                   // Q85): what the allowance did not cover is marketing cost.
                   absorptionReason:
-                    isFreeTierPool || publicCapReservationId
+                    waived ??
+                    (isFreeTierPool || publicCapReservationId
                       ? "free-tier-overshoot"
-                      : "wallet-shortfall",
+                      : "wallet-shortfall"),
                   lookupState: "settled",
                   ledgered: false,
                   startedAt: sql`transaction_timestamp()`,
@@ -5417,7 +5422,7 @@ export class CreditRepository {
               feature,
             });
             // Return partial flag so callers can propagate it
-            return settleDebit(amount - remaining, true);
+            return settleDebit(amount - remaining, !waived);
           }
           // Tools and endpoints require a full charge. Undo every debit.
           availableForFullCharge = amount - remaining;
@@ -6024,17 +6029,26 @@ export class CreditRepository {
           transaction.type === CreditTransactionType.USAGE
             ? readCreditUsageAttribution(transaction.metadata)
             : undefined;
+        const notCharged =
+          "waived" in transaction.metadata && transaction.metadata.waived
+            ? t("historyLabels.notCharged")
+            : null;
+        const withNote = (text: string | null): string | null =>
+          notCharged ? [text, notCharged].filter(Boolean).join(" · ") : text;
+        const type =
+          grantLabel ??
+          (featureLabel
+            ? `${t(transaction.type)} (${featureLabel})`
+            : t(transaction.type));
         return {
           id: transaction.id,
           amount: transaction.amount,
           balanceAfter: transaction.balanceAfter,
-          type:
-            grantLabel ??
-            (featureLabel
-              ? `${t(transaction.type)} (${featureLabel})`
-              : t(transaction.type)),
+          type: withNote(type) ?? type,
           label: grantLabel ?? t(transaction.type),
-          detail: CreditRepository.detailLabel(transaction.modelId, feature),
+          detail: withNote(
+            CreditRepository.detailLabel(transaction.modelId, feature),
+          ),
           typeKey: transaction.type,
           channel: attribution?.channel,
           usageAttribution: adminView ? attribution : undefined,

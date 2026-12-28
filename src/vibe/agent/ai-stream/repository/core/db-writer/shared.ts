@@ -143,6 +143,12 @@ export interface DbWriterState {
    * of debited, and the turn that uses the summary bills it (charge at use).
    */
   deferredCharges: DeductAndEmitCreditsParams[] | null;
+  /** Every tool call of this turn that ended, for `deliveredBy`. */
+  readonly finishedCalls: {
+    toolName: string;
+    targetToolName: string | undefined;
+    succeeded: boolean;
+  }[];
 }
 
 /** One row this run wrote (see DbWriterState.runMessages). */

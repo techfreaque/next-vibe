@@ -3,7 +3,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
-import { classifyStep } from "./step-outcome";
+import { classifyStep, deliveredBy, type FinishedCall } from "./step-outcome";
 
 type Step = Parameters<typeof classifyStep>[0];
 
@@ -106,5 +106,21 @@ describe("classifyStep", () => {
         ? `${outcome.kind}:${outcome.cause}`
         : outcome.kind,
     ).toBe(expected);
+  });
+});
+
+describe("deliveredBy", () => {
+  const work: FinishedCall = { kind: "work", succeeded: true };
+  const lookup: FinishedCall = { kind: "lookup", succeeded: true };
+  const failed: FinishedCall = { kind: "work", succeeded: false };
+  it.each([
+    ["answer", { answerText: true, mediaCount: 1, calls: [work] }],
+    ["media", { answerText: false, mediaCount: 1, calls: [work] }],
+    ["work", { answerText: false, mediaCount: 0, calls: [lookup, work] }],
+    ["lookup", { answerText: false, mediaCount: 0, calls: [failed, lookup] }],
+    ["nothing", { answerText: false, mediaCount: 0, calls: [failed] }],
+    ["nothing", { answerText: false, mediaCount: 0, calls: [] }],
+  ] as const)("is %s", (delivery, done) => {
+    expect(deliveredBy(done)).toBe(delivery);
   });
 });

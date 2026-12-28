@@ -156,6 +156,7 @@ export const translations: typeof enTranslations = {
     },
   },
   historyLabels: {
+    notCharged: "जवाब नहीं आया, कोई क्रेडिट नहीं कटा",
     signupCarryover: "साइन अप से पहले गेस्ट के तौर पर इस्तेमाल हुआ",
     sharedLimit: "लिंक किए गए डिवाइस एक ही मासिक लिमिट शेयर करते हैं",
     monthly: "मासिक फ़्री क्रेडिट",

@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     sharePct: "Part du coût des tentatives",
     unsettledAttempts: "En attente du contrôle du registre",
     days: "Par jour et par fournisseur",
+    waived: "Aucune réponse, non facturé",
     models: "Modèles concernés",
   },
   widget: {
@@ -30,7 +31,14 @@ export const translations: typeof enTranslations = {
       "Coûts à notre charge divisés par le coût de toutes les tentatives contrôlées",
     unsettledHint:
       "La tâche de règlement les contrôle environ 2 heures après leur fin",
+    waivedTotal: "{{amount}} · Demandes: {{charges}}",
+    waiver: {
+      nothingDelivered: "Vide, en échec ou délai dépassé",
+      providerRefusal: "Refus du fournisseur",
+    },
     columns: {
+      reason: "Motif",
+      charges: "Demandes",
       day: "Jour (UTC)",
       provider: "Fournisseur",
       model: "Modèle",
@@ -38,6 +46,7 @@ export const translations: typeof enTranslations = {
       attempts: "Tentatives",
       share: "Part",
     },
+    compactWaived: "{{provider}} · {{model}} · Demandes: {{charges}}",
     compactDay: "{{day}} · {{provider}}",
     compactAttempts: "Tentatives : {{attempts}} · part : {{share}}",
     empty: {

@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     sharePct: "Udział w koszcie prób",
     unsettledAttempts: "Czekają na sprawdzenie w rejestrze",
     days: "Na dobę i dostawcę",
+    waived: "Brak odpowiedzi, bez opłaty",
     models: "Modele, których to dotyczy",
   },
   widget: {
@@ -29,7 +30,14 @@ export const translations: typeof enTranslations = {
     shareHint:
       "Koszty pokryte przez nas podzielone przez koszt wszystkich sprawdzonych prób",
     unsettledHint: "Zadanie rozliczeń sprawdza je ok. 2 godziny po zakończeniu",
+    waivedTotal: "{{amount}} · Zapytania: {{charges}}",
+    waiver: {
+      nothingDelivered: "Pusta odpowiedź, błąd lub przekroczony czas",
+      providerRefusal: "Dostawca odmówił",
+    },
     columns: {
+      reason: "Powód",
+      charges: "Zapytania",
       day: "Doba (UTC)",
       provider: "Dostawca",
       model: "Model",
@@ -37,6 +45,7 @@ export const translations: typeof enTranslations = {
       attempts: "Próby",
       share: "Udział",
     },
+    compactWaived: "{{provider}} · {{model}} · Zapytania: {{charges}}",
     compactDay: "{{day}} · {{provider}}",
     compactAttempts: "Próby: {{attempts}} · udział: {{share}}",
     empty: {

@@ -158,6 +158,7 @@ export const translations: typeof enTranslations = {
     },
   },
   historyLabels: {
+    notCharged: "Jawaban tidak sampai, kredit tidak terpotong",
     signupCarryover: "Terpakai sebagai tamu sebelum mendaftar",
     sharedLimit: "Perangkat tertaut berbagi satu kuota bulanan",
     monthly: "Kredit gratis bulanan",

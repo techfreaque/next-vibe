@@ -51,7 +51,44 @@ async function insert(
   });
 }
 
+const NOTHING_WAIVED = {
+  "nothing-delivered": { usd: 0, charges: 0 },
+  "provider-refusal": { usd: 0, charges: 0 },
+};
+
 describe("absorbed provider cost", () => {
+  it("reports waived turns per reason, outside the wallet shortfall", async () => {
+    const day = new Date(Date.UTC(2001, 0, 8, 12));
+    for (const [absorptionReason, providerCostUsd] of [
+      ["nothing-delivered", 0.2],
+      ["nothing-delivered", 0.1],
+      ["provider-refusal", 0.05],
+    ] as const) {
+      await insert({
+        startedAt: day,
+        modelId: "kimi-k3",
+        ledgered: false,
+        providerCostUsd,
+        absorptionReason,
+      });
+    }
+    const range = {
+      from: new Date(Date.UTC(2001, 0, 8)),
+      to: new Date(Date.UTC(2001, 0, 9)),
+    };
+    const groups = await absorbedCostGroups(range);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({
+      absorbedUsd: expect.closeTo(0.35, 9),
+      walletShortfallUsd: 0,
+      attemptCostUsd: 0,
+    });
+    expect(shapeAbsorbedCosts(groups, range).waived).toMatchObject([
+      { reason: "nothing-delivered", charges: 2, absorbedUsd: 0.3 },
+      { reason: "provider-refusal", charges: 1, absorbedUsd: 0.05 },
+    ]);
+  });
+
   it("counts unledgered settled attempts per UTC day and model", async () => {
     // Day 1, kimi: one absorbed cut-off ($0.20), one charged step ($1.00).
     await insert({
@@ -114,6 +151,7 @@ describe("absorbed provider cost", () => {
         absorbedUsd: 0.95,
         walletShortfallUsd: 0.75,
         freeTierOvershootUsd: 0,
+        waived: NOTHING_WAIVED,
         attemptCostUsd: 1.2,
         unsettledAttempts: 0,
       },
@@ -125,6 +163,7 @@ describe("absorbed provider cost", () => {
         absorbedUsd: 0.3,
         walletShortfallUsd: 0,
         freeTierOvershootUsd: 0,
+        waived: NOTHING_WAIVED,
         attemptCostUsd: 0.3,
         unsettledAttempts: 1,
       },
@@ -387,6 +426,7 @@ describe("absorbed provider cost", () => {
         absorbedUsd: 0.5,
         walletShortfallUsd: 0.5,
         freeTierOvershootUsd: 0.4,
+        waived: NOTHING_WAIVED,
         attemptCostUsd: 0,
         unsettledAttempts: 0,
       },

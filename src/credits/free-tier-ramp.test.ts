@@ -448,6 +448,67 @@ describe("free tier price ramp exemption", () => {
   }, 30_000);
 });
 
+it("books a waived charge with its cost and reason and takes no credits", async () => {
+  const user = await guestUser();
+  const before = await freeBalance(user);
+  const model = ChatModelId.CLAUDE_OPUS_5_5;
+  const apiProvider = models.ApiProvider.NANO_GPT;
+  const result = await CreditRepository.deductCreditsForModelUsage(
+    user,
+    1,
+    model,
+    logger,
+    t,
+    defaultLocale,
+    {
+      upstreamCostUsd: 0.005,
+      fallbackCostUsd: 0.001,
+      upstreamProvider: null,
+      billingBasis: "mixed",
+      waived: "nothing-delivered",
+    },
+    apiProvider,
+  );
+  if (!result.success || !result.data.messageId) {
+    return expect.unreachable("Expected a ledger row");
+  }
+  const { messageId } = result.data;
+  settlementIds.push(messageId);
+  expect(result.data).toMatchObject({
+    deducted: 0,
+    charged: 0,
+    partialDeduction: false,
+  });
+  expect(await freeBalance(user)).toBe(before);
+  const rows = await db
+    .select()
+    .from(creditTransactions)
+    .where(eq(creditTransactions.messageId, messageId));
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({
+    amount: 0,
+    metadata: {
+      waived: "nothing-delivered",
+      uncollectedCredits: 1,
+      upstreamCostUsd: 0.005,
+      fallbackCostUsd: 0.001,
+      absorbedCostUsd: expect.closeTo(0.006, 9),
+    },
+  });
+  // Finance adds this one to the cost; the ledger sums skip amount 0.
+  const attempts = await db
+    .select()
+    .from(providerGenerationAttempts)
+    .where(eq(providerGenerationAttempts.id, messageId));
+  expect(attempts).toHaveLength(1);
+  expect(attempts[0]).toMatchObject({
+    apiProvider,
+    absorptionReason: "nothing-delivered",
+    ledgered: false,
+    providerCostUsd: expect.closeTo(0.006, 9),
+  });
+}, 30_000);
+
 /** One ledger step: the smallest amount a check can be off by. */
 const STEP = 0.000001;
 const CHECK_MODEL = ChatModelId.GLM_5_3_UNCENSORED;

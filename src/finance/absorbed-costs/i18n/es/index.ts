@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     sharePct: "Parte del coste de intentos",
     unsettledAttempts: "Pendientes de revisión en el registro",
     days: "Por día y proveedor",
+    waived: "Sin respuesta, sin cobrar",
     models: "Modelos implicados",
   },
   widget: {
@@ -30,7 +31,14 @@ export const translations: typeof enTranslations = {
       "Coste asumido dividido entre el coste de todos los intentos revisados",
     unsettledHint:
       "La tarea de liquidación los revisa unas 2 horas después de terminar",
+    waivedTotal: "{{amount}} · Consultas: {{charges}}",
+    waiver: {
+      nothingDelivered: "Vacía, fallida o sin respuesta a tiempo",
+      providerRefusal: "El proveedor la rechazó",
+    },
     columns: {
+      reason: "Motivo",
+      charges: "Consultas",
       day: "Día (UTC)",
       provider: "Proveedor",
       model: "Modelo",
@@ -38,6 +46,7 @@ export const translations: typeof enTranslations = {
       attempts: "Intentos",
       share: "Parte",
     },
+    compactWaived: "{{provider}} · {{model}} · Consultas: {{charges}}",
     compactDay: "{{day}} · {{provider}}",
     compactAttempts: "Intentos: {{attempts}} · parte: {{share}}",
     empty: {

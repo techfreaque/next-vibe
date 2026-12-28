@@ -158,6 +158,7 @@ export const translations: typeof enTranslations = {
     },
   },
   historyLabels: {
+    notCharged: "No llegó ninguna respuesta, no se cobró nada",
     signupCarryover: "Usados sin cuenta antes del registro",
     sharedLimit: "Los dispositivos vinculados comparten un límite mensual",
     monthly: "Créditos gratis mensuales",

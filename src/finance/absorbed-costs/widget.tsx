@@ -46,6 +46,11 @@ function percent(value: number | null, locale: string): string {
       }).format(value)}%`;
 }
 
+const WAIVER_LABELS = {
+  "nothing-delivered": "widget.waiver.nothingDelivered",
+  "provider-refusal": "widget.waiver.providerRefusal",
+} as const;
+
 export function AbsorbedCostsWidget(): JSX.Element {
   const data = useWidgetValue<typeof endpoint.GET>();
   const response = useWidgetResponse();
@@ -117,6 +122,72 @@ export function AbsorbedCostsWidget(): JSX.Element {
               variant="muted"
             />
           </MetricGrid>
+          {data.waived.length > 0 && (
+            <SectionGroup title={t("response.waived")}>
+              <P className="text-sm text-muted-foreground">
+                {t("widget.waivedTotal", {
+                  amount: usd(
+                    data.waived.reduce((sum, row) => sum + row.absorbedUsd, 0),
+                    locale,
+                  ),
+                  charges: data.waived.reduce(
+                    (sum, row) => sum + row.charges,
+                    0,
+                  ),
+                })}
+              </P>
+              <RecordTable
+                label={t("response.waived")}
+                columns={[
+                  { id: "reason", label: t("widget.columns.reason") },
+                  { id: "provider", label: t("widget.columns.provider") },
+                  { id: "model", label: t("widget.columns.model") },
+                  {
+                    id: "absorbed",
+                    label: t("widget.columns.absorbed"),
+                    numeric: true,
+                  },
+                  {
+                    id: "charges",
+                    label: t("widget.columns.charges"),
+                    numeric: true,
+                  },
+                ]}
+                rows={data.waived.map((row) => ({
+                  id: `${row.reason}:${row.apiProvider}:${row.modelId}`,
+                  cells: {
+                    reason: t(WAIVER_LABELS[row.reason]),
+                    provider: row.providerLabel,
+                    model: row.modelId,
+                    absorbed: usd(row.absorbedUsd, locale),
+                    charges: row.charges,
+                  },
+                }))}
+                compact={
+                  <Div className="divide-y rounded-lg border bg-card">
+                    {data.waived.map((row) => (
+                      <Div
+                        key={`${row.reason}:${row.apiProvider}:${row.modelId}`}
+                        className="flex flex-wrap items-baseline justify-between gap-2 p-3 text-sm"
+                      >
+                        <Span>{t(WAIVER_LABELS[row.reason])}</Span>
+                        <Span className="font-medium tabular-nums">
+                          {usd(row.absorbedUsd, locale)}
+                        </Span>
+                        <Span className="w-full text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                          {t("widget.compactWaived", {
+                            provider: row.providerLabel,
+                            model: row.modelId,
+                            charges: row.charges,
+                          })}
+                        </Span>
+                      </Div>
+                    ))}
+                  </Div>
+                }
+              />
+            </SectionGroup>
+          )}
           <SectionGroup title={t("response.days")}>
             {data.daily.length === 0 ? (
               <EmptyBlock

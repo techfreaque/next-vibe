@@ -157,6 +157,7 @@ export const translations: typeof enTranslations = {
     },
   },
   historyLabels: {
+    notCharged: "Odpoveď neprišla, nič sme neúčtovali",
     signupCarryover: "Použité bez účtu pred registráciou",
     sharedLimit: "Prepojené zariadenia majú spoločný mesačný limit",
     monthly: "Bezplatné mesačné kredity",

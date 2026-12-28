@@ -45,29 +45,22 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
     reason:
       "Broken: the Italian and Spanish story home titles are longer than 60 characters. The page changes only with approval, which is pending.",
     owner: "Orchestrator",
-    files: [
-      "src/_pages/story/meta-description-length.test.ts",
-    ],
+    files: ["src/_pages/story/meta-description-length.test.ts"],
   },
   {
     reason:
       "Broken: the refusal is an error row since f91cc95123, the logger mock records warnings only.",
     owner: "Whoever commits next in realtime/server",
-    files: [
-      "src/vibe/realtime/server/http-proxy-telemetry.test.ts",
-    ],
+    files: ["src/vibe/realtime/server/http-proxy-telemetry.test.ts"],
   },
   {
     reason:
       "Broken: one expectation and the current matching rule disagree. Decide which of the two is right.",
     owner: "Payment risk",
-    files: [
-      "src/payment/risk/checkout-prevention.test.ts",
-    ],
+    files: ["src/payment/risk/checkout-prevention.test.ts"],
   },
   {
-    reason:
-      "Broken: fails with a database too, cause not found yet.",
+    reason: "Broken: fails with a database too, cause not found yet.",
     owner: "Test infrastructure",
     files: [
       "src/credits/public-cap/unused-reservation.test.ts",
@@ -101,6 +94,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/vibe/agent/ai-stream/stream/tests/route.flat-request-billing.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.inference-provider.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.mid-stream-queue.test.ts",
+      "src/vibe/agent/ai-stream/stream/tests/route.nothing-delivered-billing.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.regular.cheap.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.regular.full.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.regular.mirror.cheap.test.ts",

@@ -22,6 +22,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { CHARGE_WAIVERS } from "@/credits/charge-waiver";
+
 import { scopedTranslation } from "./i18n";
 
 export const FINANCE_ABSORBED_COSTS_ALIAS = "finance-absorbed-costs" as const;
@@ -65,6 +67,16 @@ const modelRowSchema = z.object({
   absorbedUsd: z.number(),
   attempts: z.number().int().min(0),
   sharePct: z.number().nullable(),
+});
+
+/** Turns that left the person nothing: we carry the cost, one line per reason and model. */
+const waivedRowSchema = z.object({
+  reason: z.enum(CHARGE_WAIVERS),
+  apiProvider: z.string(),
+  providerLabel: z.string(),
+  modelId: z.string(),
+  absorbedUsd: z.number(),
+  charges: z.number().int().min(0),
 });
 
 const { GET } = createEndpoint({
@@ -124,6 +136,11 @@ const { GET } = createEndpoint({
         label: "response.unsettledAttempts",
         schema: z.number().int().min(0),
       }),
+      waived: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.waived",
+        schema: z.array(waivedRowSchema),
+      }),
       daily: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.days",
@@ -158,6 +175,16 @@ const { GET } = createEndpoint({
         totalAttempts: 412,
         sharePct: 4.7,
         unsettledAttempts: 38,
+        waived: [
+          {
+            reason: "nothing-delivered",
+            apiProvider: "venice-ai",
+            providerLabel: "Venice",
+            modelId: "kimi-k3",
+            absorbedUsd: 0.0412,
+            charges: 7,
+          },
+        ],
         daily: [
           {
             day: "2026-12-05",

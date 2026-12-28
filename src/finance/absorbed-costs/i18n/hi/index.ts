@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     sharePct: "कोशिशों की लागत में हिस्सा",
     unsettledAttempts: "लेजर जाँच बाकी",
     days: "हर दिन और प्रोवाइडर",
+    waived: "जवाब नहीं मिला, चार्ज नहीं किया गया",
     models: "जुड़े मॉडल",
   },
   widget: {
@@ -28,7 +29,14 @@ export const translations: typeof enTranslations = {
     window: "{{from}} से {{to}} तक (UTC)",
     shareHint: "खुद उठाई लागत को सभी जाँची गई कोशिशों की लागत से भाग दिया गया",
     unsettledHint: "सेटल टास्क इन्हें खत्म होने के करीब 2 घंटे बाद जाँचता है",
+    waivedTotal: "{{amount}} · सवाल: {{charges}}",
+    waiver: {
+      nothingDelivered: "खाली, फ़ेल या समय समाप्त",
+      providerRefusal: "प्रोवाइडर ने मना किया",
+    },
     columns: {
+      reason: "कारण",
+      charges: "सवाल",
       day: "दिन (UTC)",
       provider: "प्रोवाइडर",
       model: "मॉडल",
@@ -36,6 +44,7 @@ export const translations: typeof enTranslations = {
       attempts: "कोशिशें",
       share: "हिस्सा",
     },
+    compactWaived: "{{provider}} · {{model}} · सवाल: {{charges}}",
     compactDay: "{{day}} · {{provider}}",
     compactAttempts: "कोशिशें: {{attempts}} · हिस्सा: {{share}}",
     empty: {

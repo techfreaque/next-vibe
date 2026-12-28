@@ -19,6 +19,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
+import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import { createMessagesEmitter } from "../../../../chat/threads/[threadId]/messages/emitter";
 import {
@@ -91,6 +92,51 @@ describe("deductAndEmitCredits — fail closed", () => {
 
     expect(receipts).toEqual([charged]);
     expect(writer.totalCreditsDeducted).toBe(10);
+  });
+
+  it("sends a waived charge to the ledger with its full cost and the reason", async () => {
+    const debit = vi
+      .spyOn(CreditRepository, "deductCreditsForModelUsage")
+      .mockResolvedValue(
+        success({ deducted: 0, charged: 0, partialDeduction: false }),
+      );
+    const receipts: number[] = [];
+    const charge = {
+      user,
+      amount: 4.65,
+      feature: ChatModelId.GLM_5_3_UNCENSORED,
+      type: "model",
+      model: ChatModelId.GLM_5_3_UNCENSORED,
+      apiProvider: ApiProvider.OPENUNCENSORED,
+      waived: "nothing-delivered",
+      onSettled: (credits: number): void => {
+        receipts.push(credits);
+      },
+    } as const;
+    const writer = makeWriter();
+    await writer.deductAndEmitCredits({
+      ...charge,
+      upstreamCost: {
+        upstreamCostUsd: 0,
+        fallbackCostUsd: 0.01,
+        billingBasis: "token_price",
+        upstreamProvider: null,
+      },
+    });
+    // No measured cost: the listed price without our markup.
+    await writer.deductAndEmitCredits(charge);
+
+    expect(receipts).toEqual([0, 0]);
+    expect(writer.totalCreditsDeducted).toBe(0);
+    expect(debit.mock.calls.map((call) => call[1])).toEqual([4.65, 4.65]);
+    expect(debit.mock.calls[0]?.[6]).toMatchObject({
+      fallbackCostUsd: 0.01,
+      waived: "nothing-delivered",
+    });
+    const estimated = debit.mock.calls[1]?.[6];
+    expect(estimated?.waived).toBe("nothing-delivered");
+    expect(estimated?.fallbackCostUsd).toBeGreaterThan(0);
+    expect(estimated?.fallbackCostUsd).toBeLessThan(4.65 * CREDIT_VALUE_USD);
   });
 
   it("publishes the settled wallet charge on the compaction message", async () => {

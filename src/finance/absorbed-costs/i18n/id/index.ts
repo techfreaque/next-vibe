@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     sharePct: "Porsi dari biaya percobaan",
     unsettledAttempts: "Menunggu cek buku besar",
     days: "Per hari dan penyedia",
+    waived: "Tanpa jawaban, tidak ditagih",
     models: "Model terkait",
   },
   widget: {
@@ -30,7 +31,14 @@ export const translations: typeof enTranslations = {
       "Biaya yang kami tanggung dibagi biaya semua percobaan yang sudah dicek",
     unsettledHint:
       "Tugas penyelesaian mengeceknya sekitar 2 jam setelah selesai",
+    waivedTotal: "{{amount}} · Permintaan: {{charges}}",
+    waiver: {
+      nothingDelivered: "Kosong, gagal, atau kehabisan waktu",
+      providerRefusal: "Ditolak penyedia",
+    },
     columns: {
+      reason: "Alasan",
+      charges: "Permintaan",
       day: "Hari (UTC)",
       provider: "Penyedia",
       model: "Model",
@@ -38,6 +46,7 @@ export const translations: typeof enTranslations = {
       attempts: "Percobaan",
       share: "Porsi",
     },
+    compactWaived: "{{provider}} · {{model}} · Permintaan: {{charges}}",
     compactDay: "{{day}} · {{provider}}",
     compactAttempts: "Percobaan: {{attempts}} · porsi: {{share}}",
     empty: {

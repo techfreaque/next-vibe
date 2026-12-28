@@ -234,6 +234,7 @@ export const translations: typeof enTranslations = {
     },
   },
   historyLabels: {
+    notCharged: "Odpowiedź nie dotarła, nic nie pobrano",
     signupCarryover: "Zużyte jako gość przed rejestracją",
     sharedLimit: "Powiązane urządzenia mają wspólny limit miesięczny",
     monthly: "Miesięczne darmowe kredyty",

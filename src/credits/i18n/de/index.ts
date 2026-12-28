@@ -232,6 +232,7 @@ export const translations: typeof enTranslations = {
     },
   },
   historyLabels: {
+    notCharged: "Keine Antwort angekommen, nichts berechnet",
     signupCarryover: "Vor der Anmeldung als Gast verbraucht",
     sharedLimit: "Verknüpfte Geräte teilen ein Monatslimit",
     monthly: "Monatliche Gratis-Credits",

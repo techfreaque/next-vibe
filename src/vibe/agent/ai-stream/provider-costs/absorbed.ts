@@ -23,6 +23,8 @@ import {
 } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
+import type { ChargeWaiver } from "@/credits/charge-waiver";
+
 import { agentUsageLedger } from "../../usage-meter/db";
 import { providerGenerationAttempts } from "./db";
 
@@ -43,6 +45,8 @@ export interface AbsorbedCostGroup {
    * allowance: marketing cost, never a user debt (Max 2026-12-18, Q85).
    */
   freeTierOvershootUsd: number;
+  /** Charges nobody paid because the turn left nothing, per reason. */
+  waived: Record<ChargeWaiver, { usd: number; charges: number }>;
   /** Provider cost of every settled attempt of the group, USD. */
   attemptCostUsd: number;
   /** Attempts awaiting a ledger check or provider cost evidence. */
@@ -75,6 +79,7 @@ export async function absorbedCostGroups(params: {
   // Settlement records (not provider attempts): a wallet that ran dry, or a
   // free-tier reply that ran past its allowance.
   const settlementShortfall = sql`${table.absorptionReason} in ('wallet-shortfall', 'free-tier-overshoot')`;
+  const settlementRecord = sql`(${settlementShortfall} or ${table.absorptionReason} in ('nothing-delivered', 'provider-refusal'))`;
   const rows = await db
     .select({
       day,
@@ -84,7 +89,11 @@ export async function absorbedCostGroups(params: {
       absorbedUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${absorbed}), 0)`,
       walletShortfallUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${absorbed} and ${settlementShortfall}), 0)`,
       freeTierOvershootUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${absorbed} and ${table.absorptionReason} = 'free-tier-overshoot'), 0)`,
-      attemptCostUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${table.ledgered} is not null and not coalesce(${settlementShortfall}, false) and not (${unconfirmed})), 0)`,
+      undeliveredUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${absorbed} and ${table.absorptionReason} = 'nothing-delivered'), 0)`,
+      undeliveredCharges: sql<string>`count(*) filter (where ${absorbed} and ${table.absorptionReason} = 'nothing-delivered')`,
+      refusedUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${absorbed} and ${table.absorptionReason} = 'provider-refusal'), 0)`,
+      refusedCharges: sql<string>`count(*) filter (where ${absorbed} and ${table.absorptionReason} = 'provider-refusal')`,
+      attemptCostUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${table.ledgered} is not null and not coalesce(${settlementRecord}, false) and not (${unconfirmed})), 0)`,
       unsettledAttempts: sql<string>`count(*) filter (where (${table.ledgered} is null and ${table.generationId} is not null) or (${table.ledgered} is distinct from true and ${unconfirmed}))`,
     })
     .from(table)
@@ -109,6 +118,16 @@ export async function absorbedCostGroups(params: {
       absorbedUsd: Number(row.absorbedUsd),
       walletShortfallUsd: Number(row.walletShortfallUsd),
       freeTierOvershootUsd: Number(row.freeTierOvershootUsd),
+      waived: {
+        "nothing-delivered": {
+          usd: Number(row.undeliveredUsd),
+          charges: Number(row.undeliveredCharges),
+        },
+        "provider-refusal": {
+          usd: Number(row.refusedUsd),
+          charges: Number(row.refusedCharges),
+        },
+      },
       attemptCostUsd: Number(row.attemptCostUsd),
       unsettledAttempts: Number(row.unsettledAttempts),
     });
@@ -171,6 +190,10 @@ async function ownerAbsorbedCostGroups(params: {
     ...row,
     walletShortfallUsd: 0,
     freeTierOvershootUsd: 0,
+    waived: {
+      "nothing-delivered": { usd: 0, charges: 0 },
+      "provider-refusal": { usd: 0, charges: 0 },
+    },
     attemptCostUsd: 0,
     unsettledAttempts: 0,
   }));

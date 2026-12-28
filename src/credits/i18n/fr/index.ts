@@ -160,6 +160,7 @@ export const translations: typeof enTranslations = {
     },
   },
   historyLabels: {
+    notCharged: "Aucune réponse reçue, rien n'a été débité",
     signupCarryover: "Utilisé en tant qu'invité avant l'inscription",
     sharedLimit: "Les appareils liés partagent une même limite mensuelle",
     monthly: "Crédits gratuits mensuels",

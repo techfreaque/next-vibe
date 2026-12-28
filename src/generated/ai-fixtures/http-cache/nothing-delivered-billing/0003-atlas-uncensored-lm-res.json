@@ -1,0 +1,12 @@
+{
+  "type": "sse",
+  "url": "https://mkstqjtsujvcaobdksxs.functions.supabase.co/functions/v1/uncensoredlm-api",
+  "status": 200,
+  "headers": {
+    "content-type": "text/event-stream"
+  },
+  "events": [
+    "data: {\"id\":\"fixture-3\",\"model\":\"uncensored-lm\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}",
+    "data: [DONE]"
+  ]
+}
