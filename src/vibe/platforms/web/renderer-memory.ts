@@ -12,8 +12,8 @@
  * threshold.
  */
 
+import { allowProcessExit } from "../../core/utils/allow-process-exit";
 import { BUN_RAM_SIZE_ENV } from "./node-options";
-import { allowProcessExit } from "./renderer-stalls";
 
 /** JavaScriptCore's own critical-memory share of its RAM size. */
 const GC_CRITICAL_PCT = 80;

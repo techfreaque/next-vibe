@@ -23,6 +23,7 @@
 import { readFile } from "node:fs/promises";
 import { constants, PerformanceObserver } from "node:perf_hooks";
 
+import { allowProcessExit } from "../../core/utils/allow-process-exit";
 import {
   hostCpuStealPercent,
   hostCpuWindow,
@@ -34,6 +35,8 @@ import {
   vcpuStealMs,
 } from "./start/event-loop-scheduler";
 import { rendererRequestsDuring } from "./start/renderer-requests";
+
+export { allowProcessExit };
 
 const TICK_MS = 100;
 export const RENDERER_STALL_RECORD_MS = 1000;
@@ -705,14 +708,6 @@ function memoryBreakdownMb(
     externalMb: Math.round(memory.external / 1_048_576),
     arrayBuffersMb: Math.round(memory.arrayBuffers / 1_048_576),
   };
-}
-
-export function allowProcessExit(
-  handle: number | { unref?: () => void },
-): void {
-  if (typeof handle === "object") {
-    handle.unref?.();
-  }
 }
 
 /** Test hook. */
