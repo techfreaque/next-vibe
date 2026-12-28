@@ -229,6 +229,10 @@ export const translations: typeof enTranslations = {
       "Per i pagamenti in criptovaluta, assicurati che NOWPayments riceva l’intero importo indicato al momento del pagamento. Se il portafoglio o la piattaforma trattiene una commissione di prelievo, aggiungila all’importo da inviare.",
   },
   availability: {
+    purchaseDeclined:
+      "Per questo acquisto il pagamento con carta non è disponibile. Per assistenza, contattaci dal tuo account.",
+    purchaseDeclinedCrypto:
+      "Per questo acquisto il pagamento con carta non è disponibile. Se tra i metodi di pagamento trovi le criptovalute, puoi usare quell’opzione. Puoi anche contattarci dal tuo account.",
     upiLabel: "UPI",
     upiDescription:
       "Un solo pagamento per {{days}} giorni. Non si rinnova da solo. Paghi in rupie al cambio di Whop.",

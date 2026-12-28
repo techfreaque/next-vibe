@@ -229,6 +229,10 @@ export const translations: typeof enTranslations = {
       "Si pagas con criptomonedas, asegúrate de que NOWPayments reciba el importe completo indicado al pagar. Si tu cartera o plataforma deduce una comisión de retiro, súmala al importe que envías.",
   },
   availability: {
+    purchaseDeclined:
+      "Este pedido no se puede pagar con tarjeta. Si necesitas ayuda, contacta con soporte desde tu cuenta.",
+    purchaseDeclinedCrypto:
+      "Este pedido no se puede pagar con tarjeta. Si aparece la opción al pagar, puedes usar criptomonedas. También puedes contactar con soporte desde tu cuenta.",
     upiLabel: "UPI",
     upiDescription: "Un solo pago por {{days}} días. No se renueva solo. Pagas en rupias al tipo de cambio de Whop.",
     upiUnavailable:

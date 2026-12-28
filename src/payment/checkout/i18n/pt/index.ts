@@ -229,6 +229,10 @@ export const translations: typeof enTranslations = {
       "Ao pagar com criptomoeda, verifique se a NOWPayments recebe o valor integral mostrado no checkout. Se a carteira ou corretora descontar uma taxa de saque, some essa taxa ao valor que você enviar.",
   },
   availability: {
+    purchaseDeclined:
+      "O pagamento com cartão não está disponível para esta compra. Para obter ajuda, entre em contato com o suporte pela sua conta.",
+    purchaseDeclinedCrypto:
+      "O pagamento com cartão não está disponível para esta compra. Se a opção aparecer na hora de pagar, use criptomoedas. Você também pode entrar em contato com o suporte pela sua conta.",
     upiLabel: "UPI",
     upiDescription: "Pague uma vez por {{days}} dias. Não renova sozinho. Você paga em rúpias, pela cotação da Whop.",
     upiUnavailable:

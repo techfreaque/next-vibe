@@ -229,6 +229,10 @@ export const translations: typeof enTranslations = {
       "Pour un paiement en cryptomonnaie, assurez-vous que NOWPayments reçoit l’intégralité du montant indiqué. Si votre portefeuille ou plateforme déduit des frais de retrait, ajoutez-les au montant envoyé.",
   },
   availability: {
+    purchaseDeclined:
+      "Le paiement par carte est indisponible pour cet achat. Contactez l’assistance depuis votre compte pour obtenir de l’aide.",
+    purchaseDeclinedCrypto:
+      "Le paiement par carte est indisponible pour cet achat. Si le paiement en cryptomonnaie est proposé, vous pouvez le choisir. Vous pouvez aussi contacter l’assistance depuis votre compte.",
     upiLabel: "UPI",
     upiDescription:
       "Un seul paiement pour {{days}} jours. Pas de renouvellement automatique. Vous payez en roupies, au taux de change de Whop.",

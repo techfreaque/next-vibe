@@ -229,6 +229,10 @@ export const translations: typeof enTranslations = {
       "Bei Kryptozahlungen muss der beim Bezahlen angezeigte Betrag vollständig bei NOWPayments ankommen. Wenn deine Wallet oder Börse eine Auszahlungsgebühr abzieht, rechne sie zum Sendebetrag hinzu.",
   },
   availability: {
+    purchaseDeclined:
+      "Diese Bestellung kann nicht per Karte bezahlt werden. Wende dich über dein Konto an den Support.",
+    purchaseDeclinedCrypto:
+      "Diese Bestellung kann nicht per Karte bezahlt werden. Wenn dir beim Bezahlen Krypto angeboten wird, kannst du diese Option wählen. Du kannst dich auch über dein Konto an den Support wenden.",
     upiLabel: "UPI",
     upiDescription:
       "Einmal zahlen, {{days}} Tage nutzen. Verlängert sich nicht von selbst. Du zahlst in Rupien zum Wechselkurs von Whop.",

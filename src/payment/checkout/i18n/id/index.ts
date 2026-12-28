@@ -229,6 +229,10 @@ export const translations: typeof enTranslations = {
       "Untuk pembayaran kripto, pastikan NOWPayments menerima jumlah penuh yang tertera saat pembayaran. Jika dompet atau bursa Anda memotong biaya penarikan, tambahkan biaya tersebut ke jumlah yang dikirim.",
   },
   availability: {
+    purchaseDeclined:
+      "Pembelian ini tidak bisa dibayar dengan kartu. Untuk mendapatkan bantuan, hubungi tim dukungan dari akun Anda.",
+    purchaseDeclinedCrypto:
+      "Pembelian ini tidak bisa dibayar dengan kartu. Pilih kripto jika tersedia saat pembayaran, atau hubungi tim dukungan dari akun Anda.",
     upiLabel: "UPI",
     upiDescription:
       "Sekali bayar untuk {{days}} hari. Tidak diperpanjang otomatis. Kamu membayar dalam rupee dengan kurs Whop.",

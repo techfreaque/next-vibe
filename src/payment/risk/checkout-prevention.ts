@@ -1,6 +1,18 @@
 import "server-only";
 
-import { and, eq, gte, inArray, lte, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  gte,
+  inArray,
+  lte,
+  ne,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import {
   type CountryLanguage,
   CurrenciesArr,
@@ -23,13 +35,14 @@ import {
 
 import { scopedTranslation as checkoutTranslation } from "../checkout/i18n";
 import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../checkout/risk-hold";
-import { paymentDisputes, paymentTransactions } from "../db";
+import { paymentDisputes, paymentTransactions, paymentWebhooks } from "../db";
 import {
   CheckoutMode,
   PaymentProvider,
   type PaymentProviderValue,
   PaymentStatus,
 } from "../enum";
+import { paymentEnv } from "../env";
 import { decimalToMinor, minorToDecimal } from "../money";
 import type { CheckoutSessionParams } from "../providers/types";
 import { loadPaymentAttemptActivity } from "./activity";
@@ -42,13 +55,20 @@ import {
   PURCHASE_CLUSTER_MIN_EUR_MINOR,
   PURCHASE_CLUSTER_WINDOW_MS,
 } from "./attempt-rules";
+import {
+  cardPaymentBlockDecisions,
+  cardPaymentBlockReasons,
+} from "./card-block/db";
 import { checkCardCheckout } from "./card-block/state";
 import { hasMultipleUnrelatedCardholderNames } from "./card-identity/names";
 import { paymentRiskAssessments } from "./db";
-import { PaymentRiskLevel, PaymentRiskSignalCode } from "./enum";
+import {
+  PaymentRiskAction,
+  PaymentRiskLevel,
+  PaymentRiskSignalCode,
+} from "./enum";
 import { loadRelatedAccountIds } from "./facts";
 import { evaluateHighRiskOffer } from "./high-risk-offer";
-import { scopedTranslation as holdTranslation } from "./hold-review/i18n";
 import {
   PRE_CAPTURE_SNAPSHOT_METADATA_KEY,
   type PreCaptureCheckoutSnapshot,
@@ -60,6 +80,7 @@ import {
   loadWhopEvidence,
   paymentEvidenceDate,
 } from "./provider-evidence";
+import { stripeChargeIntent, webhookPayload } from "./provider-payload";
 import {
   loadBillingCountries,
   loadFirstPeriodSubscription,
@@ -144,6 +165,71 @@ export async function loadCheckoutRisk(
     inArray(payment.provider, cardProviders),
     currentPaymentId ? ne(payment.id, currentPaymentId) : undefined,
   );
+  const approval = cardPaymentBlockDecisions;
+  const assessed = paymentRiskAssessments;
+  const approvedReview = db
+    .select({ id: approval.id })
+    .from(approval)
+    .where(
+      and(
+        eq(approval.userId, offer.userId),
+        eq(payment.userId, approval.userId),
+        eq(approval.blocked, false),
+        eq(approval.reason, cardPaymentBlockReasons.identityApproval),
+        lte(approval.decidedAt, observedAt),
+        sql`${payment.createdAt} <= (${approval.decidedAt} AT TIME ZONE 'UTC')`,
+        sql`${assessed.assessedAt} < (${approval.decidedAt} AT TIME ZONE 'UTC')`,
+      ),
+    );
+  const alertedPayment = alias(payment, "alerted_payment");
+  const whopPayload = webhookPayload(paymentWebhooks.data);
+  const issuerAlert = db
+    .select({ id: paymentWebhooks.id })
+    .from(paymentWebhooks)
+    .innerJoin(
+      alertedPayment,
+      or(
+        and(
+          eq(alertedPayment.provider, PaymentProvider.STRIPE),
+          eq(paymentWebhooks.eventType, "radar.early_fraud_warning.created"),
+          eq(
+            alertedPayment.providerPaymentIntentId,
+            stripeChargeIntent(paymentWebhooks.data),
+          ),
+        ),
+        and(
+          eq(alertedPayment.provider, PaymentProvider.WHOP),
+          eq(paymentWebhooks.eventType, "whop.issuer.alert"),
+          sql`${alertedPayment.providerPaymentIntentId} = coalesce(
+          ${whopPayload}->'data'->>'payment_id', ${whopPayload}->'data'->'payment'->>'id'
+        )`,
+        ),
+      ),
+    )
+    .where(
+      and(
+        lte(paymentWebhooks.createdAt, observedAt),
+        or(
+          inArray(alertedPayment.userId, userIds),
+          deletedRefs.length
+            ? inArray(alertedPayment.deletedUserRef, deletedRefs)
+            : undefined,
+        ),
+      ),
+    );
+  // Keep the original assessment for audits. Only a strictly older identity
+  // review on the approved account can stop contributing to checkout refusal.
+  // Read issuer events only for a review that would otherwise be superseded.
+  const supersededReview = sql`case when
+    ${assessed.level} = ${PaymentRiskLevel.HIGH_UNCLEAR}
+    and ${assessed.action} = ${PaymentRiskAction.IDENTITY_REVIEW}
+    and ${exists(approvedReview)}
+    then not coalesce(${payment.metadata} ?| array['issuerFlag', 'issuerFlagReviewedAt'], false)
+      and not (${assessed.signals} @> ${JSON.stringify([{ code: PaymentRiskSignalCode.CONFIRMED_FRAUD }])}::jsonb)
+      and not (${assessed.signals} @> ${JSON.stringify([{ code: PaymentRiskSignalCode.STOLEN_CARD }])}::jsonb)
+      and ${notExists(issuerAlert)}
+    else false
+  end`;
   const historyStart = new Date(
     observedAt.getTime() - CARD_IDENTITY_WINDOW_DAYS * 86_400_000,
   );
@@ -163,6 +249,7 @@ export async function loadCheckoutRisk(
           cardPayments,
           lte(paymentRiskAssessments.assessedAt, observedAt),
           inArray(paymentRiskAssessments.level, riskLevels),
+          sql`not (${supersededReview})`,
           sql`not (${paymentRiskAssessments.signals} @> ${JSON.stringify([
             {
               code: PaymentRiskSignalCode.CARDHOLDER_NAME_MISMATCH,
@@ -409,6 +496,19 @@ export async function loadCheckoutRisk(
       : null;
 }
 
+function checkoutDeclined(locale: CountryLanguage): ErrorResponseType {
+  const { t } = checkoutTranslation.scopedT(locale);
+  return fail({
+    message: t(
+      paymentEnv.NOWPAYMENTS_FIAT_ENABLED === "true"
+        ? "availability.purchaseDeclined"
+        : "availability.purchaseDeclinedCrypto",
+    ),
+    errorType: ErrorResponseTypes.FORBIDDEN,
+    expected: true,
+  });
+}
+
 /** Evaluate checkout admission and return both any denial and the pre-capture snapshot. */
 export async function evaluateHostedCardCheckout(
   offer: CheckoutOffer & { price: PaymentAttemptAmount },
@@ -487,11 +587,7 @@ export async function evaluateHostedCardCheckout(
       reason: "highRiskOffer",
     });
     return {
-      denied: fail({
-        message: holdTranslation.scopedT(locale).t("reason.highRiskOffer"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-        expected: true,
-      }),
+      denied: checkoutDeclined(locale),
       snapshot: baseSnapshot,
     };
   }
@@ -536,11 +632,7 @@ export async function evaluateHostedCardCheckout(
     reason,
   });
   return {
-    denied: fail({
-      message: checkoutTranslation.scopedT(locale).t("retry.reason.other"),
-      errorType: ErrorResponseTypes.FORBIDDEN,
-      expected: true,
-    }),
+    denied: checkoutDeclined(locale),
     snapshot: { ...withAnchors, checkoutRiskReason: reason },
   };
 }

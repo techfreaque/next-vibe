@@ -229,6 +229,10 @@ export const translations: typeof enTranslations = {
       "Przy płatności kryptowalutą upewnij się, że do NOWPayments dotrze cała kwota podana przy płatności. Jeśli portfel lub giełda potrąca opłatę za wypłatę, dolicz ją do wysyłanej kwoty.",
   },
   availability: {
+    purchaseDeclined:
+      "Za ten zakup nie można zapłacić kartą. Jeśli potrzebujesz pomocy, skontaktuj się z nami przez swoje konto.",
+    purchaseDeclinedCrypto:
+      "Za ten zakup nie można zapłacić kartą. Jeśli przy płatności pojawi się opcja kryptowaluty, możesz z niej skorzystać. W razie potrzeby skontaktuj się z nami przez swoje konto.",
     upiLabel: "UPI",
     upiDescription: "Płacisz raz za {{days}} dni. Nic nie odnawia się samo. Płacisz w rupiach po kursie Whop.",
     upiUnavailable:

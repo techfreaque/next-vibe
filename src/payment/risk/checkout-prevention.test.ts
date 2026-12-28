@@ -1,15 +1,20 @@
 import { PGlite } from "@electric-sql/pglite";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes, fail, type ErrorResponseType } from "next-vibe/core/route/response.schema";
+import { defaultLocale, type CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ProductIds } from "@/products/repository-client";
 import type { IpNetwork } from "@/leads/geo/asn/network-type";
 
+import { scopedTranslation as checkoutTranslation } from "../checkout/i18n";
 import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../checkout/risk-hold";
 import { paymentTransactions, paymentWebhooks } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
+import { paymentEnv } from "../env";
+import { cardPaymentBlockDecisions, cardPaymentBlockReasons } from "./card-block/db";
 import type * as CheckoutPrevention from "./checkout-prevention";
 import { cardholderTokenKeys } from "./card-identity/name-tokens";
 import { paymentRiskAssessments } from "./db";
@@ -51,8 +56,9 @@ void mock.module("./facts", () => ({
     });
   },
 }));
+let accountBlock: ErrorResponseType | null = null;
 void mock.module("./card-block/state", () => ({
-  checkCardCheckout: (): Promise<null> => Promise.resolve(null),
+  checkCardCheckout: (): Promise<ErrorResponseType | null> => Promise.resolve(accountBlock),
 }));
 
 void mock.module("./signup-evidence", () => ({
@@ -123,6 +129,11 @@ beforeAll(async () => {
       id uuid primary key default gen_random_uuid(), provider_event_id text not null,
       event_type text not null, data jsonb not null, processed boolean not null default false,
       created_at timestamp not null, processed_at timestamp
+    );
+    create table card_payment_block_decisions (
+      id uuid primary key default gen_random_uuid(), user_id uuid,
+      actor_user_id uuid, blocked boolean not null, reason text not null,
+      decided_at timestamptz not null, deleted_user_ref text, deleted_actor_user_ref text, source_id uuid
     );
     create table payment_risk_assessments (
       payment_transaction_id uuid primary key, score integer not null,
@@ -288,7 +299,7 @@ it("denies from a previously recorded high assessment and from distinct signed n
   );
   expect(blocked).toMatchObject({
     success: false,
-    message: "The payment was declined.",
+    message: checkoutDeclinedMessage(),
   });
   expect(blocked?.cardPaymentAccess).toBeUndefined();
 
@@ -319,6 +330,140 @@ it("denies from a previously recorded high assessment and from distinct signed n
   ).toBe("names");
 });
 
+function checkoutDeclinedMessage(locale = defaultLocale): string {
+  return checkoutTranslation.scopedT(locale).t(
+    paymentEnv.NOWPAYMENTS_FIAT_ENABLED === "true"
+      ? "availability.purchaseDeclined"
+      : "availability.purchaseDeclinedCrypto",
+  );
+}
+
+const packOffer = (userId: string) => ({
+  userId,
+  interval: "one_time",
+  productId: ProductIds.CREDIT_PACK,
+  price: { amountMinor: 500, currency: "EUR" },
+});
+
+async function approve(userId: string, time = "19:00:00"): Promise<void> {
+  await db.insert(cardPaymentBlockDecisions).values({
+    userId, blocked: false, reason: cardPaymentBlockReasons.identityApproval,
+    decidedAt: date(time),
+  });
+}
+
+async function assessedPayment(
+  userId: string,
+  dates = { created: "18:00:00", assessed: "18:30:00" },
+  action: typeof PaymentRiskAction.IDENTITY_REVIEW | typeof PaymentRiskAction.REFUND_REVIEW =
+    PaymentRiskAction.IDENTITY_REVIEW,
+  level: typeof PaymentRiskLevel.HIGH_UNCLEAR | typeof PaymentRiskLevel.CLEAR =
+    PaymentRiskLevel.HIGH_UNCLEAR,
+): Promise<string> {
+  const id = await checkout(userId, date(dates.created), "8.00", ProductIds.SUBSCRIPTION_PLUS);
+  await db.insert(paymentRiskAssessments).values({
+    paymentTransactionId: id, score: 55, level, action,
+    signals: [], rulesVersion: 16, assessedAt: date(dates.assessed),
+  });
+  return id;
+}
+
+it("ignores an older identity review only after its account's approval, without rewriting the audit", async () => {
+  const userId = crypto.randomUUID();
+  await assessedPayment(userId);
+  await approve(userId);
+  const read = (at: string) => risk.loadCheckoutRisk(packOffer(userId), PaymentProvider.WHOP, logger, date(at));
+  expect(await read("18:59:59")).toBe("priorRisk");
+  expect(await read("19:00:00")).toBeNull();
+  expect(await read("20:00:00")).toBeNull();
+  expect(await read("18:59:59")).toBe("priorRisk");
+});
+
+it.each([
+  ["a later assessment", "18:00:00", "19:00:01", PaymentRiskAction.IDENTITY_REVIEW, PaymentRiskLevel.HIGH_UNCLEAR],
+  ["an equal-time assessment", "18:00:00", "19:00:00", PaymentRiskAction.IDENTITY_REVIEW, PaymentRiskLevel.HIGH_UNCLEAR],
+  ["a later payment", "19:00:01", "18:30:00", PaymentRiskAction.IDENTITY_REVIEW, PaymentRiskLevel.HIGH_UNCLEAR],
+  ["a different action", "18:00:00", "18:30:00", PaymentRiskAction.REFUND_REVIEW, PaymentRiskLevel.HIGH_UNCLEAR],
+  ["clear fraud", "18:00:00", "18:30:00", PaymentRiskAction.IDENTITY_REVIEW, PaymentRiskLevel.CLEAR],
+] as const)("approval leaves %s in effect", async (_label, created, assessed, action, level) => {
+  const userId = crypto.randomUUID();
+  await assessedPayment(userId, {created, assessed}, action, level);
+  await approve(userId);
+  expect(await risk.loadCheckoutRisk(packOffer(userId), PaymentProvider.WHOP, logger, date("20:00:00"))).toBe("priorRisk");
+});
+
+it("does not apply an approval to a linked account's assessment", async () => {
+  const buyer = crypto.randomUUID();
+  const linked = crypto.randomUUID();
+  await assessedPayment(linked);
+  await approve(buyer);
+  await approve(linked);
+  expect(await risk.loadCheckoutRisk(packOffer(buyer), PaymentProvider.WHOP, logger, date("20:00:00"), {
+    count: 1, strongCount: 1, userIds: [linked], strongUserIds: [linked], deletedUserRefs: [],
+  })).toBe("priorRisk");
+});
+
+it.each([PaymentProvider.STRIPE, PaymentProvider.WHOP])("preserves an earlier issuer alert from %s", async (provider) => {
+  const userId = crypto.randomUUID();
+  const paymentId = await checkout(userId, date("18:00:00"), "8.00", ProductIds.SUBSCRIPTION_PLUS, date("18:10:00"));
+  await db.update(paymentTransactions).set({provider}).where(eq(paymentTransactions.id,paymentId));
+  await db.insert(paymentRiskAssessments).values({
+    paymentTransactionId: paymentId, score: 55, level: PaymentRiskLevel.HIGH_UNCLEAR,
+    action: PaymentRiskAction.IDENTITY_REVIEW, signals: [], rulesVersion: 16, assessedAt: date("18:30:00"),
+  });
+  await db.insert(paymentWebhooks).values({
+    providerEventId: crypto.randomUUID(),
+    eventType: provider === PaymentProvider.STRIPE ? "radar.early_fraud_warning.created" : "whop.issuer.alert",
+    data: JSON.stringify(provider === PaymentProvider.STRIPE
+      ? {data:{object:{payment_intent:{id:paymentId}}}}
+      : {data:{payment_id:paymentId}}),
+    createdAt: date("18:45:00"),
+  });
+  await approve(userId);
+  expect(await risk.loadCheckoutRisk(packOffer(userId), provider, logger, date("20:00:00"))).toBe("priorRisk");
+});
+
+it("returns a live account block before applying the identity review exception", async () => {
+  const userId = crypto.randomUUID();
+  await assessedPayment(userId);
+  await approve(userId);
+  const { t } = checkoutTranslation.scopedT(defaultLocale);
+  accountBlock = fail({
+    message: t("availability.cardBlocked"),
+    errorType: ErrorResponseTypes.FORBIDDEN,
+    cardPaymentAccess: {reason:"CARD_PAYMENTS_BLOCKED"},
+  });
+  try {
+    expect(await risk.checkHostedCardCheckout(packOffer(userId), PaymentProvider.WHOP, defaultLocale, logger)).toBe(accountBlock);
+  } finally {
+    accountBlock = null;
+  }
+});
+
+it("gives a next step in every locale and mentions crypto only on the crypto-only rail", async () => {
+  const userId = crypto.randomUUID();
+  await assessedPayment(userId);
+  const original = paymentEnv.NOWPAYMENTS_FIAT_ENABLED;
+  const locales: CountryLanguage[] = ["en-US", "de-DE", "es-ES", "fr-FR", "hi-IN", "id-ID", "it-IT", "pl-PL", "pt-BR", "sk-SK"];
+  try {
+    for (const locale of locales) {
+      const t = checkoutTranslation.scopedT(locale).t;
+      paymentEnv.NOWPAYMENTS_FIAT_ENABLED = "false";
+      const crypto = await risk.checkHostedCardCheckout(packOffer(userId), PaymentProvider.WHOP, locale, logger);
+      expect(crypto?.message).toBe(t("availability.purchaseDeclinedCrypto"));
+      paymentEnv.NOWPAYMENTS_FIAT_ENABLED = "true";
+      const support = await risk.checkHostedCardCheckout(packOffer(userId), PaymentProvider.WHOP, locale, logger);
+      expect(support?.message).toBe(t("availability.purchaseDeclined"));
+      expect(crypto?.message).not.toBe(support?.message);
+      if (locale !== "en-US") {
+        expect(crypto?.message).not.toBe(checkoutTranslation.scopedT("en-US").t("availability.purchaseDeclinedCrypto"));
+      }
+    }
+  } finally {
+    paymentEnv.NOWPAYMENTS_FIAT_ENABLED = original;
+  }
+});
+
 it("refuses a high-value VPN checkout and records a local decline without the IP", async () => {
   const userId = crypto.randomUUID();
   const blocked = await risk.checkHostedCardCheckout(
@@ -335,7 +480,7 @@ it("refuses a high-value VPN checkout and records a local decline without the IP
   );
   expect(blocked).toMatchObject({
     success: false,
-    message: "Declined before payment: high risk",
+    message: checkoutDeclinedMessage("en-US"),
   });
   const [row] = (await db.select().from(paymentTransactions)).filter(
     (payment) => payment.userId === userId,
@@ -352,6 +497,8 @@ it("refuses a high-value VPN checkout and records a local decline without the IP
 
 it("refuses a card checkout after a protective refund or a dispute", async () => {
   const subject = crypto.randomUUID();
+  await assessedPayment(subject);
+  await approve(subject);
   await pg.query(
     "insert into payment_protective_refund_cases (user_id, created_at) values ($1, $2)",
     [subject, date("19:30:00")],
@@ -379,6 +526,8 @@ it("refuses a card checkout after a protective refund or a dispute", async () =>
     date("18:04:00"),
     "Alice Smith",
   );
+  await assessedPayment(other);
+  await approve(other);
   await pg.query(
     "insert into payment_disputes (transaction_id, created_at) values ($1, $2)",
     [id, date("19:30:00")],
@@ -638,6 +787,8 @@ it("allows a new checkout after a review based only on the cardholder name check
 
 it("refuses a credit pack before checkout on an unused unverified plan with a strong risk factor", async () => {
   const userId = crypto.randomUUID();
+  await assessedPayment(userId);
+  await approve(userId);
   mockedFirstPeriodSubscription = {
     usedCredits: 0,
     grantedCredits: 2050,

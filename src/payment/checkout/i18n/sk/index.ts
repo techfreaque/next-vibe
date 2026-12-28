@@ -229,6 +229,10 @@ export const translations: typeof enTranslations = {
       "Pri platbe kryptomenou sa uistite, že NOWPayments dostane celú sumu zobrazenú pri platbe. Ak peňaženka alebo burza odpočítava poplatok za výber, pripočítajte ho k odosielanej sume.",
   },
   availability: {
+    purchaseDeclined:
+      "Tento nákup sa nedá zaplatiť kartou. Ak potrebuješ pomoc, kontaktuj podporu cez svoj účet.",
+    purchaseDeclinedCrypto:
+      "Tento nákup sa nedá zaplatiť kartou. Ak sa pri platbe ponúkne možnosť zaplatiť kryptomenou, môžeš ju využiť. Podporu môžeš kontaktovať cez svoj účet.",
     upiLabel: "UPI",
     upiDescription: "Zaplatíš raz za {{days}} dní. Samo sa to neobnoví. Platíš v rupiách podľa kurzu Whop.",
     upiUnavailable:

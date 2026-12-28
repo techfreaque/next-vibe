@@ -227,6 +227,10 @@ export const translations = {
       "For crypto payments, make sure NOWPayments receives the full amount shown at checkout. If your wallet or exchange deducts a withdrawal fee, add that fee to the amount you send.",
   },
   availability: {
+    purchaseDeclined:
+      "Card payment isn’t available for this purchase. Contact support from your account for help.",
+    purchaseDeclinedCrypto:
+      "Card payment isn’t available for this purchase. Choose crypto if it’s offered at checkout, or contact support from your account for help.",
     upiLabel: "UPI",
     upiDescription: "Paid once for {{days}} days. It doesn't renew by itself. You pay in rupees at Whop's exchange rate.",
     upiUnavailable:
