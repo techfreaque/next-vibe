@@ -20705,7 +20705,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Skill",
-          "description": "Slitta di abilità (ad esempio 'thea', ' thea__cheap-smart'). Non un slug preferito. utilizzare favoriteId per questo. Definisce la persona AI e il prompt dei sistemi. Utilizzare 'skill-creator' per creare / modificare le competenze.",
+          "description": "Identificativo dell'abilità, per esempio 'thea' o 'thea__uncensored'. Per un preferito usa favoriteId. Definisce la personalità dell'IA e il prompt di sistema. Usa 'skill-creator' per creare o modificare abilità.",
           "placeholder": "predefinito",
           "columns": 6,
           "schema": {
@@ -32565,7 +32565,7 @@
           "fieldType": "entity_picker",
           "labelField": "title",
           "label": "File ID",
-          "description": "Unico identificatore per il thread per aggiornare",
+          "description": "ID esatto del thread, copiato da un elenco di thread o da un link. Non scriverlo mai a memoria. Per dare un nome alla chat attuale usa rename-thread",
           "columns": 12,
           "schema": {
             "def": {
@@ -43948,7 +43948,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL audio",
-          "description": "Link del file audio da ascoltare",
+          "description": "Il file audio: un audioUrl o il percorso di un allegato di questa chat, oppure un link diretto a un file audio. Una pagina con un player (Spotify, SoundCloud, YouTube) non è un file.",
           "columns": 12,
           "schema": {
             "def": {
@@ -44182,7 +44182,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Video di URL",
-          "description": "URL del video per descrivere",
+          "description": "Il file video: un videoUrl o il percorso di un allegato di questa chat, oppure un link diretto a un file MP4 o WebM. Una pagina che mostra un video (TikTok, YouTube, un post) non è un file.",
           "columns": 12,
           "schema": {
             "def": {
@@ -48022,7 +48022,7 @@
     "toolName": "models",
     "title": "Modelli",
     "titleShort": "Modelli AI",
-    "description": "Esplora tutti i modelli IA e filtrali per tipo (testo, immagini, video o audio), livello dei contenuti o intelligenza. Per i modelli video supportedDurations elenca le durate valide in secondi, supportedAspectRatios indica le proporzioni disponibili e supportedFrameImages mostra i fotogrammi accettati (first_frame parte da un’immagine, last_frame anima la scena fino all’immagine finale). allowedPassthroughParameters elenca altri parametri accettati, ad esempio negative_prompt e cfg_scale, mentre generateAudio indica se il video include l’audio. Quando chiami generate_video, usa l’ID del modello come valore di model.",
+    "description": "Esplora tutti i modelli IA e filtrali per tipo (testo, immagini, video o audio), livello dei contenuti o intelligenza. Per i modelli video supportedDurations elenca le durate valide in secondi, supportedAspectRatios indica le proporzioni disponibili e supportedFrameImages mostra i fotogrammi accettati (first_frame parte da un’immagine, last_frame anima la scena fino all’immagine finale). allowedPassthroughParameters elenca altri parametri accettati, ad esempio negative_prompt e cfg_scale, mentre generateAudio indica se il video include l’audio. Quando chiami generate_video, usa l’ID del modello come valore di model. Tutti i risultati arrivano in una sola risposta, senza altre pagine.",
     "fields": {
       "usage": {
         "request": "data",

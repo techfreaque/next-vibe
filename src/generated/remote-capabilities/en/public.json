@@ -8016,7 +8016,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["payment", "estimate"],
+    "tags": ["payment", "quote"],
     "credits": 0
   },
   {
@@ -8290,7 +8290,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["payment", "estimate"],
+    "tags": ["payment", "quote"],
     "credits": 0
   },
   {
@@ -9324,7 +9324,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["payment", "estimate"],
+    "tags": ["payment", "quote"],
     "credits": 0
   },
   {
@@ -20697,7 +20697,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Skill",
-          "description": "Skill slug (e.g. 'thea', 'thea__cheap-smart'). Not a favorite slug — use favoriteId for that. Defines the AI persona and system prompt. Use 'skill-creator' to create/edit skills.",
+          "description": "Skill slug (e.g. 'thea', 'thea__uncensored'). Not a favorite slug — use favoriteId for that. Defines the AI persona and system prompt. Use 'skill-creator' to create/edit skills.",
           "placeholder": "default",
           "columns": 6,
           "schema": {
@@ -32557,7 +32557,7 @@
           "fieldType": "entity_picker",
           "labelField": "title",
           "label": "Thread ID",
-          "description": "Unique identifier for the thread to update",
+          "description": "Exact thread ID from a thread list or a thread link. Never type one from memory. To name the current chat, use rename-thread",
           "columns": 12,
           "schema": {
             "def": {
@@ -43940,7 +43940,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Audio URL",
-          "description": "Link of the audio file to listen to",
+          "description": "The audio file: an audioUrl or attachment path from this chat, or a direct link to an audio file. A page with a player (Spotify, SoundCloud, YouTube) is not a file.",
           "columns": 12,
           "schema": {
             "def": {
@@ -44174,7 +44174,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Video URL",
-          "description": "URL of the video to describe",
+          "description": "The video file: a videoUrl or attachment path from this chat, or a direct link to an MP4 or WebM file. A page that shows a video (TikTok, YouTube, a post) is not a file.",
           "columns": 12,
           "schema": {
             "def": {
@@ -48014,7 +48014,7 @@
     "toolName": "models",
     "title": "Models",
     "titleShort": "AI Models",
-    "description": "Browse all AI models. Filter by type (text/image/video/audio), content level, intelligence. For video models: supportedDurations lists valid clip lengths in seconds, supportedAspectRatios lists valid ratios, supportedFrameImages shows accepted frame inputs (first_frame = image-to-video, last_frame = animate toward an end image), allowedPassthroughParameters lists extra options the model accepts (e.g. negative_prompt, cfg_scale), generateAudio indicates the model produces audio in the video. Pass model id as the model parameter when calling generate_video.",
+    "description": "Browse all AI models. Filter by type (text/image/video/audio), content level, intelligence. For video models: supportedDurations lists valid clip lengths in seconds, supportedAspectRatios lists valid ratios, supportedFrameImages shows accepted frame inputs (first_frame = image-to-video, last_frame = animate toward an end image), allowedPassthroughParameters lists extra options the model accepts (e.g. negative_prompt, cfg_scale), generateAudio indicates the model produces audio in the video. Pass model id as the model parameter when calling generate_video. Every match comes in one answer, there are no pages.",
     "fields": {
       "usage": {
         "request": "data",
