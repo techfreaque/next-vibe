@@ -161,7 +161,11 @@ function PlansSection({
                 <TableHead className={HEAD_CLASS}>
                   {t("plans.colCredits")}
                 </TableHead>
-                <TableHead className={HEAD_CLASS}>{plans.usesLabel}</TableHead>
+                {plans.usesLabel !== null && (
+                  <TableHead className={HEAD_CLASS}>
+                    {plans.usesLabel}
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -176,9 +180,11 @@ function PlansSection({
                   <TableCell className="tabular-nums text-muted-foreground">
                     {row.credits}
                   </TableCell>
-                  <TableCell className="font-semibold tabular-nums text-foreground">
-                    {row.uses}
-                  </TableCell>
+                  {plans.usesLabel !== null && (
+                    <TableCell className="font-semibold tabular-nums text-foreground">
+                      {row.uses}
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>

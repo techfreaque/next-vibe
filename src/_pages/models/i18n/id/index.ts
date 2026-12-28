@@ -341,10 +341,16 @@ export const translations: typeof enTranslations = {
   plans: {
     heading: "Biaya {{model}} di setiap langganan",
     intro:
-      "Satu pesan acuan di {{model}} sekitar {{credits}} kredit ({{money}}). Ini yang Anda dapat dari tiap langganan dalam sebulan.",
+      "Jawaban singkat tanpa riwayat dengan {{model}} menghabiskan sekitar {{credits}} kredit ({{money}}).",
+    averagePrice: "Pengguna rata-rata memakai {{credits}} kredit per jawaban.",
+    shortReply: "Jawaban singkat tanpa riwayat",
+    membersAverage: "Rata-rata pengguna",
+    averageAllowance:
+      "Dengan pemakaian rata-rata pengguna, {{credits}} kredit cukup untuk sekitar {{count}} jawaban dari {{model}}.",
+    averageCount: "Sekitar {{count}} jawaban",
     mediaIntro:
       "Dengan {{model}}, satu {{unit}} seharga {{credits}} kredit ({{money}}). Ini yang Anda dapat dari tiap langganan dalam sebulan.",
-    messages: "Pesan per bulan",
+    messages: "Jawaban per bulan berdasarkan rata-rata pengguna",
     uses: "Pemakaian per bulan",
     colPlan: "Langganan",
     colPrice: "Harga per bulan",
@@ -419,11 +425,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Apakah {{model}} gratis?",
-      a: "Anda bisa mencobanya gratis. Tamu mendapat {{guest}} kredit per bulan tanpa daftar, cukup untuk sekitar {{guestMessages}} pesan {{model}}. Akun gratis berisi {{account}} kredit, sekitar {{accountMessages}} pesan. Langganan mulai {{planPrice}} per bulan untuk {{planCredits}} kredit, sekitar {{planMessages}} pesan.",
-      aAccount:
-        "Satu pesan acuan seharga {{credits}} kredit, lebih dari {{guest}} kredit tamu. Akun gratis berisi {{account}} kredit per bulan, sekitar {{accountMessages}} pesan {{model}}. Langganan mulai {{planPrice}} per bulan untuk {{planCredits}} kredit, sekitar {{planMessages}} pesan.",
-      aPaid:
-        "Tidak cukup dengan jatah gratis. Satu pesan acuan seharga {{credits}} kredit, lebih dari {{account}} kredit gratis per bulan. Langganan mulai {{planPrice}} per bulan untuk {{planCredits}} kredit, sekitar {{planMessages}} pesan {{model}}.",
+      a: "Tamu mendapat {{guest}} kredit per bulan dan akun gratis mendapat {{account}}. Jawaban singkat tanpa riwayat dengan {{model}} menghabiskan sekitar {{credits}} kredit. Paket mulai dari {{planPrice}} per bulan untuk {{planCredits}} kredit.",
     },
     versus: {
       q: "{{model}} atau {{other}}: mana yang sebaiknya dipilih?",
@@ -483,7 +485,6 @@ export const translations: typeof enTranslations = {
     models: "Model AI",
   },
   jsonLd: {
-    perMessage: "pesan acuan",
     perCacheReadTokens: "token input dari cache",
     perCacheWrite1hTokens: "token tulis cache satu jam",
     perCacheWriteTokens: "token tulis cache",

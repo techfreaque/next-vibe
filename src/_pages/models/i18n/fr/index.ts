@@ -345,10 +345,17 @@ export const translations: typeof enTranslations = {
   plans: {
     heading: "{{model}} : ce que couvre chaque formule",
     intro:
-      "Un message de référence avec {{model}} coûte environ {{credits}} crédits ({{money}}). Voici ce que chaque formule couvre en un mois.",
+      "Une réponse courte sans historique avec {{model}} coûte environ {{credits}} crédits ({{money}}).",
+    averagePrice:
+      "Les membres dépensent en moyenne {{credits}} crédits par réponse.",
+    shortReply: "Réponse courte sans historique",
+    membersAverage: "Moyenne des membres",
+    averageAllowance:
+      "D’après la moyenne des membres, {{credits}} crédits permettent d’obtenir environ {{count}} réponses avec {{model}}.",
+    averageCount: "Environ {{count}} réponses",
     mediaIntro:
       "Avec {{model}}, une utilisation ({{unit}}) coûte {{credits}} crédits ({{money}}). Voici ce que chaque formule couvre en un mois.",
-    messages: "Messages par mois",
+    messages: "Réponses par mois selon la moyenne des membres",
     uses: "Utilisations par mois",
     colPlan: "Formule",
     colPrice: "Prix par mois",
@@ -425,11 +432,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "{{model}} est-il gratuit ?",
-      a: "Pour l’essayer, oui. Les invités reçoivent {{guest}} crédits par mois sans inscription, soit environ {{guestMessages}} messages avec {{model}}. Un compte gratuit en contient {{account}}, soit environ {{accountMessages}} messages. Les formules commencent à {{planPrice}} par mois pour {{planCredits}} crédits, soit environ {{planMessages}} messages.",
-      aAccount:
-        "Un message de référence coûte {{credits}} crédits, plus que les {{guest}} crédits invité. Un compte gratuit contient {{account}} crédits par mois, soit environ {{accountMessages}} messages avec {{model}}. Les formules commencent à {{planPrice}} par mois pour {{planCredits}} crédits, soit environ {{planMessages}} messages.",
-      aPaid:
-        "Pas avec l’offre gratuite. Un message de référence coûte {{credits}} crédits, plus que les {{account}} crédits gratuits du mois. Les formules commencent à {{planPrice}} par mois pour {{planCredits}} crédits, soit environ {{planMessages}} messages avec {{model}}.",
+      a: "Les invités reçoivent {{guest}} crédits par mois et les comptes gratuits en reçoivent {{account}}. Une réponse courte sans historique avec {{model}} coûte environ {{credits}} crédits. Les offres commencent à {{planPrice}} par mois pour {{planCredits}} crédits.",
     },
     versus: {
       q: "{{model}} ou {{other}} : lequel choisir ?",
@@ -490,7 +493,6 @@ export const translations: typeof enTranslations = {
     models: "Modèles d'IA",
   },
   jsonLd: {
-    perMessage: "message de référence",
     perCacheReadTokens: "tokens lus en cache",
     perCacheWrite1hTokens: "tokens écrits en cache pour une heure",
     perCacheWriteTokens: "tokens écrits en cache",

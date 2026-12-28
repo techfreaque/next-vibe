@@ -2,8 +2,8 @@
  * Registry-derived page content for the public /models pages: "best for"
  * lists, related models, visible FAQs, blog links, titles and descriptions.
  *
- * Pure + static + server-safe. Every statement is generated from the model
- * registry (tier, strengths, inputs, price, context, tools, legacy state) so
+ * Pure and server-safe. Statements use the model registry and, where supplied,
+ * measured member costs so
  * each page says something specific to its model and never invents a fact.
  * The only hand-written copy is one "best for" line for a few top models,
  * keyed by id in HAND_PICKED_LINES and translated in all locales.
@@ -23,6 +23,7 @@ import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/sk
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
+import { averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
@@ -835,33 +836,23 @@ export interface PlanRow {
   price: string;
   credits: string;
   /** "about 120" / "under 1" uses of this model per month. */
-  uses: string;
+  uses: string | null;
 }
 
 /** How far each plan goes with one model, computed from the product config. */
 export interface PlanPricing {
   intro: string;
-  usesLabel: string;
+  usesLabel: string | null;
   rows: PlanRow[];
   footnote: string;
   /** Chat with the model preselected; null where the page has its own CTA. */
   cta: { href: string; label: string } | null;
 }
 
-/** Whole uses a monthly credit amount covers; a sub-one count reads "under 1". */
-function usesPerMonth(
-  credits: number,
-  perUse: number,
+function planRows(
+  uses: (credits: number) => string | null,
   locale: CountryLanguage,
-): string {
-  const { t } = scopedTranslation.scopedT(locale);
-  const count = Math.floor(credits / perUse);
-  return count < 1
-    ? t("plans.underOne")
-    : t("plans.about", { count: formatNumber(count, locale) });
-}
-
-function planRows(perUse: number, locale: CountryLanguage): PlanRow[] {
+): PlanRow[] {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: productT } = productsScopedTranslation.scopedT(locale);
   const free = t("plans.free");
@@ -869,7 +860,7 @@ function planRows(perUse: number, locale: CountryLanguage): PlanRow[] {
     plan,
     price,
     credits: formatNumber(credits, locale),
-    uses: usesPerMonth(credits, perUse, locale),
+    uses: uses(credits),
   });
   return [
     row(t("plans.guest"), free, FREE_CREDIT_ALLOWANCE.guest),
@@ -878,7 +869,7 @@ function planRows(perUse: number, locale: CountryLanguage): PlanRow[] {
       plan: productT(tier.name),
       price: tier.priceLabel,
       credits: tier.creditsLabel,
-      uses: usesPerMonth(tier.credits, perUse, locale),
+      uses: uses(tier.credits),
     })),
   ];
 }
@@ -887,19 +878,37 @@ function planRows(perUse: number, locale: CountryLanguage): PlanRow[] {
 export function chatPlanPricing(
   facts: ModelFacts,
   locale: CountryLanguage,
+  average?: number,
 ): PlanPricing | null {
   if (facts.isLegacy || facts.creditsPerMessage <= 0) {
     return null;
   }
   const { t } = scopedTranslation.scopedT(locale);
   return {
-    intro: t("plans.intro", {
-      model: facts.name,
-      credits: formatNumber(facts.creditsPerMessage, locale),
-      money: formatMoney(facts.creditsPerMessage, locale),
-    }),
-    usesLabel: t("plans.messages"),
-    rows: planRows(facts.creditsPerMessage, locale),
+    intro: [
+      t("plans.intro", {
+        model: facts.name,
+        credits: formatNumber(facts.creditsPerMessage, locale),
+        money: formatMoney(facts.creditsPerMessage, locale),
+      }),
+      average === undefined
+        ? ""
+        : t("plans.averagePrice", { credits: formatNumber(average, locale) }),
+    ]
+      .filter(Boolean)
+      .join(" "),
+    usesLabel: average === undefined ? null : t("plans.messages"),
+    rows: planRows((credits) => {
+      if (average === undefined) {
+        return null;
+      }
+      const count = averageUses(credits, average);
+      return count > 0
+        ? t("plans.about", { count: formatNumber(count, locale) })
+        : credits < average
+          ? t("plans.underOne")
+          : null;
+    }, locale),
     footnote: [
       referenceTurnText(facts, locale, t),
       cachePriceText(facts, locale, t),
@@ -922,6 +931,7 @@ export function mediaPlanPricing(
     return null;
   }
   const { t } = scopedTranslation.scopedT(locale);
+  const perUse = facts.price.credits;
   return {
     intro: t("plans.mediaIntro", {
       model: facts.name,
@@ -930,7 +940,12 @@ export function mediaPlanPricing(
       unit: mediaUnitText(facts.price, t),
     }),
     usesLabel: t("plans.uses"),
-    rows: planRows(facts.price.credits, locale),
+    rows: planRows((credits) => {
+      const count = Math.floor(credits / perUse);
+      return count < 1
+        ? t("plans.underOne")
+        : t("plans.about", { count: formatNumber(count, locale) });
+    }, locale),
     footnote: t("plans.mediaFootnote"),
     cta: null,
   };
@@ -1032,35 +1047,37 @@ export function apiAnswer(facts: ModelFacts, locale: CountryLanguage): string {
  * "Is <model> free?": what the guest and free-account allowances buy, then
  * the cheapest plan. Empty for free and legacy models.
  */
-function freeFaqItem(facts: ModelFacts, locale: CountryLanguage): FaqItem[] {
+function freeFaqItem(
+  facts: ModelFacts,
+  locale: CountryLanguage,
+  average?: number,
+): FaqItem[] {
   const starter = getSubscriptionTiers(locale)[0];
   if (facts.isLegacy || facts.creditsPerMessage <= 0 || starter === undefined) {
     return [];
   }
   const { t } = scopedTranslation.scopedT(locale);
-  const perUse = facts.creditsPerMessage;
-  const guestMessages = Math.floor(FREE_CREDIT_ALLOWANCE.guest / perUse);
-  const accountMessages = Math.floor(FREE_CREDIT_SIGNED_IN_TOTAL / perUse);
+  const count =
+    average === undefined ? 0 : averageUses(starter.credits, average);
   const vars = {
     model: facts.name,
-    credits: formatNumber(perUse, locale),
+    credits: formatNumber(facts.creditsPerMessage, locale),
     guest: formatNumber(FREE_CREDIT_ALLOWANCE.guest, locale),
-    guestMessages: formatNumber(guestMessages, locale),
     account: formatNumber(FREE_CREDIT_SIGNED_IN_TOTAL, locale),
-    accountMessages: formatNumber(accountMessages, locale),
     planPrice: starter.priceLabel,
     planCredits: starter.creditsLabel,
-    planMessages: formatNumber(Math.floor(starter.credits / perUse), locale),
   };
   return [
     {
       question: t("faq.free.q", { model: facts.name }),
       answer:
-        guestMessages >= 1
-          ? t("faq.free.a", vars)
-          : accountMessages >= 1
-            ? t("faq.free.aAccount", vars)
-            : t("faq.free.aPaid", vars),
+        count > 0
+          ? `${t("faq.free.a", vars)} ${t("plans.averageAllowance", {
+              credits: vars.planCredits,
+              count: formatNumber(count, locale),
+              model: facts.name,
+            })}`
+          : t("faq.free.a", vars),
     },
   ];
 }
@@ -1098,12 +1115,13 @@ export function chatModelFaq(
   locale: CountryLanguage,
   related: readonly RelatedModel[] = [],
   nearest: readonly ModelFacts[] = [],
+  average?: number,
 ): FaqItem[] {
   const { t } = scopedTranslation.scopedT(locale);
   const model = facts.name;
   const credits = formatNumber(facts.creditsPerMessage, locale);
   const money = formatMoney(facts.creditsPerMessage, locale);
-  const freeItem = freeFaqItem(facts, locale);
+  const freeItem = freeFaqItem(facts, locale, average);
   const versusItem = versusFaqItem(facts, nearest[0], locale);
 
   const priceAnswer =
@@ -1134,16 +1152,20 @@ export function chatModelFaq(
   const items: FaqItem[] = [
     {
       question: t("faq.price.q", { model }),
-      answer:
-        facts.tokenPrice === null || facts.creditsPerMessage === 0
-          ? priceAnswer
+      answer: [
+        priceAnswer,
+        ...(facts.tokenPrice === null || facts.creditsPerMessage === 0
+          ? []
           : [
-              priceAnswer,
               cachePriceText(facts, locale, t),
               referenceTurnText(facts, locale, t),
-            ]
-              .filter(Boolean)
-              .join(" "),
+            ]),
+        average === undefined
+          ? ""
+          : t("plans.averagePrice", { credits: formatNumber(average, locale) }),
+      ]
+        .filter(Boolean)
+        .join(" "),
     },
     {
       question: t("faq.uncensored.q", { model }),

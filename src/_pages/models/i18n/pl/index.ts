@@ -344,10 +344,17 @@ export const translations: typeof enTranslations = {
   plans: {
     heading: "{{model}}: na ile starcza każdy plan",
     intro:
-      "Jedna wiadomość referencyjna z {{model}} kosztuje około {{credits}} kredytów ({{money}}). Tyle daje każdy plan w miesiącu.",
+      "Krótka odpowiedź bez historii rozmowy w modelu {{model}} kosztuje około {{credits}} kredytów ({{money}}).",
+    averagePrice:
+      "Średnio użytkownicy płacą {{credits}} kredytów za odpowiedź.",
+    shortReply: "Krótka odpowiedź bez historii rozmowy",
+    membersAverage: "Średnia użytkowników",
+    averageAllowance:
+      "Przy średnim zużyciu użytkowników {{credits}} kredytów wystarcza na około {{count}} odpowiedzi w modelu {{model}}.",
+    averageCount: "Około {{count}} odpowiedzi",
     mediaIntro:
       "Z {{model}} jedno użycie ({{unit}}) kosztuje {{credits}} kredytów ({{money}}). Tyle daje każdy plan w miesiącu.",
-    messages: "Wiadomości na miesiąc",
+    messages: "Odpowiedzi miesięcznie według średniej użytkowników",
     uses: "Użycia na miesiąc",
     colPlan: "Plan",
     colPrice: "Cena miesięcznie",
@@ -424,11 +431,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Czy {{model}} jest za darmo?",
-      a: "Na próbę tak. Goście dostają {{guest}} kredytów miesięcznie bez rejestracji, czyli około {{guestMessages}} wiadomości z {{model}}. Darmowe konto ma {{account}} kredytów, około {{accountMessages}} wiadomości. Plany zaczynają się od {{planPrice}} miesięcznie za {{planCredits}} kredytów, czyli około {{planMessages}} wiadomości.",
-      aAccount:
-        "Jedna wiadomość referencyjna kosztuje {{credits}} kredytów, więcej niż {{guest}} kredytów dla gości. Darmowe konto ma {{account}} kredytów miesięcznie, około {{accountMessages}} wiadomości z {{model}}. Plany zaczynają się od {{planPrice}} miesięcznie za {{planCredits}} kredytów, czyli około {{planMessages}} wiadomości.",
-      aPaid:
-        "Nie w darmowym limicie. Jedna wiadomość referencyjna kosztuje {{credits}} kredytów, więcej niż {{account}} darmowych kredytów miesięcznie. Plany zaczynają się od {{planPrice}} miesięcznie za {{planCredits}} kredytów, czyli około {{planMessages}} wiadomości z {{model}}.",
+      a: "Goście dostają miesięcznie {{guest}} kredytów, a posiadacze darmowego konta {{account}}. Krótka odpowiedź bez historii rozmowy w modelu {{model}} kosztuje około {{credits}} kredytów. Plany zaczynają się od {{planPrice}} miesięcznie za {{planCredits}} kredytów.",
     },
     versus: {
       q: "{{model}} czy {{other}}: który wybrać?",
@@ -488,7 +491,6 @@ export const translations: typeof enTranslations = {
     models: "Modele AI",
   },
   jsonLd: {
-    perMessage: "przykładowa wiadomość",
     perCacheReadTokens: "tokeny odczytane z pamięci podręcznej",
     perCacheWrite1hTokens: "tokeny zapisane na godzinę",
     perCacheWriteTokens: "tokeny zapisane w pamięci podręcznej",

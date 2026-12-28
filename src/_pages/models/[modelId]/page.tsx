@@ -61,8 +61,7 @@ import {
 import { scopedTranslation } from "../i18n";
 import { ModelPageClient } from "./page-client";
 
-export const dynamic = "force-static";
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage; modelId: string }>;
@@ -224,13 +223,18 @@ export async function tanstackLoader({
     };
   }
   const logger = createEndpointLogger(false, locale);
-  const stats = (await isDegradedPublicDocument())
-    ? null
-    : await RefusalPublicRepository.modelStats(
-        { modelId: facts.id },
-        logger,
-        locale,
-      );
+  const { readAnswerAverages } =
+    await import("@/credits/answer-averages-repository");
+  const [stats, averages] = (await isDegradedPublicDocument())
+    ? [null, null]
+    : await Promise.all([
+        RefusalPublicRepository.modelStats(
+          { modelId: facts.id },
+          logger,
+          locale,
+        ),
+        readAnswerAverages(logger),
+      ]);
   return {
     kind: "chat",
     locale,
@@ -238,7 +242,7 @@ export async function tanstackLoader({
     description: agentT(facts.description),
     pickerModels: buildPickerModels(facts, availability),
     refusal: stats?.success ? stats.data : null,
-    ...buildChatModelPageSeo(facts, locale, availability),
+    ...buildChatModelPageSeo(facts, locale, availability, averages?.[facts.id]),
   };
 }
 

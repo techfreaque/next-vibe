@@ -347,10 +347,17 @@ export const translations: typeof enTranslations = {
   plans: {
     heading: "{{model}}: lo que cubre cada plan",
     intro:
-      "Un mensaje de referencia con {{model}} cuesta unos {{credits}} créditos ({{money}}). Esto es lo que cubre cada plan en un mes.",
+      "Una respuesta corta sin historial con {{model}} cuesta unos {{credits}} créditos ({{money}}).",
+    averagePrice:
+      "Los usuarios gastan en promedio {{credits}} créditos por respuesta.",
+    shortReply: "Respuesta corta sin historial",
+    membersAverage: "Promedio de los usuarios",
+    averageAllowance:
+      "Según el promedio de los usuarios, {{credits}} créditos dan para unas {{count}} respuestas con {{model}}.",
+    averageCount: "Unas {{count}} respuestas",
     mediaIntro:
       "Con {{model}}, un uso ({{unit}}) cuesta {{credits}} créditos ({{money}}). Esto es lo que cubre cada plan en un mes.",
-    messages: "Mensajes al mes",
+    messages: "Respuestas al mes según el promedio de los usuarios",
     uses: "Usos al mes",
     colPlan: "Plan",
     colPrice: "Precio al mes",
@@ -427,11 +434,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "¿{{model}} es gratis?",
-      a: "Para probarlo, sí. Los invitados reciben {{guest}} créditos al mes sin registro, unos {{guestMessages}} mensajes con {{model}}. Una cuenta gratis tiene {{account}}, unos {{accountMessages}} mensajes. Los planes empiezan en {{planPrice}} al mes por {{planCredits}} créditos, unos {{planMessages}} mensajes.",
-      aAccount:
-        "Un mensaje de referencia cuesta {{credits}} créditos, más que los {{guest}} créditos de invitado. Una cuenta gratis tiene {{account}} créditos al mes, unos {{accountMessages}} mensajes con {{model}}. Los planes empiezan en {{planPrice}} al mes por {{planCredits}} créditos, unos {{planMessages}} mensajes.",
-      aPaid:
-        "No con los créditos gratis. Un mensaje de referencia cuesta {{credits}} créditos, más que los {{account}} créditos gratis al mes. Los planes empiezan en {{planPrice}} al mes por {{planCredits}} créditos, unos {{planMessages}} mensajes con {{model}}.",
+      a: "Los invitados reciben {{guest}} créditos al mes y las cuentas gratuitas reciben {{account}}. Una respuesta corta sin historial con {{model}} cuesta unos {{credits}} créditos. Los planes ofrecen desde {{planCredits}} créditos por {{planPrice}} al mes.",
     },
     versus: {
       q: "¿{{model}} o {{other}}: cuál elijo?",
@@ -491,7 +494,6 @@ export const translations: typeof enTranslations = {
     models: "Modelos de IA",
   },
   jsonLd: {
-    perMessage: "mensaje de referencia",
     perCacheReadTokens: "tokens de entrada en caché",
     perCacheWrite1hTokens: "tokens escritos en caché durante una hora",
     perCacheWriteTokens: "tokens escritos en caché",

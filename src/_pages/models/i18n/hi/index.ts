@@ -334,10 +334,16 @@ export const translations: typeof enTranslations = {
   plans: {
     heading: "हर प्लान पर {{model}} का खर्च",
     intro:
-      "{{model}} पर एक रेफ़रेंस मैसेज करीब {{credits}} क्रेडिट ({{money}}) का पड़ता है। देखिए हर प्लान एक महीने में कितना चलता है।",
+      "{{model}} में पिछली चैट के बिना एक छोटे जवाब पर करीब {{credits}} क्रेडिट ({{money}}) लगते हैं।",
+    averagePrice: "सदस्य एक जवाब पर औसतन {{credits}} क्रेडिट खर्च करते हैं।",
+    shortReply: "पिछली चैट के बिना छोटा जवाब",
+    membersAverage: "सदस्यों का औसत",
+    averageAllowance:
+      "सदस्यों के औसत खर्च पर {{credits}} क्रेडिट में {{model}} से करीब {{count}} जवाब मिलते हैं।",
+    averageCount: "करीब {{count}} जवाब",
     mediaIntro:
       "{{model}} के साथ एक {{unit}} {{credits}} क्रेडिट ({{money}}) का पड़ता है। देखिए हर प्लान एक महीने में कितना चलता है।",
-    messages: "हर महीने मैसेज",
+    messages: "सदस्यों के औसत के आधार पर हर महीने जवाब",
     uses: "हर महीने इस्तेमाल",
     colPlan: "प्लान",
     colPrice: "मासिक कीमत",
@@ -411,11 +417,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "क्या {{model}} फ़्री है?",
-      a: "आप इसे फ़्री में आज़मा सकते हैं। गेस्ट को बिना साइन अप हर महीने {{guest}} क्रेडिट मिलते हैं, यानी करीब {{guestMessages}} {{model}} मैसेज। फ़्री अकाउंट में {{account}} क्रेडिट, करीब {{accountMessages}} मैसेज। प्लान {{planPrice}} प्रति माह से शुरू, {{planCredits}} क्रेडिट, करीब {{planMessages}} मैसेज।",
-      aAccount:
-        "एक रेफ़रेंस मैसेज {{credits}} क्रेडिट का है, जो {{guest}} गेस्ट क्रेडिट से ज़्यादा है। फ़्री अकाउंट में हर महीने {{account}} क्रेडिट, करीब {{accountMessages}} {{model}} मैसेज। प्लान {{planPrice}} प्रति माह से शुरू, {{planCredits}} क्रेडिट, करीब {{planMessages}} मैसेज।",
-      aPaid:
-        "फ़्री कोटे पर नहीं। एक रेफ़रेंस मैसेज {{credits}} क्रेडिट का है, जो हर महीने के {{account}} फ़्री क्रेडिट से ज़्यादा है। प्लान {{planPrice}} प्रति माह से शुरू, {{planCredits}} क्रेडिट, करीब {{planMessages}} {{model}} मैसेज।",
+      a: "मेहमानों को हर महीने {{guest}} क्रेडिट मिलते हैं और मुफ़्त खाते को {{account}}। {{model}} में पिछली चैट के बिना एक छोटे जवाब पर करीब {{credits}} क्रेडिट लगते हैं। शुरुआती प्लान में {{planPrice}} प्रति माह पर {{planCredits}} क्रेडिट मिलते हैं।",
     },
     versus: {
       q: "{{model}} या {{other}}: कौन सा चुनूँ?",
@@ -473,7 +475,6 @@ export const translations: typeof enTranslations = {
     models: "AI मॉडल",
   },
   jsonLd: {
-    perMessage: "रेफ़रेंस मैसेज",
     perCacheReadTokens: "कैश इनपुट टोकन",
     perCacheWrite1hTokens: "एक घंटे वाले कैश राइट टोकन",
     perCacheWriteTokens: "कैश राइट टोकन",

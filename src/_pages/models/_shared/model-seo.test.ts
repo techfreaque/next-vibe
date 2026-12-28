@@ -14,7 +14,6 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import {
   FREE_CREDIT_ALLOWANCE,
-  FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
 import { getCreditUnitPrice } from "@/products/credit-money";
 import { getSubscriptionTiers } from "@/products/repository-client";
@@ -693,33 +692,39 @@ describe("structured data", () => {
 });
 
 describe("price per plan", () => {
-  test("one row per free allowance and plan, uses from the config", () => {
-    const facts = factsOf(ChatModelId.CLAUDE_SONNET_5_5);
-    const plans = chatPlanPricing(facts, "en-US");
-    expect(plans).not.toBeNull();
-    if (plans === null) {
+  test("public plan table and FAQ use the measured average, with no reference-count fallback", () => {
+    const facts = factsOf(ChatModelId.GLM_5_3_UNCENSORED);
+    const measured = 10;
+    const plans = chatPlanPricing(facts, "en-US", measured);
+    const tiers = getSubscriptionTiers("en-US");
+    const starter = tiers[0];
+    expect(starter).toBeDefined();
+    if (starter === undefined) {
       return;
     }
-    const tiers = getSubscriptionTiers("en-US");
-    expect(plans.rows.length).toBe(2 + tiers.length);
-    const perMessage = facts.creditsPerMessage;
-    const expected = [
-      FREE_CREDIT_ALLOWANCE.guest,
-      FREE_CREDIT_SIGNED_IN_TOTAL,
-      ...tiers.map((tier) => tier.credits),
-    ].map((credits) => Math.floor(credits / perMessage));
-    plans.rows.forEach((row, index) => {
-      const count = expected[index] ?? 0;
-      expect(row.uses).toBe(
-        count < 1
-          ? "under 1"
-          : `about ${new Intl.NumberFormat("en").format(count)}`,
-      );
-    });
-    expect(plans.rows.slice(2).map((row) => row.price)).toEqual(
+    const before = Math.floor(starter.credits / facts.creditsPerMessage);
+    expect(plans?.intro).toContain("short reply without history");
+    expect(plans?.intro).toContain("10 credits per answer");
+    expect(plans?.rows.length).toBe(2 + tiers.length);
+    expect(plans?.rows.slice(2).map((row) => row.price)).toEqual(
       tiers.map((tier) => tier.priceLabel),
     );
-    expect(plans.cta?.href).toBe(chatHref("en-US", facts));
+    expect(plans?.rows[2]?.uses).toBe(`about ${starter.credits / measured}`);
+    expect(plans?.rows[2]?.uses).not.toContain(before.toLocaleString("en-US"));
+    expect(plans?.cta?.href).toBe(chatHref("en-US", facts));
+
+    const faq = chatModelFaq(facts, "en-US", [], [], measured);
+    const free = faq.find((item) => item.question.endsWith("free to use?"));
+    expect(free?.answer).toContain(`about ${starter.credits / measured} answers`);
+    expect(JSON.stringify(buildFaqStructuredData(faq))).toContain(free?.answer ?? "");
+    expect(free?.answer).not.toContain(before.toLocaleString("en-US"));
+
+    const noAverage = chatPlanPricing(facts, "en-US");
+    expect(noAverage?.usesLabel).toBeNull();
+    expect(noAverage?.rows.every((row) => row.uses === null)).toBe(true);
+    const faqWithoutAverage = chatModelFaq(facts, "en-US");
+    expect(faqWithoutAverage.find((item) => item.question.endsWith("free to use?"))?.answer)
+      .not.toMatch(/about [\d,.]+ (answers|messages)/);
   });
 
   test("no table for legacy or free models; every locale fills its text", () => {

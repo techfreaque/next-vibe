@@ -116,7 +116,7 @@ function chatModelService(
   const { t } = scopedTranslation.scopedT(locale);
   const path = `/models/${facts.slug}`;
   const specs: JsonLdNode[] = [
-    unitPrice(locale, facts.creditsPerMessage, 1, t("jsonLd.perMessage")),
+    unitPrice(locale, facts.creditsPerMessage, 1, t("plans.shortReply")),
   ];
   if (facts.tokenPrice !== null) {
     specs.push(

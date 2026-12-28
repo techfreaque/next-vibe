@@ -345,10 +345,17 @@ export const translations: typeof enTranslations = {
   plans: {
     heading: "{{model}}: so weit reicht jeder Tarif",
     intro:
-      "Eine Referenznachricht mit {{model}} kostet etwa {{credits}} Credits ({{money}}). So viel bringt jeder Tarif im Monat.",
+      "Eine kurze Antwort ohne Chatverlauf kostet mit {{model}} etwa {{credits}} Credits ({{money}}).",
+    averagePrice:
+      "Im Nutzerdurchschnitt kostet eine Antwort {{credits}} Credits.",
+    shortReply: "Kurze Antwort ohne Chatverlauf",
+    membersAverage: "Nutzerdurchschnitt",
+    averageAllowance:
+      "Im Nutzerdurchschnitt reichen {{credits}} Credits für rund {{count}} Antworten mit {{model}}.",
+    averageCount: "Rund {{count}} Antworten",
     mediaIntro:
       "Mit {{model}} kostet eine Nutzung ({{unit}}) {{credits}} Credits ({{money}}). So oft reicht jeder Tarif im Monat.",
-    messages: "Nachrichten pro Monat",
+    messages: "Antworten pro Monat im Nutzerdurchschnitt",
     uses: "Nutzungen pro Monat",
     colPlan: "Tarif",
     colPrice: "Preis pro Monat",
@@ -425,11 +432,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Ist {{model}} kostenlos nutzbar?",
-      a: "Zum Testen ja. Gäste bekommen ohne Anmeldung {{guest}} Credits im Monat, genug für etwa {{guestMessages}} Nachrichten mit {{model}}. Ein kostenloses Konto hält {{account}} Credits, etwa {{accountMessages}} Nachrichten. Tarife starten bei {{planPrice}} im Monat für {{planCredits}} Credits, etwa {{planMessages}} Nachrichten.",
-      aAccount:
-        "Eine Referenznachricht kostet {{credits}} Credits, mehr als die {{guest}} Gast-Credits. Ein kostenloses Konto hält {{account}} Credits im Monat, etwa {{accountMessages}} Nachrichten mit {{model}}. Tarife starten bei {{planPrice}} im Monat für {{planCredits}} Credits, etwa {{planMessages}} Nachrichten.",
-      aPaid:
-        "Mit dem Gratiskontingent nicht. Eine Referenznachricht kostet {{credits}} Credits, mehr als die {{account}} Gratis-Credits im Monat. Tarife starten bei {{planPrice}} im Monat für {{planCredits}} Credits, etwa {{planMessages}} Nachrichten mit {{model}}.",
+      a: "Gäste erhalten monatlich {{guest}} Credits, mit einem kostenlosen Konto sind es {{account}}. Eine kurze Antwort ohne Chatverlauf kostet mit {{model}} etwa {{credits}} Credits. Tarife gibt es ab {{planPrice}} im Monat für {{planCredits}} Credits.",
     },
     versus: {
       q: "{{model}} oder {{other}}: welches Modell passt?",
@@ -488,7 +491,6 @@ export const translations: typeof enTranslations = {
     models: "KI-Modelle",
   },
   jsonLd: {
-    perMessage: "Beispielnachricht",
     perCacheReadTokens: "Eingabetoken aus dem Cache",
     perCacheWrite1hTokens: "für eine Stunde zwischengespeicherte Token",
     perCacheWriteTokens: "in den Cache geschriebene Token",

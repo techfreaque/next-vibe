@@ -235,6 +235,7 @@ export function buildChatModelPageSeo(
   facts: ModelFacts,
   locale: CountryLanguage,
   availability: AgentEnvAvailability,
+  average?: number,
 ): ModelPageSeo {
   const related = findRelatedModels(facts, availability);
   const nearest = suggestComparisons(facts, availability).flatMap((ref) => {
@@ -244,10 +245,10 @@ export function buildChatModelPageSeo(
   return {
     seo: {
       bestFor: bestForContent(facts, locale),
-      plans: chatPlanPricing(facts, locale),
+      plans: chatPlanPricing(facts, locale, average),
       nearest: nearestRows(facts, nearest, locale),
       related,
-      faq: chatModelFaq(facts, locale, related, nearest),
+      faq: chatModelFaq(facts, locale, related, nearest, average),
       blog: [
         ...landingLink(chatModelLanding(facts), locale),
         ...blogLinks(chatModelBlogSlugs(facts), locale),

@@ -337,10 +337,16 @@ export const translations = {
   plans: {
     heading: "What {{model}} costs on each plan",
     intro:
-      "One reference message on {{model}} costs about {{credits}} credits ({{money}}). Here is how far each plan goes in a month.",
+      "A short reply without history on {{model}} costs about {{credits}} credits ({{money}}).",
+    averagePrice: "Members spend an average of {{credits}} credits per answer.",
+    shortReply: "Short reply without history",
+    membersAverage: "Members’ average",
+    averageAllowance:
+      "At the members’ average, {{credits}} credits cover about {{count}} answers with {{model}}.",
+    averageCount: "About {{count}} answers",
     mediaIntro:
       "With {{model}}, one {{unit}} costs {{credits}} credits ({{money}}). Here is how far each plan goes in a month.",
-    messages: "Messages per month",
+    messages: "Monthly answers at the members’ average",
     uses: "Uses per month",
     colPlan: "Plan",
     colPrice: "Price per month",
@@ -415,11 +421,7 @@ export const translations = {
     },
     free: {
       q: "Is {{model}} free to use?",
-      a: "You can try it free. Guests get {{guest}} credits a month with no signup, enough for about {{guestMessages}} {{model}} messages. A free account holds {{account}} credits, about {{accountMessages}} messages. Plans start at {{planPrice}} a month for {{planCredits}} credits, about {{planMessages}} messages.",
-      aAccount:
-        "One reference message costs {{credits}} credits, more than the {{guest}} guest credits. A free account holds {{account}} credits a month, about {{accountMessages}} {{model}} messages. Plans start at {{planPrice}} a month for {{planCredits}} credits, about {{planMessages}} messages.",
-      aPaid:
-        "Not on the free allowance. One reference message costs {{credits}} credits, more than the {{account}} free credits a month. Plans start at {{planPrice}} a month for {{planCredits}} credits, about {{planMessages}} {{model}} messages.",
+      a: "Guests get {{guest}} credits a month and a free account gets {{account}}. A short reply without history on {{model}} costs about {{credits}} credits. Plans start at {{planPrice}} a month for {{planCredits}} credits.",
     },
     versus: {
       q: "{{model}} or {{other}}: which one should I pick?",
@@ -477,7 +479,6 @@ export const translations = {
     models: "AI models",
   },
   jsonLd: {
-    perMessage: "reference message",
     perCacheReadTokens: "cached input tokens",
     perCacheWrite1hTokens: "one-hour cache write tokens",
     perCacheWriteTokens: "cache write tokens",

@@ -344,10 +344,17 @@ export const translations: typeof enTranslations = {
   plans: {
     heading: "Koľko stojí {{model}} pri jednotlivých plánoch",
     intro:
-      "Model {{model}} stojí približne {{credits}} kred. ({{money}}) za referenčnú správu. Pozri si, koľko správ zvládneš mesačne s každým plánom.",
+      "Krátka odpoveď bez histórie četu s modelom {{model}} stojí približne {{credits}} kreditov ({{money}}).",
+    averagePrice:
+      "Používatelia minú v priemere {{credits}} kreditov na odpoveď.",
+    shortReply: "Krátka odpoveď bez histórie četu",
+    membersAverage: "Priemer používateľov",
+    averageAllowance:
+      "Pri priemernej spotrebe používateľov stačí {{credits}} kreditov asi na {{count}} odpovedí s modelom {{model}}.",
+    averageCount: "Asi {{count}} odpovedí",
     mediaIntro:
       "Cena za {{unit}} pri modeli {{model}} v kreditoch: {{credits}} ({{money}}). Pozri si, koľko použití zvládneš mesačne s každým plánom.",
-    messages: "Správy za mesiac",
+    messages: "Odpovede za mesiac podľa priemeru používateľov",
     uses: "Použitia za mesiac",
     colPlan: "Plán",
     colPrice: "Cena za mesiac",
@@ -424,11 +431,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Je {{model}} zadarmo?",
-      a: "Model {{model}} môžeš vyskúšať zadarmo. Bez účtu získaš {{guest}} kreditov mesačne. Odhad správ: {{guestMessages}}. S bezplatným účtom máš {{account}} kreditov mesačne. Odhad správ: {{accountMessages}}. Plány začínajú od {{planPrice}} mesačne za {{planCredits}} kreditov. Odhad správ: {{planMessages}}.",
-      aAccount:
-        "Cena referenčnej správy v kreditoch: {{credits}}. Bez účtu máš len {{guest}} kreditov. S bezplatným účtom máš {{account}} kreditov mesačne. Odhad správ s modelom {{model}}: {{accountMessages}}. Plány začínajú od {{planPrice}} mesačne za {{planCredits}} kreditov. Odhad správ: {{planMessages}}.",
-      aPaid:
-        "Bezplatné kredity na tento model nestačia. Cena referenčnej správy v kreditoch: {{credits}}. Bezplatný mesačný limit: {{account}}. Plány začínajú od {{planPrice}} mesačne za {{planCredits}} kreditov. Odhad správ s modelom {{model}}: {{planMessages}}.",
+      a: "Hostia dostávajú {{guest}} kreditov mesačne, s bezplatným účtom je to {{account}}. Krátka odpoveď bez histórie četu s modelom {{model}} stojí približne {{credits}} kreditov. Najlacnejší plán stojí {{planPrice}} mesačne a zahŕňa {{planCredits}} kreditov.",
     },
     versus: {
       q: "{{model}} alebo {{other}}: ktorý si vybrať?",
@@ -488,7 +491,6 @@ export const translations: typeof enTranslations = {
     models: "Modely AI",
   },
   jsonLd: {
-    perMessage: "referenčnú správu",
     perCacheReadTokens: "vstupné tokeny z vyrovnávacej pamäte",
     perCacheWrite1hTokens:
       "tokeny zapísané do vyrovnávacej pamäte na jednu hodinu",
