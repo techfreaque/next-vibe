@@ -12,9 +12,9 @@
  */
 export const DEFAULT_AI_PINNED_IDS: Record<string, string[]> = {
   "enums.userRole.admin": [
+    "coding-agent",
     "ai-run",
     "thread-media-list",
-    "coding-agent",
     "cortex-delete",
     "cortex-edit",
     "cortex-exec",
@@ -138,10 +138,10 @@ export const DEFAULT_WEB_PINNED_IDS: Record<string, string[]> = {
     "user-sessions",
     "users-list",
     "users-stats",
+    "coding-agent",
     "ai-stream",
     "forum-threads",
     "chat-settings",
-    "coding-agent",
     "cortex-exec",
     "cortex-list",
     "cortex-tree",

@@ -11089,7 +11089,7 @@ const chunk1: EndpointMeta[] = [
     title: "क्रेडिट हिस्ट्री एक्सपोर्ट करें (CSV)",
     titleShort: "CSV एक्सपोर्ट",
     description:
-      "अपनी क्रेडिट हिस्ट्री CSV फ़ाइल में डाउनलोड करें: हर खर्च, खरीद, ग्रांट और रिफ़ंड, तारीख (UTC), प्रकार, मॉडल या फ़ीचर, राशि और उसके बाद के बैलेंस के साथ। Excel, Google Sheets या किसी भी अकाउंटिंग टूल में खुलती है। दिनों की रेंज और प्रकार फ़िल्टर वैकल्पिक हैं। एक फ़ाइल में 10,000 पंक्तियों तक।",
+      "अपनी क्रेडिट हिस्ट्री CSV फ़ाइल में डाउनलोड करें: हर खर्च, खरीद, ग्रांट और रिफ़ंड, तारीख, प्रकार, मॉडल या फ़ीचर, राशि और उसके बाद के बैलेंस के साथ। Excel, Google Sheets या किसी भी अकाउंटिंग टूल में खुलती है। दिनों की रेंज और प्रकार फ़िल्टर वैकल्पिक हैं। एक फ़ाइल में 10,000 पंक्तियों तक।",
     icon: "download",
     category: "credits",
     subCategory: "Credits",
@@ -11101,7 +11101,7 @@ const chunk1: EndpointMeta[] = [
           fileName: "credit-history-2026-12-02.csv",
           rowCount: 1,
           truncated: false,
-          csv: "﻿Date (UTC),Type,Model or feature,Amount (credits),Balance after,Message ID\r\n2026-11-18T14:00:00.000Z,Usage,GPT 5 Mini,-0.176985,2716.823015,msg-1\r\n",
+          csv: "﻿Date (UTC),Type,Model or feature,Amount (credits),Balance after,Message ID\r\n2026-11-18 14:00:00,Usage,GPT 5 Mini,-0.176985,2716.823015,msg-1\r\n",
         },
         range: {
           fileName: "credit-history-2026-11-01-to-2026-11-30.csv",
@@ -19861,6 +19861,7 @@ const chunk1: EndpointMeta[] = [
           "quantityAvailable",
           "quantityOnHand",
           "quantityReserved",
+          "quantityOnOrder",
           "unitCost",
           "stockValue",
           "stockStatus",
@@ -19906,7 +19907,7 @@ const chunk1: EndpointMeta[] = [
             bind: {
               data: { warehouseId: "warehouseId", productId: "productId" },
             },
-            ask: ["quantity", "reference"],
+            ask: ["quantity", "unitCost", "reference"],
             placement: "button",
           },
           {
@@ -19916,7 +19917,6 @@ const chunk1: EndpointMeta[] = [
               data: { warehouseId: "warehouseId", productId: "productId" },
             },
             ask: ["quantity", "reference"],
-            placement: "button",
             when: {
               field: "stockStatus",
               in: ["enums.stockStatus.inStock", "enums.stockStatus.low"],
@@ -24499,6 +24499,7 @@ const chunk2: EndpointMeta[] = [
     subCategory: "growth",
     tags: ["ग्रोथ", "कैंपेन"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           links: [
@@ -48788,6 +48789,130 @@ const chunk4: EndpointMeta[] = [
     },
   },
   {
+    toolName: "agent-accounts",
+    method: "GET",
+    path: ["vibe", "agent", "ai-providers", "accounts"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["coding-agent-accounts"],
+    title: "Claude खाते",
+    titleShort: "Claude खाते",
+    description:
+      "एजेंट कौन से Claude खाते इस्तेमाल कर सकते हैं, हर खाते का कोटा और अगला काम किस खाते से चलेगा।",
+    icon: "users",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["AI प्रदाता"],
+    examples: {
+      inputs: { default: {} },
+      responses: {
+        default: {
+          accounts: [
+            {
+              id: "main",
+              email: "first@example.com",
+              signedIn: true,
+              next: false,
+              weekly: {
+                usedPercent: 62,
+                resetsAt: "2026-12-08T18:00:00Z",
+                targetPercent: 50,
+              },
+              fiveHour: null,
+              capturedAt: "2026-12-05T06:00:00Z",
+              stale: false,
+              probeError: null,
+              reason: "pace",
+            },
+            {
+              id: "2",
+              email: "second@example.com",
+              signedIn: true,
+              next: true,
+              weekly: {
+                usedPercent: 30,
+                resetsAt: "2026-12-07T18:00:00Z",
+                targetPercent: 64.29,
+              },
+              fiveHour: null,
+              capturedAt: "2026-12-05T06:00:00Z",
+              stale: false,
+              probeError: null,
+              reason: null,
+            },
+          ],
+        },
+      },
+    },
+  },
+  {
+    toolName: "agent-account-sign-in",
+    method: "POST",
+    path: ["vibe", "agent", "ai-providers", "accounts"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["coding-agent-account-sign-in"],
+    title: "सब्सक्रिप्शन में साइन इन करें",
+    titleShort: "सब्सक्रिप्शन में साइन इन करें",
+    description:
+      "Claude, Codex या Antigravity में साइन इन करता है, या Claude खाता जोड़ता है। कोड के बिना लिंक मिलता है। फिर ब्राउज़र में दिखे कोड के साथ दोबारा चलाएँ, Codex के लिए finish के साथ।",
+    icon: "user-plus",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["AI प्रदाता"],
+    examples: {
+      inputs: {
+        default: {},
+        finish: { account: "2", code: "code-from-the-browser" },
+        codex: { provider: "codex" },
+        finishCodex: { provider: "codex", finish: true },
+      },
+      responses: {
+        default: {
+          accountOut: "2",
+          url: "https://claude.ai/oauth/authorize?example",
+          userCode: null,
+          email: null,
+        },
+        finish: {
+          accountOut: "2",
+          url: null,
+          userCode: null,
+          email: "second@example.com",
+        },
+        codex: {
+          accountOut: "codex",
+          url: "https://auth.openai.com/codex/device",
+          userCode: "ABCD-12345",
+          email: null,
+        },
+        finishCodex: {
+          accountOut: "codex",
+          url: null,
+          userCode: null,
+          email: null,
+        },
+      },
+    },
+  },
+  {
+    toolName: "agent-account-remove",
+    method: "DELETE",
+    path: ["vibe", "agent", "ai-providers", "accounts"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["coding-agent-account-remove"],
+    title: "Claude खाता हटाएँ",
+    titleShort: "Claude खाता हटाएँ",
+    description:
+      "इस मशीन पर खाते से साइन आउट करता है और उसके सहेजे गए एजेंट सत्र मिटाता है। चैट बनी रहती हैं।",
+    icon: "trash",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["AI प्रदाता"],
+    examples: {
+      inputs: { default: { account: "2" } },
+      responses: { default: { removed: true } },
+    },
+  },
+  {
     toolName: "ai-providers",
     method: "GET",
     path: ["vibe", "agent", "ai-providers"],
@@ -48876,6 +49001,240 @@ const chunk4: EndpointMeta[] = [
       responses: {
         default: { name: "OpenRouter", checked: true, balance: null },
       },
+    },
+  },
+  {
+    toolName: "agent-usage",
+    method: "POST",
+    path: ["vibe", "agent", "ai-providers", "usage"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["coding-agent-usage"],
+    title: "कोडिंग एजेंट के कोटे",
+    titleShort: "कोडिंग एजेंट के कोटे",
+    description:
+      "साप्ताहिक और पाँच घंटे के कोटे, रीसेट का समय और खपत का लक्ष्य देखें। पता करें कि किस प्रदाता का सबसे ज़्यादा साप्ताहिक कोटा बचा है।",
+    icon: "activity",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["AI प्रदाता"],
+    examples: {
+      inputs: { default: {}, refresh: { refresh: true } },
+      responses: {
+        default: {
+          providers: [
+            {
+              provider: "codex",
+              capturedAt: "2026-12-02T18:00:00Z",
+              snapshotAgeHours: 0,
+              stale: false,
+              weekly: {
+                usedPercent: 20,
+                resetsAt: "2026-12-08T18:00:00Z",
+                targetPercent: 14.29,
+              },
+              fiveHour: null,
+              probeError: null,
+              policy: {
+                enabled: true,
+                reservePercent: 10,
+                effectiveReservePercent: 10,
+                resetDayReservePercent: 1,
+                burnHours: 36,
+                timezone: "UTC",
+                maxValuePerRunUsd: null,
+                weeklyBudgetUsd: null,
+                override: null,
+                reason: "pace",
+                eligibleAutonomous: false,
+                eligibleOwnerInteractive: true,
+                weeklyCeilingPercent: 14.29,
+                fiveHourCeilingPercent: null,
+              },
+            },
+          ],
+          recommend: null,
+          recommendOwnerInteractive: "codex",
+          evaluatedAt: "2026-12-02T18:00:00Z",
+        },
+      },
+    },
+  },
+  {
+    toolName: "coding-agent",
+    method: "POST",
+    path: ["vibe", "agent", "ai-stream", "agents"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: [
+      "subagent-run",
+      "claude-code",
+      "claude",
+      "open-code",
+      "codex",
+      "antigravity",
+    ],
+    title: "कोडिंग एजेंट चलाएँ",
+    titleShort: "कोडिंग एजेंट",
+    description:
+      "Claude Code, Codex या Antigravity चलाएँ। बातचीत जारी रखने के लिए वही नाम दें। interactiveMode=true टर्मिनल खोलता है।",
+    icon: "terminal",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["टास्क"],
+    defaultAiPinned: ["enums.userRole.admin"],
+    defaultWebPinned: ["enums.userRole.admin"],
+    examples: {
+      inputs: {
+        default: {
+          prompt:
+            "Add a new feature to the coding-agent endpoint that tracks how many times it has been called.",
+          provider: "claude-code",
+          interactiveMode: false,
+        },
+        namedCodex: {
+          name: "fix-login",
+          promptFile: ".tmp/briefs/fix-login.md",
+          interactiveMode: false,
+        },
+        namedAntigravity: {
+          name: "review-login",
+          provider: "antigravity",
+          prompt: "Review the login flow and summarize your findings.",
+          interactiveMode: false,
+        },
+        followUp: {
+          name: "fix-login",
+          prompt: "Now also cover the logout path.",
+          interactiveMode: false,
+        },
+        interactive: {
+          prompt: "Fix the login bug - check the auth flow and patch it.",
+          provider: "claude-code",
+          interactiveMode: true,
+          taskTitle: "Fix login bug",
+        },
+        openCode: {
+          prompt: "Refactor the auth module to use the new token format.",
+          provider: "open-code",
+          model: "anthropic/claude-sonnet-4-6",
+          interactiveMode: false,
+        },
+      },
+      responses: {
+        default: { output: "", durationMs: 184200 },
+        batch: {
+          output:
+            "The route dispatches to the selected coding agent provider based on the provider field.",
+          durationMs: 8342,
+        },
+        persistent: {
+          output: "Fixed the redirect and passed the login tests.",
+          durationMs: 42100,
+          nameOut: "fix-login",
+          threadId: "019e0000-0000-7000-8000-000000000000",
+          status: "completed",
+        },
+        escalated: {
+          output: "",
+          durationMs: 0,
+          taskId: "escalated-1234567890-abc123",
+          hint: "Result will be injected into this thread when complete. Do NOT call await-task.",
+        },
+      },
+    },
+  },
+  {
+    toolName: "coding-agent-follow",
+    method: "POST",
+    path: ["vibe", "agent", "ai-stream", "agents", "follow"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: [],
+    uiHints: { paged: true },
+    title: "कोडिंग एजेंट की गतिविधि देखें",
+    titleShort: "कोडिंग एजेंट की गतिविधि देखें",
+    description:
+      "टर्मिनल हर इवेंट को अलग JSON लाइन में दिखाता है। किसी भी इंटरफ़ेस में कर्सर देकर वहीं से पढ़ें।",
+    icon: "activity",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["टास्क"],
+    examples: {
+      inputs: {
+        default: { all: true, since: 0, poll: true },
+        named: { name: "fix-login", since: 20 },
+      },
+      responses: { default: { events: [], nextCursor: 20, hasMore: false } },
+    },
+  },
+  {
+    toolName: "coding-agent-interrupt",
+    method: "POST",
+    path: ["vibe", "agent", "ai-stream", "agents", "interrupt"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["agent-interrupt"],
+    title: "कोडिंग एजेंट को रोकें",
+    titleShort: "एजेंट रोकें",
+    description:
+      "चल रहे एजेंट का टर्न और उसकी सभी चालू कमांड रोकें। आगे बढ़ाने के लिए वही नाम दें।",
+    icon: "square",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["टास्क"],
+    examples: {
+      inputs: { default: { name: "fix-login" } },
+      responses: { default: { interrupted: true } },
+    },
+  },
+  {
+    toolName: "coding-agent-list",
+    method: "POST",
+    path: ["vibe", "agent", "ai-stream", "agents", "list"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["agent-list", "agent-status"],
+    title: "कोडिंग एजेंट की लिस्ट",
+    titleShort: "एजेंट की लिस्ट",
+    description:
+      "चल रहे और सहेजे गए एजेंट देखें। लॉग के बिना पिछला अंतिम जवाब पाने के लिए --name=<name> --lines=0 इस्तेमाल करें।",
+    icon: "list",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["टास्क"],
+    examples: {
+      inputs: { default: {}, one: { name: "fix-login", lines: 30 } },
+      responses: {
+        default: { agents: [] },
+        one: {
+          agents: [
+            {
+              name: "fix-login",
+              provider: "codex",
+              status: "running",
+              threadId: "019e0000-0000-7000-8000-000000000000",
+            },
+          ],
+          tail: "Checking the login tests.",
+        },
+      },
+    },
+  },
+  {
+    toolName: "coding-agent-say",
+    method: "POST",
+    path: ["vibe", "agent", "ai-stream", "agents", "say"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["agent-say"],
+    title: "कोडिंग एजेंट को स्टीयर करें",
+    titleShort: "एजेंट स्टीयर करें",
+    description:
+      "चल रहे एजेंट को मैसेज भेजें। मौजूदा टूल कॉल खत्म होते ही वह इसे पढ़कर उस पर काम करता है। अगर कोई टर्न नहीं चल रहा, तो मैसेज उसी नाम के अगले रन का इंतज़ार करता है।",
+    icon: "send",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["टास्क"],
+    examples: {
+      inputs: {
+        default: { name: "fix-login", message: "Also cover the logout path." },
+      },
+      responses: { default: { delivered: true } },
     },
   },
   {
@@ -49907,6 +50266,9 @@ const chunk4: EndpointMeta[] = [
       },
     },
   },
+];
+
+const chunk5: EndpointMeta[] = [
   {
     toolName: "browser-navigate-page",
     method: "POST",
@@ -50175,9 +50537,6 @@ const chunk4: EndpointMeta[] = [
       },
     },
   },
-];
-
-const chunk5: EndpointMeta[] = [
   {
     toolName: "browser-take-snapshot",
     method: "POST",
@@ -53555,364 +53914,6 @@ const chunk5: EndpointMeta[] = [
           filename: "holiday.mp4",
           mimeType: "video/mp4",
           size: 78643200,
-        },
-      },
-    },
-  },
-  {
-    toolName: "coding-agent-accounts",
-    method: "GET",
-    path: ["vibe", "agent", "coding-agent", "accounts"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: [],
-    title: "Claude खाते",
-    titleShort: "Claude खाते",
-    description:
-      "एजेंट कौन से Claude खाते इस्तेमाल कर सकते हैं, हर खाते का कोटा और अगला काम किस खाते से चलेगा।",
-    icon: "users",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["टास्क"],
-    examples: {
-      inputs: { default: {} },
-      responses: {
-        default: {
-          accounts: [
-            {
-              id: "main",
-              email: "first@example.com",
-              signedIn: true,
-              next: false,
-              weekly: {
-                usedPercent: 62,
-                resetsAt: "2026-12-08T18:00:00Z",
-                targetPercent: 50,
-              },
-              fiveHour: null,
-              capturedAt: "2026-12-05T06:00:00Z",
-              stale: false,
-              probeError: null,
-              reason: "pace",
-            },
-            {
-              id: "2",
-              email: "second@example.com",
-              signedIn: true,
-              next: true,
-              weekly: {
-                usedPercent: 30,
-                resetsAt: "2026-12-07T18:00:00Z",
-                targetPercent: 64.29,
-              },
-              fiveHour: null,
-              capturedAt: "2026-12-05T06:00:00Z",
-              stale: false,
-              probeError: null,
-              reason: null,
-            },
-          ],
-        },
-      },
-    },
-  },
-  {
-    toolName: "coding-agent-account-sign-in",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent", "accounts"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: [],
-    title: "सब्सक्रिप्शन में साइन इन करें",
-    titleShort: "सब्सक्रिप्शन में साइन इन करें",
-    description:
-      "Claude, Codex या Antigravity में साइन इन करता है, या Claude खाता जोड़ता है। कोड के बिना लिंक मिलता है। फिर ब्राउज़र में दिखे कोड के साथ दोबारा चलाएँ, Codex के लिए finish के साथ।",
-    icon: "user-plus",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["टास्क"],
-    examples: {
-      inputs: {
-        default: {},
-        finish: { account: "2", code: "code-from-the-browser" },
-        codex: { provider: "codex" },
-        finishCodex: { provider: "codex", finish: true },
-      },
-      responses: {
-        default: {
-          accountOut: "2",
-          url: "https://claude.ai/oauth/authorize?example",
-          userCode: null,
-          email: null,
-        },
-        finish: {
-          accountOut: "2",
-          url: null,
-          userCode: null,
-          email: "second@example.com",
-        },
-        codex: {
-          accountOut: "codex",
-          url: "https://auth.openai.com/codex/device",
-          userCode: "ABCD-12345",
-          email: null,
-        },
-        finishCodex: {
-          accountOut: "codex",
-          url: null,
-          userCode: null,
-          email: null,
-        },
-      },
-    },
-  },
-  {
-    toolName: "coding-agent-account-remove",
-    method: "DELETE",
-    path: ["vibe", "agent", "coding-agent", "accounts"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: [],
-    title: "Claude खाता हटाएँ",
-    titleShort: "Claude खाता हटाएँ",
-    description:
-      "इस मशीन पर खाते से साइन आउट करता है और उसके सहेजे गए एजेंट सत्र मिटाता है। चैट बनी रहती हैं।",
-    icon: "trash",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["टास्क"],
-    examples: {
-      inputs: { default: { account: "2" } },
-      responses: { default: { removed: true } },
-    },
-  },
-  {
-    toolName: "coding-agent",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: [
-      "subagent-run",
-      "claude-code",
-      "claude",
-      "open-code",
-      "codex",
-      "antigravity",
-    ],
-    title: "कोडिंग एजेंट चलाएँ",
-    titleShort: "कोडिंग एजेंट",
-    description:
-      "Claude Code, Codex या Antigravity चलाएँ। बातचीत जारी रखने के लिए वही नाम दें। interactiveMode=true टर्मिनल खोलता है।",
-    icon: "terminal",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["टास्क"],
-    defaultAiPinned: ["enums.userRole.admin"],
-    defaultWebPinned: ["enums.userRole.admin"],
-    examples: {
-      inputs: {
-        default: {
-          prompt:
-            "Add a new feature to the coding-agent endpoint that tracks how many times it has been called.",
-          provider: "claude-code",
-          interactiveMode: false,
-        },
-        namedCodex: {
-          name: "fix-login",
-          promptFile: ".tmp/briefs/fix-login.md",
-          interactiveMode: false,
-        },
-        namedAntigravity: {
-          name: "review-login",
-          provider: "antigravity",
-          prompt: "Review the login flow and summarize your findings.",
-          interactiveMode: false,
-        },
-        followUp: {
-          name: "fix-login",
-          prompt: "Now also cover the logout path.",
-          interactiveMode: false,
-        },
-        interactive: {
-          prompt: "Fix the login bug - check the auth flow and patch it.",
-          provider: "claude-code",
-          interactiveMode: true,
-          taskTitle: "Fix login bug",
-        },
-        openCode: {
-          prompt: "Refactor the auth module to use the new token format.",
-          provider: "open-code",
-          model: "anthropic/claude-sonnet-4-6",
-          interactiveMode: false,
-        },
-      },
-      responses: {
-        default: { output: "", durationMs: 184200 },
-        batch: {
-          output:
-            "The route dispatches to the selected coding agent provider based on the provider field.",
-          durationMs: 8342,
-        },
-        persistent: {
-          output: "Fixed the redirect and passed the login tests.",
-          durationMs: 42100,
-          nameOut: "fix-login",
-          threadId: "019e0000-0000-7000-8000-000000000000",
-          status: "completed",
-        },
-        escalated: {
-          output: "",
-          durationMs: 0,
-          taskId: "escalated-1234567890-abc123",
-          hint: "Result will be injected into this thread when complete. Do NOT call await-task.",
-        },
-      },
-    },
-  },
-  {
-    toolName: "coding-agent-follow",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent", "follow"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: [],
-    uiHints: { paged: true },
-    title: "कोडिंग एजेंट की गतिविधि देखें",
-    titleShort: "कोडिंग एजेंट की गतिविधि देखें",
-    description:
-      "टर्मिनल हर इवेंट को अलग JSON लाइन में दिखाता है। किसी भी इंटरफ़ेस में कर्सर देकर वहीं से पढ़ें।",
-    icon: "activity",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["टास्क"],
-    examples: {
-      inputs: {
-        default: { all: true, since: 0, poll: true },
-        named: { name: "fix-login", since: 20 },
-      },
-      responses: { default: { events: [], nextCursor: 20, hasMore: false } },
-    },
-  },
-  {
-    toolName: "coding-agent-interrupt",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent", "interrupt"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: ["agent-interrupt"],
-    title: "कोडिंग एजेंट को रोकें",
-    titleShort: "एजेंट रोकें",
-    description:
-      "चल रहे एजेंट का टर्न और उसकी सभी चालू कमांड रोकें। आगे बढ़ाने के लिए वही नाम दें।",
-    icon: "square",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["टास्क"],
-    examples: {
-      inputs: { default: { name: "fix-login" } },
-      responses: { default: { interrupted: true } },
-    },
-  },
-  {
-    toolName: "coding-agent-list",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent", "list"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: ["agent-list", "agent-status"],
-    title: "कोडिंग एजेंट की लिस्ट",
-    titleShort: "एजेंट की लिस्ट",
-    description:
-      "चल रहे और सहेजे गए एजेंट देखें। लॉग के बिना पिछला अंतिम जवाब पाने के लिए --name=<name> --lines=0 इस्तेमाल करें।",
-    icon: "list",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["टास्क"],
-    examples: {
-      inputs: { default: {}, one: { name: "fix-login", lines: 30 } },
-      responses: {
-        default: { agents: [] },
-        one: {
-          agents: [
-            {
-              name: "fix-login",
-              provider: "codex",
-              status: "running",
-              threadId: "019e0000-0000-7000-8000-000000000000",
-            },
-          ],
-          tail: "Checking the login tests.",
-        },
-      },
-    },
-  },
-  {
-    toolName: "coding-agent-say",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent", "say"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: ["agent-say"],
-    title: "कोडिंग एजेंट को स्टीयर करें",
-    titleShort: "एजेंट स्टीयर करें",
-    description:
-      "चल रहे एजेंट को मैसेज भेजें। मौजूदा टूल कॉल खत्म होते ही वह इसे पढ़कर उस पर काम करता है। अगर कोई टर्न नहीं चल रहा, तो मैसेज उसी नाम के अगले रन का इंतज़ार करता है।",
-    icon: "send",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["टास्क"],
-    examples: {
-      inputs: {
-        default: { name: "fix-login", message: "Also cover the logout path." },
-      },
-      responses: { default: { delivered: true } },
-    },
-  },
-  {
-    toolName: "coding-agent-usage",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent", "usage"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: [],
-    title: "कोडिंग एजेंट के कोटे",
-    titleShort: "कोडिंग एजेंट के कोटे",
-    description:
-      "साप्ताहिक और पाँच घंटे के कोटे, रीसेट का समय और खपत का लक्ष्य देखें। पता करें कि किस प्रदाता का सबसे ज़्यादा साप्ताहिक कोटा बचा है।",
-    icon: "activity",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["टास्क"],
-    examples: {
-      inputs: { default: {}, refresh: { refresh: true } },
-      responses: {
-        default: {
-          providers: [
-            {
-              provider: "codex",
-              capturedAt: "2026-12-02T18:00:00Z",
-              snapshotAgeHours: 0,
-              stale: false,
-              weekly: {
-                usedPercent: 20,
-                resetsAt: "2026-12-08T18:00:00Z",
-                targetPercent: 14.29,
-              },
-              fiveHour: null,
-              probeError: null,
-              policy: {
-                enabled: true,
-                reservePercent: 10,
-                effectiveReservePercent: 10,
-                resetDayReservePercent: 1,
-                burnHours: 36,
-                timezone: "UTC",
-                maxValuePerRunUsd: null,
-                weeklyBudgetUsd: null,
-                override: null,
-                reason: "pace",
-                eligibleAutonomous: false,
-                eligibleOwnerInteractive: true,
-                weeklyCeilingPercent: 14.29,
-                fiveHourCeilingPercent: null,
-              },
-            },
-          ],
-          recommend: null,
-          recommendOwnerInteractive: "codex",
-          evaluatedAt: "2026-12-02T18:00:00Z",
         },
       },
     },

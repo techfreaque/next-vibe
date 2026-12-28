@@ -11085,7 +11085,7 @@ const chunk1: EndpointMeta[] = [
     title: "Export credit history (CSV)",
     titleShort: "Export CSV",
     description:
-      "Download your credit history as a CSV file: every charge, purchase, grant and refund with date (UTC), type, model or feature, amount and balance after. Opens in Excel, Google Sheets or any accounting tool. Optional day range and type filter. Up to 10,000 rows per file.",
+      "Download your credit history as a CSV file: every charge, purchase, grant and refund with date, type, model or feature, amount and balance after. Opens in Excel, Google Sheets or any accounting tool. Optional day range and type filter. Up to 10,000 rows per file.",
     icon: "download",
     category: "credits",
     subCategory: "Credits",
@@ -11097,7 +11097,7 @@ const chunk1: EndpointMeta[] = [
           fileName: "credit-history-2026-12-02.csv",
           rowCount: 1,
           truncated: false,
-          csv: "﻿Date (UTC),Type,Model or feature,Amount (credits),Balance after,Message ID\r\n2026-11-18T14:00:00.000Z,Usage,GPT 5 Mini,-0.176985,2716.823015,msg-1\r\n",
+          csv: "﻿Date (UTC),Type,Model or feature,Amount (credits),Balance after,Message ID\r\n2026-11-18 14:00:00,Usage,GPT 5 Mini,-0.176985,2716.823015,msg-1\r\n",
         },
         range: {
           fileName: "credit-history-2026-11-01-to-2026-11-30.csv",
@@ -19863,6 +19863,7 @@ const chunk1: EndpointMeta[] = [
           "quantityAvailable",
           "quantityOnHand",
           "quantityReserved",
+          "quantityOnOrder",
           "unitCost",
           "stockValue",
           "stockStatus",
@@ -19908,7 +19909,7 @@ const chunk1: EndpointMeta[] = [
             bind: {
               data: { warehouseId: "warehouseId", productId: "productId" },
             },
-            ask: ["quantity", "reference"],
+            ask: ["quantity", "unitCost", "reference"],
             placement: "button",
           },
           {
@@ -19918,7 +19919,6 @@ const chunk1: EndpointMeta[] = [
               data: { warehouseId: "warehouseId", productId: "productId" },
             },
             ask: ["quantity", "reference"],
-            placement: "button",
             when: {
               field: "stockStatus",
               in: ["enums.stockStatus.inStock", "enums.stockStatus.low"],
@@ -24503,6 +24503,7 @@ const chunk2: EndpointMeta[] = [
     subCategory: "growth",
     tags: ["growth", "campaigns"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           links: [
@@ -48802,6 +48803,130 @@ const chunk4: EndpointMeta[] = [
     },
   },
   {
+    toolName: "agent-accounts",
+    method: "GET",
+    path: ["vibe", "agent", "ai-providers", "accounts"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["coding-agent-accounts"],
+    title: "Claude accounts",
+    titleShort: "Claude accounts",
+    description:
+      "List the Claude accounts agents can use, with each one's quota and which account the next run takes.",
+    icon: "users",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["AI providers"],
+    examples: {
+      inputs: { default: {} },
+      responses: {
+        default: {
+          accounts: [
+            {
+              id: "main",
+              email: "first@example.com",
+              signedIn: true,
+              next: false,
+              weekly: {
+                usedPercent: 62,
+                resetsAt: "2026-12-08T18:00:00Z",
+                targetPercent: 50,
+              },
+              fiveHour: null,
+              capturedAt: "2026-12-05T06:00:00Z",
+              stale: false,
+              probeError: null,
+              reason: "pace",
+            },
+            {
+              id: "2",
+              email: "second@example.com",
+              signedIn: true,
+              next: true,
+              weekly: {
+                usedPercent: 30,
+                resetsAt: "2026-12-07T18:00:00Z",
+                targetPercent: 64.29,
+              },
+              fiveHour: null,
+              capturedAt: "2026-12-05T06:00:00Z",
+              stale: false,
+              probeError: null,
+              reason: null,
+            },
+          ],
+        },
+      },
+    },
+  },
+  {
+    toolName: "agent-account-sign-in",
+    method: "POST",
+    path: ["vibe", "agent", "ai-providers", "accounts"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["coding-agent-account-sign-in"],
+    title: "Sign in to a subscription",
+    titleShort: "Sign in to a subscription",
+    description:
+      "Sign in to Claude, Codex or Antigravity, or add a Claude account. Call it without a code to get a link. Then call it again with the code the browser shows, or for Codex with finish.",
+    icon: "user-plus",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["AI providers"],
+    examples: {
+      inputs: {
+        default: {},
+        finish: { account: "2", code: "code-from-the-browser" },
+        codex: { provider: "codex" },
+        finishCodex: { provider: "codex", finish: true },
+      },
+      responses: {
+        default: {
+          accountOut: "2",
+          url: "https://claude.ai/oauth/authorize?example",
+          userCode: null,
+          email: null,
+        },
+        finish: {
+          accountOut: "2",
+          url: null,
+          userCode: null,
+          email: "second@example.com",
+        },
+        codex: {
+          accountOut: "codex",
+          url: "https://auth.openai.com/codex/device",
+          userCode: "ABCD-12345",
+          email: null,
+        },
+        finishCodex: {
+          accountOut: "codex",
+          url: null,
+          userCode: null,
+          email: null,
+        },
+      },
+    },
+  },
+  {
+    toolName: "agent-account-remove",
+    method: "DELETE",
+    path: ["vibe", "agent", "ai-providers", "accounts"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["coding-agent-account-remove"],
+    title: "Remove Claude account",
+    titleShort: "Remove Claude account",
+    description:
+      "Signs the account out on this machine and deletes its saved agent sessions. Chats stay.",
+    icon: "trash",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["AI providers"],
+    examples: {
+      inputs: { default: { account: "2" } },
+      responses: { default: { removed: true } },
+    },
+  },
+  {
     toolName: "ai-providers",
     method: "GET",
     path: ["vibe", "agent", "ai-providers"],
@@ -48890,6 +49015,240 @@ const chunk4: EndpointMeta[] = [
       responses: {
         default: { name: "OpenRouter", checked: true, balance: null },
       },
+    },
+  },
+  {
+    toolName: "agent-usage",
+    method: "POST",
+    path: ["vibe", "agent", "ai-providers", "usage"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["coding-agent-usage"],
+    title: "Coding Agent Usage",
+    titleShort: "Coding Agent Usage",
+    description:
+      "Check weekly and five-hour quotas, reset times and even-pace targets. See which provider has the most weekly quota left.",
+    icon: "activity",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["AI providers"],
+    examples: {
+      inputs: { default: {}, refresh: { refresh: true } },
+      responses: {
+        default: {
+          providers: [
+            {
+              provider: "codex",
+              capturedAt: "2026-12-02T18:00:00Z",
+              snapshotAgeHours: 0,
+              stale: false,
+              weekly: {
+                usedPercent: 20,
+                resetsAt: "2026-12-08T18:00:00Z",
+                targetPercent: 14.29,
+              },
+              fiveHour: null,
+              probeError: null,
+              policy: {
+                enabled: true,
+                reservePercent: 10,
+                effectiveReservePercent: 10,
+                resetDayReservePercent: 1,
+                burnHours: 36,
+                timezone: "UTC",
+                maxValuePerRunUsd: null,
+                weeklyBudgetUsd: null,
+                override: null,
+                reason: "pace",
+                eligibleAutonomous: false,
+                eligibleOwnerInteractive: true,
+                weeklyCeilingPercent: 14.29,
+                fiveHourCeilingPercent: null,
+              },
+            },
+          ],
+          recommend: null,
+          recommendOwnerInteractive: "codex",
+          evaluatedAt: "2026-12-02T18:00:00Z",
+        },
+      },
+    },
+  },
+  {
+    toolName: "coding-agent",
+    method: "POST",
+    path: ["vibe", "agent", "ai-stream", "agents"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: [
+      "subagent-run",
+      "claude-code",
+      "claude",
+      "open-code",
+      "codex",
+      "antigravity",
+    ],
+    title: "Run Coding Agent",
+    titleShort: "Coding Agent",
+    description:
+      "Run Claude Code, Codex or Antigravity. Reuse a name to continue its conversation. Use interactiveMode=true to open a terminal.",
+    icon: "terminal",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["Tasks"],
+    defaultAiPinned: ["enums.userRole.admin"],
+    defaultWebPinned: ["enums.userRole.admin"],
+    examples: {
+      inputs: {
+        default: {
+          prompt:
+            "Add a new feature to the coding-agent endpoint that tracks how many times it has been called.",
+          provider: "claude-code",
+          interactiveMode: false,
+        },
+        namedCodex: {
+          name: "fix-login",
+          promptFile: ".tmp/briefs/fix-login.md",
+          interactiveMode: false,
+        },
+        namedAntigravity: {
+          name: "review-login",
+          provider: "antigravity",
+          prompt: "Review the login flow and summarize your findings.",
+          interactiveMode: false,
+        },
+        followUp: {
+          name: "fix-login",
+          prompt: "Now also cover the logout path.",
+          interactiveMode: false,
+        },
+        interactive: {
+          prompt: "Fix the login bug - check the auth flow and patch it.",
+          provider: "claude-code",
+          interactiveMode: true,
+          taskTitle: "Fix login bug",
+        },
+        openCode: {
+          prompt: "Refactor the auth module to use the new token format.",
+          provider: "open-code",
+          model: "anthropic/claude-sonnet-4-6",
+          interactiveMode: false,
+        },
+      },
+      responses: {
+        default: { output: "", durationMs: 184200 },
+        batch: {
+          output:
+            "The route dispatches to the selected coding agent provider based on the provider field.",
+          durationMs: 8342,
+        },
+        persistent: {
+          output: "Fixed the redirect and passed the login tests.",
+          durationMs: 42100,
+          nameOut: "fix-login",
+          threadId: "019e0000-0000-7000-8000-000000000000",
+          status: "completed",
+        },
+        escalated: {
+          output: "",
+          durationMs: 0,
+          taskId: "escalated-1234567890-abc123",
+          hint: "Result will be injected into this thread when complete. Do NOT call await-task.",
+        },
+      },
+    },
+  },
+  {
+    toolName: "coding-agent-follow",
+    method: "POST",
+    path: ["vibe", "agent", "ai-stream", "agents", "follow"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: [],
+    uiHints: { paged: true },
+    title: "Follow Coding Agents",
+    titleShort: "Follow Coding Agents",
+    description:
+      "Stream agent events as JSON lines in the CLI. Use poll mode to replay events by cursor on any surface.",
+    icon: "activity",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["Tasks"],
+    examples: {
+      inputs: {
+        default: { all: true, since: 0, poll: true },
+        named: { name: "fix-login", since: 20 },
+      },
+      responses: { default: { events: [], nextCursor: 20, hasMore: false } },
+    },
+  },
+  {
+    toolName: "coding-agent-interrupt",
+    method: "POST",
+    path: ["vibe", "agent", "ai-stream", "agents", "interrupt"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["agent-interrupt"],
+    title: "Interrupt Coding Agent",
+    titleShort: "Interrupt Agent",
+    description:
+      "Stop a running agent's turn and every command it is running. Reuse the name to resume.",
+    icon: "square",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["Tasks"],
+    examples: {
+      inputs: { default: { name: "fix-login" } },
+      responses: { default: { interrupted: true } },
+    },
+  },
+  {
+    toolName: "coding-agent-list",
+    method: "POST",
+    path: ["vibe", "agent", "ai-stream", "agents", "list"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["agent-list", "agent-status"],
+    title: "List Coding Agents",
+    titleShort: "List Agents",
+    description:
+      "List active and saved agents. Use --name=<name> --lines=0 to retrieve the latest final reply without the transcript.",
+    icon: "list",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["Tasks"],
+    examples: {
+      inputs: { default: {}, one: { name: "fix-login", lines: 30 } },
+      responses: {
+        default: { agents: [] },
+        one: {
+          agents: [
+            {
+              name: "fix-login",
+              provider: "codex",
+              status: "running",
+              threadId: "019e0000-0000-7000-8000-000000000000",
+            },
+          ],
+          tail: "Checking the login tests.",
+        },
+      },
+    },
+  },
+  {
+    toolName: "coding-agent-say",
+    method: "POST",
+    path: ["vibe", "agent", "ai-stream", "agents", "say"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    aliases: ["agent-say"],
+    title: "Steer Coding Agent",
+    titleShort: "Steer Agent",
+    description:
+      "Send a message to a running agent. It reads it after its current tool call and acts on it. Without a running turn the message waits for the next run of that name.",
+    icon: "send",
+    category: "ai",
+    subCategory: "Tools",
+    tags: ["Tasks"],
+    examples: {
+      inputs: {
+        default: { name: "fix-login", message: "Also cover the logout path." },
+      },
+      responses: { default: { delivered: true } },
     },
   },
   {
@@ -49921,6 +50280,9 @@ const chunk4: EndpointMeta[] = [
       },
     },
   },
+];
+
+const chunk5: EndpointMeta[] = [
   {
     toolName: "browser-navigate-page",
     method: "POST",
@@ -50190,9 +50552,6 @@ const chunk4: EndpointMeta[] = [
       },
     },
   },
-];
-
-const chunk5: EndpointMeta[] = [
   {
     toolName: "browser-take-snapshot",
     method: "POST",
@@ -53573,364 +53932,6 @@ const chunk5: EndpointMeta[] = [
           filename: "holiday.mp4",
           mimeType: "video/mp4",
           size: 78643200,
-        },
-      },
-    },
-  },
-  {
-    toolName: "coding-agent-accounts",
-    method: "GET",
-    path: ["vibe", "agent", "coding-agent", "accounts"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: [],
-    title: "Claude accounts",
-    titleShort: "Claude accounts",
-    description:
-      "List the Claude accounts agents can use, with each one's quota and which account the next run takes.",
-    icon: "users",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["Tasks"],
-    examples: {
-      inputs: { default: {} },
-      responses: {
-        default: {
-          accounts: [
-            {
-              id: "main",
-              email: "first@example.com",
-              signedIn: true,
-              next: false,
-              weekly: {
-                usedPercent: 62,
-                resetsAt: "2026-12-08T18:00:00Z",
-                targetPercent: 50,
-              },
-              fiveHour: null,
-              capturedAt: "2026-12-05T06:00:00Z",
-              stale: false,
-              probeError: null,
-              reason: "pace",
-            },
-            {
-              id: "2",
-              email: "second@example.com",
-              signedIn: true,
-              next: true,
-              weekly: {
-                usedPercent: 30,
-                resetsAt: "2026-12-07T18:00:00Z",
-                targetPercent: 64.29,
-              },
-              fiveHour: null,
-              capturedAt: "2026-12-05T06:00:00Z",
-              stale: false,
-              probeError: null,
-              reason: null,
-            },
-          ],
-        },
-      },
-    },
-  },
-  {
-    toolName: "coding-agent-account-sign-in",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent", "accounts"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: [],
-    title: "Sign in to a subscription",
-    titleShort: "Sign in to a subscription",
-    description:
-      "Sign in to Claude, Codex or Antigravity, or add a Claude account. Call it without a code to get a link. Then call it again with the code the browser shows, or for Codex with finish.",
-    icon: "user-plus",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["Tasks"],
-    examples: {
-      inputs: {
-        default: {},
-        finish: { account: "2", code: "code-from-the-browser" },
-        codex: { provider: "codex" },
-        finishCodex: { provider: "codex", finish: true },
-      },
-      responses: {
-        default: {
-          accountOut: "2",
-          url: "https://claude.ai/oauth/authorize?example",
-          userCode: null,
-          email: null,
-        },
-        finish: {
-          accountOut: "2",
-          url: null,
-          userCode: null,
-          email: "second@example.com",
-        },
-        codex: {
-          accountOut: "codex",
-          url: "https://auth.openai.com/codex/device",
-          userCode: "ABCD-12345",
-          email: null,
-        },
-        finishCodex: {
-          accountOut: "codex",
-          url: null,
-          userCode: null,
-          email: null,
-        },
-      },
-    },
-  },
-  {
-    toolName: "coding-agent-account-remove",
-    method: "DELETE",
-    path: ["vibe", "agent", "coding-agent", "accounts"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: [],
-    title: "Remove Claude account",
-    titleShort: "Remove Claude account",
-    description:
-      "Signs the account out on this machine and deletes its saved agent sessions. Chats stay.",
-    icon: "trash",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["Tasks"],
-    examples: {
-      inputs: { default: { account: "2" } },
-      responses: { default: { removed: true } },
-    },
-  },
-  {
-    toolName: "coding-agent",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: [
-      "subagent-run",
-      "claude-code",
-      "claude",
-      "open-code",
-      "codex",
-      "antigravity",
-    ],
-    title: "Run Coding Agent",
-    titleShort: "Coding Agent",
-    description:
-      "Run Claude Code, Codex or Antigravity. Reuse a name to continue its conversation. Use interactiveMode=true to open a terminal.",
-    icon: "terminal",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["Tasks"],
-    defaultAiPinned: ["enums.userRole.admin"],
-    defaultWebPinned: ["enums.userRole.admin"],
-    examples: {
-      inputs: {
-        default: {
-          prompt:
-            "Add a new feature to the coding-agent endpoint that tracks how many times it has been called.",
-          provider: "claude-code",
-          interactiveMode: false,
-        },
-        namedCodex: {
-          name: "fix-login",
-          promptFile: ".tmp/briefs/fix-login.md",
-          interactiveMode: false,
-        },
-        namedAntigravity: {
-          name: "review-login",
-          provider: "antigravity",
-          prompt: "Review the login flow and summarize your findings.",
-          interactiveMode: false,
-        },
-        followUp: {
-          name: "fix-login",
-          prompt: "Now also cover the logout path.",
-          interactiveMode: false,
-        },
-        interactive: {
-          prompt: "Fix the login bug - check the auth flow and patch it.",
-          provider: "claude-code",
-          interactiveMode: true,
-          taskTitle: "Fix login bug",
-        },
-        openCode: {
-          prompt: "Refactor the auth module to use the new token format.",
-          provider: "open-code",
-          model: "anthropic/claude-sonnet-4-6",
-          interactiveMode: false,
-        },
-      },
-      responses: {
-        default: { output: "", durationMs: 184200 },
-        batch: {
-          output:
-            "The route dispatches to the selected coding agent provider based on the provider field.",
-          durationMs: 8342,
-        },
-        persistent: {
-          output: "Fixed the redirect and passed the login tests.",
-          durationMs: 42100,
-          nameOut: "fix-login",
-          threadId: "019e0000-0000-7000-8000-000000000000",
-          status: "completed",
-        },
-        escalated: {
-          output: "",
-          durationMs: 0,
-          taskId: "escalated-1234567890-abc123",
-          hint: "Result will be injected into this thread when complete. Do NOT call await-task.",
-        },
-      },
-    },
-  },
-  {
-    toolName: "coding-agent-follow",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent", "follow"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: [],
-    uiHints: { paged: true },
-    title: "Follow Coding Agents",
-    titleShort: "Follow Coding Agents",
-    description:
-      "Stream agent events as JSON lines in the CLI. Use poll mode to replay events by cursor on any surface.",
-    icon: "activity",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["Tasks"],
-    examples: {
-      inputs: {
-        default: { all: true, since: 0, poll: true },
-        named: { name: "fix-login", since: 20 },
-      },
-      responses: { default: { events: [], nextCursor: 20, hasMore: false } },
-    },
-  },
-  {
-    toolName: "coding-agent-interrupt",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent", "interrupt"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: ["agent-interrupt"],
-    title: "Interrupt Coding Agent",
-    titleShort: "Interrupt Agent",
-    description:
-      "Stop a running agent's turn and every command it is running. Reuse the name to resume.",
-    icon: "square",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["Tasks"],
-    examples: {
-      inputs: { default: { name: "fix-login" } },
-      responses: { default: { interrupted: true } },
-    },
-  },
-  {
-    toolName: "coding-agent-list",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent", "list"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: ["agent-list", "agent-status"],
-    title: "List Coding Agents",
-    titleShort: "List Agents",
-    description:
-      "List active and saved agents. Use --name=<name> --lines=0 to retrieve the latest final reply without the transcript.",
-    icon: "list",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["Tasks"],
-    examples: {
-      inputs: { default: {}, one: { name: "fix-login", lines: 30 } },
-      responses: {
-        default: { agents: [] },
-        one: {
-          agents: [
-            {
-              name: "fix-login",
-              provider: "codex",
-              status: "running",
-              threadId: "019e0000-0000-7000-8000-000000000000",
-            },
-          ],
-          tail: "Checking the login tests.",
-        },
-      },
-    },
-  },
-  {
-    toolName: "coding-agent-say",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent", "say"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: ["agent-say"],
-    title: "Steer Coding Agent",
-    titleShort: "Steer Agent",
-    description:
-      "Send a message to a running agent. It reads it after its current tool call and acts on it. Without a running turn the message waits for the next run of that name.",
-    icon: "send",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["Tasks"],
-    examples: {
-      inputs: {
-        default: { name: "fix-login", message: "Also cover the logout path." },
-      },
-      responses: { default: { delivered: true } },
-    },
-  },
-  {
-    toolName: "coding-agent-usage",
-    method: "POST",
-    path: ["vibe", "agent", "coding-agent", "usage"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
-    aliases: [],
-    title: "Coding Agent Usage",
-    titleShort: "Coding Agent Usage",
-    description:
-      "Check weekly and five-hour quotas, reset times and even-pace targets. See which provider has the most weekly quota left.",
-    icon: "activity",
-    category: "ai",
-    subCategory: "Tools",
-    tags: ["Tasks"],
-    examples: {
-      inputs: { default: {}, refresh: { refresh: true } },
-      responses: {
-        default: {
-          providers: [
-            {
-              provider: "codex",
-              capturedAt: "2026-12-02T18:00:00Z",
-              snapshotAgeHours: 0,
-              stale: false,
-              weekly: {
-                usedPercent: 20,
-                resetsAt: "2026-12-08T18:00:00Z",
-                targetPercent: 14.29,
-              },
-              fiveHour: null,
-              probeError: null,
-              policy: {
-                enabled: true,
-                reservePercent: 10,
-                effectiveReservePercent: 10,
-                resetDayReservePercent: 1,
-                burnHours: 36,
-                timezone: "UTC",
-                maxValuePerRunUsd: null,
-                weeklyBudgetUsd: null,
-                override: null,
-                reason: "pace",
-                eligibleAutonomous: false,
-                eligibleOwnerInteractive: true,
-                weeklyCeilingPercent: 14.29,
-                fiveHourCeilingPercent: null,
-              },
-            },
-          ],
-          recommend: null,
-          recommendOwnerInteractive: "codex",
-          evaluatedAt: "2026-12-02T18:00:00Z",
         },
       },
     },

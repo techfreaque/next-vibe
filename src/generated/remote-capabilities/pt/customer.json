@@ -103197,6 +103197,84 @@
           },
           "schemaType": "primitive"
         },
+        "timeZone": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Fuso horário",
+          "description": "Fuso horário IANA dos dias de início e fim, por exemplo America/Sao_Paulo. Sem indicação, vale UTC.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "grouped": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Séries em uma só linha",
+          "description": "Cobranças iguais com até cinco minutos de intervalo ficam em uma linha. Só no seu próprio histórico.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean",
+                  "coerce": true
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "groupOf": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Lançamentos de uma linha",
+          "description": "O ID de qualquer lançamento da linha. Retorna todos os lançamentos dela, um a um.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "guid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "currentBalance": {
           "type": "text",
           "label": "Saldo atual",
@@ -103819,6 +103897,20 @@
                           },
                           "type": "number",
                           "isFinite": true
+                        },
+                        "gone": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "optional"
                         }
                       }
                     },
@@ -105633,6 +105725,109 @@
                 },
                 "schemaType": "primitive"
               },
+              "paidFor": {
+                "type": "text",
+                "label": "Pagamento",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "plan": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "SUBSCRIPTION": "enums.plan.subscription",
+                                        "PLUS": "enums.plan.plus",
+                                        "PRO": "enums.plan.pro",
+                                        "ULTRA": "enums.plan.ultra"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "SUBSCRIPTION": "enums.plan.subscription",
+                                      "PLUS": "enums.plan.plus",
+                                      "PRO": "enums.plan.pro",
+                                      "ULTRA": "enums.plan.ultra"
+                                    },
+                                    "options": [
+                                      "enums.plan.subscription",
+                                      "enums.plan.plus",
+                                      "enums.plan.pro",
+                                      "enums.plan.ultra"
+                                    ]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "amount": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "currency": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "EUR": "EUR",
+                                        "USD": "USD",
+                                        "PLN": "PLN",
+                                        "GBP": "GBP"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "EUR": "EUR",
+                                      "USD": "USD",
+                                      "PLN": "PLN",
+                                      "GBP": "GBP"
+                                    },
+                                    "options": ["EUR", "USD", "PLN", "GBP"]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "refunded": {
+                                "def": {
+                                  "type": "boolean"
+                                },
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "typeKey": {
                 "type": "text",
                 "label": "Tipo",
@@ -106331,6 +106526,48 @@
                 },
                 "schemaType": "primitive"
               },
+              "group": {
+                "type": "text",
+                "label": "Séries em uma só linha",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "count": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "oldestId": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "grantedBy": {
                 "type": "text",
                 "label": "conta desconhecida",
@@ -106684,7 +106921,7 @@
     "toolName": "credits-export",
     "title": "Exportar histórico de créditos (CSV)",
     "titleShort": "Exportar CSV",
-    "description": "Baixe seu histórico de créditos em CSV. O arquivo inclui todos os débitos, compras, créditos concedidos e estornos, com data (UTC), tipo, modelo ou recurso, valor e saldo após cada transação. Abra no Excel, no Planilhas Google ou no seu sistema contábil. Se quiser, filtre por período e tipo. Até 10.000 linhas por arquivo.",
+    "description": "Baixe seu histórico de créditos em CSV. O arquivo inclui todos os débitos, compras, créditos concedidos e estornos, com data, tipo, modelo ou recurso, valor e saldo após cada transação. Abra no Excel, no Planilhas Google ou no seu sistema contábil. Se quiser, filtre por período e tipo. Até 10.000 linhas por arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -106694,7 +106931,7 @@
         "from": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "De (data em UTC)",
+          "label": "De",
           "description": "Primeiro dia a incluir, no formato YYYY-MM-DD. Deixe em branco para incluir todo o histórico.",
           "schema": {
             "def": {
@@ -106720,7 +106957,7 @@
         "to": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Até (data em UTC)",
+          "label": "Até",
           "description": "Último dia a incluir, no formato YYYY-MM-DD. Deixe em branco para usar a data de hoje.",
           "schema": {
             "def": {
@@ -106731,6 +106968,31 @@
                   "format": "date",
                   "check": "string_format",
                   "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "timeZone": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Fuso horário",
+          "description": "Fuso horário IANA dos dias e das horas no arquivo, por exemplo America/Sao_Paulo. Sem indicação, vale UTC.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
                 },
                 "type": "string"
               }
@@ -320212,6 +320474,75 @@
           },
           "schemaType": "primitive"
         },
+        "renewalCharge": {
+          "type": "text",
+          "label": "Próxima cobrança",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "currency": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "amountMinor": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          {}
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "accountCurrency": {
+          "type": "text",
+          "label": "Moeda da conta",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "cancelAtPeriodEnd": {
           "type": "text",
           "label": "Cancelar no fim do período",
@@ -320255,6 +320586,26 @@
         "canPayAgain": {
           "type": "text",
           "label": "Pode pagar de novo",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canKeep": {
+          "type": "text",
+          "label": "Pode ser mantido",
           "schema": {
             "def": {
               "type": "optional",
@@ -322092,7 +322443,8 @@
                     "quote": "quote",
                     "schedule": "schedule",
                     "cancel": "cancel",
-                    "nowInstead": "nowInstead"
+                    "nowInstead": "nowInstead",
+                    "keep": "keep"
                   }
                 },
                 "type": "enum",
@@ -322100,9 +322452,10 @@
                   "quote": "quote",
                   "schedule": "schedule",
                   "cancel": "cancel",
-                  "nowInstead": "nowInstead"
+                  "nowInstead": "nowInstead",
+                  "keep": "keep"
                 },
-                "options": ["quote", "schedule", "cancel", "nowInstead"]
+                "options": ["quote", "schedule", "cancel", "nowInstead", "keep"]
               }
             },
             "type": "optional"

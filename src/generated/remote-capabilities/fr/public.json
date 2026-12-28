@@ -3585,6 +3585,84 @@
           },
           "schemaType": "primitive"
         },
+        "timeZone": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Fuseau horaire",
+          "description": "Fuseau horaire IANA des jours de début et de fin, par exemple Europe/Paris. UTC par défaut.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "grouped": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Séries sur une seule ligne",
+          "description": "Les débits identiques espacés de cinq minutes au plus tiennent sur une ligne. Uniquement pour ton propre historique.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean",
+                  "coerce": true
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "groupOf": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Opérations d'une ligne",
+          "description": "L'ID d'une opération de la ligne. Renvoie le détail de toutes ses opérations.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "guid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "currentBalance": {
           "type": "text",
           "label": "Solde actuel",
@@ -4207,6 +4285,20 @@
                           },
                           "type": "number",
                           "isFinite": true
+                        },
+                        "gone": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "optional"
                         }
                       }
                     },
@@ -6021,6 +6113,109 @@
                 },
                 "schemaType": "primitive"
               },
+              "paidFor": {
+                "type": "text",
+                "label": "Paiement",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "plan": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "SUBSCRIPTION": "enums.plan.subscription",
+                                        "PLUS": "enums.plan.plus",
+                                        "PRO": "enums.plan.pro",
+                                        "ULTRA": "enums.plan.ultra"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "SUBSCRIPTION": "enums.plan.subscription",
+                                      "PLUS": "enums.plan.plus",
+                                      "PRO": "enums.plan.pro",
+                                      "ULTRA": "enums.plan.ultra"
+                                    },
+                                    "options": [
+                                      "enums.plan.subscription",
+                                      "enums.plan.plus",
+                                      "enums.plan.pro",
+                                      "enums.plan.ultra"
+                                    ]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "amount": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "currency": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "EUR": "EUR",
+                                        "USD": "USD",
+                                        "PLN": "PLN",
+                                        "GBP": "GBP"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "EUR": "EUR",
+                                      "USD": "USD",
+                                      "PLN": "PLN",
+                                      "GBP": "GBP"
+                                    },
+                                    "options": ["EUR", "USD", "PLN", "GBP"]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "refunded": {
+                                "def": {
+                                  "type": "boolean"
+                                },
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "typeKey": {
                 "type": "text",
                 "label": "Type",
@@ -6713,6 +6908,48 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "group": {
+                "type": "text",
+                "label": "Séries sur une seule ligne",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "count": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "oldestId": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true
@@ -11873,6 +12110,75 @@
           },
           "schemaType": "primitive"
         },
+        "renewalCharge": {
+          "type": "text",
+          "label": "Prochain prélèvement",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "currency": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "amountMinor": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          {}
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "accountCurrency": {
+          "type": "text",
+          "label": "Devise du compte",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "cancelAtPeriodEnd": {
           "type": "text",
           "label": "Résiliation en fin de période",
@@ -11916,6 +12222,26 @@
         "canPayAgain": {
           "type": "text",
           "label": "Peut être payé à nouveau",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canKeep": {
+          "type": "text",
+          "label": "Résiliation annulable",
           "schema": {
             "def": {
               "type": "optional",

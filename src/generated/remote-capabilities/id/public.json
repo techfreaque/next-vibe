@@ -3577,6 +3577,84 @@
           },
           "schemaType": "primitive"
         },
+        "timeZone": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Zona waktu",
+          "description": "Zona waktu IANA untuk tanggal awal dan akhir, misalnya Asia/Jakarta. Jika kosong, UTC.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "grouped": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Rangkaian jadi satu baris",
+          "description": "Pemakaian yang sama dengan jeda paling lama lima menit tampil sebagai satu baris. Hanya untuk riwayatmu sendiri.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean",
+                  "coerce": true
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "groupOf": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Entri di balik satu baris",
+          "description": "ID salah satu entri di baris itu. Menampilkan semua entrinya satu per satu.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "guid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "currentBalance": {
           "type": "text",
           "label": "Saldo saat ini",
@@ -4199,6 +4277,20 @@
                           },
                           "type": "number",
                           "isFinite": true
+                        },
+                        "gone": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "optional"
                         }
                       }
                     },
@@ -6013,6 +6105,109 @@
                 },
                 "schemaType": "primitive"
               },
+              "paidFor": {
+                "type": "text",
+                "label": "Pembayaran",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "plan": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "SUBSCRIPTION": "enums.plan.subscription",
+                                        "PLUS": "enums.plan.plus",
+                                        "PRO": "enums.plan.pro",
+                                        "ULTRA": "enums.plan.ultra"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "SUBSCRIPTION": "enums.plan.subscription",
+                                      "PLUS": "enums.plan.plus",
+                                      "PRO": "enums.plan.pro",
+                                      "ULTRA": "enums.plan.ultra"
+                                    },
+                                    "options": [
+                                      "enums.plan.subscription",
+                                      "enums.plan.plus",
+                                      "enums.plan.pro",
+                                      "enums.plan.ultra"
+                                    ]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "amount": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "currency": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "EUR": "EUR",
+                                        "USD": "USD",
+                                        "PLN": "PLN",
+                                        "GBP": "GBP"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "EUR": "EUR",
+                                      "USD": "USD",
+                                      "PLN": "PLN",
+                                      "GBP": "GBP"
+                                    },
+                                    "options": ["EUR", "USD", "PLN", "GBP"]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "refunded": {
+                                "def": {
+                                  "type": "boolean"
+                                },
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "typeKey": {
                 "type": "text",
                 "label": "Jenis",
@@ -6705,6 +6900,48 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "group": {
+                "type": "text",
+                "label": "Rangkaian jadi satu baris",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "count": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "oldestId": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true
@@ -11865,6 +12102,75 @@
           },
           "schemaType": "primitive"
         },
+        "renewalCharge": {
+          "type": "text",
+          "label": "Tagihan berikutnya",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "currency": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "amountMinor": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          {}
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "accountCurrency": {
+          "type": "text",
+          "label": "Mata uang akun",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "cancelAtPeriodEnd": {
           "type": "text",
           "label": "Batalkan di akhir periode",
@@ -11908,6 +12214,26 @@
         "canPayAgain": {
           "type": "text",
           "label": "Bisa Dibayar Lagi",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canKeep": {
+          "type": "text",
+          "label": "Bisa Dilanjutkan",
           "schema": {
             "def": {
               "type": "optional",

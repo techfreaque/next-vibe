@@ -103194,6 +103194,84 @@
           },
           "schemaType": "primitive"
         },
+        "timeZone": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Časové pásmo",
+          "description": "Časové pásmo IANA pre dni od a do, napríklad Europe/Bratislava. Bez zadania platí UTC.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "grouped": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Série v jednom riadku",
+          "description": "Rovnaké odpočty s odstupom najviac päť minút tvoria jeden riadok. Len vo vlastnej histórii.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean",
+                  "coerce": true
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "groupOf": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Záznamy jedného riadka",
+          "description": "ID ktoréhokoľvek záznamu z riadka. Vráti všetky jeho záznamy jednotlivo.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "guid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "currentBalance": {
           "type": "text",
           "label": "Aktuálny zostatok",
@@ -103816,6 +103894,20 @@
                           },
                           "type": "number",
                           "isFinite": true
+                        },
+                        "gone": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "optional"
                         }
                       }
                     },
@@ -105630,6 +105722,109 @@
                 },
                 "schemaType": "primitive"
               },
+              "paidFor": {
+                "type": "text",
+                "label": "Platba",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "plan": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "SUBSCRIPTION": "enums.plan.subscription",
+                                        "PLUS": "enums.plan.plus",
+                                        "PRO": "enums.plan.pro",
+                                        "ULTRA": "enums.plan.ultra"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "SUBSCRIPTION": "enums.plan.subscription",
+                                      "PLUS": "enums.plan.plus",
+                                      "PRO": "enums.plan.pro",
+                                      "ULTRA": "enums.plan.ultra"
+                                    },
+                                    "options": [
+                                      "enums.plan.subscription",
+                                      "enums.plan.plus",
+                                      "enums.plan.pro",
+                                      "enums.plan.ultra"
+                                    ]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "amount": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "currency": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "EUR": "EUR",
+                                        "USD": "USD",
+                                        "PLN": "PLN",
+                                        "GBP": "GBP"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "EUR": "EUR",
+                                      "USD": "USD",
+                                      "PLN": "PLN",
+                                      "GBP": "GBP"
+                                    },
+                                    "options": ["EUR", "USD", "PLN", "GBP"]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "refunded": {
+                                "def": {
+                                  "type": "boolean"
+                                },
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "typeKey": {
                 "type": "text",
                 "label": "Typ",
@@ -106328,6 +106523,48 @@
                 },
                 "schemaType": "primitive"
               },
+              "group": {
+                "type": "text",
+                "label": "Série v jednom riadku",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "count": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "oldestId": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "grantedBy": {
                 "type": "text",
                 "label": "neznámy účet",
@@ -106681,7 +106918,7 @@
     "toolName": "credits-export",
     "title": "Exportovať históriu kreditov (CSV)",
     "titleShort": "Exportovať CSV",
-    "description": "Stiahni si históriu kreditov ako súbor CSV: každé čerpanie, nákup, pripísanie a vrátenie s dátumom (UTC), typom, modelom alebo funkciou, sumou a zostatkom po operácii. Otvoríš ho v Exceli, Tabuľkách Google aj v každom účtovnom programe. Voliteľne rozsah dní a filter typu. Až 10 000 riadkov v jednom súbore.",
+    "description": "Stiahni si históriu kreditov ako súbor CSV: každé čerpanie, nákup, pripísanie a vrátenie s dátumom, typom, modelom alebo funkciou, sumou a zostatkom po operácii. Otvoríš ho v Exceli, Tabuľkách Google aj v každom účtovnom programe. Voliteľne rozsah dní a filter typu. Až 10 000 riadkov v jednom súbore.",
     "fields": {
       "usage": {
         "request": "data",
@@ -106691,7 +106928,7 @@
         "from": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Od (deň UTC)",
+          "label": "Od",
           "description": "Prvý zahrnutý deň, RRRR-MM-DD. Prázdne znamená všetko.",
           "schema": {
             "def": {
@@ -106717,7 +106954,7 @@
         "to": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Do (deň UTC)",
+          "label": "Do",
           "description": "Posledný zahrnutý deň, RRRR-MM-DD. Prázdne znamená dnes.",
           "schema": {
             "def": {
@@ -106728,6 +106965,31 @@
                   "format": "date",
                   "check": "string_format",
                   "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "timeZone": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Časové pásmo",
+          "description": "Časové pásmo IANA pre dni a časy v súbore, napríklad Europe/Bratislava. Bez zadania platí UTC.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
                 },
                 "type": "string"
               }
@@ -320176,6 +320438,75 @@
           },
           "schemaType": "primitive"
         },
+        "renewalCharge": {
+          "type": "text",
+          "label": "Ďalšia platba",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "currency": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "amountMinor": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          {}
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "accountCurrency": {
+          "type": "text",
+          "label": "Mena účtu",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "cancelAtPeriodEnd": {
           "type": "text",
           "label": "Zrušiť na konci obdobia",
@@ -320219,6 +320550,26 @@
         "canPayAgain": {
           "type": "text",
           "label": "Dá sa zaplatiť znova",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canKeep": {
+          "type": "text",
+          "label": "Zrušenie sa dá vziať späť",
           "schema": {
             "def": {
               "type": "optional",
@@ -322056,7 +322407,8 @@
                     "quote": "quote",
                     "schedule": "schedule",
                     "cancel": "cancel",
-                    "nowInstead": "nowInstead"
+                    "nowInstead": "nowInstead",
+                    "keep": "keep"
                   }
                 },
                 "type": "enum",
@@ -322064,9 +322416,10 @@
                   "quote": "quote",
                   "schedule": "schedule",
                   "cancel": "cancel",
-                  "nowInstead": "nowInstead"
+                  "nowInstead": "nowInstead",
+                  "keep": "keep"
                 },
-                "options": ["quote", "schedule", "cancel", "nowInstead"]
+                "options": ["quote", "schedule", "cancel", "nowInstead", "keep"]
               }
             },
             "type": "optional"

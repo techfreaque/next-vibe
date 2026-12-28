@@ -103189,6 +103189,84 @@
           },
           "schemaType": "primitive"
         },
+        "timeZone": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "टाइम ज़ोन",
+          "description": "शुरू और आख़िरी तारीख़ का IANA टाइम ज़ोन, जैसे Asia/Kolkata. खाली हो तो UTC.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "grouped": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "लगातार एक जैसी कटौतियाँ एक पंक्ति में",
+          "description": "एक ही चीज़ की कटौतियाँ, जिनके बीच ज़्यादा से ज़्यादा पाँच मिनट का अंतर हो, एक पंक्ति में दिखती हैं। सिर्फ़ आपके अपने इतिहास के लिए।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean",
+                  "coerce": true
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "groupOf": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "एक पंक्ति की प्रविष्टियाँ",
+          "description": "पंक्ति की किसी भी प्रविष्टि की ID। उस पंक्ति की हर प्रविष्टि अलग-अलग लौटाता है।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "guid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "currentBalance": {
           "type": "text",
           "label": "मौजूदा बैलेंस",
@@ -103811,6 +103889,20 @@
                           },
                           "type": "number",
                           "isFinite": true
+                        },
+                        "gone": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "optional"
                         }
                       }
                     },
@@ -105625,6 +105717,109 @@
                 },
                 "schemaType": "primitive"
               },
+              "paidFor": {
+                "type": "text",
+                "label": "पेमेंट",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "plan": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "SUBSCRIPTION": "enums.plan.subscription",
+                                        "PLUS": "enums.plan.plus",
+                                        "PRO": "enums.plan.pro",
+                                        "ULTRA": "enums.plan.ultra"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "SUBSCRIPTION": "enums.plan.subscription",
+                                      "PLUS": "enums.plan.plus",
+                                      "PRO": "enums.plan.pro",
+                                      "ULTRA": "enums.plan.ultra"
+                                    },
+                                    "options": [
+                                      "enums.plan.subscription",
+                                      "enums.plan.plus",
+                                      "enums.plan.pro",
+                                      "enums.plan.ultra"
+                                    ]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "amount": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "currency": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "EUR": "EUR",
+                                        "USD": "USD",
+                                        "PLN": "PLN",
+                                        "GBP": "GBP"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "EUR": "EUR",
+                                      "USD": "USD",
+                                      "PLN": "PLN",
+                                      "GBP": "GBP"
+                                    },
+                                    "options": ["EUR", "USD", "PLN", "GBP"]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "refunded": {
+                                "def": {
+                                  "type": "boolean"
+                                },
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "typeKey": {
                 "type": "text",
                 "label": "प्रकार",
@@ -106323,6 +106518,48 @@
                 },
                 "schemaType": "primitive"
               },
+              "group": {
+                "type": "text",
+                "label": "लगातार एक जैसी कटौतियाँ एक पंक्ति में",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "count": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "oldestId": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "grantedBy": {
                 "type": "text",
                 "label": "अज्ञात अकाउंट",
@@ -106676,7 +106913,7 @@
     "toolName": "credits-export",
     "title": "क्रेडिट हिस्ट्री एक्सपोर्ट करें (CSV)",
     "titleShort": "CSV एक्सपोर्ट",
-    "description": "अपनी क्रेडिट हिस्ट्री CSV फ़ाइल में डाउनलोड करें: हर खर्च, खरीद, ग्रांट और रिफ़ंड, तारीख (UTC), प्रकार, मॉडल या फ़ीचर, राशि और उसके बाद के बैलेंस के साथ। Excel, Google Sheets या किसी भी अकाउंटिंग टूल में खुलती है। दिनों की रेंज और प्रकार फ़िल्टर वैकल्पिक हैं। एक फ़ाइल में 10,000 पंक्तियों तक।",
+    "description": "अपनी क्रेडिट हिस्ट्री CSV फ़ाइल में डाउनलोड करें: हर खर्च, खरीद, ग्रांट और रिफ़ंड, तारीख, प्रकार, मॉडल या फ़ीचर, राशि और उसके बाद के बैलेंस के साथ। Excel, Google Sheets या किसी भी अकाउंटिंग टूल में खुलती है। दिनों की रेंज और प्रकार फ़िल्टर वैकल्पिक हैं। एक फ़ाइल में 10,000 पंक्तियों तक।",
     "fields": {
       "usage": {
         "request": "data",
@@ -106686,7 +106923,7 @@
         "from": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "से (UTC दिन)",
+          "label": "से",
           "description": "शामिल होने वाला पहला दिन, YYYY-MM-DD. सब कुछ के लिए खाली छोड़ें।",
           "schema": {
             "def": {
@@ -106712,7 +106949,7 @@
         "to": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "तक (UTC दिन)",
+          "label": "तक",
           "description": "शामिल होने वाला आख़िरी दिन, YYYY-MM-DD. आज तक के लिए खाली छोड़ें।",
           "schema": {
             "def": {
@@ -106723,6 +106960,31 @@
                   "format": "date",
                   "check": "string_format",
                   "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "timeZone": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "टाइम ज़ोन",
+          "description": "फ़ाइल की तारीख़ों और समय का IANA टाइम ज़ोन, जैसे Asia/Kolkata. खाली हो तो UTC.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
                 },
                 "type": "string"
               }
@@ -320177,6 +320439,75 @@
           },
           "schemaType": "primitive"
         },
+        "renewalCharge": {
+          "type": "text",
+          "label": "अगला पेमेंट",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "currency": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "amountMinor": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          {}
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "accountCurrency": {
+          "type": "text",
+          "label": "खाते की मुद्रा",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "cancelAtPeriodEnd": {
           "type": "text",
           "label": "अवधि के अंत में रद्द करें",
@@ -320220,6 +320551,26 @@
         "canPayAgain": {
           "type": "text",
           "label": "दोबारा पेमेंट हो सकता है",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canKeep": {
+          "type": "text",
+          "label": "जारी रखा जा सकता है",
           "schema": {
             "def": {
               "type": "optional",
@@ -322057,7 +322408,8 @@
                     "quote": "quote",
                     "schedule": "schedule",
                     "cancel": "cancel",
-                    "nowInstead": "nowInstead"
+                    "nowInstead": "nowInstead",
+                    "keep": "keep"
                   }
                 },
                 "type": "enum",
@@ -322065,9 +322417,10 @@
                   "quote": "quote",
                   "schedule": "schedule",
                   "cancel": "cancel",
-                  "nowInstead": "nowInstead"
+                  "nowInstead": "nowInstead",
+                  "keep": "keep"
                 },
-                "options": ["quote", "schedule", "cancel", "nowInstead"]
+                "options": ["quote", "schedule", "cancel", "nowInstead", "keep"]
               }
             },
             "type": "optional"
