@@ -238,6 +238,8 @@ export const translations: typeof enTranslations = {
     tokenBased: {
       listedRates:
         "Tariffe per {{tokens}} token: {{input}} crediti in ingresso e {{output}} in uscita per il testo.",
+      chatBasis:
+        "Qui una risposta usa di solito circa {{input}} token in ingresso e {{output}} in uscita, strumenti compresi. Lo sconto per la cache è già calcolato.",
       estimateBasis:
         "Stima per una richiesta con circa {{input}} token in ingresso e {{output}} in uscita, prima degli sconti per la cache.",
       header: "Costo stimato per messaggio",

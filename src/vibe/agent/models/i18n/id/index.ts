@@ -232,6 +232,8 @@ export const translations: typeof enTranslations = {
     tokenBased: {
       listedRates:
         "Tarif per {{tokens}} token: {{input}} kredit untuk input dan {{output}} untuk output teks.",
+      chatBasis:
+        "Satu jawaban di sini biasanya memakai sekitar {{input}} token input dan {{output}} token output, termasuk penggunaan alat. Diskon cache sudah dihitung.",
       estimateBasis:
         "Perkiraan untuk satu permintaan dengan sekitar {{input}} token input dan {{output}} token output, sebelum diskon cache.",
       header: "Perkiraan biaya per pesan",

@@ -1931,7 +1931,7 @@ export function calculateSttCreditCost(
  * Pricing fields shared by provider configs and resolved model options.
  * A structural type keeps provider configs independent of option builders.
  */
-interface CreditCostInput {
+export interface CreditCostInput {
   apiProvider: ApiProvider;
   /** Decides the route's failed-job factor (getRouteFailedJobFactor). */
   providerModel?: string;

@@ -234,6 +234,8 @@ export const translations: typeof enTranslations = {
     tokenBased: {
       listedRates:
         "Stawki za {{tokens}} tokenów: {{input}} kred. za wejście i {{output}} kred. za tekst odpowiedzi.",
+      chatBasis:
+        "Odpowiedź zużywa tu zwykle około {{input}} tokenów wejściowych i {{output}} wyjściowych, razem z użyciem narzędzi. Zniżka za pamięć podręczną jest już wliczona.",
       estimateBasis:
         "Szacunek za jedno zapytanie: ok. {{input}} tokenów wejścia i {{output}} tokenów wyjścia, bez zniżek za pamięć podręczną.",
       header: "Szacowany koszt za wiadomość",

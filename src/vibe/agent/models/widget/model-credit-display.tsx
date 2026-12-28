@@ -54,6 +54,7 @@ import {
 import { ttsModelOptions } from "../../text-to-speech/models";
 import { videoGenModelOptions } from "../../video-generation/models";
 import type { AnyModelOptionWithVision } from "../all-models";
+import { type ChatPriceBasis, estimateChatCredits } from "../chat-price";
 import { scopedTranslation } from "../i18n";
 import { formatChatPriceLabel } from "../price-label";
 import { mediaRefusalQuote } from "../media-refusal";
@@ -136,8 +137,8 @@ function findModel(id: AnyModelId | string): AnyModelOption | undefined {
   );
 }
 
-/** Estimated input for the next request in the active conversation. */
-export const ChatPriceInputTokens = createContext<number | undefined>(
+/** What the open chat tells about the price of its next message. */
+export const ChatPriceContext = createContext<ChatPriceBasis | undefined>(
   undefined,
 );
 
@@ -195,7 +196,7 @@ export function ModelCreditDisplay({
   viewerIsOwner = false,
 }: ModelCreditDisplayProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const chatInputTokens = useContext(ChatPriceInputTokens);
+  const chatPrice = useContext(ChatPriceContext);
   const numberFormatter = creditNumberFormat(locale);
   const formatNumber = (value: number): string => numberFormatter.format(value);
   const chatRoute = useContext(ChatPriceRoute);
@@ -555,16 +556,26 @@ export function ModelCreditDisplay({
       </Div>
     );
   } else if (typeof model.creditCost === "function") {
-    const inputTokens =
-      chatInputTokens ?? CHAT_MESSAGE_PRICE_REFERENCE.inputTokens;
-    const outputTokens = CHAT_MESSAGE_PRICE_REFERENCE.outputTokens;
-    costCredits = estimateTurnCredits(model, inputTokens, outputTokens);
+    const reference = CHAT_MESSAGE_PRICE_REFERENCE;
+    const { credits, inputTokens, outputTokens } = chatPrice
+      ? estimateChatCredits(model, chatPrice)
+      : {
+          credits: estimateTurnCredits(
+            model,
+            reference.inputTokens,
+            reference.outputTokens,
+          ),
+          inputTokens: reference.inputTokens,
+          outputTokens:
+            reference.outputTokens + getEstimatedImageOutputTokens(model),
+        };
+    costCredits = credits;
     const rates = activeTokenRates(model, inputTokens);
     const rate = (usd: number): string =>
       formatCreditEstimate(listedTokenRateToCredits(usd, model), locale);
     costText = formatChatPriceLabel(
       costCredits,
-      chatInputTokens === undefined ? "short" : "chat",
+      chatPrice?.turns.length ? "chat" : "short",
       locale,
     );
     perMessage = true;
@@ -573,12 +584,15 @@ export function ModelCreditDisplay({
       <Div className="space-y-2">
         <Span className="font-semibold text-sm block">{model.name}</Span>
         <Span className="text-xs text-muted-foreground block">
-          {t("creditDisplay.tokenBased.estimateBasis", {
-            input: formatNumber(inputTokens),
-            output: formatNumber(
-              outputTokens + getEstimatedImageOutputTokens(model),
-            ),
-          })}
+          {t(
+            chatPrice
+              ? "creditDisplay.tokenBased.chatBasis"
+              : "creditDisplay.tokenBased.estimateBasis",
+            {
+              input: formatNumber(inputTokens),
+              output: formatNumber(outputTokens),
+            },
+          )}
         </Span>
         {rates.inputTokenCost !== undefined &&
           rates.outputTokenCost !== undefined && (

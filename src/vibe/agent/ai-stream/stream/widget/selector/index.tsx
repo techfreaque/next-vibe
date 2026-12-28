@@ -9,7 +9,7 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
-import { useCallback, useContext, useMemo, useRef, useSyncExternalStore } from "react";
+import { useContext, useMemo, useSyncExternalStore } from "react";
 
 // The server and first client render use the same prefetched skill.
 function useIsClient(): boolean {
@@ -25,26 +25,16 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { queryClient, useApiStore } from "next-vibe/unified-ui/hooks/store";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 
-import { NEW_MESSAGE_ID, ThreadStreamingState } from "../../../../chat/enum";
 import { useChatBootContext } from "../../../../chat/hooks/context";
-import { useChatNavigationStore } from "../../../../chat/hooks/use-chat-navigation-store";
 import { useModelSelectorState } from "../../../../chat/model-selector-state";
 import { ComposerSelectionContext } from "../../../../chat/settings/hooks";
 import { isValidSkillLookupId } from "../../../../chat/slugify";
-import messagesDefinition, {
-  type MessageListResponseOutput,
-} from "../../../../chat/threads/[threadId]/messages/definition";
-import { useKnownProviderAvailability } from "../../../../env-availability-store";
 import {
-  CHAT_MESSAGE_PRICE_REFERENCE,
   isOwnerViewer,
 } from "../../../../models/models";
 import {
-  ChatPriceInputTokens,
-  ChatPriceRoute,
   ModelCreditDisplay,
   type ModelCreditDisplayProps,
   ViewerModelCreditDisplay,
@@ -56,17 +46,9 @@ import {
   FavoriteSelectProvider,
   useFavoriteSelectOverride,
 } from "../../../../skills/favorites/favorite-select-context";
-import {
-  type ChatModelId,
-  type ChatModelOption,
-  getChatModelById,
-  getChatModelForUser,
-  isChatModelId,
-  routeLacksImageInput,
-} from "../../../models";
-import { rowsHoldPicture } from "../../../repository/setup/rows-hold-picture";
-import { useChatInputStore } from "../../hooks/input-store";
+import { type ChatModelId, getChatModelById } from "../../../models";
 import { TOUR_DATA_ATTRS } from "../chat-ui/data-attrs";
+import { ChatPriceProvider } from "./chat-price-provider";
 import { SelectorContent } from "./selector-content";
 
 interface SelectorProps {
@@ -82,148 +64,13 @@ interface SelectorProps {
   skipSkillLookup?: boolean;
 }
 
-function estimateBranchInput(
-  messages: MessageListResponseOutput["messages"],
-  leafMessageId: string,
-): number | undefined {
-  const branch = new Map(messages.map((message) => [message.id, message]));
-  let message = branch.get(leafMessageId);
-  const encoder = new TextEncoder();
-  let addedTokens = 0;
-  while (message) {
-    branch.delete(message.id);
-    // Bytes also approximate denser non-Latin text better than JS code units.
-    addedTokens += Math.ceil(encoder.encode(message.content ?? "").length / 4);
-    // The last measured prompt already included its ancestors. This also
-    // anchors the estimate when older pages are absent from the client cache.
-    const previousInput = message.metadata?.turnTiming?.promptEstimate?.tokens;
-    if (previousInput !== undefined && previousInput > 0) {
-      return previousInput + addedTokens;
-    }
-    message = message.parentId ? branch.get(message.parentId) : undefined;
-  }
-  return addedTokens > 0
-    ? CHAT_MESSAGE_PRICE_REFERENCE.inputTokens + addedTokens
-    : undefined;
-}
-
-/** The end of the shown chat: the chosen branch, else its newest message. */
-function shownLeafId(
-  messages: MessageListResponseOutput["messages"],
-  chosen: string | null,
-): string | undefined {
-  if (chosen && messages.some(({ id }) => id === chosen)) {
-    return chosen;
-  }
-  let newest = messages[0];
-  for (const message of messages) {
-    if (newest && message.createdAt >= newest.createdAt) {
-      newest = message;
-    }
-  }
-  return newest?.id;
-}
-
-function branchHoldsPicture(
-  messages: MessageListResponseOutput["messages"],
-  leafMessageId: string,
-): boolean {
-  const byId = new Map(messages.map((message) => [message.id, message]));
-  const branch: MessageListResponseOutput["messages"] = [];
-  let message = byId.get(leafMessageId);
-  while (message) {
-    byId.delete(message.id);
-    branch.unshift(message);
-    message = message.parentId ? byId.get(message.parentId) : undefined;
-  }
-  return rowsHoldPicture(branch);
-}
-
-function subscribeToMessages(onChange: () => void): () => void {
-  return queryClient.getQueryCache().subscribe(onChange);
-}
-
 export function Selector(props: SelectorProps): JSX.Element {
-  const logger = useWidgetLogger();
-  const threadId = useChatNavigationStore((state) => state.activeThreadId);
-  const leafMessageId = useChatNavigationStore((state) => state.leafMessageId);
-  const rootFolderId = useChatNavigationStore(
-    (state) => state.currentRootFolderId,
-  );
-  const { initialMessagesData, initialThreadId } = useChatBootContext();
   // Controlled selectors can act on a different message, so only the composer
-  // uses the current branch to estimate a price.
-  const composerThread = props.onOpenChange ? null : threadId;
-  const bootMessages =
-    composerThread && composerThread === initialThreadId
-      ? initialMessagesData?.messages
-      : undefined;
-  // The price is for the next message. Counting a running answer again for
-  // every piece of its text would keep the page busy for nothing.
-  const counted = useRef<{
-    branch: string;
-    messages: MessageListResponseOutput["messages"];
-  } | null>(null);
-  const messages = useSyncExternalStore(
-    subscribeToMessages,
-    () => {
-      if (!composerThread || composerThread === NEW_MESSAGE_ID) {
-        return undefined;
-      }
-      const cached = useApiStore
-        .getState()
-        .getEndpointData(messagesDefinition.GET, logger, {
-          urlPathParams: { threadId: composerThread },
-          requestData: { rootFolderId },
-        });
-      if (!cached?.success) {
-        return bootMessages;
-      }
-      const branch = `${composerThread}:${leafMessageId}`;
-      if (
-        counted.current?.branch !== branch ||
-        cached.data.streamingState !== ThreadStreamingState.STREAMING
-      ) {
-        counted.current = { branch, messages: cached.data.messages };
-      }
-      return counted.current.messages;
-    },
-    () => bootMessages,
-  );
-  const { tokens, holdsPicture } = useMemo(() => {
-    const leafId = messages && shownLeafId(messages, leafMessageId);
-    return messages && leafId
-      ? {
-          tokens: estimateBranchInput(messages, leafId),
-          holdsPicture: branchHoldsPicture(messages, leafId),
-        }
-      : { tokens: undefined, holdsPicture: false };
-  }, [messages, leafMessageId]);
-  const user = useWidgetUser();
-  const availability = useKnownProviderAvailability();
-  const attachesPicture = useChatInputStore((state) =>
-    state.attachments.some((file) => file.type.startsWith("image/")),
-  );
-  const needsPictureRoute =
-    !props.onOpenChange && (attachesPicture || holdsPicture);
-  const priceRoute = useCallback(
-    (modelId: string): ChatModelOption | undefined =>
-      user && availability && isChatModelId(modelId)
-        ? getChatModelForUser(
-            modelId,
-            user,
-            availability,
-            needsPictureRoute ? routeLacksImageInput : undefined,
-          )
-        : undefined,
-    [user, availability, needsPictureRoute],
-  );
+  // is priced by the open chat.
   return (
-    <ChatPriceRoute.Provider value={priceRoute}>
-      <ChatPriceInputTokens.Provider value={tokens}>
-        <SelectorButton {...props} />
-      </ChatPriceInputTokens.Provider>
-    </ChatPriceRoute.Provider>
+    <ChatPriceProvider enabled={!props.onOpenChange}>
+      <SelectorButton {...props} />
+    </ChatPriceProvider>
   );
 }
 

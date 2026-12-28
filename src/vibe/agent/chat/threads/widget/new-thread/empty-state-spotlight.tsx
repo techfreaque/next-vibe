@@ -55,6 +55,7 @@ import {
 } from "../../../../ai-stream/models";
 import { useProviderAvailability } from "../../../../env-availability-store";
 import { isUncensoredContent } from "../../../../models/uncensored-consent/constants";
+import { ChatPriceProvider } from "../../../../ai-stream/stream/widget/selector/chat-price-provider";
 import { ViewerModelCreditDisplay } from "../../../../models/widget/model-credit-display";
 import {
   COMPANION_SKILLS,
@@ -680,7 +681,8 @@ function Shell({
       <Div className="flex min-h-full flex-col">
         {/* Gutters mirror the chat input wrapper so edges line up exactly. */}
         <Div className="mx-auto w-full max-w-3xl px-3 pb-6 pt-[4.5rem] sm:px-4 sm:pb-10 sm:pt-[max(2.5rem,9vh)] md:px-8 lg:px-10 [@media(max-height:760px)]:pb-4 [@media(max-height:760px)]:pt-6">
-          {children}
+          {/* The mode cards show the price of the message typed below. */}
+          <ChatPriceProvider enabled>{children}</ChatPriceProvider>
         </Div>
         {/* Clears the floating chat input (height is dynamic). */}
         <Div style={{ height: bottomPadding + 16, flexShrink: 0 }} />

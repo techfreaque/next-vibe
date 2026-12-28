@@ -16,7 +16,7 @@ import { imageGenModelOptions } from "../../image-generation/models";
 import { SttModelId, sttModelOptions } from "../../speech-to-text/models";
 import { ApiProvider, getModelPrice, ownerSubscriptionName } from "../models";
 import {
-  ChatPriceInputTokens,
+  ChatPriceContext,
   ChatPriceRoute,
   ModelCreditDisplay,
 } from "./model-credit-display";
@@ -75,7 +75,21 @@ test("token-priced chat badges identify the message price as an estimate", () =>
   );
   expect(html).toMatch(/~[\d.,]+ credits · short reply/);
   const contextual = renderToStaticMarkup(
-    <ChatPriceInputTokens.Provider value={50_000}>
+    <ChatPriceContext.Provider
+      value={{
+        promptTokens: 50_000,
+        turns: [
+          {
+            credits: 3,
+            uncachedInputTokens: 20_000,
+            cachedInputTokens: 20_000,
+            outputTokens: 700,
+            promptTokens: 40_000,
+            route: model,
+          },
+        ],
+      }}
+    >
       <ModelCreditDisplay
         modelId={model.id}
         modelOption={model}
@@ -83,12 +97,11 @@ test("token-priced chat badges identify the message price as an estimate", () =>
         interactive={false}
         showMoney={false}
       />
-    </ChatPriceInputTokens.Provider>,
+    </ChatPriceContext.Provider>,
   );
   expect(contextual).toMatch(/~[\d.,]+ credits · this chat/);
-  expect(contextual.match(/~[\d.,]+/)?.[0]).not.toBe(
-    html.match(/~[\d.,]+/)?.[0],
-  );
+  // The last charge, grown with the prompt.
+  expect(contextual).toContain("~3.8 credits");
 });
 
 test("Whisper Large V3 shows its listed rate as an estimate on both the direct and relay route", () => {

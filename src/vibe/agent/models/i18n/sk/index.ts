@@ -234,6 +234,8 @@ export const translations: typeof enTranslations = {
     tokenBased: {
       listedRates:
         "Cenník za {{tokens}} tokenov: {{input}} kreditov za vstup a {{output}} za textový výstup.",
+      chatBasis:
+        "Odpoveď tu zvyčajne spotrebuje asi {{input}} vstupných a {{output}} výstupných tokenov vrátane použitia nástrojov. Zľava za vyrovnávaciu pamäť je už započítaná.",
       estimateBasis:
         "Odhad za jednu požiadavku s približne {{input}} vstupnými a {{output}} výstupnými tokenmi bez zľavy za použitie vyrovnávacej pamäte.",
       header: "Odhad ceny za správu",

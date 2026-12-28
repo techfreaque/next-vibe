@@ -226,6 +226,8 @@ export const translations = {
     tokenBased: {
       listedRates:
         "Listed credits per {{tokens}} tokens: {{input}} for input, {{output}} for text output.",
+      chatBasis:
+        "A reply here usually takes about {{input}} input and {{output}} output tokens, tool steps included. Cache discounts are already counted.",
       estimateBasis:
         "One request with about {{input}} input tokens and {{output}} output tokens, before cache discounts.",
       header: "Estimated cost per message",

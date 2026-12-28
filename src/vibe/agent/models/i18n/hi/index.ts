@@ -225,6 +225,8 @@ export const translations: typeof enTranslations = {
     tokenBased: {
       listedRates:
         "हर {{tokens}} टोकन की दर: इनपुट के लिए {{input}} क्रेडिट, टेक्स्ट आउटपुट के लिए {{output}}।",
+      chatBasis:
+        "यहाँ एक जवाब में आम तौर पर लगभग {{input}} इनपुट और {{output}} आउटपुट टोकन लगते हैं, टूल का इस्तेमाल भी इसमें शामिल है। कैश की छूट पहले ही घटा दी गई है।",
       estimateBasis:
         "कैश की छूट से पहले, करीब {{input}} इनपुट टोकन और {{output}} आउटपुट टोकन वाली एक रिक्वेस्ट का अनुमान।",
       header: "प्रति मैसेज अनुमानित खर्च",
