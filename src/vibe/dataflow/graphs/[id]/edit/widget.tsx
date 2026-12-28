@@ -239,6 +239,13 @@ function extractZodConstraints(schema: {
   return {};
 }
 
+/** The graph editor sets single values; only dashboards pass lists. */
+function singleParam(
+  value: NonNullable<GraphNodeConfig["params"]>[string] | undefined,
+): string | number | boolean | null | undefined {
+  return Array.isArray(value) ? value.join(", ") : value;
+}
+
 /**
  * Extract TIME_SERIES handles from an endpoint definition's field tree.
  * Input handles = TIME_SERIES fields with request usage.
@@ -1618,7 +1625,7 @@ const NodeInspector = React.memo(function NodeInspector({
                   <ParamFieldControl
                     fieldName={key}
                     meta={meta}
-                    value={nodeConfig.params?.[key]}
+                    value={singleParam(nodeConfig.params?.[key])}
                     onChange={(v) => updateParam(key, v)}
                   />
                 </Div>

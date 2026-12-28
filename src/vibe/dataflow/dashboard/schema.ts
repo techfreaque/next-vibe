@@ -1,0 +1,227 @@
+/**
+ * What a dashboard is made of. A block = source + steps + display + place;
+ * a dashboard = an ordered list of blocks. Safe in the browser and on the server.
+ */
+
+import { z } from "zod";
+
+import {
+  senseIntervalSchema,
+  senseLinkSchema,
+  senseResultSchema,
+  type SenseShape,
+  senseShapeSchema,
+} from "../views/contracts/schema";
+
+// ─── Display methods ─────────────────────────────────────────────────────────
+
+/** Every way to show a figure, with the shapes it accepts. */
+export const SENSE_DISPLAY_SHAPES = {
+  tile: ["scalar", "goal"],
+  progress: ["goal"],
+  alert: ["scalar", "status"],
+  bar: ["series"],
+  line: ["series"],
+  area: ["series"],
+  stacked: ["series"],
+  ranking: ["groups"],
+  share: ["groups"],
+  funnel: ["funnel"],
+  heatmap: ["cohort"],
+  list: ["records", "status", "groups"],
+  table: ["records", "groups", "series", "cohort", "funnel", "status"],
+} as const satisfies Record<string, readonly SenseShape[]>;
+
+export type SenseDisplay = keyof typeof SENSE_DISPLAY_SHAPES;
+
+export const SENSE_DISPLAYS = [
+  "tile",
+  "progress",
+  "alert",
+  "bar",
+  "line",
+  "area",
+  "stacked",
+  "ranking",
+  "share",
+  "funnel",
+  "heatmap",
+  "list",
+  "table",
+] as const satisfies readonly SenseDisplay[];
+
+/** The displays that fit a shape, the usual one first. */
+export function displaysFor(shape: SenseShape): SenseDisplay[] {
+  return SENSE_DISPLAYS.filter((display) =>
+    SENSE_DISPLAY_SHAPES[display].some((accepted) => accepted === shape),
+  );
+}
+
+// ─── Place ───────────────────────────────────────────────────────────────────
+
+/** Columns of twelve. */
+export const SENSE_WIDTHS = [3, 4, 6, 8, 12] as const;
+export type SenseWidth = (typeof SENSE_WIDTHS)[number];
+
+const widthSchema = z.union([
+  z.literal(3),
+  z.literal(4),
+  z.literal(6),
+  z.literal(8),
+  z.literal(12),
+]);
+
+// ─── Period ──────────────────────────────────────────────────────────────────
+
+export const SENSE_PERIODS = [
+  "this-month",
+  "last-month",
+  "this-quarter",
+  "this-year",
+  "last-year",
+  "last-30-days",
+  "last-12-months",
+] as const;
+export const sensePeriodSchema = z.enum(SENSE_PERIODS);
+export type SensePeriod = (typeof SENSE_PERIODS)[number];
+
+function day(year: number, month: number, date = 1): Date {
+  return new Date(Date.UTC(year, month, date));
+}
+
+/** UTC days, end exclusive. A calendar period runs to its last day. */
+export function sensePeriodRange(
+  period: SensePeriod,
+  now = new Date(),
+): { from: Date; to: Date } {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const today = now.getUTCDate();
+  switch (period) {
+    case "last-month":
+      return { from: day(year, month - 1), to: day(year, month) };
+    case "this-quarter": {
+      const start = month - (month % 3);
+      return { from: day(year, start), to: day(year, start + 3) };
+    }
+    case "this-year":
+      return { from: day(year, 0), to: day(year + 1, 0) };
+    case "last-year":
+      return { from: day(year - 1, 0), to: day(year, 0) };
+    case "last-30-days":
+      return {
+        from: day(year, month, today - 29),
+        to: day(year, month, today + 1),
+      };
+    case "last-12-months":
+      return { from: day(year, month - 11), to: day(year, month + 1) };
+    default:
+      return { from: day(year, month), to: day(year, month + 1) };
+  }
+}
+
+// ─── Steps ───────────────────────────────────────────────────────────────────
+
+/** Indicators the editor offers for values over time. */
+export const SENSE_STEP_INDICATORS = [
+  { key: "average", tool: "vibe-sense-window-avg", param: "size" },
+  { key: "sum", tool: "vibe-sense-window-sum", param: "size" },
+  { key: "trend", tool: "vibe-sense-ema", param: "period" },
+] as const;
+
+export const senseStepSchema = z.discriminatedUnion("kind", [
+  /** An indicator endpoint, applied to every line of a series. */
+  z.object({
+    kind: z.literal("indicator"),
+    tool: z.string().min(1).max(160),
+    params: z.record(z.string(), z.number()).optional(),
+  }),
+  /** Keep the first rows of a breakdown or a table. */
+  z.object({
+    kind: z.literal("top"),
+    count: z.number().int().min(1).max(100),
+  }),
+  /** Evaluator: warn when the newest value passes a limit. */
+  z.object({
+    kind: z.literal("limit"),
+    when: z.enum(["above", "below"]),
+    value: z.number(),
+  }),
+]);
+export type SenseStep = z.infer<typeof senseStepSchema>;
+
+// ─── Block ───────────────────────────────────────────────────────────────────
+
+export const senseBlockSchema = z.object({
+  id: z.string().min(1).max(80),
+  /** Read endpoint and the response field that holds the figure. */
+  source: z.object({
+    tool: z.string().min(1).max(160),
+    figure: z.string().min(1).max(80),
+  }),
+  display: z.enum(SENSE_DISPLAYS),
+  width: widthSchema,
+  /** Own heading. Without one the source names the block. */
+  title: z.string().trim().min(1).max(80).optional(),
+  /** Used while the dashboard has no period of its own selected. */
+  period: sensePeriodSchema.optional(),
+  steps: z.array(senseStepSchema).max(4).optional(),
+});
+export type SenseBlock = z.infer<typeof senseBlockSchema>;
+
+export const senseBlocksSchema = z
+  .array(senseBlockSchema)
+  .max(40)
+  .refine(
+    (blocks) => new Set(blocks.map(({ id }) => id)).size === blocks.length,
+  );
+
+// ─── What a dashboard endpoint returns ───────────────────────────────────────
+
+const shownBlockSchema = senseBlockSchema.extend({
+  /** Heading as shown: own title or the name of the source. */
+  heading: z.string(),
+  result: senseResultSchema.nullable(),
+  /** A limit was passed. */
+  alert: z.boolean().optional(),
+  /** Why there is no result, in the viewer's language. */
+  problem: z.string().optional(),
+});
+export type ShownBlock = z.infer<typeof shownBlockSchema>;
+
+export const senseFigureSchema = z.object({
+  tool: z.string(),
+  figure: z.string(),
+  label: z.string(),
+  description: z.string().optional(),
+  /** The source endpoint's title; groups the picker. */
+  group: z.string(),
+  shape: senseShapeSchema,
+});
+export type SenseFigure = z.infer<typeof senseFigureSchema>;
+
+export const LAYOUT_ORIGINS = ["default", "company", "own"] as const;
+
+export const dashboardViewSchema = z.object({
+  /** Tool name of the dashboard: the key its layout is stored under. */
+  dashboard: z.string(),
+  title: z.string(),
+  companyId: z.uuid().nullable(),
+  /** Shown instead of blocks while there is nothing to show them for. */
+  notice: z.string().optional(),
+  origin: z.enum(LAYOUT_ORIGINS),
+  /** May set the layout everyone in the company sees. */
+  canShare: z.boolean(),
+  period: sensePeriodSchema.nullable(),
+  range: senseIntervalSchema.nullable(),
+  /** Create buttons, the main one last. */
+  actions: z.array(senseLinkSchema),
+  /** Lists behind the dashboard. */
+  links: z.array(senseLinkSchema),
+  blocks: z.array(shownBlockSchema),
+  /** Every figure this viewer may add. Only sent while editing. */
+  figures: z.array(senseFigureSchema).optional(),
+});
+/** Response of a dashboard endpoint. */
+export const dashboardAnswerSchema = z.object({ view: dashboardViewSchema });
+export type DashboardView = z.infer<typeof dashboardViewSchema>;

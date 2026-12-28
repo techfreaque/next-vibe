@@ -1,0 +1,122 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    sales: "ventas",
+  },
+  get: {
+    title: "Cifras de ventas",
+    titleShort: "Cifras",
+    description:
+      "Presupuestos abiertos, pedidos, ventas y documentos pendientes, en cifras para los paneles.",
+    fields: {
+      companyId: {
+        label: "Empresa",
+        description: "La empresa cuyas ventas quiere ver.",
+      },
+      range: "Periodo",
+      figures: "Solo estas cifras",
+    },
+    figures: {
+      openQuotes: {
+        label: "Presupuestos abiertos",
+      },
+      quotedAmount: {
+        label: "Presupuestado, aún sin pedido",
+      },
+      ordersToShip: {
+        label: "Por entregar",
+      },
+      ordersToInvoice: {
+        label: "Por facturar",
+      },
+      confirmedOrders: {
+        label: "Pedidos",
+      },
+      soldAmount: {
+        label: "Vendido",
+      },
+      salesByMonth: {
+        label: "Ventas por mes",
+      },
+      requestList: {
+        label: "Solicitudes",
+      },
+      draftOrderList: {
+        label: "Pedidos en borrador",
+      },
+      orderToInvoiceList: {
+        label: "Por facturar",
+      },
+      latestDocuments: {
+        label: "Últimos pedidos y presupuestos",
+      },
+    },
+    columns: {
+      number: "Número",
+      kind: "Tipo",
+      customer: "Cliente",
+      date: "Fecha",
+      total: "Total",
+      sales: "Ventas",
+      request: "Solicitud",
+      stage: "Etapa",
+      status: "Estado",
+      value: "Valor",
+    },
+    kinds: {
+      quote: "Presupuesto",
+      order: "Pedido",
+    },
+    links: {
+      quotes: "Todos los presupuestos",
+      orders: "Todos los pedidos",
+      sales: "Todas las ventas",
+      requests: "Todas las solicitudes",
+    },
+    errors: {
+      validation: {
+        title: "Revise los datos",
+        description: "El identificador de la empresa no es válido.",
+      },
+      unauthorized: {
+        title: "Inicie sesión primero",
+        description: "Inicie sesión para ver sus ventas.",
+      },
+      forbidden: {
+        title: "Sin acceso a esta empresa",
+        description: "No es miembro de esta empresa.",
+      },
+      conflict: {
+        title: "Los datos han cambiado",
+        description:
+          "Algo cambió durante la carga. Vuelva a cargar el resumen.",
+      },
+      server: {
+        title: "No se pudieron cargar sus ventas",
+        description:
+          "El servidor no pudo cargar el resumen. Inténtelo de nuevo.",
+      },
+      unknown: {
+        title: "Algo salió mal",
+        description: "No se pudo cargar el resumen. Inténtelo de nuevo.",
+      },
+      network: {
+        title: "Sin conexión",
+        description: "Compruebe su conexión a internet e inténtelo de nuevo.",
+      },
+      notFound: {
+        title: "Empresa no encontrada",
+        description: "Esta empresa no existe o se ha eliminado.",
+      },
+      unsavedChanges: {
+        title: "Cambios sin guardar",
+        description: "Guarde o descarte primero sus cambios.",
+      },
+    },
+    success: {
+      title: "Resumen de ventas cargado",
+      description: "Sus presupuestos y pedidos actuales.",
+    },
+  },
+};

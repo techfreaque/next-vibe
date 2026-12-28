@@ -77,9 +77,21 @@ export const senseUnitSchema = z.discriminatedUnion("kind", [
 
 export const senseColumnSchema = z.object({
   id: columnIdSchema,
-  type: z.enum(["text", "number", "decimal", "boolean", "timestamp"]),
+  type: z.enum([
+    "text",
+    "number",
+    "decimal",
+    "boolean",
+    "timestamp",
+    /** Text shown as a coloured label. */
+    "status",
+  ]),
   nullable: z.boolean(),
+  /** Shown to people, already in the viewer's language. */
+  label: z.string().optional(),
   unit: senseUnitSchema.optional(),
+  /** Money whose currency differs per row: the cell that holds the code. */
+  currencyColumn: columnIdSchema.optional(),
   filterOperators: z
     .array(z.enum(["isNull", "equals", "contains", "gte", "lt"]))
     .optional(),
@@ -100,9 +112,31 @@ const measurementSchema = z.object({
   denominator: z.number().optional(),
 });
 
+/** Opens the tool behind a number, through that tool's own permissions. */
+export const senseLinkSchema = z.object({
+  tool: z.string().min(1).max(160),
+  label: z.string().max(120).optional(),
+  data: z.record(z.string(), z.string()).optional(),
+  urlPathParams: z.record(z.string(), z.string()).optional(),
+  /** After a create form: open the new record, its id read from the response. */
+  created: z
+    .object({
+      tool: z.string().min(1).max(160),
+      param: z.string().min(1).max(80),
+      /** Record and id field in the answer, such as `order` and `id`. */
+      idPath: z.tuple([z.string().min(1), z.string().min(1)]),
+    })
+    .optional(),
+});
+
 const metricRowSchema = z.object({
   key: z.string().min(1),
   cells: z.record(columnIdSchema, senseCellSchema),
+  /** Colours the status label of the row. */
+  tone: z.enum(["good", "warning", "critical", "quiet"]).optional(),
+  link: senseLinkSchema.optional(),
+  /** Further steps for this row, each a labelled button. */
+  actions: z.array(senseLinkSchema).max(4).optional(),
 });
 
 const recordPageSchema = z.object({
@@ -112,21 +146,129 @@ const recordPageSchema = z.object({
   nextCursor: z.string().max(4096).nullable(),
 });
 
-export const senseResultSchema = z.discriminatedUnion("kind", [
-  z.object({
+const amountSchema = z.object({ value: z.number(), unit: senseUnitSchema });
+
+/** What every shape can carry: the list behind it and the period it covers. */
+const resultContext = {
+  link: senseLinkSchema.optional(),
+  /** Set only when the figure depends on the chosen period. */
+  range: senseIntervalSchema.optional(),
+};
+
+/** One entry per result shape a source can return. */
+export const senseResultSchemas = {
+  /** One number, optionally against the previous period. */
+  scalar: z.object({
     kind: z.literal("scalar"),
+    unit: senseUnitSchema.optional(),
     current: measurementSchema,
     baseline: measurementSchema.nullable(),
+    /** The same figure in further currencies: never added up. */
+    more: z.array(amountSchema).max(20).optional(),
+    /** Which direction needs a person: colours the change. */
+    better: z.enum(["higher", "lower"]).optional(),
+    ...resultContext,
   }),
-  z.object({
+  /** Values over time, one line per currency, channel or measure. */
+  series: z.object({
     kind: z.literal("series"),
+    granularity: senseGranularitySchema,
     truncated: z.boolean().optional(),
-    points: z
-      .array(z.object({ at: z.iso.datetime(), ...measurementSchema.shape }))
-      .max(1500),
+    lines: z
+      .array(
+        z.object({
+          key: z.string().min(1),
+          label: z.string(),
+          unit: senseUnitSchema,
+          points: z
+            .array(
+              z.object({ at: z.iso.datetime(), ...measurementSchema.shape }),
+            )
+            .max(1500),
+        }),
+      )
+      .max(20),
+    ...resultContext,
   }),
-  z.object({ kind: z.literal("groups"), ...recordPageSchema.shape }),
-  z.object({ kind: z.literal("records"), ...recordPageSchema.shape }),
+  /** One row per category: breakdowns and rankings. */
+  groups: z.object({
+    kind: z.literal("groups"),
+    ...recordPageSchema.shape,
+    ...resultContext,
+  }),
+  /** One row per record. */
+  records: z.object({
+    kind: z.literal("records"),
+    ...recordPageSchema.shape,
+    ...resultContext,
+  }),
+  /** Steps in order, each a part of the one before. */
+  funnel: z.object({
+    kind: z.literal("funnel"),
+    steps: z
+      .array(
+        z.object({
+          key: z.string().min(1),
+          label: z.string(),
+          value: z.number(),
+          link: senseLinkSchema.optional(),
+        }),
+      )
+      .max(20),
+    ...resultContext,
+  }),
+  /** Start groups against the periods after their start. */
+  cohort: z.object({
+    kind: z.literal("cohort"),
+    unit: senseUnitSchema,
+    columns: z.array(z.string()).max(60),
+    rows: z
+      .array(
+        z.object({
+          key: z.string().min(1),
+          label: z.string(),
+          size: z.number(),
+          values: z.array(z.number().nullable()).max(60),
+        }),
+      )
+      .max(120),
+    ...resultContext,
+  }),
+  /** Things that are fine or not. */
+  status: z.object({
+    kind: z.literal("status"),
+    items: z
+      .array(
+        z.object({
+          key: z.string().min(1),
+          label: z.string(),
+          state: z.enum(["ok", "warning", "critical", "unknown"]),
+          detail: z.string().optional(),
+          link: senseLinkSchema.optional(),
+        }),
+      )
+      .max(100),
+    ...resultContext,
+  }),
+  /** Progress towards a target. */
+  goal: z.object({
+    kind: z.literal("goal"),
+    unit: senseUnitSchema,
+    current: z.number(),
+    target: z.number(),
+    ...resultContext,
+  }),
+} as const;
+
+export const senseResultSchema = z.discriminatedUnion("kind", [
+  senseResultSchemas.scalar,
+  senseResultSchemas.series,
+  senseResultSchemas.groups,
+  senseResultSchemas.records,
+  senseResultSchemas.funnel,
+  senseResultSchemas.cohort,
+  senseResultSchemas.status,
+  senseResultSchemas.goal,
 ]);
 
 export const senseMetricDescriptorSchema = z.object({
@@ -160,6 +302,19 @@ export const senseMetricContextSchema = z.object({
   coverage: z.record(metricIdSchema, senseCoverageSchema),
 });
 
+export const senseShapeSchema = z.enum([
+  "scalar",
+  "series",
+  "groups",
+  "records",
+  "funnel",
+  "cohort",
+  "status",
+  "goal",
+]);
+export type SenseShape = z.infer<typeof senseShapeSchema>;
+export type SenseUnit = z.infer<typeof senseUnitSchema>;
+export type SenseLink = z.infer<typeof senseLinkSchema>;
 export type SenseColumn = z.infer<typeof senseColumnSchema>;
 export type SenseFilter = z.infer<typeof senseFilterSchema>;
 export type SenseInterval = z.infer<typeof senseIntervalSchema>;

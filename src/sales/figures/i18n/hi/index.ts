@@ -1,0 +1,119 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    sales: "बिक्री",
+  },
+  get: {
+    title: "बिक्री के आँकड़े",
+    titleShort: "आँकड़े",
+    description: "खुले कोटेशन, ऑर्डर, बिक्री और लंबित दस्तावेज़, डैशबोर्ड के लिए आँकड़ों में।",
+    fields: {
+      companyId: {
+        label: "कंपनी",
+        description: "वह कंपनी जिसकी बिक्री आप देखना चाहते हैं।",
+      },
+      range: "अवधि",
+      figures: "केवल ये आँकड़े",
+    },
+    figures: {
+      openQuotes: {
+        label: "खुले कोटेशन",
+      },
+      quotedAmount: {
+        label: "कोटेशन में, अभी ऑर्डर नहीं",
+      },
+      ordersToShip: {
+        label: "भेजने बाकी",
+      },
+      ordersToInvoice: {
+        label: "बिल बनाना बाकी",
+      },
+      confirmedOrders: {
+        label: "ऑर्डर",
+      },
+      soldAmount: {
+        label: "बिक्री",
+      },
+      salesByMonth: {
+        label: "महीने के हिसाब से बिक्री",
+      },
+      requestList: {
+        label: "अनुरोध",
+      },
+      draftOrderList: {
+        label: "ड्राफ़्ट ऑर्डर",
+      },
+      orderToInvoiceList: {
+        label: "बिल बनाना बाकी",
+      },
+      latestDocuments: {
+        label: "नए ऑर्डर और कोटेशन",
+      },
+    },
+    columns: {
+      number: "नंबर",
+      kind: "प्रकार",
+      customer: "ग्राहक",
+      date: "तारीख",
+      total: "कुल",
+      sales: "बिक्री",
+      request: "अनुरोध",
+      stage: "चरण",
+      status: "स्थिति",
+      value: "मूल्य",
+    },
+    kinds: {
+      quote: "कोटेशन",
+      order: "ऑर्डर",
+    },
+    links: {
+      quotes: "सभी कोटेशन",
+      orders: "सभी ऑर्डर",
+      sales: "सारी बिक्री",
+      requests: "सभी अनुरोध",
+    },
+    errors: {
+      validation: {
+        title: "जानकारी जांचें",
+        description: "कंपनी ID सही नहीं है।",
+      },
+      unauthorized: {
+        title: "पहले साइन इन करें",
+        description: "अपनी बिक्री देखने के लिए साइन इन करें।",
+      },
+      forbidden: {
+        title: "इस कंपनी तक पहुंच नहीं",
+        description: "आप इस कंपनी के सदस्य नहीं हैं।",
+      },
+      conflict: {
+        title: "डेटा बदल गया",
+        description: "लोड होते समय कुछ बदल गया। सारांश फिर से लोड करें।",
+      },
+      server: {
+        title: "बिक्री लोड नहीं हो सकी",
+        description: "सर्वर सारांश लोड नहीं कर सका। फिर से कोशिश करें।",
+      },
+      unknown: {
+        title: "कुछ गड़बड़ हो गई",
+        description: "सारांश लोड नहीं हो सका। फिर से कोशिश करें।",
+      },
+      network: {
+        title: "इंटरनेट कनेक्शन नहीं",
+        description: "अपना इंटरनेट कनेक्शन जांचें और फिर से कोशिश करें।",
+      },
+      notFound: {
+        title: "कंपनी नहीं मिली",
+        description: "यह कंपनी मौजूद नहीं है या हटा दी गई है।",
+      },
+      unsavedChanges: {
+        title: "बदलाव सेव नहीं हुए",
+        description: "पहले अपने बदलाव सेव करें या हटा दें।",
+      },
+    },
+    success: {
+      title: "बिक्री सारांश लोड हो गया",
+      description: "आपके मौजूदा कोटेशन और ऑर्डर।",
+    },
+  },
+};

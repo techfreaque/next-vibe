@@ -3,7 +3,7 @@
  * Shared authorization helpers for company-scoped operations
  */
 
-import { and, count, eq, getTableColumns } from "drizzle-orm";
+import { and, asc, count, eq, getTableColumns } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -76,6 +76,50 @@ export class CompanyAuthRepository {
       return success(member);
     } catch (error) {
       logger.error("Error verifying company membership", parseError(error));
+      return fail({
+        message: t("auth.errors.server.title"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
+  /**
+   * The company a screen shows: the chosen one, or the caller's first by name.
+   * Null without any company.
+   */
+  static async openCompany(
+    userId: string,
+    companyId: string | undefined,
+    logger: EndpointLogger,
+    locale: CountryLanguage = defaultLocale,
+  ): Promise<ResponseType<CompanyMember | null>> {
+    if (companyId) {
+      return this.requireMember(
+        userId,
+        companyId,
+        CompanyMemberRole.VIEWER,
+        logger,
+        locale,
+      );
+    }
+    try {
+      const [first] = await db
+        .select(getTableColumns(companyMembers))
+        .from(companyMembers)
+        .innerJoin(companies, eq(companies.id, companyMembers.companyId))
+        .where(
+          and(
+            eq(companyMembers.userId, userId),
+            eq(companyMembers.isActive, true),
+            eq(companies.isActive, true),
+          ),
+        )
+        .orderBy(asc(companies.name))
+        .limit(1);
+      return success(first ?? null);
+    } catch (error) {
+      const { t } = scopedTranslation.scopedT(locale);
+      logger.error("Error opening the company", parseError(error));
       return fail({
         message: t("auth.errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,

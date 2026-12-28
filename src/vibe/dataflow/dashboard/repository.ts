@@ -1,0 +1,346 @@
+import "server-only";
+
+import { and, eq, isNull, or, type SQL } from "drizzle-orm";
+import { z } from "zod";
+
+import { getEndpoint } from "@/generated/endpoints/endpoint";
+
+import { getFullPath } from "../../core/core-utils/path";
+import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
+import { makeHeadlessContext } from "../../core/execution-context";
+import type { CountryLanguage } from "../../core/i18n/core/config";
+import { permissionsRegistry } from "../../core/permissions/registry";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "../../core/route/response.schema";
+import { parseError } from "../../core/utils/parse-error";
+import { db } from "../../database";
+import { RouteExecutionExecutor } from "../../execute-tool/repository/core";
+import type { EndpointLogger } from "../../logger/types";
+import { Platform } from "../../platforms/platforms";
+import { runBlocks } from "../engine/blocks";
+import type { SenseActor } from "../engine/executor";
+import type { SenseLink } from "../views/contracts/schema";
+import { senseDashboards } from "./db";
+import { senseShapeOf } from "./fields";
+import { scopedTranslation } from "./i18n";
+import {
+  dashboardAnswerSchema,
+  type DashboardView,
+  displaysFor,
+  type SenseBlock,
+  type SenseFigure,
+  type SensePeriod,
+  sensePeriodRange,
+} from "./schema";
+
+/** The shipped side of a dashboard: what it shows until somebody changes it. */
+export interface DashboardDefault {
+  /** Alias of the dashboard endpoint. */
+  dashboard: string;
+  /** Endpoints whose figures can be added. */
+  sources: readonly string[];
+  blocks: readonly SenseBlock[];
+}
+
+export interface OpenDashboardInput {
+  shipped: DashboardDefault;
+  title: string;
+  actor: SenseActor;
+  /** The app has already checked that the viewer belongs to it. */
+  companyId: string | null;
+  canShare: boolean;
+  period?: SensePeriod;
+  editing?: boolean;
+  notice?: string;
+  actions?: SenseLink[];
+  links?: SenseLink[];
+  logger: EndpointLogger;
+}
+
+export interface SaveDashboardInput {
+  dashboard: string;
+  companyId?: string;
+  forCompany: boolean;
+  /** Nothing means: back to the layout before. */
+  blocks: SenseBlock[] | null;
+}
+
+const figureFieldsSchema = z.record(
+  z.string(),
+  z.object({
+    label: z.string().optional(),
+    description: z.string().optional(),
+    schema: z.instanceof(z.ZodType).optional(),
+  }),
+);
+
+function sameOwner(
+  dashboard: string,
+  companyId: string | null,
+  userId: string | null,
+): SQL | undefined {
+  return and(
+    eq(senseDashboards.dashboard, dashboard),
+    companyId
+      ? eq(senseDashboards.companyId, companyId)
+      : isNull(senseDashboards.companyId),
+    userId
+      ? eq(senseDashboards.userId, userId)
+      : isNull(senseDashboards.userId),
+  );
+}
+
+export class SenseDashboardRepository {
+  /** Layout and results for one viewer: own, then the company's, then shipped. */
+  static async open({
+    shipped,
+    title,
+    actor,
+    companyId,
+    canShare,
+    period,
+    editing = false,
+    notice,
+    actions = [],
+    links = [],
+    logger,
+  }: OpenDashboardInput): Promise<ResponseType<{ view: DashboardView }>> {
+    const [layout, figures] = await Promise.all([
+      this.stored(shipped.dashboard, companyId, actor.user.id),
+      this.figures(shipped.sources, actor),
+    ]);
+    const known = new Map(
+      figures.map((item) => [`${item.tool}:${item.figure}`, item]),
+    );
+    // A figure this viewer may not see, or that no longer exists, is left out.
+    const blocks = notice
+      ? []
+      : (layout.blocks ?? shipped.blocks).flatMap((block) => {
+          const figure = known.get(
+            `${block.source.tool}:${block.source.figure}`,
+          );
+          return figure ? [{ block, figure }] : [];
+        });
+    const outcomes = editing
+      ? undefined
+      : await runBlocks({
+          blocks: blocks.map(({ block }) => block),
+          period,
+          companyId: companyId ?? undefined,
+          actor,
+          logger,
+        });
+    const range = period ? sensePeriodRange(period) : null;
+    return success({
+      view: {
+        dashboard: shipped.dashboard,
+        title,
+        companyId,
+        notice,
+        origin: layout.origin,
+        canShare,
+        period: period ?? null,
+        range: range
+          ? { from: range.from.toISOString(), to: range.to.toISOString() }
+          : null,
+        actions,
+        links,
+        blocks: blocks.map(({ block, figure }) => ({
+          ...block,
+          heading: block.title ?? figure.label,
+          result: null,
+          ...outcomes?.get(block.id),
+        })),
+        ...(editing ? { figures } : {}),
+      },
+    });
+  }
+
+  /**
+   * Store a layout. The dashboard endpoint itself, asked as the caller, says
+   * whether they may see this company and set the layout for everyone.
+   */
+  static async save(
+    input: SaveDashboardInput,
+    actor: SenseActor,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<{ origin: DashboardView["origin"] }>> {
+    const { t } = scopedTranslation.scopedT(actor.locale);
+    const current = await RouteExecutionExecutor.executeGenericHandler({
+      toolName: input.dashboard,
+      data: {
+        editing: true,
+        ...(input.companyId ? { companyId: input.companyId } : {}),
+      },
+      user: actor.user,
+      locale: actor.locale,
+      logger,
+      platform: Platform.MCP,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    });
+    if (!current.success) {
+      return current;
+    }
+    const parsed = dashboardAnswerSchema.safeParse(current.data);
+    if (!parsed.success || parsed.data.view.notice) {
+      return fail({
+        message: t("save.errors.notFound.description"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+    const { view } = parsed.data;
+    if (input.forCompany && !view.canShare) {
+      return fail({
+        message: t("save.errors.forbidden.description"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    const fits = input.blocks?.every(({ source, display }) =>
+      view.figures?.some(
+        (item) =>
+          item.tool === source.tool &&
+          item.figure === source.figure &&
+          displaysFor(item.shape).includes(display),
+      ),
+    );
+    if (fits === false) {
+      return fail({
+        message: t("save.errors.validation.description"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+
+    const userId = input.forCompany ? null : (actor.user.id ?? null);
+    const { blocks } = input;
+    try {
+      if (blocks) {
+        await db
+          .insert(senseDashboards)
+          .values({
+            dashboard: view.dashboard,
+            companyId: view.companyId,
+            userId,
+            blocks,
+          })
+          .onConflictDoUpdate({
+            target: [
+              senseDashboards.dashboard,
+              senseDashboards.companyId,
+              senseDashboards.userId,
+            ],
+            set: { blocks, updatedAt: new Date() },
+          });
+      } else {
+        await db
+          .delete(senseDashboards)
+          .where(sameOwner(view.dashboard, view.companyId, userId));
+      }
+      if (input.forCompany && blocks) {
+        // The person who shares sees what everyone sees from now on.
+        await db
+          .delete(senseDashboards)
+          .where(
+            sameOwner(view.dashboard, view.companyId, actor.user.id ?? null),
+          );
+      }
+      return success({
+        origin: (
+          await this.stored(view.dashboard, view.companyId, actor.user.id)
+        ).origin,
+      });
+    } catch (error) {
+      logger.error("Saving the dashboard failed", parseError(error));
+      return fail({
+        message: t("save.errors.server.description"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
+  /** The stored layout that counts for a viewer, if there is one. */
+  private static async stored(
+    dashboard: string,
+    companyId: string | null,
+    userId: string | undefined,
+  ): Promise<{ origin: DashboardView["origin"]; blocks?: SenseBlock[] }> {
+    const rows = await db
+      .select({
+        userId: senseDashboards.userId,
+        blocks: senseDashboards.blocks,
+      })
+      .from(senseDashboards)
+      .where(
+        or(
+          sameOwner(dashboard, companyId, null),
+          userId ? sameOwner(dashboard, companyId, userId) : undefined,
+        ),
+      );
+    const own = rows.find((row) => row.userId !== null);
+    if (own) {
+      return { origin: "own", blocks: own.blocks };
+    }
+    const [company] = rows;
+    return company
+      ? { origin: "company", blocks: company.blocks }
+      : { origin: "default" };
+  }
+
+  /** Every figure of the given sources that this viewer may read. */
+  private static async figures(
+    sources: readonly string[],
+    { user, locale }: SenseActor,
+  ): Promise<SenseFigure[]> {
+    const found = await Promise.all(
+      sources.map(async (tool): Promise<SenseFigure[]> => {
+        const path = getFullPath(tool);
+        const endpoint = path ? await getEndpoint(path) : null;
+        if (
+          !endpoint ||
+          !permissionsRegistry.validateEndpointAccess(
+            endpoint,
+            user,
+            Platform.MCP,
+          ).allowed
+        ) {
+          return [];
+        }
+        return figuresOf(tool, endpoint, locale);
+      }),
+    );
+    return found.flat();
+  }
+}
+
+function figuresOf(
+  tool: string,
+  endpoint: CreateApiEndpointAny,
+  locale: CountryLanguage,
+): SenseFigure[] {
+  const translate = (key: string | undefined): string =>
+    key ? endpoint.scopedTranslation.scopedT(locale).t(key) : "";
+  const fields =
+    "children" in endpoint.fields
+      ? figureFieldsSchema.safeParse(endpoint.fields.children).data
+      : undefined;
+  return Object.entries(fields ?? {}).flatMap(([figure, field]) => {
+    const shape = field.schema ? senseShapeOf(field.schema) : undefined;
+    return shape
+      ? [
+          {
+            tool,
+            figure,
+            label: translate(field.label),
+            ...(field.description
+              ? { description: translate(field.description) }
+              : {}),
+            group: translate(endpoint.title),
+            shape,
+          },
+        ]
+      : [];
+  });
+}

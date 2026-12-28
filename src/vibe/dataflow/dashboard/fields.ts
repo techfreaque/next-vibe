@@ -1,0 +1,173 @@
+/**
+ * Field helpers for the two endpoints behind a dashboard: the source that
+ * returns figures and the dashboard that shows them. No server imports.
+ */
+
+import { z } from "zod";
+
+import { dateSchema } from "../../core/definition/common.schema";
+import { FieldDataType, WidgetType } from "../../core/definition/enums";
+import { lazyWidget } from "../../unified-ui/_shared/lazy-widget";
+import {
+  requestField,
+  responseField,
+} from "../../unified-ui/_shared/utils-i18n";
+import { senseResultSchemas, type SenseShape } from "../views/contracts/schema";
+import { dashboardViewSchema, sensePeriodSchema } from "./schema";
+
+/** Pass it as `render` of a dashboard endpoint. */
+export const SenseDashboardWidgetLazy = lazyWidget(() =>
+  import("./widget/dashboard").then((m) => ({
+    default: m.SenseDashboardWidget,
+  })),
+);
+
+interface AnyScoped {
+  ScopedTranslationKey: string;
+}
+
+// A source leaves out what was not asked for.
+const figureSchemas = {
+  scalar: senseResultSchemas.scalar.optional(),
+  series: senseResultSchemas.series.optional(),
+  groups: senseResultSchemas.groups.optional(),
+  records: senseResultSchemas.records.optional(),
+  funnel: senseResultSchemas.funnel.optional(),
+  cohort: senseResultSchemas.cohort.optional(),
+  status: senseResultSchemas.status.optional(),
+  goal: senseResultSchemas.goal.optional(),
+} as const;
+
+interface Labelled<TST extends AnyScoped> {
+  label: TST["ScopedTranslationKey"];
+}
+
+interface AskField<
+  TST extends AnyScoped,
+  TKind,
+  TSchema,
+> extends Labelled<TST> {
+  type: WidgetType.FORM_FIELD;
+  fieldType: TKind;
+  schema: TSchema;
+  hidden?: true;
+  includeInCacheKey?: true;
+  usage: { request: "data"; response?: never };
+  schemaType: "primitive";
+}
+
+const rangeSchema = z.object({ from: dateSchema, to: dateSchema }).optional();
+const figuresSchema = z.array(z.string()).optional();
+const periodSchema = sensePeriodSchema.optional();
+const editingSchema = z.boolean().optional();
+
+/** One figure of a source. Its label names the block, its shape the displays. */
+export function senseFigureField<
+  TST extends AnyScoped,
+  TShape extends SenseShape,
+>(
+  st: TST,
+  shape: TShape,
+  opts: {
+    label: TST["ScopedTranslationKey"];
+    description?: TST["ScopedTranslationKey"];
+  },
+): {
+  type: WidgetType.TEXT;
+  label: TST["ScopedTranslationKey"];
+  description: TST["ScopedTranslationKey"] | undefined;
+  schema: (typeof figureSchemas)[TShape];
+  usage: { request?: never; response: true };
+  schemaType: "primitive";
+} {
+  return responseField(st, {
+    type: WidgetType.TEXT,
+    label: opts.label,
+    description: opts.description,
+    schema: figureSchemas[shape],
+  });
+}
+
+/** Shape of a response field made with `senseFigureField`, else nothing. */
+export function senseShapeOf(schema: z.ZodTypeAny): SenseShape | undefined {
+  return SHAPES.find((shape) => figureSchemas[shape] === schema);
+}
+
+const SHAPES: readonly SenseShape[] = [
+  "scalar",
+  "series",
+  "groups",
+  "records",
+  "funnel",
+  "cohort",
+  "status",
+  "goal",
+];
+
+/** Request fields every source shares; the engine fills them in. */
+export function senseSourceRequestFields<TST extends AnyScoped>(
+  st: TST,
+  keys: {
+    range: TST["ScopedTranslationKey"];
+    figures: TST["ScopedTranslationKey"];
+  },
+): {
+  range: AskField<TST, FieldDataType.DATE_RANGE, typeof rangeSchema>;
+  figures: AskField<TST, FieldDataType.TAGS, typeof figuresSchema>;
+} {
+  return {
+    range: requestField(st, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.DATE_RANGE,
+      label: keys.range,
+      schema: rangeSchema,
+    }),
+    figures: requestField(st, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TAGS,
+      label: keys.figures,
+      schema: figuresSchema,
+    }),
+  };
+}
+
+/** Everything a dashboard endpoint needs besides its company field. */
+export function dashboardFields<TST extends AnyScoped>(
+  st: TST,
+  keys: { period: TST["ScopedTranslationKey"] },
+): {
+  period: AskField<TST, FieldDataType.TEXT, typeof periodSchema>;
+  editing: AskField<TST, FieldDataType.BOOLEAN, typeof editingSchema>;
+  view: {
+    type: WidgetType.TEXT;
+    hidden: true;
+    schema: typeof dashboardViewSchema;
+    usage: { request?: never; response: true };
+    schemaType: "primitive";
+  };
+} {
+  return {
+    period: requestField(st, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: keys.period,
+      hidden: true,
+      includeInCacheKey: true,
+      schema: periodSchema,
+    }),
+    /** Layout, rights and available figures only, without reading any data. */
+    editing: requestField(st, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: keys.period,
+      hidden: true,
+      includeInCacheKey: true,
+      schema: editingSchema,
+    }),
+    view: responseField(st, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: dashboardViewSchema,
+    }),
+  };
+}

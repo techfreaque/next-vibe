@@ -1,0 +1,121 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    sales: "predaj",
+  },
+  get: {
+    title: "Čísla predaja",
+    titleShort: "Čísla",
+    description:
+      "Otvorené ponuky, objednávky, predaj a čakajúce doklady ako čísla pre prehľady.",
+    fields: {
+      companyId: {
+        label: "Firma",
+        description: "Firma, ktorej predaj chcete vidieť.",
+      },
+      range: "Obdobie",
+      figures: "Len tieto čísla",
+    },
+    figures: {
+      openQuotes: {
+        label: "Otvorené ponuky",
+      },
+      quotedAmount: {
+        label: "V ponukách, zatiaľ bez objednávky",
+      },
+      ordersToShip: {
+        label: "Na expedíciu",
+      },
+      ordersToInvoice: {
+        label: "Na fakturáciu",
+      },
+      confirmedOrders: {
+        label: "Objednávky",
+      },
+      soldAmount: {
+        label: "Predané",
+      },
+      salesByMonth: {
+        label: "Predaje podľa mesiacov",
+      },
+      requestList: {
+        label: "Dopyty",
+      },
+      draftOrderList: {
+        label: "Rozpracované objednávky",
+      },
+      orderToInvoiceList: {
+        label: "Na fakturáciu",
+      },
+      latestDocuments: {
+        label: "Najnovšie objednávky a ponuky",
+      },
+    },
+    columns: {
+      number: "Číslo",
+      kind: "Druh",
+      customer: "Zákazník",
+      date: "Dátum",
+      total: "Spolu",
+      sales: "Predaje",
+      request: "Dopyt",
+      stage: "Fáza",
+      status: "Stav",
+      value: "Hodnota",
+    },
+    kinds: {
+      quote: "Ponuka",
+      order: "Objednávka",
+    },
+    links: {
+      quotes: "Všetky ponuky",
+      orders: "Všetky objednávky",
+      sales: "Všetky predaje",
+      requests: "Všetky dopyty",
+    },
+    errors: {
+      validation: {
+        title: "Skontrolujte údaje",
+        description: "ID firmy nie je platné.",
+      },
+      unauthorized: {
+        title: "Najprv sa prihláste",
+        description: "Prihláste sa, aby ste videli svoj predaj.",
+      },
+      forbidden: {
+        title: "Do tejto firmy nemáte prístup",
+        description: "Nie ste členom tejto firmy.",
+      },
+      conflict: {
+        title: "Údaje sa zmenili",
+        description:
+          "Počas načítania sa niečo zmenilo. Načítajte prehľad znova.",
+      },
+      server: {
+        title: "Predaj sa nepodarilo načítať",
+        description: "Server nenačítal prehľad. Skúste to znova.",
+      },
+      unknown: {
+        title: "Niečo sa pokazilo",
+        description: "Prehľad sa nepodarilo načítať. Skúste to znova.",
+      },
+      network: {
+        title: "Bez pripojenia",
+        description: "Skontrolujte internetové pripojenie a skúste to znova.",
+      },
+      notFound: {
+        title: "Firma sa nenašla",
+        description: "Táto firma neexistuje alebo bola odstránená.",
+      },
+      unsavedChanges: {
+        title: "Neuložené zmeny",
+        description: "Najprv zmeny uložte alebo zahoďte.",
+      },
+    },
+    success: {
+      title: "Prehľad predaja načítaný",
+      description: "Vaše aktuálne ponuky a objednávky.",
+    },
+  },
+};

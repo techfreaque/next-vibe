@@ -64,7 +64,10 @@ function matchesFilter(column: SenseColumn, filter: SenseFilter): boolean {
     );
   }
   return (
-    typeof filter.value === (column.type === "text" ? "string" : column.type)
+    typeof filter.value ===
+    (column.type === "text" || column.type === "status"
+      ? "string"
+      : column.type)
   );
 }
 

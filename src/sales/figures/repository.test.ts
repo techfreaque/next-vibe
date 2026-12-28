@@ -9,6 +9,7 @@ import { OpportunityStatus } from "@/crm/enum";
 import { EstimateStatus, InvoiceStatus } from "@/payment/enum";
 
 import { SalesInvoiceStatus, SalesOrderStatus } from "../enum";
+import type { SalesFiguresResponseOutput } from "./definition";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -72,41 +73,61 @@ beforeAll(async () => {
 });
 afterAll(() => pg.close());
 
-test("counts, sales by month and the recent list stay within the member's company", async () => {
-  const { SalesDashboardRepository } = await import("./repository");
-  const result = await SalesDashboardRepository.getDashboard(
+const { SalesFiguresRepository } = await import("./repository");
+
+async function read(
+  figures: string[] | undefined,
+  data: { companyId?: string; range?: { from: Date; to: Date } } = {},
+): Promise<SalesFiguresResponseOutput> {
+  const result = await SalesFiguresRepository.read(
     viewer,
-    {},
+    { figures, ...data },
     logger,
+    defaultLocale,
   );
   expect(result.success).toBe(true);
-  if (!result.success) {
-    return;
-  }
-  expect(result.data).toMatchObject({
-    selectedCompanyId: company,
-    canWrite: false,
-    openQuoteCount: 2,
-    toDeliverCount: 2,
-    toInvoiceCount: 2,
-    confirmedThisMonthCount: 2,
-    moneyByCurrency: [
-      { currency: "EUR", openQuotes: 200, salesThisMonth: 150 },
-      { currency: "PLN", openQuotes: 0, salesThisMonth: 0 },
-      { currency: "USD", openQuotes: 30, salesThisMonth: 0 },
-    ],
+  return result.success ? result.data : {};
+}
+
+const numbers = (
+  records: SalesFiguresResponseOutput["latestDocuments"],
+): string[] =>
+  (records?.rows ?? []).map((row) => String(row.cells["number"]));
+
+test("counts and money stay within the member's company", async () => {
+  const figures = await read(undefined);
+  expect(figures.openQuotes?.current.value).toBe(2);
+  expect(figures.ordersToShip?.current.value).toBe(2);
+  expect(figures.ordersToInvoice?.current.value).toBe(2);
+  expect(figures.confirmedOrders?.current.value).toBe(2);
+  // Two currencies are never added up.
+  expect(figures.quotedAmount).toMatchObject({
+    current: { value: 200 },
+    unit: { currency: "EUR" },
+    more: [{ value: 30, unit: { currency: "USD" } }],
   });
-  // Sold this month and the months of the year come from the sales register.
-  // Last year's invoice stays out of this year's months.
-  expect(result.data.salesByMonth).toEqual([
-    {
-      month: new Date().toISOString().slice(0, 7),
-      currency: "EUR",
-      count: 1,
-      total: 150,
+  expect(figures.soldAmount?.current.value).toBe(150);
+});
+
+test("sales by month hold the count and the total of the asked period", async () => {
+  const year = new Date().getUTCFullYear();
+  const { salesByMonth } = await read(["salesByMonth"], {
+    range: {
+      from: new Date(Date.UTC(year, 0, 1)),
+      to: new Date(Date.UTC(year + 1, 0, 1)),
     },
+  });
+  // Last year's invoice stays out of this year's months.
+  const at = `${new Date().toISOString().slice(0, 7)}-01T00:00:00.000Z`;
+  expect(salesByMonth?.lines).toMatchObject([
+    { key: "count", points: [{ at, value: 1 }] },
+    { key: "EUR", points: [{ at, value: 150 }] },
   ]);
-  expect(result.data.recent.map((row) => row.number)).toEqual([
+});
+
+test("lists show the oldest work first and the newest documents first", async () => {
+  const figures = await read(undefined);
+  expect(numbers(figures.latestDocuments)).toEqual([
     "EST-1",
     "SO-1",
     "SO-2",
@@ -116,34 +137,39 @@ test("counts, sales by month and the recent list stay within the member's compan
     "SO-5",
     "EST-3",
   ]);
-  // The work queue lists the oldest order date first. SO-1 was entered after
-  // SO-5 but ordered earlier, so its creation date must not decide.
-  expect(result.data.workQueue).toMatchObject({
-    canInvoice: false,
-    requestCount: 2,
-    draftCount: 1,
-    requests: [
-      { title: "Next request", stage: "First talk", value: null },
-      { title: "Later request", stage: "First talk", value: 300 },
+  expect(figures.latestDocuments?.rows[0]?.cells["customer"]).toBe("Walk-in");
+  expect(figures.latestDocuments?.rows[1]?.cells["customer"]).toBe("Linden");
+  // SO-1 was entered after SO-5 but ordered earlier, so its creation date must
+  // not decide.
+  expect(numbers(figures.orderToInvoiceList)).toEqual(["SO-1", "SO-5"]);
+  expect(numbers(figures.draftOrderList)).toEqual(["SO-3"]);
+  expect(figures.requestList).toMatchObject({
+    filteredTotal: 2,
+    rows: [
+      { cells: { title: "Next request", stage: "First talk", total: null } },
+      { cells: { title: "Later request", stage: "First talk", total: 300 } },
     ],
-    drafts: [{ number: "SO-3", date: "2026-11-03T00:00:00.000Z" }],
-    toInvoice: [{ number: "SO-1" }, { number: "SO-5" }],
   });
-  expect(result.data.recent[0]).toMatchObject({
-    kind: "quote",
-    customer: "Walk-in",
-  });
-  expect(result.data.recent[1]).toMatchObject({
-    kind: "order",
-    customer: "Linden",
-  });
-  expect(
-    (
-      await SalesDashboardRepository.getDashboard(
-        viewer,
-        { companyId: other },
-        logger,
-      )
-    ).success,
-  ).toBe(false);
+});
+
+test("a viewer gets no invoice button", async () => {
+  const { orderToInvoiceList } = await read(["orderToInvoiceList"]);
+  expect(orderToInvoiceList?.rows.every((row) => !row.actions)).toBe(true);
+});
+
+test("only the figures asked for are read", async () => {
+  const figures = await read(["openQuotes"]);
+  expect(figures.openQuotes).toBeDefined();
+  expect(figures.latestDocuments).toBeUndefined();
+  expect(figures.salesByMonth).toBeUndefined();
+});
+
+test("another company is refused", async () => {
+  const result = await SalesFiguresRepository.read(
+    viewer,
+    { companyId: other },
+    logger,
+    defaultLocale,
+  );
+  expect(result.success).toBe(false);
 });
