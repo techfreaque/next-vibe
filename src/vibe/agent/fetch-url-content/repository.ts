@@ -595,12 +595,12 @@ async function readFromCache(
     }
 
     setPhase("content");
-    const base64 = await adapter.readFileAsBase64(metadata.id, CACHE_THREAD_ID);
-    if (!base64) {
+    const stored = await adapter.readFileBytes(metadata.id, CACHE_THREAD_ID);
+    if (!stored?.bytes.byteLength) {
       return CACHE_READ_FAILED;
     }
 
-    return Buffer.from(base64, "base64").toString("utf-8");
+    return stored.bytes.toString("utf-8");
   } catch {
     return CACHE_READ_FAILED;
   }

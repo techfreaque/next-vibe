@@ -235,16 +235,18 @@ export async function readStoredMedia(
     return null;
   }
   const storage = getStorageAdapter();
-  const base64 = await storage.readFileAsBase64(fileId, threadId);
-  if (!base64) {
+  const stored = await storage.readFileBytes(fileId, threadId);
+  if (!stored?.bytes.byteLength) {
     return null;
   }
-  const metadata = await storage.getFileMetadata(fileId, threadId);
-  const mimeType =
-    !metadata?.mimeType || metadata.mimeType === "application/octet-stream"
-      ? mimeFromUrl(filename)
-      : metadata.mimeType;
-  return { buffer: Buffer.from(base64, "base64"), mimeType };
+  const { mimeType } = stored.metadata;
+  return {
+    buffer: stored.bytes,
+    mimeType:
+      !mimeType || mimeType === "application/octet-stream"
+        ? mimeFromUrl(filename)
+        : mimeType,
+  };
 }
 
 /** Bytes behind a storage URL a tool returned for this call (null for foreign URLs). */

@@ -186,11 +186,11 @@ export async function readQueuedRecording(params: {
 } | null> {
   const { recording, threadId, messageId, logger } = params;
   const { getStorageAdapter } = await import("../../../chat/storage");
-  const bytes = await getStorageAdapter().readFileAsBase64(
+  const stored = await getStorageAdapter().readFileBytes(
     recording.id,
     threadId,
   );
-  if (!bytes) {
+  if (!stored?.bytes.byteLength) {
     logger.error("[Queue] Queued recording missing from storage", {
       messageId,
       threadId,
@@ -199,7 +199,7 @@ export async function readQueuedRecording(params: {
     });
     return null;
   }
-  const file = new File([Buffer.from(bytes, "base64")], recording.filename, {
+  const file = new File([new Uint8Array(stored.bytes)], recording.filename, {
     type: recording.mimeType,
   });
   const language = sttLanguageSchema.safeParse(recording.language).data;
