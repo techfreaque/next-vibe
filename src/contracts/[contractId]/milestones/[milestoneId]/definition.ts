@@ -27,7 +27,7 @@ import {
   EXAMPLE_CONTRACT_ID,
   EXAMPLE_DOCUMENT_ID,
   EXAMPLE_MILESTONE_ID,
-} from "../../../shared/definition";
+} from "../../../shared/endpoint-basics";
 
 const MilestoneActionWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.MilestoneActionWidget })),

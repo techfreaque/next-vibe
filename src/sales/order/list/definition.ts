@@ -45,7 +45,7 @@ import {
   SALES_EXAMPLE_IDS,
   salesAllowedRoles,
   salesErrorTypes,
-} from "../shared/definition";
+} from "../shared/endpoint-basics";
 import { SALES_ORDERS_ALIAS } from "./constants";
 
 const OrderListWidgetLazy = lazyWidget(() =>

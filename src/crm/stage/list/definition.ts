@@ -28,7 +28,7 @@ import {
   CRM_EXAMPLE_IDS,
   crmAllowedRoles,
   crmErrorTypes,
-} from "../../shared/definition";
+} from "../../shared/endpoint-basics";
 import stageArchive from "../[stageId]/archive/definition";
 import stageUpdate from "../[stageId]/update/definition";
 import { CRM_STAGES_ALIAS } from "./constants";

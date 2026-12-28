@@ -22,7 +22,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { crmActivities } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import { authorizeCrmRecord, isCompanyMember } from "../../../shared/access";
-import { crmDay } from "../../../shared/definition";
+import { crmDay } from "../../../shared/endpoint-basics";
 import { activitySummary } from "../../shared/summary";
 import type {
   CrmActivityGetResponseOutput,

@@ -26,7 +26,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { salesAllowedRoles } from "../../order/shared/definition";
+import { salesAllowedRoles } from "../../order/shared/endpoint-basics";
 import {
   SaleKind,
   SaleKindDB,

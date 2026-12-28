@@ -27,7 +27,7 @@ import {
   EXAMPLE_COMPANY_ID,
   EXAMPLE_INVOICE_ID,
   EXAMPLE_USER_ID,
-} from "../shared/definition";
+} from "../shared/endpoint-basics";
 
 const CommissionReportWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CommissionReportWidget })),

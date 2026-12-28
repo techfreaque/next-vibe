@@ -22,7 +22,7 @@ import {
   CRM_EXAMPLE_IDS,
   crmAllowedRoles,
   crmErrorTypes,
-} from "../../../shared/definition";
+} from "../../../shared/endpoint-basics";
 import {
   OPPORTUNITY_SUMMARY_EXAMPLE,
   opportunitySummaryResponse,

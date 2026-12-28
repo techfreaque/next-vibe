@@ -31,7 +31,7 @@ import {
   SALES_EXAMPLE_IDS,
   salesAllowedRoles,
   salesErrorTypes,
-} from "../../shared/definition";
+} from "../../shared/endpoint-basics";
 
 const OrderCancelWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SalesOrderCancelWidget })),

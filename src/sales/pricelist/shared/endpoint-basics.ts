@@ -18,7 +18,7 @@ import { z } from "zod";
 
 import { scopedTranslation } from "../i18n";
 
-export { salesAllowedRoles as pricelistAllowedRoles } from "../../order/shared/definition";
+export { salesAllowedRoles as pricelistAllowedRoles } from "../../order/shared/endpoint-basics";
 
 export const pricelistErrorTypes = {
   [EndpointErrorTypes.VALIDATION_FAILED]: {

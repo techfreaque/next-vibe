@@ -27,7 +27,7 @@ import {
   contractRoles,
   EXAMPLE_COMPANY_ID,
   EXAMPLE_CONTRACT_ID,
-} from "../shared/definition";
+} from "../shared/endpoint-basics";
 import { profitabilitySchema } from "../shared/fields";
 
 const ContractProfitabilityWidgetLazy = lazyWidget(() =>

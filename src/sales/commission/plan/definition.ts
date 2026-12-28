@@ -32,7 +32,7 @@ import {
   commissionErrorTypes,
   EXAMPLE_COMPANY_ID,
   EXAMPLE_USER_ID,
-} from "../shared/definition";
+} from "../shared/endpoint-basics";
 
 const CommissionPlanWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CommissionPlanWidget })),

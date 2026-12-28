@@ -36,7 +36,7 @@ import {
   EXAMPLE_PARTNER_ID,
   partnerPickerEndpoint,
   projectPickerEndpoint,
-} from "../shared/definition";
+} from "../shared/endpoint-basics";
 
 const ContractCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ContractCreateWidget })),

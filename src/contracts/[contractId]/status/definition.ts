@@ -26,7 +26,7 @@ import {
   contractErrorTypes,
   contractRoles,
   EXAMPLE_CONTRACT_ID,
-} from "../../shared/definition";
+} from "../../shared/endpoint-basics";
 
 const ContractStatusWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ContractStatusWidget })),

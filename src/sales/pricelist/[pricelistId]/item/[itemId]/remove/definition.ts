@@ -23,7 +23,7 @@ import {
   PRICELIST_EXAMPLE_IDS,
   pricelistAllowedRoles,
   pricelistErrorTypes,
-} from "../../../../shared/definition";
+} from "../../../../shared/endpoint-basics";
 
 const ItemRemoveWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PricelistItemRemoveWidget })),

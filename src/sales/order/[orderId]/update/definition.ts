@@ -31,7 +31,7 @@ import {
   salesAllowedRoles,
   salesErrorTypes,
   salesLineInputSchema,
-} from "../../shared/definition";
+} from "../../shared/endpoint-basics";
 
 const OrderUpdateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SalesOrderUpdateWidget })),

@@ -19,7 +19,7 @@ import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { salesAllowedRoles } from "../order/shared/definition";
+import { salesAllowedRoles } from "../order/shared/endpoint-basics";
 import { SALES_DASHBOARD_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 

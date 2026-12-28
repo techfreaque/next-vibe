@@ -21,7 +21,7 @@ import {
   EXAMPLE_CONTRACT_ID,
   EXAMPLE_DOCUMENT_ID,
   invoicePickerEndpoint,
-} from "../../shared/definition";
+} from "../../shared/endpoint-basics";
 
 const ContractDocumentWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ContractDocumentWidget })),

@@ -27,7 +27,7 @@ import {
   EXAMPLE_LINE_ID,
   EXAMPLE_MILESTONE_ID,
   EXAMPLE_PARTNER_ID,
-} from "../shared/definition";
+} from "../shared/endpoint-basics";
 import {
   contractHeaderSchema,
   documentSchema,

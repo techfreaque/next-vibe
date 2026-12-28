@@ -20,7 +20,7 @@ import {
   CRM_EXAMPLE_IDS,
   crmDateSchema,
   crmDayResponseSchema,
-} from "../../shared/definition";
+} from "../../shared/endpoint-basics";
 
 export const activityEditableFields = {
   kind: requestField(scopedTranslation, {

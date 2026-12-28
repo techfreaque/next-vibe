@@ -40,7 +40,7 @@ import {
   crmAllowedRoles,
   crmDayResponseSchema,
   crmErrorTypes,
-} from "../../shared/definition";
+} from "../../shared/endpoint-basics";
 import opportunityGet from "../[opportunityId]/get/definition";
 import opportunityLost from "../[opportunityId]/lost/definition";
 import opportunityMove from "../[opportunityId]/move/definition";

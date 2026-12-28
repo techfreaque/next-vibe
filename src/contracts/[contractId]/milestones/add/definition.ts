@@ -20,7 +20,7 @@ import {
   contractRoles,
   EXAMPLE_CONTRACT_ID,
   EXAMPLE_MILESTONE_ID,
-} from "../../../shared/definition";
+} from "../../../shared/endpoint-basics";
 
 const MilestoneAddWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.MilestoneAddWidget })),

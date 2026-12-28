@@ -31,7 +31,7 @@ import { crmOpportunities } from "../../db";
 import { OpportunityStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { isCompanyMember, resolveCrmCompany } from "../../shared/access";
-import { crmDay } from "../../shared/definition";
+import { crmDay } from "../../shared/endpoint-basics";
 import { activeStages, ensureDefaultStages } from "../../stage/shared/stages";
 import {
   companyStage,

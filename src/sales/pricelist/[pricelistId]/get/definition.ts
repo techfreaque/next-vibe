@@ -30,7 +30,7 @@ import {
   pricelistErrorTypes,
   pricelistItemChildren,
   pricelistSummaryChildren,
-} from "../../shared/definition";
+} from "../../shared/endpoint-basics";
 
 const PricelistGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PricelistGetWidget })),

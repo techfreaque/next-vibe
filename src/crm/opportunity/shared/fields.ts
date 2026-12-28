@@ -20,7 +20,10 @@ import { z } from "zod";
 
 import { OpportunityStatusDB, OpportunityStatusOptions } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { crmDateSchema, crmDayResponseSchema } from "../../shared/definition";
+import {
+  crmDateSchema,
+  crmDayResponseSchema,
+} from "../../shared/endpoint-basics";
 
 export const opportunityIdPathField = requestUrlPathParamsField(
   scopedTranslation,

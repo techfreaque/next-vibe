@@ -23,7 +23,7 @@ import {
   pricelistAllowedRoles,
   pricelistErrorTypes,
   pricelistSummaryResponse,
-} from "../shared/definition";
+} from "../shared/endpoint-basics";
 
 const PricelistCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PricelistCreateWidget })),

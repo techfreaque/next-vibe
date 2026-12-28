@@ -40,7 +40,7 @@ import {
   salesAllowedRoles,
   salesErrorTypes,
   salesLineQuantitySchema,
-} from "../../shared/definition";
+} from "../../shared/endpoint-basics";
 
 const InvoiceWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SalesOrderInvoiceWidget })),

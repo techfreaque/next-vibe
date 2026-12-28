@@ -18,7 +18,7 @@ import { customerPartnerIdFor } from "@/contacts/partner/shared/document-custome
 import { crmOpportunities } from "../../../db";
 import { OpportunityStatus } from "../../../enum";
 import { isCompanyMember } from "../../../shared/access";
-import { crmDay } from "../../../shared/definition";
+import { crmDay } from "../../../shared/endpoint-basics";
 import { runOpportunityAction } from "../../shared/action";
 import type {
   CrmOpportunityUpdateRequestOutput,

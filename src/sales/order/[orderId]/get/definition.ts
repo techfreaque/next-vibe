@@ -33,7 +33,7 @@ import {
   SALES_EXAMPLE_IDS,
   salesAllowedRoles,
   salesErrorTypes,
-} from "../../shared/definition";
+} from "../../shared/endpoint-basics";
 
 const OrderGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SalesOrderGetWidget })),

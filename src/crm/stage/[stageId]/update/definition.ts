@@ -20,7 +20,7 @@ import {
   CRM_EXAMPLE_IDS,
   crmAllowedRoles,
   crmErrorTypes,
-} from "../../../shared/definition";
+} from "../../../shared/endpoint-basics";
 import {
   stageFoldedField,
   stageNameOptionalField,

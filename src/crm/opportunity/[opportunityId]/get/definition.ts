@@ -32,7 +32,7 @@ import {
   crmAllowedRoles,
   crmDayResponseSchema,
   crmErrorTypes,
-} from "../../../shared/definition";
+} from "../../../shared/endpoint-basics";
 
 const OpportunityGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CrmOpportunityGetWidget })),

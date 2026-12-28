@@ -29,7 +29,7 @@ import {
   EXAMPLE_CONTRACT_ID,
   EXAMPLE_DOCUMENT_ID,
   EXAMPLE_LINE_ID,
-} from "../shared/definition";
+} from "../shared/endpoint-basics";
 import { priceDifferenceSchema } from "../shared/fields";
 
 const PriceCheckWidgetLazy = lazyWidget(() =>

@@ -27,7 +27,7 @@ import { OpportunityStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { weighted } from "../../opportunity/shared/records";
 import { money, resolveCrmCompany, todayDay } from "../../shared/access";
-import { crmDay } from "../../shared/definition";
+import { crmDay } from "../../shared/endpoint-basics";
 import {
   activeStages,
   ensureDefaultStages,

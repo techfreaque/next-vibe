@@ -23,7 +23,7 @@ import {
   CRM_EXAMPLE_IDS,
   crmAllowedRoles,
   crmErrorTypes,
-} from "../../shared/definition";
+} from "../../shared/endpoint-basics";
 import { stageSummarySchema } from "../shared/fields";
 
 const StageReorderWidgetLazy = lazyWidget(() =>

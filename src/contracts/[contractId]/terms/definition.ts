@@ -25,7 +25,7 @@ import {
   contractRoles,
   daysSchema,
   EXAMPLE_CONTRACT_ID,
-} from "../../shared/definition";
+} from "../../shared/endpoint-basics";
 
 const ContractTermsWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ContractTermsWidget })),

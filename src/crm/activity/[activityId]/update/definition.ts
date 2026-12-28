@@ -23,7 +23,7 @@ import {
   CRM_EXAMPLE_IDS,
   crmAllowedRoles,
   crmErrorTypes,
-} from "../../../shared/definition";
+} from "../../../shared/endpoint-basics";
 import {
   ACTIVITY_SUMMARY_EXAMPLE,
   activityEditableFields,

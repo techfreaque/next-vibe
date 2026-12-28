@@ -26,7 +26,7 @@ import {
   contractDateSchema,
   contractErrorTypes,
   EXAMPLE_CONTRACT_ID,
-} from "../shared/definition";
+} from "../shared/endpoint-basics";
 
 const ExpiryRunWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ExpiryRunWidget })),

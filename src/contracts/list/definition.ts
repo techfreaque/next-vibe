@@ -35,7 +35,7 @@ import {
   EXAMPLE_COMPANY_ID,
   EXAMPLE_CONTRACT_ID,
   EXAMPLE_PARTNER_ID,
-} from "../shared/definition";
+} from "../shared/endpoint-basics";
 import { contractHeaderSchema } from "../shared/fields";
 
 const ContractsWidgetLazy = lazyWidget(() =>
