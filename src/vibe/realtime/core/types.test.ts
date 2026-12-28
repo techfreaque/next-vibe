@@ -265,6 +265,15 @@ type _VerifyMsgCreatedStreamingState = Expect<
   >
 >;
 
+type _VerifyMessageCreatedRunIdOptional = Expect<
+  Equal<
+    "streamingRunId" extends _RequiredKeys<_MessageCreatedResponseData>
+      ? true
+      : false,
+    false
+  >
+>;
+
 // ─── 9. ChannelBinding — the channel keys bind once, by endpoint shape ────────
 //
 // The emitter binds urlPathParams + cache-key requestData at creation. These
