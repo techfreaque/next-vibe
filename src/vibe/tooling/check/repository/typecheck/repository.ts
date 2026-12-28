@@ -15,7 +15,14 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { z } from "zod";
@@ -996,8 +1003,8 @@ export class TypecheckRepository {
   private static readonly HEAVY_DECLARATION_FILES = new Set(["next-env.d.ts"]);
 
   /**
-   * The declaration-only entries of a base config's `include`, to be carried
-   * into a scoped config's own `include`.
+   * The declaration files a base config's `include` names, to be carried into a
+   * scoped config's own `files`.
    *
    * Setting `include` overrides the base's rather than merging with it, which
    * also discards the ambient declarations the base listed there — and those are
@@ -1008,20 +1015,33 @@ export class TypecheckRepository {
    * cover this: it is skipped when the owning config IS the root, precisely the
    * case here.
    *
+   * They come before the targets, as they do in the full program: when two
+   * packages declare the same global, the one loaded first wins, and the
+   * targets' own imports must not decide which one that is.
+   *
    * Kept: `*.d.ts` globs and exact `.d.ts` filenames. Dropped: source sweeps
    * (the whole point of scoping) and heavy generated declarations that pull the
    * entire project back in.
    */
-  private static declarationOnlyIncludes(
+  private static includedDeclarations(
     includes: string[] | undefined,
+    ownerRoot: string,
   ): string[] {
-    return (includes ?? []).filter((pattern) => {
-      const normalized = pattern.replaceAll("\\", "/");
-      const basename = normalized.split("/").at(-1) ?? normalized;
-      if (TypecheckRepository.HEAVY_DECLARATION_FILES.has(basename)) {
-        return false;
+    return (includes ?? []).flatMap((pattern) => {
+      if (!pattern.endsWith(".d.ts")) {
+        return [];
       }
-      return normalized.endsWith(".d.ts");
+      if (TypecheckRepository.isGlobPattern(pattern)) {
+        return TypecheckRepository.collectAmbientDeclarations(
+          join(ownerRoot, globToDir(pattern)),
+          ownerRoot,
+        ).toSorted();
+      }
+      return !TypecheckRepository.HEAVY_DECLARATION_FILES.has(
+        basename(pattern),
+      ) && existsSync(join(ownerRoot, pattern))
+        ? [pattern]
+        : [];
     });
   }
 
@@ -1594,6 +1614,11 @@ export class TypecheckRepository {
     // rootPrefix, not prefix: targets are already relative to the project root.
     const scopedFiles = hasExplicitTargets
       ? [
+          // Owner-relative, so `prefix` rather than `rootPrefix`.
+          ...TypecheckRepository.includedDeclarations(
+            mainTsConfig.include,
+            dirname(owningTsconfig),
+          ).map((p) => TypecheckRepository.adjustPath(p, prefix)),
           ...exactFileTargets.map((p) =>
             TypecheckRepository.adjustPath(p, rootPrefix),
           ),
@@ -1609,18 +1634,11 @@ export class TypecheckRepository {
     // never has. The intersection keeps the
     // narrower of the two, so a sub-folder stays scoped and the project root
     // expands to the project's own include.
-    const scopedIncludes = [
-      ...TypecheckRepository.clampGlobsToIncludes(
-        globTargets,
-        mainTsConfig.include,
-        ownerDir,
-      ).map((p) => TypecheckRepository.adjustPath(p, rootPrefix)),
-      // The base's own ambient declarations, which overriding `include` would
-      // otherwise drop. Owner-relative, so `prefix` rather than `rootPrefix`.
-      ...TypecheckRepository.declarationOnlyIncludes(mainTsConfig.include).map(
-        (p) => TypecheckRepository.adjustPath(p, prefix),
-      ),
-    ];
+    const scopedIncludes = TypecheckRepository.clampGlobsToIncludes(
+      globTargets,
+      mainTsConfig.include,
+      ownerDir,
+    ).map((p) => TypecheckRepository.adjustPath(p, rootPrefix));
 
     // An empty program is not a clean program.
     //
@@ -1844,8 +1862,13 @@ export class TypecheckRepository {
           TypecheckRepository.buildResponse([], effectiveData, isMCP),
         );
       }
-      const compilerPath =
-        compilerPaths?.length === 1 ? compilerPaths[0] : compilerPaths;
+      // No path means the whole project: an empty list would filter out every
+      // diagnostic and report a clean check.
+      const compilerPath = compilerPaths?.length
+        ? compilerPaths.length === 1
+          ? compilerPaths[0]
+          : compilerPaths
+        : undefined;
 
       // ── LSP daemon fast-path ─────────────────────────────────────────
       if (typecheckConfig.useLspDaemon) {
