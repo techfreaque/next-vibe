@@ -25,13 +25,19 @@ export async function leadDataFloor(): Promise<Date | null> {
  * classification off the long tail of idle historical leads.
  */
 export function relevantLeadsCondition(win: AnalyticsWindow): SQL {
-  const start = win.previousFrom ?? win.from;
-  return sql`(
-    l.created_at >= ${utcSql(start)}
-    OR l.converted_user_id IS NOT NULL
-    OR EXISTS (SELECT 1 FROM growth_journeys rj WHERE rj.lead_id = l.id
-      AND (rj.user_id IS NOT NULL OR rj.first_chat_at >= ${utcSql(start)} OR rj.first_paid_at >= ${utcSql(start)}))
-    OR EXISTS (SELECT 1 FROM growth_visits rv WHERE rv.lead_id = l.id AND rv.visited_at >= ${utcSql(start)})
-    OR EXISTS (SELECT 1 FROM chat_threads rt WHERE rt.lead_id = l.id AND rt.created_at >= ${utcSql(start)})
-  ) AND l.created_at < ${utcSql(win.to)}`;
+  const start = utcSql(win.previousFrom ?? win.from);
+  const end = utcSql(win.to);
+  // Deduplicate activity before joining so PostgreSQL can scan leads and match their ids in one pass.
+  return sql`l.created_at < ${end} AND l.id IN (
+    SELECT candidate.id FROM leads candidate
+    WHERE candidate.created_at < ${end}
+      AND (candidate.created_at >= ${start} OR candidate.converted_user_id IS NOT NULL)
+    UNION
+    SELECT j.lead_id FROM growth_journeys j
+    WHERE j.user_id IS NOT NULL OR j.first_chat_at >= ${start} OR j.first_paid_at >= ${start}
+    UNION
+    SELECT DISTINCT v.lead_id FROM growth_visits v WHERE v.visited_at >= ${start}
+    UNION
+    SELECT t.lead_id FROM chat_threads t WHERE t.created_at >= ${start}
+  )`;
 }
