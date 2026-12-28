@@ -16,6 +16,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { z } from "zod";
 
 import { parseError } from "../../core/utils/parse-error";
+import { blockingDdl, migrationStatements } from "./ddl";
 import {
   type AppliedMigrationRow,
   type JournaledMigration,
@@ -99,6 +100,23 @@ function postgresCode(error: Error): string | undefined {
 
 const sqlText = (value: string): string => `'${value.replaceAll("'", "''")}'`;
 
+export async function planPendingMigrations(
+  db: NodePgDatabase,
+  migrations: readonly JournaledMigration[],
+): Promise<ReturnType<typeof planMigrations<JournaledMigration>>> {
+  const table = sql`${sql.identifier("public")}.${sql.identifier(MIGRATIONS_TABLE)}`;
+  await db.execute(
+    sql`CREATE TABLE IF NOT EXISTS ${table} (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at bigint)`,
+  );
+  const { rows } = await db.execute<{ hash: string; created_at: string }>(
+    sql`SELECT hash, created_at FROM ${table}`,
+  );
+  return planMigrations(
+    migrations,
+    rows.map((row) => ({ hash: row.hash, createdAt: Number(row.created_at) })),
+  );
+}
+
 /**
  * The entries that could not run, with the way out for whoever operates this
  * database. Nothing is recorded as applied on their behalf: only a look at the
@@ -133,6 +151,63 @@ export class BlockedMigrationsError extends Error {
   }
 }
 
+/** Check DDL against the destination without locking out writers. */
+export async function migrationSafetyIssue(
+  db: NodePgDatabase,
+  tag: string,
+  statements: readonly string[],
+): Promise<string | null> {
+  for (const command of statements.flatMap(migrationStatements)) {
+    const risk = blockingDdl(command);
+    if (!risk) {
+      continue;
+    }
+    const { rows } = await db.execute<{
+      schema: string;
+      relation: string;
+      large: boolean;
+    }>(sql`
+      SELECT n.nspname AS schema, c.relname AS relation,
+        c.reltuples >= 10000 OR pg_total_relation_size(c.oid) >= 67108864 AS large
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.oid = to_regclass(${risk.relation})
+    `);
+    const target = rows[0];
+    if (!target) {
+      continue;
+    }
+    const relation = sql`${sql.identifier(target.schema)}.${sql.identifier(target.relation)}`;
+    const large =
+      target.large ||
+      (
+        await db.execute<{ large: boolean }>(sql`
+        SELECT EXISTS (
+          SELECT 1 FROM ${relation} OFFSET ${risk.plainIndex ? 0 : 9999} LIMIT 1
+        ) AS large
+      `)
+      ).rows[0]?.large === true;
+    if (large) {
+      return `drizzle/${tag}.sql: blocking DDL on ${risk.relation}. ${risk.alternative}`;
+    }
+  }
+  return null;
+}
+
+export async function executeMigrationStatements(
+  db: NodePgDatabase,
+  tag: string,
+  statements: readonly string[],
+): Promise<void> {
+  for (const statement of statements) {
+    const issue = await migrationSafetyIssue(db, tag, [statement]);
+    if (issue) {
+      return await Promise.reject(new Error(issue));
+    }
+    await db.execute(sql.raw(statement));
+  }
+  return undefined;
+}
+
 /**
  * Apply every missing migration in journal order, in one transaction: a
  * failure leaves neither schema changes nor journal rows behind. Refuse
@@ -150,19 +225,9 @@ export async function applyMissingMigrations(
     // The missing set is read under the lock, so parallel runs cannot both
     // apply the same entry.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(864122, 2)`);
-    await tx.execute(
-      sql`CREATE TABLE IF NOT EXISTS ${table} (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at bigint)`,
-    );
-    const { rows } = await tx.execute<{ hash: string; created_at: string }>(
-      sql`SELECT hash, created_at FROM ${table}`,
-    );
-    const appliedRows = rows.map((row) => ({
-      hash: row.hash,
-      createdAt: Number(row.created_at),
-    }));
-    const { missing, unknown, orderErrors } = planMigrations(
+    const { missing, unknown, orderErrors } = await planPendingMigrations(
+      tx,
       migrations,
-      appliedRows,
     );
     if (orderErrors.length > 0) {
       return await Promise.reject(
@@ -175,9 +240,7 @@ export async function applyMissingMigrations(
     for (const migration of missing) {
       try {
         await tx.transaction(async (step) => {
-          for (const statement of migration.sql) {
-            await step.execute(sql.raw(statement));
-          }
+          await executeMigrationStatements(step, migration.tag, migration.sql);
           await step.execute(
             sql`INSERT INTO ${table} (hash, created_at) VALUES (${migration.hash}, ${migration.folderMillis})`,
           );

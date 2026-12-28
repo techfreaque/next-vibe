@@ -1,12 +1,12 @@
 import { setTimeout } from "node:timers/promises";
 
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { Pool } from "pg";
 
 import { parseError } from "../../core/utils/parse-error";
 import type { EndpointLogger } from "../../logger/types";
 import { databaseFailureDiagnostics } from "../error-diagnostics";
-import { type AppliedMigrations, applyMissingMigrations } from "./journal";
+import { applyPostgresMigrationPlan } from "./concurrent";
+import type { AppliedMigrations } from "./journal";
 import type { JournaledMigration } from "./match";
 
 // Four pauses span 34 seconds, so a 30-second report can finish before the
@@ -31,7 +31,7 @@ interface MigrationLockContext {
 export class MigrationLockRetriesExhausted extends Error {
   constructor(readonly context: MigrationLockContext) {
     super(
-      `PostgreSQL migration lock retries exhausted after ${context.attempt} attempts (${context.databaseCode}). The migration transaction was rolled back.`,
+      `PostgreSQL migration lock retries exhausted after ${context.attempt} attempts (${context.databaseCode}). An incomplete migration remains pending.`,
     );
     this.name = "MigrationLockRetriesExhausted";
   }
@@ -85,7 +85,6 @@ export async function runPostgresMigrations(
       "SELECT pg_backend_pid() AS pid",
     );
     const migrationPid = rows[0].pid;
-    const db = drizzle(client);
     for (const [index, retryDelayMs] of LOCK_RETRY_DELAYS_MS.entries()) {
       const attempt = index + 1;
       logger.info("Starting PostgreSQL migration attempt", {
@@ -95,7 +94,7 @@ export async function runPostgresMigrations(
       const observer = new AbortController();
       const observed = observeBlockers(pool, migrationPid, observer.signal);
       try {
-        return await applyMissingMigrations(db, migrations);
+        return await applyPostgresMigrationPlan(client, migrations);
       } catch (error) {
         const parsed = parseError(error);
         const { databaseCode } = databaseFailureDiagnostics(parsed);
@@ -129,6 +128,6 @@ export async function runPostgresMigrations(
       new Error("No PostgreSQL migration attempt ran."),
     );
   } finally {
-    client.release();
+    client.release(true);
   }
 }

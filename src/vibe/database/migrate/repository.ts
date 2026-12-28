@@ -20,6 +20,7 @@ import { databaseEnv } from "../env";
 import { databaseFailureDiagnostics } from "../error-diagnostics";
 import { createStandardPool } from "../pool";
 import type { MigrateResponseOutput } from "./definition";
+import { pgliteIndexDdl } from "./ddl";
 import type { MigrateT } from "./i18n";
 import { scopedTranslation } from "./i18n";
 import { readJournaledMigrations } from "./journal";
@@ -83,7 +84,10 @@ export class DatabaseMigrationRepository {
           if (appliedSet.has(file)) {
             continue;
           }
-          const raw = await readFile(join(migrationsDir, file), "utf8");
+          const raw = (await readFile(join(migrationsDir, file), "utf8"))
+            .split("--> statement-breakpoint")
+            .map(pgliteIndexDdl)
+            .join("--> statement-breakpoint");
           // PGlite doesn't support pgvector, GIN/GiST/BRIN/SP-GiST indexes,
           // or full-text search index expressions — strip those lines.
           // Two-pass: first collect names of GIN/GiST indexes we'll strip, then
@@ -167,6 +171,7 @@ export class DatabaseMigrationRepository {
       max: 2, // Migration connection and read-only lock observer.
       applicationName: "vibe-migrate",
       statementTimeoutMs: 60_000,
+      queryTimeoutMs: 0, // An online index can outlive the transactional SQL budget.
       connectRetry: { retries: 0 },
     });
     try {

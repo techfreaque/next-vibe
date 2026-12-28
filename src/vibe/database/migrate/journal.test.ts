@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { setTimeout as sleep } from "node:timers/promises";
+import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import { createLogger } from "../../logger/create-logger";
 import type { LoggerMetadata } from "../../logger/types";
 import { databaseEnv } from "../env";
+import { blockingDdl, pgliteIndexDdl } from "./ddl";
 import {
   applyMissingMigrations,
   BlockedMigrationsError,
@@ -26,7 +29,12 @@ const migration = (
   tag: string,
   folderMillis: number,
   sql: string[] = [],
-): JournaledMigration => ({ tag, hash: `hash-${tag}`, folderMillis, sql });
+): JournaledMigration => ({
+  tag,
+  hash: `hash-${tag}`,
+  folderMillis,
+  sql,
+});
 
 const journal = (...entries: [string, number][]): MigrationJournal => ({
   version: "7",
@@ -125,6 +133,61 @@ describe("dateNewEntriesLast", () => {
     expect(
       dateNewEntriesLast(before, journal(["a", 100], ["b", 200])),
     ).toBeNull();
+  });
+});
+
+describe("migration safety", () => {
+  it("flags locking statements and permits staged constraints", () => {
+    expect(
+      blockingDdl(
+        '-- SQL comment\nCREATE INDEX "test_idx" ON "public"."test" USING gin (metadata);',
+      )?.relation,
+    ).toBe('"public"."test"');
+    expect(
+      blockingDdl(
+        "ALTER TABLE test ADD CONSTRAINT test_check CHECK (id > 0) NOT VALID;",
+      ),
+    ).toBeNull();
+    expect(
+      blockingDdl(
+        "ALTER TABLE test ADD CHECK (id > 0), ADD CHECK (id < 100) NOT VALID;",
+      ),
+    ).toMatchObject({ relation: "test" });
+    expect(
+      blockingDdl("ALTER TABLE test VALIDATE CONSTRAINT test_check;"),
+    ).toBeNull();
+    expect(
+      blockingDdl("ALTER TABLE test ADD CONSTRAINT test_check CHECK (id > 0);")
+        ?.relation,
+    ).toBe("test");
+    expect(
+      blockingDdl("ALTER TABLE test ALTER COLUMN id SET DATA TYPE bigint;")
+        ?.relation,
+    ).toBe("test");
+  });
+
+  it("creates a btree index on empty embedded PostgreSQL", async () => {
+    const pg = new PGlite();
+    try {
+      await pg.exec("CREATE TABLE test (id integer)");
+      await pg.exec(
+        pgliteIndexDdl("CREATE INDEX CONCURRENTLY test_idx ON test (id)"),
+      );
+      expect(
+        pgliteIndexDdl(
+          "CREATE INDEX CONCURRENTLY test_gin ON test\nUSING gin (id)",
+        ),
+      ).toBe("");
+      expect(
+        (
+          await pg.query(
+            "SELECT 1 FROM pg_indexes WHERE indexname = 'test_idx'",
+          )
+        ).rows,
+      ).toHaveLength(1);
+    } finally {
+      await pg.close();
+    }
   });
 });
 
@@ -234,7 +297,9 @@ describe.skipIf(!isPostgres)("applyMissingMigrations", () => {
         }),
       ).toEqual({ applied: ["trigger"] });
       // The next tests know only the entries before this one.
-      await pool.query("DELETE FROM __drizzle_migrations__ WHERE created_at = 550");
+      await pool.query(
+        "DELETE FROM __drizzle_migrations__ WHERE created_at = 550",
+      );
     } finally {
       await reader.query("ROLLBACK");
       reader.release();
@@ -361,4 +426,103 @@ describe.skipIf(!isPostgres)("applyMissingMigrations", () => {
       holder.release();
     }
   }, 60_000);
+});
+
+describe.skipIf(!isPostgres)("concurrent migration index", () => {
+  const name = `migrate_index_test_${process.pid}`;
+  const admin = new Pool({ connectionString: databaseEnv.DATABASE_URL });
+  const url = new URL(databaseEnv.DATABASE_URL);
+  url.pathname = `/${name}`;
+  let pool: Pool;
+  const base = migration("base", 100, ["CREATE TABLE online_build (id int)"]);
+  const index = migration("create_index", 200, [
+    "CREATE TABLE prerequisite_installed_once (id int)",
+    "CREATE INDEX CONCURRENTLY online_build_id_idx ON online_build (id)",
+  ]);
+  const logger = createLogger(false, "en-US");
+  const run = () => runPostgresMigrations(pool, [base, index], logger);
+
+  beforeAll(async () => {
+    await admin.query(`CREATE DATABASE ${name}`);
+    pool = new Pool({ connectionString: url.toString() });
+    await runPostgresMigrations(pool, [base], logger);
+  });
+
+  afterAll(async () => {
+    await pool.end();
+    await admin.query(`DROP DATABASE ${name}`);
+    await admin.end();
+  });
+
+  it("checks index builds, validating constraints and rewrites on populated tables", async () => {
+    await pool.query(
+      "INSERT INTO online_build SELECT generate_series(1, 10010)",
+    );
+    for (const statement of [
+      "CREATE INDEX unsafe_idx ON online_build (id)",
+      "ALTER TABLE online_build ADD CONSTRAINT unsafe_check CHECK (id > 0)",
+      "ALTER TABLE online_build ALTER COLUMN id TYPE bigint",
+    ]) {
+      await expect(
+        runPostgresMigrations(
+          pool,
+          [base, migration("unsafe", 200, [statement])],
+          logger,
+        ),
+      ).rejects.toThrow("blocking DDL on online_build");
+    }
+  });
+
+  it("lets writes finish during a build, rebuilds a cancelled index and applies it once", async () => {
+    const holder = await pool.connect();
+    await holder.query("BEGIN");
+    await holder.query("INSERT INTO online_build VALUES (10011)");
+    const result = run().then(
+      (value) => ({ value }),
+      (error: Error) => ({ error }),
+    );
+    try {
+      let builderPid: number | undefined;
+      for (let attempt = 0; attempt < 100 && !builderPid; attempt++) {
+        const { rows } = await pool.query<{ pid: number }>(
+          "SELECT pid FROM pg_stat_progress_create_index WHERE relid = 'online_build'::regclass",
+        );
+        builderPid = rows[0]?.pid;
+        if (!builderPid) {
+          await sleep(20);
+        }
+      }
+      if (!builderPid) {
+        return expect.unreachable(
+          "The concurrent index never reached PostgreSQL",
+        );
+      }
+      const writer = await pool.connect();
+      try {
+        await writer.query("SET lock_timeout = '500ms'");
+        await writer.query("INSERT INTO online_build VALUES (10012)");
+      } finally {
+        writer.release(true);
+      }
+      await pool.query("SELECT pg_cancel_backend($1)", [builderPid]);
+      expect(await result).toHaveProperty("error");
+      const { rows } = await pool.query(
+        "SELECT indisvalid FROM pg_index WHERE indexrelid = 'online_build_id_idx'::regclass",
+      );
+      expect(rows).toEqual([{ indisvalid: false }]);
+    } finally {
+      await holder.query("ROLLBACK");
+      holder.release();
+      await result;
+    }
+    expect(await run()).toEqual({ applied: ["create_index"] });
+    expect(await run()).toEqual({ applied: [] });
+    expect(
+      (
+        await pool.query(
+          "SELECT indisvalid FROM pg_index WHERE indexrelid = 'online_build_id_idx'::regclass",
+        )
+      ).rows,
+    ).toEqual([{ indisvalid: true }]);
+  });
 });

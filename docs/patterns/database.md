@@ -552,6 +552,23 @@ CREATE TABLE IF NOT EXISTS "leads" (
 );
 ```
 
+### Indexes and constraints on populated tables
+
+Use one `CREATE INDEX CONCURRENTLY` as the last statement of a journaled
+migration. PostgreSQL builds the index outside the migration transaction
+while ordinary reads and writes continue. The runner commits any preceding
+statements together with a record of the unfinished build. On a rerun it
+rebuilds its invalid index or records its completed one. It refuses an
+unrelated index with the same name.
+
+The PostgreSQL migration check rejects plain index builds on populated
+tables. It rejects locking table changes on tables with at least 10,000 rows
+or 64 MiB of allocated storage. Add check and foreign-key constraints with
+`NOT VALID`, then validate in a separate migration. Build unique indexes
+concurrently before attaching unique constraints. Stage data rewrites in
+new columns with a batched backfill. Fresh databases can create indexes with
+their tables. Embedded PGlite uses ordinary index syntax for supported types.
+
 ### Changing a database function's signature (expand, then contract)
 
 Database functions (`defineDbFunction`) are deployed with `CREATE OR REPLACE` at every start. A new parameter list is a new overload: the old one stays and old servers keep calling it. Two servers run different builds during a rolling deploy, and `:rollback` images run old code again, so a signature changes in two releases:

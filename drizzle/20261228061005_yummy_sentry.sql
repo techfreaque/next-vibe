@@ -15,4 +15,4 @@ AS $$
   );
 $$;
 --> statement-breakpoint
-CREATE INDEX IF NOT EXISTS "chat_messages_attachment_file_keys_idx" ON "chat_messages" USING gin (chat_attachment_file_keys("metadata")) WHERE "chat_messages"."metadata" IS NOT NULL AND jsonb_typeof("chat_messages"."metadata"->'attachments') = 'array' AND "chat_messages"."metadata"->'attachments' <> '[]'::jsonb;
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "chat_messages_attachment_file_keys_idx" ON "chat_messages" USING gin (chat_attachment_file_keys("metadata")) WHERE "chat_messages"."metadata" IS NOT NULL AND jsonb_typeof("chat_messages"."metadata"->'attachments') = 'array' AND "chat_messages"."metadata"->'attachments' <> '[]'::jsonb;

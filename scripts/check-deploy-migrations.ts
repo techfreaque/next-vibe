@@ -1,8 +1,10 @@
+import { drizzle } from "drizzle-orm/node-postgres";
 import { Client } from "pg";
 
 import { databaseEnv } from "../src/vibe/database/env";
 import {
   MIGRATIONS_TABLE,
+  migrationSafetyIssue,
   readJournaledMigrations,
 } from "../src/vibe/database/migrate/journal";
 import { planMigrations } from "../src/vibe/database/migrate/match";
@@ -29,7 +31,6 @@ async function checkDeployMigrations(allowPending: boolean): Promise<number> {
           `SELECT hash, created_at FROM ${table}`,
         )
       : { rows: [] };
-    await client.query("ROLLBACK");
     const { missing, orderErrors } = planMigrations(
       migrations,
       applied.rows.map((row) => ({
@@ -44,6 +45,20 @@ async function checkDeployMigrations(allowPending: boolean): Promise<number> {
       return 1;
     }
     if (allowPending && missing.length > 0) {
+      const db = drizzle(client);
+      for (const migration of missing) {
+        const issue = await migrationSafetyIssue(
+          db,
+          migration.tag,
+          migration.sql,
+        );
+        if (issue) {
+          process.stderr.write(
+            `Unsafe candidate database migration: ${issue}\n`,
+          );
+          return 1;
+        }
+      }
       process.stdout.write(
         `Candidate can apply ${missing.length} migration(s) in order: ${missing.map(({ tag }) => tag).join(", ")}.\n`,
       );
