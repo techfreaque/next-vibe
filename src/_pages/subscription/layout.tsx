@@ -19,7 +19,7 @@ import Footer from "@/_pages/story/_components/footer";
 import { Navbar } from "@/_pages/story/_components/nav/navbar";
 import { accountNavItems } from "@/_pages/user/_components/account-nav-items";
 import type { AnswerAverages } from "@/credits/answer-averages";
-import { AnswerAveragesContext } from "@/credits/answer-averages-context";
+import { AnswerAveragesProvider } from "@/credits/answer-averages-context";
 import { readAnswerAverages } from "@/credits/answer-averages-repository";
 import { NewsletterStatusProvider } from "@/newsletter/_components/newsletter-status-provider";
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
@@ -131,9 +131,9 @@ export function TanstackPage({
             navigationItems={accountNavItems}
             totalModelCount={totalModelCount}
           />
-          <AnswerAveragesContext.Provider value={answerAverages}>
+          <AnswerAveragesProvider value={answerAverages}>
             {children}
-          </AnswerAveragesContext.Provider>
+          </AnswerAveragesProvider>
           <Footer
             locale={locale}
             projectUrl={projectUrl}
