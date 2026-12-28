@@ -1743,7 +1743,7 @@ export function startWebSocketServer(
         }
       }
 
-      // ── Line check over a socket: answered on open, then closed ──────────
+      // ── Line check over a socket: answered on open, the page closes ──────
       if (
         url.pathname === EVENT_STREAM_PATH &&
         req.headers.get("upgrade")?.toLowerCase() === "websocket" &&
@@ -2477,8 +2477,9 @@ export function startWebSocketServer(
 
       open(ws): void {
         if (ws.data.lineCheckAnswer) {
+          // The page closes once it has read this. Closed from here, the close
+          // could arrive with the handshake, and Firefox then drops the answer.
           ws.send(JSON.stringify(ws.data.lineCheckAnswer));
-          ws.close(1000);
           return;
         }
         heartbeatSockets.add(ws);

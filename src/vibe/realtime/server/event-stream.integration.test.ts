@@ -431,7 +431,8 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     expect(await heardMsAgo("*")).toBeNull();
     expect(await heardMsAgo()).toBeNull();
 
-    // The same question over a socket: answered, closed, never a client.
+    // The same question over a socket: answered, never a client. The hub
+    // leaves the close to the page: its own could overtake the answer.
     const askOverSocket = (): Promise<string | null> =>
       new Promise((resolve) => {
         const query = new URLSearchParams({
@@ -442,11 +443,15 @@ describe("HTTP event stream fallback (real client + real server)", () => {
         const socket = new originalWebSocket(
           `ws://127.0.0.1:${port}${EVENT_STREAM_PATH}?${query.toString()}`,
         );
-        let answer: string | null = null;
         socket.addEventListener("message", (event) => {
-          answer = String(event.data);
+          setTimeout(() => {
+            resolve(
+              socket.readyState === WebSocket.OPEN ? String(event.data) : null,
+            );
+            socket.close();
+          }, 100);
         });
-        socket.addEventListener("close", () => resolve(answer));
+        socket.addEventListener("close", () => resolve(null));
       });
     const answered = await askOverSocket();
     expect(

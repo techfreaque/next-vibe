@@ -32,7 +32,7 @@ export interface WsConnectionDataWithProxy extends WsConnectionData {
   deniedSubscriptions?: number;
   replayWriteReports?: number;
   proxyWs?: WebSocket;
-  /** A line check asked over a socket: gets this answer and is closed. */
+  /** A line check asked over a socket: gets this answer, then the page closes it. */
   lineCheckAnswer?: LineCheckAnswer;
   /** Set on `/ws/events` peers: the connection is an HTTP event stream. */
   eventStream?: boolean;
