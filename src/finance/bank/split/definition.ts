@@ -15,6 +15,7 @@ import { z } from "zod";
 
 import { bankErrorTypes } from "../endpoint-errors";
 import { scopedTranslation } from "../i18n";
+import { bankLinePickerField } from "../line-picker-field";
 
 const BankSplitWidgetLazy = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.BankSplitWidget })),
@@ -61,12 +62,7 @@ const { POST } = createEndpoint({
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
       }),
-      lineId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "fields.line",
-        schema: z.uuid(),
-      }),
+      lineId: requestField(scopedTranslation, bankLinePickerField),
       allocations: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

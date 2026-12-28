@@ -31,13 +31,14 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { DecimalInput } from "next-vibe/unified-ui/widgets/form-fields/number-field/decimal-input";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useMemo, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import candidatesDefinition from "../candidates/definition";
+import { bankLineLabel, BankLinePicker } from "../line-picker";
 import { BankPageHeader } from "../page-header";
 import { formatStatementMoney } from "../statement-display";
 import type definition from "./definition";
@@ -78,6 +79,7 @@ export function BankSplitWidget({
     control: form.control,
     name: ["companyId", "lineId"],
   });
+  const [pickedInForm] = useState(() => !z.uuid().safeParse(lineId).success);
 
   const validScope =
     interactive &&
@@ -100,7 +102,12 @@ export function BankSplitWidget({
     logger,
     user,
   ).read;
-  const review = candidateRead?.data;
+  const loaded = candidateRead?.data;
+  const review =
+    loaded?.statementLine.id === lineId &&
+    loaded?.selectedCompanyId === companyId
+      ? loaded
+      : undefined;
 
   const accounts = review?.accounts ?? [];
 
@@ -223,15 +230,43 @@ export function BankSplitWidget({
               field={field.children.companyId}
             />
           )}
-          {!z.uuid().safeParse(lineId).success && (
-            <TextFieldWidget fieldName="lineId" field={field.children.lineId} />
+          {interactive &&
+            companyId &&
+            (pickedInForm || candidateRead?.isError) && (
+              <BankLinePicker
+                key={companyId}
+                companyId={companyId}
+                value={lineId}
+                status="open"
+                onSelect={(id) => {
+                  form.setValue("lineId", id, { shouldDirty: true });
+                  setRows([
+                    {
+                      key: "row-1",
+                      targetType: SPLIT_TARGET_INVOICE,
+                      targetId: "",
+                      amount: "",
+                      description: "",
+                    },
+                  ]);
+                }}
+              />
+            )}
+          {candidateRead?.isError && (
+            <ResultBanner
+              variant="warning"
+              title={candidateRead.error?.message ?? t("errors.network.title")}
+            />
+          )}
+          {review && !review.canMatch && (
+            <ResultBanner variant="info" title={t("ui.alreadyMatched")} />
           )}
           {review && (
             <SectionGroup title={t("fields.line")}>
               <DetailGrid columns={3}>
                 <DetailField
-                  label={t("fields.transactionId")}
-                  value={review.statementLine.transactionId}
+                  label={t("fields.line")}
+                  value={bankLineLabel(review.statementLine, locale)}
                 />
                 <DetailField
                   label={t("fields.bookedDate")}
@@ -359,13 +394,17 @@ export function BankSplitWidget({
                       </SelectContent>
                     </Select>
 
-                    <Input
-                      value={row.amount}
-                      onChange={(e) =>
-                        updateRow(row.key, { amount: e.target.value })
+                    <DecimalInput
+                      value={row.amount || undefined}
+                      locale={locale}
+                      presentation="money"
+                      currency={lineCurrency}
+                      aria-label={t("fields.amount")}
+                      onClear={() => updateRow(row.key, { amount: "" })}
+                      onChange={(amount) =>
+                        updateRow(row.key, { amount: String(amount) })
                       }
                       placeholder={t("fields.amount")}
-                      className="text-right tabular-nums"
                     />
 
                     <Input
