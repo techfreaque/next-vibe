@@ -63,7 +63,7 @@ export interface UsageLedgerPort {
     apiProviders: readonly string[],
     from: Date,
     to: Date,
-    basis?: "wallet-debit",
+    basis?: "wallet-debit" | "daily-model",
   ): Promise<LedgerUsageBreakdown>;
 }
 

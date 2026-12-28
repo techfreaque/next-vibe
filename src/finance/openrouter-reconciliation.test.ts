@@ -96,7 +96,7 @@ describe("OpenRouter generation spend", () => {
         },
       );
       expect(result).toEqual(
-        truncated ? { status: "failed", httpStatus: 200 } : { status: "unmatched" },
+        truncated ? { status: "failed", httpStatus: 200 } : { status: "unmatched", matchedCostUsd: 4.5 },
       );
     },
   );

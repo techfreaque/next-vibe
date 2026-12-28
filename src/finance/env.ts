@@ -19,6 +19,13 @@ export const {
   schema: financeEnvSchema,
   examples: financeEnvExamples,
 } = defineEnv({
+  FINANCE_SHARED_PROVIDER_KEYS: {
+    schema: z.string().optional(),
+    example: "enums.source.venice",
+    comment:
+      "Comma-separated finance source IDs whose inference keys are shared across environments. Alert reconciliation uses only the local usage ledger.",
+    commented: true,
+  },
   OPENROUTER_PROVISIONING_API_KEY: {
     schema: z.string().trim().min(1).optional(),
     example: "your-openrouter-management-key",

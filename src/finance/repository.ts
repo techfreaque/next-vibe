@@ -181,6 +181,11 @@ import {
   type StripeLedgerPort,
 } from "./sources/revenue";
 import type { ProviderReadingOk, RevenueEventInput } from "./sources/types";
+import {
+  reconcileSpend,
+  type SpendEvidence,
+  spendEvidenceCopy,
+} from "./spend-evidence";
 import type { FinanceStatusResponseOutput } from "./status/definition";
 import type {
   FinanceThresholdSetRequestOutput,
@@ -200,6 +205,7 @@ export interface FinanceDeps {
   http: FinanceHttp;
   now(): Date;
   apiKey(source: typeof FinanceSourceValue): string | undefined;
+  sharesProviderKey?(source: typeof FinanceSourceValue): boolean;
   dashboardCredentials(
     source: typeof FinanceSourceValue,
   ): DashboardCredentials | null;
@@ -224,9 +230,16 @@ export interface FinanceDeps {
 const nonEmpty = (value: string | undefined): string | undefined =>
   value && value.trim() !== "" ? value.trim() : undefined;
 
+const sharedProviderKeys = new Set(
+  financeEnv.FINANCE_SHARED_PROVIDER_KEYS?.split(",").map((source) =>
+    source.trim(),
+  ),
+);
+
 export const defaultFinanceDeps: FinanceDeps = {
   isProduction: isFinanceProductionInstance,
   http: liveHttp,
+  sharesProviderKey: (source) => sharedProviderKeys.has(source),
   now: () => new Date(),
   openRouterActivityKey: () => financeEnv.OPENROUTER_PROVISIONING_API_KEY,
   openUncensoredFundingEvidence: () =>
@@ -352,7 +365,7 @@ export const defaultFinanceDeps: FinanceDeps = {
           ? sql`${debitAt} >= ${from.toISOString()} and ${debitAt} < ${to.toISOString()}`
           : lt(creditTransactions.createdAt, to),
       );
-      const [totals] = await db
+      const usageCosts = db
         .select({
           calls:
             sql<number>`count(distinct coalesce(${creditTransactions.messageId}::text, ${creditTransactions.metadata}->>'messageId', ${creditTransactions.id}::text))`.mapWith(
@@ -371,6 +384,22 @@ export const defaultFinanceDeps: FinanceDeps = {
         })
         .from(creditTransactions)
         .where(where);
+      // A ModelsLab receipt covers all jobs of one model on one UTC day.
+      const costGroups = await (basis === "daily-model"
+        ? usageCosts.groupBy(
+            sql`date_trunc('day', ${creditTransactions.createdAt})`,
+            creditTransactions.modelId,
+          )
+        : usageCosts);
+      const totals = costGroups.reduce(
+        (total, group) => ({
+          calls: total.calls + group.calls,
+          upstreamCostUsd: total.upstreamCostUsd + group.upstreamCostUsd,
+          estimatedUpstreamCostUsd:
+            total.estimatedUpstreamCostUsd + group.estimatedUpstreamCostUsd,
+        }),
+        { calls: 0, upstreamCostUsd: 0, estimatedUpstreamCostUsd: 0 },
+      );
       // Free-allowance rows carry metadata.freeCreditsUsed > 0; everything else
       // was paid from a pack (packId is not reliable: it is nulled once a pack
       // is used up and deleted).
@@ -430,9 +459,9 @@ export const defaultFinanceDeps: FinanceDeps = {
         inFlightHolds?.heldCredits ?? 0,
       );
       return {
-        calls: totals?.calls ?? 0,
-        upstreamCostUsd: totals?.upstreamCostUsd ?? 0,
-        estimatedUpstreamCostUsd: totals?.estimatedUpstreamCostUsd ?? 0,
+        calls: totals.calls,
+        upstreamCostUsd: totals.upstreamCostUsd,
+        estimatedUpstreamCostUsd: totals.estimatedUpstreamCostUsd,
         absorbedCostUsd: absorbedUsd,
         inFlightHoldCostUsd,
         billedCredits: round2(billedCredits),
@@ -483,6 +512,7 @@ type AlertReport = FinanceIngestResponseOutput["alerts"][number];
 interface LowBalanceObservation {
   provider: typeof FinanceSourceValue;
   candidate: AlertCandidate | null;
+  spendEvidence?: SpendEvidence;
   floorUsd?: number;
   autoTopUp?: { balanceUsd: number; floorUsd: number; graceHours: number };
 }
@@ -828,6 +858,7 @@ export class FinanceRepository {
           now,
           userId,
           logger,
+          t,
         );
         if (alert) {
           raised.push(alert);
@@ -907,7 +938,20 @@ export class FinanceRepository {
             ledger: row.ledgerUsd.toFixed(4),
             delta: row.deltaUsd.toFixed(4),
           }),
-          metadata: { ...row, provider: FinanceSource.OPENROUTER },
+          metadata: {
+            ...row,
+            ...reconcileSpend({
+              debitUsd: row.providerUsd,
+              settledUsd: row.ledgerUsd + row.absorbedUsd,
+              fractionDigits: 4,
+            }),
+            keyCounter: true,
+            sharedKey:
+              FinanceRepository.deps.sharesProviderKey?.(
+                FinanceSource.OPENROUTER,
+              ) ?? false,
+            provider: FinanceSource.OPENROUTER,
+          },
         });
       }
     }
@@ -1106,6 +1150,7 @@ export class FinanceRepository {
         }
       }
       let providerReceiptCostUsd: number | undefined;
+      let keyMatchedReceiptUsd: number | undefined;
       const previousBalanceUsd = previous?.balanceUsd ?? null;
       const reconcileWallet =
         adapter.reconcileWalletTopUps === true &&
@@ -1184,7 +1229,9 @@ export class FinanceRepository {
               now,
               loadRecordedOpenRouterGenerationIds,
             );
-            if (activity.status === "failed") {
+            if (activity.status === "unmatched") {
+              keyMatchedReceiptUsd = activity.matchedCostUsd;
+            } else if (activity.status === "failed") {
               logger.warn(
                 "[Finance] OpenRouter generation activity read failed",
                 {
@@ -1239,6 +1286,40 @@ export class FinanceRepository {
         note = note ? `${note}; ${usageNote}` : usageNote;
       }
 
+      const sharedKey = deps.sharesProviderKey?.(provider) ?? false;
+      const keyCounter =
+        provider === FinanceSource.OPENROUTER &&
+        previous !== undefined &&
+        previous.cumulativeUsageUsd !== null &&
+        cumulativeUsageUsd !== null &&
+        cumulativeUsageUsd >= previous.cumulativeUsageUsd;
+      const debitWindow = previous
+        ? `${previous.capturedAt.toISOString()} – ${now.toISOString()}`
+        : undefined;
+      const alertEvidence =
+        delta &&
+        delta.spendUsd > 0 &&
+        !adapter.dailyWalletDebits &&
+        spendBasis === "provider-api"
+          ? {
+              ...reconcileSpend({
+                debitUsd: delta.spendUsd,
+                settledUsd:
+                  ledgerUsage === null
+                    ? null
+                    : ledgerUsage.upstreamCostUsd +
+                      (ledgerUsage.absorbedCostUsd ?? 0),
+                pendingUsd: ledgerUsage?.inFlightHoldCostUsd,
+                receiptUsd: Math.max(
+                  providerReceiptCostUsd ?? 0,
+                  keyMatchedReceiptUsd ?? 0,
+                ),
+              }),
+              sharedKey,
+              keyCounter,
+              ...(debitWindow ? { debitWindow } : {}),
+            }
+          : undefined;
       if (delta) {
         runSpend.set(provider, delta.spendUsd);
         if (!AUTO_TOP_UP_THRESHOLDS[provider]) {
@@ -1249,6 +1330,7 @@ export class FinanceRepository {
             spendUsd: delta.spendUsd,
             elapsedHours: delta.elapsedHours,
             minSpikeUsd: thresholds.minSpikeUsd,
+            spendEvidence: alertEvidence,
           };
           if (detectBalanceRunway(runway, t)) {
             runways.push(runway);
@@ -1280,6 +1362,10 @@ export class FinanceRepository {
               spendBasis,
               ledgerUsage,
               providerReceiptCostUsd,
+              keyMatchedReceiptUsd,
+              debitWindow,
+              sharedKey,
+              keyCounter,
               t,
             }),
           );
@@ -1338,7 +1424,7 @@ export class FinanceRepository {
         thresholds,
       });
       if (observation) {
-        balances.push(observation);
+        balances.push({ ...observation, spendEvidence: alertEvidence });
       }
 
       return {
@@ -1625,7 +1711,7 @@ export class FinanceRepository {
     }
     const baseline = completeDays.filter(([day]) => day < yesterday.getTime());
     const ledgerUsage = await FinanceRepository.deps.usageLedger
-      .usageBreakdown(adapter.apiProviders, yesterday, today)
+      .usageBreakdown(adapter.apiProviders, yesterday, today, "daily-model")
       .catch((error: Error) => {
         logger.warn("[Finance] Provider ledger reconciliation failed", {
           provider: adapter.source,
@@ -1637,6 +1723,7 @@ export class FinanceRepository {
       provider: adapter.source,
       providerLabel: adapter.label,
       spendDay: dayKey(yesterday),
+      debitWindow: `${yesterday.toISOString()} – ${today.toISOString()}`,
       spendUsd: closedDay.spendUsd,
       elapsedHours: hoursPerDay,
       trailing: trailingSpendRate({
@@ -1650,6 +1737,7 @@ export class FinanceRepository {
       thresholds,
       spendBasis: "provider-api",
       ledgerUsage,
+      sharedKey: FinanceRepository.deps.sharesProviderKey?.(adapter.source),
       t,
     });
   }
@@ -1849,7 +1937,16 @@ export class FinanceRepository {
           subject: provider,
           dedupKey: `${FinanceAlertType.BILLING_GAP}:${provider}:${day}`,
           message,
-          metadata,
+          metadata: {
+            ...metadata,
+            ...reconcileSpend({
+              debitUsd: result.actualUsd,
+              settledUsd: result.ledgerUsd,
+              fractionDigits: 4,
+            }),
+            sharedKey:
+              FinanceRepository.deps.sharesProviderKey?.(provider) ?? false,
+          },
         });
       }
       logger.info(logMessage, { ...metadata, status: result.status });
@@ -2786,7 +2883,7 @@ export class FinanceRepository {
         liveBalanceUsd: live.autoTopUp?.balanceUsd ?? null,
       });
     }
-    return live;
+    return { ...live, spendEvidence: observation.spendEvidence };
   }
 
   /** Claim a crossing and advance the provider's level together, before sending. */
@@ -2797,6 +2894,7 @@ export class FinanceRepository {
     now: Date,
     userId: string | undefined,
     logger: EndpointLogger,
+    t: FinanceT,
   ): Promise<AlertReport | null> {
     const observation = await FinanceRepository.recheckLowBalance(
       runObservation,
@@ -2867,6 +2965,18 @@ export class FinanceRepository {
       }
       if (!candidate) {
         return null;
+      }
+      if (observation.spendEvidence) {
+        const { detail } = spendEvidenceCopy(
+          observation.spendEvidence,
+          (usd) => `$${usd.toFixed(2)}`,
+          t,
+        );
+        candidate = {
+          ...candidate,
+          message: `${candidate.message} ${detail}`,
+          metadata: { ...candidate.metadata, ...observation.spendEvidence },
+        };
       }
       const crossed =
         !previous ||

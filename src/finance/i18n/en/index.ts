@@ -273,6 +273,29 @@ export const translations = {
     readFailed: "The reconciliation evidence could not be read.",
   },
   spendAlert: {
+    debitWindow: "Comparison window: {{window}}.",
+    ledgerEstimate: "Estimated cost from our usage ledger: {{amount}}.",
+    titleUnexplained: "Unexplained provider spend",
+    titleUnverified: "Provider spend awaiting verification",
+    titleTiming: "Provider spend with charges still settling",
+    titleExplained: "Provider spend covered by our usage",
+    remaining:
+      "The local usage ledger leaves {{amount}} of this debit unexplained.",
+    ledgerUnavailable:
+      "The local usage ledger was unavailable. {{amount}} remains unverified.",
+    timingOnly:
+      "Recorded usage and charges still settling account for the debit.",
+    ourUsage: "Our recorded usage accounts for the debit.",
+    breakdown:
+      "Explained by our usage: {{explained}}. Unexplained: {{unexplained}}. In flight or billed late: {{timing}}.",
+    modelDayBilling:
+      "The provider bills by model and UTC day. The wallet shows the combined debit.",
+    sharedKey:
+      "Development and production share this provider key. This ledger covers only this environment.",
+    walletScope:
+      "This comparison uses the provider wallet and the local usage ledger. Other keys or environments may use the same wallet.",
+    keyScope:
+      "This comparison uses the monitored key’s usage counter and this environment’s ledger.",
     receiptsExplained:
       "Provider receipts explain the usage spike for {{provider}}.",
     receiptCost: "Provider receipts total {{cost}} for this window.",

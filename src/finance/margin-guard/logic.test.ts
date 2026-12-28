@@ -151,7 +151,7 @@ describe("margin guard evaluation", () => {
     });
     expect(reconcile.unexplainedUsd).toBeCloseTo(0.35, 6);
     expect(formatReconcile(reconcile)).toBe(
-      "Reconcile OpenRouter (24 wallet hours): wallet $41.20 = ledger $38.90 + absorbed $1.95 + unexplained $0.35 (0.8% of wallet)",
+      "Reconcile OpenRouter (24 wallet hours): wallet $41.20, ledger $38.90 + absorbed $1.95, unexplained $0.35 (0.8% of wallet)",
     );
   });
 

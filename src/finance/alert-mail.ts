@@ -12,7 +12,8 @@ import { buildOverdueHoldMail } from "@/payment/risk/hold-review/sweep/mail";
 import { scopedTranslation as mailTranslation } from "./alert-mail/i18n";
 import { FinanceAlertType, FinanceSourceDB } from "./enum";
 import { scopedTranslation } from "./i18n";
-import type { AlertCandidate } from "./logic";
+import { type AlertCandidate, providerSpendEvidence } from "./logic";
+import { spendEvidenceCopy, spendEvidenceSchema } from "./spend-evidence";
 
 /** Render a stored alert's structured facts without changing its reporting text or dedup state. */
 export function composeFinanceAlertMail(
@@ -48,6 +49,25 @@ export function composeFinanceAlertMail(
     dateStyle: "medium",
     timeZone: "UTC",
   });
+  const spendAlert =
+    candidate.type === FinanceAlertType.SPEND_SPIKE ||
+    candidate.type === FinanceAlertType.BALANCE_DRAIN;
+  const measuredSpend =
+    spendAlert && candidate.metadata.spendBasis === "provider-api";
+  const evidence = spendEvidenceSchema.safeParse(candidate.metadata);
+  const spendCopy = measuredSpend
+    ? spendEvidenceCopy(
+        providerSpendEvidence(candidate.metadata),
+        (amount) => usd.format(amount),
+        t,
+      )
+    : evidence.success
+      ? spendEvidenceCopy(
+          evidence.data,
+          (amount) => preciseUsd.format(amount),
+          t,
+        )
+      : null;
   const title = t(candidate.type);
   const source = FinanceSourceDB.find(
     (key) => key === candidate.subject || key === candidate.metadata.provider,
@@ -170,32 +190,18 @@ export function composeFinanceAlertMail(
       : typeof unassignedUsd === "number" && unassignedUsd > 0
         ? t("ingest.runway.assign", { amount: usd.format(unassignedUsd) })
         : t("ingest.runway.topUp");
-  const providerName = source ? t(source) : "";
-  const spendDescriptions =
-    candidate.metadata.ledgerExplained === true
-      ? t("spendAlert.explained", { provider: providerName })
-      : candidate.metadata.providerReceiptsMatch === true
-        ? t("spendAlert.receiptsExplained", { provider: providerName })
-        : candidate.metadata.ledgerAboveProvider === true &&
-            typeof candidate.metadata.spendUsd === "number"
-          ? t("spendAlert.ledgerAboveProvider", {
-              provider: providerName,
-              spend: usd.format(candidate.metadata.spendUsd),
-            })
-          : candidate.metadata.ledgerUnderRecorded === true
-            ? t("spendAlert.underRecorded", { provider: providerName })
-            : t("spendAlert.unexplained", { provider: providerName });
-  const describedSpend =
-    providerName &&
-    (candidate.type === FinanceAlertType.SPEND_SPIKE ||
-      candidate.type === FinanceAlertType.BALANCE_DRAIN)
-      ? spendDescriptions
-      : "";
   const analysis = candidate.dedupKey.startsWith("stale-reading:")
     ? mailT("metric.unavailable")
     : candidate.dedupKey.includes(":credits-exhausted:")
       ? `${mailT("metric.exhausted")} ${mailT("metric.topUp")}`
-      : describedSpend;
+      : (spendCopy?.detail ??
+        (spendAlert &&
+        candidate.metadata.spendBasis === "usage-ledger" &&
+        typeof candidate.metadata.spendUsd === "number"
+          ? t("spendAlert.ledgerEstimate", {
+              amount: usd.format(candidate.metadata.spendUsd),
+            })
+          : ""));
   const action = {
     [FinanceAlertType.LOW_BALANCE]: balanceAction,
     [FinanceAlertType.SPEND_SPIKE]: mailT("spend"),
@@ -212,10 +218,15 @@ export function composeFinanceAlertMail(
         : "checkout",
     ),
   }[candidate.type];
+  const figures =
+    measuredSpend && spendCopy
+      ? [{ label: "", value: spendCopy.lead }, ...observations]
+      : observations;
   const primary = observations[0];
   const headline = [
     title,
     target,
+    measuredSpend && spendCopy?.title,
     primary && `${primary.label} ${primary.value}`,
   ]
     .filter(Boolean)
@@ -226,7 +237,7 @@ export function composeFinanceAlertMail(
     ...renderInternalMail({
       locale,
       headline,
-      figures: observations.slice(0, 5),
+      figures: figures.slice(0, 5),
       action: {
         title: mailT("action"),
         text:
@@ -238,7 +249,7 @@ export function composeFinanceAlertMail(
           href: `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/finance`,
         },
       ],
-      details: observations.slice(5),
+      details: figures.slice(5),
     }),
   };
 }

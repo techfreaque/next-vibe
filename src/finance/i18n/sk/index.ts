@@ -281,6 +281,30 @@ export const translations: typeof enTranslations = {
     readFailed: "Údaje na porovnanie nákladov sa nepodarilo načítať.",
   },
   spendAlert: {
+    debitWindow: "Porovnávané obdobie: {{window}}.",
+    ledgerEstimate:
+      "Odhad nákladov podľa našej evidencie využitia: {{amount}}.",
+    titleUnexplained: "Nevysvetlené výdavky u poskytovateľa",
+    titleUnverified: "Výdavky u poskytovateľa na overenie",
+    titleTiming: "Výdavky u poskytovateľa s platbami v spracovaní",
+    titleExplained: "Výdavky u poskytovateľa zodpovedajú nášmu využitiu",
+    remaining:
+      "V miestnej evidencii využitia zostáva z tejto platby nevysvetlených {{amount}}.",
+    ledgerUnavailable:
+      "Miestna evidencia využitia nebola dostupná. Na overenie zostáva {{amount}}.",
+    timingOnly:
+      "Platbu vysvetľuje zaznamenané využitie a poplatky v spracovaní.",
+    ourUsage: "Platbu vysvetľuje naše zaznamenané využitie.",
+    breakdown:
+      "Vysvetlené naším využitím: {{explained}}. Nevysvetlené: {{unexplained}}. V spracovaní alebo účtované oneskorene: {{timing}}.",
+    modelDayBilling:
+      "Poskytovateľ účtuje podľa modelu a dňa v UTC. Peňaženka zobrazuje celkovú platbu.",
+    sharedKey:
+      "Vývojové a produkčné prostredie používajú rovnaký kľúč poskytovateľa. Evidencia zahŕňa iba toto prostredie.",
+    walletScope:
+      "Porovnanie vychádza z peňaženky poskytovateľa a miestnej evidencie. Peňaženku môžu používať aj iné kľúče alebo prostredia.",
+    keyScope:
+      "Porovnanie vychádza z počítadla využitia sledovaného kľúča a evidencie tohto prostredia.",
     receiptsExplained:
       "Záznamy o účtovaní od poskytovateľa vysvetľujú nárast používania služby {{provider}}.",
     receiptCost: "Za toto obdobie je v záznamoch poskytovateľa spolu {{cost}}.",

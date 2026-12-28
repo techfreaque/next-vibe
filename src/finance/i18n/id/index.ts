@@ -280,6 +280,29 @@ export const translations: typeof enTranslations = {
     readFailed: "Data pencocokan biaya tidak dapat dibaca.",
   },
   spendAlert: {
+    debitWindow: "Periode perbandingan: {{window}}.",
+    ledgerEstimate: "Perkiraan biaya dari catatan pemakaian kami: {{amount}}.",
+    titleUnexplained: "Pengeluaran penyedia belum terjelaskan",
+    titleUnverified: "Pengeluaran penyedia perlu diverifikasi",
+    titleTiming: "Pengeluaran penyedia dengan tagihan dalam proses",
+    titleExplained: "Pengeluaran penyedia sesuai pemakaian kami",
+    remaining:
+      "Catatan pemakaian lokal belum menjelaskan {{amount}} dari debit ini.",
+    ledgerUnavailable:
+      "Catatan pemakaian lokal tidak tersedia. {{amount}} masih perlu diverifikasi.",
+    timingOnly:
+      "Pemakaian yang tercatat dan tagihan dalam proses menjelaskan debit ini.",
+    ourUsage: "Pemakaian kami yang tercatat menjelaskan debit ini.",
+    breakdown:
+      "Sesuai pemakaian kami: {{explained}}. Belum terjelaskan: {{unexplained}}. Dalam proses atau terlambat ditagih: {{timing}}.",
+    modelDayBilling:
+      "Penyedia menagih per model dan per hari UTC. Dompet menampilkan total debit.",
+    sharedKey:
+      "Lingkungan pengembangan dan produksi memakai kunci penyedia yang sama. Catatan ini hanya mencakup lingkungan ini.",
+    walletScope:
+      "Perbandingan ini menggunakan dompet penyedia dan catatan pemakaian lokal. Kunci atau lingkungan lain dapat memakai dompet yang sama.",
+    keyScope:
+      "Perbandingan ini menggunakan penghitung pemakaian kunci yang dipantau dan catatan lingkungan ini.",
     receiptsExplained:
       "Bukti tagihan dari penyedia menjelaskan lonjakan penggunaan {{provider}}.",
     receiptCost:

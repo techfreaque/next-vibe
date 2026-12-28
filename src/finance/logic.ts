@@ -24,6 +24,12 @@ import {
   type ThresholdKeyValue,
 } from "./enum";
 import type { FinanceT } from "./i18n";
+import {
+  reconcileSpend,
+  type SpendEvidence,
+  spendEvidenceCopy,
+  spendEvidenceSchema,
+} from "./spend-evidence";
 
 // ─── Thresholds ──────────────────────────────────────────────────────────────
 
@@ -466,6 +472,7 @@ export interface BalanceRunwayInput {
   spendUsd: number;
   elapsedHours: number;
   minSpikeUsd: number;
+  spendEvidence?: SpendEvidence;
 }
 
 /**
@@ -516,11 +523,12 @@ export function detectBalanceRunway(
     subject: input.provider,
     // Separate keys: warning -> critical is a state change and must deliver.
     dedupKey: `low-balance:${input.provider}:runway${critical ? "-critical" : ""}`,
-    message: `${runway} ${action}`,
+    message: `${runway} ${action}${input.spendEvidence ? ` ${spendEvidenceCopy(input.spendEvidence, money, t).detail}` : ""}`,
     metadata: {
       balanceUsd: round2(balanceUsd),
       perHourUsd: round2(perHour),
       runwayHours: round2(runwayHours),
+      ...input.spendEvidence,
       ...(unassignedUsd === undefined
         ? {}
         : { unassignedUsd: round2(unassignedUsd) }),
@@ -831,6 +839,7 @@ function assessLedgerSpike(input: {
 
 const providerSpendAlertMetadata = z.object({
   spendBasis: z.literal("provider-api"),
+  ...spendEvidenceSchema.partial().shape,
   providerLabel: z.string(),
   ledgerExplained: z.boolean(),
   ledgerAboveProvider: z.boolean().optional(),
@@ -847,7 +856,7 @@ const providerSpendAlertMetadata = z.object({
   ledgerWallets: z.number().optional(),
   ledgerFreeCredits: z.number().optional(),
   ledgerPackCredits: z.number().optional(),
-  topWallets: z.string(),
+  topWallets: z.string().default(""),
   spendUsd: z.number(),
   spendDay: z.string().optional(),
   elapsedHours: z.number(),
@@ -863,6 +872,36 @@ const providerSpendAlertMetadata = z.object({
 type ProviderSpendAlertType =
   | typeof FinanceAlertType.SPEND_SPIKE
   | typeof FinanceAlertType.BALANCE_DRAIN;
+
+/** Older alerts stored the inputs individually, at the same currency precision. */
+export function providerSpendEvidence(
+  metadata: AlertCandidate["metadata"],
+): SpendEvidence {
+  const parsed = spendEvidenceSchema.safeParse(metadata);
+  if (parsed.success) {
+    return parsed.data;
+  }
+  const facts = providerSpendAlertMetadata.safeParse(metadata);
+  if (!facts.success) {
+    return reconcileSpend({
+      debitUsd: typeof metadata.spendUsd === "number" ? metadata.spendUsd : 0,
+      settledUsd: null,
+    });
+  }
+  const row = facts.data;
+  return {
+    ...reconcileSpend({
+      debitUsd: row.spendUsd,
+      settledUsd:
+        row.ledgerUpstreamCostUsd === null
+          ? null
+          : row.ledgerUpstreamCostUsd + (row.ledgerAbsorbedCostUsd ?? 0),
+      pendingUsd: row.ledgerInFlightHoldCostUsd,
+      receiptUsd: row.providerReceiptCostUsd,
+    }),
+    dailyModelBilling: row.spendDay !== undefined,
+  };
+}
 
 /** Render provider API alerts in the reader's locale, including stored alerts. */
 export function formatProviderSpendAlert(
@@ -901,18 +940,8 @@ function providerSpendAlertMessage(
     display?.money.format(value) ?? money(value);
   const number = (value: number): string =>
     display?.number.format(value) ?? value.toFixed(1);
-  const lead = facts.ledgerExplained
-    ? t("spendAlert.explained", { provider: facts.providerLabel })
-    : facts.providerReceiptsMatch
-      ? t("spendAlert.receiptsExplained", { provider: facts.providerLabel })
-      : facts.ledgerAboveProvider
-        ? t("spendAlert.ledgerAboveProvider", {
-            provider: facts.providerLabel,
-            spend: amount(facts.spendUsd),
-          })
-        : facts.ledgerUnderRecorded
-          ? t("spendAlert.underRecorded", { provider: facts.providerLabel })
-          : t("spendAlert.unexplained", { provider: facts.providerLabel });
+  const evidence = providerSpendEvidence(facts);
+  const { lead, detail: breakdown } = spendEvidenceCopy(evidence, amount, t);
   const hourlyDetail = (): string =>
     type === FinanceAlertType.SPEND_SPIKE
       ? t("spendAlert.cap", {
@@ -955,6 +984,9 @@ function providerSpendAlertMessage(
               display?.number.format(facts.drainMultiplier) ??
               facts.drainMultiplier,
           });
+  const overage = facts.ledgerAboveProvider
+    ? ` ${t("spendAlert.ledgerAboveProvider", { provider: facts.providerLabel, spend: amount(facts.spendUsd) })}`
+    : "";
   const ledger =
     facts.ledgerUpstreamCostUsd === null
       ? ""
@@ -980,7 +1012,7 @@ function providerSpendAlertMessage(
     facts.ledgerExplained && facts.topWallets
       ? ` ${t("spendAlert.topWallets", { wallets: facts.topWallets })}`
       : "";
-  return `${lead} ${detail}${ledger}${absorbed}${receipts}${estimate}${wallets}`;
+  return `${lead} ${breakdown} ${detail}${overage}${ledger}${absorbed}${receipts}${estimate}${wallets}`;
 }
 
 /**
@@ -1010,6 +1042,10 @@ export function detectProviderAnomalies(input: {
   /** Billed usage by this provider's accounts during the same spend window. */
   ledgerUsage?: LedgerUsageBreakdown | null;
   providerReceiptCostUsd?: number;
+  sharedKey?: boolean;
+  keyCounter?: boolean;
+  debitWindow?: string;
+  keyMatchedReceiptUsd?: number;
   t: FinanceT;
 }): AlertCandidate[] {
   const { thresholds: th } = input;
@@ -1097,6 +1133,16 @@ export function detectProviderAnomalies(input: {
   const reconciledUsage = ledgerExplained ? input.ledgerUsage : undefined;
   const providerFacts = {
     ...spendFacts,
+    ...reconcileSpend({
+      debitUsd: input.spendUsd,
+      settledUsd: settledCost,
+      pendingUsd: inFlightHoldCost,
+      receiptUsd: Math.max(receiptCost ?? 0, input.keyMatchedReceiptUsd ?? 0),
+    }),
+    ...(input.debitWindow ? { debitWindow: input.debitWindow } : {}),
+    sharedKey: input.sharedKey ?? false,
+    keyCounter: input.keyCounter ?? false,
+    dailyModelBilling: isDaily,
     spendBasis: "provider-api",
     providerLabel: input.providerLabel,
     ledgerExplained,
@@ -1297,7 +1343,7 @@ export function detectDayAnomalies(
       severity: AlertSeverity.CRITICAL,
       subject: facts.day,
       dedupKey: `${FinanceAlertType.NEGATIVE_MARGIN}:${facts.day}`,
-      message: `Negative margin on ${facts.day}: upstream cost ${money(facts.upstreamCostUsd)} exceeds credits billed ${money(facts.internalBilledUsd)} (net sales ${money(margin.netRevenueUsd)}, shortfall ${money(coverageMarginUsd)}). Mis-pricing, not free-tier.`,
+      message: `Negative margin on ${facts.day}: upstream cost ${money(facts.upstreamCostUsd)} exceeds measured coverage of ${money(coverageUsd)} (credits billed ${money(facts.internalBilledUsd)}, net sales ${money(margin.netRevenueUsd)}, shortfall ${money(-coverageMarginUsd)}).`,
       metadata: base,
     });
   } else if (

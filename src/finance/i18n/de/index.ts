@@ -287,6 +287,29 @@ export const translations: typeof enTranslations = {
       "Die Daten für den Kostenabgleich konnten nicht abgerufen werden.",
   },
   spendAlert: {
+    debitWindow: "Vergleichszeitraum: {{window}}.",
+    ledgerEstimate: "Geschätzte Kosten laut unserem Nutzungsbuch: {{amount}}.",
+    titleUnexplained: "Ungeklärte Anbieterausgaben",
+    titleUnverified: "Anbieterausgaben noch ungeprüft",
+    titleTiming: "Anbieterausgaben mit offenen Buchungen",
+    titleExplained: "Anbieterausgaben durch unsere Nutzung gedeckt",
+    remaining:
+      "Im lokalen Nutzungsbuch bleiben {{amount}} dieser Abbuchung ungeklärt.",
+    ledgerUnavailable:
+      "Das lokale Nutzungsbuch war nicht verfügbar. {{amount}} sind noch ungeprüft.",
+    timingOnly:
+      "Die erfasste Nutzung und noch offene Buchungen erklären die Abbuchung.",
+    ourUsage: "Unsere erfasste Nutzung erklärt die Abbuchung.",
+    breakdown:
+      "Durch unsere Nutzung erklärt: {{explained}}. Ungeklärt: {{unexplained}}. Ausstehend oder verspätet berechnet: {{timing}}.",
+    modelDayBilling:
+      "Der Anbieter rechnet pro Modell und UTC-Tag ab. Das Guthabenkonto zeigt die Summe der Abbuchungen.",
+    sharedKey:
+      "Entwicklung und Produktion nutzen denselben Anbieterschlüssel. Das Nutzungsbuch erfasst nur diese Umgebung.",
+    walletScope:
+      "Der Vergleich nutzt das Guthabenkonto des Anbieters und das lokale Nutzungsbuch. Auch andere Schlüssel oder Umgebungen können das Guthaben nutzen.",
+    keyScope:
+      "Der Vergleich nutzt den Verbrauchszähler des überwachten Schlüssels und das Nutzungsbuch dieser Umgebung.",
     receiptsExplained:
       "Die Anbieterbelege erklären den Nutzungsanstieg bei {{provider}}.",
     receiptCost:

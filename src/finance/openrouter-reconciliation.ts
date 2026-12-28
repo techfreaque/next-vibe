@@ -68,7 +68,7 @@ export async function reconcileOpenRouterGenerationSpend(
   loadRecordedIds: (ids: string[], before: Date) => Promise<Set<string>>,
 ): Promise<
   | { status: "matched"; costUsd: number }
-  | { status: "unmatched" }
+  | { status: "unmatched"; matchedCostUsd?: number }
   | { status: "failed"; httpStatus: number }
 > {
   const response = await http({
@@ -114,7 +114,13 @@ export async function reconcileOpenRouterGenerationSpend(
   const ids = [...costs.keys()];
   const recorded = await loadRecordedIds(ids, to);
   if (ids.some((id) => !recorded.has(id))) {
-    return { status: "unmatched" };
+    return {
+      status: "unmatched",
+      matchedCostUsd: ids.reduce(
+        (total, id) => total + (recorded.has(id) ? (costs.get(id) ?? 0) : 0),
+        0,
+      ),
+    };
   }
   return {
     status: "matched",

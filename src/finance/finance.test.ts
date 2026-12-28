@@ -391,7 +391,7 @@ describe("detectProviderAnomalies", () => {
     });
   });
 
-  it("flags an hourly spend over the cap as possible key compromise", () => {
+  it("flags unverified hourly spend over the cap", () => {
     const out = detectProviderAnomalies({
       ...base,
       spendUsd: 60,
@@ -399,7 +399,7 @@ describe("detectProviderAnomalies", () => {
       trailing: baselineAt(40),
     });
     expect(out.map((a) => a.type)).toContain(FinanceAlertType.SPEND_SPIKE);
-    expect(out[0]?.message).toContain("Possible key compromise: OpenRouter");
+    expect(out[0]?.message).toContain("$60.00 remains unverified");
     expect(out[0]?.severity).toBe(AlertSeverity.CRITICAL);
     expect(out[0]?.metadata.spendBasis).toBe("provider-api");
   });
@@ -439,9 +439,7 @@ describe("detectProviderAnomalies", () => {
         },
       });
       expect(alert?.message).toContain(
-        underRecorded
-          ? "Ledger under-records provider cost: OpenUncensored."
-          : "Possible key compromise: OpenUncensored.",
+        "$1.09 of this debit unexplained.",
       );
       expect(alert?.dedupKey.endsWith(":ledger-under-recorded")).toBe(
         underRecorded,
@@ -472,7 +470,7 @@ describe("detectProviderAnomalies", () => {
     }).find((candidate) => candidate.type === FinanceAlertType.BALANCE_DRAIN);
     expect(alert).toMatchObject({
       severity: AlertSeverity.WARNING,
-      message: expect.stringMatching(/^Usage spike explained by ledger:/),
+      message: expect.stringMatching(/leaves \$0\.10 of this debit unexplained/),
       metadata: {
         ledgerAction: "reconciled-provider-debit",
         ledgerCalls: 37,
@@ -646,12 +644,12 @@ describe("detectProviderAnomalies", () => {
           );
         } else if (severity === AlertSeverity.WARNING) {
           expect(alert.message).toContain(
-            "Usage spike explained by ledger: OpenRouter",
+            "Explained by our usage:",
           );
           expect(alert.message).toContain("user u-1 80%, user u-2 20%");
         } else {
           expect(alert.message).toContain(
-            "Possible key compromise: OpenRouter",
+            "of this debit unexplained",
           );
         }
       }
@@ -2918,7 +2916,7 @@ describe("finance ingest (mocked externals)", () => {
     }
   });
 
-  it("raises a stolen-key alert once, mails it, and dedups the repeat", async () => {
+  it("raises an unexplained-spend alert once, mails it, and dedups the repeat", async () => {
     veniceBalance = 100;
     // Previous reading one hour earlier at usage 100; now usage 190 = $90/h > $25/h cap
     await seedPreviousReading(100);
@@ -2930,7 +2928,7 @@ describe("finance ingest (mocked externals)", () => {
     );
     expect(spike).toHaveLength(1);
     expect(spike[0]?.delivery).toBe("sent");
-    expect(spike[0]?.message).toContain("Possible key compromise: OpenRouter");
+    expect(spike[0]?.message).toContain("of this debit unexplained");
     // Hard cap and drain-vs-baseline both trip: two distinct alerts, two mails
     expect(mails).toHaveLength(2);
     expect(mails[0]?.to).toBe("ops@example.com");
@@ -2997,7 +2995,7 @@ describe("finance ingest (mocked externals)", () => {
       );
       activityId = "gen-unknown";
       expect((await readDrain())?.message).toContain(
-        "Possible key compromise: OpenRouter",
+        "of this debit unexplained",
       );
     } finally {
       await db.delete(providerGenerationAttempts).where(
@@ -3173,7 +3171,7 @@ describe("finance ingest (mocked externals)", () => {
         delivery: "sent",
       });
       expect(drain?.message).toContain(
-        "Usage spike explained by ledger: OpenRouter",
+        "Explained by our usage:",
       );
       expect(drain?.message).toContain(
         `$${providerSpendUsd.toFixed(2)} in provider costs`,
@@ -3189,7 +3187,7 @@ describe("finance ingest (mocked externals)", () => {
           status.data.alerts.find(
             (alert) => alert.type === FinanceAlertType.BALANCE_DRAIN,
           )?.message,
-      ).toContain("Das Ledger erklärt die Nutzungsspitze bei OpenRouter.");
+      ).toContain("Unsere erfasste Nutzung erklärt die Abbuchung.");
 
       observedAt = new Date(NOW.getTime() + FINANCE_CONFIG.hourMs);
       openRouterUsage += 45;
@@ -3202,7 +3200,7 @@ describe("finance ingest (mocked externals)", () => {
         delivery: "sent",
       });
       expect(unexplained?.message).toContain(
-        "Possible key compromise: OpenRouter",
+        "of this debit unexplained",
       );
     } finally {
       await db.delete(creditWallets).where(eq(creditWallets.id, walletId));

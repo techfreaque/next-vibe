@@ -9,6 +9,7 @@ import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
 
 import { scopedTranslation } from "../i18n";
+import { spendEvidenceCopy } from "../spend-evidence";
 import {
   type CutOffCarriedTotals,
   type MarginFinding,
@@ -135,23 +136,20 @@ export function buildMarginGuardMail(
                   walletUsd > 0 || absorbedCostUsd > 0,
               )
               .map(reconcileProvider)
-              .map((item) =>
-                formatMarginMailRow(item.label, [
-                  [mailT("alertMail.wallet"), usd.format(item.walletUsd)],
-                  [mailT("alertMail.ledger"), usd.format(item.ledgerCostUsd)],
-                  [
-                    mailT("alertMail.absorbed"),
-                    usd.format(item.absorbedCostUsd),
-                  ],
-                  [
-                    mailT("alertMail.attempts"),
-                    usd.format(item.additionalAttemptCostUsd),
-                  ],
-                  [
-                    mailT("alertMail.unexplained"),
-                    usd.format(item.unexplainedUsd),
-                  ],
-                ]),
+              .map(
+                (item) =>
+                  `${formatMarginMailRow(item.label, [
+                    [mailT("alertMail.wallet"), usd.format(item.walletUsd)],
+                    [mailT("alertMail.ledger"), usd.format(item.ledgerCostUsd)],
+                    [
+                      mailT("alertMail.absorbed"),
+                      usd.format(item.absorbedCostUsd),
+                    ],
+                    [
+                      mailT("alertMail.attempts"),
+                      usd.format(item.additionalAttemptCostUsd),
+                    ],
+                  ])} · ${spendEvidenceCopy(item, (amount) => usd.format(amount), mailT).detail}`,
               ),
             ...models
               .filter((model) => (model.atCostUsd ?? 0) > 0)

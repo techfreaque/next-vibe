@@ -283,6 +283,30 @@ export const translations: typeof enTranslations = {
     readFailed: "Impossible de lire les données du rapprochement.",
   },
   spendAlert: {
+    debitWindow: "Période comparée : {{window}}.",
+    ledgerEstimate:
+      "Coût estimé d’après notre registre d’utilisation : {{amount}}.",
+    titleUnexplained: "Dépenses fournisseur inexpliquées",
+    titleUnverified: "Dépenses fournisseur à vérifier",
+    titleTiming: "Dépenses fournisseur en cours de règlement",
+    titleExplained: "Dépenses fournisseur expliquées par notre utilisation",
+    remaining:
+      "Le registre local ne permet pas d’expliquer {{amount}} de ce débit.",
+    ledgerUnavailable:
+      "Le registre local était indisponible. Il reste {{amount}} à vérifier.",
+    timingOnly:
+      "L’utilisation enregistrée et les frais en cours de règlement expliquent le débit.",
+    ourUsage: "Notre utilisation enregistrée explique le débit.",
+    breakdown:
+      "Expliqué par notre utilisation : {{explained}}. Inexpliqué : {{unexplained}}. En cours ou facturé en retard : {{timing}}.",
+    modelDayBilling:
+      "Le fournisseur facture par modèle et par jour UTC. Le portefeuille affiche le débit total.",
+    sharedKey:
+      "Le développement et la production partagent cette clé fournisseur. Le registre couvre uniquement cet environnement.",
+    walletScope:
+      "La comparaison repose sur le portefeuille du fournisseur et le registre local. D’autres clés ou environnements peuvent utiliser ce portefeuille.",
+    keyScope:
+      "La comparaison repose sur le compteur d’utilisation de la clé suivie et le registre de cet environnement.",
     receiptsExplained:
       "Les justificatifs du fournisseur expliquent le pic d’utilisation chez {{provider}}.",
     receiptCost:

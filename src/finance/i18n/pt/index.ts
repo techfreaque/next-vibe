@@ -284,6 +284,30 @@ export const translations: typeof enTranslations = {
     readFailed: "Não foi possível consultar os dados para a conciliação.",
   },
   spendAlert: {
+    debitWindow: "Período da comparação: {{window}}.",
+    ledgerEstimate:
+      "Custo estimado com base no nosso registro de uso: {{amount}}.",
+    titleUnexplained: "Gasto no provedor sem explicação",
+    titleUnverified: "Gasto no provedor a verificar",
+    titleTiming: "Gasto no provedor com cobranças em processamento",
+    titleExplained: "Gasto no provedor explicado pelo nosso uso",
+    remaining:
+      "O registro local de uso ainda não explica {{amount}} deste débito.",
+    ledgerUnavailable:
+      "O registro local de uso estava indisponível. Ainda é preciso verificar {{amount}}.",
+    timingOnly:
+      "O uso registrado e as cobranças em processamento explicam o débito.",
+    ourUsage: "Nosso uso registrado explica o débito.",
+    breakdown:
+      "Explicado pelo nosso uso: {{explained}}. Sem explicação: {{unexplained}}. Em processamento ou cobrado com atraso: {{timing}}.",
+    modelDayBilling:
+      "O provedor cobra por modelo e por dia UTC. A carteira mostra o débito total.",
+    sharedKey:
+      "Os ambientes de desenvolvimento e produção compartilham esta chave do provedor. O registro cobre apenas este ambiente.",
+    walletScope:
+      "A comparação usa a carteira do provedor e o registro local de uso. Outras chaves ou ambientes podem usar a mesma carteira.",
+    keyScope:
+      "A comparação usa o contador de uso da chave monitorada e o registro deste ambiente.",
     receiptsExplained:
       "Os comprovantes do provedor explicam o pico de uso em {{provider}}.",
     receiptCost: "Os comprovantes do provedor somam {{cost}} neste período.",

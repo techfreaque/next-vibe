@@ -277,6 +277,30 @@ export const translations: typeof enTranslations = {
     readFailed: "Nie udało się odczytać danych do uzgodnienia kosztów.",
   },
   spendAlert: {
+    debitWindow: "Okres porównania: {{window}}.",
+    ledgerEstimate:
+      "Koszt szacowany na podstawie naszej ewidencji użycia: {{amount}}.",
+    titleUnexplained: "Niewyjaśnione wydatki u dostawcy",
+    titleUnverified: "Wydatki u dostawcy do weryfikacji",
+    titleTiming: "Wydatki u dostawcy w trakcie rozliczania",
+    titleExplained: "Wydatki u dostawcy wynikają z naszego użycia",
+    remaining:
+      "Lokalna ewidencja użycia nie wyjaśnia {{amount}} tego obciążenia.",
+    ledgerUnavailable:
+      "Lokalna ewidencja użycia była niedostępna. Do weryfikacji pozostaje {{amount}}.",
+    timingOnly:
+      "Zarejestrowane użycie i opłaty w trakcie rozliczania wyjaśniają obciążenie.",
+    ourUsage: "Zarejestrowane użycie wyjaśnia obciążenie.",
+    breakdown:
+      "Wyjaśnione naszym użyciem: {{explained}}. Niewyjaśnione: {{unexplained}}. W toku lub naliczone z opóźnieniem: {{timing}}.",
+    modelDayBilling:
+      "Dostawca rozlicza każdy model osobno za każdy dzień UTC. Portfel pokazuje łączną kwotę obciążenia.",
+    sharedKey:
+      "Środowiska deweloperskie i produkcyjne korzystają z tego samego klucza. Ewidencja obejmuje tylko to środowisko.",
+    walletScope:
+      "Porównanie obejmuje portfel dostawcy i lokalną ewidencję użycia. Z portfela mogą też korzystać inne klucze lub środowiska.",
+    keyScope:
+      "Porównanie obejmuje licznik użycia monitorowanego klucza i ewidencję tego środowiska.",
     receiptsExplained:
       "Zapisy rozliczeniowe dostawcy wyjaśniają skok użycia w {{provider}}.",
     receiptCost:

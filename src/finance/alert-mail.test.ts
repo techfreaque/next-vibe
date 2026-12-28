@@ -56,3 +56,30 @@ it("routes overdue Whop holds through the decided-payment mail", () => {
   expect(mail.text).not.toContain("pay_example");
   expect(mail.text).not.toContain("prior overdue warning");
 });
+
+it("renders the same debit split in the mail for every supported language", async () => {
+  for (const locale of ["en-US", "de-DE", "pl-PL", "fr-FR", "it-IT", "sk-SK", "hi-IN", "pt-BR", "id-ID", "es-ES"] as const) {
+    const mail = composeFinanceAlertMail({
+      type: FinanceAlertType.BALANCE_DRAIN,
+      subject: FinanceSource.VENICE,
+      severity: AlertSeverity.CRITICAL,
+      dedupKey: "test:drain",
+      message: "",
+      metadata: {
+        spendBasis: "provider-api",
+        spendUsd: 8,
+        explainedUsd: 4,
+        unexplainedUsd: 3,
+        timingUsd: 1,
+        ledgerAvailable: true,
+        sharedKey: true,
+      },
+    }, locale);
+    const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD" });
+    expect(mail.text).toContain(money.format(3));
+    expect(mail.text).toContain(money.format(4));
+    expect(mail.text).toContain(money.format(1));
+    expect(mail.text).not.toContain("{{");
+    expect(await render(mail.jsx)).toContain(money.format(3));
+  }
+});

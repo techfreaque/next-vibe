@@ -28,6 +28,8 @@ import {
   TARGET_NET_MARGIN,
 } from "@/vibe/agent/models/provider-margin";
 
+import { reconcileSpend, type SpendEvidence } from "../spend-evidence";
+
 /** Minimum window volume before a margin is judged (smaller is noise). */
 export const MARGIN_GUARD_MIN_PROVIDER_COST_USD = 2;
 export const MARGIN_GUARD_MIN_MODEL_CREDITS = 100;
@@ -117,7 +119,7 @@ export interface MarginFinding {
 }
 
 /** Wallet debits split into what our records explain and the rest. */
-export interface ProviderReconcile {
+export interface ProviderReconcile extends SpendEvidence {
   label: string;
   walletUsd: number;
   walletHours: number;
@@ -125,8 +127,6 @@ export interface ProviderReconcile {
   absorbedCostUsd: number;
   /** Observed attempt cost in excess of the ledger and absorbed amounts. */
   additionalAttemptCostUsd: number;
-  /** Wallet debits less accounted costs. Negative when records exceed the wallet. */
-  unexplainedUsd: number;
 }
 
 export function netMargin(cashUsd: number, credits: number): number {
@@ -246,13 +246,18 @@ export function reconcileProvider(
     (provider.reportedAttemptCostUsd ?? 0) - recorded,
   );
   return {
+    ...reconcileSpend({
+      debitUsd: provider.walletUsd,
+      settledUsd: recorded,
+      receiptUsd: provider.reportedAttemptCostUsd,
+      fractionDigits: 4,
+    }),
     label: provider.label,
     walletUsd: provider.walletUsd,
     walletHours: provider.walletHours,
     ledgerCostUsd: provider.ledgerCostUsd,
     absorbedCostUsd: provider.absorbedCostUsd,
     additionalAttemptCostUsd,
-    unexplainedUsd: provider.walletUsd - recorded - additionalAttemptCostUsd,
   };
 }
 
@@ -266,5 +271,5 @@ export function formatReconcile(reconcile: ProviderReconcile): string {
     reconcile.walletUsd > 0
       ? ` (${((reconcile.unexplainedUsd / reconcile.walletUsd) * 100).toFixed(1)}% of wallet)`
       : "";
-  return `Reconcile ${reconcile.label} (${reconcile.walletHours} wallet hours): wallet $${reconcile.walletUsd.toFixed(2)} = ledger $${reconcile.ledgerCostUsd.toFixed(2)} + absorbed $${reconcile.absorbedCostUsd.toFixed(2)}${attemptVariance} + unexplained $${reconcile.unexplainedUsd.toFixed(2)}${share}`;
+  return `Reconcile ${reconcile.label} (${reconcile.walletHours} wallet hours): wallet $${reconcile.walletUsd.toFixed(2)}, ledger $${reconcile.ledgerCostUsd.toFixed(2)} + absorbed $${reconcile.absorbedCostUsd.toFixed(2)}${attemptVariance}, unexplained $${reconcile.unexplainedUsd.toFixed(2)}${share}`;
 }

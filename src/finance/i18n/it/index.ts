@@ -287,6 +287,30 @@ export const translations: typeof enTranslations = {
     readFailed: "Non è stato possibile leggere i dati per la riconciliazione.",
   },
   spendAlert: {
+    debitWindow: "Intervallo del confronto: {{window}}.",
+    ledgerEstimate:
+      "Costo stimato dal nostro registro di utilizzo: {{amount}}.",
+    titleUnexplained: "Spesa del fornitore senza riscontro",
+    titleUnverified: "Spesa del fornitore da verificare",
+    titleTiming: "Spesa del fornitore con addebiti in corso",
+    titleExplained: "Spesa del fornitore dovuta al nostro utilizzo",
+    remaining:
+      "Il registro locale non giustifica {{amount}} di questo addebito.",
+    ledgerUnavailable:
+      "Il registro locale non era disponibile. Restano da verificare {{amount}}.",
+    timingOnly:
+      "L’utilizzo registrato e gli addebiti in corso giustificano l’importo.",
+    ourUsage: "Il nostro utilizzo registrato giustifica l’addebito.",
+    breakdown:
+      "Giustificato dal nostro utilizzo: {{explained}}. Senza riscontro: {{unexplained}}. In corso o fatturato in ritardo: {{timing}}.",
+    modelDayBilling:
+      "Il fornitore fattura per modello e per giorno UTC. Il portafoglio mostra l’addebito complessivo.",
+    sharedKey:
+      "Gli ambienti di sviluppo e produzione condividono questa chiave. Il registro riguarda solo questo ambiente.",
+    walletScope:
+      "Il confronto usa il portafoglio del fornitore e il registro locale. Anche altre chiavi o altri ambienti possono usare lo stesso portafoglio.",
+    keyScope:
+      "Il confronto usa il contatore della chiave monitorata e il registro di questo ambiente.",
     receiptsExplained:
       "Le ricevute del fornitore spiegano il picco di utilizzo di {{provider}}.",
     receiptCost:

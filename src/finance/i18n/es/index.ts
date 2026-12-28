@@ -286,6 +286,28 @@ export const translations: typeof enTranslations = {
     readFailed: "No se pudieron leer los datos para conciliar los costes.",
   },
   spendAlert: {
+    debitWindow: "Período de comparación: {{window}}.",
+    ledgerEstimate: "Costo estimado según nuestro registro de uso: {{amount}}.",
+    titleUnexplained: "Gasto del proveedor sin explicar",
+    titleUnverified: "Gasto del proveedor pendiente de verificar",
+    titleTiming: "Gasto del proveedor con cargos en proceso",
+    titleExplained: "Gasto del proveedor explicado por nuestro uso",
+    remaining:
+      "El registro local de uso deja sin explicar {{amount}} de este débito.",
+    ledgerUnavailable:
+      "El registro local de uso no estaba disponible. Quedan {{amount}} por verificar.",
+    timingOnly: "El uso registrado y los cargos en proceso explican el débito.",
+    ourUsage: "Nuestro uso registrado explica el débito.",
+    breakdown:
+      "Explicado por nuestro uso: {{explained}}. Sin explicar: {{unexplained}}. En proceso o facturado con retraso: {{timing}}.",
+    modelDayBilling:
+      "El proveedor factura por modelo y día UTC. El saldo refleja el débito total.",
+    sharedKey:
+      "Desarrollo y producción comparten esta clave del proveedor. El registro solo abarca este entorno.",
+    walletScope:
+      "La comparación usa el saldo del proveedor y el registro local de uso. Otras claves o entornos pueden usar el mismo saldo.",
+    keyScope:
+      "La comparación usa el contador de uso de la clave supervisada y el registro de este entorno.",
     receiptsExplained:
       "Los comprobantes del proveedor explican el aumento de uso en {{provider}}.",
     receiptCost:
