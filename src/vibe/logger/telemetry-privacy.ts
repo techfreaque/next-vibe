@@ -61,12 +61,42 @@ function describeLogUrl(raw: string): string | null {
   return `${origin}${path}`;
 }
 
+const ESCAPED_QUERY_VALUES =
+  /(Failed query: (?:\\.|[^"\\])*?\\nparams: )(?:\\.|[^"\\])+?(?= \| cause: |"|$)/g;
+const QUERY_VALUES = "\nparams: ";
+
+/**
+ * A failed query names every value it was called with: the text of a message,
+ * an address, a whole file. The statement and the cause say what failed.
+ */
+function withoutQueryValues(text: string): string {
+  const start = text.indexOf("Failed query: ");
+  if (start === -1) {
+    return text;
+  }
+  const clean = text.replace(ESCAPED_QUERY_VALUES, `$1${REDACTED}`);
+  const values = clean.indexOf(QUERY_VALUES, start);
+  if (values === -1) {
+    return clean;
+  }
+  const from = values + QUERY_VALUES.length;
+  // The values can hold any text, so what follows them is looked for from the
+  // end: the cause, else the stack.
+  const cause = clean.lastIndexOf(" | cause: ");
+  const stack = clean.slice(from).search(/\n\s+at \S/);
+  const end =
+    cause >= from ? cause : stack === -1 ? clean.length : from + stack;
+  return end === from
+    ? clean
+    : `${clean.slice(0, from)}${REDACTED}${clean.slice(end)}`;
+}
+
 /**
  * For output a developer reads as it was written (console, framework request
  * lines): only credentials go, every other parameter and path stays.
  */
 export function redactLogLine(text: string): string {
-  return text
+  return withoutQueryValues(text)
     .replace(SERIALIZED_SECRET, `$1${REDACTED}`)
     .replace(BEARER_IN_TEXT, `$1${REDACTED}`)
     .replace(API_KEY_IN_TEXT, REDACTED)
@@ -80,7 +110,7 @@ export function redactLogLine(text: string): string {
 
 /** Errors also embed request URLs in free text, including in stack traces. */
 export function sanitizeLogText(text: string): string {
-  return text
+  return withoutQueryValues(text)
     .replace(SERIALIZED_SECRET, `$1${REDACTED}`)
     .replace(BEARER_IN_TEXT, `$1${REDACTED}`)
     .replace(API_KEY_IN_TEXT, REDACTED)

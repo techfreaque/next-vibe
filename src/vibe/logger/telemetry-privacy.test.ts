@@ -69,6 +69,29 @@ describe("redactLogLine", () => {
     );
   });
 
+  it("leaves the values of a failed query out, in the log and on the console", () => {
+    const query = 'Failed query: insert into "chat_messages" values ($1, $2)';
+    const typed = 'my secret text\nsecond "line", 42';
+    const thrown = `${query}\nparams: ${typed}`;
+    for (const clean of [sanitizeLogText, redactLogLine]) {
+      const row = clean(`${thrown} | cause: value too long`);
+      expect(row).toContain(query);
+      expect(row).toEndWith(" | cause: value too long");
+      expect(row).not.toContain("secret");
+      expect(row).not.toContain("second");
+      const stack = clean(`Error: ${thrown}\n    at insert (db.ts:1:2)`);
+      expect(stack).toEndWith("\n    at insert (db.ts:1:2)");
+      expect(stack).not.toContain("second");
+      const printed = clean(
+        `{ error: ${JSON.stringify(`${thrown} | cause: gone`)}, attempt: 2 }`,
+      );
+      expect(printed).toEndWith(' | cause: gone", attempt: 2 }');
+      expect(printed).not.toContain("second");
+      expect(clean(`${query}\nparams: `)).toBe(`${query}\nparams: `);
+      expect(clean("filter params: a, b")).toBe("filter params: a, b");
+    }
+  });
+
   it("covers sign-in, reset, unsubscribe, OAuth and storage parameters", () => {
     for (const name of [
       "token",
