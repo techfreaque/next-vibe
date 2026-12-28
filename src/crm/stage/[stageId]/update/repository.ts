@@ -22,7 +22,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { crmStages } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import { authorizeCrmRecord } from "../../../shared/access";
-import { stageSummary } from "../../summary";
+import { stageSummary } from "../../shared/summary";
 import type {
   CrmStageUpdateRequestOutput,
   CrmStageUpdateResponseOutput,

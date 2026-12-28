@@ -18,7 +18,7 @@ import { contactPartners } from "../../db";
 import { contactPartnerVerifications } from "../db";
 import { VerificationStatus, type VerificationStatusValue } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { verificationRowToDto } from "../repository";
+import { verificationRowToDto } from "../shared/repository";
 import type {
   VerificationListRequest,
   VerificationListResponse,

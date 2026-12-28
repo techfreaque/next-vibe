@@ -25,7 +25,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { PartnerIdPicker } from "@/contacts/partner/customer-picker";
+import { PartnerIdPicker } from "@/contacts/partner/shared/customer-picker";
 import { DocumentField } from "@/finance/document-form";
 import { ProductDocumentLines } from "@/finance/product-document-lines";
 import { useWarehouseName } from "@/inventory/_shared/record-names";

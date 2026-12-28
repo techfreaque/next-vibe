@@ -20,7 +20,7 @@ import {
 import type { db } from "next-vibe/database";
 
 import { accountingDimensions } from "@/chart-of-accounts/dimensions/db";
-import { customerPartnerIdFor } from "@/contacts/document-partner";
+import { customerPartnerIdFor } from "@/contacts/partner/shared/document-customer";
 
 import { projects } from "../db";
 import type { ProjectBillingModeDB, ProjectStatusDB } from "../enum";

@@ -26,14 +26,13 @@ import { documentAmountMatch } from "@/finance/document-list";
 import { crmOpportunities, crmStages } from "../../db";
 import { OpportunityStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { canWriteCrm, resolveCrmCompany } from "../../shared/access";
 import {
   activeStages,
-  canWriteCrm,
   ensureDefaultStages,
-  resolveCrmCompany,
   stageDisplayName,
-} from "../../shared/access";
-import { loadOpportunityRows } from "../../shared/opportunity";
+} from "../../stage/shared/stages";
+import { loadOpportunityRows } from "../shared/records";
 import type {
   CrmPipelineRequestOutput,
   CrmPipelineResponseOutput,

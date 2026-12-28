@@ -24,14 +24,14 @@ import {
   VerificationStatusDB,
   VerificationStatusOptions,
 } from "../enum";
-import { verificationErrorTypes } from "../errors";
+import { scopedTranslation } from "../i18n";
+import { verificationErrorTypes } from "../shared/errors";
 import {
   EXAMPLE_COMPANY_ID,
   EXAMPLE_PARTNER_ID,
   EXAMPLE_RESULTS,
-} from "../examples";
-import { scopedTranslation } from "../i18n";
-import { verificationResultSchema } from "../schema";
+} from "../shared/examples";
+import { verificationResultSchema } from "../shared/schema";
 
 const VerificationListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VerificationListWidget })),

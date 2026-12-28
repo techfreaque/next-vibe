@@ -29,7 +29,7 @@ import {
   crmDateSchema,
   crmDayResponseSchema,
   crmErrorTypes,
-} from "../../shared/definition-shared";
+} from "../../shared/definition";
 
 const PipelineReportWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CrmPipelineReportWidget })),

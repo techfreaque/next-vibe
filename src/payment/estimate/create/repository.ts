@@ -20,7 +20,7 @@ import { UserRole, type UserRoleValue } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
-import { resolveDocumentCustomer } from "@/contacts/document-partner";
+import { resolveDocumentCustomer } from "@/contacts/partner/shared/document-customer";
 import {
   canNameUserAsCustomer,
   getDocumentAccess,

@@ -66,7 +66,7 @@ import partnerDefinition from "@/contacts/partner/[partnerId]/get/definition";
 import {
   CustomerPicker,
   type PickedCustomer,
-} from "@/contacts/partner/customer-picker";
+} from "@/contacts/partner/shared/customer-picker";
 import { DocumentDraftLines } from "@/finance/document-draft-lines";
 import { DocumentField, DocumentTotalBar } from "@/finance/document-form";
 import { DocumentScopePicker } from "@/finance/document-list-ui";

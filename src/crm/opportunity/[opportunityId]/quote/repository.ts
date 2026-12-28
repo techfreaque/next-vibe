@@ -36,7 +36,7 @@ import {
   companyPartnerExists,
   loadOpportunityRow,
   opportunitySummary,
-} from "../../../shared/opportunity";
+} from "../../shared/records";
 import type { CrmOpportunityQuoteResponseOutput } from "./definition";
 
 export class CrmOpportunityQuoteRepository {

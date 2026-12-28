@@ -31,7 +31,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
-import { PartnerIdPicker } from "@/contacts/partner/customer-picker";
+import { PartnerIdPicker } from "@/contacts/partner/shared/customer-picker";
 import { DocumentField } from "@/finance/document-form";
 import { ProductDocumentLines } from "@/finance/product-document-lines";
 

@@ -17,7 +17,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { resolveDocumentCustomer } from "@/contacts/document-partner";
+import { resolveDocumentCustomer } from "@/contacts/partner/shared/document-customer";
 
 import { salesOrderLines, salesOrders } from "../../../db";
 import { scopedTranslation } from "../../../i18n";

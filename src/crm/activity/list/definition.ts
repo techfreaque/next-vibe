@@ -40,7 +40,7 @@ import {
   crmAllowedRoles,
   crmDayResponseSchema,
   crmErrorTypes,
-} from "../../shared/definition-shared";
+} from "../../shared/definition";
 import activityDone from "../[activityId]/done/definition";
 import activityUpdate from "../[activityId]/update/definition";
 import { CRM_ACTIVITIES_ALIAS } from "./constants";

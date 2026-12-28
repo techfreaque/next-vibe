@@ -15,12 +15,12 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { scopedTranslation } from "../i18n";
-import { partnerVerificationCountry } from "../profile";
+import { partnerVerificationCountry } from "../shared/profile";
 import {
   loadVerifiablePartner,
   loadVerifyingCompany,
   verifyPartner,
-} from "../repository";
+} from "../shared/repository";
 import type {
   VerificationCheckRequest,
   VerificationCheckResponse,

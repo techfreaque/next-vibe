@@ -22,8 +22,8 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { crmActivities } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import { authorizeCrmRecord, isCompanyMember } from "../../../shared/access";
-import { crmDay } from "../../../shared/definition-shared";
-import { activitySummary } from "../../summary";
+import { crmDay } from "../../../shared/definition";
+import { activitySummary } from "../../shared/summary";
 import type {
   CrmActivityGetResponseOutput,
   CrmActivityUpdateRequestOutput,

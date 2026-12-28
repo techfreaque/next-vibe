@@ -35,7 +35,7 @@ import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import {
   CustomerPicker,
   type PickedCustomer,
-} from "@/contacts/partner/customer-picker";
+} from "@/contacts/partner/shared/customer-picker";
 import { scopedTranslation as archiveTranslation } from "@/finance/document-archive/i18n";
 import { MAX_ORIGINAL_BYTES } from "@/finance/document-archive/limits";
 import { DocumentField } from "@/finance/document-form";

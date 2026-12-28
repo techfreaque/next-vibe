@@ -21,12 +21,12 @@ import { z } from "zod";
 
 import { PartnerKind } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { partnerErrorTypes } from "../../errors";
+import { partnerErrorTypes } from "../../shared/errors";
 import {
   partnerEditableFields,
   partnerKindField,
   partnerSummaryResponse,
-} from "../../fields";
+} from "../../shared/fields";
 
 const PartnerUpdateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PartnerUpdateWidget })),

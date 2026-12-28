@@ -16,7 +16,7 @@ import {
 } from "@/finance/supplier-evidence/upload/enum";
 
 import { BillStatus } from "../enum";
-import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);

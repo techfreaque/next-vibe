@@ -15,7 +15,7 @@ import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import { BillStatus } from "../../enum";
 import type { BillCreateRequestOutput } from "./definition";
-import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));

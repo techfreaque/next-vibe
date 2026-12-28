@@ -19,14 +19,14 @@ import {
 import { z } from "zod";
 
 import { VerificationCheckKindDB, VerificationCheckKindOptions } from "../enum";
-import { verificationErrorTypes } from "../errors";
+import { scopedTranslation } from "../i18n";
+import { verificationErrorTypes } from "../shared/errors";
 import {
   EXAMPLE_COMPANY_ID,
   EXAMPLE_PARTNER_ID,
   EXAMPLE_RESULTS,
-} from "../examples";
-import { scopedTranslation } from "../i18n";
-import { verificationResultSchema } from "../schema";
+} from "../shared/examples";
+import { verificationResultSchema } from "../shared/schema";
 
 const VerificationCheckWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VerificationCheckWidget })),

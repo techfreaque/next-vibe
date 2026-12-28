@@ -63,7 +63,7 @@ import {
   platformSellerCompanyIds,
   userPaidSql,
   userSubscriptionSql,
-} from "../../platform-users";
+} from "../shared/platform-users";
 import type {
   PartnerListRequestOutput,
   PartnerListResponseOutput,

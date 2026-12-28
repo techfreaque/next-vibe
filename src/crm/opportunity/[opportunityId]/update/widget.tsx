@@ -15,7 +15,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import { CrmFormPage } from "../../../shared/form-page";
-import { OpportunityFormFields } from "../../opportunity-form-fields";
+import { OpportunityFormFields } from "../../shared/form-fields";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 

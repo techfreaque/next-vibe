@@ -23,7 +23,7 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import {
   dueDateFromTerms,
   resolveDocumentCustomer,
-} from "@/contacts/document-partner";
+} from "@/contacts/partner/shared/document-customer";
 import {
   canNameUserAsCustomer,
   getDocumentAccess,

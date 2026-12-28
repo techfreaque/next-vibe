@@ -23,7 +23,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { supportTicketActivitySchema } from "@/crm/shared/support-ticket-activity.schema";
+import { supportTicketActivitySchema } from "@/crm/activity/shared/support-tickets.schema";
 import { InvoiceStatusDB } from "@/payment/enum";
 import { SalesOrderStatusDB } from "@/sales/enum";
 
@@ -36,7 +36,7 @@ import {
   PartnerKindOptions,
 } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { partnerErrorTypes } from "../../errors";
+import { partnerErrorTypes } from "../../shared/errors";
 
 const PartnerGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PartnerGetWidget })),

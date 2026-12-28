@@ -21,8 +21,8 @@ import {
   CRM_EXAMPLE_IDS,
   crmAllowedRoles,
   crmErrorTypes,
-} from "../../../shared/definition-shared";
-import { stageSummaryResponse } from "../../fields";
+} from "../../../shared/definition";
+import { stageSummaryResponse } from "../../shared/fields";
 
 const StageArchiveWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CrmStageArchiveWidget })),
@@ -51,7 +51,7 @@ const { POST } = createEndpoint({
   options: {
     mutationOptions: {
       onSuccess: async (data) => {
-        const { refreshCrm } = await import("../../../shared/cache");
+        const { refreshCrm } = await import("../../../shared/refresh");
         await refreshCrm(data.logger);
       },
     },

@@ -16,7 +16,7 @@ import {
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 import { NotificationType } from "@/notifications/enum";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 

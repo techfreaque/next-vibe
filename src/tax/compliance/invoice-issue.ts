@@ -12,7 +12,7 @@ import { userAddresses, users } from "next-vibe/identity/user/db";
 import { z } from "zod";
 
 import { companies } from "@/companies/db";
-import { loadPartnerParty } from "@/contacts/party";
+import { loadPartnerParty } from "@/contacts/partner/shared/document-party";
 
 import type { CompanyTaxRegimeValue } from "../regime/enum";
 import { ComplianceSeverity, VatTreatment } from "./enum";

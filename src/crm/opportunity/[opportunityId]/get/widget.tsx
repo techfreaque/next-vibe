@@ -42,11 +42,11 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, type ReactNode, useState } from "react";
 
 import { ContactTicketActivity } from "@/contact/tickets/admin/list/widget";
-import { supportTicketEvents } from "@/crm/shared/support-ticket-events";
+import { supportTicketEvents } from "@/crm/activity/shared/support-ticket-events";
 
 import { OpportunityStatus } from "../../../enum";
-import { refreshCrm } from "../../../shared/cache";
-import { opportunityTone } from "../../../shared/status";
+import { refreshCrm } from "../../../shared/refresh";
+import { opportunityTone } from "../../shared/status";
 import type definition from "./definition";
 
 export function CrmOpportunityGetWidget({

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { SkRuzStatementFigures } from "../schema";
+import type { SkRuzStatementFigures } from "../shared/schema";
 import { readJson } from "./text";
 import type { HttpTransport } from "./types";
 

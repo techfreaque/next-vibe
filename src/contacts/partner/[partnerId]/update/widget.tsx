@@ -18,7 +18,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
-import { PartnerFormFields } from "../../partner-form-fields";
+import { PartnerFormFields } from "../../shared/form-fields";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 

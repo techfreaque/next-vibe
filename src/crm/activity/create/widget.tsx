@@ -20,7 +20,7 @@ import { type JSX, useEffect, useMemo, useRef } from "react";
 import { CrmActivityKind } from "../../enum";
 import opportunityDefinition from "../../opportunity/[opportunityId]/get/definition";
 import { CrmFields, CrmFormPage } from "../../shared/form-page";
-import { ActivityAssigneePicker } from "../assignee-picker";
+import { ActivityAssigneePicker } from "../shared/assignee-picker";
 import type definition from "./definition";
 
 export function CrmActivityCreateWidget({

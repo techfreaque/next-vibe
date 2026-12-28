@@ -9,7 +9,7 @@ import type {
   OrderCreateResponseOutput,
 } from "./create/definition";
 import { CompanyMemberRole } from "@/companies/enum";
-import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 const company = crypto.randomUUID(),

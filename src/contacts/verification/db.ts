@@ -22,7 +22,7 @@ import {
   VerificationProviderDB,
   VerificationStatusDB,
 } from "./enum";
-import type { VerificationDetails } from "./schema";
+import type { VerificationDetails } from "./shared/schema";
 
 export const contactPartnerVerifications = pgTable(
   "contact_partner_verifications",

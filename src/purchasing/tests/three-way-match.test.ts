@@ -27,7 +27,7 @@ import {
 import { BillStatus } from "@/payment/enum";
 import { ProductType } from "@/products/enum";
 import { PurchaseOrderStatus } from "@/purchasing/enum";
-import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();

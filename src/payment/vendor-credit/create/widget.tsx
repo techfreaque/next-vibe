@@ -41,7 +41,7 @@ import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import {
   CustomerPicker,
   type PickedCustomer,
-} from "@/contacts/partner/customer-picker";
+} from "@/contacts/partner/shared/customer-picker";
 import { DocumentDraftLines } from "@/finance/document-draft-lines";
 import { DocumentField } from "@/finance/document-form";
 import { DocumentVatPicker } from "@/finance/document-vat-picker";

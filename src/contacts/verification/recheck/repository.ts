@@ -36,7 +36,7 @@ import {
   type VerifiablePartner,
   verifiablePartnerColumns,
   verifyPartner,
-} from "../repository";
+} from "../shared/repository";
 import type {
   VerificationRecheckRequest,
   VerificationRecheckResponse,

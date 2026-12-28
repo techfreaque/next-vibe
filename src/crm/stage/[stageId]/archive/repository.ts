@@ -22,7 +22,7 @@ import { crmOpportunities, crmStages } from "../../../db";
 import { OpportunityStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import { authorizeCrmRecord } from "../../../shared/access";
-import { stageSummary } from "../../summary";
+import { stageSummary } from "../../shared/summary";
 import type { CrmStageArchiveResponseOutput } from "./definition";
 
 export class CrmStageArchiveRepository {

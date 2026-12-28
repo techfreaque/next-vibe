@@ -25,21 +25,19 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { crmOpportunities } from "../../db";
 import { OpportunityStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { platformFunnel } from "../../platform-funnel";
+import { weighted } from "../../opportunity/shared/records";
+import { money, resolveCrmCompany, todayDay } from "../../shared/access";
+import { crmDay } from "../../shared/definition";
 import {
   activeStages,
   ensureDefaultStages,
-  money,
-  resolveCrmCompany,
   stageDisplayName,
-  todayDay,
-} from "../../shared/access";
-import { crmDay } from "../../shared/definition-shared";
-import { weighted } from "../../shared/opportunity";
+} from "../../stage/shared/stages";
 import type {
   CrmPipelineReportRequestOutput,
   CrmPipelineReportResponseOutput,
 } from "./definition";
+import { platformFunnel } from "./platform-funnel";
 
 type Amounts = { currency: string; amount: number }[];
 

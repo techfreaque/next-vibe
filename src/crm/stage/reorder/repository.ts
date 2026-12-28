@@ -21,8 +21,9 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { crmStages } from "../../db";
 import { scopedTranslation } from "../../i18n";
-import { activeStages, authorizeCrmCompany } from "../../shared/access";
-import { stageSummary } from "../summary";
+import { authorizeCrmCompany } from "../../shared/access";
+import { activeStages } from "../shared/stages";
+import { stageSummary } from "../shared/summary";
 import type {
   CrmStageReorderRequestOutput,
   CrmStageReorderResponseOutput,

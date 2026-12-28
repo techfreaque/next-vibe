@@ -54,7 +54,7 @@ import {
   type VerificationStatusValue,
 } from "../enum";
 import recheckDef from "../recheck/definition";
-import type { VerificationResultDto } from "../schema";
+import type { VerificationResultDto } from "../shared/schema";
 import type definition from "./definition";
 
 const ALL_FILTER = "__all__";

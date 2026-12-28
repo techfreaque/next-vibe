@@ -27,8 +27,8 @@ import {
   validateParent,
   validatePartnerIdentifiers,
   validatePricingReferences,
-} from "../shared";
-import { partnerPatch, partnerSummary } from "../write";
+} from "../shared/checks";
+import { partnerPatch, partnerSummary } from "../shared/write";
 import type {
   PartnerCreateRequestOutput,
   PartnerCreateResponseOutput,

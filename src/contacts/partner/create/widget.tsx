@@ -21,7 +21,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useRef } from "react";
 
 import { PartnerKind } from "../../enum";
-import { PartnerFormFields } from "../partner-form-fields";
+import { PartnerFormFields } from "../shared/form-fields";
 import type definition from "./definition";
 
 export function PartnerCreateWidget({

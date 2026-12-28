@@ -25,23 +25,19 @@ import { z } from "zod";
 
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
-import { customerPartnerIdFor } from "@/contacts/document-partner";
+import { customerPartnerIdFor } from "@/contacts/partner/shared/document-customer";
 
 import { crmOpportunities } from "../../db";
 import { OpportunityStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import {
-  activeStages,
-  ensureDefaultStages,
-  isCompanyMember,
-  resolveCrmCompany,
-} from "../../shared/access";
-import { crmDay } from "../../shared/definition-shared";
+import { isCompanyMember, resolveCrmCompany } from "../../shared/access";
+import { crmDay } from "../../shared/definition";
+import { activeStages, ensureDefaultStages } from "../../stage/shared/stages";
 import {
   companyStage,
   loadOpportunityRow,
   opportunitySummary,
-} from "../../shared/opportunity";
+} from "../shared/records";
 import type {
   CrmOpportunityCreateRequestOutput,
   CrmOpportunityCreateResponseOutput,

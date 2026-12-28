@@ -19,19 +19,18 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { readSupportTicketActivity } from "@/crm/shared/support-ticket-activity";
+import { readSupportTicketActivity } from "@/crm/activity/shared/support-tickets";
 import { paymentEstimates } from "@/payment/db";
 
 import { crmActivities, crmOpportunities } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import {
-  activeStages,
   authorizeCrmRecord,
   canWriteCrm,
-  stageDisplayName,
   todayDay,
 } from "../../../shared/access";
-import { loadOpportunityRow } from "../../../shared/opportunity";
+import { activeStages, stageDisplayName } from "../../../stage/shared/stages";
+import { loadOpportunityRow } from "../../shared/records";
 import type { CrmOpportunityGetResponseOutput } from "./definition";
 
 export class CrmOpportunityGetRepository {

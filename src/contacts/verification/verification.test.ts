@@ -16,7 +16,7 @@ import {
   VerificationProvider,
   VerificationStatus,
 } from "./enum";
-import { resolveVerificationSource } from "./profile";
+import { resolveVerificationSource } from "./shared/profile";
 import { czAdisAdapter, parseCzAdisAnswer } from "./providers/cz-adis";
 import { czAresAdapter } from "./providers/cz-ares";
 import { czIsirAdapter } from "./providers/cz-isir";
@@ -33,8 +33,8 @@ import type {
   VerificationSubject,
 } from "./providers/types";
 import { splitVatNumber, viesAdapter } from "./providers/vies";
-import { runPartnerChecks } from "./runner";
-import { verificationDetailsSchema } from "./schema";
+import { runPartnerChecks } from "./shared/runner";
+import { verificationDetailsSchema } from "./shared/schema";
 
 const NOW = new Date("2026-12-11T10:00:00.000Z");
 

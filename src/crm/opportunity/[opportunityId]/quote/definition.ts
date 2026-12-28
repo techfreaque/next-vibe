@@ -26,11 +26,11 @@ import {
   CRM_EXAMPLE_IDS,
   crmAllowedRoles,
   crmErrorTypes,
-} from "../../../shared/definition-shared";
+} from "../../../shared/definition";
 import {
   OPPORTUNITY_SUMMARY_EXAMPLE,
   opportunitySummaryResponse,
-} from "../../fields";
+} from "../../shared/fields";
 
 const OpportunityQuoteWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CrmOpportunityQuoteWidget })),
@@ -61,7 +61,7 @@ const { POST } = createEndpoint({
       onSuccess: async (data) => {
         const [{ refreshCrm }, { refreshEstimateDocuments }] =
           await Promise.all([
-            import("../../../shared/cache"),
+            import("../../../shared/refresh"),
             import("@/finance/document-cache"),
           ]);
         await Promise.all([

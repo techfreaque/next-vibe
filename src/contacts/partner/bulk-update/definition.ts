@@ -25,8 +25,8 @@ import {
 import { z } from "zod";
 
 import { scopedTranslation } from "../../i18n";
-import { partnerErrorTypes } from "../errors";
-import { partnerEditableFields } from "../fields";
+import { partnerErrorTypes } from "../shared/errors";
+import { partnerEditableFields } from "../shared/fields";
 
 const PartnerBulkUpdateWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PartnerBulkUpdateWidget })),

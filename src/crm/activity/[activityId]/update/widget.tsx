@@ -24,7 +24,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import { CrmFields, CrmFormPage } from "../../../shared/form-page";
-import { ActivityAssigneePicker } from "../../assignee-picker";
+import { ActivityAssigneePicker } from "../../shared/assignee-picker";
 import definition from "./definition";
 
 const activityRead = { GET: definition.GET };

@@ -56,7 +56,7 @@ import {
   VerificationCheckKind,
   VerificationStatus,
 } from "@/contacts/verification/enum";
-import { parseVerificationDetails } from "@/contacts/verification/repository";
+import { parseVerificationDetails } from "@/contacts/verification/shared/repository";
 import { bankStatementLines } from "@/finance/bank/db";
 import { excludePeriodClosing } from "@/finance/supplier-evidence/monthly";
 import { extractBillBankDetails } from "@/payment/bill/payment-batch/model";

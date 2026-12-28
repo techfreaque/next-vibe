@@ -17,7 +17,7 @@ import {
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { BillStatus, InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
-import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { paymentInvoices } from "@/payment/db";
 

@@ -21,7 +21,7 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
-import { markPartnerAsSupplier } from "@/contacts/document-partner";
+import { markPartnerAsSupplier } from "@/contacts/partner/shared/document-customer";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import {
   partnerPaymentTermsId,

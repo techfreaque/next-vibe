@@ -28,7 +28,7 @@ import {
 import { type JSX, useState } from "react";
 
 import { OpportunityStatus } from "../../enum";
-import { opportunityTone } from "../../shared/status";
+import { opportunityTone } from "../shared/status";
 import type definition from "./definition";
 import type { CrmPipelineResponseOutput } from "./definition";
 

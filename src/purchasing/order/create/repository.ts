@@ -22,7 +22,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { markPartnerAsSupplier } from "@/contacts/document-partner";
+import { markPartnerAsSupplier } from "@/contacts/partner/shared/document-customer";
 
 import { purchaseOrderLines, purchaseOrders } from "../../db";
 import { PurchaseOrderStatus } from "../../enum";

@@ -26,7 +26,7 @@ import { contactPartners } from "@/contacts/db";
 import { crmOpportunities, crmStages } from "@/crm/db";
 import { OpportunityStatus } from "@/crm/enum";
 import { scopedTranslation as crmTranslation } from "@/crm/i18n";
-import { stageDisplayName } from "@/crm/shared/access";
+import { stageDisplayName } from "@/crm/stage/shared/stages";
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 import { paymentEstimates } from "@/payment/db";
 import { EstimateStatus } from "@/payment/enum";
