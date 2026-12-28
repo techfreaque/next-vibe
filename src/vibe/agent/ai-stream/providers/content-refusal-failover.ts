@@ -227,7 +227,7 @@ export function isUnsupportedModelRoute(
   status: number | undefined,
   body: string | undefined,
 ): boolean {
-  if (status === 404 || status === 410) {
+  if (endedRouteCode(status, body) || status === 404 || status === 410) {
     return true;
   }
   if (status !== 400 || body === undefined) {
@@ -332,10 +332,7 @@ export function classifyRouteRefusal(
       return null;
     }
   }
-  if (
-    endedRouteCode(error.statusCode, error.responseBody) ||
-    isUnsupportedModelRoute(error.statusCode, error.responseBody)
-  ) {
+  if (isUnsupportedModelRoute(error.statusCode, error.responseBody)) {
     return "model-unavailable";
   }
   if (parseContentPolicyRefusal(error.statusCode, error.responseBody)) {

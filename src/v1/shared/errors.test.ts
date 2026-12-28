@@ -80,3 +80,14 @@ it("classifies an upstream busy stream even when the vendor omits its status", (
   expect(upstreamErrorClass(new Error(message))).toBe("upstream_Error");
   expect(upstreamErrorClass(rateLimited("busy"))).toBe("upstream_http_429");
 });
+
+it("allows a sibling route to serve after a provider ends the free offer", () => {
+  const error = new APICallError({
+    message: "The free offer has ended",
+    url: "https://upstream.invalid/v1/chat/completions",
+    requestBodyValues: {},
+    statusCode: 400,
+    responseBody: '{"error":{"code":"free_tier_ended"}}',
+  });
+  expect(upstreamErrorClass(error)).toBe("upstream_model_unavailable");
+});
