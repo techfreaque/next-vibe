@@ -6,5 +6,5 @@
 /** Locale-less path of the changelog page. */
 export const MODEL_CHANGELOG_PATH = "/models/changelog";
 
-/** Root feed route (src/_pages/_root/models-changelog.xml). */
+/** Public model changelog feed. */
 export const MODEL_CHANGELOG_FEED_PATH = "/models-changelog.xml";

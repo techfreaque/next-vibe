@@ -14,7 +14,7 @@ import { scopedTranslation as helpT } from "../help/i18n";
 import { scopedTranslation as layoutT } from "@/seo/i18n";
 import { scopedTranslation as changelogT } from "next-vibe/agent/models/public-catalog/changelog/i18n";
 import { scopedTranslation as modelsT } from "next-vibe/agent/models/public-catalog/i18n";
-import { videoCopyParams } from "../models/_shared/uncensored-video/copy";
+import { videoCopyParams } from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
 import { scopedTranslation as skillsT } from "../skills/i18n";
 import { scopedTranslation as subscriptionT } from "../subscription/i18n";
 import { scopedTranslation as abliteratedT } from "./abliterated-ai-chat/i18n";

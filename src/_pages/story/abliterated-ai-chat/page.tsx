@@ -34,7 +34,6 @@ import {
 import { H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { API_DOCS_PATH } from "@/api-keys/constants";
 import { configScopedTranslation } from "@/env/i18n";
@@ -49,6 +48,7 @@ import {
   ProductIds,
   productsRepository,
 } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
 import { ArticleList, ArticleScroll } from "../_shared/article";

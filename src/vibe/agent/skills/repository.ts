@@ -7,7 +7,7 @@ import "server-only";
 
 import { readFile } from "node:fs/promises";
 
-import { and, count, eq, inArray, ne, notLike, or, sql } from "drizzle-orm";
+import { and, count, eq, inArray, ne, or, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import {
@@ -102,6 +102,10 @@ import createSkillDefinitions, {
 } from "./create/definition";
 import {
   customSkills,
+  isTestSkill,
+  nonTestSkillCondition,
+  publicCustomSkillCondition,
+  publishedCommunitySkillCondition,
   type SkillVariantData,
   skillVariantResponseSchema,
   skillVotes,
@@ -144,11 +148,6 @@ function hasDuplicateSkillVariantIds(
     new Set(variants.map(({ id }) => id)).size !== variants.length
   );
 }
-
-const listedCommunitySkill = and(
-  eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
-  sql`${customSkills.status} IS DISTINCT FROM ${SkillStatus.UNLISTED}`,
-);
 
 /**
  * Skills Repository - Static class pattern
@@ -199,11 +198,8 @@ export class SkillsRepository {
         and(
           inArray(customSkills.slug, slugs),
           userId
-            ? or(
-                eq(customSkills.userId, userId),
-                eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
-              )
-            : eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
+            ? or(eq(customSkills.userId, userId), publicCustomSkillCondition)
+            : publicCustomSkillCondition,
         ),
       )
       .limit(50);
@@ -241,13 +237,18 @@ export class SkillsRepository {
       return { kind: "resource" };
     }
 
+    const userId = ctx.user.isPublic ? null : ctx.user.id;
     const [skill] = await db
-      .select({
-        userId: customSkills.userId,
-        ownershipType: customSkills.ownershipType,
-      })
+      .select({ userId: customSkills.userId })
       .from(customSkills)
-      .where(eq(customSkills.slug, skillId))
+      .where(
+        and(
+          SkillsRepository.resolveSkillIdCondition(skillId),
+          userId === null
+            ? publicCustomSkillCondition
+            : or(eq(customSkills.userId, userId), publicCustomSkillCondition),
+        ),
+      )
       .limit(1);
     if (!skill) {
       // Same legacy cortex file-name resolution as the read path.
@@ -263,16 +264,7 @@ export class SkillsRepository {
         : { kind: "deny" };
     }
 
-    // Owner sees their own skill on their own channel (any ownershipType).
-    const userId = ctx.user.isPublic ? null : ctx.user.id;
-    if (userId !== null && skill.userId === userId) {
-      return { kind: "user" };
-    }
-    // Non-owner: only PUBLIC skills are visible, on the shared resource channel.
-    if (skill.ownershipType === SkillOwnershipType.PUBLIC) {
-      return { kind: "resource" };
-    }
-    return { kind: "deny" };
+    return { kind: skill.userId === userId ? "user" : "resource" };
   }
 
   /**
@@ -508,10 +500,13 @@ export class SkillsRepository {
             source === SkillSourceFilter.MY
               ? eq(customSkills.userId, userId)
               : source === SkillSourceFilter.COMMUNITY
-                ? and(listedCommunitySkill, ne(customSkills.userId, userId))
+                ? and(
+                    publishedCommunitySkillCondition,
+                    ne(customSkills.userId, userId),
+                  )
                 : or(
                     eq(customSkills.userId, userId),
-                    and(listedCommunitySkill, ne(customSkills.userId, userId)),
+                    publishedCommunitySkillCondition,
                   );
 
           const customSkillsList = await db
@@ -718,7 +713,7 @@ export class SkillsRepository {
             trustLevel: customSkills.trustLevel,
           })
           .from(customSkills)
-          .where(listedCommunitySkill);
+          .where(publishedCommunitySkillCondition);
 
         for (const char of publicSkills) {
           const externalId = char.slug || char.id;
@@ -998,11 +993,8 @@ export class SkillsRepository {
         and(
           idCondition,
           userId
-            ? or(
-                eq(customSkills.userId, userId),
-                eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
-              )
-            : eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
+            ? or(eq(customSkills.userId, userId), publicCustomSkillCondition)
+            : publicCustomSkillCondition,
         ),
       );
     const found = new Set<string>();
@@ -1086,11 +1078,8 @@ export class SkillsRepository {
           and(
             idCondition,
             userId
-              ? or(
-                  eq(customSkills.userId, userId),
-                  eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
-                )
-              : eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
+              ? or(eq(customSkills.userId, userId), publicCustomSkillCondition)
+              : publicCustomSkillCondition,
           ),
         )
         .limit(1);
@@ -1515,7 +1504,7 @@ export class SkillsRepository {
           updatedAt: customSkills.updatedAt,
         })
         .from(customSkills)
-        .where(SkillsRepository.publishedCommunitySkillCondition());
+        .where(publishedCommunitySkillCondition);
       return success(
         rows.map((row) => ({
           id: row.slug || row.id,
@@ -1538,17 +1527,6 @@ export class SkillsRepository {
     }
   }
 
-  private static publishedCommunitySkillCondition(): ReturnType<typeof and> {
-    return and(
-      eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
-      eq(customSkills.status, SkillStatus.PUBLISHED),
-      eq(customSkills.isDeleted, false),
-      // UI-preview fixtures ("[TEST SKILL] ...") are never indexable, in
-      // sitemap, IndexNow or canonical page resolution, whatever the env.
-      notLike(customSkills.name, `${TEST_SKILL_NAME_PREFIX}%`),
-    );
-  }
-
   /** Resolve an indexable community skill's public slug (or legacy UUID). */
   static async resolvePublishedCommunitySkillPageId(
     id: string,
@@ -1561,7 +1539,7 @@ export class SkillsRepository {
         .where(
           and(
             SkillsRepository.resolveSkillIdCondition(id),
-            SkillsRepository.publishedCommunitySkillCondition(),
+            publishedCommunitySkillCondition,
           ),
         )
         .limit(1);
@@ -1741,13 +1719,15 @@ export class SkillsRepository {
                 musicGenModelSelection: insertValues.musicGenModelSelection,
                 videoGenModelId: insertValues.videoGenModelId,
                 variants: insertValues.variants,
-                ownershipType: insertValues.ownershipType,
                 compactTrigger: insertValues.compactTrigger,
               },
               // Slugs are globally unique and the relayed slug is peer-chosen:
               // only refresh a row this user already owns. Another user's skill
               // with the same slug is left untouched (no row returned).
-              setWhere: eq(customSkills.userId, userId),
+              setWhere: and(
+                eq(customSkills.userId, userId),
+                nonTestSkillCondition,
+              ),
             })
             .returning()
         : await (
@@ -1790,19 +1770,14 @@ export class SkillsRepository {
         );
       }
 
-      // This op owns its `skill-created` event: the create request the user
-      // submitted (requestFields) plus the new id. Locally its client onEvent
-      // rebuilds the list card and inserts it; cross-instance (remoteEvent) the
-      // peer's onRemoteEvent re-runs create. Suppressed when applying a relayed
-      // create (avoids re-relay ping-pong).
+      // The create event can add a private copy on the peer, including older peers.
+      // Publication is a separate operation local to this instance.
       if (skill && !relayed) {
-        createEndpointEmitter(
-          createSkillDefinitions.POST,
-          logger,
-          user,
-        )("skill-created", {
+        createEndpointEmitter(createSkillDefinitions.POST, logger, user, {
+          fanOut: !isTestSkill(skill.name, skill.slug),
+        })("skill-created", {
           responseData: { id: skill.slug ?? skill.id },
-          requestData: data,
+          requestData: { ...data, isPublic: false },
         });
       }
 
@@ -1951,16 +1926,12 @@ export class SkillsRepository {
           })
           .returning();
 
-        // Updating a built-in skill derives a new custom skill — emit the
-        // `skill-created` event (full create config + id) so all tabs/instances
-        // add it and peers re-create it.
+        // Deriving a custom skill from a built-in uses the same private create event.
         if (derivedSkill) {
           publishSkillListChange(derivedSkill, logger);
-          createEndpointEmitter(
-            createSkillDefinitions.POST,
-            logger,
-            user,
-          )("skill-created", {
+          createEndpointEmitter(createSkillDefinitions.POST, logger, user, {
+            fanOut: !isTestSkill(derivedSkill.name, derivedSkill.slug),
+          })("skill-created", {
             responseData: { id: derivedSkill.slug ?? derivedSkill.id },
             requestData: {
               name: derivedSkill.name,
@@ -1968,8 +1939,7 @@ export class SkillsRepository {
               icon: derivedSkill.icon,
               description: derivedSkill.description ?? "",
               category: derivedSkill.category,
-              isPublic:
-                derivedSkill.ownershipType === SkillOwnershipType.PUBLIC,
+              isPublic: false,
               systemPrompt: derivedSkill.systemPrompt || null,
               variants: derivedSkill.variants ?? undefined,
               availableTools: derivedSkill.availableTools,
@@ -2112,6 +2082,7 @@ export class SkillsRepository {
       // update.
       createEndpointEmitter(skillIdDefinitions.PATCH, logger, user, {
         urlPathParams: { id: existingSkill.slug ?? existingSkill.id },
+        fanOut: !isTestSkill(updated.name, updated.slug),
         // PUBLIC skill → shared resource channel (all viewers); else owner's own.
         kindOverride:
           SkillsRepository.emitChannelForOwnership(ownershipType).kind,
@@ -2252,6 +2223,7 @@ export class SkillsRepository {
       // cross-instance (remoteEvent) the peer's onRemoteEvent removes it by id.
       createEndpointEmitter(skillIdDefinitions.DELETE, logger, user, {
         urlPathParams: { id: deleted.slug ?? deleted.id },
+        fanOut: !isTestSkill(deleted.name, deleted.slug),
         // PUBLIC skill → shared resource channel (all viewers); else owner's own.
         kindOverride: SkillsRepository.emitChannelForOwnership(
           deleted.ownershipType,
@@ -2389,8 +2361,12 @@ export class SkillsRepository {
     // Use the origin's slug so slugs stay identical across instances — cross-instance
     // deletes/updates key on slug, so a mismatch silently fails.
     const remoteSlug = responseData?.id;
+    if (isTestSkill(requestData.name, remoteSlug ?? "")) {
+      return;
+    }
+    const privateRequest = { ...requestData, isPublic: false };
     const result = await this.createSkill(
-      requestData,
+      privateRequest,
       user,
       logger,
       t,
@@ -2408,7 +2384,7 @@ export class SkillsRepository {
     createEndpointEmitter(createSkillDefinitions.POST, logger, user, {
       fanOut: false,
     })("skill-created", {
-      requestData,
+      requestData: privateRequest,
       responseData: { id: result.data.id },
     });
   }
@@ -2429,12 +2405,14 @@ export class SkillsRepository {
     "skill-deleted"
   >): Promise<void> {
     const skillId = urlPathParams.id;
+    const { skillId: resolvedId } = parseSkillId(skillId);
+    if (isTestSkill("", resolvedId)) {
+      return;
+    }
     // Capture the channel kind BEFORE the row is gone (the delete removes the
     // ownership we need to decide owner-vs-public delivery).
     const channel = await SkillsRepository.emitChannelBySkillId(skillId);
     try {
-      const { parseSkillId: parse } = await import("../chat/slugify");
-      const { skillId: resolvedId } = parse(skillId);
       const [local] = await db
         .select({ toolGuardrails: customSkills.toolGuardrails })
         .from(customSkills)
@@ -2442,6 +2420,7 @@ export class SkillsRepository {
           and(
             eq(customSkills.slug, resolvedId),
             eq(customSkills.userId, user.id),
+            nonTestSkillCondition,
           ),
         )
         .limit(1);
@@ -2458,6 +2437,7 @@ export class SkillsRepository {
           and(
             eq(customSkills.slug, resolvedId),
             eq(customSkills.userId, user.id),
+            nonTestSkillCondition,
             ne(customSkills.ownershipType, SkillOwnershipType.SYSTEM),
           ),
         )
@@ -2498,9 +2478,11 @@ export class SkillsRepository {
     "skill-updated"
   >): Promise<void> {
     const skillId = urlPathParams.id;
+    const { skillId: resolvedId } = parseSkillId(skillId);
+    if (isTestSkill(requestData.name ?? "", resolvedId)) {
+      return;
+    }
     try {
-      const { parseSkillId: parse } = await import("../chat/slugify");
-      const { skillId: resolvedId } = parse(skillId);
       // Peer-controlled slug: only update the caller's own skill.
       const updated = await db
         .update(customSkills)
@@ -2515,6 +2497,7 @@ export class SkillsRepository {
           and(
             eq(customSkills.slug, resolvedId),
             eq(customSkills.userId, user.id),
+            nonTestSkillCondition,
           ),
         )
         .returning();

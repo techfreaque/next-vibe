@@ -55,10 +55,10 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { GITHUB_REPO_URL, NEXT_VIBE_SINCE_YEAR } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { getSubscriptionTiers } from "@/products/repository-client";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { renderRich } from "@/v1/reference/_components/doc-blocks";
 
 import type { InstallerDownloads } from "../_shared/installer-download/download-model";

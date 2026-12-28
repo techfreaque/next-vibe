@@ -104,9 +104,6 @@ import {
 } from "react";
 import { z } from "zod";
 
-import { LocalePickerDialog } from "@/_pages/_components/locale-picker";
-import { getLocaleLabel } from "@/_pages/_components/locale-picker/model";
-import { ThemeToggleDropdown } from "@/_pages/_components/theme-toggle";
 import {
   ToolCompanyContext,
   useWorkspaceCompany,
@@ -116,6 +113,9 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { scopedTranslation as companyTranslation } from "@/companies/i18n";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
+import { LocalePickerDialog } from "@/vibe/ui/locale-picker";
+import { getLocaleLabel } from "@/vibe/ui/locale-picker/model";
+import { ThemeToggleDropdown } from "@/vibe/ui/theme-toggle";
 
 import {
   getDefaultToolIdsForUser,
@@ -173,11 +173,7 @@ import {
 import { apiClient } from "../unified-ui/hooks/store";
 import { useEndpoint } from "../unified-ui/hooks/use-endpoint";
 import type { NavigationOptions } from "../unified-ui/hooks/use-navigation-stack";
-import {
-  deserializeNavigationData,
-  serializeNavigationData,
-  useUrlNavStack,
-} from "../unified-ui/hooks/use-url-nav-stack";
+import { useUrlNavStack } from "../unified-ui/hooks/use-url-nav-stack";
 import { EndpointsPage } from "../unified-ui/renderers/web/EndpointsPage";
 import { expandResourcePreset } from "../unified-ui/templates/collection/resource-request";
 import { ControlPanel } from "../unified-ui/templates/control-panel";

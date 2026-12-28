@@ -32,6 +32,7 @@ import {
 import { API_KEY_MAX_ACTIVE, API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { scopedTranslation as apiKeysScopedTranslation } from "@/api-keys/i18n";
 import { configScopedTranslation } from "@/env/i18n";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import {
   buildBreadcrumbList,
   defaultImage,
@@ -73,7 +74,6 @@ import {
 } from "../../story/_shared/breadcrumbs";
 import { Callout, Cta } from "../../story/_shared/marketing";
 import { GuideCardGrid } from "../../story/blog/guide-links";
-import type { BlogPostSlug } from "@/seo/blog-posts";
 import { SITE_CONTAINER } from "../../story/constants";
 
 export interface ApiDocsPageData {

@@ -446,6 +446,10 @@ describe("E2E: whole-platform administration", () => {
       const current = trail.locator('[aria-current="page"]');
       await current.waitFor();
       const toolTitle = await current.innerText();
+      // A row's name also holds its description.
+      const favorite = catalog
+        .getByRole("button")
+        .filter({ has: page.getByText(toolTitle, { exact: true }) });
       await menu.click();
       const unpinned = await capture(settings.POST, () => unpin.click());
       expect(unpinned.response.success).toBe(true);
@@ -462,11 +466,7 @@ describe("E2E: whole-platform administration", () => {
       await menu.click();
       await pin.waitFor();
       await goToFavorites();
-      expect(
-        await catalog
-          .getByRole("button", { name: toolTitle, exact: true })
-          .count(),
-      ).toBe(0);
+      expect(await favorite.count()).toBe(0);
       await openProfile();
       await menu.click();
       const pinned = await capture(settings.POST, () => pin.click());
@@ -482,10 +482,7 @@ describe("E2E: whole-platform administration", () => {
       await menu.click();
       await unpin.waitFor();
       await goToFavorites();
-      await catalog
-        .getByRole("button", { name: toolTitle, exact: true })
-        .first()
-        .waitFor();
+      await favorite.first().waitFor();
     },
     90_000,
   );

@@ -20,6 +20,7 @@ import type { JSX } from "react";
 
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
 import {
@@ -27,7 +28,6 @@ import {
   buildBreadcrumbTrail,
 } from "../story/_shared/breadcrumbs";
 import { GuideCardGrid } from "../story/blog/guide-links";
-import type { BlogPostSlug } from "@/seo/blog-posts";
 import { SITE_CONTAINER } from "../story/constants";
 import { scopedTranslation as pageT } from "./i18n";
 import HelpPageClient from "./page-client";

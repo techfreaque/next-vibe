@@ -20,9 +20,16 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import { scopedTranslation as creatorTranslation } from "@/user/public/creator/[userId]/i18n";
+import { CreatorProfileRepository } from "@/user/public/creator/[userId]/repository";
+
 import { and, eq } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
+import { Environment, VibeMode } from "next-vibe/env/env-util";
+import { identityEnv } from "next-vibe/identity/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { applySyncPayloads } from "next-vibe/remote-connection/sync/provider";
 import {
@@ -30,23 +37,32 @@ import {
   deleteTestUser,
   type TestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { cortexNodes } from "../cortex/db";
+import * as cortexEmbeddings from "../cortex/embeddings/auto-embed";
 import { CortexNodeType } from "../cortex/enum";
 import type { SkillCreateRequestOutput } from "./create/definition";
+import { SkillPublishRepository } from "./[id]/publish/repository";
+import publishDefinitions from "./[id]/publish/definition";
+import { SkillVoteRepository } from "./[id]/vote/repository";
+import { TEST_SKILL_NAME_PREFIX } from "./constants";
 import { customSkills } from "./db";
 import {
   SkillCategory,
   SkillOwnershipType,
   SkillStatus,
+  SkillSourceFilter,
   SkillTrustLevel,
+  SkillVoteDirection,
 } from "./enum";
 import { chatFavorites } from "./favorites/db";
 import { VariantsMode } from "./favorites/enum";
 import { type SyncedFavorite } from "./favorites/sync-provider";
 import { SkillsRepository } from "./repository";
 import { isSkillVisibleToUser } from "./resolver";
+import { dev as seedDevSkills } from "./seeds";
+import { skillsSyncProvider } from "./sync-provider";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const stamp = Date.now();
@@ -91,7 +107,10 @@ const remoteBase = {
 } as const;
 
 describe("remote applier isolation", () => {
+  const embedding = vi.spyOn(cortexEmbeddings, "queueEmbedding");
+
   beforeAll(async () => {
+    embedding.mockImplementation(() => undefined);
     const a = await createTestUser(`ra-a-${stamp}@example.com`, "RA A");
     const b = await createTestUser(`ra-b-${stamp}@example.com`, "RA B");
     expect(a.success && b.success).toBe(true);
@@ -125,6 +144,7 @@ describe("remote applier isolation", () => {
   }, 60_000);
 
   afterAll(async () => {
+    embedding.mockRestore();
     for (const u of [userA, userB]) {
       if (!u) {
         continue;
@@ -187,13 +207,16 @@ describe("remote applier isolation", () => {
       SkillsRepository.applyRemoteSkillCreate({
         ...remoteBase,
         user: userA.user,
-        requestData: createRequest("A own", prompt),
+        requestData: { ...createRequest("A own", prompt), isPublic: true },
         responseData: { id: A_SLUG },
         urlPathParams: undefined,
         payload: undefined,
       });
     await create("first");
-    expect((await skillBySlug(A_SLUG))?.systemPrompt).toBe("first");
+    expect(await skillBySlug(A_SLUG)).toMatchObject({
+      systemPrompt: "first",
+      ownershipType: SkillOwnershipType.USER,
+    });
     // Same-slug relay refreshes A's own row.
     await create("second");
     expect((await skillBySlug(A_SLUG))?.systemPrompt).toBe("second");
@@ -225,10 +248,13 @@ describe("remote applier isolation", () => {
     expect(await skillBySlug(A_SLUG)).toBeUndefined();
   });
 
-  it("RA5: skills sync clamps SYSTEM ownership and VERIFIED trust", async () => {
+  it("RA5: sync keeps skill publication and engagement local", async () => {
     const id = randomUUID();
     const slug = `ra-a-synced-${stamp}`;
-    const wire = (updatedAt: string): string =>
+    const wire = (
+      updatedAt: string,
+      ownershipType: (typeof SkillOwnershipType)[keyof typeof SkillOwnershipType] = SkillOwnershipType.PUBLIC,
+    ): string =>
       JSON.stringify([
         {
           id,
@@ -239,7 +265,11 @@ describe("remote applier isolation", () => {
           icon: "bot",
           systemPrompt: "p",
           category: SkillCategory.ASSISTANT,
-          ownershipType: SkillOwnershipType.SYSTEM,
+          ownershipType,
+          status: SkillStatus.PUBLISHED,
+          publishedAt: "2020-01-01T00:00:00.000Z",
+          voteCount: 42,
+          reportCount: 9,
           trustLevel: SkillTrustLevel.VERIFIED,
           updatedAt,
         },
@@ -253,17 +283,73 @@ describe("remote applier isolation", () => {
     let row = await skillBySlug(slug);
     expect(row?.userId).toBe(userA.user.id);
     expect(row?.ownershipType).toBe(SkillOwnershipType.USER);
-    expect(row?.trustLevel).toBe(SkillTrustLevel.COMMUNITY);
+    expect(row).toMatchObject({
+      status: SkillStatus.DRAFT,
+      voteCount: 0,
+      reportCount: 0,
+      trustLevel: SkillTrustLevel.COMMUNITY,
+      publishedAt: null,
+    });
+    const direct = await SkillVoteRepository.vote(
+      { id },
+      { direction: SkillVoteDirection.UP },
+      userB.user,
+      logger,
+      defaultLocale,
+    );
+    expect(direct.success).toBe(false);
 
-    // Update path: still clamped.
+    const publication = await SkillPublishRepository.publish(
+      { id },
+      { status: SkillStatus.PUBLISHED },
+      userA.user,
+      logger,
+      defaultLocale,
+    );
+    expect(publication.success).toBe(true);
+    const localPublication = await skillBySlug(slug);
+    expect(localPublication?.publishedAt).toBeInstanceOf(Date);
+    expect(
+      publishDefinitions.PATCH.events?.["skill-updated"],
+    ).not.toHaveProperty("remoteEvent", true);
+
+    // Updates from older peers must leave local publication and metrics alone.
+    await db
+      .update(customSkills)
+      .set({ voteCount: 7, reportCount: 2 })
+      .where(eq(customSkills.id, id));
     await applySyncPayloads(
-      { skills: wire(new Date(Date.now() + 60_000).toISOString()) },
+      {
+        skills: wire(
+          new Date(Date.now() + 60_000).toISOString(),
+          SkillOwnershipType.SYSTEM,
+        ),
+      },
       userA.user.id,
       logger,
     );
     row = await skillBySlug(slug);
-    expect(row?.ownershipType).toBe(SkillOwnershipType.USER);
-    expect(row?.trustLevel).toBe(SkillTrustLevel.COMMUNITY);
+    expect(row).toMatchObject({
+      ownershipType: SkillOwnershipType.PUBLIC,
+      status: SkillStatus.PUBLISHED,
+      voteCount: 7,
+      reportCount: 2,
+      trustLevel: SkillTrustLevel.COMMUNITY,
+      publishedAt: localPublication?.publishedAt,
+    });
+
+    const { json } = await skillsSyncProvider.serializeFromCursor(
+      userA.user.id,
+      null,
+      logger,
+    );
+    expect(JSON.parse(json)).toContainEqual(
+      expect.objectContaining({ id, ownershipType: SkillOwnershipType.USER }),
+    );
+    expect(json).not.toContain("publishedAt");
+    expect(json).not.toContain("voteCount");
+    expect(json).not.toContain("reportCount");
+    expect(json).not.toContain("trustLevel");
 
     // A synced skill row with B's id is never touched.
     const [bRow] = await db
@@ -293,6 +379,134 @@ describe("remote applier isolation", () => {
     const b = await skillBySlug(B_SLUG);
     expect(b?.userId).toBe(userB.user.id);
     expect(b?.systemPrompt).toBe(B_PROMPT);
+  });
+
+  it("does not seed UI fixtures on a personal installation, even with a development runtime", async () => {
+    const originalMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
+    const originalEnvironment = coreEnv.NODE_ENV;
+    const originalEmail = identityEnv.VIBE_ADMIN_USER_EMAIL;
+    try {
+      coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
+      coreEnv.NODE_ENV = Environment.DEVELOPMENT;
+      identityEnv.VIBE_ADMIN_USER_EMAIL = userB.email;
+      await seedDevSkills(logger);
+      const rows = await db
+        .select({ id: customSkills.id })
+        .from(customSkills)
+        .where(eq(customSkills.userId, userB.user.id));
+      expect(rows).toHaveLength(2);
+    } finally {
+      coreEnv.NEXT_PUBLIC_VIBE_MODE = originalMode;
+      coreEnv.NODE_ENV = originalEnvironment;
+      identityEnv.VIBE_ADMIN_USER_EMAIL = originalEmail;
+    }
+  });
+
+  it("keeps legacy seed rows out of both sync directions and every public skill lookup", async () => {
+    const [seed] = await db
+      .insert(customSkills)
+      .values({
+        ...createRequest(
+          `${TEST_SKILL_NAME_PREFIX} Fixture ${stamp}`,
+          "fixture",
+        ),
+        userId: userA.user.id,
+        slug: `test-skill-layout-preview-bot-${stamp}`,
+        ownershipType: SkillOwnershipType.PUBLIC,
+        status: SkillStatus.PUBLISHED,
+      })
+      .returning();
+    expect(seed).toBeDefined();
+    if (!seed) {
+      return;
+    }
+    const { json } = await skillsSyncProvider.serializeFromCursor(
+      userA.user.id,
+      null,
+      logger,
+    );
+    expect(json).not.toContain(seed.id);
+    expect(
+      await skillsSyncProvider.upsertFromJson(
+        JSON.stringify([
+          {
+            ...seed,
+            id: randomUUID(),
+            slug: `${seed.slug}-peer`,
+            updatedAt: new Date().toISOString(),
+          },
+        ]),
+        userB.user.id,
+        logger,
+      ),
+    ).toBe(0);
+    const list = await SkillsRepository.getSkills(
+      {
+        sourceFilter: SkillSourceFilter.COMMUNITY,
+        query: seed.name,
+      },
+      userB.user,
+      logger,
+      defaultLocale,
+      Platform.NEXT_API,
+    );
+    expect(list.success).toBe(true);
+    if (list.success) {
+      const ids = list.data.sections.flatMap((section) =>
+        section.skills.map((skill) => skill.skillId),
+      );
+      expect(ids).not.toContain(seed.slug);
+    }
+    const creator = await CreatorProfileRepository.getCreatorProfile(
+      { userId: userA.user.id },
+      defaultLocale,
+      logger,
+      creatorTranslation.scopedT(defaultLocale).t,
+      userB.user,
+    );
+    expect(creator.success).toBe(true);
+    if (creator.success) {
+      expect(creator.data.skills.map((skill) => skill.id)).not.toContain(
+        seed.id,
+      );
+      expect(creator.data.skills.map((skill) => skill.name)).not.toContain(
+        seed.name,
+      );
+    }
+    expect(
+      await SkillsRepository.resolvePublishedCommunitySkillPageId(
+        seed.slug,
+        logger,
+      ),
+    ).toBeNull();
+    expect(await isSkillVisibleToUser(seed.slug, userB.user.id)).toBe(false);
+    expect(
+      (
+        await SkillVoteRepository.vote(
+          { id: seed.id },
+          { direction: SkillVoteDirection.UP },
+          userB.user,
+          logger,
+          defaultLocale,
+        )
+      ).success,
+    ).toBe(false);
+    await db
+      .update(customSkills)
+      .set({ name: "Renamed fixture" })
+      .where(eq(customSkills.id, seed.id));
+    const afterRename = await skillsSyncProvider.serializeFromCursor(
+      userA.user.id,
+      null,
+      logger,
+    );
+    expect(afterRename.json).not.toContain(seed.id);
+    expect(
+      await SkillsRepository.resolvePublishedCommunitySkillPageId(
+        seed.slug,
+        logger,
+      ),
+    ).toBeNull();
   });
 
   it("RA6: favorites sync drops a favorite of B's private skill", async () => {

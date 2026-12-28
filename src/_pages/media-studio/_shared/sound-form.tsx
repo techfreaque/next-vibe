@@ -1,10 +1,6 @@
 "use client";
 
 import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
-import {
-  findStudioModel,
-  type StudioModel,
-} from "next-vibe/agent/media-studio/studio-types";
 import soundDefinitions from "next-vibe/agent/sound-effects/definition";
 import {
   getSoundEffectModel,
@@ -24,6 +20,10 @@ import type { JSX } from "react";
 import { useWatch } from "react-hook-form";
 
 import { StudioForm } from "./studio-form";
+import {
+  findStudioModel,
+  type StudioModel,
+} from "next-vibe/agent/media-studio/studio-types";
 
 export function StudioSound({
   models,

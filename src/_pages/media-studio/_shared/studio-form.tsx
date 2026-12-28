@@ -1,22 +1,7 @@
 "use client";
 
 import { OutOfCreditsCard } from "next-vibe/agent/ai-stream/stream/widget/out-of-credits-card";
-import {
-  createHref,
-  type CreateKind,
-  rerunHref,
-} from "next-vibe/agent/media-studio/create-kinds";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
 import { toStudioSettings } from "next-vibe/agent/media-studio/settings";
-import {
-  findLighterStudioModel,
-  isStudioRefusalBlocked,
-} from "next-vibe/agent/media-studio/studio-allowance";
-import { refreshStudioHistory } from "next-vibe/agent/media-studio/studio-history";
-import {
-  matchEnumValue,
-  type StudioModel,
-} from "next-vibe/agent/media-studio/studio-types";
 import {
   CommercialUse,
   type CommercialUseInfo,
@@ -83,7 +68,22 @@ import {
 import { getPricingParams } from "@/products/repository-client";
 import { authPageHref } from "@/user/public/login/callback-url";
 
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+import {
+  createHref,
+  type CreateKind,
+  rerunHref,
+} from "next-vibe/agent/media-studio/create-kinds";
+import {
+  findLighterStudioModel,
+  isStudioRefusalBlocked,
+} from "next-vibe/agent/media-studio/studio-allowance";
+import { refreshStudioHistory } from "next-vibe/agent/media-studio/studio-history";
 import { STUDIO_ICONS } from "./studio-shell";
+import {
+  matchEnumValue,
+  type StudioModel,
+} from "next-vibe/agent/media-studio/studio-types";
 
 /**
  * Picker note per model. Video models list what they take (text only, start

@@ -26,7 +26,7 @@ import { parseSkillId } from "../../../chat/slugify";
 import { getStorageAdapter } from "../../../chat/storage/index";
 import { parseStorageUrl } from "../../../chat/storage/url-utils";
 import { NO_SKILL_ID, SKILL_AVATAR_STORAGE_NAMESPACE } from "../../constants";
-import { customSkills } from "../../db";
+import { customSkills, publicCustomSkillCondition } from "../../db";
 import { SkillOwnershipType } from "../../enum";
 import { readCardGreetings } from "../../import/card/parser";
 import { SkillImportPlatform } from "../../import/enum";
@@ -41,7 +41,6 @@ async function loadCardGreetings(
   skillId: string,
   user: JwtPayloadType,
 ): Promise<ReturnType<typeof readCardGreetings>> {
-  const isPublic = eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC);
   const [record] = await db
     .select({ importSource: customSkills.importSource })
     .from(customSkills)
@@ -49,8 +48,8 @@ async function loadCardGreetings(
       and(
         SkillsRepository.resolveSkillIdCondition(skillId),
         user.isPublic
-          ? isPublic
-          : or(eq(customSkills.userId, user.id), isPublic),
+          ? publicCustomSkillCondition
+          : or(eq(customSkills.userId, user.id), publicCustomSkillCondition),
       ),
     )
     .limit(1);

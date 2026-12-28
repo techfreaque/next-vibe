@@ -13,6 +13,10 @@ import {
   modelHref,
 } from "next-vibe/agent/models/public-catalog/model-format";
 import type {
+  BlogLink,
+  ModelSeoContent,
+} from "next-vibe/agent/models/public-catalog/model-page-loaders";
+import type {
   BestForContent,
   NearestRow,
   PlanPricing,
@@ -42,30 +46,11 @@ import type { JSX } from "react";
 import {
   buildFaqStructuredData,
   type FaqItem,
-} from "@/_pages/_components/faq-structured-data";
+} from "@/seo/faq-structured-data";
 
 import { PageSection } from "../../story/_shared/marketing";
 import { ModelPlanChatCta } from "./model-plan-chat-cta";
 import { ModelPricingLink } from "./model-research-links";
-
-export interface BlogLink {
-  /** Locale-less path, e.g. "/story/blog/<slug>". */
-  path: string;
-  title: string;
-  excerpt: string;
-}
-
-/** Everything the sections render, computed server-side in the page loader. */
-export interface ModelSeoContent {
-  bestFor: BestForContent | null;
-  /** Uses per month on every plan; null for free, legacy and unpriced models. */
-  plans: PlanPricing | null;
-  /** The model plus its closest comparison partners; empty when none. */
-  nearest: NearestRow[];
-  related: RelatedModel[];
-  faq: FaqItem[];
-  blog: BlogLink[];
-}
 
 type ModelsT = ReturnType<typeof scopedTranslation.scopedT>["t"];
 

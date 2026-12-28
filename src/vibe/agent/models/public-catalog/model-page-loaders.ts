@@ -8,20 +8,14 @@
  * blog/products registries) into the browser bundle.
  */
 
+import type { FaqItem } from "@/seo/faq-structured-data";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 import { permanentRedirect } from "next-vibe/ui/lib/redirect";
 
-import type {
-  BlogLink,
-  ModelSeoContent,
-} from "@/_pages/models/_shared/model-seo-sections";
-import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
-import type { BlogPostSlug } from "@/seo/blog-posts";
 import type { AnswerAverages } from "@/credits/answer-averages";
 import {
   resolveV1ImageModel,
@@ -31,6 +25,8 @@ import {
   resolveV1VideoModel,
 } from "@/v1/shared/media-models";
 
+import type { BlogPostSlug } from "@/seo/blog-posts";
+import { scopedTranslation } from "./i18n";
 import {
   buildModelHistoryView,
   type ModelHistoryView,
@@ -74,6 +70,10 @@ import {
   mediaPlanPricing,
   type ModelLandingKey,
   nearestRows,
+  type NearestRow,
+  type BestForContent,
+  type PlanPricing,
+  type RelatedModel,
 } from "./model-seo";
 import {
   buildChatModelStructuredData,
@@ -190,9 +190,34 @@ function resolveCompareModel(
   return successor === null ? null : getModelFacts(successor.id, availability);
 }
 
+export interface BlogLink {
+  /** Locale-less path, e.g. "/story/blog/<slug>". */
+  path: string;
+  title: string;
+  excerpt: string;
+}
+
+/** Everything the sections render, computed server-side in the page loader. */
+export interface ModelSeoContent {
+  bestFor: BestForContent | null;
+  /** Uses per month on every plan; null for free, legacy and unpriced models. */
+  plans: PlanPricing | null;
+  /** The model plus its closest comparison partners; empty when none. */
+  nearest: NearestRow[];
+  related: RelatedModel[];
+  faq: FaqItem[];
+  blog: BlogLink[];
+}
+
+type BlogCardLookup = (
+  slug: BlogPostSlug,
+  locale: CountryLanguage,
+) => BlogLink | undefined;
+
 function blogLinks(
   slugs: readonly BlogPostSlug[],
   locale: CountryLanguage,
+  getBlogPostCard: BlogCardLookup,
 ): BlogLink[] {
   const links: BlogLink[] = [];
   for (const slug of slugs) {
@@ -239,6 +264,7 @@ export function buildChatModelPageSeo(
   facts: ModelFacts,
   locale: CountryLanguage,
   availability: AgentEnvAvailability,
+  getBlogPostCard: BlogCardLookup,
   average?: number,
 ): ModelPageSeo {
   const related = findRelatedModels(facts, availability);
@@ -255,7 +281,7 @@ export function buildChatModelPageSeo(
       faq: chatModelFaq(facts, locale, related, nearest, average),
       blog: [
         ...landingLink(chatModelLanding(facts), locale),
-        ...blogLinks(chatModelBlogSlugs(facts), locale),
+        ...blogLinks(chatModelBlogSlugs(facts), locale, getBlogPostCard),
       ],
     },
     history: buildModelHistoryView(locale, "text", facts.slug, availability),
@@ -271,6 +297,7 @@ export function buildMediaModelPageSeo(
   facts: MediaModelFacts,
   locale: CountryLanguage,
   availability: AgentEnvAvailability,
+  getBlogPostCard: BlogCardLookup,
 ): ModelPageSeo {
   const { t } = scopedTranslation.scopedT(locale);
   return {
@@ -280,7 +307,7 @@ export function buildMediaModelPageSeo(
       nearest: [],
       related: findRelatedMediaModels(facts, availability),
       faq: mediaModelFaq(facts, locale),
-      blog: blogLinks(mediaModelBlogSlugs(facts), locale),
+      blog: blogLinks(mediaModelBlogSlugs(facts), locale, getBlogPostCard),
     },
     history: buildModelHistoryView(
       locale,
@@ -313,6 +340,7 @@ export function buildComparePageSeo(
   right: ModelFacts,
   locale: CountryLanguage,
   availability: AgentEnvAvailability,
+  getBlogPostCard: BlogCardLookup,
   averages: AnswerAverages | null = null,
 ): ComparePageSeo {
   const { t } = scopedTranslation.scopedT(locale);
@@ -329,7 +357,7 @@ export function buildComparePageSeo(
       faq: compareFaq(left, right, locale, averages),
       blog: [
         ...readMore.landings.flatMap((key) => landingLink(key, locale)),
-        ...blogLinks(readMore.posts, locale),
+        ...blogLinks(readMore.posts, locale, getBlogPostCard),
       ],
     },
     structuredData: buildCompareStructuredData(

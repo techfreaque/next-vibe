@@ -6,9 +6,25 @@
  * initial HTML.
  */
 
+import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  metadataGenerator,
+  NOINDEX_FOLLOW_ROBOTS,
+} from "next-vibe/core/i18n/core/metadata";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { JsonLd, type JsonLdNode } from "next-vibe/ui/components/json-ld";
+import { notFound } from "next-vibe/ui/lib/not-found";
+import type { JSX } from "react";
+
+import { ModelSearchTopics } from "@/seo/search-topics/content";
+import { searchTopicCopy } from "@/seo/search-topics/copy";
+import { isSearchTopicPath } from "@/seo/search-topics/paths";
+import type { AnswerAverages } from "@/credits/answer-averages";
+import { configScopedTranslation } from "@/env/i18n";
+
 import type {
   CompareLink,
   CompareVerdict,
@@ -22,28 +38,11 @@ import {
 import {
   buildComparePageSeo,
   resolveComparePair,
+  type ModelSeoContent,
 } from "next-vibe/agent/models/public-catalog/model-page-loaders";
 import { compareMeta } from "next-vibe/agent/models/public-catalog/model-seo";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import {
-  metadataGenerator,
-  NOINDEX_FOLLOW_ROBOTS,
-} from "next-vibe/core/i18n/core/metadata";
-import { createEndpointLogger } from "next-vibe/logger/server";
-import { JsonLd, type JsonLdNode } from "next-vibe/ui/components/json-ld";
-import { notFound } from "next-vibe/ui/lib/not-found";
-import type { JSX } from "react";
-
-import { ModelSearchTopics } from "@/_pages/story/_shared/search-topics/content";
-import { searchTopicCopy } from "@/_pages/story/_shared/search-topics/copy";
-import { isSearchTopicPath } from "@/_pages/story/_shared/search-topics/paths";
-import type { AnswerAverages } from "@/credits/answer-averages";
-import { configScopedTranslation } from "@/env/i18n";
-
-import {
-  type ModelSeoContent,
-  ModelSeoSections,
-} from "../../../_shared/model-seo-sections";
+import { ModelSeoSections } from "../../../_shared/model-seo-sections";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { ComparePageClient } from "./page-client";
 
 export const dynamic = "force-dynamic";
@@ -129,6 +128,7 @@ export async function tanstackLoader({
       pair.right,
       locale,
       availability,
+      getBlogPostCard,
       averages,
     ),
     left: pair.left,

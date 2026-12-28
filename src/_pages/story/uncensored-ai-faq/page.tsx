@@ -35,9 +35,10 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX, ReactNode } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import type { BlogPostSlug } from "@/seo/blog-posts";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
 import {
@@ -55,7 +56,6 @@ import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
 import { loadKeyFacts } from "../_shared/key-facts/key-facts-loader";
 import { Callout, CardLink, Cta } from "../_shared/marketing";
 import { getBlogPostCard } from "../blog/posts-cards";
-import type { BlogPostSlug } from "@/seo/blog-posts";
 import { TOPIC_HUB_PATHS, UNCENSORED_AI_FAQ_PATH } from "../blog/topics";
 import {
   buildCompareArticle,

@@ -1,9 +1,3 @@
-import {
-  CREATE_KINDS,
-  createHref,
-  type CreateKind,
-} from "next-vibe/agent/media-studio/create-kinds";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
@@ -18,6 +12,13 @@ import { Nav } from "next-vibe/ui/components/nav";
 import { Span } from "next-vibe/ui/components/span";
 import { H1, P } from "next-vibe/ui/components/typography";
 import type { JSX, ReactNode } from "react";
+
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+import {
+  CREATE_KINDS,
+  createHref,
+  type CreateKind,
+} from "next-vibe/agent/media-studio/create-kinds";
 
 export const STUDIO_ICONS = {
   image: ImageIcon,

@@ -45,9 +45,9 @@ import type { JSX } from "react";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
-import { buildFaqStructuredData } from "../_components/faq-structured-data";
 import { CommercialUseOverview } from "../media-studio/_shared/commercial-use-overview";
 import { ArticleScroll, InlineCode } from "../story/_shared/article";
 import { CONTAINER } from "../story/_shared/marketing";

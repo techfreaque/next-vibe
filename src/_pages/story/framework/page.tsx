@@ -63,7 +63,6 @@ import { H1, H2, H3, P } from "next-vibe/ui/components/typography";
 import type { IconComponent } from "next-vibe/ui/lib/helper";
 import type { JSX, ReactNode } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   buildCodingToolSnippets,
@@ -78,6 +77,7 @@ import {
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { formatCreditUnitPrice } from "@/products/credit-money";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { CodeTabs } from "@/v1/reference/_components/code-tabs";
 import {
   QuickStep,

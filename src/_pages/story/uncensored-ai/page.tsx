@@ -32,7 +32,6 @@ import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { type AnswerAverages, averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
@@ -40,7 +39,9 @@ import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { buildBreadcrumbList } from "@/seo/page-structured-data";
+import { SearchTopicLinks } from "@/seo/search-topics/content";
 
 import { ArticleList } from "../_shared/article";
 import { buildBreadcrumbTrail } from "../_shared/breadcrumbs";
@@ -48,7 +49,6 @@ import { scopedTranslation as keyFactsTranslation } from "../_shared/key-facts/i
 import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
 import { loadKeyFacts } from "../_shared/key-facts/key-facts-loader";
 import { CardLink, Cta, PageHero, PageSection } from "../_shared/marketing";
-import { SearchTopicLinks } from "../_shared/search-topics/content";
 import { GuideCardGrid, SkillCardGrid } from "../blog/guide-links";
 import { scopedTranslation as blogScopedTranslation } from "../blog/i18n";
 import { getBlogPostCard } from "../blog/posts-cards";

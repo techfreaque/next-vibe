@@ -6,11 +6,7 @@
 import "server-only";
 
 import { eq } from "drizzle-orm";
-import {
-  type CountryLanguage,
-  defaultLocale,
-} from "next-vibe/core/i18n/core/config";
-import type { RemoteEventHandlerProps } from "next-vibe/core/route/handler-realtime";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -42,7 +38,6 @@ export class SkillPublishRepository {
     user: JwtPayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
-    relayed = false,
   ): Promise<ResponseType<SkillPublishPatchResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -120,27 +115,24 @@ export class SkillPublishRepository {
         publishSkillListChange(updated, logger, skill);
       }
 
-      // Suppressed when applying a relayed publish (avoids re-relay ping-pong).
-      if (!relayed) {
-        // Publishing flips ownership (PUBLISHED → PUBLIC); deliver on the channel
-        // matching the NEW visibility so viewers of a now-public skill get it.
-        const channel = await SkillsRepository.emitChannelBySkillId(
-          skill.slug ?? skill.id,
-        );
-        createEndpointEmitter(publishDefinitions.PATCH, logger, user, {
-          urlPathParams: { id: skill.slug ?? skill.id },
-          kindOverride: channel.kind,
-        })("skill-updated", {
-          responseData: { status_response: newStatus },
-          requestData: { status: newStatus },
-        });
-        const publicSlug = skill.slug ?? skill.id;
-        notifyIndexNowPaths(
-          [`/skill/${encodeURIComponent(publicSlug)}`, "/skills"],
-          logger,
-          { lastmod: new Date().toISOString().slice(0, 10) },
-        );
-      }
+      // Publishing flips ownership (PUBLISHED → PUBLIC); deliver on the channel
+      // matching the NEW visibility so viewers of a now-public skill get it.
+      const channel = await SkillsRepository.emitChannelBySkillId(
+        skill.slug ?? skill.id,
+      );
+      createEndpointEmitter(publishDefinitions.PATCH, logger, user, {
+        urlPathParams: { id: skill.slug ?? skill.id },
+        kindOverride: channel.kind,
+      })("skill-updated", {
+        responseData: { status_response: newStatus },
+        requestData: { status: newStatus },
+      });
+      const publicSlug = skill.slug ?? skill.id;
+      notifyIndexNowPaths(
+        [`/skill/${encodeURIComponent(publicSlug)}`, "/skills"],
+        logger,
+        { lastmod: new Date().toISOString().slice(0, 10) },
+      );
 
       return success({
         status_response: newStatus,
@@ -153,45 +145,5 @@ export class SkillPublishRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
-  }
-
-  /**
-   * Cross-instance applier for the publish `skill-updated` event: re-run publish
-   * on this instance with the relayed status. Reuses publish so there is one path.
-   */
-  static async applyRemotePublish({
-    requestData,
-    urlPathParams,
-    user,
-    logger,
-  }: RemoteEventHandlerProps<
-    typeof publishDefinitions.PATCH,
-    "skill-updated"
-  >): Promise<void> {
-    const result = await this.publish(
-      { id: urlPathParams.id },
-      { status: requestData.status },
-      user,
-      logger,
-      defaultLocale,
-      true,
-    );
-    if (!result.success) {
-      logger.error("Failed to apply remote publish", {
-        message: result.message,
-      });
-      return;
-    }
-    const channel = await SkillsRepository.emitChannelBySkillId(
-      urlPathParams.id,
-    );
-    createEndpointEmitter(publishDefinitions.PATCH, logger, user, {
-      urlPathParams: { id: urlPathParams.id },
-      kindOverride: channel.kind,
-      fanOut: false,
-    })("skill-updated", {
-      requestData,
-      responseData: result.data,
-    });
   }
 }

@@ -1,13 +1,4 @@
-/**
- * Skills Cross-Instance Event Schema
- *
- * The full custom-skill row carried by the server `skill-created-full` /
- * `skill-updated-full` remote events (where the client `skill-created`/
- * `-updated` display payload is too lossy to rebuild a row on a peer).
- * Client-safe — no server-only imports (no db/drizzle) — so the CRUD op
- * definitions can declare it as a `payloadType`, and the server-only
- * sync-provider reuses it.
- */
+/** Custom skill content carried by cursor sync. Publication is instance-local. */
 
 import { iconSchema } from "next-vibe/core/definition/common.schema";
 import { z } from "zod";
@@ -23,13 +14,7 @@ import { musicGenModelSelectionSchema } from "../music-generation/models";
 import { sttModelSelectionSchema } from "../speech-to-text/models";
 import { voiceModelSelectionSchema } from "../text-to-speech/models";
 import { videoGenModelSelectionSchema } from "../video-generation/models";
-import {
-  SkillCategory,
-  SkillOwnershipType,
-  SkillStatus,
-  SkillTrustLevelDB,
-  SkillType,
-} from "./enum";
+import { SkillCategory, SkillOwnershipType, SkillType } from "./enum";
 
 const toolRefSchema = z.object({
   toolId: z.string(),
@@ -123,15 +108,8 @@ export const syncedSkillSchema = z.object({
     .enum([SkillType.PERSONA, SkillType.SPECIALIST, SkillType.TOOL_BUNDLE])
     .nullable()
     .optional(),
-  status: z
-    .enum([SkillStatus.DRAFT, SkillStatus.PUBLISHED, SkillStatus.UNLISTED])
-    .nullable()
-    .optional(),
   companionPrompt: z.string().nullable().optional(),
-  trustLevel: z.enum(SkillTrustLevelDB).optional(),
   longContent: z.string().nullable().optional(),
-  publishedAt: z.string().nullable().optional(),
-  changeNote: z.string().nullable().optional(),
   // Timestamps
   updatedAt: z.string(),
   isDeleted: z.boolean().optional(),

@@ -31,14 +31,14 @@ import { H2, H3, P } from "next-vibe/ui/components/typography";
 import { getEndpointHref } from "next-vibe/unified-ui/hooks/navigation-url-state";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { configScopedTranslation } from "@/env/i18n";
 import { getReferralRateParams } from "@/referral/config";
+import type { BlogPostSlug } from "@/seo/blog-posts";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { buildBreadcrumbList, buildItemList } from "@/seo/page-structured-data";
 
 import { buildBreadcrumbTrail } from "../story/_shared/breadcrumbs";
 import { GuideCardGrid } from "../story/blog/guide-links";
-import type { BlogPostSlug } from "@/seo/blog-posts";
 import { TOPIC_HUB_PATHS } from "../story/blog/topics";
 import { scopedTranslation } from "./i18n";
 import { SkillsPageClient } from "./page-client";

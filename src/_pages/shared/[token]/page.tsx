@@ -21,7 +21,7 @@ import { notFound } from "next-vibe/ui/lib/not-found";
 import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
-import { scopedTranslation } from "@/_pages/shared/i18n";
+import { scopedTranslation } from "next-vibe/core/i18n/shared";
 
 interface SharedTokenPageProps {
   params: Promise<{

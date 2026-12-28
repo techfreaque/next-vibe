@@ -8,6 +8,11 @@
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
+  buildModelGuideData,
+  MODEL_GUIDE_PATH,
+  type ModelGuidePageData,
+} from "next-vibe/agent/models/public-catalog/guide-data";
+import {
   ModelIcon,
   TierBadge,
 } from "next-vibe/agent/models/public-catalog/model-badges";
@@ -34,11 +39,6 @@ import {
   ModelApiDocsLink,
   ModelPricingLink,
 } from "../_shared/model-research-links";
-import {
-  buildModelGuideData,
-  MODEL_GUIDE_PATH,
-  type ModelGuidePageData,
-} from "./guide-data";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";

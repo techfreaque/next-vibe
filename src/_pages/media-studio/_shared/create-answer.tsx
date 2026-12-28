@@ -7,6 +7,7 @@ import {
   formatNumber,
   tierName,
 } from "next-vibe/agent/models/public-catalog/model-format";
+import { videoCopyParams } from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -28,8 +29,6 @@ import {
 import { H2, H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { videoCopyParams } from "@/_pages/models/_shared/uncensored-video/copy";
 import { ArticleScroll } from "@/_pages/story/_shared/article";
 import { CardLink } from "@/_pages/story/_shared/marketing";
 import { getApiAccessPrices } from "@/api-keys/access";
@@ -39,6 +38,7 @@ import {
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 const TIER_RANK: Record<typeof ContentLevelValue, number> = {
   [ContentLevel.UNCENSORED]: 0,

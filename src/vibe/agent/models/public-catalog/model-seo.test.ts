@@ -12,13 +12,11 @@ import {
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
-import {
-  FREE_CREDIT_ALLOWANCE,
-} from "@/products/constants";
+import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 import { getCreditUnitPrice } from "@/products/credit-money";
 import { getSubscriptionTiers } from "@/products/repository-client";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { buildBreadcrumbList } from "@/seo/page-structured-data";
 import {
   getModelFacts,
@@ -156,13 +154,28 @@ describe("model page titles and descriptions", () => {
             continue;
           }
           const meta = compareMeta(left, right, locale);
-          expect(meta.title.length, `${locale} ${meta.title}`).toBeLessThanOrEqual(60);
-          expect(meta.description.length, `${locale} ${meta.description}`).toBeLessThanOrEqual(160);
-          expect(meta.description.length, `${locale} ${meta.description}`).toBeGreaterThanOrEqual(120);
+          expect(
+            meta.title.length,
+            `${locale} ${meta.title}`,
+          ).toBeLessThanOrEqual(60);
+          expect(
+            meta.description.length,
+            `${locale} ${meta.description}`,
+          ).toBeLessThanOrEqual(160);
+          expect(
+            meta.description.length,
+            `${locale} ${meta.description}`,
+          ).toBeGreaterThanOrEqual(120);
           expect(meta.title).not.toMatch(/\{\{|—|\bunfiltered\b/i);
           expect(meta.description).not.toMatch(/\{\{|—|\bunfiltered\b/i);
-          expect(titles.has(meta.title), `${locale} dup title ${meta.title}`).toBe(false);
-          expect(descriptions.has(meta.description), `${locale} dup desc ${meta.description}`).toBe(false);
+          expect(
+            titles.has(meta.title),
+            `${locale} dup title ${meta.title}`,
+          ).toBe(false);
+          expect(
+            descriptions.has(meta.description),
+            `${locale} dup desc ${meta.description}`,
+          ).toBe(false);
           titles.add(meta.title);
           descriptions.add(meta.description);
         }
@@ -200,7 +213,8 @@ describe("model page titles and descriptions", () => {
   });
 
   test("retired titles lead with the model and name the successor, never 'legacy'", () => {
-    const labels = /legacy|veraltet|starsza wersja|modelo anterior|ancien|modello precedente|archív|पुराना/i;
+    const labels =
+      /legacy|veraltet|starsza wersja|modelo anterior|ancien|modello precedente|archív|पुराना/i;
     for (const locale of LOCALES) {
       for (const facts of listModelFacts(ALL)) {
         if (!facts.isLegacy) {
@@ -229,7 +243,9 @@ describe("model page titles and descriptions", () => {
         const labWord = facts.labName.split(/[\s.]/)[0] ?? "";
         expect(
           labWord.length > 0 &&
-            description.toLowerCase().includes(`${labWord} ${labWord}`.toLowerCase()),
+            description
+              .toLowerCase()
+              .includes(`${labWord} ${labWord}`.toLowerCase()),
           description,
         ).toBe(false);
       }
@@ -254,7 +270,10 @@ describe("model page titles and descriptions", () => {
       const { title } = chatModelMeta(facts, "en-US");
       // Never a doubled lab ("DeepSeek DeepSeek R1").
       const lab = facts.labName.split(/[\s.]/)[0] ?? "";
-      expect(title.toLowerCase().startsWith(`${lab} ${lab}`.toLowerCase()), title).toBe(false);
+      expect(
+        title.toLowerCase().startsWith(`${lab} ${lab}`.toLowerCase()),
+        title,
+      ).toBe(false);
     }
   });
 
@@ -267,7 +286,10 @@ describe("model page titles and descriptions", () => {
       const uncensored = facts.content === ContentLevel.UNCENSORED;
       // The tier shows in the title, either in our wording or the model name.
       expect(/uncensored|abliterat/i.test(title)).toBe(uncensored);
-      expect(description.includes("18+") || /uncensored|abliterat/i.test(description)).toBe(uncensored);
+      expect(
+        description.includes("18+") ||
+          /uncensored|abliterat/i.test(description),
+      ).toBe(uncensored);
     }
   });
 
@@ -311,9 +333,9 @@ describe("uncensored kinds", () => {
     expect(uncensoredKind(factsOf(ChatModelId.GLM_5_3_UNCENSORED))).toBe(
       "abliterated",
     );
-    expect(uncensoredKind(factsOf(ChatModelId.VENICE_UNCENSORED_ROLEPLAY))).toBe(
-      "fineTuned",
-    );
+    expect(
+      uncensoredKind(factsOf(ChatModelId.VENICE_UNCENSORED_ROLEPLAY)),
+    ).toBe("fineTuned");
     expect(uncensoredKind(factsOf(ChatModelId.GAB_AI_ARYA))).toBe("unlisted");
     expect(uncensoredKind(factsOf(ChatModelId.CLAUDE_SONNET_5_5))).toBeNull();
   });
@@ -378,8 +400,11 @@ describe("fact sheets and trial links", () => {
     const terra = factsOf(ChatModelId.GPT_6_1_TERRA);
     expect(terra.priceApiProvider).toBe(ApiProvider.NANO_GPT);
     expect(
-      getModelFacts(ChatModelId.GPT_6_1_TERRA, { ...ALL, nanoGPT: false, gabAI: false })
-        ?.priceApiProvider,
+      getModelFacts(ChatModelId.GPT_6_1_TERRA, {
+        ...ALL,
+        nanoGPT: false,
+        gabAI: false,
+      })?.priceApiProvider,
     ).toBe(ApiProvider.AIMLAPI);
   });
 
@@ -715,16 +740,22 @@ describe("price per plan", () => {
 
     const faq = chatModelFaq(facts, "en-US", [], [], measured);
     const free = faq.find((item) => item.question.endsWith("free to use?"));
-    expect(free?.answer).toContain(`about ${starter.credits / measured} answers`);
-    expect(JSON.stringify(buildFaqStructuredData(faq))).toContain(free?.answer ?? "");
+    expect(free?.answer).toContain(
+      `about ${starter.credits / measured} answers`,
+    );
+    expect(JSON.stringify(buildFaqStructuredData(faq))).toContain(
+      free?.answer ?? "",
+    );
     expect(free?.answer).not.toContain(before.toLocaleString("en-US"));
 
     const noAverage = chatPlanPricing(facts, "en-US");
     expect(noAverage?.usesLabel).toBeNull();
     expect(noAverage?.rows.every((row) => row.uses === null)).toBe(true);
     const faqWithoutAverage = chatModelFaq(facts, "en-US");
-    expect(faqWithoutAverage.find((item) => item.question.endsWith("free to use?"))?.answer)
-      .not.toMatch(/about [\d,.]+ (answers|messages)/);
+    expect(
+      faqWithoutAverage.find((item) => item.question.endsWith("free to use?"))
+        ?.answer,
+    ).not.toMatch(/about [\d,.]+ (answers|messages)/);
   });
 
   test("no table for legacy or free models; every locale fills its text", () => {

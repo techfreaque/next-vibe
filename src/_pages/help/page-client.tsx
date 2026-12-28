@@ -25,11 +25,11 @@ import { H1, H2, H3, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { ContactFormSection } from "@/_pages/story/_components/contact-form-section";
 import { SITE_CONTAINER } from "@/_pages/story/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { getPricingParams } from "@/products/repository-client";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import { scopedTranslation as pageT } from "./i18n";
 

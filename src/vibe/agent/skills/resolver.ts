@@ -24,8 +24,7 @@ import { DEFAULT_SKILLS } from "./config";
 import { NO_SKILL_ID } from "./constants";
 import { isFiltersSelection, isManualSelection } from "./create/definition";
 import type { CustomSkill, SkillToolGuardrails } from "./db";
-import { customSkills } from "./db";
-import { SkillOwnershipType } from "./enum";
+import { customSkills, publicCustomSkillCondition } from "./db";
 import type { FavoriteConfig } from "./favorites/db";
 import { resolveFavoriteConfig } from "./favorites/repository";
 import { getStoredSkillMediaDefaults } from "./media-defaults";
@@ -73,10 +72,7 @@ function customSkillIdCondition(skillIdOrSlug: string): SQL {
  * visible to a user when they own it or it is PUBLIC.
  */
 function customSkillVisibleToCondition(userId: string): SQL | undefined {
-  return or(
-    eq(customSkills.userId, userId),
-    eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
-  );
+  return or(eq(customSkills.userId, userId), publicCustomSkillCondition);
 }
 
 /**

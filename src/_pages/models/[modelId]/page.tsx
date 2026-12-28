@@ -7,6 +7,7 @@
  * of them (see that module's header).
  */
 
+import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
 import type { Metadata } from "next";
 import {
   freeOfferAlternatives,
@@ -19,8 +20,25 @@ import {
 } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { scopedTranslation as agentScopedTranslation } from "next-vibe/agent/i18n";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import type { ModelStatsResponseOutput } from "next-vibe/agent/refusal-index/model/[modelId]/definition";
+import { RefusalPublicRepository } from "next-vibe/agent/refusal-index/repository";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { isDegradedPublicDocument } from "next-vibe/platforms/web/middleware/public-document.server";
+import { JsonLd, type JsonLdNode } from "next-vibe/ui/components/json-ld";
+import { notFound } from "next-vibe/ui/lib/not-found";
+import type { JSX } from "react";
+
+import { Cta, PageHero } from "@/_pages/story/_shared/marketing";
+import { ModelSearchTopics } from "@/seo/search-topics/content";
+import { searchTopicCopy } from "@/seo/search-topics/copy";
+import { isSearchTopicPath } from "@/seo/search-topics/paths";
+import { configScopedTranslation } from "@/env/i18n";
+
 import type { ModelHistoryView } from "next-vibe/agent/models/public-catalog/model-changelog";
+import { ModelHistorySection } from "../_shared/model-changelog-ui";
+import { ModelCompareLinks } from "../_shared/model-compare-links";
 import {
   buildPickerModels,
   type ModelFacts,
@@ -38,33 +56,14 @@ import {
   isMediaApiCallable,
   resolveMediaModelFacts,
   resolveModelFacts,
+  type ModelSeoContent,
 } from "next-vibe/agent/models/public-catalog/model-page-loaders";
 import {
   chatModelMeta,
   mediaModelMeta,
 } from "next-vibe/agent/models/public-catalog/model-seo";
-import type { ModelStatsResponseOutput } from "next-vibe/agent/refusal-index/model/[modelId]/definition";
-import { RefusalPublicRepository } from "next-vibe/agent/refusal-index/repository";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
-import { createEndpointLogger } from "next-vibe/logger/server";
-import { isDegradedPublicDocument } from "next-vibe/platforms/web/middleware/public-document.server";
-import { JsonLd, type JsonLdNode } from "next-vibe/ui/components/json-ld";
-import { notFound } from "next-vibe/ui/lib/not-found";
-import type { JSX } from "react";
-
-import { Cta, PageHero } from "@/_pages/story/_shared/marketing";
-import { ModelSearchTopics } from "@/_pages/story/_shared/search-topics/content";
-import { searchTopicCopy } from "@/_pages/story/_shared/search-topics/copy";
-import { isSearchTopicPath } from "@/_pages/story/_shared/search-topics/paths";
-import { configScopedTranslation } from "@/env/i18n";
-
-import { ModelHistorySection } from "../_shared/model-changelog-ui";
-import { ModelCompareLinks } from "../_shared/model-compare-links";
-import {
-  type ModelSeoContent,
-  ModelSeoSections,
-} from "../_shared/model-seo-sections";
+import { ModelSeoSections } from "../_shared/model-seo-sections";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { ModelPageClient } from "./page-client";
 
 export const dynamic = "force-dynamic";
@@ -225,7 +224,7 @@ export async function tanstackLoader({
       facts: media,
       hasApiAccess: isMediaApiCallable(media, availability),
       description: agentT(media.description),
-      ...buildMediaModelPageSeo(media, locale, availability),
+      ...buildMediaModelPageSeo(media, locale, availability, getBlogPostCard),
     };
   }
   const logger = createEndpointLogger(false, locale);
@@ -248,7 +247,13 @@ export async function tanstackLoader({
     description: agentT(facts.description),
     pickerModels: buildPickerModels(facts, availability),
     refusal: stats?.success ? stats.data : null,
-    ...buildChatModelPageSeo(facts, locale, availability, averages?.[facts.id]),
+    ...buildChatModelPageSeo(
+      facts,
+      locale,
+      availability,
+      getBlogPostCard,
+      averages?.[facts.id],
+    ),
   };
 }
 

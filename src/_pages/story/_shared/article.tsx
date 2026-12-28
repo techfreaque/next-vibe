@@ -22,9 +22,15 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
 import {
+  BLOG_POSTS,
+  type BlogPostSlug,
+  formatPostDate,
+} from "@/seo/blog-posts";
+import {
   blogPostBreadcrumbs,
   buildBlogPostStructuredData,
 } from "@/seo/page-structured-data";
+import { SearchTopicLinks } from "@/seo/search-topics/content";
 
 import { BlogCategoryBadge } from "../blog/category-badge";
 import {
@@ -33,11 +39,6 @@ import {
   RelatedSkills,
 } from "../blog/guide-links";
 import { getBlogPostCard } from "../blog/posts-cards";
-import {
-  BLOG_POSTS,
-  type BlogPostSlug,
-  formatPostDate,
-} from "@/seo/blog-posts";
 import type { RelatedModelLink } from "../blog/related-models-data";
 import { SITE_CONTAINER } from "../constants";
 import {
@@ -46,7 +47,6 @@ import {
   buildBreadcrumbTrail,
 } from "./breadcrumbs";
 import { CtaRow } from "./marketing";
-import { SearchTopicLinks } from "./search-topics/content";
 
 /**
  * Reading column: the site container (aligned with navbar/footer) with a 3xl

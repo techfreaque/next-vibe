@@ -307,6 +307,7 @@ export function TanstackPage({
                   t("sections.retention.items.guestMedia"),
                   t("sections.retention.items.leads"),
                   t("sections.retention.items.logs"),
+                  t("sections.retention.items.fetchReceipts"),
                   t("sections.retention.items.billing"),
                 ]}
               />

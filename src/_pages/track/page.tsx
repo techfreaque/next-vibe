@@ -4,18 +4,19 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { NOINDEX_FOLLOW_ROBOTS } from "next-vibe/core/i18n/core/metadata";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { LeadSource } from "next-vibe/identity/lead/enum";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { LeadSource } from "next-vibe/identity/lead/enum";
 import { Platform } from "next-vibe/platforms/platforms";
 import { headers } from "next-vibe/ui/lib/headers";
 import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
 import { canFollowClickOnServer } from "@/leads/tracking/click-document";
-import TrackPageClient from "@/leads/tracking/click-document/client";
 import trackingEndpoints from "@/leads/tracking/definition";
 import { LeadTrackingRepository } from "@/leads/tracking/repository";
+
+import TrackPageClient from "@/leads/tracking/click-document/client";
 
 interface TrackPageProps {
   params: Promise<{ locale: CountryLanguage }>;

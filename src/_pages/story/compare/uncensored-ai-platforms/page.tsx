@@ -23,8 +23,13 @@ import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { buildBreadcrumbList, pageUrl } from "@/seo/page-structured-data";
+import {
+  SearchTopicAnswer,
+  SearchTopicLinks,
+} from "@/seo/search-topics/content";
+import { searchTopicCopy } from "@/seo/search-topics/copy";
 
 import {
   ArticleBody,
@@ -37,11 +42,6 @@ import {
   ArticleSection,
 } from "../../_shared/article";
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
-import {
-  SearchTopicAnswer,
-  SearchTopicLinks,
-} from "../../_shared/search-topics/content";
-import { searchTopicCopy } from "../../_shared/search-topics/copy";
 import { AlternativesLinks } from "../../blog/_alternatives/comparison";
 import { GuideCardGrid } from "../../blog/guide-links";
 import { scopedTranslation as blogTranslation } from "../../blog/i18n";

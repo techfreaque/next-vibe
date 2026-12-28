@@ -23,15 +23,19 @@ import type { RootFolderPermissions } from "next-vibe/agent/chat/hooks/context";
 import { requirePublicFolderConsent } from "next-vibe/agent/chat/permissions/public-access";
 import type { PublicFeedGetResponseOutput } from "next-vibe/agent/chat/public-feed/definition";
 import { scopedTranslation as publicFeedScopedTranslation } from "next-vibe/agent/chat/public-feed/i18n";
-import { isUuid } from "next-vibe/agent/chat/slugify";
 import type { ChatSettingsGetResponseOutput } from "next-vibe/agent/chat/settings/definition";
 import { scopedTranslation as settingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
+import { isUuid } from "next-vibe/agent/chat/slugify";
 import type { MessageListResponseOutput } from "next-vibe/agent/chat/threads/[threadId]/messages/definition";
 import { scopedTranslation as messagesScopedTranslation } from "next-vibe/agent/chat/threads/[threadId]/messages/i18n";
 import type { PathGetResponseOutput } from "next-vibe/agent/chat/threads/[threadId]/messages/path/definition";
 import { scopedTranslation as pathScopedTranslation } from "next-vibe/agent/chat/threads/[threadId]/messages/path/i18n";
 import type { ThreadListResponseOutput } from "next-vibe/agent/chat/threads/definition";
 import { scopedTranslation as threadsScopedTranslation } from "next-vibe/agent/chat/threads/i18n";
+import {
+  getThreadIdForServerPrefetch,
+  parseChatUrl,
+} from "next-vibe/agent/chat/threads/url-parser";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
 import { coreEnv } from "next-vibe/core/env";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -55,10 +59,6 @@ import { notFound } from "next-vibe/ui/lib/not-found";
 import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
-import {
-  getThreadIdForServerPrefetch,
-  parseChatUrl,
-} from "next-vibe/agent/chat/threads/url-parser";
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 

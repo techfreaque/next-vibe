@@ -13,7 +13,6 @@
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import { ModelUtility } from "next-vibe/agent/models/enum";
 import { CHAT_MESSAGE_PRICE_REFERENCE } from "next-vibe/agent/models/models";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -23,11 +22,12 @@ import {
 import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/labels/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
-import type { FaqItem } from "@/_pages/_components/faq-structured-data";
-import type { BlogPostSlug } from "@/seo/blog-posts";
 import type { AnswerAverages } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
+import type { BlogPostSlug } from "@/seo/blog-posts";
+import type { FaqItem } from "@/seo/faq-structured-data";
 
+import { scopedTranslation } from "./i18n";
 import {
   canonicalComparisonPath,
   type ModelFacts,
