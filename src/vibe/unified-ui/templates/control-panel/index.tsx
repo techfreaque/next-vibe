@@ -58,15 +58,18 @@ export function ControlPanelBreadcrumbs({
   current,
   className,
   page = false,
+  titleBelow = false,
 }: {
   locale: CountryLanguage;
   current: string;
   className?: string;
   page?: boolean;
+  titleBelow?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const trail = useToolTrail();
   const items = trail?.items ?? [];
+  const Title = titleBelow ? Div : H1;
   return (
     <Nav
       aria-label={t("breadcrumbs")}
@@ -120,7 +123,7 @@ export function ControlPanelBreadcrumbs({
         )}
         <Li aria-current="page" className="min-w-0 flex-1">
           {/* The page title: the only h1 on a tool page. */}
-          <H1
+          <Title
             className={cn(
               "m-0 min-w-0 font-semibold text-foreground",
               page
@@ -129,7 +132,7 @@ export function ControlPanelBreadcrumbs({
             )}
           >
             {current}
-          </H1>
+          </Title>
         </Li>
       </Ol>
     </Nav>
@@ -419,6 +422,8 @@ export function ControlPanelSelection({
 export interface ControlPanelProps {
   locale: CountryLanguage;
   title: string;
+  /** The page shows this title as its own h1, so here it is plain text. */
+  titleBelow?: boolean;
   /** The "New" button or the record's main action. */
   primary?: ReactNode;
   /** Secondary buttons next to the breadcrumbs (gear menu, import, export). */
@@ -490,6 +495,7 @@ export function ControlPanelView({
   caption,
   below,
   className,
+  titleBelow,
   page = false,
 }: ControlPanelProps & { page?: boolean }): JSX.Element {
   const hostActions = useToolTrail()?.actions;
@@ -507,6 +513,7 @@ export function ControlPanelView({
           <ControlPanelBreadcrumbs
             locale={locale}
             current={title}
+            titleBelow={titleBelow}
             page
             className="min-w-[min(100%,10rem)] flex-1"
           />
@@ -569,6 +576,7 @@ export function ControlPanelView({
           <ControlPanelBreadcrumbs
             locale={locale}
             current={title}
+            titleBelow={titleBelow}
             className="min-w-[min(100%,9rem)] flex-1 @4xl/cp:min-w-0 @4xl/cp:flex-initial"
           />
           {(actions || hostActions) && (

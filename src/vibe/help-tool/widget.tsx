@@ -3686,6 +3686,7 @@ export function HelpToolsWidget(): JSX.Element {
               title={
                 (pageEndpoint ? toolTitle : undefined) ?? trailCategoryLabel
               }
+              titleBelow={!pageEndpoint}
             />
           </Div>
         )}
