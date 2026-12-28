@@ -153,7 +153,8 @@ export function approvedMediaModels(
     const args = callArguments.safeParse(call.args).data;
     const wrapped = call.toolName === EXECUTE_TOOL_ALIAS;
     const tool = wrapped ? args?.toolName : call.toolName;
-    const model = wrapped ? args?.input?.model : args?.model;
+    // A wrapped call can also name the model next to the tool.
+    const model = (wrapped && args?.input?.model) || args?.model;
     return tool && model ? [`${getPreferredName(tool)}:${model}`] : [];
   });
 }

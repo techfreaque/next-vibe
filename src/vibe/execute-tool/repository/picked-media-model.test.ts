@@ -96,6 +96,16 @@ it("reads approvals from both forms of a call, never from a declined one", () =>
       }),
     ]),
   ).toEqual([key]);
+  // The model can also stand next to the tool's name.
+  expect(
+    approvedMediaModels([
+      call({
+        isConfirmed: true,
+        toolName: "execute-tool",
+        args: { toolName: "generate_image", model: other, prompt: "a door" },
+      }),
+    ]),
+  ).toEqual([key]);
   expect(approvedMediaModels([call({}), undefined])).toEqual([]);
 });
 
