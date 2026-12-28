@@ -741284,6 +741284,26 @@
           },
           "schemaType": "primitive"
         },
+        "pollOnly": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "status": {
           "type": "text",
           "schema": {
