@@ -536,17 +536,29 @@ def config_lines(text):
 def release_difference(env, cfg):
     """How the edge files on this box differ from the live release. A release
     replaces the app only; these files are installed by hand."""
-    path = Path(env["HA_APP_DIR"]) / "scripts/ha-edge-release.json"
-    if not path.is_file():
+    scripts = Path(env["HA_APP_DIR"]) / "scripts"
+    legacy = scripts / "ha-edge-release.json"
+    releases = scripts / "ha-edge-releases"
+    if not legacy.is_file() and not releases.is_dir():
         return None
-    release = json.loads(path.read_text())
     running = command(
         "docker", "inspect", "-f",
         '{{index .Config.Labels "org.opencontainers.image.revision"}}',
         env["HA_APP_CONTAINER"],
     ).decode().strip()
+    if not re.fullmatch(r"[a-f0-9]{40}", running):
+        raise ValueError("running app has no full revision")
+    path = releases / (running + ".json")
+    if path.is_file():
+        release = json.loads(path.read_text())
+        if running != release["commit"]:
+            raise ValueError("edge manifest revision differs from its filename")
+    elif legacy.is_file():
+        release = json.loads(legacy.read_text())
+    else:
+        return {"missingForRelease": running[:10]}
     if running != release["commit"]:
-        # Normal while a release rolls; standing_checks reports it when it stays.
+        # An older rollout may have overwritten the unversioned manifest.
         return {"listOfAnotherRelease": release["commit"][:10]}
     caddy = cfg["caddy"]
     behind, changed_here, site = [], [], None

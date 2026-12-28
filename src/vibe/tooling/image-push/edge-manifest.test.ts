@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
 import {
   EDGE_MANIFEST,
+  edgeManifestSyncFile,
   readEdgeManifest,
   writeEdgeManifest,
 } from "./edge-manifest";
@@ -84,10 +85,15 @@ describe("edge file list of a release", () => {
     expect(manifest?.s2Edge).toBe("labels");
 
     const target = join(repo, "export");
+    expect(edgeManifestSyncFile(target)).toBeNull();
     expect(writeEdgeManifest(repo, release, target)).toBe(true);
     expect(readFileSync(join(target, EDGE_MANIFEST), "utf8")).toBe(
       JSON.stringify(manifest),
     );
+    expect(edgeManifestSyncFile(target)).toEqual({
+      from: EDGE_MANIFEST,
+      to: `scripts/ha-edge-releases/${release}.json`,
+    });
     expect(writeEdgeManifest(repo, "missing", target)).toBe(false);
   });
 });

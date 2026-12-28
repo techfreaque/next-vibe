@@ -65,7 +65,7 @@ import {
   gateDirtyMarkerPath,
   runDeployGate,
 } from "./deploy-gate";
-import { EDGE_MANIFEST, writeEdgeManifest } from "./edge-manifest";
+import { edgeManifestSyncFile, writeEdgeManifest } from "./edge-manifest";
 import { imagePushEnv } from "./env";
 import {
   type HaDeployConfig,
@@ -128,10 +128,10 @@ const HA_RELEASE_SCRIPTS = [
   ROLLBACK_SCRIPT,
 ].map((path) => ({ from: path, to: path }));
 /** The scripts plus the generated list of the release's edge files. */
-const HA_RELEASE_FILES = [
-  ...HA_RELEASE_SCRIPTS,
-  { from: EDGE_MANIFEST, to: EDGE_MANIFEST },
-];
+function haReleaseFiles(dir: string): { from: string; to: string }[] {
+  const manifest = edgeManifestSyncFile(dir);
+  return manifest ? [...HA_RELEASE_SCRIPTS, manifest] : HA_RELEASE_SCRIPTS;
+}
 
 const serverLabel = (node: HaNode): string =>
   node === "s1" ? "Server 1" : "Server 2";
@@ -566,17 +566,24 @@ export class ImagePushRepository {
       return step.success;
     };
     // The scripts are the checkout's, the edge list is the restored release's.
-    writeEdgeManifest(
-      ImagePushRepository.buildPaths().repoRoot,
-      revision,
-      scriptsDir,
-    );
+    if (
+      !writeEdgeManifest(
+        ImagePushRepository.buildPaths().repoRoot,
+        revision,
+        scriptsDir,
+      )
+    ) {
+      logger.error("Could not generate the rollback edge manifest", {
+        revision,
+      });
+      return "rollbackFailed";
+    }
     for (const box of [plan.s1, plan.s2]) {
       const synced = await ImagePushRepository.syncHaFiles(
         box.target,
         box.projectDir,
         scriptsDir,
-        HA_RELEASE_FILES,
+        haReleaseFiles(scriptsDir),
         box.password,
         t,
       );
@@ -946,7 +953,15 @@ export class ImagePushRepository {
         for (const { from } of HA_RELEASE_SCRIPTS) {
           accessSync(join(contextDir, from), constants.R_OK);
         }
-        writeEdgeManifest(repoRoot, sha, contextDir);
+        if (!writeEdgeManifest(repoRoot, sha, contextDir)) {
+          return fail({
+            message: t("post.repository.messages.drainPreflightFailed", {
+              target: "HA",
+              error: "Could not generate the deploy commit's edge manifest",
+            }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
       } catch {
         return fail({
           message: t("post.repository.messages.drainPreflightFailed", {
@@ -2394,7 +2409,7 @@ export class ImagePushRepository {
     if (!secondaryScript || !existsSync(join(contextDir, DRAIN_SCRIPT))) {
       return success(undefined);
     }
-    const drainFiles = HA_RELEASE_FILES;
+    const drainFiles = haReleaseFiles(contextDir);
     const s2: DrainBox = {
       node: "s2",
       settings: ha?.s2,
@@ -2580,7 +2595,7 @@ export class ImagePushRepository {
         box.target,
         box.projectDir,
         contextDir,
-        HA_RELEASE_FILES,
+        haReleaseFiles(contextDir),
         box.password,
         t,
       );
@@ -3213,7 +3228,7 @@ export class ImagePushRepository {
       sshTarget,
       ImagePushRepository.projectDirOf(script),
       contextDir,
-      HA_RELEASE_FILES,
+      haReleaseFiles(contextDir),
       password,
       t,
     );

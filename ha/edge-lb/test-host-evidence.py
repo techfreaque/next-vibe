@@ -2910,6 +2910,34 @@ class Evidence(unittest.TestCase):
                 self.assertEqual(
                     host.release_difference(env, cfg), {"listOfAnotherRelease": "c" * 10}
                 )
+                legacy = root / "scripts/ha-edge-release.json"
+                releases = root / "scripts/ha-edge-releases"
+                releases.mkdir()
+                previous = releases / ("c" * 40 + ".json")
+                previous.write_bytes(legacy.read_bytes())
+                candidate = releases / ("d" * 40 + ".json")
+                candidate.write_text(json.dumps({
+                    "commit": "d" * 40, "s1Site": site, "s2Edge": "", "files": {},
+                }))
+                state.update(revision="c" * 40, a=b"a2", b=b"b2", site=(
+                    "example.com {\n  import peer 203.0.113.2 192.0.2.2\n}\n"
+                ))
+                self.assertEqual(host.release_difference(env, cfg), {})
+                state["a"] = b"a1"
+                self.assertEqual(host.release_difference(env, cfg), {
+                    "behindRelease": "routing/a.caddy",
+                })
+                state["revision"] = "d" * 40
+                self.assertEqual(host.release_difference(env, cfg), {})
+                state["revision"] = "c" * 40
+                self.assertEqual(host.release_difference(env, cfg), {
+                    "behindRelease": "routing/a.caddy",
+                })
+                legacy.unlink()
+                state["revision"] = "e" * 40
+                self.assertEqual(host.release_difference(env, cfg), {
+                    "missingForRelease": "e" * 10,
+                })
 
     def test_standing_edge_states_report_once_a_day_and_again_after_a_change(self):
         reports = []
