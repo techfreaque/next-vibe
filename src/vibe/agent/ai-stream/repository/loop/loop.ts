@@ -121,11 +121,8 @@ import {
   minimumOutputTokens,
   promptFitsContextWindow,
 } from "../context/token-budget";
-import { liveExecuteToolOutput, nameToolOutput } from "../context/tool-output";
-import {
-  boundToolResultForModel,
-  toolResultCharLimit,
-} from "../context/tool-result-bound";
+import { liveExecuteToolOutput, toolOutputForModel } from "../context/tool-output";
+import { toolResultCharLimit } from "../context/tool-result-bound";
 import {
   AbortReason,
   StreamAbortError,
@@ -1806,7 +1803,6 @@ export class StreamLoop implements StreamLoopState {
     // (context/tool-result-bound.ts): one huge result must not fill the
     // context for every later step of the turn. No loaded tool brings its
     // own toModelOutput today; one that does keeps it unchanged.
-    const resultCharLimit = toolResultCharLimit(modelConfig.contextWindow);
     const mediaNames = chatMediaNames(this.p.toolExecutionContext);
     const fetchImpl = createFixtureFetch(this.p.toolExecutionContext, logger);
     const tools: ToolSet | undefined = loadedTools
@@ -1818,18 +1814,16 @@ export class StreamLoop implements StreamLoopState {
               : {
                   ...loadedTool,
                   toModelOutput: async ({ output }: { output: WidgetData }) =>
-                    boundToolResultForModel(
-                      await nameToolOutput(
-                        await liveExecuteToolOutput(
-                          output,
-                          modelConfig,
-                          logger,
-                          mediaNames,
-                          fetchImpl,
-                        ),
+                    toolOutputForModel(
+                      await liveExecuteToolOutput(
+                        output,
+                        modelConfig,
+                        logger,
                         mediaNames,
+                        fetchImpl,
                       ),
-                      resultCharLimit,
+                      mediaNames,
+                      modelConfig.contextWindow,
                     ),
                 },
           ]),

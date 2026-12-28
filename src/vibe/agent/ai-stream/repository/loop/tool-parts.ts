@@ -66,11 +66,7 @@ import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import { parseNativeToolName } from "../../providers/native-agent/tool-name";
 import { takeToolCallWireEvidence } from "../../providers/shared/tool-call-delta-buffer";
 import { createFixtureFetch } from "../../testing/fetch-cache";
-import { liveExecuteToolOutput, nameToolOutput } from "../context/tool-output";
-import {
-  boundToolResultForModel,
-  toolResultCharLimit,
-} from "../context/tool-result-bound";
+import { liveExecuteToolOutput, toolOutputForModel } from "../context/tool-output";
 import { AbortReason, isStreamAbort } from "../core/constants";
 import type { PendingToolData } from "../core/stream";
 import {
@@ -1854,18 +1850,16 @@ async function settleFallbackOutput(
   state.fallbackToolOutputs.settle(
     toolCallId,
     value.success
-      ? boundToolResultForModel(
-          await nameToolOutput(
-            await liveExecuteToolOutput(
-              value.data,
-              modelConfig,
-              logger,
-              mediaNames,
-              fetchImpl,
-            ),
+      ? await toolOutputForModel(
+          await liveExecuteToolOutput(
+            value.data,
+            modelConfig,
+            logger,
             mediaNames,
+            fetchImpl,
           ),
-          toolResultCharLimit(modelConfig.contextWindow),
+          mediaNames,
+          modelConfig.contextWindow,
         )
       : null,
     failedErrorKey === undefined

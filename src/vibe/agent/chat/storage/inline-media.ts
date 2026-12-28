@@ -9,12 +9,37 @@ export function inlineMediaType(value: string): string | undefined {
     : undefined;
 }
 
+/** A small icon inside a stylesheet is text the model may have to edit. */
+const SMALLEST_FILE = 2_000;
+
+/** How the base64 of a file starts: some results hold it without a data: head. */
+const BARE_FILES: readonly (readonly [RegExp, string])[] = [
+  [/^iVBORw0KGg/, "image/png"],
+  [/^\/9j\//, "image/jpeg"],
+  [/^R0lGOD/, "image/gif"],
+  [/^UklGR.{10}V0VCU/, "image/webp"],
+  [/^UklGR/, "audio/wav"],
+  [/^(?:SUQz|\/\/[su][A-Za-z0-9+/])/, "audio/mpeg"],
+  [/^T2dnUw/, "audio/ogg"],
+  [/^ZkxhQ/, "audio/flac"],
+  [/^GkXfo/, "video/webm"],
+  [/^AAAA[A-Za-z0-9+/]{2}Z0eX/, "video/mp4"],
+  [/^JVBERi/, "application/pdf"],
+  [/^UEsDB/, "application/zip"],
+];
+
+/** The type of a string that is nothing but the base64 of a whole file. */
+export function bareFileType(value: string): string | undefined {
+  if (value.length < SMALLEST_FILE) {
+    return undefined;
+  }
+  const type = BARE_FILES.find(([start]) => start.test(value.slice(0, 40)))?.[1];
+  return type && /^[A-Za-z0-9+/_-]+={0,2}$/.test(value) ? type : undefined;
+}
+
 const INLINE_FILE_START =
   /data:([a-z0-9.+-]+\/[a-z0-9.+-]+)(?:;[a-z0-9.+=_-]+)*;base64,/gi;
 const INLINE_FILE_BYTES = /[A-Za-z0-9+/_-]+={0,2}/y;
-
-/** A small icon inside a stylesheet is text the model may have to edit. */
-const SMALLEST_FILE = 2_000;
 
 /**
  * Text with every file that stands in it as bytes replaced, wherever it is: a
@@ -65,7 +90,7 @@ export function withoutInlineFiles(text: string): string {
  */
 export function withoutInlineMedia(value: WidgetData): WidgetData {
   if (typeof value === "string") {
-    const mimeType = inlineMediaType(value);
+    const mimeType = inlineMediaType(value) ?? bareFileType(value);
     return mimeType
       ? inlineFilePlaceholder(mimeType)
       : withoutInlineFiles(value);

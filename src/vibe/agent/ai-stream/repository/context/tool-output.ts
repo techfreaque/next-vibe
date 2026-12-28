@@ -5,6 +5,7 @@
 
 import "server-only";
 
+import type { ToolResultOutput } from "@ai-sdk/provider-utils";
 import type { JSONValue } from "ai";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
@@ -30,6 +31,7 @@ import { AUDIO_GEN_TOOL_NAME } from "../../../music-generation/constants";
 import { VIDEO_GEN_TOOL_NAME } from "../../../video-generation/constants";
 import type { ChatModelOption } from "../../models";
 import { resolveImageMediaType } from "./image-media-type";
+import { boundToolResultForModel, toolResultCharLimit } from "./tool-result-bound";
 
 // ─── Stage: shape tool results (media-aware buildToolResultOutput) ───
 
@@ -227,6 +229,68 @@ function limitStoredFetchUrlResult(value: WidgetData): WidgetData {
   return wrapped ? { ...value, result: bounded } : bounded;
 }
 
+/** The executor's envelope around a result, and what stands inside it. */
+function unwrapResult(result: Record<string, WidgetData>): {
+  inner: Record<string, WidgetData>;
+  envelope: Record<string, WidgetData>;
+} {
+  return isResultRecord(result.result)
+    ? {
+        inner: result.result,
+        envelope: Object.fromEntries(
+          Object.entries(result).filter(([key]) => key !== "result"),
+        ),
+      }
+    : { inner: result, envelope: {} };
+}
+
+function withEnvelope(
+  shaped: ShapedToolResultOutput,
+  envelope: Record<string, WidgetData>,
+): ShapedToolResultOutput {
+  if (Object.keys(envelope).length === 0) {
+    return shaped;
+  }
+  return shaped.type === "content"
+    ? {
+        type: "content",
+        value: [
+          ...shaped.value,
+          { type: "text", text: JSON.stringify(envelope) },
+        ],
+      }
+    : {
+        type: "json",
+        value: toolJson.parse(
+          JSON.parse(JSON.stringify({ ...envelope, result: shaped.value })),
+        ),
+      };
+}
+
+/** A result made of text and picture parts, in either stored form. */
+function holdsParts(result: Record<string, WidgetData>): boolean {
+  return (
+    (result.type === "content" && Array.isArray(result.value)) ||
+    ("isContentResponse" in result && Array.isArray(result.content))
+  );
+}
+
+/**
+ * The last step of every tool result on its way to a model, live, stored or
+ * delivered later: files by name, never as bytes, and no longer than a model
+ * reads in one piece.
+ */
+export async function toolOutputForModel(
+  output: ShapedToolResultOutput | { type: "text"; value: string },
+  names: ChatMediaNames | undefined,
+  contextWindow: number | undefined,
+): Promise<ToolResultOutput> {
+  return boundToolResultForModel(
+    await nameToolOutput(output, names),
+    toolResultCharLimit(contextWindow),
+  );
+}
+
 export async function nameToolOutput(
   output: ShapedToolResultOutput | { type: "text"; value: string },
   names: ChatMediaNames | undefined,
@@ -289,7 +353,7 @@ export async function liveExecuteToolOutput(
     return { type: "text", value: result };
   }
   if (isResultRecord(result)) {
-    const inner = isResultRecord(result.result) ? result.result : result;
+    const { inner, envelope } = unwrapResult(result);
     const file = inner.file ?? inner.imageUrl;
     const content =
       inner.type === "content" && liveMediaParts.safeParse(inner.value);
@@ -312,29 +376,7 @@ export async function liveExecuteToolOutput(
         fetchImpl,
         mediaNames,
       );
-      if (inner !== result) {
-        const envelope = Object.fromEntries(
-          Object.entries(result).filter(([key]) => key !== "result"),
-        );
-        if (Object.keys(envelope).length > 0) {
-          if (shaped.type === "content") {
-            return {
-              type: "content",
-              value: [
-                ...shaped.value,
-                { type: "text", text: JSON.stringify(envelope) },
-              ],
-            };
-          }
-          return {
-            type: "json",
-            value: toolJson.parse(
-              JSON.parse(JSON.stringify({ ...envelope, result: shaped.value })),
-            ),
-          };
-        }
-      }
-      return shaped;
+      return withEnvelope(shaped, envelope);
     }
   }
   // Match the SDK's ordinary JSON result, including Date and undefined.
@@ -387,6 +429,27 @@ export async function buildToolResultOutput(
   fetchImpl: typeof globalThis.fetch = fetch,
   mediaNames?: ChatMediaNames,
 ): Promise<ShapedToolResultOutput> {
+  // A picture result of execute-tool is stored inside the executor's envelope.
+  // Read as plain JSON, its base64 went to the model as text on every later
+  // turn (Atlas 2026-12-28: 48,000 characters, 35,000 tokens per question).
+  if (result !== undefined && isResultRecord(result)) {
+    const { inner, envelope } = unwrapResult(result);
+    if (inner !== result && holdsParts(inner)) {
+      return withEnvelope(
+        await buildToolResultOutput(
+          logger,
+          inner,
+          toolName,
+          modelConfig,
+          isCurrentTurn,
+          fetchImpl,
+          mediaNames,
+        ),
+        envelope,
+      );
+    }
+  }
+
   // Check if result is a ContentResponse (stored as JSON with marker fields)
   if (
     result &&

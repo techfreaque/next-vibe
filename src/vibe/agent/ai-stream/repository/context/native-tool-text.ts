@@ -6,7 +6,10 @@
  */
 
 import type { ToolCall } from "../../../chat/db";
-import { withoutInlineMedia } from "../../../chat/storage/inline-media";
+import {
+  withoutInlineFiles,
+  withoutInlineMedia,
+} from "../../../chat/storage/inline-media";
 import { truncate } from "../../providers/native-agent/seed-transcript";
 import {
   isNativeToolName,
@@ -34,8 +37,8 @@ export function nativeToolCallText(toolCall: ToolCall): string {
         "no result recorded"
       : truncate(
           typeof toolCall.result === "string"
-            ? toolCall.result
-            : JSON.stringify(toolCall.result),
+            ? withoutInlineFiles(toolCall.result)
+            : JSON.stringify(withoutInlineMedia(toolCall.result)),
           RESULT_CAP,
         );
   // eslint-disable-next-line i18next/no-literal-string -- model-facing history

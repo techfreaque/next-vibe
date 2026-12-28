@@ -96,11 +96,7 @@ import { InlineMedia, inlineMediaOf } from "./inline-media";
 import { leftOutPictureText, namesStoredPicture } from "./media-limits";
 import { isNativeToolCall, nativeToolCallText } from "./native-tool-text";
 import { collapseRepeatedUserText } from "./repeated-user-text";
-import { buildToolResultOutput, nameToolOutput } from "./tool-output";
-import {
-  boundToolResultForModel,
-  toolResultCharLimit,
-} from "./tool-result-bound";
+import { buildToolResultOutput, toolOutputForModel } from "./tool-output";
 
 // ─── Stage: convert (single-message, tool grouping, ladder, dedup/remap) ───
 
@@ -299,20 +295,18 @@ async function buildOutputForToolCall(
           value: resolvedDispatchOutput(toolCall),
         }
       : toolCall.result
-        ? boundToolResultForModel(
-            await nameToolOutput(
-              await buildToolResultOutput(
-                logger,
-                toolCall.result,
-                toolCall.toolName,
-                modelConfig,
-                isCurrentTurn,
-                fetchImpl,
-                mediaNames,
-              ),
+        ? toolOutputForModel(
+            await buildToolResultOutput(
+              logger,
+              toolCall.result,
+              toolCall.toolName,
+              modelConfig,
+              isCurrentTurn,
+              fetchImpl,
               mediaNames,
             ),
-            toolResultCharLimit(modelConfig?.contextWindow),
+            mediaNames,
+            modelConfig?.contextWindow,
           )
         : toolCall.waitingForConfirmation
           ? {

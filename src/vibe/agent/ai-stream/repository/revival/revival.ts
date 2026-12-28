@@ -35,11 +35,10 @@ import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { createFixtureFetch } from "../../testing/fetch-cache";
-import { buildToolResultOutput, nameToolOutput } from "../context/tool-output";
 import {
-  boundToolResultForModel,
-  toolResultCharLimit,
-} from "../context/tool-result-bound";
+  buildToolResultOutput,
+  toolOutputForModel,
+} from "../context/tool-output";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import { type ToolExecutionContextImpl } from "../core/stream";
 import { releaseThreadRun, type ThreadRunClaim } from "../core/streaming-state";
@@ -210,20 +209,18 @@ export async function injectPendingWakeUpResults(params: {
     // the same shaping the converter applies to deferred messages on the
     // next full-context turn.
     const names = chatMediaNames(toolExecutionContext);
-    const output = boundToolResultForModel(
-      await nameToolOutput(
-        await buildToolResultOutput(
-          logger,
-          payload.wakeUpResult,
-          toolName,
-          modelConfig,
-          true,
-          createFixtureFetch(toolExecutionContext, logger),
-          names,
-        ),
+    const output = await toolOutputForModel(
+      await buildToolResultOutput(
+        logger,
+        payload.wakeUpResult,
+        toolName,
+        modelConfig,
+        true,
+        createFixtureFetch(toolExecutionContext, logger),
         names,
       ),
-      toolResultCharLimit(modelConfig.contextWindow),
+      names,
+      modelConfig.contextWindow,
     );
     extended.push(
       {

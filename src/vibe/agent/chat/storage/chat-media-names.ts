@@ -10,6 +10,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
+  bareFileType,
   inlineFilePlaceholder,
   inlineMediaType,
   replaceInlineFiles,
@@ -318,6 +319,11 @@ export class ChatMediaNames {
     ].join("\n");
   }
 
+  /** Where the file behind a name is stored (a link, or its own bytes). */
+  pathOf(name: string): string | undefined {
+    return this.names.get(name)?.path;
+  }
+
   hasPath(path: string): boolean {
     return this.byPath.has(path);
   }
@@ -521,6 +527,13 @@ export class ChatMediaNames {
     const inlineType = inlineMediaType(value);
     if (inlineType) {
       return this.inlineName(value, inlineType);
+    }
+    const bareType = typed ? undefined : bareFileType(value);
+    if (bareType) {
+      const uri = `data:${bareType};base64,${value}`;
+      return inlineMediaType(uri)
+        ? this.inlineName(uri, bareType)
+        : inlineFilePlaceholder(bareType);
     }
     let rewritten = typed
       ? value

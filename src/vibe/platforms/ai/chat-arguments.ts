@@ -120,7 +120,7 @@ const A_FILE: Readonly<Record<MediaKind, string>> = {
 };
 
 /** Tools whose call can point at a file of the chat. */
-const CHAT_MEDIA_TOOLS: ReadonlySet<string> = new Set([
+export const CHAT_MEDIA_TOOLS: ReadonlySet<string> = new Set([
   ...Object.keys(SOURCE_FIELDS),
   ...Object.keys(LIST_SOURCE_FIELDS),
   VIDEO_GEN_ALIAS,

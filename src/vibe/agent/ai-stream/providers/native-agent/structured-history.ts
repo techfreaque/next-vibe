@@ -2,7 +2,10 @@ import type { LanguageModelV4Prompt } from "@ai-sdk/provider";
 
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { withoutInlineMedia } from "../../../chat/storage/inline-media";
+import {
+  withoutInlineFiles,
+  withoutInlineMedia,
+} from "../../../chat/storage/inline-media";
 import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
 import { stripThinkTags } from "../../../text-to-speech/content-processing";
 import { isPriorSummary } from "../../repository/compacting/mid-stream-partition";
@@ -50,7 +53,7 @@ export async function buildNativeHistory(
         },
         {
           role: "user",
-          content: `[Tool result ${tool.toolName}] ${truncate(typeof result === "string" ? result : JSON.stringify(result), TRANSCRIPT_TOOL_CAP)}`,
+          content: `[Tool result ${tool.toolName}] ${truncate(typeof result === "string" ? withoutInlineFiles(result) : JSON.stringify(withoutInlineMedia(result)), TRANSCRIPT_TOOL_CAP)}`,
         },
       );
       continue;
