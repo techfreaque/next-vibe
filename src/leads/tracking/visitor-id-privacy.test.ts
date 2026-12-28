@@ -139,6 +139,8 @@ const REVIEWED_WRITES: readonly string[] = [
   "POST vibe/agent/video-frame",
   "POST vibe/agent/video-generation",
   "POST vibe/agent/video-trim",
+  // Source files use the caller's media permissions and submission reserves credits.
+  "POST vibe/agent/video-upscale",
   "POST vibe/agent/view-image",
   "POST vibe/env/installer",
   "POST vibe/execute-tool",
