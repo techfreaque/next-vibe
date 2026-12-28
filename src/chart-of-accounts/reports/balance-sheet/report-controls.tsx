@@ -172,8 +172,9 @@ export function ReportMenu({
           period: from && through ? exactVatPeriod(from, through) : undefined,
         };
       case "postingReview":
-        return {};
+        break;
     }
+    return {};
   };
   const navigation = useWidgetNavigation();
   return (

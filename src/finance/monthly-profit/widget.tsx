@@ -34,6 +34,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useState } from "react";
 
 import { scopedTranslation as chartTranslation } from "@/chart-of-accounts/i18n";
+import { accountingCalendarDay } from "@/chart-of-accounts/shared/calendar-date";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 
 import { FINANCE_CONFIG } from "../config";
@@ -94,7 +95,13 @@ export function MonthlyProfitWidget({
       ({ default: routes }) =>
         navigation.push(routes.GET, {
           data: companyId
-            ? { companyId, from: reportFrom, to: reportTo }
+            ? {
+                companyId,
+                from: reportFrom
+                  ? accountingCalendarDay(reportFrom)
+                  : undefined,
+                to: reportTo ? accountingCalendarDay(reportTo) : undefined,
+              }
             : undefined,
         }),
     );
