@@ -365,7 +365,7 @@ export async function reclaimFromNonPreferredHost(
  * survives (a typed const narrows to whichever setInterval overload the active
  * lib picked).
  */
-function allowProcessExit(handle: number | { unref?: () => void }): void {
+export function allowProcessExit(handle: number | { unref?: () => void }): void {
   if (typeof handle === "object") {
     handle.unref?.();
   }

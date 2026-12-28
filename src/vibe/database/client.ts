@@ -44,6 +44,7 @@ import {
   readHostHeartbeat,
   startHostHeartbeat,
 } from "./pglite-host";
+import { pglitePort } from "./pglite-port";
 import {
   observePgliteQueryFailures,
   PglitePoolClient,
@@ -146,12 +147,7 @@ function getPgliteSocketDir(dbUrl: string): string {
  * DATABASE_URL agrees on it without a discovery round-trip.
  */
 function getPglitePort(dbUrl: string): number {
-  const path = getPgliteSocketDir(dbUrl);
-  let hash = 0;
-  for (let i = 0; i < path.length; i++) {
-    hash = (Math.imul(hash, 31) + path.charCodeAt(i)) | 0;
-  }
-  return 40000 + (Math.abs(hash) % 10000);
+  return pglitePort(getPgliteSocketDir(dbUrl));
 }
 
 // ─── Pool factory ─────────────────────────────────────────────────────────────

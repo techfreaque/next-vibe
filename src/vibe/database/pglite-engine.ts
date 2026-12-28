@@ -160,8 +160,8 @@ export async function claimPgliteHostPort(
   stateDir: string,
   preferred: boolean,
 ): Promise<{ claimed: ClaimedPgliteServer | null; tookOver: boolean }> {
-  const { tryClaimPgliteOwnership } = await import("./pglite-server");
-  const claimed = await tryClaimPgliteOwnership(port);
+  const { claimWithOldPort } = await import("./pglite-port");
+  const claimed = await claimWithOldPort(port);
   if (claimed || !preferred) {
     return { claimed, tookOver: false };
   }
@@ -194,11 +194,11 @@ async function claimFromNonPreferredHost(
       hostPid: result.pid,
     });
   }
-  const { tryClaimPgliteOwnership } = await import("./pglite-server");
+  const { claimWithOldPort } = await import("./pglite-port");
   const deadline = Date.now() + HAND_OFF_WAIT_MS;
   while (Date.now() < deadline) {
     // eslint-disable-next-line no-await-in-loop -- sequential claim of one port
-    const claimed = await tryClaimPgliteOwnership(port);
+    const claimed = await claimWithOldPort(port);
     if (claimed) {
       return claimed;
     }
