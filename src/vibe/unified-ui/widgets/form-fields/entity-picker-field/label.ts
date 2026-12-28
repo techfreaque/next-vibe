@@ -2,10 +2,10 @@ import type { CountryLanguage } from "../../../../core/i18n/core/config";
 
 /**
  * A picker selects by name, so the label never says "ID":
- * "Company ID" reads "Company", "Company Id" reads "Company".
+ * "Company ID" reads "Company", "Produkt-ID" reads "Produkt".
  */
 export function pickerFieldLabel(label: string): string {
-  const stripped = label.replace(/\s+(ID|Id)$/u, "").trim();
+  const stripped = label.replace(/(?:\s+|[-‑])id$/iu, "").trim();
   return stripped || label;
 }
 

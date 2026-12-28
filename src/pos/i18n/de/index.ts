@@ -1073,7 +1073,7 @@ export const translations: typeof enTranslations = {
           "Diese Bestellung ist abgeschlossen und kann nicht geändert werden.",
         select: "Bestellung auswählen",
       },
-      orderId: { label: "Auftrags-ID", description: "Abzurufender Auftrag" },
+      orderId: { label: "Auftrag", description: "Abzurufender Auftrag" },
       errors: {
         validation: {
           title: "Validierungsfehler",

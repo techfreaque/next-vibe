@@ -79,6 +79,7 @@ import {
   type UseNavigationStackReturn,
 } from "../../hooks/use-navigation-stack";
 import { INVALID_HIDDEN_FIELD_ERROR } from "../../widgets/interactive/form-alert/root-error";
+import { FormAlertWidget } from "../../widgets/interactive/form-alert/widget";
 import { AdminSilentRead } from "./AdminSilentRead";
 import { ContentBlocksRenderer } from "./ContentBlocksRenderer";
 import {
@@ -163,6 +164,8 @@ interface EndpointRendererProps<TEndpoint extends CreateApiEndpointAny> {
   onCancel?: () => void;
   /** Data to populate fields with (can be object for multiple fields or any WidgetData for single field) */
   data?: WidgetData;
+  /** Path parameters of the active read, separate from the record selection form. */
+  readPathParams?: WidgetData;
   /** Whether the form is submitting */
   isSubmitting?: boolean;
   /** Submit button text translation key (deprecated - use submitButton.text) */
@@ -307,6 +310,7 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
   onSubmit,
   onCancel,
   data,
+  readPathParams,
   isSubmitting = false,
   children,
   className,
@@ -948,25 +952,48 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
       const params = extractAllFields(endpoint.fields).filter(([name]) =>
         endpoint.path.includes(`[${name}]`),
       );
-      const values = form.watch();
-      const missing = params.some(([name]) => !get(values, name));
+      const missing =
+        params.length > 0 &&
+        !endpoint.requestUrlPathParamsSchema.safeParse(readPathParams).success;
       if (missing) {
         const editable = params.filter(
           ([, field]) => !("hidden" in field && field.hidden),
+        );
+        const values = form.watch();
+        const selected = endpoint.requestUrlPathParamsSchema.safeParse(
+          Object.fromEntries(params.map(([name]) => [name, get(values, name)])),
+        );
+        const target = z
+          .record(z.string(), z.union([z.string(), z.number()]))
+          .safeParse(selected.data);
+        const canOpen = target.success && !navigation.isPushPending;
+        const open = (): void => {
+          if (canOpen) {
+            navigation.push<CreateApiEndpointAny>(endpoint, {
+              urlPathParams: target.data,
+            });
+          }
+        };
+        const back = admin.recordBack(endpoint);
+        const recordList = back && (
+          <Button type="button" variant="outline" onClick={back.onClick}>
+            {back.label}
+          </Button>
         );
         return (
           <WidgetContextProvider context={context}>
             <Form
               form={form}
-              onSubmit={handleWidgetSubmitOrUndefined}
+              onSubmit={open}
               noFormElement={_noFormElement}
               className={className}
             >
               <AdminRecordDetail
                 title={title}
-                breadcrumb={browse}
+                breadcrumb={back ? undefined : browse}
                 subtitle={admin.selectLabel}
               >
+                <FormAlertWidget field={{}} />
                 {editable.map(([name, field]) => (
                   <LazyWidgetRenderer
                     key={name}
@@ -974,11 +1001,14 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
                     field={withValueNonStrict(field, undefined, null)}
                   />
                 ))}
-                {editable.length > 0 && onSubmit && (
-                  <Button type="submit" className="self-start">
-                    {admin.openLabel}
-                  </Button>
-                )}
+                <Div className="flex flex-wrap gap-2">
+                  {editable.length > 0 && (
+                    <Button type="submit" disabled={!canOpen}>
+                      {admin.openLabel}
+                    </Button>
+                  )}
+                  {recordList}
+                </Div>
               </AdminRecordDetail>
             </Form>
           </WidgetContextProvider>

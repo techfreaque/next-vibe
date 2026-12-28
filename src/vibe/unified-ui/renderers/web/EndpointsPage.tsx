@@ -1270,6 +1270,7 @@ function EndpointsPageBody<
                 locale={locale}
                 isSubmitting={endpointState.create?.isSubmitting ?? isLoading}
                 data={responseData}
+                readPathParams={finalEndpointOptions.read?.urlPathParams}
                 className={className}
                 submitButton={submitButton}
                 response={response}
