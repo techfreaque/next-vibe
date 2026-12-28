@@ -334,20 +334,24 @@ function mixedToolInputIssue(
 }
 
 /**
- * The offered tool a dispatch names in `input.name`, the key native tool calls
- * use for it: { toolName: "execute-tool", input: { name: "rename-thread",
+ * The offered tool a dispatch names in `input.name` or `input.tool`, the keys
+ * other call formats use for it: { toolName: "execute-tool", input: { name: "rename-thread",
  * title, description } } (deepseek, prod rNimmhmG, 54 calls). Only an exact
- * tool name counts, and only for a tool without a `name` field of its own.
+ * tool name counts, and only for a tool without a field of that name itself.
  */
 function targetInNameField(
   offered: readonly CreateApiEndpointAny[],
   input: Record<string, WidgetData>,
   user: JwtPayloadType,
 ): { toolName: string; input: Record<string, WidgetData> } | undefined {
-  const { name, ...fields } = input;
-  if (typeof name !== "string") {
+  const key = ["name", "tool"].find((field) => typeof input[field] === "string");
+  const name = key === undefined ? undefined : input[key];
+  if (key === undefined || typeof name !== "string") {
     return undefined;
   }
+  const fields = Object.fromEntries(
+    Object.entries(input).filter(([field]) => field !== key),
+  );
   const wanted = getPreferredName(name.trim());
   const target = offered.find(
     (endpoint) => getPreferredToolName(endpoint) === wanted,
@@ -359,7 +363,7 @@ function targetInNameField(
     target,
     filterUserPermissionRoles(user.roles),
   );
-  return Object.hasOwn(shape, "name")
+  return Object.hasOwn(shape, key)
     ? undefined
     : { toolName: wanted, input: fields };
 }

@@ -49,6 +49,19 @@ it("answers a call that only names a tool with what the tool takes", async () =>
   expect(await turn(all)({ input: { toolName: "generate_image" } })).toMatchObject(lookup);
 });
 
+it("runs the tool a dispatch names in input.tool or input.name", async () => {
+  for (const key of ["tool", "name"]) {
+    expect(
+      await turn(all)({
+        toolName: "execute-tool",
+        input: { [key]: "web-search", query: "train schedules" },
+      }),
+    ).toMatchObject({
+      value: { toolName: "web-search", input: { query: "train schedules" } },
+    });
+  }
+});
+
 it("refuses the same empty call once the schema was given twice", async () => {
   const call = turn(all);
   const empty = { toolName: "generate_image", input: {} };
