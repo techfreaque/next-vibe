@@ -14,15 +14,11 @@ import {
   deleteTestUser,
   type TestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
-import {
-  referralCodes,
-  referralEarnings,
-  userReferrals,
-} from "@/referral/db";
+import { referralCodes, referralEarnings, userReferrals } from "@/referral/db";
 import { ReferralEarningStatus } from "@/referral/enum";
 import { subscriptions } from "@/subscription/db";
 import {
@@ -34,6 +30,7 @@ import { subscriptionRenewalSessionKey } from "@/subscription/renewal-key";
 
 import { paymentTransactions, paymentWebhooks } from "../db";
 import { PaymentProvider } from "../enum";
+import { StripeProvider } from "../providers/stripe/repository";
 import { PaymentClawbackRepository } from "../refund/clawback";
 import { type PaidRenewalInvoice, PaymentRenewalRepository } from "./renewal";
 
@@ -117,7 +114,9 @@ async function transactionsFor(invoiceId: string): Promise<
 async function addSubscription(
   user: TestUser,
   providerSubscriptionId: string,
-  billingInterval: typeof BillingInterval.MONTHLY | typeof BillingInterval.YEARLY,
+  billingInterval:
+    | typeof BillingInterval.MONTHLY
+    | typeof BillingInterval.YEARLY,
 ): Promise<void> {
   await db.insert(subscriptions).values({
     userId: user.user.id,
@@ -149,6 +148,8 @@ async function refer(
 
 describe("PaymentRenewalRepository", () => {
   beforeAll(async () => {
+    // These local invoice fixtures have no corresponding Stripe account records.
+    vi.spyOn(StripeProvider, "getStripe").mockReturnValue(null);
     const users = await Promise.all(
       ["monthly", "annual", "referrer", "upline"].map((role) =>
         createTestUser(`renewal-${role}-${stamp}@example.com`),
@@ -172,6 +173,7 @@ describe("PaymentRenewalRepository", () => {
   });
 
   afterAll(async () => {
+    vi.restoreAllMocks();
     if (webhookEventIds.length > 0) {
       await db
         .delete(paymentWebhooks)
@@ -203,10 +205,7 @@ describe("PaymentRenewalRepository", () => {
     expect(txs[0]?.amount).toBe("8.00");
     expect(txs[0]?.currency).toBe("USD");
     expect(txs[0]?.providerSessionId).toBe(
-      subscriptionRenewalSessionKey(
-        monthlySub,
-        PERIOD_END.getTime(),
-      ),
+      subscriptionRenewalSessionKey(monthlySub, PERIOD_END.getTime()),
     );
 
     const earnings = await earningsOf(result.data.transactionId);
@@ -276,12 +275,22 @@ describe("PaymentRenewalRepository", () => {
 
   it("retries a paid invoice when the owner arrives after the webhook", async () => {
     const subscriptionId = `sub_test_renewal_unreferred_${stamp}`;
-    const paid = invoice("retry-owner", subscriptionId, 800, { currency: "eur" });
-    const first = await PaymentRenewalRepository.recordPaidRenewal(paid, logger, defaultLocale);
+    const paid = invoice("retry-owner", subscriptionId, 800, {
+      currency: "eur",
+    });
+    const first = await PaymentRenewalRepository.recordPaidRenewal(
+      paid,
+      logger,
+      defaultLocale,
+    );
     expect(first.success).toBe(false);
     expect(await transactionsFor(paid.invoiceId)).toHaveLength(0);
     await addSubscription(upline, subscriptionId, BillingInterval.MONTHLY);
-    await Promise.all([1, 2].map(() => PaymentRenewalRepository.recordPaidRenewal(paid, logger, defaultLocale)));
+    await Promise.all(
+      [1, 2].map(() =>
+        PaymentRenewalRepository.recordPaidRenewal(paid, logger, defaultLocale),
+      ),
+    );
     const rows = await transactionsFor(paid.invoiceId);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ amount: "8.00", currency: "EUR" });
@@ -321,7 +330,10 @@ describe("PaymentRenewalRepository", () => {
           object: {
             object: "invoice_payment",
             invoice: paid.invoiceId,
-            payment: { type: "payment_intent", payment_intent: paymentIntentId },
+            payment: {
+              type: "payment_intent",
+              payment_intent: paymentIntentId,
+            },
           },
         },
       }),
