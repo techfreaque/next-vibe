@@ -257,13 +257,9 @@ const SLOW_TURN_PHASE = "[AI Stream] Slow turn phase";
 const SLOW_UPSTREAM_WAIT = /^\[AI Stream\] Slow upstream wait: ([\w-]+)$/;
 
 /**
- * What the user waited for on one provider route. First byte and first output
- * are the same wait: NanoGPT sends headers with a keep-alive frame after 10 s
- * and OpenUncensored after 15 s (88,417 requests 12-18..12-27: both peaks at
- * every model), so which of the two phases crossed the limit depends only on
- * that frame. A pause mid-answer is likewise seen once in bytes and once in
- * output events. One wait per route is one group; the exact phase and timings
- * stay in the stored sample and in the occurrence evidence.
+ * NanoGPT and OpenUncensored send early header/keep-alive frames. The first
+ * byte, headers and first output can measure the same upstream wait. Keep a
+ * pause mid-answer and time spent generating as separate warning classes.
  */
 function slowProviderWait(phase: string): string {
   switch (phase) {
@@ -399,79 +395,21 @@ function getEvidence(
   const fields = fingerprintFields(metadata);
   const field = (key: string): EvidenceValue => evidenceValue(fields.get(key));
 
-  const slowVendor = SLOW_UPSTREAM_WAIT.exec(message)?.[1];
-  if (slowVendor) {
+  if (SLOW_UPSTREAM_WAIT.test(message)) {
     const phase = field("slowPhase");
-    const timing = fingerprintFields([fields.get("slowTurnTiming")]);
-    if (typeof phase === "string" && phase.startsWith("provider-")) {
-      const attempts = timing.get("providerAttempts");
-      const slowAttemptIndex = timing.get("slowAttemptIndex");
-      const models = new Set<string>();
-      if (Array.isArray(attempts)) {
-        for (const attempt of attempts) {
-          const receipt = fingerprintFields([attempt]);
-          const model = receipt.get("providerModel");
-          if (
-            receipt.get("apiProvider") === slowVendor &&
-            typeof model === "string" &&
-            (slowAttemptIndex === undefined ||
-              receipt.get("index") === slowAttemptIndex)
-          ) {
-            models.add(model);
-          }
-        }
-      }
-      // When the SDK only gives a step-wide wait, a single observed serving
-      // model is sufficient. Keep the existing fallback for ambiguous timing.
-      return models.size === 1
-        ? [slowProviderWait(phase), ...models]
-        : undefined;
+    if (typeof phase !== "string") {
+      return undefined;
+    }
+    // The message names the vendor attributed by the timing code. A serving
+    // model, host, or list of attempts describes the sample, not the wait.
+    if (phase.startsWith("provider-")) {
+      return [slowProviderWait(phase)];
     }
     if (phase === "compaction" || phase === "step-compaction") {
-      // The same summary request to the same route, sent before the turn or
-      // between two of its steps. Without this the whole timing sample made
-      // the group, chat model included (prod 2026-12-27: six groups, five
-      // routes).
-      const request = fingerprintFields([timing.get("compactionProvider")]);
-      const model = request.get("providerModel");
-      return request.get("apiProvider") === slowVendor &&
-        typeof model === "string"
-        ? ["compaction", model]
-        : undefined;
+      return ["compaction"];
     }
-    const bridges = timing.get("attachmentBridgeCalls");
-    const bridge: LoggerMetadata = Array.isArray(bridges)
-      ? bridges[0]
-      : undefined;
-    const media = timing.get("mediaTool");
-    // The warning puts the bridge that triggered it first. Group by models
-    // serving that operation, since the surrounding chat can use any model.
-    const attempts =
-      phase === "attachmentBridge"
-        ? fingerprintFields([bridge]).get("providerReceipts")
-        : phase === "tool-execution"
-          ? fingerprintFields([media]).get("attempts")
-          : undefined;
-    const models = new Set<string>();
-    if (Array.isArray(attempts)) {
-      for (const attempt of attempts) {
-        const receipt = fingerprintFields([attempt]);
-        const model = receipt.get("model");
-        if (
-          receipt.get("provider") === slowVendor &&
-          typeof model === "string"
-        ) {
-          models.add(model);
-        }
-      }
-    }
-    return models.size > 0
-      ? [
-          phase,
-          canonicalSlowCause(field("slowCause")),
-          ...[...models].toSorted(),
-        ]
-      : undefined;
+    const cause = canonicalSlowCause(field("slowCause"));
+    return typeof cause === "string" ? [phase, cause] : [phase];
   }
 
   const caddyResponseFailure = EDGE_INCOMPLETE_RESPONSE.exec(message)?.[1];

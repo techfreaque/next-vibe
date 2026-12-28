@@ -137,7 +137,7 @@ it("groups the same reference compatibility refusal across image call forms", ()
   }])).not.toBe(nativeKey);
 });
 
-it("groups slow replacement waits by the selected serving route", () => {
+it("groups slow replacement waits across serving models", () => {
   const fingerprint = (
     model: string,
     providerModel: string,
@@ -160,10 +160,10 @@ it("groups slow replacement waits by the selected serving route", () => {
   const key = fingerprint("chat-one", "served-one", "request-one");
   expect(key).toBeDefined();
   expect(fingerprint("chat-two", "served-one", "request-two")).toBe(key);
-  expect(fingerprint("chat-two", "served-two", "request-two")).not.toBe(key);
+  expect(fingerprint("chat-two", "served-two", "request-two")).toBe(key);
 });
 
-it("groups one wait on a route once, whichever phase crossed the limit", () => {
+it("groups one wait once, whichever phase crossed the limit", () => {
   const fingerprint = (slowPhase: string) =>
     fingerprintFromEvidence(
       "warn",
@@ -195,14 +195,14 @@ it("groups one wait on a route once, whichever phase crossed the limit", () => {
   expect(fingerprint("provider-stream")).not.toBe(pause);
 });
 
-it("groups slow summary requests by their serving route, before and inside a turn", () => {
+it("groups slow summary requests by vendor, before and inside a turn", () => {
   const fingerprint = (
     slowPhase: string,
     model: string,
     providerModel: string,
     apiProvider = "nano-gpt",
   ) =>
-    fingerprintFromEvidence("warn", null, "[AI Stream] Slow upstream wait: nano-gpt", [
+    fingerprintFromEvidence("warn", null, `[AI Stream] Slow upstream wait: ${apiProvider}`, [
       {
         model,
         slowPhase,
@@ -216,12 +216,12 @@ it("groups slow summary requests by their serving route, before and inside a tur
   const key = fingerprint("compaction", "chat-one", "summary-one");
   expect(key).toBeDefined();
   expect(fingerprint("step-compaction", "chat-two", "summary-one")).toBe(key);
-  expect(fingerprint("compaction", "chat-one", "summary-two")).not.toBe(key);
+  expect(fingerprint("compaction", "chat-one", "summary-two")).toBe(key);
   expect(fingerprint("provider-stream", "chat-one", "summary-one")).not.toBe(key);
-  expect(fingerprint("compaction", "chat-one", "summary-one", "venice-ai")).toBeUndefined();
+  expect(fingerprint("compaction", "chat-one", "summary-one", "venice-ai")).not.toBe(key);
 });
 
-it("groups slow image bridges by their serving model across chat models", () => {
+it("groups slow image bridges by operation across serving models", () => {
   const message = "[AI Stream] Slow upstream wait: nano-gpt";
   const fingerprint = (model: string, bridgeModel: string, phase: string) =>
     fingerprintFromEvidence("warn", null, message, [
@@ -246,12 +246,12 @@ it("groups slow image bridges by their serving model across chat models", () => 
   const key = fingerprint("chat-one", "vision-one", "attachmentBridge");
   expect(key).toBeDefined();
   expect(fingerprint("chat-two", "vision-one", "attachmentBridge")).toBe(key);
-  expect(fingerprint("chat-two", "vision-two", "attachmentBridge")).not.toBe(key);
+  expect(fingerprint("chat-two", "vision-two", "attachmentBridge")).toBe(key);
   const toolKey = fingerprint("chat-one", "vision-one", "tool-execution");
   expect(toolKey).toBeDefined();
   expect(fingerprint("chat-two", "vision-one", "tool-execution")).toBe(toolKey);
   expect(toolKey).not.toBe(key);
-  expect(fingerprint("chat-one", "vision-one", "provider-first-output")).toBeUndefined();
+  expect(fingerprint("chat-one", "vision-one", "provider-first-output")).not.toBe(key);
 });
 
 it("groups equivalent Caddy response failures across transports and hosts", () => {

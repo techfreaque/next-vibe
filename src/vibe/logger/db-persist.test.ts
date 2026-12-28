@@ -383,6 +383,44 @@ describe("persistErrorLog", () => {
     expect(typeof coalesced[0]?.["at"]).toBe("string");
   });
 
+  it("counts every upstream wait and keeps a sample from each serving model", async () => {
+    const message = "[AI Stream] Slow upstream wait: nano-gpt";
+    for (const [providerModel, slowPhase, servingHost] of [
+      ["model-one", "provider-first-byte", "host-one"],
+      ["model-two", "provider-first-output", "host-two"],
+      ["model-three", "provider-response-headers", "host-three"],
+    ]) {
+      persistErrorLog(
+        "warn",
+        message,
+        {
+          model: providerModel,
+          slowPhase,
+          slowTurnTiming: {
+            providerAttempts: [{ apiProvider: "nano-gpt", providerModel }],
+          },
+          occurrenceEvidence: { providerModel, servingHost, phase: slowPhase },
+        },
+        [],
+        "en-GLOBAL",
+      );
+    }
+    await settle(1300);
+
+    const rows = upserts.filter((row) => row.message === message);
+    const [fingerprint] = fingerprintsFor(message);
+    expect(fingerprintsFor(message).size).toBe(1);
+    expect(occurrencesFor(message)).toBe(3);
+    expect(dailyFingerprints.filter((key) => key === fingerprint)).toHaveLength(
+      rows.length,
+    );
+    expect(rows.flatMap((row) => row.recentEvidence ?? [])).toEqual([
+      expect.objectContaining({ providerModel: "model-one", servingHost: "host-one" }),
+      expect.objectContaining({ providerModel: "model-two", servingHost: "host-two" }),
+      expect.objectContaining({ providerModel: "model-three", servingHost: "host-three" }),
+    ]);
+  });
+
   it("groups renderer stalls of different lengths and profiles on one row", async () => {
     const { SERVER_LOG_FINGERPRINT_IGNORE_KEYS } = await import("./server");
     const message = "[Renderer] Event loop stalled while taking traffic";
