@@ -56,6 +56,11 @@ export const translations: typeof enTranslations = {
     change: "Zmień",
     revoke: "Odwołaj",
     markReturned: "Oznacz jako zwrot",
+    nextTitle: "Faktury do pobrania {{date}}: {{count}}, {{total}}",
+    noMandates: "Nie ma jeszcze mandatów",
+    openFile: "Otwórz plik",
+    enterCreditorId: "Wpisz identyfikator wierzyciela",
+    enterIban: "Dodaj konto bankowe",
   },
   mandate: {
     title: "Mandat SEPA",
@@ -83,6 +88,7 @@ export const translations: typeof enTranslations = {
       alreadyActive:
         "Ten klient ma już aktywny mandat w tym schemacie. Zmień go albo odwołaj.",
     },
+    more: "Numer mandatu, właściciel konta i notatka",
   },
   settings: {
     title: "Identyfikator wierzyciela SEPA",
@@ -120,7 +126,17 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "Brak IBAN lub BIC firmy w ustawieniach płatności albo są błędne.",
       nothingToCollect: "W dniu {{date}} nie ma czego pobrać.",
+      notFound: "Tego pliku nie ma w firmie.",
     },
+    create: "Utwórz plik poleceń zapłaty",
+    uploadHint:
+      "Faktury: {{count}}, {{total}}. Pobierz plik i wgraj go w bankowości internetowej.",
+    nothing: "Tego dnia nie można pobrać żadnej faktury",
+    nothingHint:
+      "Klient musi mieć aktywny mandat, a termin płatności faktury musi minąć do dnia pobrania.",
+    leftOut: "Pominięte: {{count}}",
+    intro:
+      "Wybierz dzień i faktury. Plik trafia do banku, który pobiera pieniądze z kont klientów.",
   },
   returned: {
     title: "Zwrot polecenia zapłaty",
@@ -203,6 +219,9 @@ export const translations: typeof enTranslations = {
     mandateRevoked: "Mandat odwołany",
     lastCollection: "Ostatnie obciążenie",
     sequence: "Rodzaj obciążenia",
+    existingCollectionId: "Wcześniejsze pobranie",
+    existingCollectionIdHint:
+      "Zwraca zapisany plik tego pobrania zamiast tworzyć nowy.",
   },
   errors: {
     validation: {

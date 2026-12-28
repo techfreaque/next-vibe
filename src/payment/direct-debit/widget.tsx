@@ -6,23 +6,27 @@ import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { AdminReport } from "next-vibe/unified-ui/widgets/containers/admin-form/report";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
+
+import { countryName } from "@/expenses/travel/use-travel-order";
 
 import type definition from "./definition";
 import {
@@ -41,6 +45,10 @@ function mandateVariant(
   return status === MandateStatus.EXPIRED ? "warning" : "muted";
 }
 
+function ibanCell(iban: string): JSX.Element {
+  return <Span className="whitespace-nowrap">{iban}</Span>;
+}
+
 export function DirectDebitWidget({
   field,
 }: {
@@ -49,10 +57,15 @@ export function DirectDebitWidget({
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
+  const locale = useWidgetLocale();
+  const intlLocale = toIntlLocale(locale);
+  const interactive = useWidgetIsInteractive();
   const { push } = useWidgetNavigation();
   const c = field.children;
-  const companyId = form?.watch("companyId");
+  const [companyId, collectionDate] = form.watch([
+    "companyId",
+    "collectionDate",
+  ]);
   const money = (amount: string, currency = "EUR"): string =>
     formatMoney(amount, currency, intlLocale);
 
@@ -87,41 +100,88 @@ export function DirectDebitWidget({
     />
   );
 
+  const day = (date: string): string => formatDocDate(date, locale);
+  const mandateActions = (
+    mandate: NonNullable<typeof data>["mandates"][number],
+  ): JSX.Element | null =>
+    data?.canManage && mandate.status === MandateStatus.ACTIVE ? (
+      <Div className="flex gap-1">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={(): void =>
+            open("mandate", {
+              action: MandateAction.SAVE,
+              mandateId: mandate.id,
+            })
+          }
+        >
+          {t("overview.change")}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={(): void =>
+            open("mandate", {
+              action: MandateAction.REVOKE,
+              mandateId: mandate.id,
+            })
+          }
+        >
+          {t("overview.revoke")}
+        </Button>
+      </Div>
+    ) : null;
+  const itemActions = (
+    item: NonNullable<typeof data>["items"][number],
+  ): JSX.Element | null =>
+    data?.canManage && item.status === DirectDebitItemStatus.SUBMITTED ? (
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={(): void => open("return", { itemId: item.id })}
+      >
+        {t("overview.markReturned")}
+      </Button>
+    ) : null;
+  const fileButton = (
+    row: NonNullable<typeof data>["collections"][number],
+  ): JSX.Element | null =>
+    data?.canManage && interactive ? (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={(): void =>
+          open("collection", {
+            collectionDate: row.collectionDate,
+            existingCollectionId: row.id,
+          })
+        }
+      >
+        {t("overview.openFile")}
+      </Button>
+    ) : null;
+  const openPaymentSettings = (): void => {
+    void (async (): Promise<void> => {
+      const def = await import("@/payment/company-settings/definition");
+      push(def.default.GET, { data: { companyId } });
+    })();
+  };
+  const ready = Boolean(data?.creditorId && data.creditorIban);
+  const manage = interactive && data?.canManage && data.profile.available;
+
   return (
-    <AdminForm
-      width="wide"
+    <AdminReport
       title={t("overview.title")}
       description={t("overview.description")}
-      primaryAction={
-        <SubmitButtonWidget<typeof definition.GET>
-          field={{ text: "overview.show" }}
-        />
-      }
-      secondaryActions={
-        data?.canManage && data.profile.available ? (
-          <Div className="flex flex-wrap gap-2">
+      runFor={companyId ? `${companyId}|${collectionDate ?? ""}` : undefined}
+      submit={null}
+      actions={
+        manage && data ? (
+          <>
             <Button
-              size="sm"
-              onClick={(): void =>
-                open("collection", {
-                  collectionDate: data.collectionDateOut,
-                  preview: true,
-                })
-              }
-            >
-              {t("overview.createCollection")}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={(): void =>
-                open("mandate", { action: MandateAction.SAVE })
-              }
-            >
-              {t("overview.addMandate")}
-            </Button>
-            <Button
-              size="sm"
+              type="button"
               variant="ghost"
               onClick={(): void =>
                 open("settings", { creditorId: data.creditorId ?? "" })
@@ -129,58 +189,107 @@ export function DirectDebitWidget({
             >
               {t("overview.settings")}
             </Button>
-          </Div>
+            <Button
+              type="button"
+              variant={ready ? "outline" : "default"}
+              onClick={(): void =>
+                open("mandate", { action: MandateAction.SAVE })
+              }
+            >
+              {t("overview.addMandate")}
+            </Button>
+            {ready ? (
+              <Button
+                type="button"
+                onClick={(): void =>
+                  open("collection", {
+                    collectionDate: data.collectionDateOut,
+                  })
+                }
+              >
+                {t("overview.createCollection")}
+              </Button>
+            ) : null}
+          </>
         ) : undefined
       }
-      result={
-        data ? (
-          <Div className="flex flex-col gap-4">
-            {!data.profile.available ? (
-              <ResultBanner
-                variant="warning"
-                title={t("overview.notAvailableTitle")}
-                message={t("errors.notAvailable", {
-                  country: data.profile.country || "-",
-                })}
-              />
-            ) : !data.creditorId || !data.creditorIban ? (
-              <ResultBanner
-                variant="warning"
-                title={t("overview.setupTitle")}
-                message={t("overview.setupMessage")}
-              />
-            ) : null}
-            <DetailGrid columns={3}>
-              <DetailField
-                label={t("fields.creditorId")}
-                value={data.creditorId ?? "-"}
-              />
-              <DetailField
-                label={t("fields.creditorIban")}
-                value={data.creditorIban ?? "-"}
-              />
-              <DetailField
-                label={t("fields.rules")}
-                value={t("overview.rules", {
-                  notice: data.profile.preNotificationDays,
-                  lead: data.profile.leadBusinessDays,
-                  months: data.profile.mandateExpiryMonths,
-                })}
-              />
-              <DetailField
-                label={t("fields.collectionDate")}
-                value={data.collectionDateOut}
-              />
-              <DetailField
-                label={t("fields.itemCount")}
-                value={String(included.length)}
-              />
-              <DetailField
-                label={t("fields.total")}
-                value={money((includedCents / 100).toFixed(2))}
-              />
-            </DetailGrid>
-            {data.candidates.length > 0 ? (
+      filters={
+        <>
+          <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
+          <TextFieldWidget
+            fieldName="collectionDate"
+            field={c.collectionDate}
+          />
+        </>
+      }
+    >
+      {data ? (
+        <Div className="flex flex-col gap-4">
+          {!data.profile.available ? (
+            <ResultBanner
+              variant="warning"
+              title={t("overview.notAvailableTitle")}
+              message={t("errors.notAvailable", {
+                country: countryName(data.profile.country, locale),
+              })}
+            />
+          ) : ready ? null : (
+            <ResultBanner
+              variant="warning"
+              title={t("overview.setupTitle")}
+              message={t("overview.setupMessage")}
+            >
+              {manage ? (
+                <Div className="flex flex-wrap gap-2">
+                  {data.creditorId ? null : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={(): void => open("settings", { creditorId: "" })}
+                    >
+                      {t("overview.enterCreditorId")}
+                    </Button>
+                  )}
+                  {data.creditorIban ? null : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={openPaymentSettings}
+                    >
+                      {t("overview.enterIban")}
+                    </Button>
+                  )}
+                </Div>
+              ) : null}
+            </ResultBanner>
+          )}
+          <DetailGrid columns={3}>
+            <DetailField
+              label={t("fields.creditorId")}
+              value={data.creditorId ?? "-"}
+            />
+            <DetailField
+              label={t("fields.creditorIban")}
+              value={data.creditorIban ?? "-"}
+            />
+            <DetailField
+              label={t("fields.rules")}
+              value={t("overview.rules", {
+                notice: data.profile.preNotificationDays,
+                lead: data.profile.leadBusinessDays,
+                months: data.profile.mandateExpiryMonths,
+              })}
+            />
+          </DetailGrid>
+          {data.candidates.length > 0 ? (
+            <SectionGroup
+              title={t("overview.nextTitle", {
+                count: included.length,
+                total: money((includedCents / 100).toFixed(2)),
+                date: day(data.collectionDateOut),
+              })}
+            >
               <RecordTable
                 label={t("fields.candidates")}
                 compact={
@@ -207,8 +316,8 @@ export function DirectDebitWidget({
                   cells: {
                     invoice: row.invoiceNumber,
                     customer: row.partnerName,
-                    date: row.invoiceDate,
-                    due: row.dueDate ?? "-",
+                    date: day(row.invoiceDate),
+                    due: row.dueDate ? day(row.dueDate) : "-",
                     amount: money(row.amount, row.currency),
                     state: row.skipReason ? (
                       <StatusPill
@@ -226,19 +335,78 @@ export function DirectDebitWidget({
                   },
                 }))}
               />
-            ) : null}
+            </SectionGroup>
+          ) : null}
+          {data.collections.length > 0 ? (
+            <SectionGroup title={t("fields.collections")}>
+              <RecordTable
+                label={t("fields.collections")}
+                compact={
+                  <Div className="divide-y rounded-lg border">
+                    {data.collections.map((row) => (
+                      <Div key={row.id} className="flex flex-col gap-2 p-3">
+                        <Span className="font-medium">
+                          {`${row.collectionNumber}, ${day(row.collectionDate)}`}
+                        </Span>
+                        <Span className="text-sm text-muted-foreground">
+                          {t("collection.summary", {
+                            count: row.itemCount,
+                            total: money(row.total),
+                          })}
+                        </Span>
+                        {fileButton(row)}
+                      </Div>
+                    ))}
+                  </Div>
+                }
+                columns={[
+                  { id: "collection", label: t("fields.collectionNumber") },
+                  { id: "date", label: t("fields.collectionDate") },
+                  { id: "count", label: t("fields.itemCount"), numeric: true },
+                  {
+                    id: "returned",
+                    label: t("enums.itemStatus.returned"),
+                    numeric: true,
+                  },
+                  { id: "total", label: t("fields.total"), numeric: true },
+                  { id: "action", label: "" },
+                ]}
+                rows={data.collections.map((row) => ({
+                  id: row.id,
+                  cells: {
+                    collection: row.collectionNumber,
+                    date: day(row.collectionDate),
+                    count: String(row.itemCount),
+                    returned: String(row.returnedCount),
+                    total: money(row.total),
+                    action: fileButton(row),
+                  },
+                }))}
+              />
+            </SectionGroup>
+          ) : null}
+          <SectionGroup title={t("fields.mandates")}>
             <RecordTable
               label={t("fields.mandates")}
+              empty={{
+                title: t("overview.noMandates"),
+                message: t("mandate.description"),
+              }}
               compact={
-                <DetailGrid columns={1}>
+                <Div className="divide-y rounded-lg border">
                   {data.mandates.map((row) => (
-                    <DetailField
-                      key={row.id}
-                      label={`${row.reference} · ${row.partnerName}`}
-                      value={`${t(row.scheme)} · ${row.iban} · ${t(row.status)}`}
-                    />
+                    <Div key={row.id} className="flex flex-col gap-2 p-3">
+                      <Div className="flex flex-wrap items-center justify-between gap-2">
+                        <Span className="font-medium">{row.partnerName}</Span>
+                        {mandatePill(row.status)}
+                      </Div>
+                      <Span className="text-sm text-muted-foreground">
+                        {`${row.reference}, ${row.iban}`}
+                      </Span>
+                      {mandateActions(row)}
+                    </Div>
                   ))}
-                </DetailGrid>
+                </Div>
               }
               columns={[
                 { id: "customer", label: t("fields.partnerId") },
@@ -256,56 +424,35 @@ export function DirectDebitWidget({
                   customer: mandate.partnerName,
                   reference: mandate.reference,
                   scheme: t(mandate.scheme),
-                  signed: mandate.signedOn,
-                  iban: mandate.iban,
-                  last: mandate.lastCollectionOn ?? "-",
+                  signed: day(mandate.signedOn),
+                  iban: ibanCell(mandate.iban),
+                  last: mandate.lastCollectionOn
+                    ? day(mandate.lastCollectionOn)
+                    : "-",
                   status: mandatePill(mandate.status),
-                  action:
-                    data.canManage &&
-                    mandate.status === MandateStatus.ACTIVE ? (
-                      <Div className="flex flex-wrap gap-1">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={(): void =>
-                            open("mandate", {
-                              action: MandateAction.SAVE,
-                              mandateId: mandate.id,
-                            })
-                          }
-                        >
-                          {t("overview.change")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={(): void =>
-                            open("mandate", {
-                              action: MandateAction.REVOKE,
-                              mandateId: mandate.id,
-                            })
-                          }
-                        >
-                          {t("overview.revoke")}
-                        </Button>
-                      </Div>
-                    ) : null,
+                  action: mandateActions(mandate),
                 },
               }))}
             />
-            {data.items.length > 0 ? (
+          </SectionGroup>
+          {data.items.length > 0 ? (
+            <SectionGroup title={t("fields.items")}>
               <RecordTable
                 label={t("fields.items")}
                 compact={
-                  <DetailGrid columns={1}>
+                  <Div className="divide-y rounded-lg border">
                     {data.items.map((row) => (
-                      <DetailField
-                        key={row.id}
-                        label={`${row.collectionNumber} · ${row.invoiceNumber}`}
-                        value={`${row.partnerName} · ${money(row.amount)} · ${t(row.status)}`}
-                      />
+                      <Div key={row.id} className="flex flex-col gap-2 p-3">
+                        <Span className="font-medium">
+                          {`${row.invoiceNumber}, ${row.partnerName}`}
+                        </Span>
+                        <Span className="text-sm text-muted-foreground">
+                          {`${row.collectionNumber}, ${money(row.amount)}, ${t(row.status)}`}
+                        </Span>
+                        {itemActions(row)}
+                      </Div>
                     ))}
-                  </DetailGrid>
+                  </Div>
                 }
                 columns={[
                   { id: "collection", label: t("fields.collectionNumber") },
@@ -327,31 +474,14 @@ export function DirectDebitWidget({
                     status: item.returnReason
                       ? `${t(item.status)} (${item.returnReason})`
                       : t(item.status),
-                    action:
-                      data.canManage &&
-                      item.status === DirectDebitItemStatus.SUBMITTED ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={(): void =>
-                            open("return", { itemId: item.id })
-                          }
-                        >
-                          {t("overview.markReturned")}
-                        </Button>
-                      ) : null,
+                    action: itemActions(item),
                   },
                 }))}
               />
-            ) : null}
-          </Div>
-        ) : undefined
-      }
-    >
-      <AdminFormSection title={t("overview.titleShort")} columns={2}>
-        <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-        <TextFieldWidget fieldName="collectionDate" field={c.collectionDate} />
-      </AdminFormSection>
-    </AdminForm>
+            </SectionGroup>
+          ) : null}
+        </Div>
+      ) : null}
+    </AdminReport>
   );
 }

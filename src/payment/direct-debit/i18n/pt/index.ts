@@ -56,6 +56,11 @@ export const translations: typeof enTranslations = {
     change: "Alterar",
     revoke: "Revogar",
     markReturned: "Marcar como devolvido",
+    nextTitle: "{{count}} faturas a cobrar em {{date}}, {{total}}",
+    noMandates: "Ainda não há mandatos",
+    openFile: "Abrir ficheiro",
+    enterCreditorId: "Introduzir ID do credor",
+    enterIban: "Adicionar a conta bancária",
   },
   mandate: {
     title: "Mandato SEPA",
@@ -83,6 +88,7 @@ export const translations: typeof enTranslations = {
       alreadyActive:
         "Este cliente já tem um mandato ativo neste esquema. Altere ou revogue esse mandato.",
     },
+    more: "Referência, titular e nota",
   },
   settings: {
     title: "Identificador de credor SEPA",
@@ -120,7 +126,17 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "O IBAN ou BIC da empresa nas configurações de pagamento está faltando ou errado.",
       nothingToCollect: "Não há nada para cobrar em {{date}}.",
+      notFound: "Este ficheiro de cobrança não existe na empresa.",
     },
+    create: "Criar ficheiro de cobrança",
+    uploadHint:
+      "{{count}} faturas, {{total}}. Descarregue o ficheiro e carregue-o no homebanking.",
+    nothing: "Nenhuma fatura pode ser cobrada neste dia",
+    nothingHint:
+      "O cliente precisa de um mandato ativo e a fatura tem de estar vencida na data de cobrança.",
+    leftOut: "De fora: {{count}}",
+    intro:
+      "Escolha o dia e as faturas. O ficheiro vai para o seu banco, que cobra das contas dos clientes.",
   },
   returned: {
     title: "Débito devolvido",
@@ -204,6 +220,9 @@ export const translations: typeof enTranslations = {
     mandateRevoked: "Mandato revogado",
     lastCollection: "Último débito",
     sequence: "Tipo de débito",
+    existingCollectionId: "Cobrança anterior",
+    existingCollectionIdHint:
+      "Devolve o ficheiro guardado desta cobrança em vez de criar um novo.",
   },
   errors: {
     validation: {

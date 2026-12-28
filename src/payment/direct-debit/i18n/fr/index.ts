@@ -56,6 +56,11 @@ export const translations: typeof enTranslations = {
     change: "Modifier",
     revoke: "Révoquer",
     markReturned: "Marquer comme rejeté",
+    nextTitle: "{{count}} factures à prélever le {{date}}, {{total}}",
+    noMandates: "Aucun mandat pour l’instant",
+    openFile: "Ouvrir le fichier",
+    enterCreditorId: "Saisir l’ICS",
+    enterIban: "Ajouter votre compte bancaire",
   },
   mandate: {
     title: "Mandat SEPA",
@@ -84,6 +89,7 @@ export const translations: typeof enTranslations = {
       alreadyActive:
         "Ce client a déjà un mandat actif pour ce schéma. Modifiez-le ou révoquez-le.",
     },
+    more: "Référence, titulaire et note",
   },
   settings: {
     title: "Identifiant créancier SEPA",
@@ -122,7 +128,17 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "L'IBAN ou le BIC de la société manque dans les paramètres de paiement, ou il est erroné.",
       nothingToCollect: "Rien à prélever le {{date}}.",
+      notFound: "Ce fichier de prélèvement n’existe pas dans l’entreprise.",
     },
+    create: "Créer le fichier de prélèvement",
+    uploadHint:
+      "{{count}} factures, {{total}}. Téléchargez le fichier puis déposez-le dans votre banque en ligne.",
+    nothing: "Aucune facture ne peut être prélevée ce jour-là",
+    nothingHint:
+      "Le client doit avoir un mandat actif et la facture être échue à la date du prélèvement.",
+    leftOut: "Non incluses : {{count}}",
+    intro:
+      "Choisissez le jour et les factures. Le fichier va à votre banque, qui prélève l’argent sur les comptes de vos clients.",
   },
   returned: {
     title: "Prélèvement rejeté",
@@ -206,6 +222,9 @@ export const translations: typeof enTranslations = {
     mandateRevoked: "Mandat révoqué",
     lastCollection: "Dernier prélèvement",
     sequence: "Type de prélèvement",
+    existingCollectionId: "Prélèvement précédent",
+    existingCollectionIdHint:
+      "Renvoie le fichier enregistré de ce prélèvement au lieu d’en créer un nouveau.",
   },
   errors: {
     validation: {

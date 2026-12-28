@@ -56,6 +56,11 @@ export const translations: typeof enTranslations = {
     change: "Cambiar",
     revoke: "Revocar",
     markReturned: "Marcar como devuelto",
+    nextTitle: "{{count}} facturas para cobrar el {{date}}, {{total}}",
+    noMandates: "Todavía no hay mandatos",
+    openFile: "Abrir archivo",
+    enterCreditorId: "Introducir identificador de acreedor",
+    enterIban: "Añadir su cuenta bancaria",
   },
   mandate: {
     title: "Mandato SEPA",
@@ -83,6 +88,7 @@ export const translations: typeof enTranslations = {
       alreadyActive:
         "Este cliente ya tiene un mandato activo en este esquema. Cámbialo o revócalo.",
     },
+    more: "Referencia, titular y nota",
   },
   settings: {
     title: "Identificador de acreedor SEPA",
@@ -120,7 +126,17 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "Falta el IBAN o el BIC de la empresa en la configuración de pagos, o es incorrecto.",
       nothingToCollect: "No hay nada que cobrar el {{date}}.",
+      notFound: "Este archivo de cobro no existe en la empresa.",
     },
+    create: "Crear archivo de cobro",
+    uploadHint:
+      "{{count}} facturas, {{total}}. Descargue el archivo y súbalo a su banca en línea.",
+    nothing: "Ninguna factura se puede cobrar ese día",
+    nothingHint:
+      "El cliente necesita un mandato activo y la factura debe haber vencido en la fecha de cobro.",
+    leftOut: "Fuera del archivo: {{count}}",
+    intro:
+      "Elija el día y las facturas. El archivo va a su banco, que cobra el importe de las cuentas de sus clientes.",
   },
   returned: {
     title: "Adeudo devuelto",
@@ -205,6 +221,9 @@ export const translations: typeof enTranslations = {
     mandateRevoked: "Mandato revocado",
     lastCollection: "Último cobro",
     sequence: "Tipo de adeudo",
+    existingCollectionId: "Cobro anterior",
+    existingCollectionIdHint:
+      "Devuelve el archivo guardado de este cobro en lugar de crear uno nuevo.",
   },
   errors: {
     validation: {

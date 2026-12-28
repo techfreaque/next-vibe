@@ -56,6 +56,11 @@ export const translations: typeof enTranslations = {
     change: "Ubah",
     revoke: "Cabut",
     markReturned: "Tandai dikembalikan",
+    nextTitle: "{{count}} faktur ditagih pada {{date}}, {{total}}",
+    noMandates: "Belum ada mandat",
+    openFile: "Buka file",
+    enterCreditorId: "Isi ID kreditur",
+    enterIban: "Tambahkan rekening bank",
   },
   mandate: {
     title: "Mandat SEPA",
@@ -82,6 +87,7 @@ export const translations: typeof enTranslations = {
       alreadyActive:
         "Pelanggan ini sudah punya mandat aktif untuk skema ini. Ubah atau cabut mandat itu.",
     },
+    more: "Referensi, pemilik rekening, dan catatan",
   },
   settings: {
     title: "ID kreditur SEPA",
@@ -119,7 +125,17 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "IBAN atau BIC perusahaan di pengaturan pembayaran kosong atau salah.",
       nothingToCollect: "Tidak ada yang bisa ditarik pada {{date}}.",
+      notFound: "File penagihan ini tidak ada di perusahaan.",
     },
+    create: "Buat file penagihan",
+    uploadHint:
+      "{{count}} faktur, {{total}}. Unduh file lalu unggah di perbankan online Anda.",
+    nothing: "Tidak ada faktur yang bisa ditagih pada hari ini",
+    nothingHint:
+      "Pelanggan perlu mandat aktif dan faktur harus sudah jatuh tempo pada tanggal penagihan.",
+    leftOut: "Tidak disertakan: {{count}}",
+    intro:
+      "Pilih hari dan fakturnya. File dikirim ke bank Anda, yang menarik uang dari rekening pelanggan.",
   },
   returned: {
     title: "Debit langsung dikembalikan",
@@ -204,6 +220,9 @@ export const translations: typeof enTranslations = {
     mandateRevoked: "Mandat dicabut",
     lastCollection: "Penarikan terakhir",
     sequence: "Jenis penarikan",
+    existingCollectionId: "Penagihan sebelumnya",
+    existingCollectionIdHint:
+      "Mengembalikan file tersimpan dari penagihan ini, bukan membuat yang baru.",
   },
   errors: {
     validation: {

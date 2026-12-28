@@ -55,6 +55,11 @@ export const translations: typeof enTranslations = {
     change: "बदलें",
     revoke: "रद्द करें",
     markReturned: "लौटाया गया मार्क करें",
+    nextTitle: "{{date}} को वसूली के लिए {{count}} इनवॉइस, {{total}}",
+    noMandates: "अभी कोई मैंडेट नहीं",
+    openFile: "फ़ाइल खोलें",
+    enterCreditorId: "लेनदार ID दर्ज करें",
+    enterIban: "अपना बैंक खाता जोड़ें",
   },
   mandate: {
     title: "SEPA मैंडेट",
@@ -81,6 +86,7 @@ export const translations: typeof enTranslations = {
       alreadyActive:
         "इस ग्राहक का इस स्कीम में पहले से एक एक्टिव मैंडेट है। उसे बदलें या रद्द करें।",
     },
+    more: "संदर्भ, खाताधारक और नोट",
   },
   settings: {
     title: "SEPA क्रेडिटर ID",
@@ -116,7 +122,17 @@ export const translations: typeof enTranslations = {
       noCreditorId: "पहले अपना SEPA क्रेडिटर ID डालें।",
       noCompanyIban: "पेमेंट सेटिंग्स में कंपनी का IBAN या BIC नहीं है या गलत है।",
       nothingToCollect: "{{date}} को लेने के लिए कुछ नहीं है।",
+      notFound: "यह वसूली फ़ाइल कंपनी में मौजूद नहीं है।",
     },
+    create: "वसूली फ़ाइल बनाएँ",
+    uploadHint:
+      "{{count}} इनवॉइस, {{total}}। फ़ाइल डाउनलोड करें और अपनी ऑनलाइन बैंकिंग में अपलोड करें।",
+    nothing: "इस दिन कोई इनवॉइस वसूला नहीं जा सकता",
+    nothingHint:
+      "ग्राहक का मैंडेट सक्रिय होना चाहिए और इनवॉइस वसूली की तारीख तक देय होना चाहिए।",
+    leftOut: "छोड़े गए: {{count}}",
+    intro:
+      "दिन और इनवॉइस चुनें। फ़ाइल आपके बैंक को जाती है, जो आपके ग्राहकों के खातों से पैसा वसूलता है।",
   },
   returned: {
     title: "लौटा हुआ डायरेक्ट डेबिट",
@@ -194,6 +210,9 @@ export const translations: typeof enTranslations = {
     mandateRevoked: "मैंडेट रद्द",
     lastCollection: "आखिरी कलेक्शन",
     sequence: "कलेक्शन का प्रकार",
+    existingCollectionId: "पिछली वसूली",
+    existingCollectionIdHint:
+      "नई फ़ाइल बनाने के बजाय इस वसूली की सहेजी गई फ़ाइल लौटाता है।",
   },
   errors: {
     validation: {

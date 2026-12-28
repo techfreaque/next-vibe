@@ -56,6 +56,11 @@ export const translations: typeof enTranslations = {
     change: "Zmeniť",
     revoke: "Zrušiť",
     markReturned: "Označiť ako vrátené",
+    nextTitle: "Faktúry na inkaso {{date}}: {{count}}, {{total}}",
+    noMandates: "Zatiaľ žiadne mandáty",
+    openFile: "Otvoriť súbor",
+    enterCreditorId: "Zadať ID veriteľa",
+    enterIban: "Pridať bankový účet",
   },
   mandate: {
     title: "Mandát SEPA inkaso",
@@ -83,6 +88,7 @@ export const translations: typeof enTranslations = {
       alreadyActive:
         "Tento zákazník už má aktívny mandát v tejto schéme. Zmeňte ho alebo ho zrušte.",
     },
+    more: "Referencia, majiteľ účtu a poznámka",
   },
   settings: {
     title: "Identifikátor veriteľa SEPA",
@@ -120,7 +126,17 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "IBAN alebo BIC firmy v nastaveniach platieb chýba alebo je nesprávny.",
       nothingToCollect: "Dňa {{date}} nie je čo inkasovať.",
+      notFound: "Tento súbor inkasa vo firme neexistuje.",
     },
+    create: "Vytvoriť súbor inkasa",
+    uploadHint:
+      "Faktúry: {{count}}, {{total}}. Stiahnite súbor a nahrajte ho do internetbankingu.",
+    nothing: "V tento deň nemožno inkasovať žiadnu faktúru",
+    nothingHint:
+      "Zákazník potrebuje aktívny mandát a faktúra musí byť splatná do dňa inkasa.",
+    leftOut: "Vynechané: {{count}}",
+    intro:
+      "Vyberte deň a faktúry. Súbor ide do banky, ktorá stiahne peniaze z účtov zákazníkov.",
   },
   returned: {
     title: "Vrátené inkaso",
@@ -203,6 +219,9 @@ export const translations: typeof enTranslations = {
     mandateRevoked: "Mandát zrušený",
     lastCollection: "Posledné inkaso",
     sequence: "Typ inkasa",
+    existingCollectionId: "Skoršie inkaso",
+    existingCollectionIdHint:
+      "Vráti uložený súbor tohto inkasa namiesto vytvorenia nového.",
   },
   errors: {
     validation: {

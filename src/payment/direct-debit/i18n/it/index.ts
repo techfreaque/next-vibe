@@ -56,6 +56,11 @@ export const translations: typeof enTranslations = {
     change: "Modifica",
     revoke: "Revoca",
     markReturned: "Segna come insoluto",
+    nextTitle: "{{count}} fatture da incassare il {{date}}, {{total}}",
+    noMandates: "Ancora nessun mandato",
+    openFile: "Apri file",
+    enterCreditorId: "Inserisci codice creditore",
+    enterIban: "Aggiungi il conto bancario",
   },
   mandate: {
     title: "Mandato SEPA",
@@ -83,6 +88,7 @@ export const translations: typeof enTranslations = {
       alreadyActive:
         "Questo cliente ha già un mandato attivo per questo schema. Modificalo o revocalo.",
     },
+    more: "Riferimento, intestatario e nota",
   },
   settings: {
     title: "Identificativo creditore SEPA",
@@ -121,7 +127,17 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "L'IBAN o il BIC aziendale nelle impostazioni di pagamento manca o è errato.",
       nothingToCollect: "Il {{date}} non c'è niente da addebitare.",
+      notFound: "Questo file di incasso non esiste nell’azienda.",
     },
+    create: "Crea file di incasso",
+    uploadHint:
+      "{{count}} fatture, {{total}}. Scarichi il file e lo carichi nell’home banking.",
+    nothing: "Nessuna fattura incassabile in questo giorno",
+    nothingHint:
+      "Il cliente deve avere un mandato attivo e la fattura deve essere scaduta alla data di incasso.",
+    leftOut: "Escluse: {{count}}",
+    intro:
+      "Scelga il giorno e le fatture. Il file va alla Sua banca, che incassa dai conti dei clienti.",
   },
   returned: {
     title: "Addebito insoluto",
@@ -203,6 +219,9 @@ export const translations: typeof enTranslations = {
     mandateRevoked: "Mandato revocato",
     lastCollection: "Ultimo addebito",
     sequence: "Tipo di addebito",
+    existingCollectionId: "Incasso precedente",
+    existingCollectionIdHint:
+      "Restituisce il file salvato di questo incasso invece di crearne uno nuovo.",
   },
   errors: {
     validation: {

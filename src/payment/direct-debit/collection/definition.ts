@@ -94,6 +94,15 @@ const { POST } = createEndpoint({
         schema: z.boolean().default(true),
       }),
 
+      existingCollectionId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "fields.existingCollectionId" as const,
+        description: "fields.existingCollectionIdHint" as const,
+        hidden: true,
+        schema: z.uuid().optional(),
+      }),
+
       collectionId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,

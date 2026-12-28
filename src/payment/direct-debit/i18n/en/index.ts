@@ -53,6 +53,11 @@ export const translations = {
     change: "Change",
     revoke: "Revoke",
     markReturned: "Mark returned",
+    nextTitle: "{{count}} invoices to collect on {{date}}, {{total}}",
+    noMandates: "No mandates yet",
+    openFile: "Open file",
+    enterCreditorId: "Enter creditor ID",
+    enterIban: "Add your bank account",
   },
   mandate: {
     title: "SEPA mandate",
@@ -80,6 +85,7 @@ export const translations = {
       alreadyActive:
         "This customer already has an active mandate for this scheme. Change or revoke it instead.",
     },
+    more: "Reference, account holder and note",
   },
   settings: {
     title: "SEPA creditor ID",
@@ -117,7 +123,17 @@ export const translations = {
       noCompanyIban:
         "The company IBAN or BIC in the payment settings is missing or wrong.",
       nothingToCollect: "Nothing can be collected on {{date}}.",
+      notFound: "This collection file does not exist in the company.",
     },
+    create: "Create collection file",
+    uploadHint:
+      "{{count}} invoices, {{total}}. Download the file and upload it in your online banking.",
+    nothing: "No invoice can be collected on this day",
+    nothingHint:
+      "An invoice needs a customer with an active mandate and must be due by the collection date.",
+    leftOut: "Left out: {{count}}",
+    intro:
+      "Choose the day and the invoices. The file goes to your bank, which takes the money from your customers’ accounts.",
   },
   returned: {
     title: "Returned direct debit",
@@ -199,6 +215,9 @@ export const translations = {
     mandateRevoked: "Mandate revoked",
     lastCollection: "Last collection",
     sequence: "Sequence",
+    existingCollectionId: "Earlier collection",
+    existingCollectionIdHint:
+      "Returns the stored file of this collection instead of creating a new one.",
   },
   errors: {
     validation: {

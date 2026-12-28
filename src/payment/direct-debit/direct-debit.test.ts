@@ -116,7 +116,9 @@ describe("SEPA rules, pure", () => {
     });
     expect(result.nbOfTxs).toBe(2);
     expect(result.ctrlSum).toBe("130.50");
-    expect(result.xml).toContain("urn:iso:std:iso:20022:tech:xsd:pain.008.001.02");
+    expect(result.xml).toContain(
+      "urn:iso:std:iso:20022:tech:xsd:pain.008.001.02",
+    );
     expect(result.xml.match(/<PmtInf>/g)).toHaveLength(2);
     expect(result.xml).toContain("<SeqTp>FRST</SeqTp>");
     expect(result.xml).toContain("<SeqTp>RCUR</SeqTp>");
@@ -204,9 +206,8 @@ afterAll(() => pg.close());
 
 describe("direct debit on the ledger tables", () => {
   it("refuses a creditor id with wrong check digits", async () => {
-    const { DirectDebitSettingsRepository } = await import(
-      "./settings/repository"
-    );
+    const { DirectDebitSettingsRepository } =
+      await import("./settings/repository");
     const bad = await DirectDebitSettingsRepository.save(
       { companyId: company, creditorId: "DE99ZZZ09999999999" },
       owner,
@@ -227,9 +228,8 @@ describe("direct debit on the ledger tables", () => {
   });
 
   it("stores mandates; one active per partner and scheme; members cannot", async () => {
-    const { DirectDebitMandateRepository } = await import(
-      "./mandate/repository"
-    );
+    const { DirectDebitMandateRepository } =
+      await import("./mandate/repository");
     const forbidden = await DirectDebitMandateRepository.save(
       {
         companyId: company,
@@ -294,7 +294,14 @@ describe("direct debit on the ledger tables", () => {
       await pg.query(
         `INSERT INTO sepa_mandates (company_id, partner_id, reference, scheme, signed_on, debtor_name, iban, status)
          VALUES ($1, $2, 'M-RAW', $3, $4, 'Anna', $5, $6)`,
-        [company, partnerA, MandateScheme.CORE, day(-5), IBAN_B, MandateStatus.ACTIVE],
+        [
+          company,
+          partnerA,
+          MandateScheme.CORE,
+          day(-5),
+          IBAN_B,
+          MandateStatus.ACTIVE,
+        ],
       );
     } catch {
       blocked = true;
@@ -303,9 +310,8 @@ describe("direct debit on the ledger tables", () => {
   });
 
   it("previews candidates with skip reasons and FRST for new mandates", async () => {
-    const { DirectDebitCollectionRepository } = await import(
-      "./collection/repository"
-    );
+    const { DirectDebitCollectionRepository } =
+      await import("./collection/repository");
     const preview = await DirectDebitCollectionRepository.create(
       { companyId: company, collectionDate, preview: true },
       owner,
@@ -332,9 +338,8 @@ describe("direct debit on the ledger tables", () => {
   });
 
   it("refuses a collection date before the lead time", async () => {
-    const { DirectDebitCollectionRepository } = await import(
-      "./collection/repository"
-    );
+    const { DirectDebitCollectionRepository } =
+      await import("./collection/repository");
     const result = await DirectDebitCollectionRepository.create(
       { companyId: company, collectionDate: day(0), preview: true },
       owner,
@@ -345,9 +350,8 @@ describe("direct debit on the ledger tables", () => {
   });
 
   it("writes the pain.008 file once and then collects RCUR", async () => {
-    const { DirectDebitCollectionRepository } = await import(
-      "./collection/repository"
-    );
+    const { DirectDebitCollectionRepository } =
+      await import("./collection/repository");
     const created = await DirectDebitCollectionRepository.create(
       { companyId: company, collectionDate, preview: false },
       owner,
@@ -377,6 +381,25 @@ describe("direct debit on the ledger tables", () => {
       const reasons = again.data.skipped.map((row) => row.skipReason);
       expect(reasons).toContain(SkipReason.ALREADY_SUBMITTED);
     }
+
+    // The stored file can be fetched again without collecting twice.
+    const reopened = await DirectDebitCollectionRepository.create(
+      {
+        companyId: company,
+        collectionDate,
+        preview: true,
+        existingCollectionId: created.data.collectionId ?? undefined,
+      },
+      owner,
+      logger,
+      locale,
+    );
+    expect(reopened.success && reopened.data.content).toBe(
+      created.data.content,
+    );
+    expect(reopened.success && reopened.data.collectionNumber).toBe(
+      created.data.collectionNumber,
+    );
 
     // A new invoice for Anna now goes out as RCUR.
     await pg.query(

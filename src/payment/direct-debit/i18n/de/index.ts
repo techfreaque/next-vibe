@@ -56,6 +56,11 @@ export const translations: typeof enTranslations = {
     change: "Ändern",
     revoke: "Widerrufen",
     markReturned: "Als Rücklastschrift erfassen",
+    nextTitle: "{{count}} Rechnungen zum Einzug am {{date}}, {{total}}",
+    noMandates: "Noch keine Mandate",
+    openFile: "Datei öffnen",
+    enterCreditorId: "Gläubiger-ID eintragen",
+    enterIban: "Bankkonto eintragen",
   },
   mandate: {
     title: "SEPA-Lastschriftmandat",
@@ -85,6 +90,7 @@ export const translations: typeof enTranslations = {
       alreadyActive:
         "Für diesen Kunden gibt es schon ein aktives Mandat in diesem Verfahren. Ändern oder widerrufen Sie stattdessen dieses.",
     },
+    more: "Referenz, Kontoinhaber und Notiz",
   },
   settings: {
     title: "Gläubiger-Identifikationsnummer",
@@ -122,7 +128,17 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "Die Firmen-IBAN oder BIC in den Zahlungseinstellungen fehlt oder ist falsch.",
       nothingToCollect: "Am {{date}} lässt sich nichts einziehen.",
+      notFound: "Diese Einzugsdatei gibt es in der Firma nicht.",
     },
+    create: "Einzugsdatei erstellen",
+    uploadHint:
+      "{{count}} Rechnungen, {{total}}. Laden Sie die Datei herunter und im Online-Banking hoch.",
+    nothing: "An diesem Tag kann keine Rechnung eingezogen werden",
+    nothingHint:
+      "Der Kunde braucht ein aktives Mandat, und die Rechnung muss am Einzugstag fällig sein.",
+    leftOut: "Nicht dabei: {{count}}",
+    intro:
+      "Wählen Sie Tag und Rechnungen. Die Datei geht an Ihre Bank, die das Geld bei Ihren Kunden einzieht.",
   },
   returned: {
     title: "Rücklastschrift",
@@ -208,6 +224,9 @@ export const translations: typeof enTranslations = {
     mandateRevoked: "Mandat widerrufen",
     lastCollection: "Letzter Einzug",
     sequence: "Lastschriftart",
+    existingCollectionId: "Früherer Einzug",
+    existingCollectionIdHint:
+      "Liefert die gespeicherte Datei dieses Einzugs, statt eine neue zu erstellen.",
   },
   errors: {
     validation: {

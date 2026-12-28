@@ -87,7 +87,9 @@ export class DirectDebitCollectionRepository {
     const member = await CompanyAuthRepository.requireMember(
       userId,
       data.companyId,
-      data.preview ? CompanyMemberRole.VIEWER : CompanyMemberRole.ACCOUNTANT,
+      data.preview && !data.existingCollectionId
+        ? CompanyMemberRole.VIEWER
+        : CompanyMemberRole.ACCOUNTANT,
       logger,
       locale,
     );
@@ -95,6 +97,35 @@ export class DirectDebitCollectionRepository {
       return member;
     }
     try {
+      if (data.existingCollectionId) {
+        const [stored] = await db
+          .select()
+          .from(directDebitCollections)
+          .where(
+            and(
+              eq(directDebitCollections.id, data.existingCollectionId),
+              eq(directDebitCollections.companyId, data.companyId),
+            ),
+          )
+          .limit(1);
+        if (!stored) {
+          return fail({
+            message: t("collection.errors.notFound"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+        return success({
+          collectionId: stored.id,
+          collectionNumber: stored.collectionNumber,
+          total: stored.total,
+          itemCount: stored.itemCount,
+          included: [],
+          skipped: [],
+          fileName: stored.fileName,
+          sha256: stored.xmlSha256,
+          content: stored.xml,
+        });
+      }
       return await db.transaction(async (tx) => {
         // Serialises collection numbering and mandate sequence state.
         await lockLedgerCompany(tx, data.companyId);
