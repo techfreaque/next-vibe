@@ -3,24 +3,24 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Informacja podsumowująca VAT-UE",
   description:
-    "Sprawdź sprzedaż unijną według numeru VAT odbiorcy i rodzaju transakcji.",
+    "Sprzedaż firmom w innych krajach UE, jeden wiersz na numer VAT klienta.",
   company: "Firma",
   coverage:
-    "Raport obejmuje wystawione faktury. Uzgodnij osobno transakcje podlegające zgłoszeniu, które zapisano w innych źródłach.",
+    "Liczą się tylko faktury wystawione tutaj. Sprzedaż zapisaną gdzie indziej dodaj samodzielnie.",
   chooseCompany: "Wybierz firmę, której sprzedaż chcesz sprawdzić.",
   jurisdiction: "Jurysdykcja podatkowa",
   period: "Okres sprawozdawczy",
   periodFormat: "Wpisz miesiąc (2026-10) lub kwartał (2026-Q4).",
-  issuer: "Numer VAT wystawcy",
+  issuer: "Twój numer VAT, jeśli masz kilka",
   loaded: "Informacja VAT-UE jest gotowa",
   back: "Wstecz",
   vatReturn: "Deklaracja VAT",
   dateRange: "Od {{from}} do {{to}}",
-  filingVatId: "Numer VAT wystawcy {{vatId}}",
+  filingVatId: "Sprzedano pod numerem VAT {{vatId}}",
   groups: "Sprzedaż według odbiorców",
   unresolved: "Faktury do sprawdzenia",
-  noGroups: "Brak sklasyfikowanej sprzedaży w tym okresie",
-  vies: "Numery VAT pochodzą z wystawionych faktur. Ich status w VIES pozostaje niezweryfikowany.",
+  noGroups: "Brak sprzedaży firmom z UE w tym okresie",
+  vies: "Numery VAT pochodzą z faktur. Nie sprawdzono ich w rejestrze UE (VIES).",
   originalInvoice: "Faktura pierwotna",
   tags: {
     tax: "Podatki",
@@ -33,12 +33,13 @@ export const translations: typeof enTranslations = {
   },
   availability: {
     review: "Po sprawdzeniu dokumentów możesz przygotować słowacki plik XML.",
-    unresolved: "Wyjaśnij braki w dokumentacji przed utworzeniem pliku XML.",
-    empty: "Brak pozycji do wykazania dla tego numeru VAT i okresu.",
+    unresolved:
+      "Najpierw wyjaśnij faktury poniżej, potem można przygotować plik XML.",
+    empty: "Nie ma czego zgłaszać za ten okres.",
     roundingReview:
       "Po zsumowaniu lub zaokrągleniu wartość tych transakcji wynosi zero euro. Sprawdź dokumenty przed ręcznym złożeniem informacji.",
     profile:
-      "Dla tego kraju możesz sprawdzić faktury. Urzędowy eksport XML jest niedostępny.",
+      "Dla tego kraju masz tu kwoty, które zgłaszasz samodzielnie na stronie urzędu skarbowego. Gotowego pliku nie ma.",
     jurisdiction: "Firma nie ma wskazanej jurysdykcji podatkowej w UE.",
     period: "Brak formularza urzędowego dla tego okresu.",
     frequency:
@@ -47,18 +48,20 @@ export const translations: typeof enTranslations = {
     schema: "Urzędowy słowacki schemat XML jest niedostępny.",
   },
   issues: {
-    snapshot: "Brakuje utrwalonych danych podatkowych wystawionej faktury.",
+    snapshot:
+      "Brakuje danych podatkowych zapisanych przy wystawieniu tej faktury.",
     original:
-      "Brakuje faktury pierwotnej lub powiązania z korektą albo dane są sprzeczne.",
-    issuer: "Brak lub niezgodność numeru VAT albo kraju rejestracji wystawcy.",
+      "Ta korekta nie jest jednoznacznie powiązana z korygowaną fakturą.",
+    issuer:
+      "Na tej fakturze brakuje Twojego numeru VAT lub jego kraju albo do siebie nie pasują.",
     recipient:
-      "Brak numeru VAT odbiorcy albo numer wykracza poza unijny zakres tej transakcji.",
+      "Brakuje numeru VAT klienta albo nie pasuje on do sprzedaży w UE.",
     regime:
       "Zastosowane rozliczenie VAT jest sprzeczne z przepisami właściwymi w dniu dostawy.",
     void: "Wystawioną fakturę anulowano. Sprawdź związaną z nią korektę podatkową.",
     notice: "Brakuje dowodu, kiedy odbiorca został powiadomiony o korekcie.",
-    amount: "Kwota faktury nie zgadza się z sumą pozycji bez VAT.",
-    currency: "Brakuje dokumentacji przeliczenia na EUR według przepisów.",
+    amount: "Suma faktury nie zgadza się z pozycjami bez VAT.",
+    currency: "Brakuje kursu euro dla tej faktury.",
     advance:
       "Zaksięgowano zaliczkę na usługę. Sprawdź podstawę i daty opodatkowania.",
     taxPoint:

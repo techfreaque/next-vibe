@@ -3,24 +3,24 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Elenco riepilogativo IVA",
   description:
-    "Verifica le vendite intra-UE per partita IVA del destinatario e tipo di operazione.",
+    "Vendite a imprese di altri paesi UE, una riga per ogni partita IVA del cliente.",
   company: "Azienda",
   coverage:
-    "Il riepilogo copre le fatture emesse. Riscontra a parte le operazioni da dichiarare registrate altrove.",
+    "Contano solo le fatture emesse qui. Aggiunga lei le vendite registrate altrove.",
   chooseCompany: "Seleziona l’azienda di cui vuoi verificare le vendite.",
   jurisdiction: "Giurisdizione fiscale",
   period: "Periodo di riferimento",
   periodFormat: "Inserisci un mese (2026-10) o un trimestre (2026-Q4).",
-  issuer: "Partita IVA dell’emittente",
+  issuer: "La sua partita IVA, se ne ha più di una",
   loaded: "Elenco riepilogativo disponibile",
   back: "Indietro",
   vatReturn: "Dichiarazione IVA",
   dateRange: "Dal {{from}} al {{to}}",
-  filingVatId: "Partita IVA dell’emittente {{vatId}}",
+  filingVatId: "Venduto con partita IVA {{vatId}}",
   groups: "Vendite per destinatario",
   unresolved: "Fatture da verificare",
-  noGroups: "Nessuna vendita classificata per il periodo",
-  vies: "Le partite IVA provengono dalle fatture emesse. La verifica VIES è ancora da effettuare.",
+  noGroups: "Nessuna vendita a imprese UE in questo periodo",
+  vies: "Le partite IVA vengono dalle fatture. Non sono state verificate nel registro UE (VIES).",
   originalInvoice: "Fattura originale",
   tags: {
     tax: "Imposte",
@@ -33,13 +33,13 @@ export const translations: typeof enTranslations = {
   },
   availability: {
     review: "Dopo aver verificato i documenti puoi preparare l’XML slovacco.",
-    unresolved: "Completa i riscontri mancanti prima di preparare l’XML.",
-    empty:
-      "Nessuna voce da dichiarare per questa partita IVA e questo periodo.",
+    unresolved:
+      "Sistemi prima le fatture qui sotto, poi potrà preparare il file XML.",
+    empty: "Niente da dichiarare per questo periodo.",
     roundingReview:
       "Il saldo di queste operazioni è pari a zero euro oppure si arrotonda a zero. Verifica i documenti prima della presentazione manuale.",
     profile:
-      "Per questo paese puoi consultare le fatture. L’XML ufficiale non è disponibile.",
+      "Per questo paese trova qui i dati e li presenta lei sul sito del fisco. Non c’è un file pronto.",
     jurisdiction: "L’azienda non ha una giurisdizione fiscale UE configurata.",
     period: "Il modello ufficiale non è disponibile per questo periodo.",
     frequency:
@@ -48,22 +48,20 @@ export const translations: typeof enTranslations = {
     schema: "Lo schema XML ufficiale slovacco non è disponibile.",
   },
   issues: {
-    snapshot:
-      "Mancano i dati fiscali archiviati al momento dell’emissione della fattura.",
+    snapshot: "Mancano i dati fiscali salvati all’emissione di questa fattura.",
     original:
-      "Manca la fattura originale o il collegamento alla nota di credito, oppure i dati non coincidono.",
+      "Questa nota di credito non è collegata chiaramente alla fattura che corregge.",
     issuer:
-      "Manca la partita IVA o il paese di registrazione dell’emittente, oppure i dati non coincidono.",
+      "Su questa fattura manca la sua partita IVA o il paese, oppure non coincidono.",
     recipient:
-      "Manca la partita IVA del destinatario oppure non rientra nell’ambito IVA UE dell’operazione.",
+      "La partita IVA del cliente manca o non è adatta a una vendita UE.",
     regime:
       "Il trattamento IVA è in contrasto con il regime vigente alla data della cessione o prestazione.",
     void: "Una fattura emessa è stata annullata. Verifica la rettifica fiscale.",
     notice:
       "Occorre documentare la data in cui la rettifica è stata comunicata al destinatario.",
-    amount: "Il totale della fattura non coincide con le righe senza IVA.",
-    currency:
-      "Manca la prova della conversione in euro secondo le norme fiscali.",
+    amount: "Il totale della fattura non corrisponde alle righe senza IVA.",
+    currency: "Manca il cambio in euro per questa fattura.",
     advance:
       "È stato registrato un acconto su un servizio. Verifica gli importi e le date di esigibilità.",
     taxPoint:

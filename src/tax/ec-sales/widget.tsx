@@ -4,7 +4,15 @@ import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { Label } from "next-vibe/ui/components/label";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -28,7 +36,7 @@ import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boo
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useRef } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 
 import {
   ReportCompanyPicker,
@@ -38,6 +46,7 @@ import { DocumentTextExportButton } from "@/finance/document-text-export";
 import invoiceDetail from "@/payment/invoice/[invoiceId]/get/definition";
 
 import { normalizeIdentifier } from "../compliance/identifiers";
+import { recentTaxPeriods, taxPeriodName } from "../filings/period-select";
 import vatReturn from "../vat-return/definition";
 import type definition from "./definition";
 import type { EcDocument } from "./model";
@@ -124,6 +133,12 @@ export function EcSalesWidget({
       .allowed;
   const companyId = form.watch("companyId");
   const period = form.watch("period");
+  // The EC sales list is filed for a month or a quarter, never for a year.
+  const [recent] = useState(() =>
+    recentTaxPeriods(new Date()).filter((entry) => entry.includes("-")),
+  );
+  const periods =
+    period && !recent.includes(period) ? [period, ...recent] : recent;
   const selectedIssuer = normalizeIdentifier(form.watch("issuerVatId"));
   const report =
     result?.reportCompanyId &&
@@ -187,7 +202,26 @@ export function EcSalesWidget({
               form.setValue("issuerVatId", "", { shouldDirty: true });
             }}
           />
-          <TextFieldWidget fieldName="period" field={field.children.period} />
+          <Div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor="ec-sales-period">{t("period")}</Label>
+            <Select
+              value={period}
+              onValueChange={(next) =>
+                form.setValue("period", next, { shouldDirty: true })
+              }
+            >
+              <SelectTrigger id="ec-sales-period" aria-label={t("period")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {periods.map((entry) => (
+                  <SelectItem key={entry} value={entry}>
+                    {taxPeriodName(entry, locale)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Div>
           <TextFieldWidget
             fieldName="issuerVatId"
             field={field.children.issuerVatId}

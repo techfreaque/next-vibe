@@ -3,24 +3,24 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Súhrnný výkaz DPH",
   description:
-    "Skontrolujte dodania v rámci EÚ podľa IČ DPH odberateľa a druhu plnenia.",
+    "Predaj firmám v iných krajinách EÚ, jeden riadok na IČ DPH zákazníka.",
   company: "Firma",
   coverage:
-    "Prehľad vychádza z vystavených faktúr. Transakcie evidované mimo fakturácie skontrolujte samostatne.",
+    "Počítajú sa len faktúry vystavené tu. Predaj zaznamenaný inde doplňte sami.",
   chooseCompany: "Vyberte firmu, ktorej dodania chcete skontrolovať.",
   jurisdiction: "Daňová jurisdikcia",
   period: "Vykazovacie obdobie",
   periodFormat: "Zadajte mesiac (2026-10) alebo štvrťrok (2026-Q4).",
-  issuer: "IČ DPH dodávateľa",
+  issuer: "Vaše IČ DPH, ak ich máte viac",
   loaded: "Súhrnný výkaz je načítaný",
   back: "Späť",
   vatReturn: "Priznanie k DPH",
   dateRange: "Od {{from}} do {{to}}",
-  filingVatId: "IČ DPH dodávateľa {{vatId}}",
+  filingVatId: "Predané pod IČ DPH {{vatId}}",
   groups: "Dodania podľa odberateľa",
   unresolved: "Faktúry na preverenie",
-  noGroups: "V tomto období nie sú zaradené žiadne dodania",
-  vies: "IČ DPH čerpáme z vystavených dokladov. Platnosť vo VIES nie je overená.",
+  noGroups: "V tomto období žiadny predaj firmám v EÚ",
+  vies: "IČ DPH pochádzajú z faktúr. V registri EÚ (VIES) neboli overené.",
   originalInvoice: "Pôvodná faktúra",
   tags: {
     tax: "Dane",
@@ -34,12 +34,13 @@ export const translations: typeof enTranslations = {
   availability: {
     review:
       "Po kontrole podkladov môžete pripraviť XML slovenského súhrnného výkazu.",
-    unresolved: "Pred vytvorením XML doplňte chýbajúce podklady.",
-    empty: "Pre toto IČ DPH a obdobie nie sú žiadne položky na vykázanie.",
+    unresolved:
+      "Najprv vyriešte faktúry nižšie, potom sa dá pripraviť súbor XML.",
+    empty: "Za toto obdobie netreba nič nahlásiť.",
     roundingReview:
       "Po započítaní opráv alebo po zaokrúhlení je hodnota dodaní nulová. Pred ručným podaním preverte doklady.",
     profile:
-      "Pre túto krajinu je dostupná kontrola faktúr. Úradný export XML nie je k dispozícii.",
+      "Pre túto krajinu tu nájdete sumy a podáte ich sami na webe daňového úradu. Hotový súbor nie je k dispozícii.",
     jurisdiction: "Firma nemá nastavenú daňovú jurisdikciu v EÚ.",
     period: "Pre toto obdobie nie je k dispozícii úradný formulár.",
     frequency:
@@ -48,17 +49,17 @@ export const translations: typeof enTranslations = {
     schema: "Úradná slovenská schéma XML nie je k dispozícii.",
   },
   issues: {
-    snapshot: "Vo vystavenej faktúre chýbajú uložené daňové údaje.",
-    original: "Pôvodná faktúra alebo väzba na dobropis chýba alebo nesúhlasí.",
+    snapshot: "Chýbajú daňové údaje uložené pri vystavení tejto faktúry.",
+    original:
+      "Tento dobropis nie je jasne prepojený s faktúrou, ktorú opravuje.",
     issuer:
-      "IČ DPH dodávateľa alebo krajina jeho registrácie chýba alebo nesúhlasí.",
-    recipient:
-      "IČ DPH odberateľa chýba alebo pre toto plnenie nepatrí do režimu DPH EÚ.",
+      "Na tejto faktúre chýba vaše IČ DPH alebo jeho krajina, prípadne sa nezhodujú.",
+    recipient: "Chýba IČ DPH zákazníka alebo nezodpovedá predaju v EÚ.",
     regime: "Daňové posúdenie nezodpovedá režimu platnému ku dňu dodania.",
     void: "Vystavená faktúra bola stornovaná. Preverte opravu základu dane.",
     notice: "Chýba doklad o tom, kedy bola oprava oznámená odberateľovi.",
-    amount: "Suma faktúry nesúhlasí so súčtom položiek bez DPH.",
-    currency: "Chýba podklad k zákonnému prepočtu na eurá.",
+    amount: "Suma faktúry nesedí s položkami bez DPH.",
+    currency: "Pre túto faktúru chýba kurz na eurá.",
     advance:
       "Pri službe je zaevidovaná platba vopred. Skontrolujte sumy a dátumy vzniku daňovej povinnosti.",
     taxPoint: "Nie je doložený deň vzniku daňovej povinnosti.",

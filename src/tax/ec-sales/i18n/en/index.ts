@@ -1,23 +1,24 @@
 export const translations = {
   title: "EC sales list",
-  description: "Review intra-EU sales by recipient VAT ID and tax category.",
+  description:
+    "Sales to businesses in other EU countries, one line per customer VAT ID.",
   company: "Company",
   coverage:
-    "The report covers issued invoices. Reconcile any reportable transactions recorded elsewhere.",
+    "Only invoices sent from here are counted. Add sales recorded elsewhere yourself.",
   chooseCompany: "Select a company to review its EC sales.",
   jurisdiction: "Tax jurisdiction",
   period: "Reporting period",
   periodFormat: "Enter a month (2026-10) or quarter (2026-Q4).",
-  issuer: "Issuer VAT ID",
+  issuer: "Your VAT ID, if you have several",
   loaded: "EC sales list ready",
   back: "Back",
   vatReturn: "VAT return",
   dateRange: "{{from}} to {{to}}",
-  filingVatId: "Issuer VAT ID {{vatId}}",
+  filingVatId: "Sold under VAT ID {{vatId}}",
   groups: "Sales by recipient",
   unresolved: "Invoices to review",
-  noGroups: "No classified sales in this period",
-  vies: "VAT IDs come from issued documents. VIES status is unverified.",
+  noGroups: "No EU business sales in this period",
+  vies: "The VAT IDs come from the invoices. Nobody has checked them against the EU register (VIES).",
   originalInvoice: "Original invoice",
   tags: {
     tax: "Tax",
@@ -30,12 +31,13 @@ export const translations = {
   },
   availability: {
     review: "Slovak filing XML is available after you review the evidence.",
-    unresolved: "Resolve the outstanding evidence before preparing filing XML.",
-    empty: "There are no reportable rows for this issuer and period.",
+    unresolved:
+      "Sort out the invoices below first, then the XML file can be prepared.",
+    empty: "Nothing to report for this period.",
     roundingReview:
       "These sales net to zero or round to zero euros. Review the documents before filing manually.",
     profile:
-      "This country has an invoice review only. Official filing XML is unavailable.",
+      "For this country you get the figures here and file them yourself on the tax office website. There is no ready-made file.",
     jurisdiction: "This company has no configured EU tax jurisdiction.",
     period: "The official form is unavailable for this period.",
     frequency:
@@ -44,19 +46,19 @@ export const translations = {
     schema: "The official Slovak XML schema is unavailable.",
   },
   issues: {
-    snapshot: "Issued invoice is missing its legal snapshot.",
+    snapshot: "The tax details saved when this invoice was sent are missing.",
     original:
-      "Original issued invoice or credit-note link is missing or inconsistent.",
-    issuer: "Issuer VAT ID or registration country is missing or inconsistent.",
-    recipient:
-      "Recipient VAT ID is missing or outside this transaction’s EU VAT scope.",
+      "This credit note is not clearly linked to the invoice it corrects.",
+    issuer:
+      "Your VAT ID or its country is missing on this invoice, or the two do not match.",
+    recipient: "The customer's VAT ID is missing or does not fit an EU sale.",
     regime:
       "VAT treatment conflicts with the regime effective on the supply date.",
     void: "An issued invoice was voided. Confirm the related tax adjustment.",
     notice:
       "The date the recipient received notice of this correction needs evidence.",
-    amount: "The issued total and zero-VAT source lines do not reconcile.",
-    currency: "Statutory EUR conversion evidence is missing.",
+    amount: "The invoice total does not match its lines without VAT.",
+    currency: "The exchange rate to euros is missing for this invoice.",
     advance:
       "An advance was recorded on a service. Review its taxable amounts and dates.",
     taxPoint:

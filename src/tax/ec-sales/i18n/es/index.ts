@@ -3,24 +3,24 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Declaración recapitulativa de IVA",
   description:
-    "Revise las ventas intracomunitarias por NIF-IVA del destinatario y tipo de operación.",
+    "Ventas a empresas de otros países de la UE, una línea por NIF-IVA del cliente.",
   company: "Empresa",
   coverage:
-    "El informe recoge las facturas emitidas. Concilie por separado las operaciones declarables registradas en otras fuentes.",
+    "Solo cuentan las facturas emitidas aquí. Añada usted las ventas registradas en otro lugar.",
   chooseCompany: "Seleccione la empresa cuyas ventas quiere revisar.",
   jurisdiction: "Jurisdicción fiscal",
   period: "Período de declaración",
   periodFormat: "Introduzca un mes (2026-10) o un trimestre (2026-Q4).",
-  issuer: "NIF-IVA del emisor",
+  issuer: "Su NIF-IVA, si tiene varios",
   loaded: "Declaración recapitulativa disponible",
   back: "Volver",
   vatReturn: "Declaración de IVA",
   dateRange: "Del {{from}} al {{to}}",
-  filingVatId: "NIF-IVA del emisor {{vatId}}",
+  filingVatId: "Vendido con el NIF-IVA {{vatId}}",
   groups: "Ventas por destinatario",
   unresolved: "Facturas pendientes de revisión",
-  noGroups: "No hay ventas clasificadas en este período",
-  vies: "Los NIF-IVA proceden de documentos emitidos. Queda pendiente su verificación en VIES.",
+  noGroups: "Sin ventas a empresas de la UE en este período",
+  vies: "Los NIF-IVA proceden de las facturas. No se han comprobado en el registro de la UE (VIES).",
   originalInvoice: "Factura original",
   tags: {
     tax: "Impuestos",
@@ -33,12 +33,13 @@ export const translations: typeof enTranslations = {
   },
   availability: {
     review: "Tras revisar los justificantes, puede preparar el XML eslovaco.",
-    unresolved: "Resuelva los datos pendientes antes de preparar el XML.",
-    empty: "No hay operaciones declarables para este NIF-IVA y período.",
+    unresolved:
+      "Resuelva primero las facturas de abajo; después podrá preparar el archivo XML.",
+    empty: "No hay nada que declarar en este período.",
     roundingReview:
       "Estas operaciones suman cero euros o se redondean a cero. Revise los justificantes antes de presentar la declaración manualmente.",
     profile:
-      "En este país puede revisar las facturas. El XML oficial no está disponible.",
+      "Para este país obtiene aquí las cifras y las presenta usted en la web de la administración tributaria. No hay archivo preparado.",
     jurisdiction:
       "La empresa no tiene configurada una jurisdicción fiscal de la UE.",
     period: "El formulario oficial no está disponible para este período.",
@@ -48,19 +49,18 @@ export const translations: typeof enTranslations = {
     schema: "No está disponible el esquema XML oficial de Eslovaquia.",
   },
   issues: {
-    snapshot: "Faltan los datos fiscales guardados al emitir la factura.",
+    snapshot: "Faltan los datos fiscales guardados al emitir esta factura.",
     original:
-      "Falta la factura original o el vínculo con la nota de crédito, o bien los datos no coinciden.",
-    issuer:
-      "Falta el NIF-IVA o el país de registro del emisor, o bien los datos no coinciden.",
+      "Esta nota de crédito no está bien vinculada a la factura que corrige.",
+    issuer: "Falta su NIF-IVA o su país en esta factura, o no coinciden.",
     recipient:
-      "Falta el NIF-IVA del destinatario o queda fuera del ámbito de IVA de la UE aplicable.",
+      "Falta el NIF-IVA del cliente o no corresponde a una venta en la UE.",
     regime:
       "El tratamiento de IVA no corresponde al régimen vigente en la fecha de entrega.",
     void: "Se anuló una factura emitida. Compruebe el ajuste fiscal.",
     notice: "Falta acreditar cuándo se notificó la corrección al destinatario.",
-    amount: "El total emitido no coincide con las líneas sin IVA.",
-    currency: "Falta el justificante de la conversión legal a euros.",
+    amount: "El total de la factura no coincide con sus líneas sin IVA.",
+    currency: "Falta el tipo de cambio a euros de esta factura.",
     advance:
       "Se registró un anticipo por un servicio. Revise las bases y sus fechas de devengo.",
     taxPoint: "Faltan pruebas para determinar la fecha de devengo.",

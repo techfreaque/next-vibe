@@ -3,24 +3,24 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Rekap penjualan intra-UE",
   description:
-    "Tinjau penjualan antarnegara UE berdasarkan nomor PPN penerima dan jenis transaksi.",
+    "Penjualan ke perusahaan di negara UE lain, satu baris per nomor PPN pelanggan.",
   company: "Perusahaan",
   coverage:
-    "Rekap ini mencakup faktur yang sudah terbit. Cocokkan secara terpisah transaksi wajib lapor yang tercatat di tempat lain.",
+    "Hanya faktur yang diterbitkan di sini yang dihitung. Tambahkan sendiri penjualan yang dicatat di tempat lain.",
   chooseCompany: "Pilih perusahaan yang penjualannya ingin Anda tinjau.",
   jurisdiction: "Yurisdiksi pajak",
   period: "Periode pelaporan",
   periodFormat: "Masukkan bulan (2026-10) atau triwulan (2026-Q4).",
-  issuer: "Nomor PPN penerbit",
+  issuer: "Nomor PPN Anda, jika ada beberapa",
   loaded: "Rekap penjualan intra-UE siap",
   back: "Kembali",
   vatReturn: "Pelaporan PPN",
   dateRange: "{{from}} hingga {{to}}",
-  filingVatId: "Nomor PPN penerbit {{vatId}}",
+  filingVatId: "Dijual dengan nomor PPN {{vatId}}",
   groups: "Penjualan per penerima",
   unresolved: "Faktur yang perlu ditinjau",
-  noGroups: "Tidak ada penjualan yang terklasifikasi pada periode ini",
-  vies: "Nomor PPN diambil dari dokumen yang telah diterbitkan. Status VIES belum terverifikasi.",
+  noGroups: "Tidak ada penjualan ke perusahaan UE pada periode ini",
+  vies: "Nomor PPN diambil dari faktur dan belum dicek di daftar UE (VIES).",
   originalInvoice: "Faktur asli",
   tags: {
     tax: "Pajak",
@@ -34,13 +34,13 @@ export const translations: typeof enTranslations = {
   availability: {
     review:
       "Setelah memeriksa bukti, Anda dapat menyiapkan XML untuk Slovakia.",
-    unresolved: "Lengkapi bukti yang masih kurang sebelum menyiapkan XML.",
-    empty:
-      "Tidak ada transaksi yang perlu dilaporkan untuk nomor PPN dan periode ini.",
+    unresolved:
+      "Selesaikan dulu faktur di bawah, lalu berkas XML dapat disiapkan.",
+    empty: "Tidak ada yang perlu dilaporkan untuk periode ini.",
     roundingReview:
       "Nilai bersih penjualan ini nol atau dibulatkan menjadi nol euro. Periksa dokumennya sebelum melapor secara manual.",
     profile:
-      "Untuk negara ini, faktur dapat ditinjau. XML resmi belum tersedia.",
+      "Untuk negara ini, angkanya ada di sini dan Anda melaporkannya sendiri di situs kantor pajak. Tidak ada berkas siap pakai.",
     jurisdiction: "Perusahaan ini belum menetapkan yurisdiksi pajak di UE.",
     period: "Formulir resmi tidak tersedia untuk periode ini.",
     frequency:
@@ -49,20 +49,20 @@ export const translations: typeof enTranslations = {
     schema: "Skema XML resmi Slovakia tidak tersedia.",
   },
   issues: {
-    snapshot: "Data pajak yang dicatat saat faktur diterbitkan tidak tersedia.",
+    snapshot: "Data pajak yang disimpan saat faktur ini diterbitkan tidak ada.",
     original:
-      "Faktur asli atau tautan ke nota kredit hilang atau tidak sesuai.",
+      "Nota kredit ini tidak terhubung jelas dengan faktur yang diperbaikinya.",
     issuer:
-      "Nomor PPN atau negara pendaftaran penerbit hilang atau tidak sesuai.",
+      "Nomor PPN Anda atau negaranya tidak ada di faktur ini, atau keduanya tidak cocok.",
     recipient:
-      "Nomor PPN penerima hilang atau berada di luar cakupan PPN UE untuk transaksi ini.",
+      "Nomor PPN pelanggan tidak ada atau tidak sesuai untuk penjualan UE.",
     regime:
       "Perlakuan PPN tidak sesuai dengan ketentuan pada tanggal penyerahan.",
     void: "Faktur yang telah diterbitkan dibatalkan. Periksa penyesuaian pajaknya.",
     notice:
       "Tanggal penerima diberi tahu tentang koreksi masih perlu dibuktikan.",
-    amount: "Total faktur tidak cocok dengan jumlah baris tanpa PPN.",
-    currency: "Bukti konversi resmi ke euro belum tersedia.",
+    amount: "Total faktur tidak cocok dengan baris tanpa PPN.",
+    currency: "Kurs ke euro untuk faktur ini tidak ada.",
     advance:
       "Ada uang muka untuk jasa ini. Periksa dasar pengenaan pajak dan tanggalnya.",
     taxPoint: "Bukti tanggal terutangnya PPN belum memadai.",

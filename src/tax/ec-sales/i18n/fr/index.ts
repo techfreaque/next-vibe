@@ -3,25 +3,25 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "État récapitulatif de TVA",
   description:
-    "Vérifiez les ventes intracommunautaires par numéro de TVA du destinataire et par type d’opération.",
+    "Ventes à des entreprises d’autres pays de l’UE, une ligne par numéro de TVA du client.",
   company: "Entreprise",
   coverage:
-    "Le relevé couvre les factures émises. Rapprochez séparément les opérations déclarables enregistrées ailleurs.",
+    "Seules les factures émises ici sont comptées. Ajoutez vous-même les ventes enregistrées ailleurs.",
   chooseCompany:
     "Sélectionnez l’entreprise dont vous souhaitez examiner les ventes.",
   jurisdiction: "Juridiction fiscale",
   period: "Période de déclaration",
   periodFormat: "Saisissez un mois (2026-10) ou un trimestre (2026-Q4).",
-  issuer: "Numéro de TVA de l’émetteur",
+  issuer: "Votre numéro de TVA, si vous en avez plusieurs",
   loaded: "État récapitulatif chargé",
   back: "Retour",
   vatReturn: "Déclaration de TVA",
   dateRange: "Du {{from}} au {{to}}",
-  filingVatId: "Numéro de TVA de l’émetteur {{vatId}}",
+  filingVatId: "Vendu sous le numéro de TVA {{vatId}}",
   groups: "Ventes par destinataire",
   unresolved: "Factures à vérifier",
-  noGroups: "Aucune vente classée pour cette période",
-  vies: "Les numéros de TVA proviennent des factures émises. Leur statut dans VIES reste à vérifier.",
+  noGroups: "Aucune vente à des entreprises de l’UE sur cette période",
+  vies: "Les numéros de TVA viennent des factures. Ils n’ont pas été vérifiés dans le registre de l’UE (VIES).",
   originalInvoice: "Facture d’origine",
   tags: {
     tax: "Fiscalité",
@@ -36,13 +36,12 @@ export const translations: typeof enTranslations = {
     review:
       "Vous pouvez préparer le XML slovaque après vérification des justificatifs.",
     unresolved:
-      "Complétez les justificatifs manquants avant de préparer le XML.",
-    empty:
-      "Aucune opération à déclarer pour ce numéro de TVA et cette période.",
+      "Réglez d’abord les factures ci-dessous, ensuite le fichier XML pourra être préparé.",
+    empty: "Rien à déclarer pour cette période.",
     roundingReview:
       "Ces opérations donnent un solde nul ou s’arrondissent à zéro euro. Vérifiez les justificatifs avant de déposer la déclaration manuellement.",
     profile:
-      "La consultation des factures est disponible pour ce pays. L’export XML officiel n’est pas disponible.",
+      "Pour ce pays, vous trouvez les chiffres ici et les déclarez vous-même sur le site de l’administration fiscale. Il n’y a pas de fichier prêt.",
     jurisdiction:
       "Aucune juridiction fiscale de l’UE n’est configurée pour cette entreprise.",
     period: "Le formulaire officiel n’est pas disponible pour cette période.",
@@ -53,21 +52,20 @@ export const translations: typeof enTranslations = {
   },
   issues: {
     snapshot:
-      "Les données fiscales enregistrées lors de l’émission de la facture sont manquantes.",
+      "Les données fiscales enregistrées à l’émission de cette facture manquent.",
     original:
-      "La facture d’origine ou le lien avec l’avoir manque ou présente une incohérence.",
+      "Cet avoir n’est pas clairement relié à la facture qu’il corrige.",
     issuer:
-      "Le numéro de TVA ou le pays d’immatriculation de l’émetteur manque ou présente une incohérence.",
+      "Votre numéro de TVA ou son pays manque sur cette facture, ou les deux ne concordent pas.",
     recipient:
-      "Le numéro de TVA du destinataire manque ou ne relève pas du régime de TVA européen applicable à cette opération.",
+      "Le numéro de TVA du client manque ou ne convient pas à une vente dans l’UE.",
     regime:
       "Le traitement de la TVA diffère du régime applicable à la date de livraison.",
     void: "Une facture émise a été annulée. Vérifiez la régularisation fiscale correspondante.",
     notice:
       "La date à laquelle le destinataire a reçu la notification de la correction reste à justifier.",
-    amount:
-      "Le total de la facture ne correspond pas à la somme des lignes hors TVA.",
-    currency: "Le justificatif de conversion réglementaire en euros manque.",
+    amount: "Le total de la facture ne correspond pas à ses lignes sans TVA.",
+    currency: "Le taux de change en euros manque pour cette facture.",
     advance:
       "Un acompte sur une prestation a été constaté. Vérifiez les montants et les dates d’exigibilité.",
     taxPoint:

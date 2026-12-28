@@ -3,24 +3,24 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Declaração recapitulativa de IVA",
   description:
-    "Confira as vendas dentro da UE por número de IVA do destinatário e tipo de operação.",
+    "Vendas a empresas de outros países da UE, uma linha por NIF do cliente.",
   company: "Empresa",
   coverage:
-    "O relatório cobre as faturas emitidas. Concilie à parte as operações declaráveis registradas em outras fontes.",
+    "Só contam as faturas emitidas aqui. Acrescente as vendas registadas noutro lado.",
   chooseCompany: "Selecione a empresa cujas vendas deseja conferir.",
   jurisdiction: "Jurisdição fiscal",
   period: "Período da declaração",
   periodFormat: "Informe um mês (2026-10) ou trimestre (2026-Q4).",
-  issuer: "Número de IVA do emitente",
+  issuer: "O seu NIF, se tiver vários",
   loaded: "Declaração recapitulativa carregada",
   back: "Voltar",
   vatReturn: "Declaração de IVA",
   dateRange: "De {{from}} a {{to}}",
-  filingVatId: "Número de IVA do emitente {{vatId}}",
+  filingVatId: "Vendido com o NIF {{vatId}}",
   groups: "Vendas por destinatário",
   unresolved: "Faturas a conferir",
-  noGroups: "Nenhuma venda classificada neste período",
-  vies: "Os números de IVA vêm das faturas emitidas. A verificação no VIES está pendente.",
+  noGroups: "Sem vendas a empresas da UE neste período",
+  vies: "Os NIF vêm das faturas. Não foram verificados no registo da UE (VIES).",
   originalInvoice: "Fatura original",
   tags: {
     tax: "Tributos",
@@ -33,12 +33,13 @@ export const translations: typeof enTranslations = {
   },
   availability: {
     review: "Após conferir os documentos, você pode preparar o XML eslovaco.",
-    unresolved: "Resolva as pendências antes de preparar o XML.",
-    empty: "Não há itens a declarar para este número de IVA e período.",
+    unresolved:
+      "Resolva primeiro as faturas abaixo; depois pode preparar o ficheiro XML.",
+    empty: "Nada a declarar neste período.",
     roundingReview:
       "O saldo dessas operações é zero ou resulta em zero euros após o arredondamento. Confira os comprovantes antes de entregar a declaração manualmente.",
     profile:
-      "Para este país, é possível conferir as faturas. O XML oficial não está disponível.",
+      "Para este país tem aqui os valores e entrega-os no site das finanças. Não há ficheiro pronto.",
     jurisdiction: "A empresa não tem uma jurisdição fiscal da UE configurada.",
     period: "O formulário oficial não está disponível para o período.",
     frequency:
@@ -47,20 +48,18 @@ export const translations: typeof enTranslations = {
     schema: "O esquema XML oficial da Eslováquia não está disponível.",
   },
   issues: {
-    snapshot: "Faltam os dados fiscais registrados na emissão da fatura.",
+    snapshot: "Faltam os dados fiscais guardados na emissão desta fatura.",
     original:
-      "A fatura original ou seu vínculo com a nota de crédito está ausente ou inconsistente.",
-    issuer:
-      "O número de IVA ou o país de registro do emitente está ausente ou inconsistente.",
-    recipient:
-      "O número de IVA do destinatário está ausente ou fora do regime europeu aplicável à operação.",
+      "Esta nota de crédito não está claramente ligada à fatura que corrige.",
+    issuer: "Falta o seu NIF ou o país nesta fatura, ou não coincidem.",
+    recipient: "Falta o NIF do cliente ou não serve para uma venda na UE.",
     regime:
       "O tratamento do IVA é incompatível com o regime vigente na data do fornecimento.",
     void: "Uma fatura emitida foi cancelada. Confira o ajuste tributário correspondente.",
     notice:
       "Falta comprovar a data em que o destinatário recebeu a comunicação sobre a correção.",
-    amount: "O total da fatura não bate com a soma dos itens sem IVA.",
-    currency: "Falta o comprovante da conversão legal para euros.",
+    amount: "O total da fatura não coincide com as linhas sem IVA.",
+    currency: "Falta a taxa de câmbio para euros desta fatura.",
     advance:
       "Foi registrado um adiantamento por um serviço. Confira os valores tributáveis e as datas.",
     taxPoint: "Faltam provas da data em que o IVA se tornou exigível.",
