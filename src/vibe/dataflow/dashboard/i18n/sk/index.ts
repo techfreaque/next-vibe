@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
     period: "Obdobie",
     periodOwn: "Vlastné obdobie každého bloku",
     periods: {
+      today: "Dnes",
       "this-month": "Tento mesiac",
       "last-month": "Minulý mesiac",
       "this-quarter": "Tento štvrťrok",

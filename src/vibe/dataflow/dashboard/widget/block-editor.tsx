@@ -202,7 +202,7 @@ function BlockSettings({
       {block.result?.range && (
         <Choice
           label={t("edit.period")}
-          value={block.period ?? SENSE_PERIODS[0]}
+          value={block.period ?? "this-month"}
           options={SENSE_PERIODS.map((period) => ({
             value: period,
             label: t(`view.periods.${period}`),

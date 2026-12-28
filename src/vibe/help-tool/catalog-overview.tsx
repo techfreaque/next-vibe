@@ -105,10 +105,10 @@ function actionArgs({
   urlPathParams,
 }: SenseLink): Record<string, string> {
   return Object.fromEntries(
-    Object.entries({ ...data, ...urlPathParams }).map(([key, value]) => [
-      key,
-      String(value),
-    ]),
+    Object.entries({ ...data, ...urlPathParams }).flatMap(([key, value]) =>
+      // A button of the overview fills plain fields, never groups or lines.
+      typeof value === "object" ? [] : [[key, String(value)]],
+    ),
   );
 }
 

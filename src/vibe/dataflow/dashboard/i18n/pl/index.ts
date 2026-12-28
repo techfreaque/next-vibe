@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
     period: "Okres",
     periodOwn: "Własny okres każdego bloku",
     periods: {
+      today: "Dzisiaj",
       "this-month": "Ten miesiąc",
       "last-month": "Poprzedni miesiąc",
       "this-quarter": "Ten kwartał",

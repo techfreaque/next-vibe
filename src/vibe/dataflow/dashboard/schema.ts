@@ -75,6 +75,7 @@ const widthSchema = z.union([
 // ─── Period ──────────────────────────────────────────────────────────────────
 
 export const SENSE_PERIODS = [
+  "today",
   "this-month",
   "last-month",
   "this-quarter",
@@ -99,6 +100,8 @@ export function sensePeriodRange(
   const month = now.getUTCMonth();
   const today = now.getUTCDate();
   switch (period) {
+    case "today":
+      return { from: day(year, month, today), to: day(year, month, today + 1) };
     case "last-month":
       return { from: day(year, month - 1), to: day(year, month) };
     case "this-quarter": {

@@ -112,11 +112,20 @@ const measurementSchema = z.object({
   denominator: z.number().optional(),
 });
 
+const linkValueSchema = z.union([z.string(), z.number(), z.boolean()]);
+const linkGroupSchema = z.record(z.string(), linkValueSchema);
+
 /** Opens the tool behind a number, through that tool's own permissions. */
 export const senseLinkSchema = z.object({
   tool: z.string().min(1).max(160),
   label: z.string().max(120).optional(),
-  data: z.record(z.string(), z.union([z.string(), z.boolean()])).optional(),
+  /** Fills the form of the tool: values, a group of fields, or its lines. */
+  data: z
+    .record(
+      z.string(),
+      z.union([linkValueSchema, linkGroupSchema, z.array(linkGroupSchema)]),
+    )
+    .optional(),
   urlPathParams: z.record(z.string(), z.string()).optional(),
   /** After a create form: open the new record, its id read from the response. */
   created: z

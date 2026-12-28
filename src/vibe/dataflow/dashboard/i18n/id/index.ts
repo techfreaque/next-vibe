@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
     period: "Periode",
     periodOwn: "Periode masing-masing blok",
     periods: {
+      today: "Hari ini",
       "this-month": "Bulan ini",
       "last-month": "Bulan lalu",
       "this-quarter": "Kuartal ini",

@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
     period: "अवधि",
     periodOwn: "हर ब्लॉक की अपनी अवधि",
     periods: {
+      today: "आज",
       "this-month": "यह महीना",
       "last-month": "पिछला महीना",
       "this-quarter": "यह तिमाही",

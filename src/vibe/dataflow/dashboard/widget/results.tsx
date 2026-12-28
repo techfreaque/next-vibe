@@ -557,7 +557,21 @@ function Rows({
       </Section>
     );
   }
-  const amount = rest.find(isNumeric);
+  // Without column heads only the leading amount explains itself; a plain
+  // number needs its name.
+  const amount = (row: Row): string | undefined => {
+    const column = rest.find(
+      (candidate) =>
+        isNumeric(candidate) && typeof row.cells[candidate.id] === "number",
+    );
+    if (!column) {
+      return undefined;
+    }
+    const value = formatCell(column, row, locale);
+    return column.currencyColumn || column.unit
+      ? value
+      : `${column.label ?? ""} ${value}`.trim();
+  };
   const hasActions =
     onOpen !== undefined && result.rows.some((row) => row.actions?.length);
   const list = (
@@ -578,12 +592,7 @@ function Rows({
               .filter(({ type }) => type === "status")
               .map((column) => pill(column, row, locale))}
             trailing={
-              // Without column heads only the leading amount explains itself.
-              amount && (
-                <Span className="text-sm tabular-nums">
-                  {formatCell(amount, row, locale)}
-                </Span>
-              )
+              <Span className="text-sm tabular-nums">{amount(row)}</Span>
             }
             onClick={opener(row.link, onOpen)}
           />

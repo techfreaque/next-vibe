@@ -4,6 +4,7 @@ export const translations = {
     period: "Period",
     periodOwn: "Each block's own period",
     periods: {
+      today: "Today",
       "this-month": "This month",
       "last-month": "Last month",
       "this-quarter": "This quarter",
