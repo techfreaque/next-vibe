@@ -63,11 +63,14 @@ export interface CodeMetricsRow {
   ownerName: string | null;
   createdAt: Date;
   clicks: number;
+  visitors: number;
+  clickConversion: number | null;
   leads: number;
   signups: number;
   payers: number;
   revenueCents: number;
   commissionCents: number;
+  ownerCommissionCents: number;
   pendingCents: number;
   confirmedCents: number;
   ownerPaidCents: number;
@@ -101,13 +104,16 @@ export interface BucketRow {
 
 const SUCCEEDED = PaymentStatus.SUCCEEDED;
 
-/** USD cents of a payment row `p` (static FX table, same as finance). */
+/** Use recorded USD at payment time, with finance FX for unmeasured purchases. */
 function usdCentsSql(): SQL {
   const cases = Object.entries(FINANCE_CONFIG.fxToUsd).map(
     ([currency, rate]) =>
       sql`WHEN ${currency.toUpperCase()} THEN ${String(rate)}::numeric`,
   );
-  return sql`round(p.amount * 100 * (CASE upper(p.currency) ${sql.join(cases, sql` `)} ELSE 0 END))`;
+  return sql`coalesce(
+    (SELECT max(e.base_amount_usd_cents) FROM referral_earnings e WHERE e.transaction_id = p.id),
+    round(p.amount * 100 * (CASE upper(p.currency) ${sql.join(cases, sql` `)} ELSE 0 END))
+  )`;
 }
 
 function escapeLike(value: string): string {
@@ -151,7 +157,10 @@ function utcLiteral(date: Date): SQL {
   return sql`${date.toISOString()}::timestamptz AT TIME ZONE 'UTC'`;
 }
 
-function span(column: SQL, range: TimeSpan): SQL {
+function span(column: SQL, range?: TimeSpan): SQL {
+  if (!range) {
+    return sql`true`;
+  }
   return sql`${column} >= (${utcLiteral(range.from)}) AND ${column} < (${utcLiteral(range.to)})`;
 }
 
@@ -164,7 +173,7 @@ const referredPayments = sql`
 `;
 
 const referredEarnings = sql`
-  SELECT ur.referral_code_id AS code_id, e.amount_cents, e.status, e.level, e.created_at
+  SELECT ur.referral_code_id AS code_id, e.amount_cents, e.status, e.level, e.created_at, e.earner_user_id, s.owner_user_id
   FROM referral_earnings e
   JOIN user_referrals ur ON ur.referred_user_id = e.source_user_id
   JOIN scope s ON s.id = ur.referral_code_id
@@ -173,7 +182,7 @@ const referredEarnings = sql`
 /** Per-code metrics for one time span. */
 export async function queryCodeMetrics(
   filters: ReferralScopeFilters,
-  range: TimeSpan,
+  range?: TimeSpan,
 ): Promise<CodeMetricsRow[]> {
   const { rows } = await db.execute<
     QueryResultRow & {
@@ -186,22 +195,48 @@ export async function queryCodeMetrics(
       owner_name: string | null;
       created_at: Date;
       clicks: number;
+      visitors: number;
+      click_conversion: number | null;
       leads: number;
       signups: number;
       payers: number;
       revenue_cents: number;
       commission_cents: number;
+      owner_commission_cents: number;
       pending_cents: number;
       confirmed_cents: number;
       owner_paid_cents: number;
     }
   >(sql`
     WITH scope AS (${scopeSql(filters)}),
-    clicks AS (
-      SELECT s.id AS code_id, count(*)::int AS n
+    scoped_visits AS (
+      SELECT vc.code_id, v.lead_id, v.visited_at
       FROM ${CLICKED_CODE} JOIN scope s ON s.id = vc.code_id
       WHERE ${span(sql`v.visited_at`, range)}
+    ),
+    clicks AS (
+      SELECT v.code_id, count(*)::int AS n,
+        count(*) FILTER (WHERE EXISTS (
+          SELECT 1 FROM growth_journeys j
+          JOIN user_referrals ur ON ur.referred_user_id = j.user_id
+          WHERE j.lead_id = v.lead_id AND ur.referral_code_id = v.code_id
+            AND ur.created_at >= v.visited_at AND ${span(sql`ur.created_at`, range)}
+        ))::float8 / count(*) AS conversion
+      FROM scoped_visits v
       GROUP BY 1
+    ),
+    visitors AS (
+      SELECT code_id, count(DISTINCT lead_id)::int AS n
+      FROM (
+        SELECT code_id, lead_id FROM scoped_visits
+        UNION ALL
+        SELECT lr.referral_code_id, lr.lead_id
+        FROM lead_referrals lr
+        JOIN leads l ON l.id = lr.lead_id AND l.is_bot = false
+        JOIN scope s ON s.id = lr.referral_code_id
+        WHERE ${span(sql`lr.created_at`, range)}
+      ) attributed
+      GROUP BY code_id
     ),
     leads AS (
       SELECT lr.referral_code_id AS code_id, count(DISTINCT lr.lead_id)::int AS n
@@ -226,6 +261,9 @@ export async function queryCodeMetrics(
     earnings AS (
       SELECT code_id,
         coalesce(sum(amount_cents) FILTER (WHERE status <> ${ReferralEarningStatus.CANCELED}), 0)::float8 AS total,
+        coalesce(sum(amount_cents) FILTER (
+          WHERE status <> ${ReferralEarningStatus.CANCELED} AND earner_user_id = owner_user_id
+        ), 0)::float8 AS owner_total,
         coalesce(sum(amount_cents) FILTER (WHERE status = ${ReferralEarningStatus.PENDING}), 0)::float8 AS pending,
         coalesce(sum(amount_cents) FILTER (WHERE status = ${ReferralEarningStatus.CONFIRMED}), 0)::float8 AS confirmed
       FROM (${referredEarnings}) re
@@ -236,16 +274,18 @@ export async function queryCodeMetrics(
       SELECT r.user_id, coalesce(sum(r.amount_cents), 0)::float8 AS cents
       FROM payout_requests r
       WHERE r.status = ${PayoutStatus.COMPLETED} AND ${span(sql`coalesce(r.processed_at, r.created_at)`, range)}
+        AND ${range ? sql`true` : sql`false`}
         AND r.user_id IN (SELECT owner_user_id FROM scope)
       GROUP BY 1
     )
     SELECT s.id AS code_id, s.code, s.label, s.is_active, s.owner_user_id, s.owner_email, s.owner_name, s.created_at,
-      coalesce(c.n, 0) AS clicks, coalesce(l.n, 0) AS leads, coalesce(u.n, 0) AS signups,
+      coalesce(c.n, 0) AS clicks, c.conversion AS click_conversion, coalesce(v.n, 0) AS visitors, coalesce(l.n, 0) AS leads, coalesce(u.n, 0) AS signups,
       coalesce(p.payers, 0) AS payers, coalesce(p.cents, 0) AS revenue_cents,
-      coalesce(e.total, 0) AS commission_cents, coalesce(e.pending, 0) AS pending_cents,
+      coalesce(e.total, 0) AS commission_cents, coalesce(e.owner_total, 0) AS owner_commission_cents, coalesce(e.pending, 0) AS pending_cents,
       coalesce(e.confirmed, 0) AS confirmed_cents, coalesce(pd.cents, 0) AS owner_paid_cents
     FROM scope s
     LEFT JOIN clicks c ON c.code_id = s.id
+    LEFT JOIN visitors v ON v.code_id = s.id
     LEFT JOIN leads l ON l.code_id = s.id
     LEFT JOIN signups u ON u.code_id = s.id
     LEFT JOIN payments p ON p.code_id = s.id
@@ -262,11 +302,14 @@ export async function queryCodeMetrics(
     ownerName: row.owner_name,
     createdAt: new Date(row.created_at),
     clicks: row.clicks,
+    visitors: row.visitors,
+    clickConversion: row.click_conversion,
     leads: row.leads,
     signups: row.signups,
     payers: row.payers,
     revenueCents: row.revenue_cents,
     commissionCents: row.commission_cents,
+    ownerCommissionCents: row.owner_commission_cents,
     pendingCents: row.pending_cents,
     confirmedCents: row.confirmed_cents,
     ownerPaidCents: row.owner_paid_cents,

@@ -74,7 +74,7 @@ function sortValue(
     case ReferralCodeSort.CLICKS:
       return row.clicks;
     case ReferralCodeSort.CONVERSION:
-      return row.clicks > 0 ? row.signups / row.clicks : -1;
+      return row.clickConversion ?? -1;
     case ReferralCodeSort.NEWEST:
       return row.createdAt.getTime();
     default:

@@ -115,11 +115,6 @@ export function ReferralCodeReportWidget({
     }
   }
 
-  const ratio = (num: number, den: number): string =>
-    formatAnalyticsValue(den > 0 ? num / den : null, {
-      format: "percent",
-      locale,
-    });
   const day = (iso: string): string => formatDate(new Date(iso), locale, "PP");
 
   function openUser(userId: string): void {
@@ -443,9 +438,6 @@ export function ReferralCodeReportWidget({
           label={t("get.widget.kpi.signups")}
           value={kpis.signups.value}
           previous={kpis.signups.previous}
-          hint={t("get.widget.kpi.signupsHint", {
-            rate: ratio(kpis.signups.value, kpis.clicks.value),
-          })}
           sparkline={seriesValues(trend, "signups")}
           locale={locale}
         />

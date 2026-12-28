@@ -134,6 +134,7 @@ import { getStoredSkillMediaDefaults } from "./media-defaults";
 import { pickSkillVariant } from "./pick-variant";
 import { SkillsRepositoryClient } from "./repository-client";
 import { storedTools } from "./stored-tools";
+import { getSkillVariantLabel } from "./variant-label";
 
 function hasDuplicateSkillVariantIds(
   variants: readonly SkillVariantData[] | undefined,
@@ -612,7 +613,7 @@ export class SkillsRepository {
                   trustLevel: null,
                   variants: char.variants.map((variant) => ({
                     ...variant,
-                    variantName: t(variant.variantName),
+                    variantName: getSkillVariantLabel(variant, t),
                   })),
                 },
                 char.id,
@@ -687,7 +688,7 @@ export class SkillsRepository {
                 trustLevel: null,
                 variants: char.variants.map((variant) => ({
                   ...variant,
-                  variantName: t(variant.variantName),
+                  variantName: getSkillVariantLabel(variant, t),
                 })),
               },
               char.id,

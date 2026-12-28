@@ -118,7 +118,7 @@ export function buildCodeRow(
     leads: row.leads,
     signups: row.signups,
     payers: row.payers,
-    conversion: row.clicks > 0 ? row.signups / row.clicks : null,
+    conversion: row.clickConversion,
     revenueUsd: centsToUsd(row.revenueCents),
     commissionUsd: centsToUsd(row.commissionCents),
     pendingUsd: centsToUsd(row.pendingCents),

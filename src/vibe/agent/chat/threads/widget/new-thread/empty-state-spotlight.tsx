@@ -71,6 +71,7 @@ import {
   scopedTranslation as skillsScopedTranslation,
   type SkillsT,
 } from "../../../../skills/i18n";
+import { getSkillVariantLabel } from "../../../../skills/variant-label";
 import { getDefaultFolderConfig } from "../../../config";
 import { useModelSelectorState } from "../../../model-selector-state";
 import { useChatSettings } from "../../../settings/hooks";
@@ -291,7 +292,7 @@ function buildModes(params: {
     return {
       variantId: variant.id,
       composite: formatSkillId(skill.id, variant.id),
-      name: tSkills(variant.variantName),
+      name: getSkillVariantLabel(variant, tSkills),
       modelId: model?.id ?? null,
       modelName: model?.name ?? null,
       modelIcon: model?.icon ?? null,
@@ -364,7 +365,10 @@ function buildUserModes(params: {
     return {
       variantId: favorite ? `favorite:${favorite.id}` : variant.id,
       composite: favorite?.skillId ?? formatSkillId(skill.id, variant.id),
-      name: customName ?? favorite?.variantName ?? tSkills(variant.variantName),
+      name:
+        customName ??
+        favorite?.variantName ??
+        getSkillVariantLabel(variant, tSkills),
       modelId: model?.id ?? null,
       modelName: favorite?.modelInfo ?? model?.name ?? null,
       modelIcon: model?.icon ?? null,
@@ -373,7 +377,7 @@ function buildUserModes(params: {
       ...(ownMode
         ? {
             summary: t("widget.emptyState.spotlight.addMode.personalSummary", {
-              mode: tSkills(variant.variantName),
+              mode: getSkillVariantLabel(variant, tSkills),
             }),
             good: t(`widget.emptyState.use.${use}.good`),
             weak: t(`widget.emptyState.use.${use}.weak`),

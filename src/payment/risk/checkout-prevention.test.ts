@@ -288,9 +288,9 @@ it("denies from a previously recorded high assessment and from distinct signed n
   );
   expect(blocked).toMatchObject({
     success: false,
-    cardPaymentAccess: { reason: "CARD_PAYMENTS_BLOCKED" },
+    message: "The payment was declined.",
   });
-  expect(blocked?.message).toContain("cryptocurrency");
+  expect(blocked?.cardPaymentAccess).toBeUndefined();
 
   const other = crypto.randomUUID();
   await checkout(

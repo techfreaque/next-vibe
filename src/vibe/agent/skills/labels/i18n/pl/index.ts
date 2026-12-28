@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     },
     intelligence: {
       quick: "Szybki",
-      smart: "Tanio & Mądrze",
+      smart: "Inteligentny",
       brilliant: "Błyskotliwy",
     },
     price: {

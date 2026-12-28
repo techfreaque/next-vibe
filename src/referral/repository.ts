@@ -33,7 +33,6 @@ import {
 import { CreditPackType, CreditTransactionType } from "@/credits/enum";
 import type { CreditsT } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
-import { growthVisits } from "@/leads/growth/db";
 import { NotificationType } from "@/notifications/enum";
 import { NotificationsRepository } from "@/notifications/repository";
 
@@ -42,7 +41,7 @@ import type {
   ManualPayoutRequest,
   ManualPayoutResponse,
 } from "./admin/payouts/manual/definition";
-import { queryPartnerBalances } from "./analytics/queries";
+import { queryCodeMetrics, queryPartnerBalances } from "./analytics/queries";
 import type {
   CodesListGetResponseOutput,
   ReferralCode,
@@ -194,61 +193,20 @@ export class ReferralRepository {
     try {
       logger.debug("Getting referral codes for user", { userId });
 
-      const codes = await db
-        .select()
-        .from(referralCodes)
-        .where(eq(referralCodes.ownerUserId, userId))
-        .orderBy(desc(referralCodes.createdAt));
-
-      // Get stats for each code
-      const codesWithStats: CodesListGetResponseOutput["codes"] =
-        await Promise.all(
-          codes.map(async (code) => {
-            // Count signups: users referred by this code (permanent, deduplicated)
-            const [signupCount] = await db
-              .select({ count: sql<number>`count(*)::int` })
-              .from(userReferrals)
-              .where(eq(userReferrals.referralCodeId, code.id));
-
-            // Count distinct lead IDs with a measured visit using this code.
-            const [visitorCount] = await db
-              .select({
-                count: sql<number>`count(distinct ${growthVisits.leadId})::int`,
-              })
-              .from(growthVisits)
-              .where(eq(growthVisits.refCode, code.code));
-
-            // Get earnings and revenue for this code from users referred by this code
-            // Revenue = total amount paid by referred users (amountCents / POOL_PERCENTAGE)
-            // Earnings = commission earned by code owner
-            const [stats] = await db
-              .select({
-                totalEarnings: sql<number>`COALESCE(SUM(${referralEarnings.amountCents}), 0)::int`,
-                // Revenue = earnings / total pool percentage
-                totalRevenue: sql<number>`COALESCE(SUM(${referralEarnings.amountCents}), 0)::int * ${Math.round(1 / (REFERRAL_CONFIG.DIRECT_PERCENTAGE + REFERRAL_CONFIG.UPLINE_PERCENTAGE))}`,
-              })
-              .from(referralEarnings)
-              .innerJoin(
-                userReferrals,
-                eq(referralEarnings.sourceUserId, userReferrals.referredUserId),
-              )
-              .where(
-                and(
-                  eq(userReferrals.referralCodeId, code.id),
-                  eq(referralEarnings.earnerUserId, userId), // Only count earnings for this code owner
-                ),
-              );
-
-            return {
+      const codes = await queryCodeMetrics({ ownerUserId: userId });
+      const codesWithStats = codes
+        .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .map(
+          (code) =>
+            ({
               code: code.code,
               label: code.label,
-              currentVisitors: visitorCount?.count ?? 0,
-              totalSignups: signupCount?.count ?? 0,
-              totalRevenueCents: stats?.totalRevenue ?? 0,
-              totalEarningsCents: stats?.totalEarnings ?? 0,
+              currentVisitors: code.visitors,
+              totalSignups: code.signups,
+              totalRevenueCents: code.revenueCents,
+              totalEarningsCents: code.ownerCommissionCents,
               isActive: code.isActive,
-            } satisfies ReferralCode;
-          }),
+            }) satisfies ReferralCode,
         );
 
       return success<CodesListGetResponseOutput>({ codes: codesWithStats });

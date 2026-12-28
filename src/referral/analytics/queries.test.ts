@@ -73,7 +73,7 @@ describe("referral analytics queries", () => {
         INSERT INTO growth_visits (lead_id, visited_at, ref_code)
         SELECT id, now() - interval '4 days', lower(${CODE}) FROM l1
         UNION ALL SELECT id, now() - interval '4 days' + interval '1 hour', ${CODE} FROM l1
-        UNION ALL SELECT id, now() - interval '4 days', ${CODE} FROM l2
+        UNION ALL SELECT id, now() - interval '4 days' + interval '2 hours', ${CODE} FROM l1
         RETURNING 1
       ), credited AS (
         INSERT INTO lead_referrals (referral_code_id, lead_id, created_at)
@@ -99,10 +99,10 @@ describe("referral analytics queries", () => {
         INSERT INTO payment_transactions (user_id, amount, currency, status, created_at)
         VALUES (${ids.b}, 8.00, 'USD', 'enums.paymentStatus.failed', now() - interval '1 day') RETURNING id
       )
-      INSERT INTO referral_earnings (earner_user_id, source_user_id, transaction_id, level, amount_cents, currency, status, created_at)
-      SELECT ${ids.owner}::uuid, ${ids.a}::uuid, id, 0, 80, 'CREDITS', 'enums.earningStatus.confirmed', now() - interval '2 days' FROM p1
-      UNION ALL SELECT ${ids.owner}::uuid, ${ids.a}::uuid, id, 0, 108, 'CREDITS', 'enums.earningStatus.pending', now() - interval '1 day' FROM p2
-      UNION ALL SELECT ${ids.owner}::uuid, ${ids.a}::uuid, id, 1, 54, 'CREDITS', 'enums.earningStatus.canceled', now() - interval '1 day' FROM p2
+      INSERT INTO referral_earnings (earner_user_id, source_user_id, transaction_id, level, amount_cents, currency, status, created_at, base_amount_usd_cents)
+      SELECT ${ids.owner}::uuid, ${ids.a}::uuid, id, 0, 80, 'CREDITS', 'enums.earningStatus.confirmed', now() - interval '2 days', 800 FROM p1
+      UNION ALL SELECT ${ids.owner}::uuid, ${ids.a}::uuid, id, 0, 109, 'CREDITS', 'enums.earningStatus.pending', now() - interval '1 day', 1090 FROM p2
+      UNION ALL SELECT ${ids.owner}::uuid, ${ids.a}::uuid, id, 1, 54, 'CREDITS', 'enums.earningStatus.canceled', now() - interval '1 day', 1090 FROM p2
     `);
     await db.execute(sql`
       INSERT INTO payout_requests (user_id, amount_cents, currency, status, processed_at, created_at) VALUES
@@ -120,13 +120,16 @@ describe("referral analytics queries", () => {
     const [row] = await queryCodeMetrics({ codeId }, range);
     expect(row?.code).toBe(CODE);
     expect(row?.clicks).toBe(3);
+    expect(row?.visitors).toBe(2);
+    expect(row?.clickConversion).toBe(0);
+    expect(row?.ownerCommissionCents).toBe(189);
     expect(row?.leads).toBe(2);
     expect(row?.signups).toBe(2);
     expect(row?.payers).toBe(1);
-    // 800 USD cents + 10 EUR * 1.08 = 1880
-    expect(row?.revenueCents).toBe(1880);
-    expect(row?.commissionCents).toBe(188);
-    expect(row?.pendingCents).toBe(108);
+    // Use the original recorded USD base once for each payment.
+    expect(row?.revenueCents).toBe(1890);
+    expect(row?.commissionCents).toBe(189);
+    expect(row?.pendingCents).toBe(109);
     expect(row?.confirmedCents).toBe(80);
     expect(row?.ownerPaidCents).toBe(4000);
   });
@@ -138,8 +141,8 @@ describe("referral analytics queries", () => {
       leads: 2,
       signups: 2,
       payers: 1,
-      revenueCents: 1880,
-      commissionCents: 188,
+      revenueCents: 1890,
+      commissionCents: 189,
       canceledCents: 54,
       payoutsPaidCents: 4000,
     });
@@ -153,8 +156,8 @@ describe("referral analytics queries", () => {
   it("buckets the series", async () => {
     const series = await querySeries({ codeId }, range, "day");
     expect(series.clicks.reduce((s, r) => s + r.value, 0)).toBe(3);
-    expect(series.revenue.reduce((s, r) => s + r.value, 0)).toBeCloseTo(18.8);
-    expect(series.commission.reduce((s, r) => s + r.value, 0)).toBeCloseTo(1.88);
+    expect(series.revenue.reduce((s, r) => s + r.value, 0)).toBeCloseTo(18.9);
+    expect(series.commission.reduce((s, r) => s + r.value, 0)).toBeCloseTo(1.89);
   });
 
   it("reports payout states for the scope", async () => {
@@ -174,7 +177,7 @@ describe("referral analytics queries", () => {
     if (!result.success) {
       return;
     }
-    expect(result.data.kpis.revenueUsd.value).toBeCloseTo(18.8);
+    expect(result.data.kpis.revenueUsd.value).toBeCloseTo(18.9);
     expect(result.data.kpis.clicks.previous).toBe(0);
     expect(result.data.pendingPayouts).toEqual({ count: 1, amountUsd: 41 });
     expect(result.data.topCodes[0]?.key).toBe(CODE);

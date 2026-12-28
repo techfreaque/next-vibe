@@ -45,6 +45,7 @@ import { NO_SKILL_ID } from "../constants";
 import { scopedTranslation as charactersScopedTranslation } from "../i18n";
 import { pickSkillVariant } from "../pick-variant";
 import { SkillsRepository } from "../repository";
+import { getSkillVariantLabel } from "../variant-label";
 import {
   chatFavorites,
   FAVORITE_CONFIG_COLUMNS,
@@ -497,7 +498,7 @@ export class ChatFavoritesRepository {
         const defaultSkill = DEFAULT_SKILLS.find((s) => s.id === row.skillId);
         const variant = pickSkillVariant(defaultSkill?.variants, row.variantId);
         if (variant?.variantName) {
-          variantLabel = charT(variant.variantName);
+          variantLabel = getSkillVariantLabel(variant, charT);
         }
       }
       const characterName = variantLabel

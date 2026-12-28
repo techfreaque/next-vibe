@@ -109,6 +109,7 @@ import { FavoriteSelectProvider } from "../../skills/favorites/favorite-select-c
 import { useChatFavorites } from "../../skills/favorites/hooks/hooks";
 import { scopedTranslation as skillsScopedTranslation } from "../../skills/i18n";
 import { pickSkillVariant } from "../../skills/pick-variant";
+import { getSkillVariantLabel } from "../../skills/variant-label";
 import { SearchProvider, SearchProviderOptions } from "../../web-search/enum";
 import { scopedTranslation as searchScopedTranslation } from "../../web-search/i18n";
 import { parseSkillId } from "../slugify";
@@ -651,7 +652,7 @@ function getVariantLabelForFav(
     return null;
   }
   return variant.variantName
-    ? skillsScopedTranslation.scopedT(locale).t(variant.variantName)
+    ? getSkillVariantLabel(variant, skillsScopedTranslation.scopedT(locale).t)
     : null;
 }
 

@@ -210,11 +210,6 @@ export function ReferralOverviewWidget({
   const kpis = value?.kpis;
   const period = value?.window;
   const money = { format: "currency" as const, currency: "USD", locale };
-  const ratio = (num: number, den: number): string =>
-    formatAnalyticsValue(den > 0 ? num / den : null, {
-      format: "percent",
-      locale,
-    });
 
   return (
     <WidgetShell layout="page" className="min-w-0">
@@ -331,9 +326,6 @@ export function ReferralOverviewWidget({
                 label={t("get.widget.kpi.signups")}
                 value={kpis.signups.value}
                 previous={kpis.signups.previous}
-                hint={t("get.widget.kpi.signupsHint", {
-                  rate: ratio(kpis.signups.value, kpis.clicks.value),
-                })}
                 sparkline={seriesValues(value.trend, "signups")}
                 locale={locale}
               />

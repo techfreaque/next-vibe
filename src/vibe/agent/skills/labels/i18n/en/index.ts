@@ -39,7 +39,7 @@ export const translations = {
     },
     intelligence: {
       quick: "Quick",
-      smart: "Smart & Cheap",
+      smart: "Smart",
       brilliant: "Brilliant",
     },
     price: {

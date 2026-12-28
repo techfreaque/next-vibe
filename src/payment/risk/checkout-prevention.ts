@@ -21,6 +21,7 @@ import {
   ProductIds,
 } from "@/products/repository-client";
 
+import { scopedTranslation as checkoutTranslation } from "../checkout/i18n";
 import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../checkout/risk-hold";
 import { paymentDisputes, paymentTransactions } from "../db";
 import {
@@ -41,7 +42,6 @@ import {
   PURCHASE_CLUSTER_MIN_EUR_MINOR,
   PURCHASE_CLUSTER_WINDOW_MS,
 } from "./attempt-rules";
-import { scopedTranslation } from "./card-block/i18n";
 import { checkCardCheckout } from "./card-block/state";
 import { hasMultipleUnrelatedCardholderNames } from "./card-identity/names";
 import { paymentRiskAssessments } from "./db";
@@ -537,9 +537,8 @@ export async function evaluateHostedCardCheckout(
   });
   return {
     denied: fail({
-      message: scopedTranslation.scopedT(locale).t("errors.checkoutBlocked"),
+      message: checkoutTranslation.scopedT(locale).t("retry.reason.other"),
       errorType: ErrorResponseTypes.FORBIDDEN,
-      cardPaymentAccess: { reason: "CARD_PAYMENTS_BLOCKED" },
       expected: true,
     }),
     snapshot: { ...withAnchors, checkoutRiskReason: reason },

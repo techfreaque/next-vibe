@@ -16,6 +16,7 @@ import { NO_SKILL_ID } from "./constants";
 import { SkillOwnershipType } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { storedTools } from "./stored-tools";
+import { getSkillVariantLabel } from "./variant-label";
 
 export function buildDefaultSkillGetResponse(
   rawSkillId: string | undefined,
@@ -45,7 +46,7 @@ export function buildDefaultSkillGetResponse(
       toolGuardrails: defaultSkill.toolGuardrails ?? null,
       variants: defaultSkill.variants.map((v) => ({
         id: v.id,
-        displayName: t(v.variantName),
+        displayName: getSkillVariantLabel(v, t),
         description: v.description ? t(v.description) : undefined,
         strength: v.strength ? t(v.strength) : undefined,
         weakness: v.weakness ? t(v.weakness) : undefined,

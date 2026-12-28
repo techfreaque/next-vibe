@@ -85,6 +85,7 @@ import { NO_SKILL_ID } from "../constants";
 import { SkillCategory } from "../enum";
 import { scopedTranslation as skillsScopedTranslation } from "../i18n";
 import { pickSkillVariant } from "../pick-variant";
+import { getSkillVariantLabel } from "../variant-label";
 import definition, { type FavoriteCard } from "./definition";
 import { useFavoriteSelectOverride } from "./favorite-select-context";
 import { scopedTranslation } from "./i18n";
@@ -130,7 +131,7 @@ function getVariantLabel(
     return null;
   }
   return variant.variantName
-    ? skillsScopedTranslation.scopedT(locale).t(variant.variantName)
+    ? getSkillVariantLabel(variant, skillsScopedTranslation.scopedT(locale).t)
     : null;
 }
 
