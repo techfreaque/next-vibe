@@ -17,7 +17,7 @@ export const translations = {
       "{{count}} free options and {{appName}}, checked on their own pricing, filter and privacy pages. Every limit the landing page leaves out.",
   },
   intro: {
-    lead: "Yes, you can chat with uncensored AI for free: {{appName}} gives you {{guestCredits}} credits a month without an account, about {{cheapMessages}} messages on {{cheapName}}. Plenty of other sites promise free and uncensored too; then comes the daily cap, the basic model instead of the good one, or a 40 GB download.",
+    lead: "You can try uncensored AI for free. {{appName}} gives you {{guestCredits}} credits a month without an account.",
     leadNone:
       "Free and uncensored: plenty of sites promise it. Then comes the daily cap after three answers, the basic model instead of the good one, the email check before any credits, or a 40 GB download.",
     p2: "Here is what each option really gives you for free, according to its own pages (last checked {{date}}). Full disclosure: we buy models from some of these providers and offer them in our chat. Where they give more for free, we say so.",
@@ -49,12 +49,10 @@ export const translations = {
   budget: {
     title: "How far the free credits go",
     intro:
-      "The three cheapest uncensored models, with live prices. One reference message each; long chats and long answers cost more.",
+      "Uncensored models with the lowest prices for a short reply without history. Where there is enough data, the answer counts use the members’ average.",
     colModel: "Model",
-    colPrice: "Per message",
     colGuest: "With {{guestCredits}} guest credits",
     colAccount: "With {{freeCredits}} account credits",
-    messages: "about {{count}} messages",
     footnote:
       "Free credits renew every month. Running out mid-month? Wait for the renewal, create a free account, or pick a plan.",
     restrictionsLink: "AI with no restrictions: what goes away, what stays",

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       "{{count}} darmowych opcji i {{appName}}, sprawdzonych na ich własnych stronach z cenami, filtrami i prywatnością. Ze wszystkimi limitami, o których strona główna milczy.",
   },
   intro: {
-    lead: "Tak, z AI bez cenzury pogadasz za darmo: {{appName}} daje ci {{guestCredits}} kredytów miesięcznie bez konta, czyli około {{cheapMessages}} wiadomości z {{cheapName}}. Darmowe AI bez cenzury obiecuje też wiele innych stron. Potem przychodzi dzienny limit, model podstawowy zamiast dobrego albo pobieranie 40 GB.",
+    lead: "Z AI bez cenzury możesz rozmawiać za darmo. {{appName}} daje Ci co miesiąc {{guestCredits}} kredytów bez zakładania konta.",
     leadNone:
       "Za darmo i bez cenzury: obiecuje to wielu. Potem przychodzi dzienny limit po trzech odpowiedziach, model podstawowy zamiast dobrego, potwierdzenie maila przed jakimkolwiek kredytem albo pobieranie 40 GB.",
     p2: "Oto co każda opcja naprawdę daje za darmo, według jej własnych stron (ostatnio sprawdzone {{date}}). Mówimy wprost: kupujemy modele od części tych dostawców i udostępniamy je w naszym czacie. Jeśli dają za darmo więcej, piszemy to.",
@@ -52,12 +52,10 @@ export const translations: typeof enTranslations = {
   budget: {
     title: "Na ile starczą darmowe kredyty",
     intro:
-      "Trzy najtańsze modele bez cenzury z cenami na żywo. Liczymy jedną wiadomość referencyjną. Długie rozmowy i długie odpowiedzi kosztują więcej.",
+      "Modele bez cenzury z najniższą ceną krótkiej odpowiedzi bez historii rozmowy. Gdy mamy dość danych, podajemy liczbę odpowiedzi według średniej użytkowników.",
     colModel: "Model",
-    colPrice: "Za wiadomość",
     colGuest: "Z {{guestCredits}} kredytami gościa",
     colAccount: "Z {{freeCredits}} kredytami z konta",
-    messages: "około {{count}} wiadomości",
     footnote:
       "Darmowe kredyty odnawiają się co miesiąc. Skończyły się w połowie miesiąca? Poczekaj na odnowienie, załóż darmowe konto albo wybierz plan.",
     restrictionsLink: "AI bez ograniczeń: co znika, a co zostaje",
