@@ -331,11 +331,18 @@ function seriesEvents(data: SeriesQuery): SQL {
       ? visitEvents(data.range, data.excludeBots !== false)
       : leadEvents(data.range, data.currency)[metric];
   const includeChats = metric === AcquisitionMetric.FIRST_CHATS;
+  const signups = metric === AcquisitionMetric.SIGNUPS;
+  // Keep the original account-to-lead mapping and read source details only for the signups reported here.
+  const leadCondition = signups
+    ? sql`l.id IN (
+        SELECT lead_id FROM acquired_users WHERE ${between(sql`created_at`, data.range)}
+      )`
+    : sql`true`;
   const context = visitsOnly
     ? sql``
     : sql`acquired_users AS (${acquiredUsers}),
         historical_chats AS (${historicalChats}),
-        lead_sources AS (${leadSources(sql`true`, includeChats)}),
+        lead_sources AS (${leadSources(leadCondition, includeChats, !signups)}),
         account_sources AS (${accountSources}),
         payments AS (${succeededPayments}),`;
   return sql`WITH ${context} events(metric, happened_at, source_type, source, medium, campaign, referrer_host, ref_code, value) AS (${events})`;
