@@ -21,7 +21,7 @@ import { scopedTranslation } from "../i18n";
  * costs a round trip the person waits for. A higher number means a read was
  * added: hand on the row that was already read, or read beside the others.
  */
-const MOST_CALLS = 78;
+const MOST_CALLS = 75;
 
 const cleanups: Array<() => Promise<void>> = [];
 let previousReplayMode: string | undefined;
