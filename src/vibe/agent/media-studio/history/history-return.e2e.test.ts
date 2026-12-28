@@ -52,9 +52,7 @@ describe("E2E: Media Studio return", () => {
         });
 
         const title = "A voice result completed while the gallery was away";
-        if (!offline) {
-          await subscribed.promise;
-        }
+        await subscribed.promise;
         if (offline) {
           await setVisibility(page, true);
           await context.setOffline(true);

@@ -14,6 +14,8 @@ export VIBE_TEST_ATLAS_URL=http://localhost:3150
 export VIBE_TEST_HERMES_URL=http://localhost:3160
 export VIBE_FIXTURE_REPLAY_ONLY=1 VIBE_TEST_ALLOW_PAID=0
 export NEXT_PUBLIC_VIBE_MODE=dev
+# The browser aborts speech generation. A fixture key lets the app render the voice form.
+export ELEVENLABS_API_KEY=local-replay-fixture
 
 # The workflow already migrated and seeded the caller. Clone it for the peer
 # before either server opens a pool. The workflow owns the PostgreSQL service.
