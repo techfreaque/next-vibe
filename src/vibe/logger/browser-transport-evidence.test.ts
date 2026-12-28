@@ -5,10 +5,13 @@ import {
   browserRequestFailureEvidence,
   browserTransportComparison,
   foreignFetchWrapperEvidence,
+  otherConnectionSince,
   recordBrowserEdgeResponse,
   recordBrowserRequestAbort,
   recordBrowserRequestFailure,
+  recordBrowserSocketRead,
   recordBrowserTransportFailure,
+  resetBrowserTransportEvidenceForTests,
 } from "./browser-transport-evidence";
 
 it("links a network rejection to its handled request by exception identity", () => {
@@ -181,3 +184,21 @@ it("links an unhandled abort to the request callApi aborted and spots a replaced
   expect(evidence?.sourceLength).toBeGreaterThan(0);
 });
 
+
+it("says whether another connection worked while a request got no answer", () => {
+  resetBrowserTransportEvidenceForTests();
+  expect(otherConnectionSince(1_000)).toEqual({
+    socketHeardAfterMs: null,
+    socketOpenedAfterMs: null,
+    edgeAnsweredAfterMs: null,
+  });
+  recordBrowserSocketRead(900, 200);
+  expect(otherConnectionSince(1_000).socketHeardAfterMs).toBeNull();
+  recordBrowserSocketRead(4_000, 200);
+  expect(otherConnectionSince(1_000)).toEqual({
+    socketHeardAfterMs: 3_000,
+    socketOpenedAfterMs: -800,
+    edgeAnsweredAfterMs: null,
+  });
+  resetBrowserTransportEvidenceForTests();
+});

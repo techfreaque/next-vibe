@@ -2577,6 +2577,11 @@ describe("request id propagation", () => {
             timingPhase: "unavailable",
           }),
           browserTransportDetail: {
+            otherConnection: {
+              socketHeardAfterMs: null,
+              socketOpenedAfterMs: null,
+              edgeAnsweredAfterMs: null,
+            },
             transport: "websocket",
             requestId: "browser-socket-request",
             offsetMs: -7_000,

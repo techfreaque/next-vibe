@@ -45,6 +45,7 @@ import {
   browserHttpPathSince,
   browserTransportComparison,
   onBrowserEdgeResponse,
+  recordBrowserSocketRead,
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
 import { currentBuildId } from "../../logger/chunk-reload";
@@ -3501,6 +3502,9 @@ function openSocket(
     }
     if (resumeProbe) {
       resumeProbe.observedInbound = true;
+    }
+    if (!usesEventStream()) {
+      recordBrowserSocketRead(Date.now(), openedAt);
     }
     if (event.data === WS_BROWSER_HEARTBEAT_FRAME) {
       // Heartbeats prove the tunnel is alive. They do not keep an idle

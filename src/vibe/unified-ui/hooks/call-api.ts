@@ -74,6 +74,7 @@ import { EngagementTypesDB } from "../../identity/lead/enum";
 import { SESSION_IDLE_HEADER } from "../../identity/session/idle";
 import {
   browserTransportComparison,
+  otherConnectionSince,
   nearbyBrowserTransportFailure,
   recordBrowserEdgeResponse,
   recordBrowserHttpSettled,
@@ -1225,7 +1226,16 @@ function networkFailureContext(
     requestStartedAtMs: diag.startedAt,
     previousTransportFailureRequestId: nearby?.requestId,
     browserTransportDetail: browser
-      ? browserTransportComparison("websocket", reportedAt, diag.requestId)
+      ? {
+          ...browserTransportComparison(
+            "websocket",
+            reportedAt,
+            diag.requestId,
+          ),
+          otherConnection: otherConnectionSince(
+            diag.fetchStartedAt ?? diag.startedAt,
+          ),
+        }
       : undefined,
     preRequestFailure: describePreRequestFailure(
       noRequestStart,

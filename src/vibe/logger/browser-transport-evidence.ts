@@ -409,12 +409,48 @@ export function nearbyBrowserTransportFailure(
     : undefined;
 }
 
+let lastSocketRead: { at: number; openedAt: number | null } | null = null;
+
+/** The realtime WebSocket, which has a connection of its own, brought bytes. */
+export function recordBrowserSocketRead(
+  at: number,
+  openedAt: number | null,
+): void {
+  lastSocketRead = { at, openedAt };
+}
+
+/**
+ * Did another connection work while a request got no answer? A browser keeps
+ * sending over an HTTP/2 connection that died unnoticed, for a minute and
+ * longer, and a repeated request goes out on it too. Bytes on the WebSocket
+ * after the request began tell that from a line that was down (prod
+ * uaFJD3Dx_KpOGALA, ripN_7Xp7DuiXG9M 12-27: Firefox reads lost after 15 to 47 s).
+ */
+export function otherConnectionSince(since: number): {
+  socketHeardAfterMs: number | null;
+  /** Negative: the socket was open before the request began. */
+  socketOpenedAfterMs: number | null;
+  edgeAnsweredAfterMs: number | null;
+} {
+  const heard =
+    lastSocketRead !== null && lastSocketRead.at >= since
+      ? lastSocketRead
+      : null;
+  return {
+    socketHeardAfterMs: heard === null ? null : heard.at - since,
+    socketOpenedAfterMs:
+      heard === null || heard.openedAt === null ? null : heard.openedAt - since,
+    edgeAnsweredAfterMs: browserHttpPathSince(since).firstEdgeAnswerAfterMs,
+  };
+}
+
 /** Test hook: clear recorded transport evidence between isolated test cases. */
 export function resetBrowserTransportEvidenceForTests(): void {
   failures.http.length = 0;
   failures.websocket.length = 0;
   edgeResponses.length = 0;
   httpAttempts.length = 0;
+  lastSocketRead = null;
   latestApplicationScriptFailure = undefined;
 }
 
