@@ -5,6 +5,7 @@ import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { drainBackgroundWork } from "next-vibe/core/utils/background-work";
 import * as database from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import {
@@ -690,6 +691,8 @@ test.each([
         "Chat storage read failed",
         { operation, errorCode },
       ]);
+      // The row is written after the answer.
+      await drainBackgroundWork(5_000);
       expect(error.mock.calls).toHaveLength(2);
     } finally {
       await fs.rm(metadataPath, { recursive: true, force: true });
@@ -833,6 +836,8 @@ test("a missing file records request context without storing credentials or the 
         /fixture-(?:credential|cookie|referrer)|private-path/,
       );
     }
+    // The row is written after the answer.
+    await drainBackgroundWork(5_000);
     expect(error).toHaveBeenCalledWith(
       "Chat file not found: no thread row and no file metadata",
       expect.objectContaining({
@@ -975,6 +980,8 @@ test("recognizes NEXT_PUBLIC_APP_URL referer as same-origin app page behind a lo
       request,
     );
     expect(response).toMatchObject({ success: false });
+    // The row is written after the answer.
+    await drainBackgroundWork(5_000);
     expect(error).toHaveBeenCalledWith(
       "Chat file not found: no thread row and no file metadata",
       expect.objectContaining({
@@ -1393,6 +1400,8 @@ test("counts a same-origin image load from an expired incognito thread with an e
       request,
     );
     expect(denied).toMatchObject({ success: false });
+    // The row is written after the answer.
+    await drainBackgroundWork(5_000);
     expect(info).toHaveBeenCalledWith(
       OperationalOutcome.INCOGNITO_EXPIRED_IMAGE_LOAD_REFUSED,
       expect.objectContaining({
