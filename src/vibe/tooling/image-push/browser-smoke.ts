@@ -223,8 +223,8 @@ async function checkCandidatePage(
       errors.push(`Navigation returned ${response?.status() ?? "no document"} at ${page.url()}`);
       return errors;
     }
-    // oxlint-disable-next-line restricted/no-browser-globals -- evaluated by the release browser
     await page.waitForFunction(() =>
+      // oxlint-disable-next-line restricted/no-browser-globals -- evaluated by the release browser
       Array.from(document.querySelectorAll("body *")).some((element) =>
         Object.keys(element).some((key) => key.startsWith("__reactFiber$")),
       ),
