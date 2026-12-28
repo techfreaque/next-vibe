@@ -1,19 +1,9 @@
 /**
  * Shared instanceId request field for browser tools.
  *
- * Available on every platform, including MCP. Without an explicit
- * instanceId, `BrowserRepository.executeTool` (repository.ts) falls back to
- * `loggerEnv.VIBE_PID` for any non-CLI caller - a single constant for the
- * whole server process, so every MCP connection shares one tab by default.
- * That's fine for a single interactive session, but concurrent MCP callers
- * (e.g. several agents in the same session) that skip this field will steal
- * each other's active tab mid-navigation. Any caller - CLI or MCP - that
- * passes a unique value here gets its own isolated tab instead.
- *
- * (Previously hidden for MCP via `hiddenForPlatforms: [Platform.MCP]`, on
- * the assumption that MCP already isolated sessions per connection. It
- * doesn't - see the shared VIBE_PID fallback above - so hiding this field
- * only removed the one way an MCP caller could opt into isolation.)
+ * Tabs belong to the agent that opened them (see `tabs.ts`), so nobody needs
+ * this field to stay clear of other agents. It names an extra session inside
+ * one agent, for example one per sub-agent that shares its parent's process.
  */
 
 import { FieldDataType, WidgetType } from "next-vibe/core/definition/enums";

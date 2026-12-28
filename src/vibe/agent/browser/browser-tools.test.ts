@@ -217,8 +217,7 @@ async function drainSession(
 
 /**
  * Close Chrome tabs that belong to our test sessions.
- * Drains each tracked session (closes ALL its pages), then sweeps any leftover
- * about:blank orphans directly via CDP. Leaves unrelated tabs untouched.
+ * Drains each tracked session (closes ALL its pages). Leaves other tabs untouched.
  */
 async function closeTestTabs(
   sessionIds: string[],
@@ -227,16 +226,6 @@ async function closeTestTabs(
   for (const sid of sessionIds) {
     await drainSession(sid, user);
   }
-  const tabs = await getChromeTabs();
-  const orphanBlanks = tabs.filter((t) => t.url === "about:blank");
-  await Promise.allSettled(
-    orphanBlanks.map((tab) =>
-      // oxlint-disable-next-line restricted/restricted-syntax -- external Chrome DevTools Protocol
-      fetch(`${CDP_URL}/json/close/${tab.id}`, {
-        signal: AbortSignal.timeout(2000),
-      }),
-    ),
-  );
 }
 
 /**

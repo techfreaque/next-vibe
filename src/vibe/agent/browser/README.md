@@ -136,6 +136,17 @@ On error:
 2. The route calls the shared browser repository, which manages Chrome sessions and forwards the request to Chrome DevTools MCP.
 3. The route returns the tool response to the caller.
 
+### Tabs belong to agents
+
+All agents share one Chrome, and a person may use it as well. `tabs.ts` keeps one record per tab an agent opened, named by the tab's Chrome target id:
+
+- An agent lists, selects and closes only its own tabs. Page numbers are its own and stay the same between CLI calls. Another agent's page number is refused.
+- A window that an agent's page opens belongs to the same agent.
+- When the agent ends, its tabs close. The next browser call closes what a killed agent left.
+- A tab without a record belongs to a person and is never touched.
+
+The target ids come from our patch of `chrome-devtools-mcp` (`patches/`).
+
 ## Development
 
 Add the definition, route, and translations alongside the existing tools, then run `vibe gen` to register the endpoint.

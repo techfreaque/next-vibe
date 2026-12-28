@@ -3,6 +3,7 @@ import { chmodSync, readFileSync, unlinkSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { dirname, join, resolve } from "node:path";
 
+import { closeTabsAtAgentEnd } from "../../../../browser/tabs";
 import { AntigravityResumeMismatchError } from "../antigravity/run";
 import { CodexResumeMismatchError } from "../codex/run";
 import type { NativeEvent } from "../native-events";
@@ -372,6 +373,7 @@ async function supervise(root: string, key: NativeRunKey): Promise<void> {
         });
       }
       journal.close();
+      await closeTabsAtAgentEnd(key.threadId);
     }
   }
 }

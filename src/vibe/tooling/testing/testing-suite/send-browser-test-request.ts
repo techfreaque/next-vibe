@@ -186,7 +186,7 @@ export async function sendBrowserTestRequest<
         });
       }
       pageOpened = true;
-      const cdpTargetId = await getSessionCDPTargetId(sessionId);
+      const cdpTargetId = getSessionCDPTargetId(sessionId);
       if (!cdpTargetId) {
         abortTest("Could not locate the Chromium test page.");
       }

@@ -17,6 +17,9 @@ import { delimiter, dirname, isAbsolute, join, resolve, sep } from "node:path";
 /** Set to "1" by `vibe coding-agent` for every agent it spawns. */
 export const CODING_AGENT_ENV_MARKER = "VIBE_CODING_AGENT";
 
+/** Process that runs the agent. What the agent opens is closed when it ends. */
+const CODING_AGENT_PID_ENV = "VIBE_CODING_AGENT_PID";
+
 /**
  * Environment variables that mean "a coding agent started this process".
  * The first is ours; the others are set by the agent CLIs themselves for the
@@ -33,9 +36,16 @@ const CODING_AGENT_ENV_KEYS: readonly string[] = [
 /** The child env entries `vibe coding-agent` adds for a spawned agent. */
 export const CODING_AGENT_CHILD_ENV: Readonly<Record<string, string>> = {
   [CODING_AGENT_ENV_MARKER]: "1",
+  [CODING_AGENT_PID_ENV]: String(process.pid),
 };
 
 type Env = Readonly<Record<string, string | undefined>>;
+
+/** The agent this process works for. Claude Code names itself in CLAUDE_PID. */
+export function codingAgentPid(env: Env): number | undefined {
+  const pid = Number(env[CODING_AGENT_PID_ENV] ?? env["CLAUDE_PID"]);
+  return Number.isSafeInteger(pid) && pid > 0 ? pid : undefined;
+}
 
 /** Install the checkout's command guard for all provider launchers. */
 export function codingAgentChildEnv<E extends Env>(env: E, cwd: string): E {

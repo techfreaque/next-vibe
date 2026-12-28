@@ -1,27 +1,27 @@
 /**
  * Browser API Repository
  *
- * One shared chrome-devtools-mcp process per Bun server instance.
- * Session ID = String(process.pid) - stable for the server lifetime, unique per instance.
+ * All agents share one Chrome. Each vibe process drives it through its own
+ * chrome-devtools-mcp process. Which agent owns which tab is in `tabs.ts`.
  *
- * A session owns N Chrome tabs (pages). `new_page` replaces the session's pages by default
- * (replacePage=true), or accumulates when replacePage=false. `close_page`
- * removes the active page and falls back to a remaining one, `select_page` switches
- * the active page within the session. CDP target IDs are stable across MCP restarts;
- * MCP integer page IDs reset on each restart and are re-resolved from CDP targets.
+ * A caller only ever sees and drives its own tabs. `new_page` replaces them by
+ * default (replacePage=true) or adds one. The page numbers callers see are ours:
+ * those of chrome-devtools-mcp differ in every process and are looked up by the
+ * tab's Chrome target id.
  *
- * select_page + tool call are serialized atomically via a global mutex so concurrent
- * requests within a server don't stomp each other's selected page.
- * When Chrome closes, chrome-devtools-mcp exits → MCP process dies cleanly.
+ * select_page + tool call run under one lock per process, because the selected
+ * page is global state in chrome-devtools-mcp.
  */
 
 import "server-only";
 
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
 
+import { and, eq, inArray } from "drizzle-orm";
+import { chatThreads } from "next-vibe/agent/chat/db";
+import { ThreadStreamingState } from "next-vibe/agent/chat/enum";
 import { getStorageAdapter } from "next-vibe/agent/chat/storage/index";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -33,10 +33,10 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
-import { loggerEnv } from "next-vibe/logger/env";
+import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { Platform } from "next-vibe/platforms/platforms";
-import { isCliPlatform } from "next-vibe/platforms/platforms";
+import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
+import { codingAgentPid } from "next-vibe/tooling/check/repository/agent-guard";
 import {
   abortTest,
   requireTestPreload,
@@ -47,6 +47,21 @@ import { CHROME_REMOTE_DEBUG_PORT, getChromeMCPConfig } from "./config";
 import { BrowserTool, BrowserToolStatus } from "./enum";
 import { browserEnv } from "./env";
 import type { BrowserT } from "./i18n";
+import {
+  activeTab,
+  claimTab,
+  closeTab,
+  closeTabsOfEndedAgents,
+  closeTabsOfThreads,
+  findOwnTab,
+  listOwnTabs,
+  otherThreadsWithTabs,
+  type OwnedTab,
+  processOwner,
+  saveTab,
+  type TabOwner,
+  TERMINAL_OWNER,
+} from "./tabs";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -103,7 +118,28 @@ const mcpToolResultSchema = z.object({
     )
     .optional(),
   isError: z.boolean().optional(),
+  structuredContent: z
+    .object({
+      pages: z
+        .array(
+          z.object({
+            id: z.number(),
+            url: z.string(),
+            title: z.string().optional(),
+            selected: z.boolean(),
+            /** From our patch of chrome-devtools-mcp. */
+            targetId: z.string(),
+          }),
+        )
+        .optional(),
+    })
+    .optional(),
 });
+
+type MCPToolResult = z.infer<typeof mcpToolResultSchema>;
+type MCPPage = NonNullable<
+  NonNullable<MCPToolResult["structuredContent"]>["pages"]
+>[number];
 
 const cdpTargetsSchema = z.array(
   z.object({
@@ -112,31 +148,6 @@ const cdpTargetsSchema = z.array(
     type: z.string(),
     webSocketDebuggerUrl: z.string(),
   }),
-);
-
-const snapshotEntrySchema = z.tuple([z.string(), z.string()]);
-
-const persistedSessionEntrySchema = z.union([
-  z.object({
-    pages: z.array(
-      z.object({
-        cdpTargetId: z.string(),
-        mcpPageId: z.number(),
-        url: z.string(),
-        snapshot: z.array(snapshotEntrySchema).optional(),
-      }),
-    ),
-    activeIndex: z.number(),
-  }),
-  z.object({
-    cdpTargetId: z.string(),
-    mcpPageId: z.number(),
-  }),
-]);
-
-const persistedSessionsSchema = z.record(
-  z.string(),
-  persistedSessionEntrySchema,
 );
 
 const cdpMessageIdSchema = z.object({
@@ -158,42 +169,16 @@ interface MCPProcess {
   initialized: boolean;
   mutex: Promise<void>;
   /**
-   * Pages (by MCP page id) that have a snapshot inside THIS chrome-devtools-mcp
+   * Tabs (by Chrome target id) that have a snapshot inside THIS chrome-devtools-mcp
    * process, mapped to caller uid → live uid. An empty map means the caller's
    * uids are live as-is. Snapshots exist only in MCP memory, so a fresh process
    * (CLI call, restart) starts with none - see {@link resolveCallerUids}.
    */
-  liveSnapshots: Map<number, Map<string, string>>;
+  liveSnapshots: Map<string, Map<string, string>>;
 }
 
 /** One `uid=… ` line of an a11y snapshot: the uid and the rest of its line. */
 type SnapshotEntry = [uid: string, signature: string];
-
-/** A single page (tab) owned by a session. */
-interface SessionPage {
-  /** Stable Chrome-level target ID (hex string from /json endpoint). Survives chrome-devtools-mcp restarts. */
-  cdpTargetId: string;
-  /** Current MCP integer page ID - reassigned each time chrome-devtools-mcp restarts. */
-  mcpPageId: number;
-  /** Last known URL of the page (used to re-resolve MCP page IDs after a restart). */
-  url: string;
-  /** Last snapshot the caller saw - its uids stay valid in later processes. */
-  snapshot?: SnapshotEntry[];
-}
-
-/** Per-session state: all tabs this session owns and which one is currently active. */
-interface SessionState {
-  /** All open pages for this session. */
-  pages: SessionPage[];
-  /** Index into `pages` of the currently active page. */
-  activeIndex: number;
-}
-
-/** Old single-page persisted shape (pre multi-page). */
-interface LegacySessionState {
-  cdpTargetId: string;
-  mcpPageId: number;
-}
 
 // ---------------------------------------------------------------------------
 // Shared chrome-devtools-mcp process singleton
@@ -204,9 +189,7 @@ interface LegacySessionState {
 
 declare global {
   // eslint-disable-next-line no-var
-  var __sharedMCP: MCPProcess | null | undefined;
-  // eslint-disable-next-line no-var
-  var __browserSessions: Map<string, SessionState> | undefined;
+  var __browserMCP: MCPProcess | null | undefined;
   /**
    * Global MCP startup mutex. Serializes the single chrome-devtools-mcp startup
    * so concurrent first-callers don't each spawn their own process.
@@ -215,7 +198,7 @@ declare global {
   var __mcpInitMutex: Promise<MCPProcess | null> | undefined;
   /**
    * Global tool-call mutex. Everything that touches chrome-devtools-mcp state
-   * (ensureSession + select_page + tool_call) runs inside this single lock.
+   * (own tab + select_page + tool_call) runs inside this single lock.
    * select_page is global state — the only safe model is full serialization.
    */
   // eslint-disable-next-line no-var
@@ -223,10 +206,10 @@ declare global {
 }
 
 function getSharedMCP(): MCPProcess | null {
-  return globalThis.__sharedMCP ?? null;
+  return globalThis.__browserMCP ?? null;
 }
 function setSharedMCP(mcp: MCPProcess | null): void {
-  globalThis.__sharedMCP = mcp;
+  globalThis.__browserMCP = mcp;
 }
 
 function isMCPAlive(mcp: MCPProcess): boolean {
@@ -317,9 +300,6 @@ function createMCPProcess(logger: EndpointLogger): MCPProcess {
       cb.reject(new Error("chrome-devtools-mcp exited"));
     }
     mcp.pending.clear();
-    // Do NOT clear sessions here. Chrome tabs may still be alive; ensureSession
-    // will re-resolve MCP integer page IDs when the process restarts.
-    // Only dead CDP targets (Chrome itself closed) get cleaned up inside ensureSession.
     if (getSharedMCP() === mcp) {
       setSharedMCP(null);
     }
@@ -621,133 +601,45 @@ async function listCDPTargets(): Promise<CDPTarget[]> {
 }
 
 // ---------------------------------------------------------------------------
-// chrome-devtools-mcp page list (MCP integer IDs - reset on each restart)
+// chrome-devtools-mcp calls
 // ---------------------------------------------------------------------------
 
-interface PageListEntry {
-  id: number;
-  url: string;
-  /** Full text after the id, e.g. `My Title (https://x.test/)` or a bare URL. */
-  label: string;
-  selected: boolean;
+interface MCPToolReply {
+  ok: boolean;
+  content: NonNullable<MCPToolResult["content"]>;
+  text: string;
+  /** Every tab of the browser, when the tool lists them. */
+  pages: MCPPage[] | undefined;
 }
 
-/**
- * Parse a chrome-devtools-mcp page list. Tolerates an optional "## Pages"
- * markdown header and indexes that may be prefixed with the line number.
- * Lines look like: `0: https://example.com [selected]`
- */
-function parsePageList(text: string): PageListEntry[] {
-  const pages: PageListEntry[] = [];
-  for (const line of text.split("\n")) {
-    const trimmed = line.trim();
-    // Skip the markdown header if present.
-    if (trimmed.startsWith("##")) {
-      continue;
-    }
-    const m = /^(\d+):\s+(.+?)(?:\s+\[selected\])?$/.exec(trimmed);
-    if (m) {
-      const label = m[2] ?? "";
-      // Newer chrome-devtools-mcp prints `<title> (<url>)`; older prints `<url>`.
-      const titled = /\s\((\S+)\)$/.exec(label);
-      pages.push({
-        id: parseInt(m[1] ?? "0", 10),
-        url: titled?.[1] ?? label,
-        label,
-        selected: trimmed.endsWith("[selected]"),
-      });
-    }
-  }
-  return pages;
-}
-
-async function listMCPPages(mcp: MCPProcess): Promise<PageListEntry[]> {
+async function callMCPTool(
+  mcp: MCPProcess,
+  name: string,
+  args: Record<string, WidgetData>,
+): Promise<MCPToolReply> {
   const resp = await sendRaw(mcp, {
     jsonrpc: "2.0",
     id: mcp.nextId++,
     method: "tools/call",
-    params: { name: "list_pages", arguments: {} },
+    params: { name, arguments: args },
   });
-  const parsedResult = mcpToolResultSchema.safeParse(resp.result);
-  const result = parsedResult.success ? parsedResult.data : undefined;
-  const text = result?.content?.find((c) => c.type === "text")?.text ?? "";
-  return parsePageList(text);
-}
-
-// ---------------------------------------------------------------------------
-// Per-session state (keyed by sessionId; each session owns N pages).
-// Persisted to .tmp/browser-sessions.json so it survives process restarts.
-// ---------------------------------------------------------------------------
-
-const SESSIONS_FILE = join(process.cwd(), ".tmp", "browser-sessions.json");
-
-/**
- * Normalize one persisted entry into the current SessionState shape.
- * Accepts both the new multi-page format and the legacy single-page format.
- */
-function isMultiPageEntry(
-  entry: SessionState | LegacySessionState,
-): entry is SessionState {
-  return "pages" in entry && Array.isArray(entry.pages);
-}
-
-function normalizeSessionEntry(
-  entry: SessionState | LegacySessionState,
-): SessionState {
-  if (isMultiPageEntry(entry)) {
-    const activeIndex =
-      typeof entry.activeIndex === "number" ? entry.activeIndex : 0;
+  const result = mcpToolResultSchema.safeParse(resp.result);
+  if (!result.success) {
+    const text = result.error.message;
     return {
-      pages: entry.pages.map((p) => ({
-        cdpTargetId: p.cdpTargetId,
-        mcpPageId: p.mcpPageId,
-        url: typeof p.url === "string" ? p.url : "",
-        ...(Array.isArray(p.snapshot) && { snapshot: p.snapshot }),
-      })),
-      activeIndex,
+      ok: false,
+      content: [{ type: "text", text }],
+      text,
+      pages: undefined,
     };
   }
-  // Legacy single-page format → one-page session.
+  const content = result.data.content ?? [];
   return {
-    pages: [
-      {
-        cdpTargetId: entry.cdpTargetId,
-        mcpPageId: entry.mcpPageId,
-        url: "",
-      },
-    ],
-    activeIndex: 0,
+    ok: !result.data.isError,
+    content,
+    text: content.find((block) => block.type === "text")?.text ?? "",
+    pages: result.data.structuredContent?.pages,
   };
-}
-
-function loadSessions(): Map<string, SessionState> {
-  try {
-    const raw = readFileSync(SESSIONS_FILE, "utf-8");
-    const parsed = persistedSessionsSchema.safeParse(JSON.parse(raw));
-    if (!parsed.success) {
-      return new Map();
-    }
-    const map = new Map<string, SessionState>();
-    for (const [k, v] of Object.entries(parsed.data)) {
-      map.set(k, normalizeSessionEntry(v));
-    }
-    return map;
-  } catch {
-    return new Map();
-  }
-}
-
-function saveSessions(sessions: Map<string, SessionState>): void {
-  try {
-    mkdirSync(join(process.cwd(), ".tmp"), { recursive: true });
-    const obj: Record<string, SessionState> = {};
-    for (const [k, v] of sessions) {
-      obj[k] = v;
-    }
-    writeFileSync(SESSIONS_FILE, JSON.stringify(obj, null, 2), "utf-8");
-  } catch {
-    // Non-fatal - session will be re-created on next call.
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -846,81 +738,19 @@ function remapUidArgs(
  */
 async function resolveCallerUids(
   mcp: MCPProcess,
-  page: SessionPage,
+  tab: OwnedTab,
   args: Record<string, WidgetData>,
 ): Promise<Record<string, WidgetData>> {
-  let remap = mcp.liveSnapshots.get(page.mcpPageId);
-  if (!remap && page.snapshot) {
-    const resp = await sendRaw(mcp, {
-      jsonrpc: "2.0",
-      id: mcp.nextId++,
-      method: "tools/call",
-      params: { name: "take_snapshot", arguments: {} },
-    });
-    const parsedResult = mcpToolResultSchema.safeParse(resp.result);
-    const result = parsedResult.success ? parsedResult.data : undefined;
-    const text = result?.content?.find((c) => c.type === "text")?.text ?? "";
+  let remap = mcp.liveSnapshots.get(tab.targetId);
+  if (!remap && tab.snapshot) {
+    const { text } = await callMCPTool(mcp, "take_snapshot", {});
     const fresh = parseSnapshot(text);
     if (fresh) {
-      remap = mapSnapshotUids(page.snapshot, fresh);
-      mcp.liveSnapshots.set(page.mcpPageId, remap);
+      remap = mapSnapshotUids(tab.snapshot, fresh);
+      mcp.liveSnapshots.set(tab.targetId, remap);
     }
   }
   return remap ? remapUidArgs(args, remap) : args;
-}
-
-// Use globalThis so the Map survives hot-reload module re-imports.
-if (!globalThis.__browserSessions) {
-  globalThis.__browserSessions = loadSessions();
-}
-const sessions: Map<string, SessionState> = globalThis.__browserSessions;
-
-/**
- * Find the MCP integer page ID that corresponds to a given page.
- * Matches by URL, since each open page has a known URL.
- */
-function findMCPPageForUrl(
-  mcpPages: PageListEntry[],
-  url: string,
-): number | null {
-  const match = mcpPages.find((p) => p.url === url);
-  return match?.id ?? null;
-}
-
-/**
- * Return true if the process that owns the given sessionId is still running.
- * SessionIds are PIDs set by the vibe runtime on startup (VIBE_PID=process.pid).
- * A dead session's tabs can be safely reclaimed.
- */
-function isSessionAlive(sessionId: string): boolean {
-  const pid = parseInt(sessionId, 10);
-  if (isNaN(pid) || pid <= 0) {
-    return true; // non-PID session IDs (future-proofing) - assume alive
-  }
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Close a Chrome tab directly via CDP HTTP endpoint (stable, not MCP integer IDs).
- * Safe to call even if chrome-devtools-mcp has restarted.
- */
-async function closeCDPTab(targetId: string): Promise<void> {
-  try {
-    // oxlint-disable-next-line restricted/no-raw-fetch
-    await fetch(
-      `http://127.0.0.1:${CHROME_REMOTE_DEBUG_PORT}/json/close/${targetId}`,
-      {
-        signal: AbortSignal.timeout(3000),
-      },
-    );
-  } catch {
-    // Non-fatal — tab may already be gone.
-  }
 }
 
 interface CDPCookie {
@@ -972,18 +802,9 @@ export async function setCookiesViaCDP(
   });
 }
 
-/**
- * Get the CDP target ID for the active page in a session.
- */
-export async function getSessionCDPTargetId(
-  sessionId: string,
-): Promise<string | null> {
-  const state = sessions.get(sessionId);
-  if (!state || state.pages.length === 0) {
-    return null;
-  }
-  const active = state.pages[state.activeIndex] ?? state.pages[0];
-  return active?.cdpTargetId ?? null;
+/** Chrome target id of the tab this process opened under an `instanceId`. */
+export function getSessionCDPTargetId(instanceId: string): string | null {
+  return findOwnTab(CHROME_REMOTE_DEBUG_PORT, instanceId)?.targetId ?? null;
 }
 
 export async function getCDPPageWebSocketUrl(
@@ -1043,238 +864,161 @@ export async function cdpNavigatePage(
   });
 }
 
+// ---------------------------------------------------------------------------
+// Own tabs
+// ---------------------------------------------------------------------------
+
 /**
- * Close orphan Chrome tabs left behind by dead sessions.
- * Uses CDP target IDs (stable across MCP restarts) rather than MCP integer IDs.
- * Must be called inside the global tool mutex.
+ * Who calls. A CLI command and an MCP server are children of the agent that
+ * uses them, so their tabs belong to that agent and close with it. In every
+ * other case this process runs the agent itself, one per chat.
  */
-async function evictDeadSessions(logger: EndpointLogger): Promise<void> {
-  for (const [sid, state] of sessions) {
-    if (isSessionAlive(sid)) {
-      continue;
-    }
-    logger.info("[Browser] Evicting dead session and closing its tabs", {
-      evictedSessionId: sid,
-      pageCount: state.pages.length,
-    });
-    sessions.delete(sid);
-    saveSessions(sessions);
-    // Close every tab the dead session owned, via CDP target IDs.
-    for (const page of state.pages) {
-      await closeCDPTab(page.cdpTargetId);
-    }
+function callerOf(
+  platform: Platform,
+  threadId: string | undefined,
+  name: string | undefined,
+): TabOwner {
+  const isCli = isCliPlatform(platform);
+  if (isCli || platform === Platform.MCP) {
+    const agentPid = codingAgentPid(process.env);
+    return {
+      process: agentPid
+        ? processOwner(agentPid)
+        : isCli
+          ? TERMINAL_OWNER
+          : processOwner(process.pid),
+      name,
+    };
+  }
+  return { process: processOwner(process.pid), threadId, name };
+}
+
+/** Close what ended agents and finished chats of this server left open. */
+async function closeAbandonedTabs(
+  owner: TabOwner,
+  logger: EndpointLogger,
+): Promise<void> {
+  let closed = await closeTabsOfEndedAgents(CHROME_REMOTE_DEBUG_PORT);
+  const threadIds = otherThreadsWithTabs(CHROME_REMOTE_DEBUG_PORT, owner);
+  if (threadIds.length > 0) {
+    // A chat keeps its tab for the next message until another chat needs one.
+    const idle = await db
+      .select({ id: chatThreads.id })
+      .from(chatThreads)
+      .where(
+        and(
+          inArray(chatThreads.id, threadIds),
+          eq(chatThreads.streamingState, ThreadStreamingState.IDLE),
+        ),
+      );
+    closed += await closeTabsOfThreads(
+      CHROME_REMOTE_DEBUG_PORT,
+      idle.map((thread) => thread.id),
+    );
+  }
+  if (closed > 0) {
+    logger.info("[Browser] Closed tabs of ended agents", { closed });
   }
 }
 
-/**
- * Re-resolve a session's pages against the live Chrome / MCP state.
- * Drops pages whose CDP target is gone, and re-resolves MCP integer page IDs
- * (which reset whenever chrome-devtools-mcp restarts).
- * Returns the (possibly empty) list of pages that are still alive.
- */
-async function reconcilePages(
-  state: SessionState,
-  mcp: MCPProcess,
-  cdpTargets: CDPTarget[],
-): Promise<SessionPage[]> {
-  const aliveCdpIds = new Set(cdpTargets.map((t) => t.id));
-  const surviving = state.pages.filter((p) => aliveCdpIds.has(p.cdpTargetId));
-  if (surviving.length === 0) {
-    return [];
-  }
-
-  // Re-resolve MCP integer IDs if the stored ones are no longer valid.
-  const mcpPages = await listMCPPages(mcp);
-  const result: SessionPage[] = [];
-  for (const page of surviving) {
-    // Keep the latest URL from CDP for accurate re-resolution next time.
-    const cdpTarget = cdpTargets.find((t) => t.id === page.cdpTargetId);
-    const url = cdpTarget?.url ?? page.url;
-    let mcpPageId = page.mcpPageId;
-    // MCP ids restart at 1 in every chrome-devtools-mcp process, so a stored
-    // id can exist again but point at another tab. Trust it only while it
-    // still shows this page's URL.
-    const storedPage = mcpPages.find((p) => p.id === mcpPageId);
-    if (storedPage?.url !== url) {
-      const resolved = findMCPPageForUrl(mcpPages, url);
-      if (resolved !== null) {
-        mcpPageId = resolved;
-      } else if (storedPage === undefined) {
-        // Can't find the page in MCP — treat it as gone.
-        continue;
-      }
-    }
-    result.push({ ...page, mcpPageId, url });
-  }
-  return result;
-}
-
-/**
- * Open a new page via chrome-devtools-mcp's new_page tool and register it as
- * the session's active page (without closing any existing pages).
- * Must be called inside the global tool mutex.
- *
- * @returns the freshly created SessionPage, or null on failure.
- */
-async function openPage(
-  sessionId: string,
+/** Open a tab and record it under the id Chrome gave this very tab. */
+async function openTab(
+  owner: TabOwner,
   url: string,
   mcp: MCPProcess,
   logger: EndpointLogger,
   timeout?: number,
-): Promise<SessionPage | null> {
-  // Snapshot CDP targets before opening so we can identify the new one.
-  const beforeTargets = await listCDPTargets();
-  const beforeIds = new Set(beforeTargets.map((t) => t.id));
-
-  const newPageArgs: Record<string, string | number> = { url };
-  if (timeout) {
-    newPageArgs["timeout"] = timeout;
-  }
-  const callNewPage = async (): Promise<{
-    failed: boolean;
-    text: string;
-    error: string;
-  }> => {
-    const resp = await sendRaw(mcp, {
-      jsonrpc: "2.0",
-      id: mcp.nextId++,
-      method: "tools/call",
-      params: { name: "new_page", arguments: newPageArgs },
-    });
-    const parsedResult = mcpToolResultSchema.safeParse(resp.result);
-    const result = parsedResult.success ? parsedResult.data : undefined;
-    const text = result?.content?.find((c) => c.type === "text")?.text ?? "";
-    return {
-      failed: Boolean(resp.error || result?.isError),
-      text,
-      error: resp.error?.message ?? text,
-    };
-  };
-
-  let attempt = await callNewPage();
-  if (attempt.failed) {
-    // Right after a CDP tab close (replacePage) chrome-devtools-mcp can still
-    // hold the closed page as selected and rejects new_page once. Re-listing
-    // pages resyncs its state, then a single retry succeeds.
+): Promise<OwnedTab | null> {
+  const args = { url, ...(timeout ? { timeout } : {}) };
+  let reply = await callMCPTool(mcp, "new_page", args);
+  if (!reply.ok) {
+    // Right after a tab close (replacePage) chrome-devtools-mcp can still hold
+    // the closed page as selected and rejects new_page once. Listing the pages
+    // resyncs its state, then a single retry succeeds.
     logger.warn("[Browser] new_page failed, resyncing pages and retrying", {
-      sessionId,
       url,
-      error: attempt.error,
+      error: reply.text,
     });
-    await listMCPPages(mcp);
-    attempt = await callNewPage();
+    await callMCPTool(mcp, "list_pages", {});
+    reply = await callMCPTool(mcp, "new_page", args);
   }
-  const text = attempt.text;
-
-  if (attempt.failed) {
-    logger.error("[Browser] new_page failed", {
-      sessionId,
-      url,
-      error: attempt.error,
-    });
+  // new_page selects the page it created, and nobody else selects in this
+  // process, so the selected entry is the new tab.
+  const created = reply.pages?.find((page) => page.selected);
+  if (!reply.ok || !created) {
+    logger.error("[Browser] new_page failed", { url, error: reply.text });
     return null;
   }
-
-  // new_page returns the page list with the new page [selected].
-  const pages = parsePageList(text);
-  const selected = pages.find((p) => p.selected);
-  if (!selected) {
-    logger.error("[Browser] new_page did not return selected page", {
-      sessionId,
-      text,
-    });
-    return null;
-  }
-
-  // Give Chrome a moment to register the new target, then diff to find it.
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, 200);
-  });
-  const afterTargets = await listCDPTargets();
-  const newTarget = afterTargets.find((t) => !beforeIds.has(t.id));
-
-  const page: SessionPage = {
-    cdpTargetId: newTarget?.id ?? `unknown-${selected.id}`,
-    mcpPageId: selected.id,
-    url: newTarget?.url ?? selected.url,
-  };
-
-  const existing = sessions.get(sessionId);
-  if (existing) {
-    existing.pages.push(page);
-    existing.activeIndex = existing.pages.length - 1;
-    sessions.set(sessionId, existing);
-  } else {
-    sessions.set(sessionId, { pages: [page], activeIndex: 0 });
-  }
-  saveSessions(sessions);
-
-  logger.info("[Browser] Opened session page via MCP new_page", {
-    sessionId,
-    cdpTargetId: page.cdpTargetId,
-    mcpPageId: page.mcpPageId,
-    url: page.url,
-  });
-  return page;
+  return claimTab(CHROME_REMOTE_DEBUG_PORT, created.targetId, owner);
 }
 
-/**
- * Ensure this session has a live, active Chrome page and return it.
- * Must be called inside the global tool mutex.
- *
- * - If the session has live pages, reconcile them and return the active one
- *   (falling back to the first alive page if the active one died).
- * - If no live pages remain and createIfMissing is true, open a fresh page.
- * - Otherwise return null.
- *
- * @param createIfMissing - When false, return null for sessions without live
- *   pages instead of creating one. Used by new_page (its own initializer) and
- *   close_page (no-op when there's nothing to close).
- */
-async function ensureSession(
-  sessionId: string,
+/** Make a tab the selected one in chrome-devtools-mcp, found by its own id. */
+async function selectTab(
   mcp: MCPProcess,
-  logger: EndpointLogger,
-  createIfMissing = true,
-): Promise<SessionPage | null> {
-  // Evict dead sessions and close their orphan tabs first.
-  await evictDeadSessions(logger);
+  tab: OwnedTab,
+  bringToFront: boolean,
+): Promise<MCPToolReply> {
+  const listed = await callMCPTool(mcp, "list_pages", {});
+  const page = listed.pages?.find((entry) => entry.targetId === tab.targetId);
+  if (!page) {
+    return { ...listed, ok: false };
+  }
+  return callMCPTool(mcp, "select_page", {
+    pageId: page.id,
+    ...(bringToFront && { bringToFront }),
+  });
+}
 
-  const state = sessions.get(sessionId);
-  if (state && state.pages.length > 0) {
-    const cdpTargets = await listCDPTargets();
-    const alivePages = await reconcilePages(state, mcp, cdpTargets);
-    if (alivePages.length > 0) {
-      // Clamp activeIndex into the surviving set; prefer the previously active
-      // page if it survived, else fall back to the first alive page.
-      const prevActive = state.pages[state.activeIndex];
-      let activeIndex = 0;
-      if (prevActive) {
-        const idx = alivePages.findIndex(
-          (p) => p.cdpTargetId === prevActive.cdpTargetId,
-        );
-        if (idx >= 0) {
-          activeIndex = idx;
-        }
-      }
-      const next: SessionState = { pages: alivePages, activeIndex };
-      sessions.set(sessionId, next);
-      saveSessions(sessions);
-      return alivePages[activeIndex] ?? alivePages[0] ?? null;
+/** The caller's own tabs, one line each, as chrome-devtools-mcp prints them. */
+function formatOwnPages(tabs: OwnedTab[], pages: MCPPage[]): string[] {
+  const active = activeTab(tabs);
+  return tabs.flatMap((tab) => {
+    const page = pages.find((entry) => entry.targetId === tab.targetId);
+    if (!page) {
+      return [];
     }
-    // All pages are dead — drop the session.
-    logger.warn("[Browser] Session pages all closed externally", {
-      sessionId,
-    });
-    sessions.delete(sessionId);
-    saveSessions(sessions);
-  }
+    const label = page.title ? `${page.title} (${page.url})` : page.url;
+    return [`${tab.pageId}: ${label}${tab === active ? " [selected]" : ""}`];
+  });
+}
 
-  if (!createIfMissing) {
-    return null;
+/** Replace the list of all tabs in a tool's text with the caller's own. */
+function showOwnPages(text: string, ownPages: string[]): string {
+  const lines = text.split("\n");
+  const heading = lines.indexOf("## Pages");
+  if (heading < 0) {
+    return text;
   }
-  return openPage(sessionId, "about:blank", mcp, logger);
+  let end = heading + 1;
+  while (/^\d+: /.test(lines[end] ?? "")) {
+    end++;
+  }
+  return [
+    ...lines
+      .slice(0, heading + 1)
+      .filter((line) => !line.startsWith("Note: the previously selected page")),
+    ...ownPages,
+    ...lines.slice(end),
+  ].join("\n");
+}
+
+function toolResponse(
+  ok: boolean,
+  content: MCPBridgeResponse["result"],
+): ResponseType<MCPBridgeResponse> {
+  return success({
+    success: ok,
+    result: content,
+    status: [ok ? BrowserToolStatus.COMPLETED : BrowserToolStatus.FAILED],
+    executionId: `exec_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+  });
+}
+
+function textResponse(
+  ok: boolean,
+  text: string,
+): ResponseType<MCPBridgeResponse> {
+  return toolResponse(ok, [{ type: "text", text }]);
 }
 
 // ---------------------------------------------------------------------------
@@ -1322,16 +1066,8 @@ export class BrowserRepository {
     platform: Platform,
     threadId: string | undefined,
   ): Promise<ResponseType<MCPBridgeResponse> | ContentResponse> {
-    // instanceId (CLI-only field) overrides session routing when provided.
-    // CLI invocations are short-lived (new PID per call). Use a single shared
-    // session ID so all CLI calls reuse one stable tab instead of each creating
-    // a new one. Every other platform (MCP, web, …) has a stable process PID.
-    const sessionId =
-      data.instanceId ?? (isCliPlatform(platform) ? "cli" : loggerEnv.VIBE_PID);
-    logger.debug("[Browser] Executing tool", {
-      tool: data.tool,
-      sessionId,
-    });
+    const owner = callerOf(platform, threadId, data.instanceId);
+    logger.debug("[Browser] Executing tool", { tool: data.tool, ...owner });
 
     try {
       if ((await ensureChrome(logger)) === "missing") {
@@ -1370,9 +1106,9 @@ export class BrowserRepository {
 
       const mcpToolName = TOOL_NAME_MAP[data.tool] ?? data.tool;
 
-      // Single global mutex: ensureSession + select_page + tool_call are all
+      // Single global mutex: own tab + select_page + tool_call are all
       // atomic. select_page sets global state in chrome-devtools-mcp so there
-      // is no safe way to run any of this concurrently across sessions.
+      // is no safe way to run any of this concurrently across callers.
       let releaseMutex!: () => void;
       const acquired = new Promise<void>((resolve) => {
         releaseMutex = resolve;
@@ -1382,352 +1118,169 @@ export class BrowserRepository {
       await prev;
 
       try {
-        const isNewPage = mcpToolName === "new_page";
-        const isClosePage = mcpToolName === "close_page";
+        await closeAbandonedTabs(owner, logger);
 
-        // ── new_page: its own session initializer. ──────────────────────────
-        // replacePage=true (default): close all existing session pages first,
-        // then open a fresh one — one tab per session.
-        // replacePage=false: accumulate pages (add another tab regardless).
-        // Either way, other sessions are never touched.
-        if (isNewPage) {
-          const url =
-            typeof parsedArgs["url"] === "string"
-              ? parsedArgs["url"]
-              : "about:blank";
-          const replacePage = parsedArgs["replacePage"] !== false;
-
-          if (replacePage) {
-            const existing = sessions.get(sessionId);
-            if (existing && existing.pages.length > 0) {
-              const cdpTargets = await listCDPTargets();
-              const alivePages = await reconcilePages(
-                existing,
-                mcp,
-                cdpTargets,
-              );
-              for (const p of alivePages) {
-                await closeCDPTab(p.cdpTargetId);
-              }
-              sessions.delete(sessionId);
-              saveSessions(sessions);
-              logger.info(
-                "[Browser] replacePage=true: closed existing session pages",
-                {
-                  sessionId,
-                  count: alivePages.length,
-                },
-              );
-            }
-          }
-
-          const navTimeout =
-            typeof parsedArgs["timeout"] === "number"
-              ? parsedArgs["timeout"]
-              : undefined;
-          const page = await openPage(sessionId, url, mcp, logger, navTimeout);
-          if (!page) {
-            return fail({
-              message: t("repository.mcp.tool.call.newPageFailed"),
-              errorType: ErrorResponseTypes.INTERNAL_ERROR,
-            });
-          }
-          // openPage already selected the new page in MCP. Re-list to return
-          // an accurate, current page list to the caller.
-          const listText = (await listMCPPages(mcp))
-            .map((p) => `${p.id}: ${p.label}${p.selected ? " [selected]" : ""}`)
-            .join("\n");
-          return success({
-            success: true,
-            result: [{ type: "text", text: listText }],
-            status: [BrowserToolStatus.COMPLETED],
-            executionId: `exec_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-          });
-        }
-
-        // ── close_page: remove the active page, fall back to a remaining one ─
-        if (isClosePage) {
-          const s = await ensureSession(sessionId, mcp, logger, false);
-          if (!s) {
-            return success({
-              success: true,
-              result: [
-                { type: "text", text: t("repository.mcp.closePage.noSession") },
-              ],
-              status: [BrowserToolStatus.COMPLETED],
-              executionId: `noop-${Date.now()}`,
-            });
-          }
-
-          // Close the requested page (default: the active one). Only pages
-          // owned by this session may be closed.
-          const closeMcpId =
-            typeof parsedArgs["pageId"] === "number"
-              ? parsedArgs["pageId"]
-              : s.mcpPageId;
-          const closeIndex =
-            sessions
-              .get(sessionId)
-              ?.pages.findIndex((p) => p.mcpPageId === closeMcpId) ?? -1;
-          if (closeIndex < 0) {
-            return success({
-              success: false,
-              result: [
-                {
-                  type: "text",
-                  text: t("repository.mcp.closePage.pageNotInSession", {
-                    pageId: String(closeMcpId),
-                  }),
-                },
-              ],
-              status: [BrowserToolStatus.FAILED],
-              executionId: `exec_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-            });
-          }
-          const closeResp = await sendRaw(mcp, {
-            jsonrpc: "2.0",
-            id: mcp.nextId++,
-            method: "tools/call",
-            params: { name: "close_page", arguments: { pageId: closeMcpId } },
-          });
-          const parsedCloseResult = mcpToolResultSchema.safeParse(
-            closeResp.result,
-          );
-          const closeResult = parsedCloseResult.success
-            ? parsedCloseResult.data
-            : undefined;
-          const closeOk = !closeResp.error && !closeResult?.isError;
-
-          if (!closeOk) {
-            const errText =
-              closeResp.error?.message ??
-              closeResult?.content?.find((c) => c.type === "text")?.text ??
-              "";
-            return success({
-              success: false,
-              result: [{ type: "text", text: errText }],
-              status: [BrowserToolStatus.FAILED],
-              executionId: `exec_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-            });
-          }
-
-          // Remove the closed page from session state.
-          const state = sessions.get(sessionId);
-          if (state) {
-            const closedWasActive = closeIndex === state.activeIndex;
-            state.pages.splice(closeIndex, 1);
-            if (!closedWasActive) {
-              // Closed a background tab: keep the active page, fix its index.
-              if (closeIndex < state.activeIndex) {
-                state.activeIndex -= 1;
-              }
-              sessions.set(sessionId, state);
-              saveSessions(sessions);
-              return success({
-                success: true,
-                result: [
-                  {
-                    type: "text",
-                    text: t("repository.mcp.closePage.closedPage", {
-                      pageId: String(closeMcpId),
-                    }),
-                  },
-                ],
-                status: [BrowserToolStatus.COMPLETED],
-                executionId: `exec_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-              });
-            }
-            if (state.pages.length === 0) {
-              sessions.delete(sessionId);
-              saveSessions(sessions);
-              logger.info("[Browser] Closed last page, session evicted", {
-                sessionId,
-              });
-              return success({
-                success: true,
-                result: [
-                  {
-                    type: "text",
-                    text: t("repository.mcp.closePage.noSession"),
-                  },
-                ],
-                status: [BrowserToolStatus.COMPLETED],
-                executionId: `exec_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-              });
-            }
-            // Jump to the last remaining page and select it.
-            state.activeIndex = state.pages.length - 1;
-            sessions.set(sessionId, state);
-            saveSessions(sessions);
-            const nextPage = state.pages[state.activeIndex];
-            if (nextPage) {
-              await sendRaw(mcp, {
-                jsonrpc: "2.0",
-                id: mcp.nextId++,
-                method: "tools/call",
-                params: {
-                  name: "select_page",
-                  arguments: { pageId: nextPage.mcpPageId },
-                },
-              });
-              logger.info("[Browser] Closed page, switched to remaining page", {
-                sessionId,
-                mcpPageId: nextPage.mcpPageId,
-              });
-              return success({
-                success: true,
-                result: [
-                  {
-                    type: "text",
-                    text: t("repository.mcp.closePage.switchedToPage", {
-                      pageId: String(nextPage.mcpPageId),
-                    }),
-                  },
-                ],
-                status: [BrowserToolStatus.COMPLETED],
-                executionId: `exec_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-              });
-            }
-          }
-          // Should not happen (we had a session) — succeed defensively.
-          return success({
-            success: true,
-            result: [
-              { type: "text", text: t("repository.mcp.closePage.noSession") },
-            ],
-            status: [BrowserToolStatus.COMPLETED],
-            executionId: `exec_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-          });
-        }
-
-        // ── all other tools: operate on the active page ────────────────────
-        const s = await ensureSession(sessionId, mcp, logger, true);
-        if (!s) {
+        const tabs = await listOwnTabs(CHROME_REMOTE_DEBUG_PORT, owner);
+        if (!tabs) {
+          logger.error("[Browser] Chrome did not list its tabs");
           return fail({
             message: t("repository.mcp.connect.failedToInitialize"),
             errorType: ErrorResponseTypes.INTERNAL_ERROR,
           });
         }
+        const requestedPageId =
+          typeof parsedArgs["pageId"] === "number"
+            ? parsedArgs["pageId"]
+            : undefined;
+
+        if (mcpToolName === "new_page") {
+          if (parsedArgs["replacePage"] !== false) {
+            for (const tab of tabs) {
+              await closeTab(CHROME_REMOTE_DEBUG_PORT, tab.targetId);
+            }
+          }
+          const opened = await openTab(
+            owner,
+            typeof parsedArgs["url"] === "string"
+              ? parsedArgs["url"]
+              : "about:blank",
+            mcp,
+            logger,
+            typeof parsedArgs["timeout"] === "number"
+              ? parsedArgs["timeout"]
+              : undefined,
+          );
+          if (!opened) {
+            return fail({
+              message: t("repository.mcp.tool.call.newPageFailed"),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
+          const [own, listed] = [
+            await listOwnTabs(CHROME_REMOTE_DEBUG_PORT, owner),
+            await callMCPTool(mcp, "list_pages", {}),
+          ];
+          return textResponse(
+            true,
+            formatOwnPages(own ?? [opened], listed.pages ?? []).join("\n"),
+          );
+        }
+
+        if (mcpToolName === "close_page") {
+          const active = activeTab(tabs);
+          if (!active) {
+            return textResponse(true, t("repository.mcp.closePage.noSession"));
+          }
+          const pageId = requestedPageId ?? active.pageId;
+          const tab = tabs.find((entry) => entry.pageId === pageId);
+          if (!tab) {
+            return textResponse(
+              false,
+              t("repository.mcp.closePage.pageNotInSession", {
+                pageId: String(pageId),
+              }),
+            );
+          }
+          if (!(await closeTab(CHROME_REMOTE_DEBUG_PORT, tab.targetId))) {
+            return fail({
+              message: t("repository.mcp.connect.failedToInitialize"),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
+          const next = activeTab(tabs.filter((entry) => entry !== tab));
+          return textResponse(
+            true,
+            !next
+              ? t("repository.mcp.closePage.noSession")
+              : tab === active
+                ? t("repository.mcp.closePage.switchedToPage", {
+                    pageId: String(next.pageId),
+                  })
+                : t("repository.mcp.closePage.closedPage", {
+                    pageId: String(pageId),
+                  }),
+          );
+        }
+
+        const isSelectPage = mcpToolName === "select_page";
+        const tab =
+          isSelectPage && requestedPageId !== undefined
+            ? tabs.find((entry) => entry.pageId === requestedPageId)
+            : (activeTab(tabs) ??
+              (await openTab(owner, "about:blank", mcp, logger)));
+        if (!tab) {
+          return isSelectPage && requestedPageId !== undefined
+            ? textResponse(
+                false,
+                t("repository.mcp.closePage.pageNotInSession", {
+                  pageId: String(requestedPageId),
+                }),
+              )
+            : fail({
+                message: t("repository.mcp.connect.failedToInitialize"),
+                errorType: ErrorResponseTypes.INTERNAL_ERROR,
+              });
+        }
 
         // Chrome can stall viewport capture after resizing a background tab.
         // Give the screenshot target a foreground surface before capturing.
-        await sendRaw(mcp, {
-          jsonrpc: "2.0",
-          id: mcp.nextId++,
-          method: "tools/call",
-          params: {
-            name: "select_page",
-            arguments: {
-              pageId: s.mcpPageId,
-              ...(mcpToolName === "take_screenshot" && { bringToFront: true }),
-            },
-          },
-        });
+        const selection = await selectTab(
+          mcp,
+          tab,
+          mcpToolName === "take_screenshot" ||
+            (isSelectPage && parsedArgs["bringToFront"] === true),
+        );
+        if (!selection.ok) {
+          // Going on would run the tool in whichever tab is selected now.
+          logger.error("[Browser] Could not select the agent's own tab", {
+            targetId: tab.targetId,
+            error: selection.text,
+          });
+          return fail({
+            message: t("repository.mcp.tool.call.executionFailed", {
+              error: selection.text,
+            }),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          });
+        }
+        if (isSelectPage) {
+          tab.activeAt = Date.now();
+          saveTab(CHROME_REMOTE_DEBUG_PORT, tab);
+        }
 
-        // For select_page, inject the session's active page ID when the caller
-        // didn't provide one explicitly.
-        const isSelectPage = mcpToolName === "select_page";
-        const activePage =
-          sessions.get(sessionId)?.pages[
-            sessions.get(sessionId)?.activeIndex ?? 0
-          ];
-        const finalArgs =
-          isSelectPage && parsedArgs["pageId"] === undefined
-            ? { ...parsedArgs, pageId: s.mcpPageId }
-            : UID_TOOLS.has(mcpToolName) && activePage
-              ? await resolveCallerUids(mcp, activePage, parsedArgs)
-              : parsedArgs;
-
-        const resp = await sendRaw(mcp, {
-          jsonrpc: "2.0",
-          id: mcp.nextId++,
-          method: "tools/call",
-          params: { name: mcpToolName, arguments: finalArgs },
-        });
-
-        const executionId = `exec_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-        const parsedMcpResult = mcpToolResultSchema.safeParse(resp.result);
-        const mcpResult = parsedMcpResult.success
-          ? parsedMcpResult.data
-          : undefined;
-
-        const toolSuccess = !resp.error && !mcpResult?.isError;
+        const reply = isSelectPage
+          ? selection
+          : await callMCPTool(
+              mcp,
+              mcpToolName,
+              UID_TOOLS.has(mcpToolName)
+                ? await resolveCallerUids(mcp, tab, parsedArgs)
+                : parsedArgs,
+            );
 
         // A snapshot the caller saw (take_snapshot, or a tool that returns one)
         // becomes the uid baseline: persisted for later processes, live here.
-        if (toolSuccess && activePage) {
-          const snapshot = parseSnapshot(
-            mcpResult?.content?.find((c) => c.type === "text")?.text ?? "",
+        const snapshot = reply.ok ? parseSnapshot(reply.text) : null;
+        if (snapshot) {
+          tab.snapshot = snapshot;
+          mcp.liveSnapshots.set(tab.targetId, new Map());
+          saveTab(CHROME_REMOTE_DEBUG_PORT, tab);
+        }
+
+        let resultContent = reply.content;
+        if (reply.pages) {
+          // The tool may have opened a window, which is the caller's as well.
+          const own = await listOwnTabs(CHROME_REMOTE_DEBUG_PORT, owner);
+          const ownPages = formatOwnPages(own ?? [tab], reply.pages);
+          resultContent = reply.content.map((block) =>
+            block.type === "text" && block.text !== undefined
+              ? { ...block, text: showOwnPages(block.text, ownPages) }
+              : block,
           );
-          if (snapshot) {
-            activePage.snapshot = snapshot;
-            mcp.liveSnapshots.set(activePage.mcpPageId, new Map());
-            saveSessions(sessions);
-          }
         }
-
-        // select_page: update which page in our session is active.
-        if (toolSuccess && isSelectPage) {
-          const requestedId =
-            typeof finalArgs["pageId"] === "number"
-              ? finalArgs["pageId"]
-              : s.mcpPageId;
-          const state = sessions.get(sessionId);
-          if (state) {
-            const idx = state.pages.findIndex(
-              (p) => p.mcpPageId === requestedId,
-            );
-            if (idx >= 0) {
-              state.activeIndex = idx;
-              sessions.set(sessionId, state);
-              saveSessions(sessions);
-            }
-          }
-        }
-
-        // For tools that may switch the selected page (e.g. click opening a new
-        // tab), follow it: update the active page's MCP id / CDP target / URL.
-        if (toolSuccess && !isSelectPage) {
-          const text =
-            mcpResult?.content?.find((c) => c.type === "text")?.text ?? "";
-          const pageList = parsePageList(text);
-          const selected = pageList.find((p) => p.selected);
-          if (selected && selected.id !== s.mcpPageId) {
-            const state = sessions.get(sessionId);
-            if (state) {
-              const page = state.pages[state.activeIndex];
-              if (page) {
-                const nowTargets = await listCDPTargets();
-                const nowTarget = nowTargets.find(
-                  (tgt) =>
-                    tgt.url === selected.url && tgt.id !== page.cdpTargetId,
-                );
-                page.mcpPageId = selected.id;
-                page.url = selected.url;
-                if (nowTarget) {
-                  page.cdpTargetId = nowTarget.id;
-                }
-                sessions.set(sessionId, state);
-                saveSessions(sessions);
-                logger.info("[Browser] Active page followed page switch", {
-                  sessionId,
-                  mcpPageId: selected.id,
-                  cdpTargetId: page.cdpTargetId,
-                });
-              }
-            }
-          }
-        }
-
-        const content = mcpResult?.content ?? [];
-        const resultContent = toolSuccess
-          ? content
-          : resp.error
-            ? [{ type: "text" as const, text: resp.error.message }]
-            : content;
 
         const hasImages = resultContent.some((b) => b.type === "image");
-        if (hasImages && toolSuccess) {
+        if (hasImages && reply.ok) {
           const storage = getStorageAdapter();
           const blocks: ContentBlock[] = await Promise.all(
             resultContent.map(async (b) => {
@@ -1737,7 +1290,7 @@ export class BrowserRepository {
                   const uploaded = await storage.uploadFile(buffer, {
                     filename: `screenshot-${Date.now()}.png`,
                     mimeType: b.mimeType,
-                    threadId: threadId ?? sessionId,
+                    threadId: threadId ?? data.instanceId ?? "browser",
                   });
                   return {
                     type: "image_url" as const,
@@ -1759,16 +1312,7 @@ export class BrowserRepository {
           return createContentResponse(blocks);
         }
 
-        return success({
-          success: toolSuccess,
-          result: resultContent,
-          status: [
-            toolSuccess
-              ? BrowserToolStatus.COMPLETED
-              : BrowserToolStatus.FAILED,
-          ],
-          executionId,
-        });
+        return toolResponse(reply.ok, resultContent);
       } finally {
         releaseMutex();
       }
