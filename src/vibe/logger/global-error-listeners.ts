@@ -128,7 +128,7 @@ import {
 } from "./hydration-mismatch-evidence";
 import { navigationDataEvidence } from "./navigation-data";
 import { OperationalOutcome } from "./operational-outcomes";
-import { pageLifecycle } from "./page-lifecycle";
+import { NAVIGATION_LEAD_MS, pageLifecycle } from "./page-lifecycle";
 import { recoverableComponentStack } from "./react-recoverable-error";
 import {
   installReactReentryEvidence,
@@ -2328,12 +2328,31 @@ export function isHiddenAbortedEdgeImage(details: {
   );
 }
 
+/** Any server, also one that refuses, needs a round trip to answer. */
+const REFUSED_IN_BROWSER_MS = 10;
+
+/** The browser ended the retry at once, without a request of its own. */
+export function chunkRetryRefused(
+  retry: Pick<ChunkRetryRecord, "retryStartedAt" | "retryFailure"> | null,
+): boolean {
+  const failure = retry?.retryFailure ?? null;
+  return (
+    failure !== null &&
+    typeof retry?.retryStartedAt === "number" &&
+    failure.failKind === "error" &&
+    failure.resourceFailureKind === "no-resource-timing" &&
+    failure.failedAt - retry.retryStartedAt < REFUSED_IN_BROWSER_MS
+  );
+}
+
 /**
  * The user navigated away (`pagehide`) while `chunk-load-retry` had an
  * unsettled recovery download in flight for a webpack chunk whose first
  * attempt got HTTP 200 on a healthy page (prod `zX-2eyQgK-hIXVuA`: Firefox
  * Android `webpackRetryAtPagehide: "started"`, `nearbyAssetHttpErrors: 0`).
- * Settled failed retries and 4xx/5xx responses stay at warning level.
+ * A retry the browser refused itself (chunkRetryRefused) proves the same:
+ * Firefox stops all loads when a navigation starts, seconds before pagehide.
+ * Other failed retries and 4xx/5xx responses stay at warning level.
  */
 export function isPagehideDuringWebpackChunkRetry(details: {
   completed: boolean;
@@ -3168,6 +3187,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       let cancelRetryWait: (() => void) | null = null;
       let reported = false;
       let chunkRetrySettledAt: number | null = null;
+      const neverRequested =
+        script !== null &&
+        applicationBundle &&
+        details.resourceFailureKind === "no-resource-timing";
       let timer: ReturnType<typeof setTimeout> | null = null;
       let removeVisibilityRecheck: (() => void) | null = null;
       let removeImageRetryListeners: (() => void) | null = null;
@@ -3584,7 +3607,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             completed,
             webpackPagehide,
             hasPendingWebpackRetry: webpackRetryAtPagehide !== null,
-            chunkRetryFailed: chunkRetrySettledAt !== null,
+            chunkRetryFailed:
+              chunkRetrySettledAt !== null &&
+              !(
+                chunkRetryRefused(webpackRetryAtPagehide) &&
+                Date.now() - resourceFailedAt <= NAVIGATION_LEAD_MS
+              ),
             responseStatus: details.responseStatus,
             nearbyAssetHttpErrors: details.nearbyAssetHttpErrors,
           }) ||
@@ -3614,7 +3642,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           observedRecovery:
             imagePolicyBlock === null &&
             observedRecovery &&
-            !(retryableAttachmentBody && shortAttachmentBody) &&
+            // A phone cuts the downloads of an app in the background.
+            !(
+              retryableAttachmentBody &&
+              shortAttachmentBody &&
+              visibilityAtFailure !== "hidden"
+            ) &&
             (completed || !lateHttpError),
           retryablePublicImageBody,
           completed,
@@ -3718,7 +3751,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               ? {
                   recoveredLater,
                   recheckAfterMs:
-                    retriedImage && failedAt !== null
+                    failedAt !== null && (retriedImage || neverRequested)
                       ? Math.round(performance.now() - failedAt)
                       : RESOURCE_RECHECK_MS,
                 }
@@ -3795,12 +3828,25 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       // that load succeeds, every importer received the module and the page
       // never saw the failure. If it fails, the importer reports it (chunk
       // reload), so the usual recheck window starts from that second failure.
+      /**
+       * Firefox stops loads when a navigation starts and fires pagehide only
+       * once the next document answers (prod I1DcYI0k5R2Ym9y6: 2.1 s later,
+       * just after this report). A load the browser refused waits for that.
+       */
+      const reportUnlessLeaving = (refusedByBrowser: boolean): void => {
+        const leftMs = resourceFailedAt + NAVIGATION_LEAD_MS - Date.now();
+        if (refusedByBrowser && leftMs > 0) {
+          timer = setTimeout(() => reportRecheck(true), leftMs);
+        } else {
+          reportRecheck(true);
+        }
+      };
       const recheckAfterChunkRetry = (): void => {
         timer = null;
         const retry =
           script && applicationBundle ? chunkRetryFor(resource) : null;
         if (retry === null) {
-          reportRecheck(true);
+          reportUnlessLeaving(neverRequested);
           return;
         }
         if (
@@ -3823,7 +3869,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           }
           if (!recovered) {
             chunkRetrySettledAt = Date.now();
-            timer = setTimeout(() => reportRecheck(true), RESOURCE_RECHECK_MS);
+            timer = setTimeout(
+              () => reportUnlessLeaving(chunkRetryRefused(retry)),
+              RESOURCE_RECHECK_MS,
+            );
             return;
           }
           reported = true;

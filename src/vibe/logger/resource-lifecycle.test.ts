@@ -1,5 +1,5 @@
 /// <reference path="../unified-ui/hooks/jsdom.d.ts" />
-import { expect, it } from "bun:test";
+import { expect, it, jest } from "bun:test";
 import { JSDOM } from "jsdom";
 
 import { installGlobalErrorListeners } from "./global-error-listeners";
@@ -45,7 +45,7 @@ function withBrowserEvents(page: JSDOM): void {
 /** Runs `run` in a page with our listeners; returns the rows they logged. */
 function rowsOfPage(
   run: (page: JSDOM) => void,
-): { message: string; context: LoggerMetadata }[] {
+): { level: string; message: string; context: LoggerMetadata }[] {
   const page = new JSDOM("<!doctype html><html><body></body></html>", {
     url: "https://example.com/en-US/story",
   });
@@ -82,16 +82,18 @@ function rowsOfPage(
       value: values[key],
     });
   }
-  const rows: { message: string; context: LoggerMetadata }[] = [];
-  const record = (message: string, context?: LoggerMetadata): void => {
-    rows.push({ message, context });
-  };
+  const rows: ReturnType<typeof rowsOfPage> = [];
+  const record =
+    (level: string) =>
+    (message: string, context?: LoggerMetadata): void => {
+      rows.push({ level, message, context });
+    };
   const logger: EndpointLogger = {
     isDebugEnabled: false,
     debug: () => undefined,
-    info: record,
-    warn: record,
-    error: record,
+    info: record("info"),
+    warn: record("warn"),
+    error: record("error"),
     vibe: () => undefined,
   };
   try {
@@ -111,9 +113,18 @@ function rowsOfPage(
   }
 }
 
-// One page for both: the listeners are installed once per process.
+// One page for all: the listeners are installed once per process.
 it("reports a load the browser failed with its lifecycle reason, and script-made error events once as what they are", () => {
+  jest.useFakeTimers();
   const rows = rowsOfPage((page) => {
+    // Firefox refuses it when a navigation starts, 2.5 s before pagehide.
+    const chunk = page.window.document.createElement("script");
+    chunk.src = "/_next/static/chunks/145523-44189fcea43832ee.js";
+    // jsdom knows no integrity.
+    chunk.integrity = "";
+    page.window.document.head.append(chunk);
+    fireBrowserError(page, chunk);
+    jest.advanceTimersByTime(2_500);
     const badge = (src: string): HTMLImageElement => {
       const image = page.window.document.createElement("img");
       image.src = src;
@@ -128,12 +139,20 @@ it("reports a load the browser failed with its lifecycle reason, and script-made
       Object.assign(new page.window.Event("pagehide"), { persisted: false }),
     );
   });
+  jest.useRealTimers();
   expect(rows).toEqual([
     {
+      level: "info",
       message: OperationalOutcome.SCRIPT_MADE_LOAD_ERROR,
       context: expect.objectContaining({ tag: "img" }),
     },
     {
+      level: "info",
+      message: "Resource failed to load: <script>",
+      context: expect.objectContaining({ recheckInterruptedBy: "pagehide" }),
+    },
+    {
+      level: "info",
       message: "Resource failed to load: <img>",
       context: expect.objectContaining({
         resource: "/images/badges/devhub.svg",
