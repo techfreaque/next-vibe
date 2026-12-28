@@ -108,8 +108,13 @@ export function sortEntries(
   );
 }
 
-/** sessionStorage key: open files and folders survive a reload of this tab. */
-export const WORKSPACE_SESSION_KEY = "cortex-workspace";
+/**
+ * sessionStorage key: open files and folders survive a reload of this tab, and
+ * the next person who signs in here does not see their names.
+ */
+export function workspaceSessionKey(userId: string | undefined): string {
+  return `cortex-workspace:${userId ?? "guest"}`;
+}
 
 export interface WorkspaceSession {
   files: string[];

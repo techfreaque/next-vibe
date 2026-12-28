@@ -110,7 +110,7 @@ import {
   ROOT_PATH,
   type SaveState,
   type Sorting,
-  WORKSPACE_SESSION_KEY,
+  workspaceSessionKey,
   writeWorkspaceSession,
 } from "./workspace-types";
 
@@ -245,8 +245,9 @@ function Workspace({
   const { files, change } = useCortexFilesStore();
   const [folders, setFolders] = useState<Record<string, FolderState>>({});
   // A reload of this browser tab keeps the open files and folders.
+  const sessionKey = workspaceSessionKey(user.id);
   const [before] = useState(() =>
-    readWorkspaceSession(getSessionItem(WORKSPACE_SESSION_KEY, logger)),
+    readWorkspaceSession(getSessionItem(sessionKey, logger)),
   );
   const [expanded, setExpanded] = useState<Partial<Record<string, boolean>>>(
     () => ({
@@ -336,8 +337,8 @@ function Workspace({
     expanded: Object.keys(expanded).filter((path) => expanded[path]),
   });
   useEffect(() => {
-    setSessionItem(WORKSPACE_SESSION_KEY, session, logger);
-  }, [session, logger]);
+    setSessionItem(sessionKey, session, logger);
+  }, [sessionKey, session, logger]);
 
   const hasUnsaved = files.some(isDirty);
   useEffect(() => {

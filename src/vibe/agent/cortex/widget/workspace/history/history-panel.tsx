@@ -16,6 +16,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
+import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { History } from "next-vibe/ui/components/icons/History";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Span } from "next-vibe/ui/components/span";
@@ -285,6 +287,10 @@ export function VersionDetail({
       />
     </Part>
   );
+  if (gone && value.operation === CortexRevisionOperation.DELETE) {
+    // Its text and the way back are already on show: nothing more to open.
+    return change;
+  }
   const asksChange = first === "change" || value.isCurrent;
   const other = asksChange ? "restore" : "change";
   return (
@@ -298,29 +304,23 @@ export function VersionDetail({
 
       <Div className="-ml-2 flex flex-wrap gap-1">
         {value.isCurrent ? null : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            aria-expanded={more === other}
-            onClick={() => setMore(more === other ? null : other)}
-          >
-            {t(
+          <MoreButton
+            open={more === other}
+            onToggle={() => setMore(more === other ? null : other)}
+            label={t(
               other === "change" ? "history.changeDiff" : "history.restoreDiff",
             )}
-          </Button>
+          />
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          aria-expanded={more === "content"}
-          onClick={() => setMore(more === "content" ? null : "content")}
-        >
-          {more === "content"
-            ? tr("widget.hideContent")
-            : tr("widget.showContent")}
-        </Button>
+        <MoreButton
+          open={more === "content"}
+          onToggle={() => setMore(more === "content" ? null : "content")}
+          label={
+            more === "content"
+              ? tr("widget.hideContent")
+              : tr("widget.showContent")
+          }
+        />
       </Div>
       {more === other ? (other === "change" ? change : restore) : null}
       {more === "content" ? (
@@ -340,6 +340,32 @@ export function VersionDetail({
         )
       ) : null}
     </Div>
+  );
+}
+
+/** Opens one more answer below. */
+function MoreButton({
+  open,
+  onToggle,
+  label,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  label: string;
+}): JSX.Element {
+  const Arrow = open ? ChevronDown : ChevronRight;
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="xs"
+      aria-expanded={open}
+      onClick={onToggle}
+      className="gap-1 text-muted-foreground"
+    >
+      <Arrow className="h-3.5 w-3.5" />
+      {label}
+    </Button>
   );
 }
 

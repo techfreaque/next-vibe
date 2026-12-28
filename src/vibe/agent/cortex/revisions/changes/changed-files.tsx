@@ -38,12 +38,10 @@ function namesOf(
 }
 
 /** What happened to one file: its name, which opens it, and what was done. */
-export function ChangedFile({
+function ChangedFile({
   file,
-  className,
 }: {
   file: CortexChangesResponseOutput["changes"][number]["files"][number];
-  className?: string;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
@@ -73,10 +71,7 @@ export function ChangedFile({
             : file.path
         }
         aria-pressed={opener?.compare ? isCompared : undefined}
-        className={cn(
-          "min-w-0 whitespace-normal text-left text-sm font-normal text-foreground [overflow-wrap:anywhere]",
-          className,
-        )}
+        className="min-w-0 whitespace-normal text-left text-sm font-medium text-foreground [overflow-wrap:anywhere]"
         onClick={() => {
           if (opener?.compare) {
             opener.compare(file.revisionId);

@@ -11,7 +11,7 @@ import { RelativeDate } from "../../_shared/relative-date";
 import { scopedTranslation } from "../i18n";
 import { CORTEX_REVISION_SOURCE_LABELS } from "../source-labels";
 import { UndoChangeButton } from "../undo/widget";
-import { ChangedFile, ChangedFiles } from "./changed-files";
+import { ChangedFiles } from "./changed-files";
 import type { CortexChangesResponseOutput } from "./definition";
 import { groupChanges } from "./group-changes";
 
@@ -80,7 +80,6 @@ function ChangeRow({ change }: { change: Change }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const opener = useFileOpener();
-  const [only] = change.fileCount === 1 ? change.files : [];
   const who =
     change.chatTitle ??
     change.taskName ??
@@ -89,11 +88,7 @@ function ChangeRow({ change }: { change: Change }): JSX.Element {
       : t("widget.oneChange"));
   return (
     <Div className="flex min-w-0 flex-col">
-      {only ? (
-        <ChangedFile file={only} className="font-medium" />
-      ) : (
-        <ChangedFiles change={change} />
-      )}
+      <ChangedFiles change={change} />
       <Div className="flex flex-wrap items-center gap-x-4">
         <RelativeDate
           at={change.changedAt}
