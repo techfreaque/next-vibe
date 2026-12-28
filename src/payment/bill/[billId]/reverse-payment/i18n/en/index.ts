@@ -21,6 +21,7 @@ export const translations = {
     title: "Payment reversed",
     description: "The bill balance now reflects the reversal.",
   },
+  noPayments: "This document has no posted payments you can undo.",
   invalidDate: "Enter a date from the original payment date through today.",
   noPeriod: "There is no open accounting period for this date.",
   invalidPayment: "This payment cannot be reversed for this bill.",

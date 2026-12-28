@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
     title: "Paiement extourné",
     description: "Le solde de la facture tient compte de l'extourne.",
   },
+  noPayments:
+    "Ce document ne comporte aucun paiement comptabilisé que vous puissiez annuler.",
   invalidDate: "Choisissez une date entre la date du paiement et aujourd'hui.",
   noPeriod: "Aucune période comptable ouverte pour cette date.",
   invalidPayment: "Ce paiement ne peut pas être extourné pour cette facture.",

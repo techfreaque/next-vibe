@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
     title: "Pago revertido",
     description: "El saldo de la factura ya refleja la reversión.",
   },
+  noPayments: "Este documento no tiene pagos contabilizados que puedas anular.",
   invalidDate: "Elige una fecha entre la fecha del pago y hoy.",
   noPeriod: "No hay un periodo contable abierto para esta fecha.",
   invalidPayment: "Este pago no se puede revertir para esta factura.",

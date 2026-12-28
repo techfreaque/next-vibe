@@ -38,7 +38,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useMemo, useState } from "react";
@@ -53,7 +53,9 @@ import { scopedTranslation as accountingTranslation } from "@/chart-of-accounts/
 import journalDefinition from "@/chart-of-accounts/journal/[entryId]/get/definition";
 import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-date";
 import { journalLineType } from "@/chart-of-accounts/shared/journal-validation";
+import { ReversalPaymentPicker } from "@/payment/reversal-payment-picker";
 
+import detailDefinition from "../get/definition";
 import type definition from "./definition";
 
 export function BillReversePaymentWidget({
@@ -78,6 +80,29 @@ export function BillReversePaymentWidget({
   const billId = form.watch("billId");
   const entryId = form.watch("paymentEntryId");
   const [prefilledEntry] = useState(() => entryId);
+  const hasDocument = z.uuid().safeParse(billId).success;
+  const detailOptions = useMemo(
+    () => ({
+      read: {
+        urlPathParams: { billId },
+        queryOptions: {
+          enabled: showActions && hasDocument && !prefilledEntry,
+        },
+      },
+    }),
+    [billId, showActions, hasDocument, prefilledEntry],
+  );
+  const detailRead = useEndpoint(
+    detailDefinition,
+    detailOptions,
+    logger,
+    user,
+  ).read;
+  const detail = detailRead?.data;
+  const payments =
+    detail && detail.id === billId
+      ? (detail.paymentJournals ?? []).filter((row) => !row.reversed)
+      : [];
   const reason = form.watch("reason")?.trim();
   const date = form.watch("reversalDate");
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
@@ -185,10 +210,28 @@ export function BillReversePaymentWidget({
       ) : (
         showActions && (
           <Div className="flex flex-col gap-4">
-            {!prefilledEntry && (
-              <TextFieldWidget
-                fieldName="paymentEntryId"
-                field={children.paymentEntryId}
+            <EntityPickerFieldWidget
+              fieldName="billId"
+              field={children.billId}
+            />
+            {!prefilledEntry && hasDocument && (
+              <ReversalPaymentPicker
+                label={t("entryId")}
+                empty={t("noPayments")}
+                loading={detailRead.isLoadingFresh}
+                error={detailRead?.error?.message}
+                payments={payments}
+                selectedId={
+                  payments.some((payment) => payment.id === entryId)
+                    ? entryId
+                    : undefined
+                }
+                onSelect={(id) =>
+                  form.setValue("paymentEntryId", id, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
               />
             )}
             {original && (

@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
     title: "Pagamento estornado",
     description: "O saldo da fatura já reflete o estorno.",
   },
+  noPayments:
+    "Este documento não tem pagamentos contabilizados que possam ser estornados.",
   invalidDate: "Escolha uma data entre a data do pagamento e hoje.",
   noPeriod: "Não há período contábil aberto para esta data.",
   invalidPayment: "Este pagamento não pode ser estornado para esta fatura.",

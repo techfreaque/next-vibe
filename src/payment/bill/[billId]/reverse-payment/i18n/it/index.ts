@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
     title: "Pagamento stornato",
     description: "Il saldo della fattura ora tiene conto dello storno.",
   },
+  noPayments:
+    "Per questo documento non ci sono pagamenti contabilizzati da stornare.",
   invalidDate: "Scegli una data tra la data del pagamento e oggi.",
   noPeriod: "Non c'è un periodo contabile aperto per questa data.",
   invalidPayment: "Questo pagamento non si può stornare per questa fattura.",

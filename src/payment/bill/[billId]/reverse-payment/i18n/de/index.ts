@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
     description:
       "Der offene Betrag der Rechnung berücksichtigt jetzt das Storno.",
   },
+  noPayments:
+    "Zu diesem Beleg gibt es keine gebuchten Zahlungen, die Sie rückgängig machen können.",
   invalidDate: "Wählen Sie ein Datum zwischen dem Zahlungsdatum und heute.",
   noPeriod: "Für dieses Datum gibt es keine offene Buchungsperiode.",
   invalidPayment:

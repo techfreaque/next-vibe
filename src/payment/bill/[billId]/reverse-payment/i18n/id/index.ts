@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
     title: "Pembayaran dibalik",
     description: "Saldo tagihan kini mencerminkan pembalikan.",
   },
+  noPayments:
+    "Tidak ada pembayaran yang sudah dibukukan pada dokumen ini yang bisa dibatalkan.",
   invalidDate: "Pilih tanggal dari tanggal pembayaran sampai hari ini.",
   noPeriod: "Tidak ada periode akuntansi terbuka untuk tanggal ini.",
   invalidPayment: "Pembayaran ini tidak dapat dibalik untuk tagihan ini.",

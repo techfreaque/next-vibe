@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
     title: "Płatność cofnięta",
     description: "Saldo faktury uwzględnia już storno.",
   },
+  noPayments:
+    "Na tym dokumencie nie ma zaksięgowanych płatności, które można cofnąć.",
   invalidDate: "Podaj datę od dnia płatności do dziś.",
   noPeriod: "Dla tej daty nie ma otwartego okresu księgowego.",
   invalidPayment: "Tej płatności nie można cofnąć dla tej faktury.",

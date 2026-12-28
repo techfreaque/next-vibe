@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
     title: "Platba stornovaná",
     description: "Zostatok faktúry už zohľadňuje storno.",
   },
+  noPayments:
+    "K tomuto dokladu nie sú zaúčtované žiadne platby, ktoré by ste mohli stornovať.",
   invalidDate: "Zadajte dátum od dňa platby do dneška.",
   noPeriod: "Pre tento dátum nie je otvorené účtovné obdobie.",
   invalidPayment: "Túto platbu nemožno pre túto faktúru stornovať.",
