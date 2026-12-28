@@ -41,6 +41,90 @@ export const translations: typeof enTranslations = {
       invalidFilter: "Wähle einen Agentennamen oder alle Agenten.",
       readFailed: "Das Ereignisprotokoll der Coding-Agenten ist nicht lesbar.",
     },
+    accounts: {
+      title: "Claude-Konten",
+      description:
+        "Zeigt die Claude-Konten für Agenten, ihr Kontingent und welches Konto der nächste Lauf nutzt.",
+      intro:
+        "Jeder Lauf nutzt das Konto, das am schnellsten verbraucht werden muss, um bis zu seinem Wochen-Reset 100 % zu erreichen. Ein laufendes Gespräch bleibt auf seinem Konto, solange der Cache warm ist.",
+      refresh: "Neu messen",
+      refreshDescription:
+        "Prüft Konten, deren letzte Messung mindestens eine Stunde alt ist. Kostet pro Konto eine kurze Antwort.",
+      account: "Konto",
+      email: "E-Mail",
+      main: "Hauptkonto",
+      numbered: "Konto {{number}}",
+      add: "Konto hinzufügen",
+      back: "Zurück",
+      next: "Als Nächstes dran",
+      signedOut: "Nicht angemeldet",
+      signInAgain: "Erneut anmelden",
+      unmeasured: "In der letzten Stunde nicht gemessen.",
+      providers: {
+        "claude-code": "Claude Code",
+        codex: "Codex",
+        antigravity: "Antigravity",
+      },
+      signIn: {
+        newLink: "Neuen Link holen",
+        titleFor: "Bei {{provider}} anmelden",
+        provider: "Abo",
+        providerDescription:
+          "Bei welchem Abo du dich anmeldest. Leer bedeutet Claude Code.",
+        finish: "Anmeldung abschließen",
+        finishDescription:
+          "Für Codex: setzen, nachdem der Code auf der Website eingegeben wurde.",
+        introSingle:
+          "Du bekommst einen Link, über den du dich mit deinem Konto anmeldest. Bist du schon angemeldet, ersetzt die neue Anmeldung die alte.",
+        stepOpenSingle: "1. Öffne den Link und melde dich an.",
+        userCode: "Code für die Website",
+        stepUserCode: "2. Gib diesen Code auf der Seite ein:",
+        stepReturn: "3. Komm hierher zurück, sobald die Seite fertig meldet.",
+        signedInButton: "Ich habe mich angemeldet",
+        title: "Bei einem Abo anmelden",
+        description:
+          "Meldet dich bei Claude, Codex oder Antigravity an oder fügt ein Claude-Konto hinzu. Ohne Code gibt es einen Link. Danach mit dem Code aus dem Browser erneut aufrufen, bei Codex mit finish.",
+        accountDescription:
+          "Nummer des Kontos, das neu angemeldet wird. Leer lassen, um ein neues hinzuzufügen.",
+        intro:
+          "Du bekommst einen Link, über den du dich mit dem neuen Konto anmeldest. Deine anderen Konten bleiben angemeldet.",
+        getLink: "Anmeldelink holen",
+        gettingLink: "Link wird geholt…",
+        stepOpen:
+          "1. Öffne den Link und melde dich mit dem Konto an, das du hinzufügen willst.",
+        openLink: "Anmeldeseite öffnen",
+        stepCode: "2. Kopiere den Code von der Seite und füge ihn hier ein.",
+        code: "Code",
+        codeDescription:
+          "Der Code aus dem Browser. Er gilt einmal und nur für den letzten Link.",
+        done: "{{account}} ist angemeldet. Die nächsten Läufe können das Konto nutzen.",
+      },
+      remove: {
+        title: "Claude-Konto entfernen",
+        description:
+          "Meldet das Konto auf diesem Rechner ab und löscht seine gespeicherten Agenten-Sitzungen. Chats bleiben erhalten.",
+        accountDescription: "Nummer des Kontos, das entfernt wird.",
+        submit: "Entfernen",
+        done: "Konto entfernt.",
+      },
+      errors: {
+        waiting:
+          "Die Anmeldung ist noch nicht abgeschlossen. Gib den Code auf der Seite ein und versuch es dann noch einmal.",
+        unsupported:
+          "Unter Windows funktioniert die Anmeldung hier nicht. Starte den Server unter Linux oder macOS.",
+        noCli:
+          "{{provider}} ist auf diesem Rechner nicht installiert. Installiere es zuerst.",
+        mainAccount:
+          "Das Hauptkonto ist schon angemeldet. Zum Wechseln `claude auth login` im Terminal ausführen.",
+        unknownAccount: "Dieses Konto gibt es nicht.",
+        noLink: "{{provider}} hat keinen Anmeldelink geliefert. {{detail}}",
+        expired: "Dieser Anmeldelink ist abgelaufen. Hol dir einen neuen.",
+        rejected:
+          "Anmeldung fehlgeschlagen. {{detail}} Hol dir einen neuen Link und versuche es noch einmal.",
+        duplicate:
+          "{{email}} ist bereits angemeldet. Wechsle im Browser zuerst zum anderen Claude-Konto.",
+      },
+    },
     usage: {
       title: "Kontingente der Coding-Agenten",
       description:
@@ -59,6 +143,8 @@ export const translations: typeof enTranslations = {
       unavailable: "Nicht verfügbar",
       windowSummary:
         "{{title}} · {{used}} % verbraucht · Soll {{target}} · Rücksetzung {{reset}}",
+      windowSummaryNoTarget:
+        "{{title}} · {{used}} % verbraucht · Rücksetzung {{reset}}",
       snapshot: "Erfasst am {{at}}",
       recommended: "Größtes verbleibendes Wochenkontingent: {{provider}}",
       recommendOwner: "Empfehlung für Eigentümer",
@@ -72,6 +158,7 @@ export const translations: typeof enTranslations = {
       overrideNone: "Keine",
       status: "Status",
       ceiling: "Autonome Obergrenze {{ceiling}} %",
+      manageProviders: "KI-Anbieter",
       managePolicy: "Richtlinien",
       overrideModes: {
         "free-today": "Heute frei",
@@ -93,7 +180,8 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
-        standaloneNotice: "Der Agent lief eigenständig. Die App hat für diesen Lauf weder einen Chat gespeichert noch die Nutzung erfasst.",
+        standaloneNotice:
+          "Der Agent lief eigenständig. Die App hat für diesen Lauf weder einen Chat gespeichert noch die Nutzung erfasst.",
         title: "Coding-Agent ausführen",
         titleShort: "Coding-Agent",
         dynamicTitle: "Coding-Agent: {{prompt}}",

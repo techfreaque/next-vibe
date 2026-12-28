@@ -42,6 +42,91 @@ export const translations: typeof enTranslations = {
       invalidFilter: "Elige un agente o selecciona todos.",
       readFailed: "No se pudo leer el registro de los agentes de código.",
     },
+    accounts: {
+      title: "Cuentas de Claude",
+      description:
+        "Muestra las cuentas de Claude que pueden usar los agentes, su cuota y cuál usará la próxima ejecución.",
+      intro:
+        "Cada ejecución usa la cuenta que hay que gastar más rápido para llegar al 100 % antes de su reinicio semanal. Una conversación en curso sigue en su cuenta mientras su caché esté activa.",
+      refresh: "Medir de nuevo",
+      refreshDescription:
+        "Revisa las cuentas cuya última medición tiene al menos una hora. Cuesta una respuesta corta por cuenta.",
+      account: "Cuenta",
+      email: "Correo",
+      main: "Cuenta principal",
+      numbered: "Cuenta {{number}}",
+      add: "Añadir cuenta",
+      back: "Atrás",
+      next: "La próxima",
+      signedOut: "Sin sesión iniciada",
+      signInAgain: "Volver a iniciar sesión",
+      unmeasured: "Sin medición en la última hora.",
+      providers: {
+        "claude-code": "Claude Code",
+        codex: "Codex",
+        antigravity: "Antigravity",
+      },
+      signIn: {
+        newLink: "Pedir otro enlace",
+        titleFor: "Iniciar sesión en {{provider}}",
+        provider: "Suscripción",
+        providerDescription:
+          "Suscripción en la que iniciar sesión. Si se deja vacío, Claude Code.",
+        finish: "Terminar el acceso",
+        finishDescription:
+          "Para Codex: actívalo después de introducir el código en la web.",
+        introSingle:
+          "Recibirás un enlace para iniciar sesión con tu cuenta. Si ya tienes una sesión abierta, la nueva la sustituye.",
+        stepOpenSingle: "1. Abre el enlace e inicia sesión.",
+        userCode: "Código para la web",
+        stepUserCode: "2. Introduce este código en la página:",
+        stepReturn:
+          "3. Vuelve aquí cuando la página indique que has terminado.",
+        signedInButton: "Ya he iniciado sesión",
+        title: "Iniciar sesión en una suscripción",
+        description:
+          "Inicia sesión en Claude, Codex o Antigravity, o añade una cuenta de Claude. Sin código devuelve un enlace. Después, vuelve a llamarla con el código del navegador o, para Codex, con finish.",
+        accountDescription:
+          "Número de la cuenta en la que volver a iniciar sesión. Déjalo vacío para añadir una nueva.",
+        intro:
+          "Recibirás un enlace para iniciar sesión con la cuenta que quieres añadir. Las demás siguen conectadas.",
+        getLink: "Obtener enlace",
+        gettingLink: "Obteniendo el enlace…",
+        stepOpen:
+          "1. Abre el enlace e inicia sesión con la cuenta que quieres añadir.",
+        openLink: "Abrir la página de acceso",
+        stepCode: "2. Copia el código que muestra la página y pégalo aquí.",
+        code: "Código",
+        codeDescription:
+          "El código del navegador. Sirve una vez y solo para el último enlace.",
+        done: "{{account}} ya está conectada. Las próximas ejecuciones pueden usarla.",
+      },
+      remove: {
+        title: "Quitar cuenta de Claude",
+        description:
+          "Cierra la sesión de la cuenta en este equipo y borra sus sesiones de agente guardadas. Los chats se conservan.",
+        accountDescription: "Número de la cuenta que quieres quitar.",
+        submit: "Quitar",
+        done: "Cuenta quitada.",
+      },
+      errors: {
+        waiting:
+          "El acceso aún no ha terminado. Introduce el código en la página e inténtalo de nuevo.",
+        unsupported:
+          "Aquí no se puede iniciar sesión en Windows. Ejecuta el servidor en Linux o macOS.",
+        noCli:
+          "{{provider}} no está instalado en este equipo. Instálalo primero.",
+        mainAccount:
+          "La cuenta principal ya tiene la sesión iniciada. Para cambiarla, ejecuta `claude auth login` en una terminal.",
+        unknownAccount: "Esta cuenta no existe.",
+        noLink: "{{provider}} no devolvió ningún enlace. {{detail}}",
+        expired: "Este enlace ha caducado. Pide uno nuevo.",
+        rejected:
+          "No se pudo iniciar sesión. {{detail}} Pide un enlace nuevo e inténtalo otra vez.",
+        duplicate:
+          "{{email}} ya está conectada. Cambia primero a la otra cuenta de Claude en el navegador.",
+      },
+    },
     usage: {
       title: "Cuotas de los agentes de código",
       description:
@@ -60,6 +145,8 @@ export const translations: typeof enTranslations = {
       unavailable: "Sin datos",
       windowSummary:
         "{{title}} · {{used}}% usado · objetivo {{target}} · renovación {{reset}}",
+      windowSummaryNoTarget:
+        "{{title}} · {{used}}% usado · renovación {{reset}}",
       snapshot: "Registrado a las {{at}}",
       recommended: "Mayor cuota semanal disponible: {{provider}}",
       recommendOwner: "Recomendado para el propietario",
@@ -74,6 +161,7 @@ export const translations: typeof enTranslations = {
       overrideNone: "Ninguna",
       status: "Estado",
       ceiling: "Techo autónomo {{ceiling}}%",
+      manageProviders: "Proveedores de IA",
       managePolicy: "Configurar políticas",
       overrideModes: {
         "free-today": "Libre hoy",
@@ -95,7 +183,8 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
-        standaloneNotice: "El agente se ejecutó en modo independiente. La aplicación no guardó la conversación ni registró el uso de esta ejecución.",
+        standaloneNotice:
+          "El agente se ejecutó en modo independiente. La aplicación no guardó la conversación ni registró el uso de esta ejecución.",
         title: "Ejecutar agente de programación",
         titleShort: "Agente de programación",
         dynamicTitle: "Agente de programación: {{prompt}}",

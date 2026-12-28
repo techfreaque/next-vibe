@@ -41,6 +41,88 @@ export const translations: typeof enTranslations = {
       invalidFilter: "Wybierz agenta lub wszystkich agentów.",
       readFailed: "Nie udało się odczytać dziennika agentów.",
     },
+    accounts: {
+      title: "Konta Claude",
+      description:
+        "Pokazuje konta Claude dostępne dla agentów, ich limity i konto, z którego skorzysta następne zadanie.",
+      intro:
+        "Każde zadanie trafia na konto, które trzeba zużywać najszybciej, żeby do tygodniowego resetu doszło do 100%. Trwająca rozmowa zostaje na swoim koncie, dopóki jej pamięć podręczna jest aktywna.",
+      refresh: "Zmierz ponownie",
+      refreshDescription:
+        "Sprawdza konta, których ostatni pomiar ma co najmniej godzinę. Kosztuje jedną krótką odpowiedź na konto.",
+      account: "Konto",
+      email: "E-mail",
+      main: "Konto główne",
+      numbered: "Konto {{number}}",
+      add: "Dodaj konto",
+      back: "Wstecz",
+      next: "Następne w kolejce",
+      signedOut: "Niezalogowane",
+      signInAgain: "Zaloguj ponownie",
+      unmeasured: "Brak pomiaru z ostatniej godziny.",
+      providers: {
+        "claude-code": "Claude Code",
+        codex: "Codex",
+        antigravity: "Antigravity",
+      },
+      signIn: {
+        newLink: "Pobierz nowy link",
+        titleFor: "Zaloguj się do {{provider}}",
+        provider: "Subskrypcja",
+        providerDescription:
+          "Do której subskrypcji się zalogować. Puste pole oznacza Claude Code.",
+        finish: "Dokończ logowanie",
+        finishDescription: "Dla Codex: ustaw po wpisaniu kodu na stronie.",
+        introSingle:
+          "Dostaniesz link, przez który zalogujesz się na swoje konto. Jeśli konto jest już zalogowane, nowe logowanie je zastąpi.",
+        stepOpenSingle: "1. Otwórz link i zaloguj się.",
+        userCode: "Kod na stronę",
+        stepUserCode: "2. Wpisz ten kod na stronie:",
+        stepReturn: "3. Wróć tutaj, gdy strona potwierdzi, że to już wszystko.",
+        signedInButton: "Logowanie gotowe",
+        title: "Zaloguj się do subskrypcji",
+        description:
+          "Loguje do Claude, Codex lub Antigravity albo dodaje konto Claude. Bez kodu zwraca link. Potem wywołaj ponownie z kodem z przeglądarki, a dla Codex z finish.",
+        accountDescription:
+          "Numer konta do ponownego zalogowania. Zostaw puste, żeby dodać nowe.",
+        intro:
+          "Dostaniesz link, przez który zalogujesz się na nowe konto. Pozostałe konta zostają zalogowane.",
+        getLink: "Pobierz link",
+        gettingLink: "Pobieram link…",
+        stepOpen: "1. Otwórz link i zaloguj się na konto, które chcesz dodać.",
+        openLink: "Otwórz stronę logowania",
+        stepCode: "2. Skopiuj kod ze strony i wklej go tutaj.",
+        code: "Kod",
+        codeDescription:
+          "Kod z przeglądarki. Działa raz i tylko dla ostatniego linku.",
+        done: "{{account}}: zalogowano. Następne zadania mogą korzystać z tego konta.",
+      },
+      remove: {
+        title: "Usuń konto Claude",
+        description:
+          "Wylogowuje konto na tym komputerze i usuwa zapisane sesje agentów. Czaty zostają.",
+        accountDescription: "Numer konta do usunięcia.",
+        submit: "Usuń",
+        done: "Konto usunięte.",
+      },
+      errors: {
+        waiting:
+          "Logowanie jeszcze trwa. Wpisz kod na stronie i spróbuj ponownie.",
+        unsupported:
+          "Logowanie tutaj nie działa w systemie Windows. Uruchom serwer na Linuksie lub macOS.",
+        noCli:
+          "{{provider}} nie jest zainstalowany na tym komputerze. Najpierw go zainstaluj.",
+        mainAccount:
+          "Konto główne jest już zalogowane. Aby je zmienić, uruchom w terminalu `claude auth login`.",
+        unknownAccount: "Takie konto nie istnieje.",
+        noLink: "{{provider}} nie zwrócił linku do logowania. {{detail}}",
+        expired: "Ten link wygasł. Pobierz nowy.",
+        rejected:
+          "Logowanie nie powiodło się. {{detail}} Pobierz nowy link i spróbuj ponownie.",
+        duplicate:
+          "{{email}} jest już zalogowane. Najpierw przełącz się w przeglądarce na drugie konto Claude.",
+      },
+    },
     usage: {
       title: "Limity agentów programistycznych",
       description:
@@ -59,6 +141,8 @@ export const translations: typeof enTranslations = {
       unavailable: "Brak danych",
       windowSummary:
         "{{title}} · zużyto {{used}}% · cel {{target}} · odnowienie {{reset}}",
+      windowSummaryNoTarget:
+        "{{title}} · zużyto {{used}}% · odnowienie {{reset}}",
       snapshot: "Zapisano {{at}}",
       recommended: "Najwięcej limitu tygodniowego ma {{provider}}",
       recommendOwner: "Zalecany dla właściciela",
@@ -72,6 +156,7 @@ export const translations: typeof enTranslations = {
       overrideNone: "Brak",
       status: "Status",
       ceiling: "Limit autonomiczny {{ceiling}}%",
+      manageProviders: "Dostawcy AI",
       managePolicy: "Ustawienia polityki",
       overrideModes: {
         "free-today": "Bez limitu dziś",
@@ -93,7 +178,8 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
-        standaloneNotice: "Agent działał samodzielnie. Aplikacja nie zapisała rozmowy ani danych o użyciu z tego uruchomienia.",
+        standaloneNotice:
+          "Agent działał samodzielnie. Aplikacja nie zapisała rozmowy ani danych o użyciu z tego uruchomienia.",
         title: "Uruchom agenta kodowania",
         titleShort: "Agent kodowania",
         dynamicTitle: "Agent kodowania: {{prompt}}",

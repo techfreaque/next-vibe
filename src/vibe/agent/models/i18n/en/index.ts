@@ -416,6 +416,8 @@ export const translations = {
     NATIVE_CLAUDE_SONNET: "Claude Sonnet 5.5 (native agent)",
     NATIVE_CLAUDE_OPUS: "Claude Opus 5.5 (native agent)",
     NATIVE_CLAUDE_FABLE: "Claude Fable 5.2 (native agent)",
+    NATIVE_CLAUDE_OPUS_56: "Claude Opus 5.6 (native agent)",
+    NATIVE_CLAUDE_SONNET_56: "Claude Sonnet 5.6 (native agent)",
     NATIVE_CODEX_SOL: "GPT-6.2 Sol (Codex)",
     NATIVE_CODEX_ASTRA: "GPT-6.2 Astra (Codex)",
     NATIVE_AGY_NEON: "Gemini 4 Neon (Antigravity)",

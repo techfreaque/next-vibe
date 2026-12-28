@@ -12,6 +12,7 @@ import { AgentEventType, type AgentProgress } from "../follow/schema";
 import { ClaudeNativeMapper } from "../providers/claude-code/native-mapper";
 import type { RunInput } from "../providers/codex/run";
 import { AgentError, type RunResult } from "../types";
+import { recordClaudeQuota } from "../usage/claude-meter";
 import type { NativeEventSink } from "./native-events";
 import { agentDir } from "./paths";
 import { quotaRefusal, settleTurn } from "./quota-refusal";
@@ -57,6 +58,8 @@ interface StructuredPorts {
   /** Written to the CLI's stdin, then closed (prompts too long for argv). */
   stdin?: string;
   env?: NodeJS.ProcessEnv;
+  /** The Claude sign-in of the run, whose quota meter the run updates. */
+  claudeAccount?: string;
 }
 
 /** One headless Claude Code or OpenCode turn. Only normalized tool names enter the feed. */
@@ -186,6 +189,9 @@ export class StructuredRun {
   }
 
   private receive(line: string): void {
+    if (this.ports.claudeAccount) {
+      recordClaudeQuota(this.ports.claudeAccount, line);
+    }
     if (this.mapper && this.ports.onEvent) {
       this.mapper.push(line).forEach(this.ports.onEvent);
     }

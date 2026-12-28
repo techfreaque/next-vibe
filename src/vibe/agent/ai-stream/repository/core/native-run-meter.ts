@@ -68,6 +68,8 @@ export interface NativeRunMeterPort {
   noteSeedChars(chars: number): void;
   liveTurnStarted?(): void;
   liveTurnSettled?(): void;
+  /** The Claude sign-in admission chose for this turn. */
+  claudeAccount?: string | undefined;
 }
 
 /** Token totals of a turn in the loop's billing shape (input = FULL input). */
@@ -175,6 +177,7 @@ export class NativeRunMeter implements NativeRunMeterPort {
   private cliCostUsd: number | null = null;
   private spendCapCredits: number | null = null;
   private listValueCapUsd: number | null = null;
+  claudeAccount?: string | undefined;
   private readonly listeners: Array<() => void> = [];
   private taken = false;
   private finished = false;

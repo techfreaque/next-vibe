@@ -13,6 +13,7 @@ import type {
   NativeTurnStatus,
 } from "../../../../coding-agent/runtime/native-events";
 import { AgentError } from "../../../../coding-agent/types";
+import { recordClaudeQuota } from "../../../../coding-agent/usage/claude-meter";
 import { buildClaudeProcessEnv } from "../options/claude";
 import { claudeNativeArgs } from "./claude-args";
 import type { NativeLaunch, SupervisedNativeRunner } from "./protocol";
@@ -77,6 +78,7 @@ export class SupervisedClaudeRun implements SupervisedNativeRunner {
         // gateway timeout, test hooks only under NODE_ENV=test).
         env: {
           ...buildClaudeProcessEnv({ gatewayActive: launch.gateway }),
+          CLAUDE_CONFIG_DIR: launch.configDir,
           ...CODING_AGENT_CHILD_ENV,
           NODE_ENV: process.env.NODE_ENV,
         },
@@ -227,6 +229,9 @@ export class SupervisedClaudeRun implements SupervisedNativeRunner {
   }
 
   private receive(line: string): void {
+    if (this.launch.account) {
+      recordClaudeQuota(this.launch.account, line);
+    }
     if (this.status) {
       return;
     }

@@ -15,8 +15,10 @@ import {
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
+import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -277,11 +279,22 @@ export class ThreadRenameRepository {
       });
 
       if (!user.isPublic) {
-        void import("../../../ai-stream/repository/core/db-writer/embedding-sync")
-          .then(({ syncThreadEmbedding }) =>
-            syncThreadEmbedding(updatedThread.id, toolExecutionContext, logger),
-          )
-          .catch(() => undefined);
+        trackBackgroundWork(
+          import("../../../ai-stream/repository/core/db-writer/embedding-sync")
+            .then(({ syncThreadEmbedding }) =>
+              syncThreadEmbedding(
+                updatedThread.id,
+                toolExecutionContext,
+                logger,
+              ),
+            )
+            .catch((error: Error) => {
+              logger.error(
+                "Chat search row could not be written after a rename",
+                databaseFailureDiagnostics(error),
+              );
+            }),
+        );
       }
 
       return success({

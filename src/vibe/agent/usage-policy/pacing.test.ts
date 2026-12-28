@@ -107,22 +107,24 @@ describe("source window pacing", () => {
     expect(evaluate(51, half + 4 * hour).reason).toBeNull();
   });
 
-  it("paces the five-hour window independently of weekly burnHours and ignores already-reset five-hour windows", () => {
+  it("never paces the five-hour window: only a used-up one blocks", () => {
     const fiveHourReset = new Date(half + 2.5 * hour).toISOString();
-    // 50% elapsed of 5h window: 60% used must be blocked by pace even though weekly burnHours=36 > 5!
-    const pacedFiveHour = evaluatePacingWindow(
-      "fiveHour",
-      { usedPercent: 60, resetsAt: fiveHourReset },
-      policy,
-      null,
-      half,
-      false,
-    );
-    expect(pacedFiveHour).toMatchObject({
-      targetPercent: 50,
-      autonomousCeilingPercent: 50,
-      reason: "pace",
+    const fiveHour = (usedPercent: number): ReturnType<typeof evaluatePacingWindow> =>
+      evaluatePacingWindow(
+        "fiveHour",
+        { usedPercent, resetsAt: fiveHourReset },
+        { ...policy, reservePercent: 1 },
+        null,
+        half,
+        false,
+      );
+    expect(fiveHour(60)).toMatchObject({
+      targetPercent: null,
+      autonomousCeilingPercent: 99,
+      reason: null,
     });
+    expect(fiveHour(99).reason).toBe("reserve");
+    expect(fiveHour(100).reason).toBe("exhausted");
 
     // An expired five-hour window already reset and must not block an otherwise healthy weekly window.
     const expiredFiveHour = new Date(half - 60_000).toISOString();
@@ -139,7 +141,7 @@ describe("source window pacing", () => {
       ).reason,
     ).toBeNull();
 
-    // An idle five-hour bucket (0%, null reset) does not block; non-zero with null reset blocks autonomous.
+    // A five-hour bucket without a reset does not block: the weekly window decides.
     expect(
       evaluateSubscription(
         {
@@ -163,7 +165,21 @@ describe("source window pacing", () => {
         half,
         false,
       ).reason,
-    ).toBe("unknown");
+    ).toBeNull();
+  });
+
+  it("stops pacing in the last five hours of the week, whatever burnHours says", () => {
+    const at = (hoursLeft: number): string | null =>
+      evaluatePacingWindow(
+        "weekly",
+        { ...weekly, usedPercent: 98 },
+        { ...policy, reservePercent: 1, resetDayReservePercent: null, burnHours: 0 },
+        null,
+        reset - hoursLeft * hour,
+        false,
+      ).reason;
+    expect(at(6)).toBe("pace");
+    expect(at(4.9)).toBeNull();
   });
 
   it("preserves the interactive reserve during burn and releases its configured portion on the local reset day", () => {

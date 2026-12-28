@@ -3,6 +3,7 @@ import "server-only";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Pool } from "pg";
 
+import { trackBackgroundWork } from "../core/utils/background-work";
 import { parseError } from "../core/utils/parse-error";
 import type { EndpointLogger } from "../logger/types";
 import {
@@ -182,6 +183,8 @@ const PENDING_DB_WORK_DRAIN_MS = 3000;
 
 export function trackPendingDbWork(work: Promise<void>): void {
   pendingDbWork.add(work);
+  // A one-shot process waits here first, also for work this work starts.
+  trackBackgroundWork(work);
   void (async (): Promise<void> => {
     await Promise.allSettled([work]);
     pendingDbWork.delete(work);

@@ -61,6 +61,9 @@ export async function checkNativeTurnAdmission(
     if (decision.reservation) {
       params.nativePacingReservation = decision.reservation;
     }
+    if (params.nativeMeter) {
+      params.nativeMeter.claudeAccount = decision.claudeAccount;
+    }
     if (decision.maxValueUsd !== null) {
       params.toolExecutionContext.nativeMaxValueUsd = decision.maxValueUsd;
     }

@@ -22,8 +22,11 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
 import {
+  chooseClaudeAccount,
+  claudeAccountPacing,
   currentQuotaWindows,
   formatProbeError,
+  readClaudeAccounts,
   readCurrentQuota,
   readSavedQuota,
 } from "../../../coding-agent/usage/repository";
@@ -54,6 +57,7 @@ import {
   readWeeklySubscriptionValue,
   recordPacingReservation,
 } from "../../../usage-policy/reservations";
+import { warmClaudeAccount } from "../../providers/native-agent/warm-claude-account";
 
 type QuotaProviderValue = (typeof QuotaProvider)[keyof typeof QuotaProvider];
 
@@ -244,6 +248,8 @@ export interface NativeAdmissionDecision {
    */
   maxValueUsd: number | null;
   reservation: PacingRunKey | null;
+  /** The Claude sign-in this turn runs on, when Claude serves it. */
+  claudeAccount?: string;
 }
 
 function minPositiveCap(
@@ -282,14 +288,16 @@ export async function checkNativeAdmissionDecision(
     isAdmin && (params.ownerInteractive ?? actor.ownerInteractive);
 
   try {
-    const quota = params.signal
-      ? await readCurrentQuota(provider, params.signal)
-      : await readSavedQuota(provider);
-    const windows = currentQuotaWindows(quota);
-    const probeError =
-      quota.stale && quota.probeError
-        ? formatProbeError(quota.probeError)
-        : null;
+    const claudeAccounts =
+      provider === QuotaProvider.CLAUDE_CODE
+        ? await readClaudeAccounts(params.signal)
+        : [];
+    const singleQuota =
+      provider === QuotaProvider.CLAUDE_CODE
+        ? null
+        : params.signal
+          ? await readCurrentQuota(provider, params.signal)
+          : await readSavedQuota(provider);
     return await withSourcePolicyLock(
       provider,
       async (tx) => {
@@ -311,12 +319,30 @@ export async function checkNativeAdmissionDecision(
           return grantResult;
         }
         const storedPolicy = policyResult.data;
+        const chosen = chooseClaudeAccount(
+          claudeAccounts,
+          storedPolicy,
+          nowMs,
+          claudeAccounts.length > 1 && params.run
+            ? await warmClaudeAccount(params.run.threadId, nowMs, tx)
+            : undefined,
+        );
+        const quota = chosen?.entry ?? singleQuota;
+        const windows = quota
+          ? currentQuotaWindows(quota)
+          : { weekly: null, fiveHour: null };
+        const probeError =
+          quota?.stale && quota.probeError
+            ? formatProbeError(quota.probeError)
+            : null;
         const grant = grantResult.data;
 
         const admission = {
           provider,
           windows,
-          policy: storedPolicy.pacing,
+          policy: chosen
+            ? claudeAccountPacing(storedPolicy.pacing, chosen.account.id)
+            : storedPolicy.pacing,
           override: storedPolicy.override,
           isAdmin,
           ownerInteractive,
@@ -425,7 +451,12 @@ export async function checkNativeAdmissionDecision(
             return recorded;
           }
         }
-        return success({ block: null, maxValueUsd, reservation });
+        return success({
+          block: null,
+          maxValueUsd,
+          reservation,
+          ...(chosen ? { claudeAccount: chosen.account.id } : {}),
+        });
       },
       database,
     );

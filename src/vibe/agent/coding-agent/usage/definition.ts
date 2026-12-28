@@ -17,6 +17,7 @@ import { z } from "zod";
 import { codingAgentErrorTypes, codingAgentRoles } from "../fields";
 import { scopedTranslation } from "../i18n";
 import {
+  claudeAccountUsageSchema,
   providerPolicySummarySchema,
   quotaProbeErrorSchema,
   quotaProviderSchema,
@@ -98,6 +99,11 @@ const { POST } = createEndpoint({
               type: WidgetType.TEXT,
               label: "codingAgent.usage.policy",
               schema: providerPolicySummarySchema.optional(),
+            }),
+            accounts: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "codingAgent.accounts.title",
+              schema: z.array(claudeAccountUsageSchema).optional(),
             }),
           },
         }),

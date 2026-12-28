@@ -6,7 +6,10 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 
-import { getCodingAgentUsage } from "../../coding-agent/usage/repository";
+import {
+  entryPacing,
+  getCodingAgentUsage,
+} from "../../coding-agent/usage/repository";
 import type { SourcePolicyEntry } from "../fields";
 import { evaluateSubscription, isSubscriptionPolicySource } from "../pacing";
 import {
@@ -63,23 +66,12 @@ export async function getUsagePolicySettings(
           }
         : null,
     };
+    const pacing = usage ? entryPacing(usage, stored.pacing) : stored.pacing;
     const autonomousPace = isSubscription
-      ? evaluateSubscription(
-          windows,
-          stored.pacing,
-          stored.override,
-          nowMs,
-          false,
-        )
+      ? evaluateSubscription(windows, pacing, stored.override, nowMs, false)
       : null;
     const ownerPace = isSubscription
-      ? evaluateSubscription(
-          windows,
-          stored.pacing,
-          stored.override,
-          nowMs,
-          true,
-        )
+      ? evaluateSubscription(windows, pacing, stored.override, nowMs, true)
       : null;
     const reason = isSubscription
       ? (autonomousPace?.reason ?? null)

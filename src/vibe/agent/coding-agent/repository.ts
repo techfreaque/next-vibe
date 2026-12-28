@@ -68,6 +68,11 @@ import {
   DEFAULT_ANTIGRAVITY_MODEL,
 } from "./providers/antigravity/run";
 import {
+  claudeAccountEnv,
+  MAIN_CLAUDE_ACCOUNT,
+  usableClaudeAccounts,
+} from "./providers/claude-code/accounts";
+import {
   claudeCodeConfig,
   claudeSessionArgs,
 } from "./providers/claude-code/repository";
@@ -104,6 +109,7 @@ import {
   type CodingAgentResponse,
   type RunResult,
 } from "./types";
+import { pickClaudeAccount } from "./usage/repository";
 
 type CodingAgentRouteContext = Parameters<typeof nativeCodingContext>[0] & {
   t: CodingAgentT;
@@ -370,9 +376,19 @@ async function runBatch(
       : CodingAgentProvider.CLAUDE_CODE;
   const agentName = name ?? automaticName(id);
   return guard(t, async () => {
+    const claude =
+      id === CodingAgentProvider.CLAUDE_CODE
+        ? await claudeRunPorts(signal)
+        : undefined;
     const turn = startJournalTurn(stateDir(), agentName, id);
     const run = new StructuredRun(
-      { provider: id, bin: provider.bin, args, progress: turn.progress },
+      {
+        provider: id,
+        bin: provider.bin,
+        args,
+        progress: turn.progress,
+        ...claude,
+      },
       { name: agentName, cwd, prompt: "" },
     );
     let status: RunResult["status"] = AgentStatus.FAILED;
@@ -404,6 +420,18 @@ async function runBatch(
       }
     }
   });
+}
+
+/** The sign-in of a Claude run: the one a saved session lives on, else the next. */
+async function claudeRunPorts(
+  signal: AbortSignal,
+  saved?: string,
+): Promise<{ claudeAccount: string; env: NodeJS.ProcessEnv }> {
+  const claudeAccount =
+    usableClaudeAccounts().find(({ id }) => id === saved)?.id ??
+    (await pickClaudeAccount(signal))?.id ??
+    MAIN_CLAUDE_ACCOUNT;
+  return { claudeAccount, env: claudeAccountEnv(claudeAccount) };
 }
 
 function automaticName(provider: RunRequestOutput["provider"]): string {
@@ -897,8 +925,16 @@ async function runPersistentTurn(
               ? `Queued messages from the orchestrator:\n\n${queued.map((entry) => entry.message).join("\n\n")}\n\nCurrent request:\n\n${prompt}`
               : prompt,
           };
+          const ports = await claudeRunPorts(
+            signal,
+            input.resume
+              ? (ongoing?.claudeAccount ?? MAIN_CLAUDE_ACCOUNT)
+              : undefined,
+          );
+          meta.claudeAccount = ports.claudeAccount;
           run = new StructuredRun(
             {
+              ...ports,
               bin: claudeCodeConfig.bin,
               provider,
               dir,
@@ -1339,8 +1375,7 @@ export async function dispatchCodingAgent(
     // the usage policy and without a saved thread.
     if (
       model instanceof AgentError &&
-      (nativeSaved ||
-        (!offline && provider !== CodingAgentProvider.OPEN_CODE))
+      (nativeSaved || (!offline && provider !== CodingAgentProvider.OPEN_CODE))
     ) {
       return agentFailure(t, model);
     }

@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
-import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { z } from "zod";
 
 import { resolveAgyBinary } from "../providers/antigravity/run";
+import { claudeAccountEnv } from "../providers/claude-code/accounts";
 import { resolveClaudeExecutable } from "../providers/claude-code/repository";
 import { spawnCodexQuotaProbe } from "../providers/codex/process";
 import { AgentError } from "../types";
@@ -176,14 +176,14 @@ function runQuotaCommand(
 
 export async function probeClaudeQuota(
   signal: AbortSignal,
+  account: string,
 ): Promise<Snapshot | QuotaProbeFailure> {
   const binary = resolveClaudeExecutable();
   if (!binary) {
     return { probeFailure: "binary-unavailable" };
   }
-  const env = externalProcessEnv(process.env);
   // Use the signed-in subscription and keep the probe out of the parent session.
-  delete env.CLAUDECODE;
+  const env = claudeAccountEnv(account);
   delete env.ANTHROPIC_API_KEY;
   delete env.ANTHROPIC_AUTH_TOKEN;
   delete env.ANTHROPIC_BASE_URL;

@@ -6,7 +6,6 @@ import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { MetricGrid } from "next-vibe/ui/components/metric-grid";
-import { ProgressBlock } from "next-vibe/ui/components/progress-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
@@ -25,8 +24,10 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { claudeAccountName, ClaudeAccountQuota } from "../accounts/widget";
 import type { CodingAgentT } from "../i18n";
 import type definition from "./definition";
+import { QuotaWindowBar } from "./quota-window";
 import type {
   ProviderPolicySummary,
   QuotaWindow,
@@ -71,18 +72,7 @@ function WindowSummary({
   }
   return (
     <Div className="flex flex-col gap-1">
-      <ProgressBlock
-        label={t("codingAgent.usage.windowSummary", {
-          title,
-          used: quota.usedPercent,
-          target:
-            quota.targetPercent === null
-              ? unavailable
-              : `${quota.targetPercent}%`,
-          reset: quota.resetsAt ?? unavailable,
-        })}
-        value={quota.usedPercent}
-      />
+      <QuotaWindowBar title={title} quota={quota} t={t} />
       {ceiling !== null && (
         <Span className="text-xs text-muted-foreground">
           {t("codingAgent.usage.ceiling", {
@@ -158,19 +148,37 @@ export function UsageWidget({
     })();
   };
 
+  const handleOpenProviders = (): void => {
+    void (async (): Promise<void> => {
+      const def = await import("../../ai-providers/definition");
+      push(def.default.GET);
+    })();
+  };
+
   return (
-    <WidgetShell>
+    <WidgetShell layout="page">
       <WidgetHeader
+        size="page"
         title={t("codingAgent.usage.title")}
         actions={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleOpenPolicySettings}
-          >
-            {t("codingAgent.usage.managePolicy")}
-          </Button>
+          <Div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleOpenProviders}
+            >
+              {t("codingAgent.usage.manageProviders")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleOpenPolicySettings}
+            >
+              {t("codingAgent.usage.managePolicy")}
+            </Button>
+          </Div>
         }
       />
       {!responseOnly && (
@@ -232,18 +240,31 @@ export function UsageWidget({
                 })}
               </Span>
             )}
-            <WindowSummary
-              title={t("codingAgent.usage.weekly")}
-              quota={row.weekly}
-              ceiling={row.policy?.weeklyCeilingPercent ?? null}
-              t={t}
-            />
-            <WindowSummary
-              title={t("codingAgent.usage.fiveHour")}
-              quota={row.fiveHour}
-              ceiling={row.policy?.fiveHourCeilingPercent ?? null}
-              t={t}
-            />
+            {(row.accounts?.length ?? 0) > 1 ? (
+              row.accounts?.map((account) => (
+                <Div key={account.id} className="flex flex-col gap-2">
+                  <Span className="text-sm font-medium">
+                    {claudeAccountName(account, t)}
+                  </Span>
+                  <ClaudeAccountQuota account={account} t={t} />
+                </Div>
+              ))
+            ) : (
+              <>
+                <WindowSummary
+                  title={t("codingAgent.usage.weekly")}
+                  quota={row.weekly}
+                  ceiling={row.policy?.weeklyCeilingPercent ?? null}
+                  t={t}
+                />
+                <WindowSummary
+                  title={t("codingAgent.usage.fiveHour")}
+                  quota={row.fiveHour}
+                  ceiling={row.policy?.fiveHourCeilingPercent ?? null}
+                  t={t}
+                />
+              </>
+            )}
             {row.policy && <PolicyDetails policy={row.policy} t={t} />}
           </Div>
         </SectionGroup>

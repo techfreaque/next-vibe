@@ -45,6 +45,7 @@ export class OwnerUsageRun {
   >();
   private budgetCredits = 0;
   private nativeReading?: () => NativeMeterReading;
+  private claudeAccount?: string;
 
   constructor(params: {
     runId: string;
@@ -77,7 +78,8 @@ export class OwnerUsageRun {
     this.nativeReading = read;
   }
 
-  async noteNativeStarted(): Promise<void> {
+  async noteNativeStarted(claudeAccount?: string): Promise<void> {
+    this.claudeAccount ??= claudeAccount;
     if (this.quotaProvider) {
       this.quotaBefore ??= this.readQuota(this.quotaProvider);
       await this.quotaBefore;
@@ -87,7 +89,9 @@ export class OwnerUsageRun {
   private async readQuota(
     provider: NonNullable<ReturnType<typeof nativeQuotaProvider>>,
   ): Promise<UsageQuotaSnapshot | null> {
-    const snapshot = await readSavedQuota(provider).catch(() => null);
+    const snapshot = await readSavedQuota(provider, this.claudeAccount).catch(
+      () => null,
+    );
     return usageQuotaSnapshotSchema.safeParse(snapshot).data ?? null;
   }
 

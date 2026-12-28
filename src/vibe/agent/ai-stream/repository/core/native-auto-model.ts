@@ -16,6 +16,7 @@ import { resolveCodexBinary } from "../../../coding-agent/providers/codex/proces
 import type { UsageResponse } from "../../../coding-agent/usage/definition";
 import {
   currentQuotaWindows,
+  entryPacing,
   evaluateProviderPolicySummary,
   getCodingAgentUsageWithPacing,
   recommendProvider,
@@ -87,7 +88,7 @@ function resolveEntryPolicy(
   const weeklyUsedUsd = options?.weeklySpendBySource?.[entry.provider] ?? null;
   if (fromMap) {
     return {
-      pacing: fromMap.pacing,
+      pacing: entryPacing(entry, fromMap.pacing),
       override: fromMap.override,
       weeklyUsedUsd,
     };

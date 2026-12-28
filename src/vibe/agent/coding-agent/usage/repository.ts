@@ -21,13 +21,20 @@ import {
 import {
   policyReadFailure,
   readAllSourcePolicies,
+  readSourcePolicy,
   type StoredSourcePolicy,
   withSourcePolicyLock,
 } from "../../usage-policy/repository";
 import { readWeeklySubscriptionValue } from "../../usage-policy/reservations";
 import { resolveAgyBinary } from "../providers/antigravity/run";
+import {
+  type ClaudeAccount,
+  MAIN_CLAUDE_ACCOUNT,
+  usableClaudeAccounts,
+} from "../providers/claude-code/accounts";
 import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/journal";
 import { stateDir } from "../runtime/paths";
+import { claudeQuotaKey } from "./claude-meter";
 import type { UsageRequest, UsageResponse } from "./definition";
 import {
   probeAgyQuota,
@@ -36,6 +43,7 @@ import {
   type QuotaProbeFailure,
 } from "./probes";
 import {
+  type ClaudeAccountUsage,
   type ProviderPolicySummary,
   type QuotaProbeError,
   quotaProbeErrorSchema,
@@ -449,7 +457,7 @@ export function attachPoliciesToUsageEntries(
 ): UsageResponse["providers"] {
   return entries.map((entry) => {
     const stored = policies.get(entry.provider);
-    const pacing = stored?.pacing ?? defaultSourcePacing;
+    const pacing = entryPacing(entry, stored?.pacing ?? defaultSourcePacing);
     const override = stored?.override ?? null;
     const policy = evaluateProviderPolicySummary(
       entry,
@@ -479,6 +487,7 @@ function providerEntry(
   provider: (typeof QuotaProvider)[keyof typeof QuotaProvider],
   snapshot: Snapshot | undefined,
   now: number,
+  key: string = probeKey(provider),
 ): UsageResponse["providers"][number] {
   const keys = WINDOW_KEYS[provider];
   // Claude Code and Codex save `rate_limits`, agy saves `windows`.
@@ -504,35 +513,209 @@ function providerEntry(
     stale: meterStale && !refusalHolds,
     weekly: normalizeWindow(usable(weekly), WEEKLY_MINUTES, now),
     fiveHour: normalizeWindow(usable(fiveHour), FIVE_HOUR_MINUTES, now),
-    probeError: currentProbeError(probeKey(provider), snapshot),
+    probeError: currentProbeError(key, snapshot),
   };
 }
 
-async function claudeUsage(
+/** One account's own measurement inside the Claude pool. */
+export interface ClaudeAccountEntry {
+  account: ClaudeAccount;
+  entry: UsageEntry;
+}
+
+async function claudeAccountEntry(
+  account: ClaudeAccount,
   signal?: AbortSignal,
-): Promise<Snapshot | undefined> {
+): Promise<ClaudeAccountEntry> {
+  const key = claudeQuotaKey(account.id);
   const saved = newest(
-    cachedQuota(QuotaProvider.CLAUDE_CODE),
-    await readFile(join(homedir(), ".claude", "usage-limits.json")),
+    cachedQuota(key),
+    // The statusline of the main account writes this file.
+    account.id === MAIN_CLAUDE_ACCOUNT
+      ? await readFile(join(homedir(), ".claude", "usage-limits.json"))
+      : undefined,
   );
-  return refreshUsage(
-    QuotaProvider.CLAUDE_CODE,
-    saved,
-    signal,
-    probeClaudeQuota,
+  const snapshot = await refreshUsage(key, saved, signal, (probeSignal) =>
+    probeClaudeQuota(probeSignal, account.id),
+  );
+  return {
+    account,
+    entry: providerEntry(
+      QuotaProvider.CLAUDE_CODE,
+      snapshot,
+      Date.now() / 1000,
+      key,
+    ),
+  };
+}
+
+/** Every signed-in Claude account. With a signal, old measurements are renewed first. */
+export function readClaudeAccounts(
+  signal?: AbortSignal,
+): Promise<ClaudeAccountEntry[]> {
+  return Promise.all(
+    usableClaudeAccounts().map((account) =>
+      claudeAccountEntry(account, signal),
+    ),
   );
 }
 
-/** Read the last measurement for metering without launching any provider. */
+/** Only the main account keeps the owner's reserve. Added ones are used up. */
+export function claudeAccountPacing(
+  pacing: SourcePacing,
+  accountId: string,
+): SourcePacing {
+  return accountId === MAIN_CLAUDE_ACCOUNT
+    ? pacing
+    : { ...pacing, reservePercent: 0, resetDayReservePercent: null };
+}
+
+/** The policy of a provider row: the Claude row speaks for its next account. */
+export function entryPacing(
+  entry: Pick<UsageEntry, "accounts">,
+  pacing: SourcePacing,
+): SourcePacing {
+  const next = entry.accounts?.find((account) => account.next)?.id;
+  return next === undefined ? pacing : claudeAccountPacing(pacing, next);
+}
+
+/** Weekly percent an account must use per hour to be used up at its reset. */
+function neededPercentPerHour(entry: UsageEntry, nowMs: number): number {
+  const resetMs = entry.weekly?.resetsAt
+    ? Date.parse(entry.weekly.resetsAt)
+    : NaN;
+  if (!entry.weekly || !(resetMs > nowMs)) {
+    return 0;
+  }
+  return (100 - entry.weekly.usedPercent) / ((resetMs - nowMs) / 3_600_000);
+}
+
+/**
+ * The account the next run uses: the one that has to be used fastest to reach
+ * 100% at the end of its own week. Accounts that unattended work may use come
+ * first, then those only the owner may use, then unmeasured ones, then blocked
+ * ones. `preferred` keeps its place inside its own group.
+ */
+export function chooseClaudeAccount(
+  accounts: readonly ClaudeAccountEntry[],
+  policy: Pick<StoredSourcePolicy, "pacing" | "override">,
+  nowMs: number,
+  preferred?: string,
+): ClaudeAccountEntry | undefined {
+  return accounts
+    .map((candidate) => {
+      const summary = evaluateProviderPolicySummary(
+        candidate.entry,
+        claudeAccountPacing(policy.pacing, candidate.account.id),
+        policy.override,
+        nowMs,
+        0,
+      );
+      return {
+        candidate,
+        group: summary.eligibleAutonomous
+          ? 0
+          : summary.eligibleOwnerInteractive
+            ? 1
+            : candidate.entry.stale
+              ? 2
+              : 3,
+        preferred: candidate.account.id === preferred,
+        needed: neededPercentPerHour(candidate.entry, nowMs),
+      };
+    })
+    .toSorted(
+      (left, right) =>
+        left.group - right.group ||
+        Number(right.preferred) - Number(left.preferred) ||
+        right.needed - left.needed,
+    )
+    .at(0)?.candidate;
+}
+
+/** What the usage and account screens show about each account. */
+export function summarizeClaudeAccounts(
+  accounts: readonly ClaudeAccountEntry[],
+  policy: Pick<StoredSourcePolicy, "pacing" | "override">,
+  nowMs: number,
+): ClaudeAccountUsage[] {
+  const next = chooseClaudeAccount(accounts, policy, nowMs)?.account.id;
+  return accounts.map(({ account, entry }) => ({
+    id: account.id,
+    email: account.email,
+    signedIn: account.signedIn,
+    next: account.id === next,
+    ...currentQuotaWindows(entry),
+    capturedAt: entry.capturedAt,
+    stale: entry.stale,
+    probeError: entry.probeError ?? null,
+    reason: evaluateProviderPolicySummary(
+      entry,
+      claudeAccountPacing(policy.pacing, account.id),
+      policy.override,
+      nowMs,
+      0,
+    ).reason,
+  }));
+}
+
+/** The provider's own row: the account the next run uses speaks for the pool. */
+async function claudePoolEntry(signal?: AbortSignal): Promise<UsageEntry> {
+  const [accounts, policy] = await Promise.all([
+    readClaudeAccounts(signal),
+    readSourcePolicy(QuotaProvider.CLAUDE_CODE),
+  ]);
+  return (
+    chooseClaudeAccount(
+      accounts,
+      policy.success
+        ? policy.data
+        : { pacing: defaultSourcePacing, override: null },
+      Date.now(),
+    )?.entry ??
+    providerEntry(QuotaProvider.CLAUDE_CODE, undefined, Date.now() / 1000)
+  );
+}
+
+/** The account for a run outside ai-stream, which has no admission of its own. */
+export async function pickClaudeAccount(
+  signal: AbortSignal,
+): Promise<ClaudeAccount | undefined> {
+  const usable = usableClaudeAccounts();
+  if (usable.length === 1) {
+    return usable[0];
+  }
+  const [accounts, policy] = await Promise.all([
+    readClaudeAccounts(signal),
+    readSourcePolicy(QuotaProvider.CLAUDE_CODE),
+  ]);
+  return chooseClaudeAccount(
+    accounts,
+    policy.success
+      ? policy.data
+      : { pacing: defaultSourcePacing, override: null },
+    Date.now(),
+  )?.account;
+}
+
+/**
+ * Read the last measurement for metering without launching any provider. A
+ * Claude run passes its account. Otherwise the next account speaks for the pool.
+ */
 export async function readSavedQuota(
   provider: (typeof QuotaProvider)[keyof typeof QuotaProvider],
+  claudeAccount?: string,
 ): Promise<UsageEntry> {
+  if (provider === QuotaProvider.CLAUDE_CODE) {
+    const account = usableClaudeAccounts().find(
+      ({ id }) => id === claudeAccount,
+    );
+    return account
+      ? (await claudeAccountEntry(account)).entry
+      : claudePoolEntry();
+  }
   const snapshot =
-    provider === QuotaProvider.CLAUDE_CODE
-      ? await claudeUsage()
-      : provider === QuotaProvider.CODEX
-        ? await codexUsage()
-        : await agyUsage();
+    provider === QuotaProvider.CODEX ? await codexUsage() : await agyUsage();
   return providerEntry(provider, snapshot, Date.now() / 1000);
 }
 
@@ -545,12 +728,13 @@ export async function readCurrentQuota(
   provider: (typeof QuotaProvider)[keyof typeof QuotaProvider],
   signal: AbortSignal,
 ): Promise<UsageEntry> {
+  if (provider === QuotaProvider.CLAUDE_CODE) {
+    return claudePoolEntry(signal);
+  }
   const snapshot =
-    provider === QuotaProvider.CLAUDE_CODE
-      ? await claudeUsage(signal)
-      : provider === QuotaProvider.CODEX
-        ? await codexUsage(signal)
-        : await agyUsage(signal, "stale");
+    provider === QuotaProvider.CODEX
+      ? await codexUsage(signal)
+      : await agyUsage(signal, "stale");
   return providerEntry(provider, snapshot, Date.now() / 1000);
 }
 
@@ -586,7 +770,7 @@ export async function getCodingAgentUsageWithPacing(
     installed.has(QuotaProvider.ANTIGRAVITY_GOOGLE) ||
     installed.has(QuotaProvider.ANTIGRAVITY_CLAUDE);
   const [claude, codex, agy, policies] = await Promise.all([
-    claudeUsage(
+    readClaudeAccounts(
       installed?.has(QuotaProvider.CLAUDE_CODE) === false
         ? undefined
         : refreshSignal,
@@ -607,8 +791,18 @@ export async function getCodingAgentUsageWithPacing(
   if (!policies.success) {
     return policies;
   }
+  const claudePolicy = policies.data.get(QuotaProvider.CLAUDE_CODE) ?? {
+    pacing: defaultSourcePacing,
+    override: null,
+  };
+  const claudeEntry =
+    chooseClaudeAccount(claude, claudePolicy, nowMs)?.entry ??
+    providerEntry(QuotaProvider.CLAUDE_CODE, undefined, now);
   const rawProviders: UsageResponse["providers"] = [
-    providerEntry(QuotaProvider.CLAUDE_CODE, claude, now),
+    {
+      ...claudeEntry,
+      accounts: summarizeClaudeAccounts(claude, claudePolicy, nowMs),
+    },
     providerEntry(QuotaProvider.CODEX, codex, now),
     providerEntry(QuotaProvider.ANTIGRAVITY_GOOGLE, agy, now),
     providerEntry(QuotaProvider.ANTIGRAVITY_CLAUDE, agy, now),

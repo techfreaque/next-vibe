@@ -170,7 +170,7 @@ test("Codex reads both rollout buckets by duration", () => {
   assert.equal(
     normalizeWindow(snapshot?.rate_limits?.five_hour, FIVE_HOUR_MINUTES, now)
       ?.targetPercent,
-    50,
+    null,
   );
   assert.equal(parseCodexRolloutLine('{"rate_limits":', now), undefined);
 

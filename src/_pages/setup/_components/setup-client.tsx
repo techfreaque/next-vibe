@@ -24,7 +24,7 @@ import {
 } from "next-vibe/env/providers/catalog";
 import type { ProviderT } from "next-vibe/env/providers/i18n";
 import { scopedTranslation as providerScopedTranslation } from "next-vibe/env/providers/i18n";
-import { translations as providerEn } from "next-vibe/env/providers/i18n/en";
+import { isUnlocksKey } from "next-vibe/env/providers/unlocks";
 import settingsEndpoints from "next-vibe/env/settings/definition";
 import { broadcastAuthChange } from "next-vibe/identity/auth/tab-sync";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -411,12 +411,6 @@ function SettingField({
       )}
     </Div>
   );
-}
-
-type UnlocksKey = keyof typeof providerEn.keys;
-
-function isUnlocksKey(envKey: string): envKey is UnlocksKey {
-  return Object.hasOwn(providerEn.keys, envKey);
 }
 
 /** One provider API key: brand name, what it unlocks, where to get it. */

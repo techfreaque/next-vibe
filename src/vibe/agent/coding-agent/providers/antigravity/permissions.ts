@@ -29,7 +29,7 @@ const viewFileInput = z.strictObject({
 });
 
 const privateEntry =
-  /^(?:\.git|\.aws|\.ssh|\.gnupg|\.claude|\.codex|\.gemini|\.netrc|\.npmrc|\.env(?:\..*)?|agents\.local\.md)$/i;
+  /^(?:\.git|\.aws|\.ssh|\.gnupg|\.claude|\.claude-accounts|\.codex|\.gemini|\.netrc|\.npmrc|\.env(?:\..*)?|agents\.local\.md)$/i;
 
 function workspaceFile(cwd: string, path: string): string | undefined {
   if (path.split(/[\\/]/).includes("..")) {

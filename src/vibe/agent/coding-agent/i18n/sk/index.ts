@@ -42,6 +42,88 @@ export const translations: typeof enTranslations = {
       invalidFilter: "Vyber jedného agenta alebo všetkých.",
       readFailed: "Denník programovacích agentov sa nepodarilo načítať.",
     },
+    accounts: {
+      title: "Účty Claude",
+      description:
+        "Zobrazí účty Claude pre agentov, ich kvóty a účet, ktorý použije ďalší beh.",
+      intro:
+        "Každý beh použije účet, ktorý treba míňať najrýchlejšie, aby do týždenného resetu dosiahol 100 %. Prebiehajúca konverzácia zostáva na svojom účte, kým je jej vyrovnávacia pamäť aktívna.",
+      refresh: "Zmerať znova",
+      refreshDescription:
+        "Skontroluje účty, ktorých posledné meranie má aspoň hodinu. Stojí jednu krátku odpoveď na účet.",
+      account: "Účet",
+      email: "E-mail",
+      main: "Hlavný účet",
+      numbered: "Účet {{number}}",
+      add: "Pridať účet",
+      back: "Späť",
+      next: "Použije sa ďalší",
+      signedOut: "Neprihlásený",
+      signInAgain: "Prihlásiť znova",
+      unmeasured: "Za poslednú hodinu bez merania.",
+      providers: {
+        "claude-code": "Claude Code",
+        codex: "Codex",
+        antigravity: "Antigravity",
+      },
+      signIn: {
+        newLink: "Získať nový odkaz",
+        titleFor: "Prihlásiť sa do {{provider}}",
+        provider: "Predplatné",
+        providerDescription:
+          "Ku ktorému predplatnému sa prihlásiť. Prázdne znamená Claude Code.",
+        finish: "Dokončiť prihlásenie",
+        finishDescription: "Pre Codex: nastavte po zadaní kódu na webe.",
+        introSingle:
+          "Dostanete odkaz, cez ktorý sa prihlásite svojím účtom. Ak už ste prihlásení, nové prihlásenie nahradí pôvodné.",
+        stepOpenSingle: "1. Otvorte odkaz a prihláste sa.",
+        userCode: "Kód pre web",
+        stepUserCode: "2. Zadajte tento kód na stránke:",
+        stepReturn: "3. Vráťte sa sem, keď stránka potvrdí, že je hotovo.",
+        signedInButton: "Už som sa prihlásil/a",
+        title: "Prihlásiť sa k predplatnému",
+        description:
+          "Prihlási vás do Claude, Codex alebo Antigravity, prípadne pridá účet Claude. Bez kódu vráti odkaz. Potom ho zavolajte znova s kódom z prehliadača, pri Codex s finish.",
+        accountDescription:
+          "Číslo účtu, ktorý sa má znova prihlásiť. Nechajte prázdne, ak pridávate nový.",
+        intro:
+          "Dostanete odkaz na prihlásenie s účtom, ktorý chcete pridať. Ostatné účty zostanú prihlásené.",
+        getLink: "Získať odkaz",
+        gettingLink: "Získavam odkaz…",
+        stepOpen: "1. Otvorte odkaz a prihláste sa účtom, ktorý chcete pridať.",
+        openLink: "Otvoriť prihlasovaciu stránku",
+        stepCode: "2. Skopírujte kód zo stránky a vložte ho sem.",
+        code: "Kód",
+        codeDescription:
+          "Kód z prehliadača. Platí raz a len pre posledný odkaz.",
+        done: "{{account}}: prihlásené. Ďalšie behy môžu tento účet použiť.",
+      },
+      remove: {
+        title: "Odstrániť účet Claude",
+        description:
+          "Odhlási účet na tomto počítači a zmaže jeho uložené relácie agentov. Chaty zostanú.",
+        accountDescription: "Číslo účtu, ktorý sa má odstrániť.",
+        submit: "Odstrániť",
+        done: "Účet bol odstránený.",
+      },
+      errors: {
+        waiting:
+          "Prihlásenie ešte nie je dokončené. Zadajte kód na stránke a skúste to znova.",
+        unsupported:
+          "Prihlásenie tu vo Windowse nefunguje. Spustite server na Linuxe alebo macOS.",
+        noCli:
+          "{{provider}} nie je na tomto počítači nainštalovaný. Najprv ho nainštalujte.",
+        mainAccount:
+          "Hlavný účet je už prihlásený. Ak ho chcete zmeniť, spustite v termináli `claude auth login`.",
+        unknownAccount: "Tento účet neexistuje.",
+        noLink: "{{provider}} nevrátil prihlasovací odkaz. {{detail}}",
+        expired: "Platnosť odkazu vypršala. Získajte nový.",
+        rejected:
+          "Prihlásenie zlyhalo. {{detail}} Získajte nový odkaz a skúste to znova.",
+        duplicate:
+          "{{email}} je už prihlásený. Najprv v prehliadači prepnite na druhý účet Claude.",
+      },
+    },
     usage: {
       title: "Limity programovacích agentov",
       description:
@@ -60,6 +142,8 @@ export const translations: typeof enTranslations = {
       unavailable: "Nedostupné",
       windowSummary:
         "{{title}} · vyčerpané {{used}} % · cieľ {{target}} · obnovenie {{reset}}",
+      windowSummaryNoTarget:
+        "{{title}} · vyčerpané {{used}} % · obnovenie {{reset}}",
       snapshot: "Zaznamenané {{at}}",
       recommended: "Najviac z týždenného limitu zostáva: {{provider}}",
       recommendOwner: "Odporúčané pre vlastníka",
@@ -73,6 +157,7 @@ export const translations: typeof enTranslations = {
       overrideNone: "Žiadna",
       status: "Stav",
       ceiling: "Autonómny strop {{ceiling}} %",
+      manageProviders: "Poskytovatelia AI",
       managePolicy: "Nastavenia politiky",
       overrideModes: {
         "free-today": "Dnes voľne",
@@ -94,7 +179,8 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
-        standaloneNotice: "Agent bežal samostatne. Aplikácia pri tomto spustení neuložila konverzáciu ani nezaznamenala využitie.",
+        standaloneNotice:
+          "Agent bežal samostatne. Aplikácia pri tomto spustení neuložila konverzáciu ani nezaznamenala využitie.",
         title: "Spustiť programátorského agenta",
         titleShort: "Programátorský agent",
         dynamicTitle: "Programátorský agent: {{prompt}}",

@@ -122,7 +122,8 @@ export function normalizeWindow(
   }
   const reset = seconds(quota.resets_at);
   const target =
-    reset === undefined || reset <= now
+    // A five-hour window is used freely, so it has no target.
+    reset === undefined || reset <= now || minutes === FIVE_HOUR_MINUTES
       ? null
       : Math.max(0, Math.min(100, 100 * (1 - (reset - now) / (minutes * 60))));
   return {

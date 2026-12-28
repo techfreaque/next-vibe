@@ -666,7 +666,7 @@ export class TurnCreditHolds {
     }
     if (ownerUsage) {
       ownerUsage.bindNativeMeter(() => meter.reading());
-      await ownerUsage.noteNativeStarted();
+      await ownerUsage.noteNativeStarted(meter.claudeAccount);
     }
     const maxValueUsd =
       ownerTurnCap === undefined

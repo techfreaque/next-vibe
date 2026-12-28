@@ -19,6 +19,8 @@ import { agentDir, isValidName } from "./paths";
 const schema = z.object({
   threadId: z.string(),
   provider: codingAgentProviderSchema.optional(),
+  /** The Claude sign-in that holds the saved session. */
+  claudeAccount: z.string().optional(),
   model: z.string().optional(),
   effort: z.string().optional(),
   sandbox: sandboxSchema.optional(),

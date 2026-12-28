@@ -434,6 +434,7 @@ export const category: CategoryDefinition = {
           }),
         },
         "cortex-terminals",
+        "ai-providers",
         {
           alias: "tool-help",
           label: menuLabel({

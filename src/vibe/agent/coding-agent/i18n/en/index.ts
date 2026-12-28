@@ -39,6 +39,89 @@ export const translations = {
       invalidFilter: "Choose an agent name or all agents.",
       readFailed: "Could not read the coding-agent event journal.",
     },
+    accounts: {
+      title: "Claude accounts",
+      description:
+        "List the Claude accounts agents can use, with each one's quota and which account the next run takes.",
+      intro:
+        "Each run uses the account that has to be used fastest to reach 100% by its weekly reset. A running conversation stays on its account while its cache is warm.",
+      refresh: "Measure again",
+      refreshDescription:
+        "Check accounts whose last measurement is at least an hour old. This costs one short reply per account.",
+      account: "Account",
+      email: "Email",
+      main: "Main account",
+      numbered: "Account {{number}}",
+      add: "Add account",
+      back: "Back",
+      next: "Used next",
+      signedOut: "Not signed in",
+      signInAgain: "Sign in again",
+      unmeasured: "Not measured in the last hour.",
+      providers: {
+        "claude-code": "Claude Code",
+        codex: "Codex",
+        antigravity: "Antigravity",
+      },
+      signIn: {
+        newLink: "Get a new link",
+        titleFor: "Sign in to {{provider}}",
+        provider: "Subscription",
+        providerDescription:
+          "Which subscription to sign in to. Claude Code if left empty.",
+        finish: "Finish sign-in",
+        finishDescription:
+          "For Codex: set this after the code was entered on the website.",
+        introSingle:
+          "You get a link to sign in with your account. If you are already signed in, the new sign-in replaces the old one.",
+        stepOpenSingle: "1. Open the link and sign in.",
+        userCode: "Code for the website",
+        stepUserCode: "2. Enter this code on the page:",
+        stepReturn: "3. Come back here when the page says you are done.",
+        signedInButton: "I have signed in",
+        title: "Sign in to a subscription",
+        description:
+          "Sign in to Claude, Codex or Antigravity, or add a Claude account. Call it without a code to get a link. Then call it again with the code the browser shows, or for Codex with finish.",
+        accountDescription:
+          "Account number to sign in again. Leave empty to add a new account.",
+        intro:
+          "You get a link to sign in with the account you want to add. Your other accounts stay signed in.",
+        getLink: "Get sign-in link",
+        gettingLink: "Getting the link…",
+        stepOpen:
+          "1. Open the link and sign in with the account you want to add.",
+        openLink: "Open sign-in page",
+        stepCode: "2. Copy the code the page shows and paste it here.",
+        code: "Code",
+        codeDescription:
+          "The code from the browser. It works once and only for the last link.",
+        done: "{{account}} is signed in. The next runs can use it.",
+      },
+      remove: {
+        title: "Remove Claude account",
+        description:
+          "Signs the account out on this machine and deletes its saved agent sessions. Chats stay.",
+        accountDescription: "Number of the account to remove.",
+        submit: "Remove",
+        done: "Account removed.",
+      },
+      errors: {
+        waiting:
+          "The sign-in is not finished yet. Enter the code on the page, then try again.",
+        unsupported:
+          "Signing in here does not work on Windows. Run the server on Linux or macOS.",
+        noCli:
+          "{{provider}} is not installed on this machine. Install it first.",
+        mainAccount:
+          "The main account is already signed in. To switch it, run `claude auth login` in a terminal.",
+        unknownAccount: "This account does not exist.",
+        noLink: "{{provider}} did not return a sign-in link. {{detail}}",
+        expired: "This sign-in link has expired. Get a new one.",
+        rejected: "Sign-in failed. {{detail}} Get a new link and try again.",
+        duplicate:
+          "{{email}} is already signed in. In the browser, switch to the other Claude account first.",
+      },
+    },
     usage: {
       title: "Coding Agent Usage",
       description:
@@ -57,6 +140,7 @@ export const translations = {
       unavailable: "Unavailable",
       windowSummary:
         "{{title}} · {{used}}% used · target {{target}} · resets {{reset}}",
+      windowSummaryNoTarget: "{{title}} · {{used}}% used · resets {{reset}}",
       snapshot: "Captured {{at}}",
       recommended: "Most weekly quota left: {{provider}}",
       recommendOwner: "Recommended for owner",
@@ -70,6 +154,7 @@ export const translations = {
       overrideNone: "None",
       status: "Status",
       ceiling: "Autonomous ceiling {{ceiling}}%",
+      manageProviders: "AI providers",
       managePolicy: "Policy Settings",
       overrideModes: {
         "free-today": "Free today",
@@ -91,7 +176,8 @@ export const translations = {
     },
     run: {
       post: {
-        standaloneNotice: "This agent ran in standalone mode. The app did not save a chat or record usage for this run.",
+        standaloneNotice:
+          "This agent ran in standalone mode. The app did not save a chat or record usage for this run.",
         title: "Run Coding Agent",
         titleShort: "Coding Agent",
         dynamicTitle: "Coding Agent: {{prompt}}",

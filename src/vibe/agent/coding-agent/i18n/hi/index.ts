@@ -41,6 +41,86 @@ export const translations: typeof enTranslations = {
       invalidFilter: "एक एजेंट चुनें या सभी एजेंट देखें।",
       readFailed: "कोडिंग एजेंट का इवेंट लॉग नहीं पढ़ा जा सका।",
     },
+    accounts: {
+      title: "Claude खाते",
+      description:
+        "एजेंट कौन से Claude खाते इस्तेमाल कर सकते हैं, हर खाते का कोटा और अगला काम किस खाते से चलेगा।",
+      intro:
+        "हर काम उस खाते से चलता है जिसे साप्ताहिक रीसेट तक 100% पहुँचाने के लिए सबसे तेज़ी से इस्तेमाल करना है। चल रही बातचीत अपने खाते पर रहती है जब तक उसका कैश सक्रिय है।",
+      refresh: "फिर से मापें",
+      refreshDescription:
+        "उन खातों की जाँच करता है जिनका पिछला माप कम से कम एक घंटा पुराना है। हर खाते पर एक छोटा जवाब खर्च होता है।",
+      account: "खाता",
+      email: "ईमेल",
+      main: "मुख्य खाता",
+      numbered: "खाता {{number}}",
+      add: "खाता जोड़ें",
+      back: "वापस",
+      next: "अगला यही",
+      signedOut: "साइन इन नहीं है",
+      signInAgain: "फिर से साइन इन करें",
+      unmeasured: "पिछले एक घंटे में मापा नहीं गया।",
+      providers: {
+        "claude-code": "Claude Code",
+        codex: "Codex",
+        antigravity: "Antigravity",
+      },
+      signIn: {
+        newLink: "नया लिंक लें",
+        titleFor: "{{provider}} में साइन इन करें",
+        provider: "सब्सक्रिप्शन",
+        providerDescription:
+          "किस सब्सक्रिप्शन में साइन इन करना है। खाली छोड़ने पर Claude Code।",
+        finish: "साइन-इन पूरा करें",
+        finishDescription: "Codex के लिए: वेबसाइट पर कोड डालने के बाद इसे चुनें।",
+        introSingle:
+          "आपको एक लिंक मिलेगा जिससे आप अपने खाते में साइन इन करेंगे। अगर आप पहले से साइन इन हैं, तो नया साइन-इन पुराने की जगह ले लेगा।",
+        stepOpenSingle: "1. लिंक खोलें और साइन इन करें।",
+        userCode: "वेबसाइट के लिए कोड",
+        stepUserCode: "2. पेज पर यह कोड डालें:",
+        stepReturn: "3. जब पेज बताए कि काम हो गया, तो यहाँ लौट आएँ।",
+        signedInButton: "साइन इन हो गया",
+        title: "सब्सक्रिप्शन में साइन इन करें",
+        description:
+          "Claude, Codex या Antigravity में साइन इन करता है, या Claude खाता जोड़ता है। कोड के बिना लिंक मिलता है। फिर ब्राउज़र में दिखे कोड के साथ दोबारा चलाएँ, Codex के लिए finish के साथ।",
+        accountDescription:
+          "जिस खाते में फिर से साइन इन करना है उसका नंबर। नया खाता जोड़ने के लिए खाली छोड़ें।",
+        intro:
+          "आपको एक लिंक मिलेगा जिससे आप नए खाते में साइन इन करेंगे। बाकी खाते साइन इन रहेंगे।",
+        getLink: "साइन-इन लिंक लें",
+        gettingLink: "लिंक लाया जा रहा है…",
+        stepOpen: "1. लिंक खोलें और जो खाता जोड़ना है उससे साइन इन करें।",
+        openLink: "साइन-इन पेज खोलें",
+        stepCode: "2. पेज पर दिखा कोड कॉपी करके यहाँ पेस्ट करें।",
+        code: "कोड",
+        codeDescription:
+          "ब्राउज़र में दिखा कोड। यह एक बार और केवल आख़िरी लिंक के लिए चलता है।",
+        done: "{{account}} साइन इन हो गया। अगले काम इसे इस्तेमाल कर सकते हैं।",
+      },
+      remove: {
+        title: "Claude खाता हटाएँ",
+        description:
+          "इस मशीन पर खाते से साइन आउट करता है और उसके सहेजे गए एजेंट सत्र मिटाता है। चैट बनी रहती हैं।",
+        accountDescription: "हटाए जाने वाले खाते का नंबर।",
+        submit: "हटाएँ",
+        done: "खाता हटा दिया गया।",
+      },
+      errors: {
+        waiting:
+          "साइन-इन अभी पूरा नहीं हुआ है। पेज पर कोड डालें, फिर दोबारा कोशिश करें।",
+        unsupported:
+          "Windows पर यहाँ से साइन इन नहीं होता। सर्वर Linux या macOS पर चलाएँ।",
+        noCli: "इस मशीन पर {{provider}} इंस्टॉल नहीं है। पहले उसे इंस्टॉल करें।",
+        mainAccount:
+          "मुख्य खाता पहले से साइन इन है। उसे बदलने के लिए टर्मिनल में `claude auth login` चलाएँ।",
+        unknownAccount: "यह खाता मौजूद नहीं है।",
+        noLink: "{{provider}} से साइन-इन लिंक नहीं मिला। {{detail}}",
+        expired: "यह लिंक समाप्त हो चुका है। नया लिंक लें।",
+        rejected: "साइन इन नहीं हुआ। {{detail}} नया लिंक लेकर फिर कोशिश करें।",
+        duplicate:
+          "{{email}} पहले से साइन इन है। पहले ब्राउज़र में दूसरे Claude खाते पर जाएँ।",
+      },
+    },
     usage: {
       title: "कोडिंग एजेंट के कोटे",
       description:
@@ -59,6 +139,7 @@ export const translations: typeof enTranslations = {
       unavailable: "उपलब्ध नहीं",
       windowSummary:
         "{{title}} · {{used}}% खर्च · लक्ष्य {{target}} · रीसेट {{reset}}",
+      windowSummaryNoTarget: "{{title}} · {{used}}% खर्च · रीसेट {{reset}}",
       snapshot: "रिकॉर्ड का समय {{at}}",
       recommended: "सबसे ज़्यादा साप्ताहिक कोटा बचा है: {{provider}}",
       recommendOwner: "स्वामी के लिए अनुशंसित",
@@ -72,6 +153,7 @@ export const translations: typeof enTranslations = {
       overrideNone: "कोई नहीं",
       status: "स्थिति",
       ceiling: "स्वायत्त सीमा {{ceiling}}%",
+      manageProviders: "AI प्रदाता",
       managePolicy: "नीति सेटिंग्स",
       overrideModes: {
         "free-today": "आज मुक्त",
@@ -93,7 +175,8 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
-        standaloneNotice: "एजेंट अलग से चला। ऐप ने इस बार न तो चैट सहेजी, न ही इस्तेमाल का हिसाब दर्ज किया।",
+        standaloneNotice:
+          "एजेंट अलग से चला। ऐप ने इस बार न तो चैट सहेजी, न ही इस्तेमाल का हिसाब दर्ज किया।",
         title: "कोडिंग एजेंट चलाएँ",
         titleShort: "कोडिंग एजेंट",
         dynamicTitle: "कोडिंग एजेंट: {{prompt}}",

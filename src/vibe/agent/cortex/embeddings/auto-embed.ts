@@ -15,6 +15,7 @@ import {
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -245,6 +246,9 @@ export function queueEmbedding(
     }, 0);
   });
   pendingEmbeddings.add(pending);
+  // The search rows of a chat queue this while the process already waits for
+  // its background work, so it has to be on the same list.
+  trackBackgroundWork(pending);
   void pending.finally(() => pendingEmbeddings.delete(pending));
 }
 

@@ -15,10 +15,15 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { CodingAgentProvider } from "../../../coding-agent/enum";
 import { AntigravityResumeMismatchError } from "../../../coding-agent/providers/antigravity/run";
+import {
+  claudeAccountDir,
+  MAIN_CLAUDE_ACCOUNT,
+} from "../../../coding-agent/providers/claude-code/accounts";
 import { CodexResumeMismatchError } from "../../../coding-agent/providers/codex/run";
 import type { NativeEvent } from "../../../coding-agent/runtime/native-events";
 import { StructuredRun } from "../../../coding-agent/runtime/structured-run";
 import type { RunResult } from "../../../coding-agent/types";
+import { pickClaudeAccount } from "../../../coding-agent/usage/repository";
 import { LocalStreamRuns } from "../../repository/core/local-stream-runs";
 import {
   type NativeRunMeterPort,
@@ -251,6 +256,15 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
           if (claimed === null || abortSignal.aborted) {
             return;
           }
+          // Admission chose the account of a chat turn. Side calls such as a
+          // summary have no admission and take the next account themselves.
+          const claudeAccount =
+            parsed.cli === "claude" && useSupervision
+              ? (nativeRun.meter?.claudeAccount ??
+                (await pickClaudeAccount(abortSignal))?.id ??
+                MAIN_CLAUDE_ACCOUNT)
+              : MAIN_CLAUDE_ACCOUNT;
+          const claudeDir = claudeAccountDir(claudeAccount);
           const resumed =
             !inferenceOnly &&
             claimed?.sessionId &&
@@ -259,6 +273,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 workspace,
                 claimed.sessionId,
                 claimed.cursor,
+                claudeDir,
               ))
               ? claimed
               : undefined;
@@ -535,7 +550,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                         HOME: process.env.HOME,
                         PATH: process.env.PATH,
                         USERPROFILE: process.env.USERPROFILE,
-                        CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
+                        CLAUDE_CONFIG_DIR: claudeDir,
                         TERM: process.env.TERM,
                         LANG: process.env.LANG,
                         ...(runGateway
@@ -595,6 +610,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
               cursor: resumed?.cursor ?? null,
               model: parsed.model,
               history: seed.history,
+              configDir: claudeDir,
             });
             const systemPromptFile = writeRunFile(runDir, "system.md", system);
             const mcpConfigFile = runGateway && claudeMcpConfig(runGateway);
@@ -625,6 +641,8 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
               budgetUsd,
               scratch: nativeRun.repository === undefined,
               args: prepared ? [...prepared.data.args] : undefined,
+              account: claudeAccount,
+              configDir: claudeDir,
             };
           } else if (parsed.cli === "open-code") {
             launch = {

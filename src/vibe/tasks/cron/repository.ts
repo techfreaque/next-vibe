@@ -15,6 +15,7 @@ import {
   fail,
   success,
 } from "../../core/route/response.schema";
+import { trackBackgroundWork } from "../../core/utils/background-work";
 import { type WidgetData, WidgetDataSchema } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
@@ -305,30 +306,32 @@ export class CronTasksRepository {
       }
 
       if (task.userId) {
-        void import("../../agent/cortex/embeddings/sync-virtual")
-          .then(({ syncVirtualNodeToEmbedding }) => {
-            const embeddingContent = [
-              `# ${task.displayName ?? task.id}`,
-              task.schedule ? `Schedule: ${task.schedule}` : "",
-              "",
-              task.description ?? "",
-            ]
-              .filter(Boolean)
-              .join("\n");
-            return syncVirtualNodeToEmbedding(
-              task.userId!,
-              `/tasks/${task.id}.md`,
-              embeddingContent,
-              rootlessToolExecutionContext(),
-              logger,
-            );
-          })
-          .catch((error: Error) => {
-            logger.error(
-              "Cron task embedding synchronization failed",
-              databaseFailureDiagnostics(error),
-            );
-          });
+        trackBackgroundWork(
+          import("../../agent/cortex/embeddings/sync-virtual")
+            .then(({ syncVirtualNodeToEmbedding }) => {
+              const embeddingContent = [
+                `# ${task.displayName ?? task.id}`,
+                task.schedule ? `Schedule: ${task.schedule}` : "",
+                "",
+                task.description ?? "",
+              ]
+                .filter(Boolean)
+                .join("\n");
+              return syncVirtualNodeToEmbedding(
+                task.userId!,
+                `/tasks/${task.id}.md`,
+                embeddingContent,
+                rootlessToolExecutionContext(),
+                logger,
+              );
+            })
+            .catch((error: Error) => {
+              logger.error(
+                "Cron task embedding synchronization failed",
+                databaseFailureDiagnostics(error),
+              );
+            }),
+        );
       }
 
       const serialized = CronTasksRepository.serializeTask(task, logger);

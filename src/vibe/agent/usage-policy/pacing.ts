@@ -104,6 +104,12 @@ export interface WindowPace {
   reason: PaceReason | null;
 }
 
+/**
+ * In its last hours a weekly quota has no later day to save for, and one
+ * five-hour window is the most that still fits: use what is left.
+ */
+const FINAL_BURN_HOURS = 5;
+
 const windowHours = { weekly: 168, fiveHour: 5 } satisfies Record<
   WindowKind,
   number
@@ -169,8 +175,13 @@ export function evaluatePacingWindow(
   const elapsedShare = known
     ? Math.max(0, Math.min(1, 1 - remainingMs / lengthMs))
     : null;
+  // Only the long window is spread over its days. Holding back inside a
+  // five-hour window would leave weekly quota unused.
+  const paced = kind !== "fiveHour";
   const targetPercent =
-    elapsedShare === null ? null : Math.round(10_000 * elapsedShare) / 100;
+    elapsedShare === null || !paced
+      ? null
+      : Math.round(10_000 * elapsedShare) / 100;
   const override = activePacingOverride(requestedOverride, nowMs);
   let reserve = settings.reservePercent;
   if (
@@ -188,10 +199,12 @@ export function evaluatePacingWindow(
   const reserveCeiling = 100 - reserve;
   const burn =
     known &&
-    kind !== "fiveHour" &&
-    settings.burnHours > 0 &&
-    remainingMs <= settings.burnHours * 3_600_000;
+    paced &&
+    remainingMs <=
+      Math.max(settings.burnHours, kind === "weekly" ? FINAL_BURN_HOURS : 0) *
+        3_600_000;
   const unpaced =
+    !paced ||
     !settings.enabled ||
     burn ||
     override?.mode === "free-today" ||
@@ -208,7 +221,7 @@ export function evaluatePacingWindow(
     reason = "exhausted";
   } else if (!ownerInteractive && !fiveHourInactive) {
     if (!known || ceiling === null) {
-      reason = "unknown";
+      reason = paced ? "unknown" : null;
     } else if (measured.usedPercent >= reserveCeiling) {
       reason = "reserve";
     } else if (measured.usedPercent >= ceiling) {

@@ -53,8 +53,8 @@ export type UsagePaceReason = z.infer<typeof usagePaceReasonSchema>;
 
 export const providerPolicySummarySchema = z.object({
   enabled: sourcePacingSchema.shape.enabled,
-  reservePercent: sourcePacingSchema.shape.reservePercent,
-  effectiveReservePercent: sourcePacingSchema.shape.reservePercent,
+  reservePercent: z.number().min(0).max(100),
+  effectiveReservePercent: z.number().min(0).max(100),
   resetDayReservePercent: sourcePacingSchema.shape.resetDayReservePercent,
   burnHours: sourcePacingSchema.shape.burnHours,
   timezone: sourcePacingSchema.shape.timezone,
@@ -67,4 +67,21 @@ export const providerPolicySummarySchema = z.object({
   weeklyCeilingPercent: z.number().min(0).max(100).nullable(),
   fiveHourCeilingPercent: z.number().min(0).max(100).nullable(),
 });
+/** One Claude sign-in of the pool behind the `claude-code` provider. */
+export const claudeAccountUsageSchema = z.object({
+  id: z.string(),
+  email: z.string().nullable(),
+  signedIn: z.boolean(),
+  /** The account the next run uses. */
+  next: z.boolean(),
+  weekly: quotaWindowSchema.nullable(),
+  fiveHour: quotaWindowSchema.nullable(),
+  capturedAt: z.string().nullable(),
+  stale: z.boolean(),
+  probeError: quotaProbeErrorSchema.nullable(),
+  /** Why unattended runs skip the account right now. */
+  reason: usagePaceReasonSchema.nullable(),
+});
+export type ClaudeAccountUsage = z.infer<typeof claudeAccountUsageSchema>;
+
 export type ProviderPolicySummary = z.infer<typeof providerPolicySummarySchema>;

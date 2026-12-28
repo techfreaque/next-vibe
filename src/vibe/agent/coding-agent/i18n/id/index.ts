@@ -42,6 +42,88 @@ export const translations: typeof enTranslations = {
       invalidFilter: "Pilih nama agen atau pilih semua agen.",
       readFailed: "Log peristiwa agen coding gagal dibaca.",
     },
+    accounts: {
+      title: "Akun Claude",
+      description:
+        "Menampilkan akun Claude yang bisa dipakai agen, kuotanya, dan akun untuk tugas berikutnya.",
+      intro:
+        "Setiap tugas memakai akun yang harus dihabiskan paling cepat agar mencapai 100% sebelum reset mingguannya. Percakapan yang berjalan tetap di akunnya selama cache masih aktif.",
+      refresh: "Ukur lagi",
+      refreshDescription:
+        "Memeriksa akun yang terakhir diukur minimal satu jam lalu. Biayanya satu jawaban singkat per akun.",
+      account: "Akun",
+      email: "Email",
+      main: "Akun utama",
+      numbered: "Akun {{number}}",
+      add: "Tambah akun",
+      back: "Kembali",
+      next: "Dipakai berikutnya",
+      signedOut: "Belum masuk",
+      signInAgain: "Masuk lagi",
+      unmeasured: "Belum diukur dalam satu jam terakhir.",
+      providers: {
+        "claude-code": "Claude Code",
+        codex: "Codex",
+        antigravity: "Antigravity",
+      },
+      signIn: {
+        newLink: "Minta tautan baru",
+        titleFor: "Masuk ke {{provider}}",
+        provider: "Langganan",
+        providerDescription:
+          "Langganan yang ingin dimasuki. Jika kosong, Claude Code.",
+        finish: "Selesaikan masuk",
+        finishDescription:
+          "Untuk Codex: aktifkan setelah kode dimasukkan di situs web.",
+        introSingle:
+          "Anda mendapat tautan untuk masuk dengan akun Anda. Jika sudah masuk, sesi baru menggantikan yang lama.",
+        stepOpenSingle: "1. Buka tautan dan masuk.",
+        userCode: "Kode untuk situs web",
+        stepUserCode: "2. Masukkan kode ini di halaman tersebut:",
+        stepReturn: "3. Kembali ke sini setelah halaman menyatakan selesai.",
+        signedInButton: "Saya sudah masuk",
+        title: "Masuk ke langganan",
+        description:
+          "Masuk ke Claude, Codex, atau Antigravity, atau menambahkan akun Claude. Tanpa kode, Anda mendapat tautan. Lalu panggil lagi dengan kode dari browser, atau dengan finish untuk Codex.",
+        accountDescription:
+          "Nomor akun yang ingin dimasuki lagi. Kosongkan untuk menambah akun baru.",
+        intro:
+          "Anda mendapat tautan untuk masuk dengan akun yang ingin ditambahkan. Akun lain tetap masuk.",
+        getLink: "Ambil tautan masuk",
+        gettingLink: "Mengambil tautan…",
+        stepOpen:
+          "1. Buka tautan dan masuk dengan akun yang ingin ditambahkan.",
+        openLink: "Buka halaman masuk",
+        stepCode: "2. Salin kode yang tampil di halaman lalu tempel di sini.",
+        code: "Kode",
+        codeDescription:
+          "Kode dari browser. Berlaku sekali dan hanya untuk tautan terakhir.",
+        done: "{{account}} sudah masuk. Tugas berikutnya bisa memakainya.",
+      },
+      remove: {
+        title: "Hapus akun Claude",
+        description:
+          "Mengeluarkan akun dari komputer ini dan menghapus sesi agen yang tersimpan. Chat tetap ada.",
+        accountDescription: "Nomor akun yang akan dihapus.",
+        submit: "Hapus",
+        done: "Akun dihapus.",
+      },
+      errors: {
+        waiting:
+          "Proses masuk belum selesai. Masukkan kode di halaman tersebut, lalu coba lagi.",
+        unsupported:
+          "Masuk dari sini tidak bisa di Windows. Jalankan server di Linux atau macOS.",
+        noCli: "{{provider}} belum terpasang di komputer ini. Pasang dulu.",
+        mainAccount:
+          "Akun utama sudah masuk. Untuk menggantinya, jalankan `claude auth login` di terminal.",
+        unknownAccount: "Akun ini tidak ada.",
+        noLink: "{{provider}} tidak memberikan tautan masuk. {{detail}}",
+        expired: "Tautan ini sudah kedaluwarsa. Ambil yang baru.",
+        rejected: "Gagal masuk. {{detail}} Ambil tautan baru dan coba lagi.",
+        duplicate:
+          "{{email}} sudah masuk. Di browser, pindah dulu ke akun Claude yang lain.",
+      },
+    },
     usage: {
       title: "Penggunaan agen coding",
       description:
@@ -60,6 +142,7 @@ export const translations: typeof enTranslations = {
       unavailable: "Tidak tersedia",
       windowSummary:
         "{{title}} · {{used}}% terpakai · target {{target}} · reset {{reset}}",
+      windowSummaryNoTarget: "{{title}} · {{used}}% terpakai · reset {{reset}}",
       snapshot: "Dicatat {{at}}",
       recommended: "Sisa kuota mingguan terbanyak: {{provider}}",
       recommendOwner: "Disarankan untuk pemilik",
@@ -73,6 +156,7 @@ export const translations: typeof enTranslations = {
       overrideNone: "Tidak ada",
       status: "Status",
       ceiling: "Batas otonom {{ceiling}}%",
+      manageProviders: "Penyedia AI",
       managePolicy: "Pengaturan Kebijakan",
       overrideModes: {
         "free-today": "Bebas hari ini",
@@ -94,7 +178,8 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
-        standaloneNotice: "Agen berjalan dalam mode mandiri. Aplikasi tidak menyimpan percakapan atau mencatat penggunaan untuk sesi ini.",
+        standaloneNotice:
+          "Agen berjalan dalam mode mandiri. Aplikasi tidak menyimpan percakapan atau mencatat penggunaan untuk sesi ini.",
         title: "Jalankan agen coding",
         titleShort: "Agen coding",
         dynamicTitle: "Agen coding: {{prompt}}",

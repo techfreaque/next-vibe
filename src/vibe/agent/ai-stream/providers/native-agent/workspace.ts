@@ -94,6 +94,7 @@ const SENSITIVE_HOME_ENTRIES = [
   ".kube",
   ".docker",
   ".claude",
+  ".claude-accounts",
   ".codex",
   ".gemini",
   ".config",
