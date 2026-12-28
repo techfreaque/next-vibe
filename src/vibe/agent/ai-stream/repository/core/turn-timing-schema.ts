@@ -321,6 +321,8 @@ export const turnTimingSchema = z.object({
           firstByteAtMs: optionalMs,
           /** First answer event (text, reasoning or tool input) on the wire. */
           firstOutputAtMs: tolerantMs,
+          /** Longest wait between two answer events on this attempt. */
+          longestWireOutputGapMs: tolerantMs,
           lastByteAtMs: optionalMs,
           bodyBytes: z.number().int().nonnegative().optional(),
           bodyReadCount: z.number().int().nonnegative().optional(),

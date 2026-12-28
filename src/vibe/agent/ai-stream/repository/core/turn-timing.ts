@@ -1052,6 +1052,7 @@ export class TurnTiming {
         } else {
           const gapMs = receivedAtMs - observed.lastOutputAtMs;
           if (!observed.longestGap || gapMs > observed.longestGap.ms) {
+            attempt.longestWireOutputGapMs = gapMs;
             observed.longestGap = {
               startingAtMs: observed.lastOutputAtMs,
               ms: gapMs,

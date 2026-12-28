@@ -713,8 +713,16 @@ it.each(["reset", "stop-after-gap"])(
       first?.headers(200);
       first?.observeRead(512, now, "chunk");
       first?.wireOutput("text");
+      now = 5_000;
+      first?.wirePrelude("comment");
+      now = 8_000;
+      first?.wireOutput("text");
       now = 10_000;
       first?.end("eof");
+      expect(timing.snapshot().steps[0]?.attempts[0]).toMatchObject({
+        firstOutputAtMs: 2_000,
+        longestWireOutputGapMs: 6_000,
+      });
 
       const abort = new AbortController();
       const reset = Object.assign(new Error("fixture reset"), {
