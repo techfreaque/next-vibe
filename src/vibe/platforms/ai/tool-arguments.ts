@@ -355,6 +355,15 @@ export function unknownToolFields(
   }
   if (
     Array.isArray(value) &&
+    schema.minItems !== undefined &&
+    value.length < schema.minItems
+  ) {
+    return [
+      `${path}: Send at least ${schema.minItems} items. This call included ${value.length}.`,
+    ];
+  }
+  if (
+    Array.isArray(value) &&
     schema.maxItems !== undefined &&
     value.length > schema.maxItems
   ) {
@@ -975,8 +984,25 @@ export function unknownToolFields(
     return nestedIssues;
   }
   const label = unknown.length === 1 ? "Unknown key" : "Unknown keys";
+  const missing = (schema.required ?? []).filter(
+    (field) => !Object.hasOwn(value, field),
+  );
+  const extraEnvelope = ["input", "arguments"].find(
+    (field) => unknown.includes(`'${field}'`) && isRecord(value[field]),
+  );
+  if (
+    hints.length === 0 &&
+    extraEnvelope &&
+    (path === "arguments" || path === "input")
+  ) {
+    hints.push(
+      path === "arguments"
+        ? `Send this tool's fields at the top level and remove the extra ${extraEnvelope} object`
+        : `Put this tool's fields directly inside the outer input object and remove the extra ${extraEnvelope} object`,
+    );
+  }
   return [
-    `${label} ${unknown.join(", ")} in ${path}. Expected ${summarizeObject(schema, 3, { compactEnums: true })}${hints.map((hint) => `. ${hint}`).join("")}`,
+    `${label} ${unknown.join(", ")} in ${path}. Expected ${summarizeObject(schema, 3, { compactEnums: true })}${missing.length ? `. Include the required fields ${missing.join(", ")}` : ""}${hints.map((hint) => `. ${hint}`).join("")}`,
     ...nestedIssues,
   ];
 }

@@ -66,7 +66,10 @@ import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import { parseNativeToolName } from "../../providers/native-agent/tool-name";
 import { takeToolCallWireEvidence } from "../../providers/shared/tool-call-delta-buffer";
 import { createFixtureFetch } from "../../testing/fetch-cache";
-import { liveExecuteToolOutput, toolOutputForModel } from "../context/tool-output";
+import {
+  liveExecuteToolOutput,
+  toolOutputForModel,
+} from "../context/tool-output";
 import { AbortReason, isStreamAbort } from "../core/constants";
 import type { PendingToolData } from "../core/stream";
 import {
@@ -87,6 +90,7 @@ import {
   describeMalformedToolJson,
   describeNestedExecuteToolArgs,
   describeToolArgShape,
+  describeToolArgStructure,
   describeWrappedJsonFailure,
   modelDispatchControls,
   normalizeExecuteToolArgs,
@@ -457,6 +461,9 @@ async function logValidationFailure(
           Object.entries(targetInput).filter(([key]) => key !== "callbackMode"),
         )
       : targetInput;
+  const argumentStructure = describeToolArgStructure(
+    targetInput === undefined ? raw : targetInput,
+  );
   const targetFields =
     !invalidJson &&
     !localSelfTarget &&
@@ -559,6 +566,7 @@ async function logValidationFailure(
       issueKind,
       validationCause,
       validationSource: evidence.source,
+      argumentStructure,
       wrappedTargetOffered,
       referenceFormat,
       aspectRatioFormat,
@@ -591,6 +599,7 @@ async function logValidationFailure(
       wrappedTargetOffered,
       wrappedTargetRemote: Boolean(normalized?.["instanceId"]),
       inspectedTargetSchema: targetFields !== undefined,
+      argumentStructure,
       issues: invalidJson ? detail : safeToolIssues(detail, raw),
       mediaReferenceFormat: referenceFormat,
       mediaRefusal:

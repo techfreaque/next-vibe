@@ -43,7 +43,10 @@ import {
   EXECUTE_TOOL_ALIAS,
 } from "../../../../execute-tool/constants";
 import { isToolCancellation } from "../../../../execute-tool/tool-cancel";
-import { normalizeExecuteToolArgs } from "../loop/execute-tool-args";
+import {
+  describeToolArgStructure,
+  normalizeExecuteToolArgs,
+} from "../loop/execute-tool-args";
 import { mediaReferenceFormat } from "../loop/media-reference-format";
 import { AbortReason, isStreamAbort } from "./constants";
 
@@ -237,12 +240,7 @@ export function toolCallTarget(
   toolName: string,
   args: WidgetData | undefined,
 ): string | undefined {
-  if (
-    typeof args !== "object" ||
-    args === null ||
-    Array.isArray(args) ||
-    args instanceof Date
-  ) {
+  if (!isToolInputRecord(args)) {
     return undefined;
   }
   // Prod 12-19 mz0WenjvU5: run_code was logged as target "execute-tool".
@@ -298,7 +296,7 @@ export function logToolCallFailure(params: {
   model: string;
   /** How the call was dispatched; unset = the default inline wait. */
   callbackMode?: CallbackModeValue | null;
-  /** The call's arguments, to record the format of a media reference. */
+  /** The call's arguments, used only to describe their structure. */
   args?: WidgetData;
 }): void {
   const { logger, error } = params;
@@ -333,7 +331,14 @@ export function logToolCallFailure(params: {
   // Only the format of a media reference (markdown link, bare name, Cortex
   // path, ...), never its text: prod ppGRcW_HcEjOCyNW / Z9E2f4hgQ4pRn3rM
   // showed "not found" with no sign of what the model had passed.
-  const referenceFormat = toolCallReferenceFormat(params.toolName, params.args);
+  const input =
+    params.toolName === EXECUTE_TOOL_ALIAS && isToolInputRecord(params.args)
+      ? normalizeExecuteToolArgs(params.args)["input"]
+      : params.args;
+  const referenceFormat =
+    mediaReferenceFormat(input, "fileUrl") ??
+    mediaReferenceFormat(input, "inputMediaUrl");
+  const argumentStructure = describeToolArgStructure(input);
   const evidence = {
     // Catalog names only: a name the model invented is "[unrecognized]".
     toolName: loggedToolName(params.toolName),
@@ -352,6 +357,7 @@ export function logToolCallFailure(params: {
     // readable), so the row explains itself. Not part of the fingerprint.
     denialEvidence: source?.evidence ?? null,
     ...(referenceFormat && { referenceFormat }),
+    argumentStructure,
     ...(dispatchStage && { dispatchStage }),
     // Which refusal text the model read, without the text (it can carry
     // user values): a handler with several refusals under one error key is
@@ -374,10 +380,7 @@ export function logToolCallFailure(params: {
     logger.error(TOOL_CALL_FAILED, {
       ...evidence,
       occurrenceEvidence: {
-        toolCallTag: createHash("sha256")
-          .update(params.toolCallId)
-          .digest("base64url")
-          .slice(0, 12),
+        toolCallTag: toolCallLogTag(params.toolCallId),
         toolName: evidence.toolName,
         targetToolName: evidence.targetToolName,
         errorKey,
@@ -388,35 +391,31 @@ export function logToolCallFailure(params: {
         messageDigest: evidence.messageDigest,
         routeStage: source?.stage,
         dispatchStage,
+        argumentStructure,
+        referenceFormat,
         ...catalogMissOccurrenceEvidence(source),
       },
     });
   }
 }
 
-function toolCallReferenceFormat(
-  toolName: string,
-  args: WidgetData | undefined,
-): string | undefined {
-  if (
-    typeof args !== "object" ||
-    args === null ||
-    Array.isArray(args) ||
-    args instanceof Date
-  ) {
-    return undefined;
-  }
-  const input =
-    toolName === EXECUTE_TOOL_ALIAS
-      ? normalizeExecuteToolArgs(args)["input"]
-      : args;
-  if (input === undefined) {
-    return undefined;
-  }
+function isToolInputRecord(
+  args: WidgetData,
+): args is Record<string, WidgetData> {
   return (
-    mediaReferenceFormat(input, "fileUrl") ??
-    mediaReferenceFormat(input, "inputMediaUrl")
+    typeof args === "object" &&
+    args !== null &&
+    !Array.isArray(args) &&
+    !(args instanceof Date)
   );
+}
+
+/** Join receipts for the same tool call without retaining the call ID. */
+export function toolCallLogTag(toolCallId: string): string {
+  return createHash("sha256")
+    .update(toolCallId)
+    .digest("base64url")
+    .slice(0, 12);
 }
 
 /** First 8 hex chars of the refusal text's SHA-256. */

@@ -940,9 +940,31 @@ describe("model tool arguments", () => {
     expect(
       unknownToolFields(schema, { input: { title: "Plans" } }, "input"),
     ).toEqual([
-      "Unknown key 'input' in input. Expected { title: string, description?: string }. Put the target fields directly inside the first input object",
+      "Unknown key 'input' in input. Expected { title: string, description?: string }. Include the required fields title. Put the target fields directly inside the first input object",
     ]);
     expect(unknownToolFields(schema, { title: "Plans" }, "input")).toEqual([]);
+  });
+
+  it("names the missing required field and corrects misplaced media arguments", () => {
+    const image = toolInputToJsonSchema(z.object({ prompt: z.string() }));
+    expect(unknownToolFields(image, { input: { modelType: "image" } }, "arguments")[0]).toContain(
+      "Include the required fields prompt. Send this tool's fields at the top level and remove the extra input object",
+    );
+    const crop = toolInputToJsonSchema(z.object({
+      inputMediaUrl: z.string(),
+      cropWidth: z.number().optional(),
+    }));
+    expect(unknownToolFields(crop, {
+      arguments: { inputMediaUrl: "reference.png", cropWidth: 100, fit: "cover" },
+    }, "input")[0]).toContain(
+      "Include the required fields inputMediaUrl. Put this tool's fields directly inside the outer input object and remove the extra arguments object",
+    );
+    const concat = toolInputToJsonSchema(z.object({
+      imageUrls: z.array(z.string()).min(2),
+    }));
+    expect(unknownToolFields(concat, { imageUrls: ["one.png"] }, "input")).toEqual([
+      "input.imageUrls: Send at least 2 items. This call included 1.",
+    ]);
   });
 
   it("asks the model to choose one preview when a nested rename disagrees", () => {
@@ -2590,7 +2612,7 @@ describe("model tool arguments", () => {
       "input",
     );
     expect(issues).toEqual([
-      "Unknown keys 'name', 'extra' in input. Expected { title: string, description?: string }",
+      "Unknown keys 'name', 'extra' in input. Expected { title: string, description?: string }. Include the required fields title",
     ]);
   });
 

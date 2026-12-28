@@ -304,6 +304,36 @@ describe("logToolCallFailure", () => {
     expect(JSON.stringify(report)).not.toContain(toolCallId);
   });
 
+  it("retains a failed wrapped call's argument types without keys or values", () => {
+    const { logger, error } = recordingLogger();
+    logToolCallFailure({
+      ...base,
+      logger,
+      toolName: "execute-tool",
+      targetToolName: "describe_video",
+      toolCallId: `call-${crypto.randomUUID()}`,
+      args: {
+        toolName: "describe_video",
+        input: {
+          fileUrl: "https://example.test/secret.mp4",
+          privateKeyName: [{ otherPrivateKey: "secret value" }],
+        },
+      },
+      error: fail({
+        message: t("errors.toolExecutionError"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+    });
+    const metadata = error.mock.calls[0]?.[1];
+    expect(metadata).toMatchObject({
+      occurrenceEvidence: {
+        argumentStructure: "record(2)[array(1)[record],string]",
+        referenceFormat: "absolute-url",
+      },
+    });
+    expect(JSON.stringify(metadata)).not.toMatch(/secret|[Pp]rivateKey/);
+  });
+
   it("keeps an in-process refusal's denial code and evidence (prod rrsUaiaP)", () => {
     const { logger, error } = recordingLogger();
     // No HTTP request behind this logger: the AI loop runs tools in-process.

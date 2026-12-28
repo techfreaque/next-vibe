@@ -186,6 +186,29 @@ export function describeToolArgShape(value: WidgetData): string {
   return Array.isArray(value) ? "array" : typeof value;
 }
 
+/** Bounded argument structure for receipts. Both values and keys can be private. */
+export function describeToolArgStructure(value: WidgetData, depth = 2): string {
+  const shape = describeToolArgShape(value);
+  if (depth === 0) {
+    return shape;
+  }
+  if (Array.isArray(value)) {
+    const items = value
+      .slice(0, 4)
+      .map((item) => describeToolArgStructure(item, depth - 1));
+    return `array(${value.length})[${items.join(",")}]`;
+  }
+  if (isRecord(value)) {
+    const fields = Object.keys(value);
+    const types = fields
+      .slice(0, 8)
+      .map((field) => describeToolArgStructure(value[field], depth - 1))
+      .toSorted();
+    return `record(${fields.length})[${types.join(",")}]`;
+  }
+  return shape;
+}
+
 function without(record: ArgsRecord, key: string): ArgsRecord {
   return Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
 }
