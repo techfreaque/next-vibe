@@ -21,6 +21,7 @@ import { connect, createServer, type Server, type Socket } from "node:net";
 import { isMainThread } from "node:worker_threads";
 
 import type { PGlite } from "@electric-sql/pglite";
+import { z } from "zod";
 
 import { defaultLocale } from "../core/i18n/core/config";
 import { processManagesShutdown } from "../core/utils/process-shutdown";
@@ -82,6 +83,25 @@ function buildReadyForQuery(status: TransactionStatus = "I"): Buffer {
   return buf;
 }
 
+/** Postgres' own field tags for what an error says besides code and message. */
+const ERROR_DETAIL_TAGS = [
+  ["detail", "D"],
+  ["hint", "H"],
+  ["schema", "s"],
+  ["table", "t"],
+  ["column", "c"],
+  ["constraint", "n"],
+] as const;
+const errorDetailText = z.string().optional().catch(undefined);
+const errorDetails = z.object({
+  detail: errorDetailText,
+  hint: errorDetailText,
+  schema: errorDetailText,
+  table: errorDetailText,
+  column: errorDetailText,
+  constraint: errorDetailText,
+});
+
 function buildErrorResponse(error: Error | undefined): Buffer {
   const code =
     error &&
@@ -91,8 +111,16 @@ function buildErrorResponse(error: Error | undefined): Buffer {
       ? error.code
       : "XX000";
   const message = error?.message ?? "PGlite error";
+  // Callers read the constraint to tell one refusal from another.
+  const said = errorDetails.safeParse(error).data;
+  const details = ERROR_DETAIL_TAGS.map(([field, tag]) =>
+    said?.[field] ? `${tag}${said[field]}\0` : "",
+  ).join("");
   // Each field is a one-byte tag immediately followed by a C string.
-  const fields = Buffer.from(`SERROR\0C${code}\0M${message}\0\0`, "utf8");
+  const fields = Buffer.from(
+    `SERROR\0C${code}\0M${message}\0${details}\0`,
+    "utf8",
+  );
   const len = 4 + fields.length;
   const buf = Buffer.allocUnsafe(1 + len);
   buf.writeUInt8(0x45, 0);

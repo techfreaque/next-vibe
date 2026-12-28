@@ -254,6 +254,10 @@ export const translations: typeof enTranslations = {
         "Priložený súbor už nie je dostupný. Prilož ho znova a odošli.",
       uncensoredApiKeyMissing: "Chýba kľúč API pre Uncensored.ai",
       openrouterApiKeyMissing: "Chýba kľúč API pre OpenRouter",
+      fileNotSaved:
+        "Súbor sa nepodarilo uložiť, preto sa nič neodoslalo. Tvoj text zostal v poli na správu.",
+      messageNotSaved:
+        "Správu sa nepodarilo uložiť, preto sa nič neodoslalo. Tvoj text zostal v poli na správu. Skús to znova.",
       streamCreationFailed: "Nepodarilo sa pripojiť k službe AI. Skús znova.",
       unknownError: "Vyskytla sa chyba",
       creditValidationFailed: "Nepodarilo sa overiť zostatok kreditov",

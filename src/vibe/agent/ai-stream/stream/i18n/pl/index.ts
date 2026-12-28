@@ -550,6 +550,10 @@ export const translations: typeof enTranslations = {
       uncensoredApiKeyMissing:
         "Klucz API Uncensored.ai nie został skonfigurowany",
       openrouterApiKeyMissing: "Klucz API OpenRouter nie został skonfigurowany",
+      fileNotSaved:
+        "Nie udało się zapisać pliku, więc nic nie zostało wysłane. Twój tekst nadal jest w polu wiadomości.",
+      messageNotSaved:
+        "Nie udało się zapisać wiadomości, więc nic nie zostało wysłane. Twój tekst nadal jest w polu wiadomości. Spróbuj ponownie.",
       streamCreationFailed:
         "Nie udało się połączyć z usługą AI. Spróbuj ponownie.",
       unknownError: "Wystąpił błąd",

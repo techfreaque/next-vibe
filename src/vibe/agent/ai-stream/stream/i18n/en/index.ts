@@ -249,6 +249,10 @@ export const translations = {
         "An attached file is no longer available. Attach it again and send.",
       uncensoredApiKeyMissing: "Uncensored.ai API key not configured",
       openrouterApiKeyMissing: "OpenRouter API key not configured",
+      fileNotSaved:
+        "Your file could not be saved, so nothing was sent. Your text is still in the input box.",
+      messageNotSaved:
+        "Your message could not be saved, so nothing was sent. Your text is still in the input box. Please try again.",
       streamCreationFailed:
         "Failed to connect to the AI service. Please try again.",
       unknownError: "An error occurred",

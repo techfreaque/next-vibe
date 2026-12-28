@@ -254,6 +254,10 @@ export const translations: typeof enTranslations = {
         "Un fichier joint n'est plus disponible. Joignez-le à nouveau et renvoyez.",
       uncensoredApiKeyMissing: "Clé API Uncensored.ai non configurée",
       openrouterApiKeyMissing: "Clé API OpenRouter non configurée",
+      fileNotSaved:
+        "Votre fichier n’a pas pu être enregistré : rien n’a été envoyé. Votre texte est toujours dans le champ de saisie.",
+      messageNotSaved:
+        "Votre message n’a pas pu être enregistré : rien n’a été envoyé. Votre texte est toujours dans le champ de saisie. Veuillez réessayer.",
       streamCreationFailed:
         "Connexion au service IA impossible. Veuillez réessayer.",
       unknownError: "Une erreur s'est produite",

@@ -557,6 +557,10 @@ export const translations: typeof enTranslations = {
         "Eine angehängte Datei ist nicht mehr verfügbar. Hänge sie erneut an und sende noch einmal.",
       uncensoredApiKeyMissing: "Uncensored.ai API-Schlüssel nicht konfiguriert",
       openrouterApiKeyMissing: "OpenRouter API-Schlüssel nicht konfiguriert",
+      fileNotSaved:
+        "Ihre Datei konnte nicht gespeichert werden, deshalb wurde nichts gesendet. Ihr Text steht noch im Eingabefeld.",
+      messageNotSaved:
+        "Ihre Nachricht konnte nicht gespeichert werden, deshalb wurde nichts gesendet. Ihr Text steht noch im Eingabefeld. Bitte versuchen Sie es erneut.",
       streamCreationFailed:
         "Verbindung zum KI-Dienst fehlgeschlagen. Bitte versuchen Sie es erneut.",
       unknownError: "Ein Fehler ist aufgetreten",

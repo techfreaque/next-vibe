@@ -247,6 +247,10 @@ export const translations: typeof enTranslations = {
         "अटैच की गई एक फ़ाइल अब उपलब्ध नहीं है। उसे फिर से अटैच करें और भेजें।",
       uncensoredApiKeyMissing: "Uncensored.ai API key कॉन्फ़िगर नहीं है",
       openrouterApiKeyMissing: "OpenRouter API key कॉन्फ़िगर नहीं है",
+      fileNotSaved:
+        "आपकी फ़ाइल सहेजी नहीं जा सकी, इसलिए कुछ भी नहीं भेजा गया। आपका टेक्स्ट अब भी मैसेज बॉक्स में है।",
+      messageNotSaved:
+        "आपका मैसेज सहेजा नहीं जा सका, इसलिए कुछ भी नहीं भेजा गया। आपका टेक्स्ट अब भी मैसेज बॉक्स में है। दोबारा कोशिश करें।",
       streamCreationFailed: "AI सर्विस से कनेक्ट नहीं हो सका। दोबारा कोशिश करें।",
       unknownError: "कोई एरर हुई",
       creditValidationFailed: "क्रेडिट बैलेंस जाँचा नहीं जा सका",

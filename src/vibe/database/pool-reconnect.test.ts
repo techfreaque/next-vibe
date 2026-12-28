@@ -97,7 +97,10 @@ describe("retryTransientConnect", () => {
       calls++;
       if (calls <= 2) {
         // eslint-disable-next-line restricted/restricted-syntax -- simulated connect failure
-        throw errorWithCode("ECONNREFUSED", "connect ECONNREFUSED 10.23.0.1:5432");
+        throw errorWithCode(
+          "ECONNREFUSED",
+          "connect ECONNREFUSED 10.23.0.1:5432",
+        );
       }
       return "client";
     }, opts);
@@ -386,8 +389,15 @@ describe("pool reconnect after an outage (real Postgres)", () => {
       ]);
       expect(pool.totalCount).toBeGreaterThan(0);
 
-      // Outage: every open socket reset, the port refuses.
+      // Outage: every open socket reset, the port refuses. The resets reach the
+      // pool as socket events, so it has to drop every dead client unasked.
       await proxy.down();
+      for (let ms = 0; pool.totalCount > 0 && ms < 2_000; ms += 5) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 5);
+        });
+      }
+      expect(pool.totalCount).toBe(0);
       const during = await pool.query("SELECT 1").then(
         () => null,
         (error: Error) => error,

@@ -34,7 +34,9 @@ describe("pglite-server", () => {
     await pg.exec(
       "CREATE TABLE t (id serial PRIMARY KEY, b jsonb, s jsonb, a jsonb, o jsonb, n jsonb, flag boolean)",
     );
-    await pg.exec("CREATE TABLE files (id serial PRIMARY KEY, contents bytea NOT NULL)");
+    await pg.exec(
+      "CREATE TABLE files (id serial PRIMARY KEY, contents bytea NOT NULL)",
+    );
     server = startPgliteServer(pg, { port: 0 });
     await new Promise<void>((resolve) => {
       server.once("listening", () => resolve());
@@ -138,12 +140,16 @@ describe("pglite-server", () => {
       "INSERT INTO files (contents) VALUES ($1) RETURNING id, contents",
       [bytes],
     );
-    expect(Buffer.compare(res.rows[0]?.contents ?? Buffer.alloc(0), bytes)).toBe(0);
+    expect(
+      Buffer.compare(res.rows[0]?.contents ?? Buffer.alloc(0), bytes),
+    ).toBe(0);
     const stored = await pg.query<{ contents: Uint8Array }>(
       "SELECT contents FROM files WHERE id = $1",
       [res.rows[0]?.id],
     );
-    expect(Buffer.compare(Buffer.from(stored.rows[0]?.contents ?? []), bytes)).toBe(0);
+    expect(
+      Buffer.compare(Buffer.from(stored.rows[0]?.contents ?? []), bytes),
+    ).toBe(0);
   });
 
   it("preserves PostgreSQL errors from simple and extended INSERT RETURNING", async () => {
@@ -161,6 +167,24 @@ describe("pglite-server", () => {
         [1],
       ),
     ).rejects.toMatchObject(missing);
+  });
+
+  it("names the constraint and the table a write broke, as Postgres does", async () => {
+    await client.query(
+      "CREATE TABLE IF NOT EXISTS ruled (a int CONSTRAINT ruled_positive CHECK (a > 0))",
+    );
+    const refused = {
+      code: "23514",
+      table: "ruled",
+      constraint: "ruled_positive",
+      detail: "Failing row contains (-1).",
+    };
+    await expect(
+      client.query("INSERT INTO ruled VALUES (-1)"),
+    ).rejects.toMatchObject(refused);
+    await expect(
+      client.query("INSERT INTO ruled VALUES ($1) RETURNING a", [-1]),
+    ).rejects.toMatchObject(refused);
   });
 
   it("keeps other clients out of a failed transaction until rollback", async () => {

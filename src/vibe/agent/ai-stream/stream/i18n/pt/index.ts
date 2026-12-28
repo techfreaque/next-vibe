@@ -254,6 +254,10 @@ export const translations: typeof enTranslations = {
         "Um arquivo anexado não está mais disponível. Anexe de novo e envie.",
       uncensoredApiKeyMissing: "Chave de API da Uncensored.ai não configurada",
       openrouterApiKeyMissing: "Chave de API da OpenRouter não configurada",
+      fileNotSaved:
+        "Não foi possível salvar seu arquivo, então nada foi enviado. Seu texto continua no campo de mensagem.",
+      messageNotSaved:
+        "Não foi possível salvar sua mensagem, então nada foi enviado. Seu texto continua no campo de mensagem. Tente novamente.",
       streamCreationFailed:
         "Não foi possível conectar ao serviço de IA. Tente novamente.",
       unknownError: "Ocorreu um erro",

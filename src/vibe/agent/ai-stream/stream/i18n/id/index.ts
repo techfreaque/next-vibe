@@ -254,6 +254,10 @@ export const translations: typeof enTranslations = {
         "File lampiran sudah tidak tersedia. Lampirkan lagi lalu kirim.",
       uncensoredApiKeyMissing: "Kunci API Uncensored.ai belum dikonfigurasi",
       openrouterApiKeyMissing: "Kunci API OpenRouter belum dikonfigurasi",
+      fileNotSaved:
+        "File kamu tidak dapat disimpan, jadi tidak ada yang terkirim. Teksmu masih ada di kolom pesan.",
+      messageNotSaved:
+        "Pesanmu tidak dapat disimpan, jadi tidak ada yang terkirim. Teksmu masih ada di kolom pesan. Coba lagi.",
       streamCreationFailed: "Gagal terhubung ke layanan AI. Coba lagi.",
       unknownError: "Terjadi kesalahan",
       creditValidationFailed: "Gagal memvalidasi saldo kredit",

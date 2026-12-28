@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, DrizzleQueryError, eq, sql } from "drizzle-orm";
 import type {
   CountryLanguage,
   Languages,
@@ -22,6 +22,7 @@ import {
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, trackPendingDbWork } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
 import { runEndpointByName } from "next-vibe/execute-tool/repository/run-endpoint-by-name";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -1132,12 +1133,24 @@ export class AiStreamRepository {
           );
         },
       }).catch(async (error: Error) => {
+        const refusal =
+          error instanceof DrizzleQueryError
+            ? databaseFailureDiagnostics(error)
+            : undefined;
         params.logger.error("[AI Stream] Run failed", {
           threadId: data.threadId,
           error: parseError(error).message,
+          ...(refusal && { databaseFailure: refusal }),
         });
         const failure = fail({
-          message: params.t("route.errors.streamCreationFailed"),
+          // Not accepted yet: the input still holds the text.
+          message: params.t(
+            !refusal || isAccepted
+              ? "route.errors.streamCreationFailed"
+              : refusal.constraint === "chat_messages_no_file_bytes"
+                ? "route.errors.fileNotSaved"
+                : "route.errors.messageNotSaved",
+          ),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
         // Before that the request's own answer carries the failure.

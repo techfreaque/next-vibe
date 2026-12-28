@@ -254,6 +254,10 @@ export const translations: typeof enTranslations = {
         "Un file allegato non è più disponibile. Allegalo di nuovo e invia.",
       uncensoredApiKeyMissing: "Uncensored.ai API chiave non configurata",
       openrouterApiKeyMissing: "OpenRouter API chiave non configurata",
+      fileNotSaved:
+        "Non è stato possibile salvare il file, quindi non è stato inviato nulla. Il tuo testo è ancora nel campo del messaggio.",
+      messageNotSaved:
+        "Non è stato possibile salvare il messaggio, quindi non è stato inviato nulla. Il tuo testo è ancora nel campo del messaggio. Riprova.",
       streamCreationFailed:
         "Non è riuscito a connettersi al servizio AI. Per favore, riprovate.",
       unknownError: "Si è verificato un errore",
