@@ -16,7 +16,7 @@ import type { LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { OPENUNCENSORED_BASE_URL } from "../../models/model-prices/providers/openuncensored";
-import { ApiProvider, calculateCreditCost, upstreamCostToCredits } from "../../models/models";
+import { ApiProvider, upstreamCostToCredits } from "../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../models";
 import { TurnTiming } from "../repository/core/turn-timing";
 import { AIML_API_BASE_URL, createAimlApi } from "./aiml-api";
@@ -1136,7 +1136,7 @@ describe("RouteFailoverAttempts receipts", () => {
   });
 
   it("sums every upstream receipt of one failover request", async () => {
-    if (!NANO_ROUTE || !OU_ROUTE) {
+    if (!NANO_ROUTE) {
       expect.unreachable("GLM 5.3 Uncensored needs a NanoGPT route");
     }
     const logger = createEndpointLogger(false, defaultLocale);
@@ -1171,20 +1171,13 @@ describe("RouteFailoverAttempts receipts", () => {
     // The turn meter reads the same credits before the turn settles, with
     // no settle log and nothing taken (prod 2026-12-19 XBhT6seS).
     const info = spyOn(logger, "info");
-    const uncapped = upstreamCostToCredits(0.003, NANO_ROUTE);
-    expect(attempts.finishedCredits("chat-turn")).toBe(uncapped);
-    const finished = attempts.finishedCredits("chat-turn", [], OU_ROUTE);
+    const finished = attempts.finishedCredits("chat-turn");
     expect(info).not.toHaveBeenCalled();
-    expect(attempts.finishedCredits("chat-turn", [], OU_ROUTE)).toBe(finished);
-    const [charge] = attempts.take("chat-turn", [], OU_ROUTE);
+    expect(attempts.finishedCredits("chat-turn")).toBe(finished);
+    const [charge] = attempts.take("chat-turn");
     expect(charge?.upstreamCost.upstreamCostUsd).toBeCloseTo(0.003, 10);
     expect(charge?.tokens).toEqual({ inputTokens: 80, outputTokens: 17 });
-    expect(charge?.credits).toBe(calculateCreditCost(OU_ROUTE, 40, 12));
-    expect(charge?.credits ?? Infinity).toBeLessThan(uncapped);
-    expect(charge?.upstreamCost.shownPriceCarriedUsd).toBeCloseTo(
-      0.003 * (1 - finished / uncapped),
-      10,
-    );
+    expect(charge?.credits).toBe(upstreamCostToCredits(0.003, NANO_ROUTE));
     expect(finished).toBe(charge?.credits ?? -1);
     expect(attempts.finishedCredits("chat-turn")).toBe(0);
   });

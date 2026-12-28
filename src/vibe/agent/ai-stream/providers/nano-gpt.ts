@@ -740,9 +740,8 @@ class NanoGptChatModel extends OpenAICompatibleChatLanguageModel {
   takeRouteFailoverCharges(
     operation: UsageRequestType,
     uncharged?: readonly UnchargedRequest[],
-    shownPrice?: ModelOptionBase,
   ): RouteFailoverCharge[] {
-    return this.failover?.take(operation, uncharged, shownPrice) ?? [];
+    return this.failover?.take(operation, uncharged) ?? [];
   }
 
   /** Failover requests started so far (never reset by take). */
@@ -754,11 +753,8 @@ class NanoGptChatModel extends OpenAICompatibleChatLanguageModel {
   routeFailoverCredits(
     operation: UsageRequestType,
     uncharged?: readonly UnchargedRequest[],
-    shownPrice?: ModelOptionBase,
   ): number {
-    return (
-      this.failover?.finishedCredits(operation, uncharged, shownPrice) ?? 0
-    );
+    return this.failover?.finishedCredits(operation, uncharged) ?? 0;
   }
 }
 
@@ -771,10 +767,9 @@ export function nanoGptRouteFailoverCredits(
   model: string | { provider: string } | undefined,
   operation: UsageRequestType,
   uncharged?: readonly UnchargedRequest[],
-  shownPrice?: ModelOptionBase,
 ): number {
   return model instanceof NanoGptChatModel
-    ? model.routeFailoverCredits(operation, uncharged, shownPrice)
+    ? model.routeFailoverCredits(operation, uncharged)
     : 0;
 }
 
@@ -793,10 +788,9 @@ export function takeNanoGptRouteFailoverCharges(
   model: string | { provider: string },
   operation: UsageRequestType,
   uncharged?: readonly UnchargedRequest[],
-  shownPrice?: ModelOptionBase,
 ): RouteFailoverCharge[] {
   return model instanceof NanoGptChatModel
-    ? model.takeRouteFailoverCharges(operation, uncharged, shownPrice)
+    ? model.takeRouteFailoverCharges(operation, uncharged)
     : [];
 }
 

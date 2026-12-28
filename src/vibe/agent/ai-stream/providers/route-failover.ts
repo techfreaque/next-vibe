@@ -55,12 +55,11 @@ import {
   readOpenUncensoredReceipt,
   readVeniceCostUsd,
 } from "./shared/upstream-cost";
-import { capAtShownPrice } from "./shown-price";
 
 /** Request boundary captured by the SDK when a tool continuation ends empty. */
 /** A request of the turn the person does not pay for, and why. */
 export interface UnchargedRequest {
-  reason: "empty-after-tools" | "cut-without-text" | "nothing-delivered";
+  reason: "empty-after-tools" | "cut-without-text";
   requestId: string | null;
   startedAt: number | undefined;
   finishedAt: number;
@@ -467,14 +466,13 @@ export class RouteFailoverAttempts {
   finishedCredits(
     operation: UsageRequestType,
     uncharged: readonly UnchargedRequest[] = [],
-    shownPrice?: ModelOptionBase,
   ): number {
     let credits = 0;
     for (const attempt of this.attempts) {
       if (attempt.endedAt !== null) {
         credits +=
-          this.price(attempt, operation, uncharged, shownPrice, false)
-            ?.credits ?? 0;
+          this.price(attempt, operation, uncharged, false)?.credits ??
+          0;
       }
     }
     return toLedgerCredits(credits);
@@ -484,13 +482,12 @@ export class RouteFailoverAttempts {
   take(
     operation: UsageRequestType,
     uncharged: readonly UnchargedRequest[] = [],
-    shownPrice?: ModelOptionBase,
   ): RouteFailoverCharge[] {
     const attempts = this.attempts;
     this.attempts = [];
     const charges: RouteFailoverCharge[] = [];
     for (const attempt of attempts) {
-      const charge = this.price(attempt, operation, uncharged, shownPrice);
+      const charge = this.price(attempt, operation, uncharged);
       if (charge) {
         charges.push(charge);
       }
@@ -503,7 +500,6 @@ export class RouteFailoverAttempts {
     attempt: FailoverAttempt,
     operation: UsageRequestType,
     uncharged: readonly UnchargedRequest[],
-    shownPrice: ModelOptionBase | undefined,
     settle = true,
   ): RouteFailoverCharge | null {
     const { route } = this;
@@ -561,32 +557,10 @@ export class RouteFailoverAttempts {
             !estimatedInput,
           )
         : 0;
-    // We chose this route: the person pays at most the price shown.
-    const quotedInputTokens =
-      attempt.promptTokens ?? attempt.estimatedInputTokens;
-    const { credits, carriedUsd } = capAtShownPrice(
-      route,
-      shownPrice,
-      {
-        inputTokens: quotedInputTokens,
-        outputTokens:
-          attempt.completionTokens ?? Math.ceil(attempt.outputChars / 3.5),
-        cachedInputTokens: Math.min(
-          quotedInputTokens,
-          attempt.cachedTokens ?? 0,
-        ),
-        cacheWriteTokens: 0,
-        requestStartedAt: attempt.startedAt,
-        promptCountKnown: attempt.promptTokens !== null,
-      },
-      {
-        credits:
-          reported !== null
-            ? upstreamCostToCredits(reported, route)
-            : listedCostToCredits(listedUsd, route),
-        costUsd: gab ? 0 : (reported ?? listedUsd),
-      },
-    );
+    const credits =
+      reported !== null
+        ? upstreamCostToCredits(reported, route)
+        : listedCostToCredits(listedUsd, route);
     const receipt: UsageProviderRequest = {
       id: attempt.requestId,
       host: attempt.servingHost ?? route.apiProvider,
@@ -704,7 +678,6 @@ export class RouteFailoverAttempts {
       upstreamCost: {
         upstreamCostUsd: reported ?? 0,
         fallbackCostUsd: !gab && reported === null ? listedUsd : 0,
-        ...(carriedUsd > 0 && { shownPriceCarriedUsd: carriedUsd }),
         ...(totals.gabQuotaCredits?.length
           ? { gabQuotaCredits: totals.gabQuotaCredits }
           : {}),

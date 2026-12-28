@@ -6,7 +6,6 @@
  * revocation all work on this surface, so both transports behave alike.
  */
 
-import type { LineCheckAnswer } from "../core/event-stream";
 import type { WsConnectionData } from "../core/types";
 import type { authenticateWsRequest } from "./ws-channel-auth";
 
@@ -32,8 +31,6 @@ export interface WsConnectionDataWithProxy extends WsConnectionData {
   deniedSubscriptions?: number;
   replayWriteReports?: number;
   proxyWs?: WebSocket;
-  /** A line check asked over a socket: gets this answer and is closed. */
-  lineCheckAnswer?: LineCheckAnswer;
   /** Set on `/ws/events` peers: the connection is an HTTP event stream. */
   eventStream?: boolean;
 }

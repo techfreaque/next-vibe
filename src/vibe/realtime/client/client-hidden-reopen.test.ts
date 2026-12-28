@@ -2,7 +2,6 @@ import { expect, it, jest, spyOn } from "bun:test";
 
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
-import { collectPageSocket } from "./page-socket.test-helpers";
 
 class FakeSocket extends EventTarget {
   static readonly CONNECTING = 0;
@@ -17,7 +16,7 @@ class FakeSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    collectPageSocket(FakeSocket.sockets, this);
+    FakeSocket.sockets.push(this);
   }
 
   send(frame: string): void {

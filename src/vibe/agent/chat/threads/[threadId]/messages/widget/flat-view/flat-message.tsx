@@ -90,7 +90,7 @@ export interface FlatMessageProps {
     content: string,
     audioInput: { file: File } | undefined,
     attachments: File[] | undefined,
-  ) => Promise<boolean>;
+  ) => Promise<void>;
   onRetryMessage?: (
     messageId: string,
     attachments: File[] | undefined,
@@ -212,19 +212,19 @@ export const FlatMessage = memo(function FlatMessage({
         content: string,
         audioInput: { file: File } | undefined,
         attachments: File[] | undefined,
-      ) => Promise<boolean>,
-    ): Promise<boolean> => {
+      ) => Promise<void>,
+    ) => {
       if (!onBranch) {
-        return false;
+        return;
       }
       try {
-        // Editor closed via event-handlers.ts when USER MESSAGE_CREATED arrives
-        return await onBranch(
+        await onBranch(
           messageId,
           content,
           undefined,
           editorAttachments.length > 0 ? editorAttachments : undefined,
         );
+        // Editor closed via event-handlers.ts when USER MESSAGE_CREATED arrives
       } catch (error) {
         const errorObj =
           error instanceof Error ? error : new Error(String(error));
@@ -232,7 +232,6 @@ export const FlatMessage = memo(function FlatMessage({
           "widget.messages.actions.handleBranchEdit.error",
           errorObj,
         );
-        return false;
       }
     },
     [logger, editorAttachments],
@@ -645,14 +644,14 @@ export const FlatMessage = memo(function FlatMessage({
             message={message}
             onBranch={
               onBranchMessage
-                ? (id, content): Promise<boolean> =>
+                ? (id, content): Promise<void> =>
                     handleBranchEdit(id, content, onBranchMessage)
-                : (): Promise<boolean> => {
+                : (): Promise<void> => {
                     logger.warn(
                       "FlatMessageView",
                       "Branch operation not available - onBranchMessage handler not provided",
                     );
-                    return Promise.resolve(false);
+                    return Promise.resolve();
                   }
             }
             onCancel={cancelAction}

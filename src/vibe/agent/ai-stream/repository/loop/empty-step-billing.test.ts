@@ -1199,36 +1199,6 @@ describe("step-tracked turns (models with tools)", () => {
     expect(billed()).toBe(calculateCreditCost(getChatModelById(model), 0, 0));
   });
 
-  it("waives a flat-priced rejected tool step and bills the next answer", async () => {
-    const model = ChatModelId.UNCENSORED_LM_V1_2;
-    const { loop, ctx, run } = setup(
-      model,
-      chunkStream({ content: "Answer", finishReason: "stop" }),
-    );
-    const debit = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
-    await onStepFinish(loop, {
-      ...EMPTY_STEP,
-      finishReason: "tool-calls",
-      toolCallCount: 1,
-      finishedCalls: [{ succeeded: false }],
-    });
-    expect(ctx.tokenStepCount).toBe(0);
-    expect(ctx.lastStep?.outcome).toEqual({ kind: "waived", reason: "nothing-delivered" });
-    expect(debit.mock.calls[0]?.[0]).toMatchObject({
-      waived: "nothing-delivered",
-      amount: calculateCreditCost(getChatModelById(model), 0, 0),
-      upstreamCost: { fallbackCostUsd: 0.05, billingBasis: "token_price" },
-    });
-
-    onStepFinish(loop, { ...EMPTY_STEP, text: "Answer" });
-    ctx.turnHasAnswerText = true;
-    await complete(loop, run());
-    expect(debit.mock.calls[1]?.[0]).toMatchObject({
-      amount: calculateCreditCost(getChatModelById(model), 0, 0),
-    });
-    expect(debit.mock.calls[1]?.[0]).not.toHaveProperty("waived", "nothing-delivered");
-  });
-
   it("an empty close after a rename that rode the answer is no missing answer", () => {
     const { loop, ctx } = setup(ChatModelId.GROK_4_7, chunkStream({}));
     // Prod 2026-12-15: text + rename-thread (no endLoop), then 1 token, no text.

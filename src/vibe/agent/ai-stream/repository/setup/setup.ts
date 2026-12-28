@@ -43,15 +43,15 @@ import {
   runningTaskId,
   type ToolExecutionContext,
 } from "../../../../core/execution-context";
+import {
+  PAGE_BUILD_HEADER_NAME,
+  readPageBuildId,
+} from "../../../../logger/page-build-header";
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import {
   approvedMediaModels,
   personalMediaModel,
 } from "../../../../execute-tool/repository/picked-media-model";
-import {
-  PAGE_BUILD_HEADER_NAME,
-  readPageBuildId,
-} from "../../../../logger/page-build-header";
 import { chatMessages, chatThreads, type ToolCall } from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
 import { ThreadStreamingState } from "../../../chat/enum";
@@ -109,9 +109,12 @@ import {
 import type { MediaCapabilitiesParams } from "../../system-prompt/types";
 import { buildMessageContext } from "../context/history";
 import { mediaModelsNote } from "../context/media-models-note";
-import { AbortReason, controlAbort, isStreamAbort } from "../core/constants";
+import {
+  AbortReason,
+  controlAbort,
+  isStreamAbort,
+} from "../core/constants";
 import type { SetupCreditRefusal } from "../core/credit-validator-handler";
-import { stoppedBeforeListening } from "../core/early-stop";
 import { wireEscalateToTask } from "../core/escalation-handler";
 import { ProviderFactory as ProviderFactoryClass } from "../core/infra";
 import { checkInputCost } from "../core/input-cost-gate";
@@ -131,6 +134,7 @@ import {
 } from "../core/output-cost-cap";
 import { registerOwnedRun } from "../core/run-heartbeat";
 import { AbortControllerSetup, clearStreamingState } from "../core/stream";
+import { stoppedBeforeListening } from "../core/early-stop";
 import { StreamControl } from "../core/stream-control";
 import {
   clearSettledBackgroundHeartbeat,
@@ -471,7 +475,6 @@ export interface StreamSetupResult {
   }>;
   /** Model configuration */
   modelConfig: ChatModelOption;
-  shownPrice?: ChatModelOption;
   /** AI SDK tools configuration */
   tools: Record<string, CoreTool> | undefined;
   /** Tools metadata for confirmation checks */
@@ -918,7 +921,9 @@ async function prepareAiStream(
       logger,
     );
     void control.signal.then(({ source }) => {
-      streamAbortController.abort(controlAbort(source));
+      streamAbortController.abort(
+        controlAbort(source),
+      );
       return undefined;
     });
     releaseStreamControl = control.cancel;
@@ -1176,7 +1181,6 @@ async function prepareAiStream(
   }
   const {
     modelConfig,
-    shownPrice,
     midStreamFailoverRoute,
     effectiveLeadId,
     modelCost,
@@ -2115,7 +2119,6 @@ async function prepareAiStream(
       userMessageMetadata,
       fileUploadPromise,
       modelConfig,
-      shownPrice,
       tools,
       toolsConfig,
       activeToolNames,

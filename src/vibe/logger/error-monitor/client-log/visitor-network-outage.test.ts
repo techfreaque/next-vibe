@@ -1,10 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
 import type { EdgeServedStore } from "../../../realtime/server/edge-served";
-import {
-  recordRequestReceipt,
-  type RequestReceiptStore,
-} from "../../../realtime/server/request-receipts";
 import type { WidgetData } from "../../../core/utils/json";
 import { checkVisitorNetworkOutage } from "./visitor-network-outage";
 
@@ -261,65 +257,6 @@ describe("visitor network outage check", () => {
       store(null),
     );
     expect(check.verdict).toBe("visitor-network");
-  });
-
-  describe("an outage of 48 minutes (prod ah0xWjUkCzjp7TgO 12-27)", () => {
-    const attempt = "c26f7a63-9721-486e-8a26-b35a11884a7e";
-    const long = {
-      reportedAtMs: CLOSED_AT + 48 * 60_000,
-      retryHandshakes: [{ requestId: attempt, startedAtMs: CLOSED_AT + 400 }],
-    };
-
-    it("is judged by its proof, not by its length", async () => {
-      expect(
-        await checkVisitorNetworkOutage(report(long), store(null)),
-      ).toMatchObject({
-        verdict: "visitor-network",
-        evidence: { attemptsNotReceived: 2 },
-      });
-      expect(
-        await checkVisitorNetworkOutage(report(long), store(30)),
-      ).toMatchObject({
-        verdict: "kept-error",
-        evidence: { reason: "edge-gap-minute" },
-      });
-    });
-
-    it("stays the error when one of its attempts reached us", async () => {
-      const receipts = new Map<string, string>();
-      const receiptStore: RequestReceiptStore = {
-        put: (key, value) => {
-          receipts.set(key, value);
-          return Promise.resolve();
-        },
-        get: (key) => Promise.resolve(receipts.get(key) ?? null),
-      };
-      await recordRequestReceipt(
-        attempt,
-        {
-          outcome: "event-stream-opened",
-          receivedBytes: null,
-          contentLength: null,
-          elapsedMs: 3,
-          at: CLOSED_AT + 500,
-        },
-        receiptStore,
-        "websocket",
-      );
-      expect(
-        await checkVisitorNetworkOutage(
-          report(long),
-          store(null),
-          receiptStore,
-        ),
-      ).toMatchObject({
-        verdict: "kept-error",
-        evidence: {
-          reason: "attempt-reached-server",
-          arrived: { requestId: attempt, outcome: "event-stream-opened" },
-        },
-      });
-    });
   });
 
   /** Prod iIHsrs2ZhZxkFPH7 12-27: closed at the S2 swap, hidden until the wake. */

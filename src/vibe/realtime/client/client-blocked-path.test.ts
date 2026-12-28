@@ -15,7 +15,6 @@ import {
   type RealtimeSocket,
   resetEventStreamModeForTests,
 } from "./event-stream-socket";
-import { collectPageSocket } from "./page-socket.test-helpers";
 
 /**
  * A visitor's path that never answers a WebSocket upgrade: how fast the page
@@ -40,7 +39,7 @@ class FakeSocket implements RealtimeSocket {
   >();
 
   constructor(readonly url: string) {
-    collectPageSocket(FakeSocket.sockets, this);
+    FakeSocket.sockets.push(this);
   }
 
   addEventListener(type: "open" | "error", listener: () => void): void;
@@ -52,10 +51,7 @@ class FakeSocket implements RealtimeSocket {
     type: "close",
     listener: (event: RealtimeCloseEvent) => void,
   ): void;
-  addEventListener(
-    type: string,
-    listener: (event: FixtureEvent) => void,
-  ): void {
+  addEventListener(type: string, listener: (event: FixtureEvent) => void): void {
     const listeners = this.listeners.get(type) ?? new Set();
     listeners.add(listener);
     this.listeners.set(type, listeners);
@@ -133,10 +129,7 @@ for (const [name, value] of [
   ],
   [
     "document",
-    Object.assign(new EventTarget(), {
-      visibilityState: "visible",
-      cookie: "",
-    }),
+    Object.assign(new EventTarget(), { visibilityState: "visible", cookie: "" }),
   ],
   ["WebSocket", FakeSocket],
 ] as const) {

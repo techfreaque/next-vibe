@@ -35,7 +35,6 @@ import type {
   UsageRequestType,
   UsageUpstreamCost,
 } from "@/credits/db";
-import { toLedgerCredits } from "@/credits/precision";
 import { reportProviderCreditsExhausted } from "@/finance/provider-exhausted";
 
 import { agentEnv } from "../../env";
@@ -75,10 +74,10 @@ import {
   OpenUncensoredAttempts,
 } from "./openuncensored-attempts";
 import {
+  type UnchargedRequest,
+  unchargedReason,
   RouteFailoverAttempts,
   type RouteFailoverCharge,
-  unchargedReason,
-  type UnchargedRequest,
 } from "./route-failover";
 import { recordRouteStall, routeStallRequester } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
@@ -106,7 +105,6 @@ import {
   summarizeUpstreamError,
   upstreamErrorResponse,
 } from "./shared/upstream-error";
-import { capAtShownPrice, type PricedTokens } from "./shown-price";
 
 /** Routing strategy header: cheapest host, matching the listed price. */
 const OPENUNCENSORED_STRATEGY = "cheapest";
@@ -196,10 +194,9 @@ export function openUncensoredRouteFailoverCredits(
   model: string | { provider: string } | undefined,
   operation: UsageRequestType,
   uncharged?: readonly UnchargedRequest[],
-  shownPrice?: ModelOptionBase,
 ): number {
   return model instanceof OpenUncensoredChatModel
-    ? model.routeFailoverCredits(operation, uncharged, shownPrice)
+    ? model.routeFailoverCredits(operation, uncharged)
     : 0;
 }
 
@@ -209,10 +206,9 @@ export async function takeOpenUncensoredCharge(
   operation: UsageRequestType,
   measuredPrompt?: MeasuredPrompt | null,
   uncharged?: readonly UnchargedRequest[],
-  shownPrice?: ModelOptionBase,
 ): Promise<OpenUncensoredCharge | null> {
   return model instanceof OpenUncensoredChatModel
-    ? model.takeCharge(operation, measuredPrompt, uncharged, shownPrice)
+    ? model.takeCharge(operation, measuredPrompt, uncharged)
     : null;
 }
 
@@ -464,11 +460,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   routeFailoverCredits(
     operation: UsageRequestType,
     uncharged?: readonly UnchargedRequest[],
-    shownPrice?: ModelOptionBase,
   ): number {
-    return (
-      this.failover?.finishedCredits(operation, uncharged, shownPrice) ?? 0
-    );
+    return this.failover?.finishedCredits(operation, uncharged) ?? 0;
   }
 
   /**
@@ -479,7 +472,6 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     operation: UsageRequestType,
     measuredPrompt?: MeasuredPrompt | null,
     uncharged: readonly UnchargedRequest[] = [],
-    shownPrice?: ModelOptionBase,
   ): Promise<OpenUncensoredCharge> {
     const taken = this.attempts.take();
     const priced = await Promise.all(
@@ -542,11 +534,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     // USD the user pays for: a cut attempt without a usage frame bills the
     // low end of its estimate; the rest of its receipt is ours.
     let billedUsd = 0;
-    let userStoppedCredits = 0;
+    let userStoppedUsd = 0;
     let cutOffCarriedUsd = 0;
-    // Credits over the price shown for the model: this route was our choice.
-    let overShownPrice = 0;
-    let shownPriceCarriedUsd = 0;
     for (const [index, charge] of charges.entries()) {
       providerRequests.push(charge.receipt);
       if (charge.receipt.billingBasis === "no-charge-evidence") {
@@ -562,16 +551,6 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       const attempt = attempts[index];
       const billedAttemptUsd = charge.billedUsd;
       billedUsd += billedAttemptUsd;
-      const attemptCredits = upstreamCostToCredits(billedAttemptUsd);
-      const atShownPrice =
-        this.listedRoute && charge.billedTokens
-          ? capAtShownPrice(this.listedRoute, shownPrice, charge.billedTokens, {
-              credits: attemptCredits,
-              costUsd: billedAttemptUsd,
-            })
-          : { credits: attemptCredits, carriedUsd: 0 };
-      overShownPrice += attemptCredits - atShownPrice.credits;
-      shownPriceCarriedUsd += atShownPrice.carriedUsd;
       if (!charge.providerCut) {
         cutOffCarriedUsd += Math.max(0, charge.receipt.usd - billedAttemptUsd);
       }
@@ -583,18 +562,19 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           attempt?.abortReason === AbortReason.SUPERSEDED) &&
         attempt.wireFinishReason === undefined
       ) {
-        userStoppedCredits += atShownPrice.credits;
+        userStoppedUsd += billedAttemptUsd;
       }
       upstreamProvider = charge.host ?? upstreamProvider;
       cachedInputTokens += charge.cachedInputTokens;
       cacheWriteTokens += charge.cacheWriteTokens;
     }
-    const credits = toLedgerCredits(
-      Math.max(0, upstreamCostToCredits(billedUsd) - overShownPrice),
-    );
+    const credits = upstreamCostToCredits(billedUsd);
     return {
       credits,
-      ...(userStoppedCredits > 0 && { userStoppedCredits }),
+      ...(userStoppedUsd > 0 && {
+        userStoppedCredits:
+          credits - upstreamCostToCredits(billedUsd - userStoppedUsd),
+      }),
       upstreamCost: {
         upstreamCostUsd,
         fallbackCostUsd,
@@ -605,7 +585,6 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
             : "upstream_cost"
           : "token_price",
         ...(cutOffCarriedUsd > 0 && { cutOffCarriedUsd }),
-        ...(shownPriceCarriedUsd > 0 && { shownPriceCarriedUsd }),
         requestType: operation,
         providerRequests,
       },
@@ -614,8 +593,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       // ledger's job IDs identify the attempts that contributed to its debit.
       providerJob: mergeProviderJobIds(billedRequestIds),
       requestCount: attempts.length,
-      failoverCharges:
-        this.failover?.take(operation, uncharged, shownPrice) ?? [],
+      failoverCharges: this.failover?.take(operation, uncharged) ?? [],
     };
   }
 
@@ -628,8 +606,6 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       receipt: UsageProviderRequest;
       /** What the person pays for: at most `receipt.usd`. */
       billedUsd: number;
-      /** The tokens `billedUsd` pays for; absent when nothing is billed. */
-      billedTokens?: PricedTokens;
       host: string | null;
       /** The provider cut this attempt: absorbed, never billed. */
       providerCut: boolean;
@@ -865,34 +841,20 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       costUsd ?? tariffUsd(inputTokens, cachedInputTokens, outputTokens);
     // The cost of a stopped request that came without its token counts is
     // capped like a receipt (chargeCutOffStep).
-    const billsReceipt =
+    const billedUsd =
       costUsd !== null &&
       (cutPrompt === undefined ||
         tariff === undefined ||
-        abortReason === undefined);
-    const billedTokens: PricedTokens = {
-      ...(billsReceipt
-        ? { inputTokens, cachedInputTokens, outputTokens }
-        : {
-            inputTokens: cutPrompt?.charge.inputTokens ?? inputTokens,
-            cachedInputTokens:
+        abortReason === undefined)
+        ? costUsd
+        : Math.min(
+            usd,
+            tariffUsd(
+              cutPrompt?.charge.inputTokens ?? inputTokens,
               cutPrompt?.charge.cachedInputTokens ?? cachedInputTokens,
-            outputTokens: billedOutputTokens,
-          }),
-      cacheWriteTokens,
-      requestStartedAt: attempt.startedAt,
-      promptCountKnown: !estimatedInput || cutPrompt !== undefined,
-    };
-    const billedUsd = billsReceipt
-      ? costUsd
-      : Math.min(
-          usd,
-          tariffUsd(
-            billedTokens.inputTokens,
-            billedTokens.cachedInputTokens,
-            billedTokens.outputTokens,
-          ),
-        );
+              billedOutputTokens,
+            ),
+          );
     const cancelledByUser = abortReason === AbortReason.USER_CANCELLED;
     // The provider itself ended the response with an error: its own in-band
     // error event, a body it closed without [DONE], or a body it terminated
@@ -1027,7 +989,6 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           }),
       },
       billedUsd,
-      billedTokens,
       host: resolvedHost,
       cachedInputTokens,
       cacheWriteTokens,
@@ -2040,11 +2001,7 @@ export function createOpenUncensored(
         ({ recovered }) => {
           if (heldFailures.at(-1) === attempt) {
             heldFailures.pop();
-            logFailedRequest(
-              attempt,
-              "taken-over-by-route-failover",
-              recovered,
-            );
+            logFailedRequest(attempt, "taken-over-by-route-failover", recovered);
           }
         },
       );

@@ -10,6 +10,7 @@
 
 import "server-only";
 
+import type { DecideCompaction } from "../compacting/notice";
 import type { ModelMessage, streamText as aiStreamText } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
@@ -25,7 +26,6 @@ import type { OpenUncensoredCharge } from "../../providers/openuncensored";
 import type { RouteFailoverCharge } from "../../providers/route-failover";
 import type { AiStreamT } from "../../stream/i18n";
 import type { SystemPromptParams } from "../../system-prompt/builder";
-import type { DecideCompaction } from "../compacting/notice";
 import type { ProviderFactory } from "../core/infra";
 import type { NativeRunMeter } from "../core/native-run-meter";
 import type { ToolExecutionContextImpl } from "../core/stream";
@@ -45,7 +45,6 @@ export type ModelStepUsage = Pick<
 export interface StreamLoopParams {
   provider: ReturnType<typeof ProviderFactory.getProviderForModel>;
   modelConfig: ChatModelOption;
-  shownPrice?: ChatModelOption;
   nativeSession?: NativeTurnSession | undefined;
   messages: ModelMessage[];
   streamAbortController: AbortController;

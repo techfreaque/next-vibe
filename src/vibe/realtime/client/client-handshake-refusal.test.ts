@@ -8,7 +8,6 @@ import {
   WsHandshakeRefusalReason,
   wsHandshakeRefusalCookie,
 } from "../core/handshake-refusal";
-import { collectPageSocket } from "./page-socket.test-helpers";
 
 class TestSocket extends EventTarget {
   static readonly CONNECTING = 0;
@@ -21,7 +20,7 @@ class TestSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    collectPageSocket(TestSocket.sockets, this);
+    TestSocket.sockets.push(this);
   }
 
   send(frame: string): void {

@@ -30,7 +30,6 @@ import {
 } from "../../../chat/db";
 import { ThreadStreamingState } from "../../../chat/enum";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
-import type { ChatModelOption } from "../../models";
 import type { UnchargedRequest } from "../../providers/route-failover";
 import type { AiStreamTranslationKey } from "../../stream/i18n";
 import type { MeasuredPrompt } from "../loop/cut-off-prompt";
@@ -372,13 +371,6 @@ export class ToolExecutionContextImpl {
   upstreamCostMissingSteps = 0;
   /** Upstream endpoint that served the last costed step (e.g. "Parasail"). */
   upstreamProvider: string | null = null;
-  /** Credits of finished steps above the price shown for the model
-   *  (shown-price.ts): not charged. */
-  shownPriceWaivedCredits?: number;
-  /** The selected tariff before health-based routing. */
-  shownPrice?: ChatModelOption;
-  /** Provider USD of those credits, before the markup. */
-  shownPriceCarriedUsd?: number;
   /** Provider request/generation IDs seen across finished steps of this turn. */
   providerJobIds: string[] = [];
 

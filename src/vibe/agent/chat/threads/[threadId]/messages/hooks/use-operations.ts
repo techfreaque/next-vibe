@@ -44,7 +44,6 @@ import {
 } from "../../../../../ai-stream/stream/hooks/send-message";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
 import type { StartStreamFn } from "../../../../../ai-stream/stream/hooks/shared";
-import type { SendIdentity } from "../../../../../ai-stream/stream/hooks/unsent-message";
 import type { UseAIStreamReturn } from "../../../../../ai-stream/stream/hooks/use-ai-stream";
 import { getDraftKey } from "../../../../../ai-stream/stream/hooks/use-input-autosave";
 import type { AiStreamT } from "../../../../../ai-stream/stream/i18n";
@@ -114,7 +113,7 @@ export interface MessageOperations {
     audioInput: { file: File } | undefined,
     /** File attachments */
     attachments: File[] | undefined,
-  ) => Promise<boolean>;
+  ) => Promise<void>;
   answerAsAI: (
     messageId: string,
     content: string,
@@ -298,7 +297,6 @@ export function useMessageOperations(
       params: {
         content: string;
         threadId?: string;
-        identity?: SendIdentity;
         parentId?: string;
         toolConfirmations?: Array<{
           messageId: string;
@@ -444,36 +442,30 @@ export function useMessageOperations(
       newContent: string,
       audioInput: { file: File } | undefined,
       attachments: File[] | undefined,
-    ): Promise<boolean> => {
+    ): Promise<void> => {
       const d = depsRef.current;
       if (!d.settings.selectedModel) {
         toastNoModel(aiStreamScopedTranslation.scopedT(locale).t);
-        return false;
+        return;
       }
       if (pendingSelectionSave && (await pendingSelectionSave)) {
-        return false;
+        return;
       }
-      return await branchMessageOp(
-        messageId,
-        newContent,
-        audioInput,
-        attachments,
-        {
-          logger,
-          startStream: d.startStream,
-          currentRootFolderId: d.currentRootFolderId,
-          currentSubFolderId: d.currentSubFolderId,
-          activeThreadId: d.activeThreadId,
-          user,
-          settings: {
-            ...d.settings,
-            selectedModel: d.settings.selectedModel,
-          },
-          favoriteConfig: d.favoriteConfig,
-          setLeafMessageId,
-          locale,
+      await branchMessageOp(messageId, newContent, audioInput, attachments, {
+        logger,
+        startStream: d.startStream,
+        currentRootFolderId: d.currentRootFolderId,
+        currentSubFolderId: d.currentSubFolderId,
+        activeThreadId: d.activeThreadId,
+        user,
+        settings: {
+          ...d.settings,
+          selectedModel: d.settings.selectedModel,
         },
-      );
+        favoriteConfig: d.favoriteConfig,
+        setLeafMessageId,
+        locale,
+      });
     },
     [logger, user, setLeafMessageId, locale, pendingSelectionSave],
   );

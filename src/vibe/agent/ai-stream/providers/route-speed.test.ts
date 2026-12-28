@@ -56,15 +56,6 @@ describe("route speed", () => {
     expect(next()).toBeUndefined();
   });
 
-  it("uses the alternate's recent waits even before it enters a slow spell", () => {
-    waits(first, 2, 40);
-    waits(first, 9, 5);
-    waits(other, 2, 40);
-    waits(other, 4, 5);
-    expect(routeSlowness(other, now)).toBeUndefined();
-    expect(next()).toBeUndefined();
-  });
-
   it("keeps measuring the slow host and leads again once it is fast", () => {
     waits(first, 2, 40);
     waits(other, 1, 40);

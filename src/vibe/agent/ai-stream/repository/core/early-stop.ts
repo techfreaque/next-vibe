@@ -24,8 +24,8 @@ import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import {
-  messageStoppedAt,
   noteStoppedMessage,
+  wasMessageStopped,
 } from "next-vibe/realtime/server/request-receipts";
 
 import { chatThreads } from "../../../chat/db";
@@ -46,22 +46,6 @@ export function stopMessage(
   return noteStoppedMessage(ownerKey(user), messageOrRunId);
 }
 
-/** When the person stopped this turn, named by its message or its run. */
-export async function turnStoppedAt(
-  user: JwtPayloadType,
-  messageOrRunIds: readonly (string | null | undefined)[],
-): Promise<Date | null> {
-  const times = await Promise.all(
-    messageOrRunIds
-      .filter((id) => id !== null && id !== undefined)
-      .map((id) => messageStoppedAt(ownerKey(user), id)),
-  );
-  return times.reduce(
-    (first, at) => (at && (!first || at < first) ? at : first),
-    null,
-  );
-}
-
 /** Call once the run listens. Answers what ended it before that, or null. */
 export async function stoppedBeforeListening(params: {
   user: JwtPayloadType;
@@ -70,8 +54,9 @@ export async function stoppedBeforeListening(params: {
   claim: { threadId: string; runId: string } | undefined;
 }): Promise<StreamControlSource | null> {
   const { user, messageId, claim } = params;
-  const [stoppedAt, [thread]] = await Promise.all([
-    turnStoppedAt(user, [messageId, claim?.runId]),
+  const [isMessageStopped, isRunStopped, [thread]] = await Promise.all([
+    messageId ? wasMessageStopped(ownerKey(user), messageId) : false,
+    claim ? wasMessageStopped(ownerKey(user), claim.runId) : false,
     claim
       ? db
           .select({
@@ -85,7 +70,9 @@ export async function stoppedBeforeListening(params: {
   if (claim && thread?.runId && thread.runId !== claim.runId) {
     return "replacement";
   }
-  return stoppedAt || thread?.state === ThreadStreamingState.ABORTING
+  return isMessageStopped ||
+    isRunStopped ||
+    thread?.state === ThreadStreamingState.ABORTING
     ? "cancel-request"
     : null;
 }

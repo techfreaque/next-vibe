@@ -16,7 +16,6 @@ export type StepOutcome =
   | { kind: "billed" }
   /** Refused by a provider that states a price for its refusals (Gab). */
   | { kind: "refusal-receipt" }
-  | { kind: "waived"; reason: "nothing-delivered" }
   /** The provider cut, refused or left it empty and still charged: our cost. */
   | {
       kind: "absorbed";
@@ -53,8 +52,7 @@ export type Delivery = "answer" | "media" | "work" | "lookup" | "nothing";
 export function deliveredBy(done: {
   answerText: boolean;
   mediaCount: number;
-  calls: readonly (Pick<FinishedCall, "succeeded"> &
-    Partial<Pick<FinishedCall, "kind">>)[];
+  calls: readonly FinishedCall[];
 }): Delivery {
   if (done.answerText) {
     return "answer";
@@ -91,8 +89,6 @@ export function classifyStep(step: {
   finishReason: string | undefined;
   /** Visible text, a tool call or a file (helpers.ts stepProducedOutput). */
   producedOutput: boolean;
-  /** Delivery of a step whose tool calls have all returned. */
-  toolStepDelivery?: Delivery;
   /** Tool results were answered with nothing at all, not even hidden text. */
   emptyContinuation: boolean;
   /** The step answered tool results of a turn that already has a paid step. */
@@ -108,13 +104,6 @@ export function classifyStep(step: {
   const refused = finishReason === "content-filter";
   if (refused && apiProvider === ApiProvider.GAB_AI && !emptyContinuation) {
     return { kind: "refusal-receipt" };
-  }
-  if (
-    !step.native &&
-    typeof model.creditCost === "number" &&
-    step.toolStepDelivery === "nothing"
-  ) {
-    return { kind: "waived", reason: "nothing-delivered" };
   }
   // A continuation that returned provider text can be metered even when the
   // UI shows none.

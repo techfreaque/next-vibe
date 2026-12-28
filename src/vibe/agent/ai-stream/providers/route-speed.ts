@@ -100,7 +100,9 @@ async function refresh(
   connection: Promise<Redis>,
 ): Promise<void> {
   try {
-    const stored = await (await connection).lrange(key, 0, KEPT_WAITS - 1);
+    const stored = await (
+      await connection
+    ).lrange(key, 0, KEPT_WAITS - 1);
     speed.waits = stored
       .map(parseWait)
       .filter((wait): wait is Wait => wait !== null);
@@ -178,15 +180,9 @@ function isFasterHost(
   now: number,
 ): boolean {
   const { waits } = knownSpeed(other, now);
-  const recent = waits.slice(0, RECENT_WAITS);
-  const oldest = recent.at(-1);
-  const comparisonMs =
-    oldest && now - oldest.at <= ROUTE_STALL_HOLD_MS
-      ? Math.max(median(waits), median(recent))
-      : median(waits);
   return (
     waits.length >= MIN_USUAL_WAITS &&
-    slow.recentMs >= SLOW_FACTOR * comparisonMs &&
+    slow.recentMs >= SLOW_FACTOR * median(waits) &&
     routeSlowness(other, now) === undefined
   );
 }
@@ -201,7 +197,8 @@ export function fasterHost<R extends SpeedRoute>(
   now: number = Date.now(),
 ): { readonly host: R; readonly slowness: RouteSlowness } | undefined {
   const slowness = routeSlowness(route, now);
-  const host = slowness && find((other) => isFasterHost(other, slowness, now));
+  const host =
+    slowness && find((other) => isFasterHost(other, slowness, now));
   if (!slowness || !host) {
     return undefined;
   }

@@ -349,7 +349,6 @@ describe("ai-run tool loading and execution enforcement", () => {
     ).mockResolvedValue(
       success({
         modelConfig,
-        shownPrice: modelConfig,
         effectiveLeadId: guestUser.leadId,
         modelCost: 0.1,
         balance: 100,

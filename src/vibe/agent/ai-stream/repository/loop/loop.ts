@@ -121,10 +121,7 @@ import {
   minimumOutputTokens,
   promptFitsContextWindow,
 } from "../context/token-budget";
-import {
-  liveExecuteToolOutput,
-  toolOutputForModel,
-} from "../context/tool-output";
+import { liveExecuteToolOutput, toolOutputForModel } from "../context/tool-output";
 import { toolResultCharLimit } from "../context/tool-result-bound";
 import {
   AbortReason,
@@ -219,7 +216,6 @@ import type {
   StreamLoopState,
 } from "./state";
 import { estimateStepInputTokens } from "./step-input-estimate";
-import type { FinishedCall } from "./step-outcome";
 import {
   onFinishStep,
   onStepFinish,
@@ -367,14 +363,11 @@ function validationRejectedToolCalls(step: StepResult<ToolSet>): Set<string> {
 
 /** Calls answered with an error, whatever its kind. */
 function failedToolCalls(step: StepResult<ToolSet>): Set<string> {
-  return new Set([
-    ...step.toolResults
+  return new Set(
+    step.toolResults
       .filter((result) => errorResponseSchema.safeParse(result.output).success)
       .map((result) => result.toolCallId),
-    ...step.content.flatMap((part) =>
-      part.type === "tool-error" ? [part.toolCallId] : [],
-    ),
-  ]);
+  );
 }
 
 function onlyRejectedRenames(step: StepResult<ToolSet>): boolean {
@@ -419,11 +412,7 @@ function replacementParamsFor({ apiProvider }: ChatModelOption): {
 }
 
 export class StreamLoop implements StreamLoopState {
-  constructor(readonly p: StreamLoopParams) {
-    p.ctx.shownPrice = p.toolExecutionContext.ownerUsageRun
-      ? undefined
-      : p.shownPrice;
-  }
+  constructor(readonly p: StreamLoopParams) {}
 
   private readonly toolInputPreviews = new Map<
     string,
@@ -555,8 +544,7 @@ export class StreamLoop implements StreamLoopState {
         toolCallCount: call.toolCallCount,
       },
     );
-    // Pending tool results cannot classify this step as rejected.
-    void this.onStepFinish({
+    this.onStepFinish({
       usage: call.usage,
       finishReason: call.finishReason,
       providerMetadata: call.providerMetadata,
@@ -591,7 +579,6 @@ export class StreamLoop implements StreamLoopState {
       this.failoverBillingModel,
       this.turnRequestType(),
       this.p.ctx.unchargedRequests,
-      this.p.ctx.shownPrice,
     );
     return Promise.resolve(this.failoverCharges);
   }
@@ -615,7 +602,6 @@ export class StreamLoop implements StreamLoopState {
       requestType,
       this.p.ctx.measuredPrompt,
       this.p.ctx.unchargedRequests,
-      this.p.ctx.shownPrice,
     );
     return this.wireCharge;
   }
@@ -715,13 +701,11 @@ export class StreamLoop implements StreamLoopState {
         this.failoverBillingModel,
         operation,
         this.p.ctx.unchargedRequests,
-        this.p.ctx.shownPrice,
       ) +
       openUncensoredRouteFailoverCredits(
         this.wireBillingModel,
         operation,
         this.p.ctx.unchargedRequests,
-        this.p.ctx.shownPrice,
       )
     );
   }
@@ -2393,7 +2377,7 @@ export class StreamLoop implements StreamLoopState {
           outputChars,
         });
       },
-      onStepEnd: async (stepResult): Promise<void> => {
+      onStepEnd: (stepResult): void => {
         const { performance: step, stepNumber } = stepResult;
         this.p.timing?.sdkStepEnded(
           input.stepOffset + stepNumber,
@@ -2433,10 +2417,6 @@ export class StreamLoop implements StreamLoopState {
         let onlyRenameCalls = stepResult.toolCalls.length > 0;
         let onlyHousekeepingCalls = onlyRenameCalls;
         const toolNames: string[] = [];
-        const completedCalls = new Set(
-          stepResult.toolResults.map((toolResult) => toolResult.toolCallId),
-        );
-        const finishedCalls: Pick<FinishedCall, "succeeded">[] = [];
         for (const call of stepResult.toolCalls) {
           const controls = modelDispatchControls(
             call.toolName,
@@ -2460,28 +2440,18 @@ export class StreamLoop implements StreamLoopState {
           if (controls.callbackMode === CallbackMode.END_LOOP) {
             ctx.sdkEndLoop.requestEndLoop(call.toolCallId);
           }
-          const rejectedCall =
-            rejected.has(call.toolCallId) ||
-            InvalidToolInputError.isInstance(call.error);
-          const failedCall = failed.has(call.toolCallId);
-          if (rejectedCall) {
-            ctx.sdkEndLoop.rejectCall(call.toolCallId);
-          } else if (failedCall) {
-            ctx.sdkEndLoop.failCall(call.toolCallId);
-          }
           if (
-            rejectedCall ||
-            failedCall ||
-            completedCalls.has(call.toolCallId)
+            rejected.has(call.toolCallId) ||
+            InvalidToolInputError.isInstance(call.error)
           ) {
-            finishedCalls.push({
-              succeeded: !rejectedCall && !failedCall,
-            });
+            ctx.sdkEndLoop.rejectCall(call.toolCallId);
+          } else if (failed.has(call.toolCallId)) {
+            ctx.sdkEndLoop.failCall(call.toolCallId);
           }
         }
         // Explicit fields, never a spread: the SDK's step result is a
         // class whose usage/text/files are prototype getters.
-        await this.onStepFinish({
+        this.onStepFinish({
           usage: stepResult.usage,
           finishReason: stepResult.finishReason,
           providerMetadata: stepResult.providerMetadata,
@@ -2493,10 +2463,6 @@ export class StreamLoop implements StreamLoopState {
             stepNumber === 0 && messages.at(-1)?.role === "tool",
           toolCallCount: stepResult.toolCalls.length,
           toolNames,
-          finishedCalls:
-            finishedCalls.length === stepResult.toolCalls.length
-              ? finishedCalls
-              : undefined,
           onlyRenameCalls,
           onlyHousekeepingCalls,
         });
@@ -3900,7 +3866,7 @@ export class StreamLoop implements StreamLoopState {
 
   // ─── step accounting ────────────────────────────────────────────────────────
 
-  private onStepFinish(stepResult: StepReport): void | Promise<void> {
+  private onStepFinish(stepResult: StepReport): void {
     // The step is reported (billed or counted empty): no finished call waits.
     this.finishedModelCall = null;
     this.p.onModelStepUsage?.(stepResult, this.p.ctx.stepPricingStartedAt);

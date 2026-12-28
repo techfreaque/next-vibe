@@ -705,22 +705,6 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     }
   });
 
-  it("keeps the listed tariff when OpenRouter picks a dearer host", () => {
-    const model = pricedModel();
-    const shown = STEPS.map((step) => calculateCreditCost(model, step.inputTokens, step.outputTokens, step.cachedInputTokens));
-    const listedUsd = STEPS.map((step) => calculateTokenCostUsd(model, step.inputTokens, step.outputTokens, step.cachedInputTokens));
-    const ctx: TokenCounters = { ...freshCounters(), shownPrice: model };
-    const reported = listedUsd.map((usd, index) => usd * ([0.5, 1.5, 4][index] ?? 0));
-    runSteps(ctx, model, reported);
-    const charge = TokenAccumulator.resolveCharge(ctx, model, FIRST_STEP);
-    expect(charge.credits).toBeCloseTo(
-      upstreamCostToCredits(reported[0] ?? 0, model) + (shown[1] ?? 0) + (shown[2] ?? 0),
-      5,
-    );
-    expect(charge.upstreamCost?.upstreamCostUsd).toBeCloseTo(reported.reduce((sum, usd) => sum + usd, 0), 10);
-    expect(charge.upstreamCost?.shownPriceCarriedUsd).toBeGreaterThan(0);
-  });
-
   it("uses the reported price of a flat request and the flat fee for missing cost", () => {
     const flat = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2);
     expect(typeof flat.creditCost).toBe("number");

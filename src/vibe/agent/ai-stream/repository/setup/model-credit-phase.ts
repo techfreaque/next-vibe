@@ -109,7 +109,6 @@ async function lastThreadPromptTokens(
 /** Normalize DB tool config items - ensures requiresConfirmation is always boolean */
 interface ModelCreditPhaseResult {
   modelConfig: ChatModelOption;
-  shownPrice: ChatModelOption;
   /**
    * The model's next route a dropped stream continues on mid-request
    * (OpenUncensored -> NanoGPT, NanoGPT -> OpenUncensored or AI/ML API after
@@ -559,7 +558,6 @@ export async function runModelCreditPhase(params: {
     success: true,
     data: {
       modelConfig,
-      shownPrice: primaryRoute,
       ...(midStreamFailoverRoute ? { midStreamFailoverRoute } : {}),
       ...creditValidation.data,
     },

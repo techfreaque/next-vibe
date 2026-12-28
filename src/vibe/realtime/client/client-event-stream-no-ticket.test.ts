@@ -6,7 +6,6 @@ import type {
   RealtimeMessageEvent,
   RealtimeSocket,
 } from "./event-stream-socket";
-import { collectPageSocket } from "./page-socket.test-helpers";
 
 type AnySocketListener = (
   event: RealtimeMessageEvent & RealtimeCloseEvent,
@@ -22,7 +21,7 @@ class TestSocket implements RealtimeSocket {
   private readonly listeners = new Map<string, Set<AnySocketListener>>();
 
   constructor(readonly url: string) {
-    collectPageSocket(TestSocket.sockets, this);
+    TestSocket.sockets.push(this);
   }
 
   addEventListener(type: "open" | "error", listener: () => void): void;

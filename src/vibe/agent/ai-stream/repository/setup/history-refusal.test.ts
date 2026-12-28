@@ -143,7 +143,6 @@ it.each([
       success({
         effectiveLeadId: leadId,
         modelConfig: getChatModelById(model),
-        shownPrice: getChatModelById(model),
         modelCost: 1,
         balance: 100,
         walletBalance: 100,
