@@ -2109,6 +2109,29 @@ describe("localStorage disabled by the browser (null, Android WebView)", () => {
     });
   });
 
+  it("counts a host app that hides its WebView, and keeps a throwing Android browser an error", () => {
+    const unmarked =
+      "Mozilla/5.0 (Linux; Android 10; Phone-1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36";
+    installUserAgent(unmarked);
+    installLocalStorage(null);
+    const hostApp: LoggedCall[] = [];
+    getLocalItem("theme_v2", createCapturingLogger(hostApp, true));
+    expect(hostApp.map(({ level }) => level)).toEqual(["info"]);
+    expect(hostApp[0]?.context).toMatchObject({ uaFamily: "android-webview" });
+
+    resetWebStorageFallbackForTests();
+    Object.defineProperty(globalThis, "localStorage", {
+      get: (): never => {
+        throw new DOMException("Access is denied.", "SecurityError");
+      },
+      configurable: true,
+    });
+    const browser: LoggedCall[] = [];
+    getLocalItem("theme_v2", createCapturingLogger(browser));
+    expect(browser[0]?.level).toBe("error");
+    expect(browser[0]?.context).toMatchObject({ uaFamily: "chromium" });
+  });
+
   it("keeps a real browser an error, one row per environment across routes and first keys", () => {
     const sample = (route: string, key: string): string | undefined => {
       installLocalStorage(null);

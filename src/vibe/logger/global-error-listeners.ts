@@ -54,6 +54,7 @@ import {
 } from "./browser-failure-evidence";
 import {
   isClosedPopperResizeObserverDelivery,
+  isPopperFollowingItsTrigger,
   isResizeObserverLoopMessage,
   isResizingResizeObserverRepeat,
   isSettledResizeObserverDelivery,
@@ -4465,6 +4466,18 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           source: "window.onerror",
           elapsedMs: resizeObserverDelivery.elapsedMs ?? null,
           endedBy: "popper-closed",
+          observation: resizeObserverDelivery.observation,
+        });
+        return;
+      }
+      if (
+        event.isTrusted &&
+        isPopperFollowingItsTrigger(resizeObserverDelivery)
+      ) {
+        logger.info(OperationalOutcome.RESIZE_OBSERVER_SETTLED, {
+          source: "window.onerror",
+          elapsedMs: resizeObserverDelivery.elapsedMs ?? null,
+          endedBy: "popper-followed-scroll",
           observation: resizeObserverDelivery.observation,
         });
         return;

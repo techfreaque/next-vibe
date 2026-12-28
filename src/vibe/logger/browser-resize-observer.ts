@@ -158,6 +158,46 @@ export function isClosedPopperResizeObserverDelivery(
 }
 
 /**
+ * An open popper fills the room between its trigger and the edge of the
+ * window. When the page scrolls under it, the trigger moves and the popper
+ * grows or shrinks by exactly that distance: one resize per scroll step, no
+ * loop. Everything else on the page has to be still.
+ */
+export function isPopperFollowingItsTrigger(
+  evidence: ResizeObserverDeliveryEvidence,
+): boolean {
+  const { surfaceChanges, dialogPopper } = evidence;
+  const before = dialogPopper?.before;
+  const after = dialogPopper?.after;
+  if (
+    surfaceChanges?.popper !== "resized" ||
+    !before ||
+    !after ||
+    before.triggerTop === null ||
+    after.triggerTop === null ||
+    before.side !== after.side ||
+    before.width !== after.width ||
+    Object.entries(surfaceChanges).some(
+      ([surface, change]) => surface !== "popper" && change !== "stable",
+    )
+  ) {
+    return false;
+  }
+  const moved = Math.abs(after.triggerTop - before.triggerTop);
+  const isSameDistance = (from: number, to: number): boolean =>
+    Math.abs(Math.abs(to - from) - moved) <= 1;
+  return (
+    moved > 0 &&
+    isSameDistance(before.scrollY, after.scrollY) &&
+    isSameDistance(before.height, after.height) &&
+    isSameDistance(
+      Number.parseFloat(before.availableHeight ?? ""),
+      Number.parseFloat(after.availableHeight ?? ""),
+    )
+  );
+}
+
+/**
  * The sample ended because the next loop notice arrived, and nothing moved
  * on any sampled surface meanwhile. The next notice has its own sample, so
  * this one carries no separate verdict.

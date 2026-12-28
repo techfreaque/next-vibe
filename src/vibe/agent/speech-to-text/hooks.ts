@@ -67,7 +67,9 @@ export const PROMPT_DISMISSAL_MIN_DURATION_MS = 250;
  * True when the user closed or declined a one-time browser microphone prompt.
  * Chrome reports `"dismissed"` in `errorMessage`; Firefox and Safari return a
  * generic `NotAllowedError` after waiting for user input while leaving
- * `permissionState === "prompt"`.
+ * `permissionState === "prompt"`. Chrome on Android ends the request with
+ * `AbortError` when the question goes away unanswered (prod hAn6r6FsLTcHveYf);
+ * the permission still reads "prompt", so the next tap asks again.
  */
 export function isMicrophonePromptDismissed({
   errorName,
@@ -84,7 +86,8 @@ export function isMicrophonePromptDismissed({
 }): boolean {
   if (
     errorName !== "NotAllowedError" &&
-    errorName !== "PermissionDeniedError"
+    errorName !== "PermissionDeniedError" &&
+    errorName !== "AbortError"
   ) {
     return false;
   }
@@ -135,6 +138,30 @@ export function isAndroidWebView(userAgent: string): boolean {
   return (
     userAgent.includes("Android") &&
     (/;\s*wv\)/.test(userAgent) || /\bVersion\/[\d.]+ Chrome\//.test(userAgent))
+  );
+}
+
+/**
+ * An Android app or browser that holds no microphone permission itself rejects
+ * with NotReadableError while the site was never given one: the permission
+ * reads "prompt" (or cannot be read) and no microphone has a name.
+ */
+function isAndroidAppWithoutMicrophone({
+  errorName,
+  devicePlatform,
+  permissionState,
+  labelledAudioInputCount,
+}: {
+  errorName: string;
+  devicePlatform?: MicrophoneDevicePlatform;
+  permissionState?: string | null;
+  labelledAudioInputCount?: number | null;
+}): boolean {
+  return (
+    (errorName === "NotReadableError" || errorName === "TrackStartError") &&
+    devicePlatform === "android" &&
+    (permissionState === "prompt" || permissionState === null) &&
+    labelledAudioInputCount === 0
   );
 }
 
@@ -228,6 +255,29 @@ export function classifyMicrophoneUnavailableLog({
   if (
     androidWebView &&
     (errorName === "NotReadableError" || errorName === "TrackStartError") &&
+    userActivationActive === true &&
+    diagnostics.isSecureContext &&
+    diagnostics.hasMediaDevices &&
+    !diagnostics.isEmbeddedDocument &&
+    diagnostics.microphoneAllowedByPolicy !== false &&
+    (diagnostics.audioInputCount ?? 0) > 0
+  ) {
+    return {
+      level: "info",
+      message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
+    };
+  }
+  // The same refusal in an app that does not mark its WebView. A permission
+  // that was ever given reads "granted" and names the microphones, so without
+  // both the device was not busy: the app itself may not use the microphone.
+  // The UI shows the way to the Android app settings.
+  if (
+    isAndroidAppWithoutMicrophone({
+      errorName,
+      devicePlatform,
+      permissionState: diagnostics.permissionState,
+      labelledAudioInputCount: diagnostics.labelledAudioInputCount,
+    }) &&
     userActivationActive === true &&
     diagnostics.isSecureContext &&
     diagnostics.hasMediaDevices &&
@@ -410,19 +460,14 @@ export function getMicrophoneErrorMessage(
       if (context.androidWebView) {
         return t("hooks.stt.permission-denied-android-in-app");
       }
-      // Some Android OEM browsers (without a WebView UA token or Permissions
-      // API) reject getUserMedia with NotReadableError and expose zero
-      // labelled audio inputs when OS microphone permission is missing.
-      if (
-        context.devicePlatform === "android" &&
-        context.permissionState === null &&
-        context.labelledAudioInputCount === 0
-      ) {
+      if (isAndroidAppWithoutMicrophone({ errorName: name, ...context })) {
         return t("hooks.stt.permission-denied-android");
       }
       return t("hooks.stt.microphone-in-use");
     case "AbortError":
-      return t("hooks.stt.microphone-in-use");
+      return context.promptDismissed
+        ? t("hooks.stt.permission-dismissed")
+        : t("hooks.stt.microphone-in-use");
     case "TypeError":
     case "NotSupportedError":
       return t("hooks.stt.not-supported");

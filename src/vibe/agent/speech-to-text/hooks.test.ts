@@ -264,6 +264,22 @@ describe("STT logging and client fingerprint ignore keys", () => {
     const genericErrorMessage =
       "The request is not allowed by the user agent or the platform in the current context.";
 
+    // Prod hAn6r6FsLTcHveYf: Chrome on Android, the question went away.
+    const closedQuestion = {
+      errorName: "AbortError",
+      errorMessage: "Failed due to shutdown",
+      userActivationActive: true,
+      durationMs: 2217,
+      diagnostics: promptDiagnostics,
+    };
+    expect(isMicrophonePromptDismissed(closedQuestion)).toBe(true);
+    expect(
+      isMicrophonePromptDismissed({
+        ...closedQuestion,
+        diagnostics: { ...promptDiagnostics, permissionState: "granted" },
+      }),
+    ).toBe(false);
+
     // Prod samples: iOS Safari (1643 ms) and Firefox Android (2283 ms).
     expect(
       isMicrophonePromptDismissed({
@@ -384,14 +400,33 @@ describe("STT logging and client fingerprint ignore keys", () => {
       level: "info",
       message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
     });
-    // Chrome itself: the device is busy or broken, keep the warning.
-    expect(classifyMicrophoneUnavailableLog(notReadable).level).toBe("warn");
+    // An app without the WebView marker: never permitted, no microphone named.
+    expect(notReadable.diagnostics.labelledAudioInputCount).toBe(0);
+    expect(classifyMicrophoneUnavailableLog(notReadable).level).toBe("info");
+    // Permitted before: the device is busy, keep the warning.
+    expect(
+      classifyMicrophoneUnavailableLog({
+        ...notReadable,
+        diagnostics: {
+          ...notReadable.diagnostics,
+          permissionState: "granted",
+          labelledAudioInputCount: 1,
+        },
+      }).level,
+    ).toBe("warn");
     const { t } = chatScopedTranslation.scopedT("en-US");
     expect(
       getMicrophoneErrorMessage("NotReadableError", t, {
         androidWebView: true,
       }),
     ).toBe(t("hooks.stt.permission-denied-android-in-app"));
+    expect(
+      getMicrophoneErrorMessage("NotReadableError", t, {
+        devicePlatform: "android",
+        permissionState: "prompt",
+        labelledAudioInputCount: 0,
+      }),
+    ).toBe(t("hooks.stt.permission-denied-android"));
     expect(getMicrophoneErrorMessage("NotReadableError", t, {})).toBe(
       t("hooks.stt.microphone-in-use"),
     );

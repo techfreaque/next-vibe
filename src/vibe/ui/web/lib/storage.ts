@@ -163,7 +163,7 @@ function openWebStorageArea(
 ):
   | { kind: "missing" }
   | { kind: "store"; store: WebStorageLike }
-  | { kind: "disabled"; disabledBy: Error | string } {
+  | { kind: "disabled"; disabledBy: Error | string; isNull: boolean } {
   try {
     // Evaluate `typeof localStorage` / `typeof sessionStorage` inside try:
     // Safari invokes the Window getter on `typeof` and throws SecurityError
@@ -184,11 +184,13 @@ function openWebStorageArea(
     return {
       kind: "disabled",
       disabledBy: `${area} is null (Web Storage disabled by the browser)`,
+      isNull: true,
     };
   } catch (error) {
     return {
       kind: "disabled",
       disabledBy: error instanceof Error ? error : String(error),
+      isNull: false,
     };
   }
 }
@@ -242,6 +244,15 @@ function resolveWebStorage(
     memoryFallback[otherArea] = new MemoryWebStorage();
   }
   const userAgent = currentUserAgent();
+  const environment = classifyWebStorageEnvironment(userAgent);
+  // Chrome for Android always has localStorage or throws. A plain null is the
+  // setting of an app that embeds the WebView, also when the app sends a user
+  // agent without the WebView marker.
+  const isUnmarkedWebView =
+    area === "localStorage" &&
+    opened.isNull &&
+    environment === "chromium" &&
+    /Android/i.test(userAgent ?? "");
   reportStorageFailure(logger, {
     platform: "web",
     area,
@@ -249,7 +260,7 @@ function resolveWebStorage(
     key,
     error: opened.disabledBy,
     disabled: true,
-    environment: classifyWebStorageEnvironment(userAgent),
+    environment: isUnmarkedWebView ? "android-webview" : environment,
     extra: {
       disabledAreas: otherDisabled ? "localStorage+sessionStorage" : area,
       otherAreaErrorName:
