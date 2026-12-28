@@ -11,9 +11,9 @@
  * keep a file its owner deleted.
  *
  * Chat results are looked up in the file's own chat and in its owner's chats,
- * attachments in every chat. No index covers these links, so each table is read
- * once for a whole batch (prod 2026-12-27: about 2 s for 100 files of the
- * largest account; file by file it was over 3 s each).
+ * attachments in every chat. An index on attachment file keys finds the
+ * matching messages without reading every legacy inline attachment. The other
+ * tables are each searched once per batch.
  */
 
 import "server-only";
@@ -120,21 +120,21 @@ function namesFile(text: SQL | PgColumn, keys: readonly string[]): SQL {
 }
 
 /**
- * Attachments can hold a whole file inline (880 MB in 4,000 rows on prod), so
- * only the end of each link is compared. The condition is the one of
- * chat_messages_thread_attachments_idx.
+ * The GIN index selects candidate rows before the keys are extracted for the
+ * result. Only these rows need to be read from the message heap.
  */
 async function findAttachments(keys: readonly string[]): Promise<string[]> {
   const metadata = chatMessages.metadata;
-  const key = sql`substring(right(links.url, 300) from ${`(${FILE_KEY})(?:[?#].*)?$`})`;
+  const fileKeys = sql`chat_attachment_file_keys(${metadata})`;
+  const wanted = keyArray(keys);
   const result = await db.execute<{ key: string }>(sql`
-    SELECT ${key} AS key
-    FROM ${chatMessages},
-      jsonb_array_elements_text(jsonb_path_query_array(${metadata}, '$.attachments[*].url')) AS links(url)
+    SELECT DISTINCT links.key
+    FROM ${chatMessages}, unnest(${fileKeys}) AS links(key)
     WHERE ${metadata} IS NOT NULL
       AND jsonb_typeof(${metadata}->'attachments') = 'array'
       AND ${metadata}->'attachments' <> '[]'::jsonb
-      AND ${key} = ANY(${keyArray(keys)})
+      AND ${fileKeys} && ${wanted}
+      AND links.key = ANY(${wanted})
   `);
   return result.rows.map((row) => row.key);
 }

@@ -872,6 +872,11 @@ export const chatMessages = pgTable(
       .where(
         sql`${table.metadata} IS NOT NULL AND jsonb_typeof(${table.metadata}->'attachments') = 'array' AND ${table.metadata}->'attachments' <> '[]'::jsonb`,
       ),
+    attachmentFileKeysIdx: index("chat_messages_attachment_file_keys_idx")
+      .using("gin", sql`chat_attachment_file_keys(${table.metadata})`)
+      .where(
+        sql`${table.metadata} IS NOT NULL AND jsonb_typeof(${table.metadata}->'attachments') = 'array' AND ${table.metadata}->'attachments' <> '[]'::jsonb`,
+      ),
   }),
 );
 

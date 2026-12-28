@@ -85,6 +85,7 @@ beforeAll(async () => {
     // PGlite has no vector type here; nothing reads the embeddings.
     await pg.exec(looseTable(table).replaceAll(/vector\(\d+\)/g, "text"));
   }
+  await pg.exec(await Bun.file("drizzle/20261228061005_yummy_sentry.sql").text());
   await pg.exec(`
     CREATE TABLE storage_purge_jobs (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
