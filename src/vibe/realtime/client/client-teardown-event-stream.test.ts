@@ -287,6 +287,52 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
     expect(errors).toEqual([]);
     expect(unloads()).toBe(4);
 
+    // WebKit refuses every request of the page from the start of the
+    // navigation until the next document answers, however long that takes
+    // (prod L8Y-HbrfLLMjhvfl 12-28). A retry that needed the network and a
+    // page that stayed on for a while are an outage.
+    let leftWith = 4;
+    for (const [retryMs, leftAfterMs, unload] of [
+      [1, 590, true],
+      [1, 1_411, true],
+      [40, 1_411, false],
+      [1, 11_000, false],
+    ] as const) {
+      const cut = await reopen();
+      cut?.open();
+      cut?.frame(
+        JSON.stringify({
+          type: "subscribed",
+          channel: "thread",
+          cursor: 1,
+          complete: true,
+        }),
+      );
+      jest.advanceTimersByTime(20_000);
+      const beforeRefusal = FakeEventStreamSocket.instances.length;
+      cut?.drop(1006, "event-stream-read-failed:TypeError", false);
+      for (
+        let i = 0;
+        i < 1_000 && FakeEventStreamSocket.instances.length === beforeRefusal;
+        i++
+      ) {
+        // One at a time: the retry's own duration is what counts here.
+        jest.advanceTimersByTime(1);
+      }
+      expect(FakeEventStreamSocket.instances.length).toBe(beforeRefusal + 1);
+      offsetMs += retryMs;
+      FakeEventStreamSocket.instances
+        .at(-1)
+        ?.drop(1006, "event-stream-network:TypeError", false);
+      offsetMs += leftAfterMs;
+      fakeWindow.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
+      leftWith += unload ? 1 : 0;
+      expect(unloads()).toBe(leftWith);
+      expect(errors.splice(0)).toHaveLength(unload ? 0 : 1);
+    }
+
     // Chromium can end the body cleanly instead. A read of the page lost with
     // it shows the navigation; the same end while HTTP works stays an error.
     for (const readLost of [true, false]) {
@@ -309,7 +355,7 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
       fakeWindow.dispatchEvent(
         Object.assign(new Event("pagehide"), { persisted: false }),
       );
-      expect(unloads()).toBe(5);
+      expect(unloads()).toBe(leftWith + 1);
       expect(errors).toHaveLength(readLost ? 0 : 1);
     }
     unregister();

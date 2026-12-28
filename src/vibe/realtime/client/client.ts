@@ -1816,10 +1816,44 @@ function streamEndedWithPageRequests(drop: DropInfo): boolean {
 const BROWSER_CUT_STREAM =
   /^(?:event-stream-(?:network|read-failed):(?:TypeError|AbortError)|long-poll-network:before-headers)$/;
 
+/** Any server, also one that refuses, needs a round trip to answer. */
+const REFUSED_IN_BROWSER_MS = 5;
+
+/**
+ * Every retry since the drop was cut by the browser as well. WebKit refuses
+ * all requests of a page from the moment a navigation starts until the next
+ * document answers (prod L8Y-HbrfLLMjhvfl: one retry, 1 ms, never sent).
+ */
+function retriesCutByBrowser(): boolean {
+  return (
+    retryHandshakes.length === failedHandshakesDuringDrop &&
+    retryHandshakes.every(
+      (retry) =>
+        !retry.timedOut &&
+        retry.onlineAtClose &&
+        BROWSER_CUT_STREAM.test(retry.closeReason),
+    )
+  );
+}
+
+/** The browser refused to send anything more: it cancelled the page's loads. */
+function browserRefusesPage(drop: DropInfo): boolean {
+  return (
+    retryHandshakes.length > 0 &&
+    BROWSER_CUT_STREAM.test(drop.reason ?? "") &&
+    retriesCutByBrowser() &&
+    retryHandshakes.every(
+      (retry) => retry.durationMs < REFUSED_IN_BROWSER_MS,
+    ) &&
+    !browserHttpPathSince(drop.closedAtMs).edgeAnswered
+  );
+}
+
 function dropLifecycleWindow(drop: DropInfo): LifecycleWindow {
   return {
     startedAt: drop.closedAtMs,
     failedAt: drop.closedAtMs,
+    cancelledByBrowser: browserRefusesPage(drop),
     ...(BROWSER_CUT_STREAM.test(drop.reason ?? "") && {
       navigationInterruptibleSince:
         drop.closedAtMs - (drop.connectedForMs ?? 0) - drop.handshakeMs,
@@ -1939,7 +1973,7 @@ function reportDrop(
     pendingDrop !== null &&
     pendingDrop.online &&
     !pendingDrop.sawOfflineDuringDrop &&
-    failedHandshakesDuringDrop === 0 &&
+    retriesCutByBrowser() &&
     (BROWSER_CUT_STREAM.test(pendingDrop.reason ?? "") ||
       streamEndedWithPageRequests(pendingDrop) ||
       (pendingDrop.connectedForMs !== null &&
