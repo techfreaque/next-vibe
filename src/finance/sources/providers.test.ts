@@ -79,11 +79,13 @@ describe("Gab AI balance", () => {
       purchased: { available: 75 },
       total_available: 115,
     });
-    expect(await readBalance(FinanceSource.GAB, http, "fixture")).toMatchObject({
-      status: "ok",
-      balanceNative: 115,
-      unit: "gab-credits",
-    });
+    expect(await readBalance(FinanceSource.GAB, http, "fixture")).toMatchObject(
+      {
+        status: "ok",
+        balanceNative: 115,
+        unit: "gab-credits",
+      },
+    );
   });
 });
 
@@ -156,10 +158,25 @@ describe("AI/ML API balance", () => {
 
 describe("Eden AI balance", () => {
   it("reads USD credits with the inference key as Bearer", async () => {
-    const { http, calls } = fakeHttp(200, { credits: 6.080947282 });
+    const { http, calls } = fakeHttp(200, {
+      credits: -1.25,
+      available: 8.75,
+      billing_mode: "prepaid",
+    });
     const result = await readBalance(FinanceSource.EDEN_AI, http, "eden-key");
-    expect(result).toMatchObject({ status: "ok", balanceUsd: 6.080947282 });
-    expect(calls[0]?.headers.Authorization).toBe("Bearer eden-key");
+    expect(result).toMatchObject({
+      status: "ok",
+      balanceUsd: -1.25,
+      balanceNative: -1.25,
+      unit: "usd",
+    });
+    expect(calls).toEqual([
+      {
+        url: "https://api.edenai.run/v3/credits",
+        method: "GET",
+        headers: { Authorization: "Bearer eden-key" },
+      },
+    ]);
   });
 
   it("reports an HTTP failure", async () => {
@@ -192,7 +209,9 @@ describe("USD low-balance floor", () => {
       activeKeyCredits: 176,
       unassigned: { credits: 0, balance: 0 },
     });
-    expect(alert?.message).toContain("No purchased credits are available to assign.");
+    expect(alert?.message).toContain(
+      "No purchased credits are available to assign.",
+    );
     expect(alert?.message).toContain("$1.20 below the warning floor");
     expect(alert?.message).toContain(
       "no auto top-up: buy credits, then assign them to the active API key.",
@@ -270,7 +289,11 @@ describe("Mojeek / Yep ledger-tracked balance", () => {
       "k",
       spending(1.5),
     );
-    expect(result).toMatchObject({ status: "ok", balanceUsd: 5.15, unit: "usd" });
+    expect(result).toMatchObject({
+      status: "ok",
+      balanceUsd: 5.15,
+      unit: "usd",
+    });
     expect(spendQueries.at(-1)).toEqual(["mojeek"]);
   });
 
@@ -355,13 +378,19 @@ describe("OpenUncensored balance", () => {
       autopay: { threshold_cents: 1000, amount_cents: 1000, failed_at: null },
       routing: "default",
     });
-    const result = await readBalance(FinanceSource.OPEN_UNCENSORED, http, "ou-key");
+    const result = await readBalance(
+      FinanceSource.OPEN_UNCENSORED,
+      http,
+      "ou-key",
+    );
     expect(result).toMatchObject({
       status: "ok",
       balanceUsd: 16.53,
       unit: "usd",
     });
-    expect(result.status === "ok" ? result.note : "").toContain("auto top-up on");
+    expect(result.status === "ok" ? result.note : "").toContain(
+      "auto top-up on",
+    );
     expect(calls[0]).toMatchObject({
       method: "POST",
       url: "https://openuncensored.com/api/credits/balance",
@@ -374,7 +403,11 @@ describe("OpenUncensored balance", () => {
       FinanceSource.OPEN_UNCENSORED,
       fakeHttp(200, {
         credits_cents: 300,
-        autopay: { threshold_cents: 1000, amount_cents: 1000, failed_at: "2026-11-28T10:00:00Z" },
+        autopay: {
+          threshold_cents: 1000,
+          amount_cents: 1000,
+          failed_at: "2026-11-28T10:00:00Z",
+        },
       }).http,
       "k",
     );
@@ -389,12 +422,22 @@ describe("OpenUncensored balance", () => {
 
   it("fails on bad shape and HTTP errors; $5 USD floor", async () => {
     expect(
-      await readBalance(FinanceSource.OPEN_UNCENSORED, fakeHttp(200, {}).http, "k"),
+      await readBalance(
+        FinanceSource.OPEN_UNCENSORED,
+        fakeHttp(200, {}).http,
+        "k",
+      ),
     ).toMatchObject({ status: "failed" });
     expect(
-      await readBalance(FinanceSource.OPEN_UNCENSORED, fakeHttp(401, {}).http, "k"),
+      await readBalance(
+        FinanceSource.OPEN_UNCENSORED,
+        fakeHttp(401, {}).http,
+        "k",
+      ),
     ).toMatchObject({ status: "failed", reason: "HTTP 401" });
-    expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.OPEN_UNCENSORED)).toBe(true);
+    expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.OPEN_UNCENSORED)).toBe(
+      true,
+    );
   });
 });
 
@@ -441,10 +484,15 @@ describe("OpenUncensored daily credits evidence", () => {
       { ...valid, currency: "eur" },
     ]) {
       expect(
-        await fetchOpenUncensoredRemainingUsd(fakeHttp(200, { object: "credits", data }).http, "k"),
+        await fetchOpenUncensoredRemainingUsd(
+          fakeHttp(200, { object: "credits", data }).http,
+          "k",
+        ),
       ).toMatchObject({ status: "failed" });
     }
-    expect(await fetchOpenUncensoredRemainingUsd(fakeHttp(401, null).http, "k")).toEqual({
+    expect(
+      await fetchOpenUncensoredRemainingUsd(fakeHttp(401, null).http, "k"),
+    ).toEqual({
       status: "failed",
       reason: "HTTP 401",
     });
@@ -453,7 +501,12 @@ describe("OpenUncensored daily credits evidence", () => {
   it("retains a signed balance when in-flight usage exceeds prepaid credits", async () => {
     const { http } = fakeHttp(200, {
       object: "credits",
-      data: { remaining_usd: -0.02, balance_usd: -0.01, pending_usage_usd: 0.01, currency: "usd" },
+      data: {
+        remaining_usd: -0.02,
+        balance_usd: -0.01,
+        pending_usage_usd: 0.01,
+        currency: "usd",
+      },
     });
     expect(await fetchOpenUncensoredRemainingUsd(http, "k")).toEqual({
       status: "ok",

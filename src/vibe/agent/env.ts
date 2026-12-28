@@ -16,6 +16,7 @@ import { z } from "zod";
 import { LOCAL_STATE_DIR } from "../working-paths";
 import { DEFAULT_CHAT_MODEL_ID } from "./ai-stream/constants";
 import { ChatModelId } from "./ai-stream/models";
+import { EDEN_AI_URLS } from "./models/eden-ai";
 
 // Resolved once at module load - used by both CLAUDE_CODE_ENABLED and VIBE_TEST_AI_MODEL
 function resolveClaudeCodeEnabled(): boolean {
@@ -226,7 +227,7 @@ const baseFields = {
       name: "Eden AI",
       group: "media",
       check: {
-        url: "https://api.edenai.run/v2/cost_management/credits/",
+        url: EDEN_AI_URLS.credits,
         method: "GET",
         auth: "bearer",
       },
@@ -535,7 +536,9 @@ export function getWalletProviderApiKeyEnvName(
 export function resolveWalletProviderApiKey(
   provider: keyof typeof walletProviderApiKeyNames,
 ): string | undefined {
-  return agentEnv[getWalletProviderApiKeyEnvName(provider)]?.trim() || undefined;
+  return (
+    agentEnv[getWalletProviderApiKeyEnvName(provider)]?.trim() || undefined
+  );
 }
 
 /**
@@ -565,7 +568,9 @@ export const agentPublicFlags = {
   NEXT_PUBLIC_AGENT_OPEN_AI_STT: Boolean(agentEnv.OPENAI_API_KEY),
   NEXT_PUBLIC_AGENT_REPLICATE: Boolean(agentEnv.REPLICATE_API_TOKEN),
   NEXT_PUBLIC_AGENT_FAL_AI: Boolean(agentEnv.FAL_AI_API_KEY),
-  NEXT_PUBLIC_AGENT_MODELS_LAB: Boolean(resolveWalletProviderApiKey("modelsLab")),
+  NEXT_PUBLIC_AGENT_MODELS_LAB: Boolean(
+    resolveWalletProviderApiKey("modelsLab"),
+  ),
   NEXT_PUBLIC_AGENT_AIMLAPI: Boolean(agentEnv.AIMLAPI_API_KEY),
   NEXT_PUBLIC_AGENT_EDEN_AI_STT: Boolean(agentEnv.EDEN_AI_API_KEY),
   NEXT_PUBLIC_AGENT_DEEPGRAM: Boolean(agentEnv.DEEPGRAM_API_KEY),

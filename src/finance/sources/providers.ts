@@ -11,8 +11,7 @@
  *  - ModelsLab   POST /api/wallet_balance             documented  data.balance (USD), key in the body
  *  - AI/ML API   GET  /v2/billing/detail              documented  current_balance (USD) + auto top-up
  *                settings; the legacy /v1/billing/balance reports credits
- *  - Eden AI     GET  /v2/cost_management/credits/    credits (USD); the v3 billing
- *                endpoint refuses inference keys, this one accepts EDEN_AI_API_KEY
+ *  - Eden AI     GET  /v3/credits                    credits (USD), inference key
  *  - uncensored.ai and FreedomGPT use signed-in dashboard reads (dashboard.ts).
  * Every balance read is free: none of these endpoints bills a call.
  * The usage ledger supplies a USD estimate whenever dashboard usage cannot be
@@ -29,6 +28,7 @@ import {
   chatModelDefinitions,
   ChatModelId,
 } from "@/vibe/agent/ai-stream/models-definitions";
+import { EDEN_AI_URLS, edenAiCreditsSchema } from "@/vibe/agent/models/eden-ai";
 import { ApiProvider } from "@/vibe/agent/models/models";
 
 import { FINANCE_CONFIG } from "../config";
@@ -511,27 +511,25 @@ const modelsLab: ProviderAdapter = {
   },
 };
 
-const edenAiSchema = z.object({ credits: numeric });
-
 const edenAi: ProviderAdapter = {
   source: FinanceSource.EDEN_AI,
   label: "Eden AI",
-  endpoint: "https://api.edenai.run/v2/cost_management/credits/",
+  endpoint: EDEN_AI_URLS.credits,
   noEndpointReason: null,
   spendBasis: "provider-api",
   reconcileWalletTopUps: true,
   apiProviders: [ApiProvider.EDEN_AI_TTS, ApiProvider.EDEN_AI_STT],
   async fetchBalance(http, apiKey) {
     const res = await http({
-      url: "https://api.edenai.run/v2/cost_management/credits/",
+      url: EDEN_AI_URLS.credits,
       method: "GET",
       headers: bearer(apiKey),
     });
     if (res.status !== 200) {
       return httpFailure(res.status);
     }
-    const parsed = edenAiSchema.safeParse(res.json);
-    if (!parsed.success || Number.isNaN(parsed.data.credits)) {
+    const parsed = edenAiCreditsSchema.safeParse(res.json);
+    if (!parsed.success) {
       return unexpectedShape("Eden AI");
     }
     // Eden AI credits are US dollars.

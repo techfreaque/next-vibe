@@ -1,5 +1,5 @@
 /**
- * Eden AI API v3 (expert models): endpoints, route encoding, response schemas.
+ * Eden AI API v3: endpoints, model routes and response schemas.
  *
  * API v2 (`/v2/audio/...`, `/v2/info/provider_subfeatures`) shuts down on
  * 2026-12-31. v3 routes every expert feature through one endpoint keyed by a
@@ -9,7 +9,8 @@
  *                POST /v3/universal-ai/async  model `audio/speech_to_text_async/<provider>`
  *                GET  /v3/universal-ai/async/{public_id} until status != processing
  * - Pricing:     GET  /v3/info/{feature}/{subfeature} (public, no auth)
- * Every response carries `cost`: what Eden charged us in USD, as a decimal STRING.
+ * - Balance:     GET  /v3/credits (inference key)
+ * Inference responses carry `cost`: what Eden charged us in USD.
  * Docs: https://www.edenai.co/docs/v3/expert-models/features/audio/tts.md
  *       https://www.edenai.co/docs/v3/expert-models/features/audio/speech-to-text-async.md
  */
@@ -22,9 +23,13 @@ export const EDEN_AI_URLS = {
   universalAi: `${EDEN_AI_V3_BASE_URL}/universal-ai`,
   universalAiAsync: `${EDEN_AI_V3_BASE_URL}/universal-ai/async`,
   upload: `${EDEN_AI_V3_BASE_URL}/upload`,
+  credits: `${EDEN_AI_V3_BASE_URL}/credits`,
   ttsInfo: `${EDEN_AI_V3_BASE_URL}/info/audio/tts`,
   sttInfo: `${EDEN_AI_V3_BASE_URL}/info/audio/speech_to_text_async`,
 } as const;
+
+/** GET /v3/credits returns the organization's USD balance, which can be negative. */
+export const edenAiCreditsSchema = z.object({ credits: z.number() });
 
 /** Model string prefixes (`feature/subfeature/`). */
 export const EDEN_AI_TTS_MODEL_PREFIX = "audio/tts/";
