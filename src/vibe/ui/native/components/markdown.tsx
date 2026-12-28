@@ -15,8 +15,10 @@ import type {
 import { applyStyleType } from "../../web/utils/style-type";
 import { convertCSSToViewStyle } from "../utils/style-converter";
 
-export function ChatAnswerFiles({ children }: ChatAnswerFilesProps): ReactNode {
-  return children;
+export function ChatAnswerFiles({
+  children,
+}: ChatAnswerFilesProps): React.JSX.Element {
+  return <>{children}</>;
 }
 
 export const CodeBlock = memo(function CodeBlock({
