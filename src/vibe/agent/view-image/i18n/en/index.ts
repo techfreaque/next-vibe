@@ -30,6 +30,11 @@ export const translations = {
         title: "Forbidden",
         description: "Access to this image is forbidden",
       },
+      too_large: {
+        title: "Image Too Large",
+        description:
+          "This image is larger than {{limit}} MB, so it was not loaded. Attach the file to the chat directly or use a smaller version.",
+      },
       not_found: {
         title: "Image Not Found",
         description: "No image was found at the provided URL",

@@ -143,3 +143,46 @@ it("reports an upstream HTTP refusal without keeping the URL or body", async () 
     /private value|private-value|private response|192\.0\.2/,
   );
 });
+
+it("refuses a linked image over the size limit and says what to do instead", async () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  const logger = createEndpointLogger(false, locale);
+  spyOn(logger, "warn").mockImplementation(() => undefined);
+  const chunk = new Uint8Array(1024 * 1024);
+  let sent = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller): void {
+      sent++;
+      controller.enqueue(chunk);
+    },
+  });
+  spyOn(fetchCache, "createFixtureFetch").mockReturnValue(
+    Object.assign(
+      () =>
+        Promise.resolve(
+          new Response(body, { headers: { "content-type": "image/png" } }),
+        ),
+      { preconnect: fetch.preconnect },
+    ),
+  );
+  const result = await ViewImageRepository.viewImage(
+    { url: "https://93.184.216.34/huge.png" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    t,
+    locale,
+    logger,
+    rootlessToolExecutionContext(),
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    message: expect.stringMatching(/29 MB.*Attach the file/),
+  });
+  // An endless body is cut off at the limit, never read to its end.
+  expect(sent).toBeLessThan(35);
+});

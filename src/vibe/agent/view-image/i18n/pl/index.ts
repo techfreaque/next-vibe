@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
         title: "Dostęp zabroniony",
         description: "Dostęp do tego obrazu jest zabroniony",
       },
+      too_large: {
+        title: "Obraz jest za duży",
+        description:
+          "Ten obraz ma ponad {{limit}} MB, więc nie został wczytany. Załącz plik bezpośrednio do czatu albo użyj mniejszej wersji.",
+      },
       not_found: {
         title: "Obraz nie znaleziony",
         description: "Pod podanym adresem URL nie znaleziono żadnego obrazu",

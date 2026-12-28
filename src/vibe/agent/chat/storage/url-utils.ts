@@ -1,4 +1,5 @@
 import { coreEnv } from "next-vibe/core/env";
+import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
@@ -154,9 +155,25 @@ export async function checkStorageFileAccess(
     : "storage-access-denied";
 }
 
+/** Size limit of a linked file as people read it, rounded down to whole MB. */
+export const LINKED_MEDIA_LIMIT_MB = String(
+  Math.floor(MAX_UPLOAD_BYTES / (1024 * 1024)),
+);
+
+/** What the model reads for a linked file over the limit, and passes on. */
+export function linkedFileTooLargeNote(filename?: string): string {
+  return `[${filename ? `File ${filename}` : "The linked file"} was not loaded: it is larger than ${LINKED_MEDIA_LIMIT_MB} MB, the limit for linked files. Tell the user this limit, and that they can attach the file directly or use a smaller version.]`;
+}
+
 export type StorageFileReadFailure =
   | { kind: "public-url-refused" }
   | { kind: "upstream-http"; status: number }
+  | {
+      kind: "upstream-too-large";
+      maxBytes: number;
+      /** Stated by the server; null when it did not say. */
+      declaredBytes: number | null;
+    }
   | { kind: "upstream-fetch" | "upstream-body" | "empty-content" }
   | {
       kind:
@@ -210,12 +227,22 @@ export async function fetchStorageFileBytes(
         return null;
       }
       stage = "upstream-body";
-      const buffer = await response.arrayBuffer();
-      if (buffer.byteLength === 0) {
+      // The same limit as every other reader of foreign media.
+      const { readBoundedBody } = await import("../../shared/fixture-download");
+      const body = await readBoundedBody(response, MAX_UPLOAD_BYTES);
+      if (body.tooLarge) {
+        onFailure?.({
+          kind: "upstream-too-large",
+          maxBytes: MAX_UPLOAD_BYTES,
+          declaredBytes: body.declaredByteLength,
+        });
+        return null;
+      }
+      if (body.data.byteLength === 0) {
         onFailure?.({ kind: "empty-content" });
         return null;
       }
-      return Buffer.from(buffer);
+      return body.data;
     } catch {
       onFailure?.({ kind: stage });
       return null;

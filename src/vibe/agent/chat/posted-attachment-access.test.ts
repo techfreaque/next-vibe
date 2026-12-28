@@ -4,7 +4,7 @@
  * chat is copied, so the message's viewers see it and the other chat stays
  * closed.
  */
-import { afterAll, describe, expect, it } from "bun:test";
+import { afterAll, describe, expect, it, spyOn } from "bun:test";
 import { buildStorageFilePath } from "next-vibe/agent/chat/storage/storage-url";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -95,7 +95,48 @@ describe("withOwnedPostedAttachments", () => {
     expect(bytes?.bytes.toString()).toBe("own bytes");
     expect(result.attachments?.[1]?.url).toBe(sameThread);
     // The original stays where it was.
-    expect(await storage.getFileMetadata(own.fileId, otherThread)).not.toBeNull();
+    expect(
+      await storage.getFileMetadata(own.fileId, otherThread),
+    ).not.toBeNull();
+  });
+
+  it("checks the owner before it copies, and the copy outlives the original", async () => {
+    const copyFile = spyOn(storage, "copyFile");
+    try {
+      const foreign = await store(crypto.randomUUID());
+      await withOwnedPostedAttachments(
+        { attachments: [attachment("foreign", foreign.url)] },
+        thread,
+        user,
+      );
+      expect(copyFile).not.toHaveBeenCalled();
+
+      const own = await store(user.leadId);
+      const result = await withOwnedPostedAttachments(
+        { attachments: [attachment("own", own.url)] },
+        thread,
+        user,
+      );
+      expect(copyFile).toHaveBeenCalledTimes(1);
+      const copy = parseStorageUrl(result.attachments?.[0]?.url ?? "");
+      if (!copy) {
+        expect.unreachable("the own file was not copied");
+        return;
+      }
+      files.push(copy);
+      await storage.deleteFile(own.fileId, otherThread);
+      expect(await storage.getFileMetadata(own.fileId, otherThread)).toBeNull();
+      const kept = await storage.readFileBytes(copy.fileId, thread);
+      expect(kept?.bytes.toString()).toBe("own bytes");
+      expect(kept?.metadata).toMatchObject({
+        threadId: thread,
+        leadId: user.leadId,
+        size: "own bytes".length,
+        mimeType: "image/png",
+      });
+    } finally {
+      copyFile.mockRestore();
+    }
   });
 
   it("never publishes another person's file for an admin", async () => {

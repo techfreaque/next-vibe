@@ -34,11 +34,11 @@ async function copyIntoThread(
   if (!metadata || !(await mayReadStorageFile(metadata, user))) {
     return null;
   }
-  const stored = await storage.readFileBytes(ref.fileId, ref.threadId);
-  if (!stored) {
+  // Metadata can outlive its file. Only a missing file is dropped here.
+  if ((await storage.getFileSize(ref.threadId, metadata.filename)) === null) {
     return null;
   }
-  const copy = await storage.uploadFile(stored.bytes, {
+  const copy = await storage.copyFile(metadata, {
     filename: metadata.originalFilename,
     mimeType: metadata.mimeType,
     threadId,

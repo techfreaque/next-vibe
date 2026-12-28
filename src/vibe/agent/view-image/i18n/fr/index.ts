@@ -32,6 +32,11 @@ export const translations: typeof enTranslations = {
         title: "Accès refusé",
         description: "L'accès à cette image est refusé",
       },
+      too_large: {
+        title: "Image trop lourde",
+        description:
+          "Cette image dépasse {{limit}} Mo et n'a pas été chargée. Joignez le fichier directement à la discussion ou utilisez une version plus légère.",
+      },
       not_found: {
         title: "Image introuvable",
         description: "Aucune image trouvée à l'URL fournie",

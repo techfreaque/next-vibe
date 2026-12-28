@@ -32,6 +32,11 @@ export const translations: typeof enTranslations = {
         title: "मना है",
         description: "इस इमेज का एक्सेस मना है",
       },
+      too_large: {
+        title: "इमेज बहुत बड़ी है",
+        description:
+          "यह इमेज {{limit}} MB से बड़ी है, इसलिए लोड नहीं हुई। फ़ाइल को सीधे चैट में अटैच करें या छोटा वर्शन इस्तेमाल करें।",
+      },
       not_found: {
         title: "इमेज नहीं मिली",
         description: "दिए गए URL पर कोई इमेज नहीं मिली",

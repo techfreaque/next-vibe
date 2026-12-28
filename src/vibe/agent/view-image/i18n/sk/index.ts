@@ -32,6 +32,11 @@ export const translations: typeof enTranslations = {
         title: "Prístup zamietnutý",
         description: "Prístup k tomuto obrázku je zakázaný.",
       },
+      too_large: {
+        title: "Obrázok je príliš veľký",
+        description:
+          "Tento obrázok má viac ako {{limit}} MB, preto sa nenačítal. Priložte súbor priamo do chatu alebo použite menšiu verziu.",
+      },
       not_found: {
         title: "Obrázok sa nenašiel",
         description: "Na zadanej adrese sa nenašiel žiadny obrázok.",

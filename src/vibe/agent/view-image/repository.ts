@@ -20,6 +20,7 @@ import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
 import {
   fetchStorageFileAsBase64,
+  LINKED_MEDIA_LIMIT_MB,
   mimeFromUrl,
   type StorageFileReadFailure,
 } from "../chat/storage/url-utils";
@@ -115,6 +116,14 @@ export class ViewImageRepository {
           referenceWasAbsolute: URL.canParse(url),
         },
       });
+      if (readEvidence.failure?.kind === "upstream-too-large") {
+        return fail({
+          message: t("post.errors.too_large.description", {
+            limit: LINKED_MEDIA_LIMIT_MB,
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
       // A link naming a chat or file that was never stored has no files of
       // its own to list: answer with the files this chat really has.
       const chatFiles =

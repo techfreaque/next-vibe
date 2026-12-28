@@ -1314,7 +1314,11 @@ describe("audio attachment listening choice", () => {
       | "reserved-stale"
       | "insufficient" = "available",
   ): {
-    run: (mode?: AudioAttachmentMode | null, abortSignal?: AbortSignal) => Promise<string | null>;
+    run: (
+      mode?: AudioAttachmentMode | null,
+      abortSignal?: AbortSignal,
+      linked?: { data: URL; mediaType: string },
+    ) => Promise<string | null>;
     meter: BridgeProviderTimeMeter;
     transcribe: ReturnType<typeof spyOn>;
     completed: ReturnType<typeof spyOn>;
@@ -1439,6 +1443,7 @@ describe("audio attachment listening choice", () => {
       run: async (
         mode: AudioAttachmentMode | null = AudioAttachmentMode.WORDS,
         abortSignal = new AbortController().signal,
+        linked?: { data: URL; mediaType: string },
       ) => {
         const availability = {
           ...(await getEnvAvailability()),
@@ -1450,6 +1455,7 @@ describe("audio attachment listening choice", () => {
         const part = {
           ...audioPart,
           data: Buffer.from(await fixture.arrayBuffer()).toString("base64"),
+          ...linked,
           providerOptions: attachmentPartOptions(
             "fixture-audio",
             false,
@@ -1494,6 +1500,43 @@ describe("audio attachment listening choice", () => {
       },
     };
   }
+
+  test.each(["audio/mpeg", "video/mp4"])(
+    "a linked file over the size limit (%s) calls no model and costs nothing",
+    async (mediaType) => {
+      const h = harness(success(transcript("never")), "never");
+      const chunk = new Uint8Array(1024 * 1024);
+      const live = spyOn(globalThis, "fetch").mockImplementation(
+        Object.assign(
+          () =>
+            Promise.resolve(
+              new Response(
+                new ReadableStream<Uint8Array>({
+                  pull(controller): void {
+                    controller.enqueue(chunk);
+                  },
+                }),
+              ),
+            ),
+          { preconnect: fetch.preconnect },
+        ),
+      );
+      try {
+        const result = await h.run(AudioAttachmentMode.WORDS, undefined, {
+          data: new URL("https://93.184.216.34/long"),
+          mediaType,
+        });
+        expect(result).toMatch(/larger than 29 MB.*attach the file/);
+        expect(live).toHaveBeenCalledTimes(1);
+        expect(h.transcribe).not.toHaveBeenCalled();
+        expect(h.bridgeCalls).toEqual([]);
+        expect(h.deduct).not.toHaveBeenCalled();
+      } finally {
+        live.mockRestore();
+        h.restore();
+      }
+    },
+  );
 
   test("a usable transcript goes to the chat model labelled as STT, the LLM bridge never runs", async () => {
     expect(audioModel).toBeDefined();

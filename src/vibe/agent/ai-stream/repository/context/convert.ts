@@ -40,6 +40,7 @@ import {
 } from "../../../chat/storage/storage-url";
 import {
   fetchStorageFileBytes,
+  linkedFileTooLargeNote,
   parseStorageUrl,
 } from "../../../chat/storage/url-utils";
 import { withAttachmentRemovalText } from "../../../chat/threads/[threadId]/messages/attachment-moderation";
@@ -162,9 +163,7 @@ async function compactInlineImage(
   }
   const compacted = await compactImageForVision(media.bytes, mediaType, logger);
   return {
-    media: compacted.compacted
-      ? InlineMedia.fromBytes(compacted.bytes)
-      : media,
+    media: compacted.compacted ? InlineMedia.fromBytes(compacted.bytes) : media,
     mediaType: compacted.mimeType,
   };
 }
@@ -513,8 +512,7 @@ export async function toAiSdkMessage(
               contentParts.push({
                 type: "text",
                 text:
-                  ownMedia &&
-                  mediaNames.uploadHasNoStoredFile(attachment.url)
+                  ownMedia && mediaNames.uploadHasNoStoredFile(attachment.url)
                     ? "[Attachment upload failed.]"
                     : "[Attachment unavailable.]",
               });
@@ -560,11 +558,7 @@ export async function toAiSdkMessage(
           // Large uploads (chat/uploads, up to 500 MB) are never read into
           // the prompt: the model gets the link and works on the file with
           // tools (concat_video, trim, frames, describe).
-          if (
-            mediaKind &&
-            !ownMedia &&
-            attachment.size > MAX_UPLOAD_BYTES
-          ) {
+          if (mediaKind && !ownMedia && attachment.size > MAX_UPLOAD_BYTES) {
             const megabytes = (attachment.size / (1024 * 1024)).toFixed(1);
             contentParts.push({
               type: "text",
@@ -692,17 +686,33 @@ export async function toAiSdkMessage(
                   },
                 );
               } else if (response.ok) {
-                const buffer = await response.arrayBuffer();
-                media =
-                  buffer.byteLength > 0
-                    ? InlineMedia.fromBytes(Buffer.from(buffer))
-                    : null;
+                // Lazy: fixture-download is server-only.
+                const { readBoundedBody } =
+                  await import("../../../shared/fixture-download");
+                const body = await readBoundedBody(response, MAX_UPLOAD_BYTES);
+                if (body.tooLarge) {
+                  logger.warn(
+                    "[MessageConverter] Linked attachment is over the size limit",
+                    {
+                      attachmentId: attachment.id,
+                      maxBytes: MAX_UPLOAD_BYTES,
+                      declaredBytes: body.declaredByteLength,
+                    },
+                  );
+                  contentParts.push({
+                    type: "text",
+                    text: linkedFileTooLargeNote(attachment.filename),
+                  });
+                } else if (body.data.byteLength > 0) {
+                  media = InlineMedia.fromBytes(body.data);
+                }
                 const resolvedUrl = response.url || attachment.url;
                 if (
                   !bridgeLabels &&
                   attachment.mimeType.startsWith("image/") &&
                   modelConfig?.apiProvider === ApiProvider.NANO_GPT &&
-                  buffer.byteLength >= LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES &&
+                  (media?.byteLength ?? 0) >=
+                    LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES &&
                   /^https?:\/\//i.test(resolvedUrl)
                 ) {
                   validatedPublicImageUrl = new URL(resolvedUrl);

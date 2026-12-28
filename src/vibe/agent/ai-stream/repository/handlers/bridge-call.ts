@@ -33,7 +33,11 @@ import type { CreditHoldGrant } from "@/credits/repository";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
-import { fetchStorageFileBytes } from "../../../chat/storage/url-utils";
+import {
+  fetchStorageFileBytes,
+  linkedFileTooLargeNote,
+  type StorageFileReadFailure,
+} from "../../../chat/storage/url-utils";
 import {
   compactVideoForVision,
   isVideoTooShortForModel,
@@ -274,6 +278,14 @@ function resolveFilePart(
     };
   }
   return null;
+}
+
+/** The address of a file part that is a web link, "" for inline data. */
+function linkedHref(part: FilePart): string {
+  const { data } = part;
+  const href =
+    data instanceof URL ? data.href : typeof data === "string" ? data : "";
+  return /^https?:\/\//i.test(href) ? href : "";
 }
 
 /**
@@ -1872,6 +1884,7 @@ const AUDIO_UPLOAD_EXTENSIONS: Record<string, string> = {
 async function mediaAttachmentBytes(
   data: FilePart["data"],
   signal: AbortSignal,
+  onFailure?: (failure: StorageFileReadFailure) => void,
 ): Promise<Buffer | null> {
   if (signal.aborted) {
     return null;
@@ -1885,7 +1898,7 @@ async function mediaAttachmentBytes(
   if (!href) {
     return null;
   }
-  return fetchStorageFileBytes(href, undefined, undefined, undefined, signal);
+  return fetchStorageFileBytes(href, undefined, undefined, onFailure, signal);
 }
 
 /**
@@ -1898,12 +1911,13 @@ export async function toolResultMediaBytes(
   mediaUrl: string,
   context: ToolExecutionContext,
   signal: AbortSignal,
+  onFailure?: (failure: StorageFileReadFailure) => void,
 ): Promise<Buffer | null> {
   const path = chatMediaNames(context)?.pathOf(mediaUrl) ?? mediaUrl;
   if (path.startsWith("data:")) {
     return inlineDataToBuffer(path);
   }
-  return fetchStorageFileBytes(path, undefined, undefined, undefined, signal);
+  return fetchStorageFileBytes(path, undefined, undefined, onFailure, signal);
 }
 
 /**
@@ -2082,7 +2096,6 @@ export class BridgeCall {
     availability: AgentEnvAvailability;
   }): Promise<BridgeCallResult> {
     const {
-      part,
       chatMessageId,
       bridgeContext,
       dbWriter,
@@ -2092,6 +2105,7 @@ export class BridgeCall {
       availability,
     } = params;
 
+    let { part } = params;
     const isImage = part.type === "image";
     const mime =
       !isImage && "mediaType" in part && typeof part.mediaType === "string"
@@ -2113,6 +2127,33 @@ export class BridgeCall {
         bridgeType,
         modality,
       });
+    }
+
+    // A linked recording or video is read once, here, with our size limit and
+    // address check. Left as a link, the AI SDK downloads it for the model
+    // call by itself, with a 2 GB limit.
+    if (part.type === "file" && linkedHref(part)) {
+      let failure: StorageFileReadFailure | undefined;
+      const bytes = await mediaAttachmentBytes(
+        linkedHref(part),
+        params.abortSignal,
+        (reported) => {
+          failure = reported;
+        },
+      );
+      if (params.abortSignal.aborted) {
+        return null;
+      }
+      if (failure?.kind === "upstream-too-large") {
+        logger.warn("[GapFill] Linked media is over the size limit", {
+          modality,
+          fileReadFailure: failure,
+        });
+        return bridgeFail(linkedFileTooLargeNote(part.filename));
+      }
+      if (bytes) {
+        part = { ...part, data: bytes };
+      }
     }
 
     if (part.type === "image") {
@@ -2649,10 +2690,14 @@ export class BridgeCall {
     // 1. It avoids the authentication requirement on the file-serving endpoint
     // 2. It works for localhost URLs in dev (no external access needed)
     // 3. It works for S3/CDN URLs in production
+    let failure: StorageFileReadFailure | undefined;
     const bytes = await toolResultMediaBytes(
       mediaUrl,
       params.toolExecutionContext,
       abortSignal,
+      (reported) => {
+        failure = reported;
+      },
     );
     if (abortSignal.aborted) {
       return null;
@@ -2660,8 +2705,13 @@ export class BridgeCall {
     if (!bytes) {
       logger.warn("[GapFill] Failed to resolve media for vision bridge", {
         mediaUrl: mediaUrl.slice(0, 80),
+        fileReadFailure: failure,
       });
-      return bridgeFail("could not retrieve media file from storage");
+      return bridgeFail(
+        failure?.kind === "upstream-too-large"
+          ? linkedFileTooLargeNote()
+          : "could not retrieve media file from storage",
+      );
     }
 
     // Build content parts per modality - separate paths for correct typing

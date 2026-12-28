@@ -19,6 +19,7 @@ import {
   botChallengeMarker,
 } from "../fetch-url-content/direct-first";
 import { scopedTranslation } from "../i18n";
+import { joinInTurns } from "./join-in-turns";
 import { describeOwnMediaPath } from "./remote-media-reference";
 
 export type FixtureDownloadEvidence = {
@@ -260,14 +261,16 @@ export async function readBoundedBody(
   | {
       tooLarge: true;
       byteLength: number;
+      /** The size the server stated, when it did: reading stops at the limit. */
+      declaredByteLength: number | null;
       /** First bytes of the body (container signatures). */
       head: Uint8Array;
     }
-  | { tooLarge: false; data: Uint8Array }
+  | { tooLarge: false; data: Buffer<ArrayBuffer> }
 > {
   const reader = response.body?.getReader();
   if (!reader) {
-    return { tooLarge: false, data: new Uint8Array(0) };
+    return { tooLarge: false, data: Buffer.alloc(0) };
   }
   const chunks: Uint8Array[] = [];
   let byteLength = 0;
@@ -284,6 +287,8 @@ export async function readBoundedBody(
         return {
           tooLarge: true,
           byteLength,
+          declaredByteLength:
+            Number(response.headers.get("content-length")) || null,
           head: head.subarray(0, BODY_HEAD_BYTES),
         };
       }
@@ -292,13 +297,7 @@ export async function readBoundedBody(
   } finally {
     reader.releaseLock();
   }
-  const merged = new Uint8Array(byteLength);
-  let offset = 0;
-  for (const chunk of chunks) {
-    merged.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return { tooLarge: false, data: merged };
+  return { tooLarge: false, data: await joinInTurns(chunks, byteLength) };
 }
 
 /**
@@ -551,7 +550,7 @@ export async function downloadVisionMedia(
         evidence: { disposition: "empty", ...headers, ...settled() },
       };
     }
-    const data = Buffer.concat(chunks, byteLength);
+    const data = await joinInTurns(chunks, byteLength);
     // Some hosts answer their browser check with 200 instead of 403. It is
     // the same block: the caller must hear that, not "no image at that link".
     // Only a named feature of a check counts; any other page stays a page, and

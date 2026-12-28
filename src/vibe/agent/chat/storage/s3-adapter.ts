@@ -14,6 +14,7 @@ import {
   ListMultipartUploadsCommand,
   ListObjectsV2Command,
   ListObjectVersionsCommand,
+  CopyObjectCommand,
   PutObjectCommand,
   S3Client,
   S3ServiceException,
@@ -24,6 +25,7 @@ import { z } from "zod";
 
 import { RunningTaskRegistry } from "../../../tasks/watchdog/registry";
 import { agentEnv } from "../../env";
+import { joinInTurns } from "../../shared/join-in-turns";
 import { storedFilenameFor } from "./download-name";
 import { createStorageFileId } from "./file-id";
 import type {
@@ -41,7 +43,11 @@ import type {
 } from "./index";
 import { storedFileMetadataSchema } from "./local-adapter";
 import { logChatStorageReadFailure } from "./read-error";
-import { streamS3NodeBody } from "./s3-body-stream";
+import {
+  s3BodyChunks,
+  streamS3NodeBody,
+  streamS3WebBody,
+} from "./s3-body-stream";
 import { withSlicedBody } from "./s3-request-body";
 import { buildStorageFileUrl, isSinglePathSegment } from "./url-utils";
 
@@ -59,33 +65,6 @@ interface KeyPageOptions {
 /** Version listing pages read per permanent delete (1000 entries each). */
 const MAX_VERSION_LIST_PAGES = 10;
 const storedObjectReferenceSchema = z.looseObject({ filename: z.string() });
-const webByteChunkSchema = z.instanceof(Uint8Array);
-
-/** The SDK's Web stream has no declared chunk type. */
-function streamS3WebBody(
-  source: ReadableStream,
-): ReadableStream<Uint8Array<ArrayBuffer>> {
-  return source.pipeThrough(
-    new TransformStream({
-      transform(
-        chunk,
-        controller: TransformStreamDefaultController<Uint8Array<ArrayBuffer>>,
-      ) {
-        const parsed = webByteChunkSchema.safeParse(chunk);
-        if (!parsed.success) {
-          controller.error(new TypeError("S3 body emitted a non-byte chunk"));
-          return;
-        }
-        const { buffer, byteOffset, byteLength } = parsed.data;
-        controller.enqueue(
-          buffer instanceof ArrayBuffer
-            ? new Uint8Array(buffer, byteOffset, byteLength)
-            : new Uint8Array(parsed.data),
-        );
-      },
-    }),
-  );
-}
 
 /**
  * Yield a full macrotask timer turn so event-loop lag tickers and HTTP
@@ -349,9 +328,7 @@ export class S3StorageAdapter implements StorageAdapter {
       buffer = file;
       size = buffer.length;
     } else {
-      // File type - convert to Buffer
-      const arrayBuffer = await file.arrayBuffer();
-      buffer = Buffer.from(arrayBuffer);
+      buffer = await joinInTurns(file.stream(), file.size);
       size = file.size;
     }
 
@@ -390,6 +367,56 @@ export class S3StorageAdapter implements StorageAdapter {
       url,
       fileId,
       metadata: fileMetadata,
+    };
+  }
+
+  async copyFile(
+    source: Pick<FileMetadata, "threadId" | "filename" | "size">,
+    metadata: FileUploadMetadata,
+  ): Promise<{ url: string; metadata: FileMetadata }> {
+    await assertOutsideTransaction("copyFile");
+    const id = createStorageFileId(metadata.fileIdPrefix);
+    const filename = storedFilenameFor(
+      id,
+      metadata.filename,
+      metadata.mimeType,
+    );
+    const copy: FileMetadata = {
+      id,
+      filename,
+      originalFilename: metadata.filename,
+      mimeType: metadata.mimeType,
+      size: source.size,
+      uploadedAt: new Date(),
+      uploadedBy: metadata.userId,
+      leadId: metadata.leadId,
+      threadId: metadata.threadId,
+      messageId: metadata.messageId,
+    };
+    const key = `chat-attachments/${metadata.threadId}/${filename}`;
+    // The store copies the object itself: no byte passes through this process.
+    await this.client.send(
+      new CopyObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        CopySource: [
+          this.bucket,
+          "chat-attachments",
+          source.threadId,
+          source.filename,
+        ]
+          .map(encodeURIComponent)
+          .join("/"),
+        ContentType: metadata.mimeType,
+        MetadataDirective: "REPLACE",
+      }),
+    );
+    await this.writeNewFileMetadata(copy);
+    return {
+      url: this.publicUrlBase
+        ? `${this.publicUrlBase}/${key}`
+        : buildStorageFileUrl(metadata.threadId, filename),
+      metadata: copy,
     };
   }
 
@@ -711,10 +738,13 @@ export class S3StorageAdapter implements StorageAdapter {
           Key: `chat-attachments/${threadId}/${reference.filename}`,
         }),
       );
-      const fileBytes = await fileResult.Body?.transformToByteArray();
-      if (!fileBytes) {
+      if (!fileResult.Body) {
         return null;
       }
+      const bytes = await joinInTurns(
+        s3BodyChunks(fileResult.Body),
+        fileResult.ContentLength,
+      );
       const metadata = storedFileMetadataSchema.safeParse(reference);
       if (!metadata.success) {
         logChatStorageReadFailure(
@@ -723,15 +753,7 @@ export class S3StorageAdapter implements StorageAdapter {
         );
         return null;
       }
-      // Wrap the received bytes without copying them.
-      return {
-        bytes: Buffer.from(
-          fileBytes.buffer,
-          fileBytes.byteOffset,
-          fileBytes.byteLength,
-        ),
-        metadata: metadata.data,
-      };
+      return { bytes, metadata: metadata.data };
     } catch (error) {
       this.logObjectReadFailure(
         "s3-get-object-bytes",

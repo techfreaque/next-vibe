@@ -305,6 +305,49 @@ export class LocalStorageAdapter implements StorageAdapter {
     };
   }
 
+  async copyFile(
+    source: Pick<FileMetadata, "threadId" | "filename" | "size">,
+    metadata: FileUploadMetadata,
+  ): Promise<{ url: string; metadata: FileMetadata }> {
+    await assertOutsideTransaction("copyFile");
+    if (
+      agentEnv.CHAT_STORAGE_TYPE !== "filesystem" ||
+      !isSinglePathSegment(source.threadId) ||
+      !isSinglePathSegment(source.filename)
+    ) {
+      return Promise.reject(new Error("Invalid copy source"));
+    }
+    const id = createStorageFileId(metadata.fileIdPrefix);
+    const filename = storedFilenameFor(
+      id,
+      metadata.filename,
+      metadata.mimeType,
+    );
+    const copy: FileMetadata = {
+      id,
+      filename,
+      originalFilename: metadata.filename,
+      mimeType: metadata.mimeType,
+      size: source.size,
+      uploadedAt: new Date(),
+      uploadedBy: metadata.userId,
+      leadId: metadata.leadId,
+      threadId: metadata.threadId,
+      messageId: metadata.messageId,
+    };
+    const threadDir = path.join(agentEnv.CHAT_STORAGE_PATH, metadata.threadId);
+    await fs.mkdir(threadDir, { recursive: true });
+    await fs.copyFile(
+      path.join(agentEnv.CHAT_STORAGE_PATH, source.threadId, source.filename),
+      path.join(threadDir, filename),
+    );
+    await this.writeNewFileMetadata(copy);
+    return {
+      url: buildStorageFileUrl(metadata.threadId, filename),
+      metadata: copy,
+    };
+  }
+
   async deleteFile(
     fileId: string,
     threadId?: string,

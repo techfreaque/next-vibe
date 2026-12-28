@@ -175,6 +175,15 @@ export interface StorageAdapter {
   }>;
 
   /**
+   * Copy a stored file under a new id, as another thread's or person's file.
+   * The bytes never pass through this process. The caller checks access.
+   */
+  copyFile(
+    source: Pick<FileMetadata, "threadId" | "filename" | "size">,
+    metadata: FileUploadMetadata,
+  ): Promise<{ url: string; metadata: FileMetadata }>;
+
+  /**
    * Delete a file by its ID. Pass the owning threadId when known: it skips the
    * search across every thread namespace. A listed file avoids rereading its
    * metadata and makes failures visible to the caller.

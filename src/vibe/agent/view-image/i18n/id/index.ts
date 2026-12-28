@@ -32,6 +32,11 @@ export const translations: typeof enTranslations = {
         title: "Akses ditolak",
         description: "Akses ke gambar ini ditolak",
       },
+      too_large: {
+        title: "Gambar terlalu besar",
+        description:
+          "Gambar ini lebih besar dari {{limit}} MB, jadi tidak dimuat. Lampirkan filenya langsung ke chat atau pakai versi yang lebih kecil.",
+      },
       not_found: {
         title: "Gambar tidak ditemukan",
         description: "Gambar tidak ditemukan di URL yang dimasukkan",

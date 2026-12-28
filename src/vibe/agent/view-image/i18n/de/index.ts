@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
         title: "Zugriff verweigert",
         description: "Der Zugriff auf dieses Bild ist nicht erlaubt",
       },
+      too_large: {
+        title: "Bild zu groß",
+        description:
+          "Dieses Bild ist größer als {{limit}} MB und wurde deshalb nicht geladen. Hänge die Datei direkt an den Chat an oder nimm eine kleinere Version.",
+      },
       not_found: {
         title: "Bild nicht gefunden",
         description: "Unter der angegebenen URL wurde kein Bild gefunden",

@@ -151,9 +151,12 @@ it("records the fetch time when no scraper or direct lane ran", async () => {
 
 it("rejects an unwritable destination before downloading", async () => {
   const { t } = scopedTranslation.scopedT(defaultLocale);
-  const fetchImpl = Object.assign(mock(async () => new Response()), {
-    preconnect: fetch.preconnect,
-  });
+  const fetchImpl = Object.assign(
+    mock(async () => new Response()),
+    {
+      preconnect: fetch.preconnect,
+    },
+  );
   const result = await FetchUrlSaveRepository.saveToFile({
     url: "https://example.org/clip.mp4",
     saveTo: "/threads/clip.mp4",
@@ -212,7 +215,7 @@ it("names a file over the size limit as such and says that a repeat fails", asyn
     platform: Platform.NEXT_API,
     toolExecutionContext: incognitoCall(callId),
     fetchImpl: Object.assign(
-      async (input: Parameters<typeof fetch>[0]) =>
+      async (input: string | URL | Request) =>
         String(input instanceof Request ? input.url : input).endsWith(
           "/robots.txt",
         )
@@ -253,7 +256,9 @@ it("keeps a robots reset distinct from a policy denial and never starts a downlo
     fetchImpl: Object.assign(
       async (input: string | URL | Request) => {
         requests.push(input instanceof Request ? input.url : String(input));
-        return Promise.reject(Object.assign(new Error("Fixture reset"), { code: "ECONNRESET" }));
+        return Promise.reject(
+          Object.assign(new Error("Fixture reset"), { code: "ECONNRESET" }),
+        );
       },
       { preconnect: globalThis.fetch.preconnect },
     ),
@@ -314,7 +319,15 @@ it("puts a bare name under /documents/ and leaves a named place alone", () => {
   ] as const) {
     expect(underDocuments(sent, defaultLocale)).toBe(path);
   }
-  for (const kept of ["/documents/a.csv", "documents/a.csv", "/threads/a.csv", "threads/a.csv", "../a.csv", "~/a.csv", "C:/a.csv"]) {
+  for (const kept of [
+    "/documents/a.csv",
+    "documents/a.csv",
+    "/threads/a.csv",
+    "threads/a.csv",
+    "../a.csv",
+    "~/a.csv",
+    "C:/a.csv",
+  ]) {
     expect(underDocuments(kept, defaultLocale)).toBe(kept);
   }
 });
