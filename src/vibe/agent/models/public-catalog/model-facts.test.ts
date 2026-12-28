@@ -12,7 +12,7 @@ import {
 } from "next-vibe/agent/models/models";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 
-import { collectSitemapEntries } from "@/_pages/_root/sitemap.xml/build-sitemap";
+import { collectSitemapEntries } from "@/seo/sitemap/build-sitemap";
 import { listCatalogEntries } from "./model-catalog-entries";
 import {
   buildComparePickers,

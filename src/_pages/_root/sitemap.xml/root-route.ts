@@ -10,8 +10,8 @@ import {
   buildSitemapIndexXml,
   buildSitemapXml,
   parseSitemapPart,
-} from "./build-sitemap";
-import { loadSitemapInputs } from "./sitemap-source";
+} from "@/seo/sitemap/build-sitemap";
+import { loadSitemapInputs } from "@/seo/sitemap/sitemap-source";
 
 /**
  * Never prerender. The index reads no request data, so `next build` would

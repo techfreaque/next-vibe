@@ -17,8 +17,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 
-import { listSitemapUrls } from "@/_pages/_root/sitemap.xml/build-sitemap";
-import { loadSitemapInputs } from "@/_pages/_root/sitemap.xml/sitemap-source";
+import { listSitemapUrls } from "@/seo/sitemap/build-sitemap";
+import { loadSitemapInputs } from "@/seo/sitemap/sitemap-source";
 import { warmModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import { configScopedTranslation } from "@/env/i18n";
 

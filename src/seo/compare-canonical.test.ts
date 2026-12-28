@@ -5,7 +5,7 @@ import * as envAvailability from "next-vibe/agent/env-availability";
 import {
   buildSitemapXml,
   comparePairSitemapLocales,
-} from "@/_pages/_root/sitemap.xml/build-sitemap";
+} from "@/seo/sitemap/build-sitemap";
 import {
   canonicalComparisonPathForSlugs,
   FROZEN_COMPARISON_PAIRS,

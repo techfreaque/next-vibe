@@ -13,7 +13,7 @@ import {
 } from "next-vibe/tooling/testing/test-fetch-guard";
 import { z } from "zod";
 
-import { SITEMAP_STATIC_PATHS } from "./_root/sitemap.xml/build-sitemap";
+import { SITEMAP_STATIC_PATHS } from "@/seo/sitemap/build-sitemap";
 import { blogPostSeoLocales } from "./story/blog/posts-meta";
 import { crawlLinkRel } from "../vibe/ui/crawl-link-rel";
 

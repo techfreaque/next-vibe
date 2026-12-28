@@ -74,7 +74,7 @@ import {
 } from "../../story/uncensored-ai-faq/faq-data";
 import { loadUncensoredFaqData } from "../../story/uncensored-ai-faq/faq-loader";
 import { scopedTranslation as faqTranslation } from "../../story/uncensored-ai-faq/i18n";
-import { sitemapLocales } from "../sitemap.xml/build-sitemap";
+import { sitemapLocales } from "@/seo/sitemap/build-sitemap";
 import { scopedTranslation } from "./i18n";
 
 const SITE_LANGUAGE_CODES = [

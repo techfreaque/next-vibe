@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { SEO_LOCALES } from "next-vibe/core/i18n/core/seo-locales";
 import { z } from "zod";
 
-import type { SitemapUrl } from "@/_pages/_root/sitemap.xml/build-sitemap";
+import type { SitemapUrl } from "@/seo/sitemap/build-sitemap";
 
 import { INDEXNOW_URL_SLICE } from "./constants";
 import { contentRevisionForPath, sitemapPathFromUrl } from "./revisions";

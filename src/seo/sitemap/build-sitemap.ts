@@ -20,7 +20,7 @@ import {
 
 import { configScopedTranslation } from "@/env/i18n";
 
-import { CREATE_KINDS } from "../../create/_shared/create-kinds";
+import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
 import {
   CLAUDE_COMPARISON_ANCHORS,
   CLAUDE_COMPARISON_PARTNERS,
@@ -42,11 +42,11 @@ import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-medi
 import {
   BLOG_POST_DATES,
   blogPostSeoLocales,
-} from "../../story/blog/posts-meta";
-import { UNCENSORED_AI_FAQ_PATH } from "../../story/blog/topics";
-import { listCompareEntries } from "../../story/compare/_shared/platforms";
-import { AI_SUBSCRIPTION_GUIDE_PATH } from "../../story/self-host/subscription-path";
-import { FAQ_UPDATED_DATE } from "../../story/uncensored-ai-faq/faq-data";
+} from "@/_pages/story/blog/posts-meta";
+import { UNCENSORED_AI_FAQ_PATH } from "@/_pages/story/blog/topics";
+import { listCompareEntries } from "@/_pages/story/compare/_shared/platforms";
+import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/story/self-host/subscription-path";
+import { FAQ_UPDATED_DATE } from "@/_pages/story/uncensored-ai-faq/faq-data";
 import { COMPARE_PAIR_DEMAND } from "./compare-demand";
 import { MODEL_PAGE_DEMAND } from "./model-demand";
 

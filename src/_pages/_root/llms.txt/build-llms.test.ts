@@ -52,7 +52,7 @@ import {
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "../../story/self-host/subscription-path";
 import { listFaqAnswers } from "../../story/uncensored-ai-faq/faq-data";
 import { loadUncensoredFaqData } from "../../story/uncensored-ai-faq/faq-loader";
-import { listSitemapUrls, sitemapLocales } from "../sitemap.xml/build-sitemap";
+import { listSitemapUrls, sitemapLocales } from "@/seo/sitemap/build-sitemap";
 import { buildLlmsTxt, llmsTxtResponse, resolveLlmsLocale } from "./build-llms";
 
 const EM_DASH = "—";

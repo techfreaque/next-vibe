@@ -7,7 +7,7 @@ import {
   SEO_LOCALES,
 } from "next-vibe/core/i18n/core/seo-locales";
 
-import { CREATE_KINDS } from "../../create/_shared/create-kinds";
+import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
 import { moreComparisons } from "next-vibe/agent/models/public-catalog/model-compare";
 import {
   canonicalComparisonPath,
@@ -19,7 +19,7 @@ import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-medi
 import {
   BLOG_POST_DATES,
   GUIDES_PENDING_PT_ID,
-} from "../../story/blog/posts-meta";
+} from "@/_pages/story/blog/posts-meta";
 import {
   buildSitemapIndexXml,
   buildSitemapXml,
@@ -35,7 +35,7 @@ import {
 } from "./build-sitemap";
 import { COMPARE_PAIR_DEMAND } from "./compare-demand";
 import { MODEL_PAGE_DEMAND } from "./model-demand";
-import * as rootRoute from "./root-route";
+import * as rootRoute from "@/_pages/_root/sitemap.xml/root-route";
 
 /** Every provider key configured. */
 const ALL: AgentEnvAvailability = {

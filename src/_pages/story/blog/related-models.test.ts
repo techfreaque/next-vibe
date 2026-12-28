@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 
-import { collectSitemapEntries } from "../../_root/sitemap.xml/build-sitemap";
+import { collectSitemapEntries } from "@/seo/sitemap/build-sitemap";
 import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import type { BlogPostSlug } from "./posts-meta";
 import { RELATED_MODEL_SPECS, relatedModelLinks } from "./related-models-data";
