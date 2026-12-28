@@ -60,7 +60,7 @@ export const translations = {
     intro:
       "The two cheapest text models in each tier, read from our registry. Cheap does not mean weak: these are the ones that stretch {{guestCredits}} credits furthest.",
     footnote:
-      "Per message means one reference exchange on the cheapest route. On {{cheapestModel}}, {{guestCredits}} guest credits cover about {{guestMessages}} short messages. Long chats and long answers cost more.",
+      "Prices show a short reply without history on the cheapest provider. Longer chats can cost more.",
   },
   table: {
     model: "Model",

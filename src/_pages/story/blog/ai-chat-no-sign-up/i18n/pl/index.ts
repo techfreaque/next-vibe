@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Dwa najtańsze modele tekstowe z każdej grupy, prosto z naszego rejestru. Tani nie znaczy słaby: to z nimi {{guestCredits}} kredytów starczy na najdłużej.",
     footnote:
-      "Za wiadomość oznacza jedną referencyjną wymianę na najtańszej trasie. {{guestCredits}} kredytów gościa to na modelu {{cheapestModel}} około {{guestMessages}} krótkich wiadomości. Długie rozmowy i długie odpowiedzi kosztują więcej.",
+      "Ceny dotyczą krótkiej odpowiedzi bez historii rozmowy u najtańszego dostawcy. Dłuższy czat może kosztować więcej.",
   },
   table: {
     model: "Model",

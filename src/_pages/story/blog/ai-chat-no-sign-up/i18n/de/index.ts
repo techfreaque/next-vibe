@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Die zwei günstigsten Textmodelle jeder Stufe, direkt aus unserem Modellregister. Günstig heißt nicht schwach: Mit diesen reichen {{guestCredits}} Credits am weitesten.",
     footnote:
-      "Pro Nachricht meint einen Referenz-Austausch über die günstigste Route. Mit {{cheapestModel}} reichen {{guestCredits}} Gast-Credits für etwa {{guestMessages}} kurze Nachrichten. Lange Chats und lange Antworten kosten mehr.",
+      "Die Preise gelten für eine kurze Antwort ohne Chatverlauf beim günstigsten Anbieter. Längere Chats können mehr kosten.",
   },
   table: {
     model: "Modell",

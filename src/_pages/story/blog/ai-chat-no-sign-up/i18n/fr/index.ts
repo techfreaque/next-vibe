@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Les deux modèles de texte les moins chers de chaque catégorie, tirés de notre registre. Pas cher ne veut pas dire faible : ce sont eux qui font durer {{guestCredits}} crédits le plus longtemps.",
     footnote:
-      "Par message désigne un échange de référence sur la route la moins chère. Avec {{cheapestModel}}, {{guestCredits}} crédits invité couvrent environ {{guestMessages}} messages courts. Les longues conversations et les longues réponses coûtent plus.",
+      "Les tarifs correspondent à une réponse courte sans historique chez le fournisseur le moins cher. Les conversations longues peuvent coûter plus cher.",
   },
   table: {
     model: "Modèle",

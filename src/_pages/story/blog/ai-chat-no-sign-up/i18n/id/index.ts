@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Dua model teks termurah di setiap tingkat, dibaca dari registri kami. Murah bukan berarti lemah: model inilah yang membuat {{guestCredits}} kredit bertahan paling lama.",
     footnote:
-      "Per pesan berarti satu pertukaran acuan di rute termurah. Dengan {{cheapestModel}}, {{guestCredits}} kredit tamu cukup untuk sekitar {{guestMessages}} pesan pendek. Chat panjang dan jawaban panjang butuh lebih banyak kredit.",
+      "Harga berlaku untuk jawaban singkat tanpa riwayat dari penyedia termurah. Chat yang lebih panjang bisa lebih mahal.",
   },
   table: {
     model: "Model",

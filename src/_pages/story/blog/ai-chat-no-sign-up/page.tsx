@@ -12,6 +12,7 @@
 import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { Div } from "next-vibe/ui/components/div";
 import { EyeOff } from "next-vibe/ui/components/icons/EyeOff";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
@@ -30,9 +31,10 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
+import { type AnswerAverages, averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import { getSubscriptionTiers } from "@/products/platform-products";
@@ -62,8 +64,7 @@ import { UncensoredModelTable, type UncensoredRow } from "../uncensored-rows";
 import { loadCheapestRowsByTier } from "../uncensored-rows-data";
 import { scopedTranslation } from "./i18n";
 
-export const dynamic = "force-static";
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 const SLUG = "ai-chat-no-sign-up";
 const PATH = `/story/blog/${SLUG}`;
@@ -111,6 +112,7 @@ export interface NoSignUpPostPageData {
   locale: CountryLanguage;
   us: UsParams;
   rows: UncensoredRow[];
+  averages: AnswerAverages | null;
   plans: NoSignUpPlanRow[];
 }
 
@@ -120,9 +122,12 @@ export async function tanstackLoader({
   const { locale } = await params;
   const { loadUsFacts, usParams } =
     await import("../../compare/_shared/us-facts");
-  const [facts, rows] = await Promise.all([
+  const { readAnswerAverages } =
+    await import("@/credits/answer-averages-repository");
+  const [facts, rows, averages] = await Promise.all([
     loadUsFacts(locale),
     loadCheapestRowsByTier(locale, PER_TIER),
+    readAnswerAverages(createEndpointLogger(false, locale)),
   ]);
   const { t: productT } = productsScopedTranslation.scopedT(locale);
   const plans: NoSignUpPlanRow[] = getSubscriptionTiers(locale).map((tier) => ({
@@ -131,7 +136,7 @@ export async function tanstackLoader({
     price: tier.priceLabel,
     credits: tier.creditsLabel,
   }));
-  return { locale, us: usParams(facts), rows, plans };
+  return { locale, us: usParams(facts), rows, plans, averages };
 }
 
 export const generateMetadata = async ({
@@ -156,28 +161,23 @@ export function TanstackPage({
   us,
   rows,
   plans,
+  averages,
 }: NoSignUpPostPageData): JSX.Element {
   const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
-  const cheapest = rows.toSorted(
-    (a, b) => a.creditsPerMessage - b.creditsPerMessage,
-  )[0];
   const guestCredits = Number(us.guestCredits);
-  const stats = {
-    ...us,
-    cheapestModel: modelFact(cheapest, (m) => m.name),
-    cheapestPrice: modelFact(cheapest, (m) => m.messagePrice),
-    guestMessages:
-      cheapest === undefined || cheapest.creditsPerMessage <= 0
-        ? ""
-        : formatNumber(
-            Math.floor(guestCredits / cheapest.creditsPerMessage),
-            locale,
-          ),
-  };
+  const measured = rows
+    .flatMap((row) => {
+      const average = averages?.[row.id];
+      return average === undefined ? [] : [{ name: row.name, average }];
+    })
+    .toSorted((a, b) => a.average - b.average)[0];
+  const count =
+    measured === undefined ? 0 : averageUses(guestCredits, measured.average);
+  const stats = us;
   const faq = FAQ_KEYS.map((key) => ({
     key,
     question: t(`faq.${key}.q`, stats),
@@ -352,12 +352,24 @@ export function TanstackPage({
               labels={{
                 model: t("table.model"),
                 context: t("table.context"),
-                price: t("table.price"),
+                price: modelsT("plans.shortReply"),
                 chat: t("table.chat"),
                 chatLink: (name) => t("table.chatLink", { model: name }),
               }}
             />
-            <ArticleP>{t("starters.footnote", stats)}</ArticleP>
+            <ArticleP>
+              {t("starters.footnote")}
+              {measured !== undefined && count > 0 && (
+                <>
+                  {" "}
+                  {modelsT("plans.averageAllowance", {
+                    credits: formatNumber(guestCredits, locale),
+                    count: formatNumber(count, locale),
+                    model: measured.name,
+                  })}
+                </>
+              )}
+            </ArticleP>
           </ArticleSection>
         )}
 

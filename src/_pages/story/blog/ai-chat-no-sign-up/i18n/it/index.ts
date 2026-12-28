@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     intro:
       "I due modelli di testo più economici di ogni fascia, presi dal nostro registro. Economico non vuol dire debole: sono quelli che fanno durare di più {{guestCredits}} crediti.",
     footnote:
-      "Per messaggio indica uno scambio di riferimento sulla rotta più economica. Con {{cheapestModel}}, {{guestCredits}} crediti ospite bastano per circa {{guestMessages}} messaggi brevi. Le chat lunghe e le risposte lunghe costano di più.",
+      "I prezzi si riferiscono a una risposta breve senza cronologia con il fornitore più economico. Le conversazioni lunghe possono costare di più.",
   },
   table: {
     model: "Modello",

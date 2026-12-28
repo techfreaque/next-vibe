@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Los dos modelos de texto más baratos de cada categoría, sacados de nuestro registro. Barato no significa flojo: son los que hacen rendir más {{guestCredits}} créditos.",
     footnote:
-      "Por mensaje significa un intercambio de referencia en la ruta más barata. Con {{cheapestModel}}, {{guestCredits}} créditos de invitado dan para unos {{guestMessages}} mensajes cortos. Los chats largos y las respuestas largas cuestan más.",
+      "Los precios corresponden a una respuesta corta sin historial con el proveedor más barato. Los chats más largos pueden costar más.",
   },
   table: {
     model: "Modelo",
