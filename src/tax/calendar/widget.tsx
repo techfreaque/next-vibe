@@ -1,13 +1,8 @@
 "use client";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "next-vibe/ui/components/alert";
-import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
@@ -28,7 +23,10 @@ import {
 } from "next-vibe/ui/components/table";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatDocMonth,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -82,6 +80,15 @@ function statusVariant(status: ObligationStatus): StatusPillVariant {
     return "success";
   }
   return "muted";
+}
+
+/** "2026-11" as November 2026 and "2026-Q4" as Q4 2026. */
+function periodName(period: string, locale: CountryLanguage): string {
+  const quarter = /^(\d{4})-(Q[1-4])$/.exec(period);
+  if (quarter) {
+    return `${quarter[2]} ${quarter[1]}`;
+  }
+  return formatDocMonth(period, locale);
 }
 
 function SummaryCountCard({
@@ -371,29 +378,6 @@ export function TaxCalendarWidget(): JSX.Element {
 
       {ready && data ? (
         <Div className="flex flex-col gap-4">
-          {/* Context strip */}
-          <Div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-            <Div className="flex flex-wrap items-center gap-2">
-              <Span className="font-medium text-foreground">
-                {data.reportCompanyName}
-              </Span>
-              <Badge variant="outline">{countryLabel}</Badge>
-              <Badge variant="secondary">{regimeT(data.taxRegime)}</Badge>
-            </Div>
-            <Span className="tabular-nums text-xs">
-              {t("widget.windowRange", {
-                from: formatDocDate(data.windowFrom, locale),
-                to: formatDocDate(data.windowTo, locale),
-              })}
-            </Span>
-          </Div>
-
-          {/* Mandatory statutory disclaimer */}
-          <Alert>
-            <AlertTitle>{t("widget.disclaimerTitle")}</AlertTitle>
-            <AlertDescription>{data.disclaimer}</AlertDescription>
-          </Alert>
-
           {/* KPI summary strip */}
           <Div className="grid grid-cols-2 gap-3 @xl:grid-cols-5">
             <SummaryCountCard
@@ -473,8 +457,8 @@ export function TaxCalendarWidget(): JSX.Element {
                       <TableCell className="py-2 font-medium">
                         {kindLabels[item.kind]}
                       </TableCell>
-                      <TableCell className="py-2 font-mono text-xs tabular-nums">
-                        {item.periodLabel}
+                      <TableCell className="py-2">
+                        {periodName(item.periodLabel, locale)}
                       </TableCell>
                       <TableCell className="py-2">
                         <Div className="flex flex-col gap-0.5">
@@ -553,6 +537,19 @@ export function TaxCalendarWidget(): JSX.Element {
                 )}
               </TableBody>
             </Table>
+          </Div>
+          <Div className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <Span>
+              {[
+                countryLabel,
+                regimeT(data.taxRegime),
+                t("widget.windowRange", {
+                  from: formatDocDate(data.windowFrom, locale),
+                  to: formatDocDate(data.windowTo, locale),
+                }),
+              ].join(", ")}
+            </Span>
+            <Span>{data.disclaimer}</Span>
           </Div>
         </Div>
       ) : (
