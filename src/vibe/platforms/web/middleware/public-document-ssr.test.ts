@@ -74,7 +74,8 @@ it("renders marked public documents without a lead or optional database reads", 
     await import("@/_pages/models/[modelId]/page");
   const { loadSkillLandingPage } =
     await import("@/_pages/skill/[skillId]/loader");
-  const { tanstackLoader: loadStudioHub } = await import("@/_pages/create/page");
+  const { tanstackLoader: loadStudioHub } =
+    await import("@/_pages/create/page");
   const { tanstackLoader: loadGenerator } =
     await import("@/_pages/create/[kind]/page");
   const locale = defaultLocale;
@@ -165,7 +166,7 @@ it("renders marked public documents without a lead or optional database reads", 
   const markup = renderToStaticMarkup(
     RootProviders({ ...root, children: renderModel(model) }),
   );
-  expect(markup).toContain(model.facts.name);
+  expect(markup).toContain("facts" in model ? model.facts.name : modelId);
   expect(markup).toContain("<h1");
   requestPath = `/${locale}/skill/uncensored`;
   const skill = await loadSkillLandingPage({
