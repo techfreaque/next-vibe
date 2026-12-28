@@ -46,7 +46,9 @@ it("hydrates the prefetched companion before displaying the live skill", async (
   const button = selection("thea");
   const html = renderToString(button);
   expect(html).toContain(bootSkill.name);
-  expect(html).toMatch(/~[\d.]+ credits · short reply/);
+  expect(html).toContain("Kimi K3");
+  expect(html).not.toContain("credits");
+  expect(html).not.toContain("short reply");
   expect(html).not.toContain(liveSkill.name);
   expect(renderToString(selection("other-skill"))).not.toContain(
     bootSkill.name,

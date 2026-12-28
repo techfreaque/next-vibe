@@ -140,7 +140,10 @@ import type {
   AnyRoleModelSelection,
   FiltersModelSelection,
 } from "../selection";
-import { ModelCreditDisplay } from "./model-credit-display";
+import {
+  ChatPriceComparisonNote,
+  ModelCreditDisplay,
+} from "./model-credit-display";
 import {
   MODEL_KIND_PROFILES,
   type ModelFact,
@@ -453,6 +456,7 @@ interface ModelCardProps {
   facts?: readonly ModelFact[];
   /** Show which media the model reads (chat lists only) */
   showInputIcons?: boolean;
+  compareChatPrices: boolean;
 }
 
 export function ModelCard({
@@ -471,6 +475,7 @@ export function ModelCard({
   priceModel,
   facts = [],
   showInputIcons = true,
+  compareChatPrices,
 }: ModelCardProps): JSX.Element {
   const isUnavailable = disabled || Boolean(setupRequired);
 
@@ -518,7 +523,11 @@ export function ModelCard({
         }
         // Narrow cards (phones, the nested skill editor): price and preview
         // button move to their own line, so the name keeps the full width.
-        trailingClassName="@max-sm:basis-full @max-sm:justify-end"
+        trailingClassName={
+          compareChatPrices
+            ? "w-24 justify-end"
+            : "@max-sm:basis-full @max-sm:justify-end"
+        }
         trailing={
           <>
             {!isUnavailable && (
@@ -535,9 +544,15 @@ export function ModelCard({
               <ModelCreditDisplay
                 modelId={model.id}
                 modelOption={priceModel ?? model}
-                variant="badge"
+                compareChatPrices={compareChatPrices}
+                variant={compareChatPrices ? "text" : "badge"}
+                showMoney={!compareChatPrices}
                 badgeVariant={selected ? "outline" : "secondary"}
-                className="text-xs h-5"
+                className={
+                  compareChatPrices
+                    ? "text-right text-xs text-muted-foreground tabular-nums"
+                    : "text-xs h-5"
+                }
                 // By card width, not viewport: in the ~400 px popover the
                 // dollar hint would squeeze names onto two lines.
                 moneyClassName="hidden @lg:inline"
@@ -545,8 +560,13 @@ export function ModelCard({
                 viewerIsOwner={viewerIsOwner}
               />
             )}
-            {selected && !setupRequired && (
-              <Check className="h-4 w-4 text-primary" />
+            {(compareChatPrices || (selected && !setupRequired)) && (
+              <Check
+                className={cn(
+                  "h-4 w-4 shrink-0 text-primary",
+                  (!selected || setupRequired) && "invisible",
+                )}
+              />
             )}
           </>
         }
@@ -694,16 +714,6 @@ function ProviderChips({
             )}
           >
             {label}
-            <ModelCreditDisplay
-              modelId={option.id}
-              modelOption={routed}
-              variant="text"
-              interactive={false}
-              showMoney={false}
-              className="tabular-nums opacity-80"
-              locale={locale}
-              viewerIsOwner
-            />
           </Button>
         );
       })}
@@ -1122,6 +1132,7 @@ export function ModelSelector({
   }, [allowedRoles]);
   const [modelTypeTab, setModelTypeTab] =
     useState<ModelType>(defaultModelTypeTab);
+  const compareChatPrices = kind === "chat" && modelTypeTab === "text";
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
 
@@ -2031,6 +2042,7 @@ export function ModelSelector({
           viewerIsOwner={isAdmin}
           facts={modelFactsFor(model, kind)}
           showInputIcons={profile.inputIcons}
+          compareChatPrices={compareChatPrices}
         />
       ));
     }
@@ -2073,6 +2085,7 @@ export function ModelSelector({
             }
             facts={modelFactsFor(representative, kind)}
             showInputIcons={profile.inputIcons}
+            compareChatPrices={compareChatPrices}
           />
           {group.options.length > 1 && (
             <ProviderChips
@@ -2142,6 +2155,8 @@ export function ModelSelector({
     onRemovePrimarySort: handleRemovePrimarySort,
     onRemoveSecondarySort: handleRemoveSecondarySort,
   });
+
+  const hasDisplayModels = Object.keys(displayModels).length > 0;
 
   return (
     <TooltipProvider>
@@ -2269,21 +2284,21 @@ export function ModelSelector({
                   locale={locale}
                 />
               </Span>
-              {/* The price sits under the name, so a narrow card (390 px)
-                  never squeezes the name to a few letters. */}
-              <ModelCreditDisplay
-                modelId={bestModel.id}
-                modelOption={
-                  getOwnerChatPriceRoute(bestModel.id, user, availability) ??
-                  bestModel
-                }
-                variant="badge"
-                badgeVariant="secondary"
-                className="mt-1.5 flex h-5 w-fit max-w-full text-xs bg-background/60"
-                moneyClassName="hidden @3xs:inline"
-                locale={locale}
-                viewerIsOwner={isAdmin}
-              />
+              {!compareChatPrices && (
+                <ModelCreditDisplay
+                  modelId={bestModel.id}
+                  modelOption={
+                    getOwnerChatPriceRoute(bestModel.id, user, availability) ??
+                    bestModel
+                  }
+                  variant="badge"
+                  badgeVariant="secondary"
+                  className="mt-1.5 flex h-5 w-fit max-w-full text-xs bg-background/60"
+                  moneyClassName="hidden @3xs:inline"
+                  locale={locale}
+                  viewerIsOwner={isAdmin}
+                />
+              )}
             </Div>
             <VoiceSampleButton
               voiceId={bestModel.id}
@@ -2611,7 +2626,11 @@ export function ModelSelector({
 
         {/* Models list */}
         <Div className="flex flex-col gap-3">
-          {Object.keys(displayModels).length === 0 ? (
+          {compareChatPrices &&
+            (hasDisplayModels || searchExtraModels.length > 0) && (
+              <ChatPriceComparisonNote locale={locale} />
+            )}
+          {!hasDisplayModels ? (
             <Div className="p-4 text-center text-sm text-muted-foreground border rounded-lg">
               {searchQuery.trim()
                 ? t("selector.noSearchResults", { query: searchQuery.trim() })

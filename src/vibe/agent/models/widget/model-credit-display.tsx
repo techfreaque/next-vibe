@@ -120,6 +120,8 @@ export interface ModelCreditDisplayProps {
    * instead of a credit price: the owner pays no credits there.
    */
   viewerIsOwner?: boolean;
+  /** A shared short-reply reference and a quiet numeric column in chat pickers. */
+  compareChatPrices?: boolean;
 }
 
 /**
@@ -169,6 +171,27 @@ function creditNumberFormat(locale: CountryLanguage): Intl.NumberFormat {
   return formatter;
 }
 
+export function ChatPriceComparisonNote({
+  locale,
+}: {
+  locale: CountryLanguage;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const chatPrice = useContext(ChatPriceContext);
+  const format = creditNumberFormat(locale);
+  const { inputTokens, outputTokens } = CHAT_MESSAGE_PRICE_REFERENCE;
+  return (
+    <Span className="block text-xs leading-snug text-muted-foreground">
+      {chatPrice?.turns.length
+        ? t("creditDisplay.tokenBased.comparisonInChat")
+        : t("creditDisplay.tokenBased.comparison", {
+            input: format.format(inputTokens),
+            output: format.format(outputTokens),
+          })}
+    </Span>
+  );
+}
+
 /**
  * Unified component for displaying model credit costs across all model types.
  *
@@ -197,9 +220,14 @@ export function ModelCreditDisplay({
   showMoney = true,
   moneyClassName,
   viewerIsOwner = false,
+  compareChatPrices = false,
 }: ModelCreditDisplayProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const chatPrice = useContext(ChatPriceContext);
+  const currentChatPrice = useContext(ChatPriceContext);
+  const chatPrice =
+    compareChatPrices && !currentChatPrice?.turns.length
+      ? undefined
+      : currentChatPrice;
   const average = useContext(AnswerAveragesContext)?.[modelId];
   const numberFormatter = creditNumberFormat(locale);
   const formatNumber = (value: number): string => numberFormatter.format(value);
@@ -683,6 +711,10 @@ export function ModelCreditDisplay({
   }
 
   // ─── Render ─────────────────────────────────────────────────────────────────
+
+  if (compareChatPrices && model && subscription === null) {
+    costText = formatCreditEstimate(costCredits, locale, 2);
+  }
 
   // Human scale next to the credit price: "≈ $0.04" in the checkout currency
   const moneyText =

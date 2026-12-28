@@ -233,6 +233,10 @@ export const translations: typeof enTranslations = {
       lessThanMin: "<0,1",
     },
     tokenBased: {
+      comparison:
+        "Szacunkowy koszt krótkiej odpowiedzi w kredytach: około {{input}} tokenów wejściowych i {{output}} wyjściowych. Kontekst i narzędzia mogą zwiększyć koszt.",
+      comparisonInChat:
+        "Szacunkowy koszt kolejnej odpowiedzi w tym czacie, w kredytach. Dłuższe wiadomości i użycie narzędzi mogą zwiększyć koszt.",
       listedRates:
         "Stawki za {{tokens}} tokenów: {{input}} kred. za wejście i {{output}} kred. za tekst odpowiedzi.",
       chatBasis:

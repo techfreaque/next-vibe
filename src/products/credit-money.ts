@@ -102,10 +102,11 @@ export function formatCreditAmount(
 export function formatCreditEstimate(
   credits: number,
   locale: CountryLanguage,
+  maximumFractionDigits = credits < 1 ? 3 : 1,
 ): string {
-  const minimum = 0.001;
+  const minimum = 10 ** -maximumFractionDigits;
   const formatter = new Intl.NumberFormat(toIntlLocale(locale), {
-    maximumFractionDigits: credits < 1 ? 3 : 1,
+    maximumFractionDigits,
   });
   return credits > 0 && credits < minimum
     ? `<${formatter.format(minimum)}`

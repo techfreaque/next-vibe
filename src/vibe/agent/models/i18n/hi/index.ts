@@ -224,6 +224,10 @@ export const translations: typeof enTranslations = {
       lessThanMin: "<0.1",
     },
     tokenBased: {
+      comparison:
+        "छोटे जवाब के लिए अनुमानित क्रेडिट: करीब {{input}} इनपुट और {{output}} आउटपुट टोकन। बातचीत का संदर्भ और टूल इस्तेमाल करने से खर्च बढ़ सकता है।",
+      comparisonInChat:
+        "इस चैट के अगले जवाब के लिए अनुमानित क्रेडिट। लंबे संदेश और टूल का इस्तेमाल खर्च बढ़ा सकते हैं।",
       listedRates:
         "हर {{tokens}} टोकन की दर: इनपुट के लिए {{input}} क्रेडिट, टेक्स्ट आउटपुट के लिए {{output}}।",
       chatBasis:

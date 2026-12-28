@@ -225,6 +225,10 @@ export const translations = {
       lessThanMin: "<0.1",
     },
     tokenBased: {
+      comparison:
+        "Estimated credits for a short reply: about {{input}} input and {{output}} output tokens. Context and tools can raise the total.",
+      comparisonInChat:
+        "Estimated credits for your next reply in this chat. Longer messages and tool use can raise the total.",
       listedRates:
         "Listed credits per {{tokens}} tokens: {{input}} for input, {{output}} for text output.",
       chatBasis:

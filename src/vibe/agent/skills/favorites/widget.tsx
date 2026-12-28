@@ -78,7 +78,10 @@ import { TOUR_DATA_ATTRS } from "../../ai-stream/stream/widget/chat-ui/data-attr
 import { useModelSelectorState } from "../../chat/model-selector-state";
 import { ChatSettingsRepositoryClient } from "../../chat/settings/repository-client";
 import { parseSkillId } from "../../chat/slugify";
-import { ViewerModelCreditDisplay } from "../../models/widget/model-credit-display";
+import {
+  ChatPriceComparisonNote,
+  ViewerModelCreditDisplay,
+} from "../../models/widget/model-credit-display";
 import { ShareSkillDialog } from "../[id]/share-skill";
 import { DEFAULT_SKILLS } from "../config";
 import { NO_SKILL_ID } from "../constants";
@@ -487,14 +490,14 @@ const VariantRow = React.memo(function VariantRow({
           </Div>
         )}
 
-        <Div className="flex min-w-0 flex-1 flex-col items-start sm:flex-row sm:items-center">
+        <Div className="flex min-w-0 flex-1 items-center gap-1">
           <Button
             type="button"
             variant="ghost"
             aria-current={isActive ? "true" : undefined}
             onClick={() => !isActive && void handleSelectFavorite(item)}
             className={cn(
-              "h-auto min-h-11 min-w-0 flex-1 justify-start gap-2.5 rounded-lg px-2 pt-1.5 pb-0 text-left font-normal sm:py-1.5 whitespace-normal hover:bg-transparent",
+              "h-auto min-h-11 min-w-0 flex-1 justify-start gap-2.5 rounded-lg px-2 py-1.5 text-left font-normal whitespace-normal hover:bg-transparent",
               isActive && "cursor-default",
             )}
           >
@@ -520,17 +523,19 @@ const VariantRow = React.memo(function VariantRow({
             </Div>
           </Button>
 
-          {item.modelId && (
-            <Div className="shrink-0 self-start pb-1.5 pl-[34px] sm:self-end sm:pl-0">
+          <Div className="flex w-14 shrink-0 justify-end text-right sm:w-20">
+            {item.modelId && (
               <ViewerModelCreditDisplay
                 modelId={item.modelId}
                 variant="text"
-                className="text-xs leading-tight text-muted-foreground tabular-nums"
+                compareChatPrices
+                showMoney={false}
+                className="whitespace-normal break-words text-xs leading-tight text-muted-foreground tabular-nums"
                 locale={deps.locale}
                 user={deps.user}
               />
-            </Div>
-          )}
+            )}
+          </Div>
         </Div>
 
         <Div className="flex w-5 shrink-0 justify-center">
@@ -1317,6 +1322,9 @@ export function FavoritesListContainer(): React.JSX.Element {
           </Div>
         ) : favoritesList.length > 0 ? (
           <Div className="flex flex-col gap-1">
+            <Div className="px-2 pb-2">
+              <ChatPriceComparisonNote locale={locale} />
+            </Div>
             {sections.map((section, sectionIdx) => (
               <Div
                 key={section.type}

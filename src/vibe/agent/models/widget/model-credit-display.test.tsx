@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
+import { formatCreditEstimate } from "@/products/credit-money";
 
 import {
   ChatModelId,
@@ -16,6 +17,7 @@ import { imageGenModelOptions } from "../../image-generation/models";
 import { SttModelId, sttModelOptions } from "../../speech-to-text/models";
 import { ApiProvider, getModelPrice, ownerSubscriptionName } from "../models";
 import {
+  ChatPriceComparisonNote,
   ChatPriceContext,
   ChatPriceRoute,
   ModelCreditDisplay,
@@ -102,6 +104,33 @@ test("token-priced chat badges identify the message price as an estimate", () =>
   expect(contextual).toMatch(/~[\d.,]+ credits · this chat/);
   // The last charge, grown with the prompt.
   expect(contextual).toContain("~3.8 credits");
+});
+
+test("chat picker puts the shared basis above the rounded prices", () => {
+  const model = chatModelOptionsPool.find(
+    (option) => typeof option.creditCost === "function",
+  );
+  if (!model) {
+    expect.unreachable("A token-priced chat model is needed for the price fixture");
+  }
+  const html = renderToStaticMarkup(
+    <>
+      <ChatPriceComparisonNote locale="en-US" />
+      <ModelCreditDisplay
+        modelId={model.id}
+        modelOption={model}
+        locale="en-US"
+        compareChatPrices
+        variant="text"
+        interactive={false}
+        showMoney={false}
+      />
+    </>,
+  );
+  expect(html.match(/short reply/g)).toHaveLength(1);
+  expect(html).toMatch(/>(?:&lt;)?[\d,.]+<\/span>$/);
+  expect(formatCreditEstimate(0.404, "en-US", 2)).toBe("0.4");
+  expect(formatCreditEstimate(0.0004, "en-US", 2)).toBe("<0.01");
 });
 
 test("Whisper Large V3 shows its listed rate as an estimate on both the direct and relay route", () => {

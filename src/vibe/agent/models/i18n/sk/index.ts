@@ -233,6 +233,10 @@ export const translations: typeof enTranslations = {
       lessThanMin: "< 0,1",
     },
     tokenBased: {
+      comparison:
+        "Odhad kreditov za krátku odpoveď: približne {{input}} vstupných a {{output}} výstupných tokenov. Kontext a nástroje môžu zvýšiť cenu.",
+      comparisonInChat:
+        "Odhad kreditov za ďalšiu odpoveď v tomto chate. Dlhšie správy a používanie nástrojov môžu zvýšiť cenu.",
       listedRates:
         "Cenník za {{tokens}} tokenov: {{input}} kreditov za vstup a {{output}} za textový výstup.",
       chatBasis:

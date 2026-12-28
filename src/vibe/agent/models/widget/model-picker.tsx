@@ -226,18 +226,15 @@ function addedLabel(date: string, locale: CountryLanguage): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
-/** Maker, sort detail and note; on phones the price moves here too. */
-function subtitle(item: ModelPickerItem, extra: string | null): JSX.Element {
-  return (
-    <>
-      <Span className="font-medium text-foreground/80 sm:hidden">
-        {`${item.priceLabel} · `}
-      </Span>
-      {[modelProviders[item.provider]?.name ?? item.provider, extra, item.note]
-        .filter((part) => part)
-        .join(" · ")}
-    </>
-  );
+/** Maker, sort detail and note. */
+function subtitle(item: ModelPickerItem, extra: string | null): string {
+  return [
+    modelProviders[item.provider]?.name ?? item.provider,
+    extra,
+    item.note,
+  ]
+    .filter((part) => part)
+    .join(" · ");
 }
 
 /** Groupings this list has data for (two or more distinct groups). */
@@ -634,12 +631,7 @@ export function ModelPicker({
                   badges={badges(selected, false)}
                   subtitle={subtitle(selected, null)}
                   trailing={
-                    <>
-                      <Span className="hidden text-xs font-medium tabular-nums text-foreground sm:inline">
-                        {selected.priceLabel}
-                      </Span>
-                      <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
-                    </>
+                    <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
                   }
                 />
               ) : (
@@ -879,6 +871,9 @@ export function ModelPicker({
                                 subtitle={
                                   <>
                                     {subtitle(item, detail(item))}
+                                    <Span className="block tabular-nums sm:hidden">
+                                      {item.priceLabel}
+                                    </Span>
                                     <MediaRefusalWarning
                                       quote={item.refusalQuote}
                                       locale={locale}
