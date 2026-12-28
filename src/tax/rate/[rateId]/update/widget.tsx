@@ -11,8 +11,13 @@ import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  formatDocDate,
+  formatPercent,
+} from "next-vibe/unified-ui/_shared/format-money";
+import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -33,6 +38,7 @@ import { type JSX, useEffect, useRef } from "react";
 import { z } from "zod";
 
 import { TaxTypeDB } from "../../../enum";
+import { formatTaxRateLocation } from "../../format-location";
 import listDefinition from "../../list/definition";
 import type definition from "./definition";
 
@@ -44,12 +50,14 @@ export function TaxRateUpdateWidget({
   const data = useWidgetValue<typeof definition.PATCH>();
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.PATCH>();
+  const locale = useWidgetLocale();
 
   const form = useWidgetForm<typeof definition.PATCH>();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const interactive = useWidgetIsInteractive();
   const rateId = form.watch("rateId");
+  const savedRate = form.watch("rate");
   const selected = z.uuid().safeParse(rateId).success;
   const lookup = useApiQuery({
     endpoint: listDefinition.GET,
@@ -113,7 +121,22 @@ export function TaxRateUpdateWidget({
           message={
             data.updated ? t("rate.update.success.description") : undefined
           }
-        />
+        >
+          {data.updated && (
+            <DetailGrid columns={2}>
+              <DetailField
+                label={t("rate.update.name.label")}
+                value={form.getValues("name")}
+              />
+              {savedRate !== undefined && (
+                <DetailField
+                  label={t("rate.update.rate.label")}
+                  value={formatPercent(savedRate, locale)}
+                />
+              )}
+            </DetailGrid>
+          )}
+        </ResultBanner>
         <Button
           type="button"
           variant="outline"
@@ -229,11 +252,25 @@ export function TaxRateUpdateWidget({
               />
               <DetailField
                 label={t("rate.list.response.rate.country")}
-                value={
-                  [stored.country, stored.region].filter(Boolean).join(", ") ||
-                  undefined
-                }
+                value={formatTaxRateLocation(
+                  stored.country,
+                  stored.region,
+                  locale,
+                  t("rate.list.widget.anyCountry"),
+                )}
               />
+              {stored.validFrom && (
+                <DetailField
+                  label={t("rate.list.response.rate.validFrom")}
+                  value={formatDocDate(stored.validFrom, locale)}
+                />
+              )}
+              {stored.validTo && (
+                <DetailField
+                  label={t("rate.list.response.rate.validTo")}
+                  value={formatDocDate(stored.validTo, locale)}
+                />
+              )}
             </DetailGrid>
           )}
           <TextFieldWidget
