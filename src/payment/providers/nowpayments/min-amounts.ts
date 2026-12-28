@@ -12,6 +12,7 @@
 
 import "server-only";
 
+import { fetchProviderForRequest } from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -87,11 +88,13 @@ async function getJson<TSchema extends z.ZodType>(
   let receipt: MinimumFailure["receipt"];
   let stage: MinimumFailure["stage"] = "headers";
   try {
-    // oxlint-disable-next-line restricted/no-raw-fetch -- external API
-    const response = await fetch(`${paymentEnv.NOWPAYMENTS_API_URL}${path}`, {
-      headers: { "x-api-key": paymentEnv.NOWPAYMENTS_API_KEY ?? "" },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    const response = await fetchProviderForRequest(
+      `${paymentEnv.NOWPAYMENTS_API_URL}${path}`,
+      {
+        headers: { "x-api-key": paymentEnv.NOWPAYMENTS_API_KEY ?? "" },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      },
+    );
     const requestId = response.headers
       .get("x-request-id")
       ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];

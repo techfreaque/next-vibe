@@ -11,6 +11,7 @@ import {
 
 const nativeFetch = globalThis.fetch;
 const MAX_REDIRECTS = 20;
+let fetchGuardInstalled = false;
 
 function assertRequestTarget(url: URL | null): void {
   if (url && isSharedBrowserTarget(url)) {
@@ -23,11 +24,7 @@ function assertRequestTarget(url: URL | null): void {
 
 /** Mocks sit above this guard, so only a request that really leaves is refused. */
 function assertUnpaid(url: URL | null, method: string, headers: Headers): void {
-  if (
-    url &&
-    !testPaidCallsAllowed() &&
-    isPaidRequest(url, method, headers)
-  ) {
+  if (url && !testPaidCallsAllowed() && isPaidRequest(url, method, headers)) {
     abortTest(paidCallRefusal(method, url));
   }
 }
@@ -126,6 +123,7 @@ export function installTestFetchGuard(): void {
       nativeFetch.preconnect(...args);
     },
   });
+  fetchGuardInstalled = true;
   const NativeWebSocket = globalThis.WebSocket;
   globalThis.WebSocket = class extends NativeWebSocket {
     constructor(...args: ConstructorParameters<typeof NativeWebSocket>) {
@@ -133,6 +131,16 @@ export function installTestFetchGuard(): void {
       super(...args);
     }
   };
+}
+
+/** A fetch installed by a test takes precedence over recorded responses. */
+export function getTestFetchOverride(): typeof fetch | undefined {
+  const currentFetch = globalThis.fetch;
+  return fetchGuardInstalled &&
+    currentFetch !== guardedFetch &&
+    currentFetch !== nativeFetch
+    ? currentFetch
+    : undefined;
 }
 
 function isPublicDocumentPath(pathname: string): boolean {

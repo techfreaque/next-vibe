@@ -10,6 +10,7 @@
 
 import "server-only";
 
+import { fetchProviderForRequest as providerFetch } from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { z } from "zod";
 
@@ -313,8 +314,7 @@ export async function whopRequest<T extends z.ZodType>(params: {
     ? `?${new URLSearchParams(params.query).toString()}`
     : "";
   try {
-    // oxlint-disable-next-line restricted/no-raw-fetch -- external API
-    const response = await fetch(`${base}${params.path}${search}`, {
+    const response = await providerFetch(`${base}${params.path}${search}`, {
       method: params.method,
       signal: params.signal,
       headers: {
