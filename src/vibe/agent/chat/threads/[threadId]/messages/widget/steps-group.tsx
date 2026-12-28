@@ -46,10 +46,10 @@ import {
 } from "./details-display";
 import {
   hasToolAnswer,
+  type InnerCall,
   isToolDeclined,
   isToolStopped,
   resolveInnerCall,
-  type InnerCall,
   unwrapDirectToolResult,
 } from "./tool-call-result";
 import { ToolDisplay } from "./tool-display";
