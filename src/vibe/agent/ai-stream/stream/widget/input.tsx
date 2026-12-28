@@ -83,6 +83,7 @@ import {
 import { calculateCreditCost } from "../../../models/models";
 import { checkUncensoredConsentBeforeSend } from "../../../models/uncensored-consent/hooks";
 import { UncensoredConsentGate } from "../../../models/uncensored-consent/widget/consent-gate";
+import { ModelCreditDisplay } from "../../../models/widget/model-credit-display";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
 import { ChatFavoritesRepositoryClient } from "../../../skills/favorites/repository-client";
 import {
@@ -90,6 +91,10 @@ import {
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
   getDefaultImageVisionModel,
 } from "../../constants";
+import {
+  availableFreeOfferAlternatives,
+  freeOfferEndedMessage,
+} from "../../model-retirement";
 import {
   getChatModelForUser,
   getChatModelInputsForUser,
@@ -185,6 +190,10 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   const successor = retiredModel
     ? getChatModelSuccessorSuggestion(retiredModel, user, availability)
     : null;
+
+  const offerAlternatives = retiredModel
+    ? availableFreeOfferAlternatives(retiredModel, user, availability)
+    : [];
 
   // Draft key - unique per thread/folder context
   const draftKey = getDraftKey(
@@ -866,8 +875,33 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
             accessibilityRole="alert"
             className="min-w-0 flex-1 basis-56 text-sm"
           >
-            {t("errors.modelRetired", { model: currentModel.name })}
+            {freeOfferEndedMessage(retiredModel, locale) ??
+              t("errors.modelRetired", { model: currentModel.name })}
           </P>
+          {offerAlternatives.map((option) => (
+            <Div key={option.id} className="flex flex-col items-start gap-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-auto whitespace-normal text-left"
+                onClick={(): void => {
+                  void updateSettings({
+                    activeFavoriteId: null,
+                    selectedModel: option.id,
+                  });
+                }}
+              >
+                {t("mediaCompatibility.switchModel", { model: option.name })}
+              </Button>
+              <ModelCreditDisplay
+                modelId={option.id}
+                modelOption={option}
+                locale={locale}
+                variant="text"
+              />
+            </Div>
+          ))}
           {successor && (
             <Button
               type="button"

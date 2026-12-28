@@ -249,11 +249,6 @@ const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
     "uncensoredlabs/muse-glimmer-1.5-abliterated",
   ],
   [
-    ChatModelId.GLM_5_4_UNCENSORED_PROMO,
-    ApiProvider.NANO_GPT,
-    "z-ai/glm-5.4-uncensored:free",
-  ],
-  [
     ChatModelId.CYBERSEEK_1214,
     ApiProvider.NANO_GPT,
     "lyber/cyberseek-1214",
@@ -376,6 +371,7 @@ describe("December model catalog routes", () => {
     ChatModelId.GTP_5_PRO,
     ChatModelId.GPT_5,
     ChatModelId.GPT_5_NANO,
+    ChatModelId.GLM_5_4_UNCENSORED_PROMO,
     ChatModelId.LING_3_2_FLASH_UNCENSORED,
     ChatModelId.QWEN4_CREEKSIDE,
     ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS,

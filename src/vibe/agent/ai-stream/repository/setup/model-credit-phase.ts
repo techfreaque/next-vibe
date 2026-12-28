@@ -33,6 +33,7 @@ import {
   buildMissingKeyMessage,
 } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
+import { freeOfferEndedMessage } from "../../model-retirement";
 import {
   type ChatModelOption,
   findChatModelRouteForUser,
@@ -257,9 +258,11 @@ export async function runModelCreditPhase(params: {
   }
   if (isRetiredChatModel(data.model)) {
     return fail({
-      message: aiStreamT("errors.modelRetired", {
-        model: getChatModelById(data.model).name,
-      }),
+      message:
+        freeOfferEndedMessage(data.model, locale) ??
+        aiStreamT("errors.modelRetired", {
+          model: getChatModelById(data.model).name,
+        }),
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
   }

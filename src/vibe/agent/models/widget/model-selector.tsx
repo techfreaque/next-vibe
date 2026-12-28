@@ -45,6 +45,10 @@ import type { JSX } from "react";
 import { useMemo, useState } from "react";
 
 import {
+  availableFreeOfferAlternatives,
+  freeOfferEndedMessage,
+} from "../../ai-stream/model-retirement";
+import {
   ChatModelId,
   chatModelOptions,
   chatModelOptionsPool,
@@ -72,13 +76,13 @@ import {
   ImageGenModelId,
   imageGenModelOptions,
 } from "../../image-generation/models";
+import type { MediaModelSource } from "../../media-studio/defaults/apply";
 import {
   filterMusicGenModels,
   getBestMusicGenModel,
   MusicGenModelId,
   musicGenModelOptions,
 } from "../../music-generation/models";
-import type { MediaModelSource } from "../../media-studio/defaults/apply";
 import { baseSpeechLanguage } from "../../shared/speech-language";
 import {
   CONTENT_DISPLAY,
@@ -131,11 +135,11 @@ import {
   PRICE_TIER_CHEAP_MAX_CREDITS,
   PRICE_TIER_STANDARD_MAX_CREDITS,
 } from "../models";
+import { formatChatPriceLabel } from "../price-label";
 import type {
   AnyRoleModelSelection,
   FiltersModelSelection,
 } from "../selection";
-import { formatChatPriceLabel } from "../price-label";
 import { ModelCreditDisplay } from "./model-credit-display";
 import {
   MODEL_KIND_PROFILES,
@@ -2097,6 +2101,24 @@ export function ModelSelector({
         allowedRoles ?? ["llm"],
         availability,
       );
+  const offerAlternatives =
+    unservableCurrentPick?.reason === "retired"
+      ? availableFreeOfferAlternatives(
+          unservableCurrentPick.model.id,
+          user,
+          availability,
+        )
+          .filter(
+            (model) =>
+              !allowedRoles ||
+              allowedRoles.some((role) => modelIdMatchesRole(model.id, role)),
+          )
+          .filter(
+            (model) =>
+              !requiredInputs ||
+              requiredInputs.every((input) => model.inputs.includes(input)),
+          )
+      : [];
 
   const hasFilters =
     profile.filters.intelligence ||
@@ -2282,6 +2304,31 @@ export function ModelSelector({
                   ? t("selector.selectModelBelow")
                   : t("selector.noModelsWarning")}
             </Span>
+          </Div>
+        )}
+
+        {offerAlternatives.length > 0 && (
+          <Div className="flex flex-wrap gap-2">
+            {offerAlternatives.map((model) => (
+              <Div key={model.id} className="flex flex-col items-start gap-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-auto whitespace-normal text-left"
+                  disabled={readOnly}
+                  onClick={() => handleModelSelect(model.id)}
+                >
+                  {model.name}
+                </Button>
+                <ModelCreditDisplay
+                  modelId={model.id}
+                  modelOption={model}
+                  locale={locale}
+                  variant="text"
+                />
+              </Div>
+            ))}
           </Div>
         )}
 
@@ -2691,9 +2738,13 @@ function unservablePickMessage(
   locale: CountryLanguage,
 ): string {
   if (pick.reason === "retired") {
-    return streamTranslation.scopedT(locale).t("errors.modelRetired", {
-      model: pick.model.name,
-    });
+    const modelId = pick.model.id;
+    return (
+      freeOfferEndedMessage(modelId, locale) ??
+      streamTranslation.scopedT(locale).t("errors.modelRetired", {
+        model: pick.model.name,
+      })
+    );
   }
   return t(UNSERVABLE_PICK_MESSAGE_KEY[pick.reason], {
     time:

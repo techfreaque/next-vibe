@@ -1481,8 +1481,7 @@ export const translations: typeof enTranslations = {
           "Diese unzensierte GLM-Variante von Obliteratus eignet sich für Code und Bildanalyse. Sie kann Werkzeuge aufrufen und mit unterschiedlicher Denktiefe arbeiten.",
         museGlimmer15Abliterated:
           "Diese unzensierte Muse-Version von UncensoredLabs hilft beim Schreiben und beim Entwickeln von Ideen. Sie kann Bilder lesen und Werkzeuge nutzen.",
-        glm54UncensoredPromo:
-          "Diese unzensierte GLM-Version kann Bilder lesen und Werkzeuge nutzen. Genau diese Variante ist bei NanoGPT zeitlich begrenzt verfügbar.",
+        glm54UncensoredPromo: "Das Gratisangebot ist abgelaufen.",
         cyberSeek1214:
           "Diese unzensierte Variante von DealignAI unterstützt defensive Codeprüfungen. Sie kann Bildschirmfotos auswerten, Code erklären und Ergebnisse strukturiert ausgeben.",
         hy41FlashUncensored:

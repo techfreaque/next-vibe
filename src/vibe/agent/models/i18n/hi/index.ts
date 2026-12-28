@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  freeOfferEnded: "{{model}} का मुफ़्त ऑफ़र समाप्त हो गया है।",
   retiredModel: "{{model}} अब उपलब्ध नहीं है। जारी रखने के लिए {{successor}} चुनें।",
   mediaRefusal: {
     warning:
@@ -254,7 +255,8 @@ export const translations: typeof enTranslations = {
       freeExplanation: "यह फ़्री मॉडल है। इस्तेमाल की कोई सीमा नहीं।",
       freeHighlight: "टेस्टिंग और प्रयोग के लिए एकदम सही।",
       simpleLabel: "तय कीमत:",
-      simpleExplanation: " सीधे जवाब में एक रिक्वेस्ट लगती है। मॉडल कोई टूल इस्तेमाल करे, जैसे तस्वीर बनाने के लिए, तो हर स्टेप पर एक रिक्वेस्ट और लगती है।",
+      simpleExplanation:
+        " सीधे जवाब में एक रिक्वेस्ट लगती है। मॉडल कोई टूल इस्तेमाल करे, जैसे तस्वीर बनाने के लिए, तो हर स्टेप पर एक रिक्वेस्ट और लगती है।",
     },
     media: {
       sttVariablePrice:

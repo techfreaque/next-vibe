@@ -1498,8 +1498,7 @@ export const translations: typeof enTranslations = {
           "Variante sem censura do GLM, criada pela Obliteratus para analisar código e imagens. Utiliza ferramentas e permite ajustar o esforço de raciocínio.",
         museGlimmer15Abliterated:
           "Versão sem censura do Muse da UncensoredLabs para escrever e explorar ideias. Lê imagens e utiliza ferramentas.",
-        glm54UncensoredPromo:
-          "Versão sem censura do GLM que lê imagens e utiliza ferramentas. Esta variante está disponível no NanoGPT por tempo limitado.",
+        glm54UncensoredPromo: "A oferta gratuita terminou.",
         cyberSeek1214:
           "Modelo sem censura da DealignAI para revisão defensiva de código. Analisa capturas de ecrã, explica código e apresenta resultados estruturados.",
         hy41FlashUncensored:

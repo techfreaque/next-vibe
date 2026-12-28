@@ -1469,8 +1469,7 @@ export const translations: typeof enTranslations = {
           "Nieocenzurowana odmiana GLM od Obliteratus do analizy kodu i obrazów. Obsługuje narzędzia i pozwala dobrać intensywność rozumowania.",
         museGlimmer15Abliterated:
           "Nieocenzurowana wersja Muse od UncensoredLabs do pisania i rozwijania pomysłów. Analizuje obrazy i korzysta z narzędzi.",
-        glm54UncensoredPromo:
-          "Nieocenzurowany wariant GLM, który rozumie obrazy i korzysta z narzędzi. Ta wersja jest dostępna w NanoGPT przez ograniczony czas.",
+        glm54UncensoredPromo: "Darmowa oferta dobiegła końca.",
         cyberSeek1214:
           "Nieocenzurowany model DealignAI do defensywnego przeglądu kodu. Analizuje zrzuty ekranu, wyjaśnia kod i porządkuje wyniki.",
         hy41FlashUncensored:

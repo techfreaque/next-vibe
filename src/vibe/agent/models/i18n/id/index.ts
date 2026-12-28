@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  freeOfferEnded: "Penawaran gratis untuk {{model}} telah berakhir.",
   retiredModel:
     "{{model}} sudah dihentikan. Pilih {{successor}} untuk melanjutkan.",
   mediaRefusal: {
@@ -256,12 +257,14 @@ export const translations: typeof enTranslations = {
     fixed: {
       title: "Harga untuk {{model}}",
       freeDescription: "Model ini sepenuhnya gratis tanpa memotong kredit.",
-      fixedDescription: "Setiap permintaan ke model ini biayanya sama, singkat atau panjang.",
+      fixedDescription:
+        "Setiap permintaan ke model ini biayanya sama, singkat atau panjang.",
       costPerMessage: "Biaya per permintaan:",
       freeExplanation: "Ini adalah model gratis tanpa batas pemakaian.",
       freeHighlight: "Cocok untuk uji coba dan eksperimen.",
       simpleLabel: "Harga tetap:",
-      simpleExplanation: " Jawaban biasa adalah satu permintaan. Kalau model memakai alat, misalnya untuk membuat gambar, setiap langkah menambah satu permintaan.",
+      simpleExplanation:
+        " Jawaban biasa adalah satu permintaan. Kalau model memakai alat, misalnya untuk membuat gambar, setiap langkah menambah satu permintaan.",
     },
     media: {
       sttVariablePrice:

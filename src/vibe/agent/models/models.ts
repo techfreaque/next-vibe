@@ -1189,7 +1189,7 @@ export interface ModelDefinition {
 }
 
 /** Recorded reasons a model was retired (model changelog keys). */
-export type ModelRetirementReason = "providerRetired";
+export type ModelRetirementReason = "providerRetired" | "freeOfferEnded";
 
 export interface ModelRetirement {
   reason: ModelRetirementReason;

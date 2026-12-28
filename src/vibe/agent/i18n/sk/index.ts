@@ -1494,8 +1494,7 @@ export const translations: typeof enTranslations = {
           "Necenzurovaná verzia GLM od Obliteratus na analýzu kódu a obrázkov. Dokáže používať nástroje a prispôsobiť hĺbku uvažovania.",
         museGlimmer15Abliterated:
           "Necenzurovaná verzia Muse od UncensoredLabs na písanie a rozvíjanie nápadov. Spracúva obrázky a používa nástroje.",
-        glm54UncensoredPromo:
-          "Necenzurovaná verzia GLM, ktorá spracúva obrázky a používa nástroje. Táto konkrétna verzia je na NanoGPT dostupná obmedzený čas.",
+        glm54UncensoredPromo: "Bezplatná ponuka sa skončila.",
         cyberSeek1214:
           "Necenzurovaný model od DealignAI na obrannú kontrolu kódu. Dokáže analyzovať snímky obrazovky, vysvetliť kód a usporiadať zistenia.",
         hy41FlashUncensored:

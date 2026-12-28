@@ -8,6 +8,15 @@
  */
 
 import type { Metadata } from "next";
+import {
+  freeOfferAlternatives,
+  freeOfferEndedMessage,
+} from "next-vibe/agent/ai-stream/model-retirement";
+import {
+  chatModelDefinitions,
+  ChatModelId,
+  isChatModelId,
+} from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { scopedTranslation as agentScopedTranslation } from "next-vibe/agent/i18n";
 import type { ModelStatsResponseOutput } from "next-vibe/agent/refusal-index/model/[modelId]/definition";
@@ -20,6 +29,7 @@ import { JsonLd, type JsonLdNode } from "next-vibe/ui/components/json-ld";
 import { notFound } from "next-vibe/ui/lib/not-found";
 import type { JSX } from "react";
 
+import { Cta, PageHero } from "@/_pages/story/_shared/marketing";
 import { ModelSearchTopics } from "@/_pages/story/_shared/search-topics/content";
 import { searchTopicCopy } from "@/_pages/story/_shared/search-topics/copy";
 import { isSearchTopicPath } from "@/_pages/story/_shared/search-topics/paths";
@@ -32,8 +42,9 @@ import {
   buildPickerModels,
   type ModelFacts,
   type PickerModel,
+  toModelSlug,
 } from "../_shared/model-facts";
-import { tierName } from "../_shared/model-format";
+import { modelHref, tierName } from "../_shared/model-format";
 import type { MediaModelFacts } from "../_shared/model-media-facts";
 import {
   buildChatModelPageSeo,
@@ -63,6 +74,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const facts = resolveModelFacts(locale, modelId, availability);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
+  const archive = freeOfferArchive(locale, modelId);
+  if (archive) {
+    return metadataGenerator(locale, {
+      path: `models/${archive.slug}`,
+      title: t("meta.model.titleMin", { model: archive.name }),
+      category: t("meta.category"),
+      description: archive.description,
+      imageAlt: t("meta.model.imageAlt", { model: archive.name }),
+      keywords: [],
+    });
+  }
   if (facts === null) {
     const media = resolveMediaModelFacts(locale, modelId, availability);
     if (media === null) {
@@ -131,12 +153,59 @@ export interface MediaModelPageData {
   structuredData: JsonLdNode;
 }
 
-export type ModelPageData = ChatModelPageData | MediaModelPageData;
+interface FreeOfferPageData {
+  kind: "free-offer-ended";
+  locale: CountryLanguage;
+  name: string;
+  slug: string;
+  description: string;
+  alternatives: { name: string; slug: string }[];
+}
+
+function freeOfferArchive(
+  locale: CountryLanguage,
+  modelId: string,
+): FreeOfferPageData | null {
+  const id = isChatModelId(modelId)
+    ? modelId
+    : Object.values(ChatModelId).find(
+        (candidate) =>
+          chatModelDefinitions[candidate].retirement?.reason === "freeOfferEnded" &&
+          toModelSlug(candidate) === modelId,
+      );
+  if (!id) {
+    return null;
+  }
+  const description = freeOfferEndedMessage(id, locale);
+  if (!description) {
+    return null;
+  }
+  return {
+    kind: "free-offer-ended",
+    locale,
+    slug: toModelSlug(id),
+    name: chatModelDefinitions[id].name,
+    description,
+    alternatives: freeOfferAlternatives(id).map((alternative) => ({
+      name: chatModelDefinitions[alternative].name,
+      slug: toModelSlug(alternative),
+    })),
+  };
+}
+
+export type ModelPageData =
+  | ChatModelPageData
+  | MediaModelPageData
+  | FreeOfferPageData;
 
 export async function tanstackLoader({
   params,
 }: Props): Promise<ModelPageData> {
   const { locale, modelId } = await params;
+  const archive = freeOfferArchive(locale, modelId);
+  if (archive) {
+    return archive;
+  }
   const { t: agentT } = agentScopedTranslation.scopedT(locale);
   const availability = await getEnvAvailability();
   const facts = resolveModelFacts(locale, modelId, availability);
@@ -174,6 +243,24 @@ export async function tanstackLoader({
 }
 
 export function TanstackPage(data: ModelPageData): JSX.Element {
+  if (data.kind === "free-offer-ended") {
+    const { t } = scopedTranslation.scopedT(data.locale);
+    return (
+      <PageHero
+        back={{ href: `/${data.locale}/models`, label: t("model.back") }}
+        title={data.name}
+        subtitle={data.description}
+        actions={data.alternatives.map((alternative) => (
+          <Cta
+            key={alternative.slug}
+            href={modelHref(data.locale, alternative.slug)}
+            label={alternative.name}
+            variant="secondary"
+          />
+        ))}
+      />
+    );
+  }
   const { structuredData, seo, history, ...clientData } = data;
   return (
     <>

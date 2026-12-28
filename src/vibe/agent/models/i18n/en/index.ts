@@ -1,4 +1,5 @@
 export const translations = {
+  freeOfferEnded: "The free offer for {{model}} has ended.",
   retiredModel: "{{model}} has been retired. Choose {{successor}} to continue.",
   mediaRefusal: {
     warning:
@@ -250,12 +251,14 @@ export const translations = {
     fixed: {
       title: "Pricing for {{model}}",
       freeDescription: "This model is completely free with no credit cost.",
-      fixedDescription: "Every request to this model costs the same, short or long.",
+      fixedDescription:
+        "Every request to this model costs the same, short or long.",
       costPerMessage: "Cost per request:",
       freeExplanation: "This is a free model with no usage limits.",
       freeHighlight: "Perfect for testing and experimentation.",
       simpleLabel: "Fixed price:",
-      simpleExplanation: " A plain answer is one request. When the model uses a tool, for example to make a picture, it needs one more request for each step.",
+      simpleExplanation:
+        " A plain answer is one request. When the model uses a tool, for example to make a picture, it needs one more request for each step.",
     },
     media: {
       sttVariablePrice:

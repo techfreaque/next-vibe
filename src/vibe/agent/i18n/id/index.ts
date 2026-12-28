@@ -1499,8 +1499,7 @@ export const translations: typeof enTranslations = {
           "Varian GLM tanpa sensor dari Obliteratus untuk menalar tentang kode dan gambar. Model ini dapat memakai alat dan menyesuaikan tingkat penalarannya.",
         museGlimmer15Abliterated:
           "Varian Muse tanpa sensor dari UncensoredLabs untuk menulis dan mengembangkan ide. Model ini membaca gambar dan dapat memakai alat.",
-        glm54UncensoredPromo:
-          "Varian GLM tanpa sensor yang dapat membaca gambar dan memakai alat. Varian ini tersedia di NanoGPT untuk waktu terbatas.",
+        glm54UncensoredPromo: "Penawaran gratis telah berakhir.",
         cyberSeek1214:
           "Model tanpa sensor dari DealignAI untuk peninjauan kode defensif. Model ini dapat menelaah tangkapan layar, menjelaskan kode, dan menyajikan temuan terstruktur.",
         hy41FlashUncensored:

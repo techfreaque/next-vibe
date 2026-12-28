@@ -77,6 +77,7 @@ import {
   getDefaultImageVisionModel,
   VIDEO_VISION_SERVABLE_DEFAULT_IDS,
 } from "../../constants";
+import { freeOfferEndedMessage } from "../../model-retirement";
 import {
   chatModelDefinitions,
   ChatModelId,
@@ -320,7 +321,7 @@ export async function resolveModelSkill(params: {
   // favoriteConfig rides through untouched as downstream context.
   if (model) {
     if (isRetiredChatModel(model)) {
-      return retiredModelError(model, t);
+      return retiredModelError(model, t, locale);
     }
     return success({
       model,
@@ -385,7 +386,7 @@ export async function resolveModelSkill(params: {
         // through to step 3 so the skill still runs.
       } else {
         if (isRetiredChatModel(resolved.model)) {
-          return retiredModelError(resolved.model, t);
+          return retiredModelError(resolved.model, t, locale);
         }
         return success({
           model: resolved.model,
@@ -411,7 +412,7 @@ export async function resolveModelSkill(params: {
       );
       if (resolvedModel) {
         if (isRetiredChatModel(resolvedModel)) {
-          return retiredModelError(resolvedModel, t);
+          return retiredModelError(resolvedModel, t, locale);
         }
         return success({
           model: resolvedModel,
@@ -506,7 +507,7 @@ export async function resolveModelSkill(params: {
     );
     if (resolvedModel) {
       if (isRetiredChatModel(resolvedModel)) {
-        return retiredModelError(resolvedModel, t);
+        return retiredModelError(resolvedModel, t, locale);
       }
       return success({
         model: resolvedModel,
@@ -548,11 +549,14 @@ export async function resolveModelSkill(params: {
 function retiredModelError(
   model: ChatModelId,
   t: AiStreamT,
+  locale: CountryLanguage,
 ): ResponseType<never> {
   return fail({
-    message: t("errors.modelRetired", {
-      model: chatModelDefinitions[model].name,
-    }),
+    message:
+      freeOfferEndedMessage(model, locale) ??
+      t("errors.modelRetired", {
+        model: chatModelDefinitions[model].name,
+      }),
     errorType: ErrorResponseTypes.VALIDATION_ERROR,
   });
 }

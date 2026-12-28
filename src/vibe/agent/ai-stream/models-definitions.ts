@@ -11992,6 +11992,8 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     icon: "si-zdotai",
     inputs: ["text", "image"],
     outputs: ["text"],
+    enabled: false, // NanoGPT ended the free offer (free_tier_ended).
+    retirement: { reason: "freeOfferEnded", checkedOn: "2026-12-28" },
     providers: [
       {
         id: ChatModelId.GLM_5_4_UNCENSORED_PROMO,

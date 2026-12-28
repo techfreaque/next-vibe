@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  freeOfferEnded: "L’offre gratuite de {{model}} a pris fin.",
   retiredModel:
     "{{model}} a été retiré. Choisissez {{successor}} pour continuer.",
   mediaRefusal: {
@@ -261,12 +262,14 @@ export const translations: typeof enTranslations = {
       title: "Tarif de {{model}}",
       freeDescription:
         "Ce modèle est entièrement gratuit, sans coût en crédits.",
-      fixedDescription: "Chaque requête à ce modèle coûte le même prix, courte ou longue.",
+      fixedDescription:
+        "Chaque requête à ce modèle coûte le même prix, courte ou longue.",
       costPerMessage: "Coût par requête :",
       freeExplanation: "Modèle gratuit, sans limite d'usage.",
       freeHighlight: "Parfait pour tester et expérimenter.",
       simpleLabel: "Prix fixe :",
-      simpleExplanation: " Une réponse simple compte pour une requête. Si le modèle utilise un outil, par exemple pour créer une image, chaque étape ajoute une requête.",
+      simpleExplanation:
+        " Une réponse simple compte pour une requête. Si le modèle utilise un outil, par exemple pour créer une image, chaque étape ajoute une requête.",
     },
     media: {
       sttVariablePrice:

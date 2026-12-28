@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  freeOfferEnded: "Bezplatná ponuka pre model {{model}} sa skončila.",
   retiredModel:
     "Model {{model}} bol vyradený. Ak chceš pokračovať, vyber {{successor}}.",
   mediaRefusal: {
@@ -258,12 +259,14 @@ export const translations: typeof enTranslations = {
     fixed: {
       title: "Cena modelu {{model}}",
       freeDescription: "Tento model nečerpá kredity.",
-      fixedDescription: "Každá požiadavka na tento model stojí rovnako, krátka aj dlhá.",
+      fixedDescription:
+        "Každá požiadavka na tento model stojí rovnako, krátka aj dlhá.",
       costPerMessage: "Cena za požiadavku:",
       freeExplanation: "Model je bezplatný a nemá limit používania.",
       freeHighlight: "Hodí sa na testovanie a skúšanie.",
       simpleLabel: "Pevná cena:",
-      simpleExplanation: " Bežná odpoveď je jedna požiadavka. Keď model použije nástroj, napríklad na vytvorenie obrázka, každý krok pridá ďalšiu.",
+      simpleExplanation:
+        " Bežná odpoveď je jedna požiadavka. Keď model použije nástroj, napríklad na vytvorenie obrázka, každý krok pridá ďalšiu.",
     },
     media: {
       sttVariablePrice:

@@ -1486,8 +1486,7 @@ export const translations = {
           "An uncensored GLM edit by Obliteratus for reasoning through code and images. It can call tools and adjust how much effort it spends thinking.",
         museGlimmer15Abliterated:
           "An uncensored Muse checkpoint from UncensoredLabs for writing and exploring ideas. It reads images and works with tools.",
-        glm54UncensoredPromo:
-          "An uncensored GLM checkpoint that reads images and calls tools. This exact build is offered for a limited time on NanoGPT.",
+        glm54UncensoredPromo: "The free offer has ended.",
         cyberSeek1214:
           "DealignAI’s uncensored checkpoint for defensive code review. It can inspect screenshots, explain code and return structured findings.",
         hy41FlashUncensored:
