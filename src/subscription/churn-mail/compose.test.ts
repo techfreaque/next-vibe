@@ -111,12 +111,17 @@ describe("churn alert rules", () => {
     const userLink = new URL(alert.actions[0]?.href ?? "");
     expect(userLink.pathname).toBe("/en-US/tools/users-view");
     expect(userLink.searchParams.get("arg.userId")).toBe(subscription.userId);
-    expect(new URL(alert.actions[1]?.href ?? "").searchParams.get("tab")).toBe(
-      "billing",
+    const billingLink = new URL(alert.actions[1]?.href ?? "");
+    expect(billingLink.pathname).toBe("/en-US/tools/users-view");
+    expect(billingLink.searchParams.get("arg.userId")).toBe(
+      subscription.userId,
     );
-    expect(
-      new URL(alert.actions[2]?.href ?? "").searchParams.get("customer"),
-    ).toBe(subscription.userId);
+    expect(billingLink.searchParams.get("arg.tab")).toBe("billing");
+    const ticketsLink = new URL(alert.actions[2]?.href ?? "");
+    expect(ticketsLink.pathname).toBe("/en-US/tools/support-tickets-admin");
+    expect(ticketsLink.searchParams.get("arg.customerId")).toBe(
+      subscription.userId,
+    );
   });
 
   it("prioritizes observed errors for an active account and shows the fix date", () => {
