@@ -100,7 +100,9 @@ describe("authorized admin category landings", () => {
             .getByText(String(t("aiTools.modal.loading")), {
               exact: true,
             })
-            .filter({ visible: true });
+            .filter({ visible: true })
+            // The page and a list in it can load at the same time.
+            .first();
           const retry = page
             .getByRole("button", {
               name: String(t("catalog.retry")),
