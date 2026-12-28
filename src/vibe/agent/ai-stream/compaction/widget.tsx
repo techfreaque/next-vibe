@@ -22,11 +22,15 @@ import { z } from "zod";
 import { useChatNavigationStore } from "../../chat/hooks/use-chat-navigation-store";
 import { NO_SKILL_ID } from "../../skills/constants";
 import {
+  COMPACTION_NOTICE_EVENT,
   type CompactionNotice,
   compactionNoticeChannel,
   compactionNoticeSchema,
-  COMPACTION_NOTICE_EVENT,
 } from "../compaction-notice";
+import {
+  INCOGNITO_PAGE_CONTACT_EVENT,
+  incognitoPageContactChannel,
+} from "../incognito-page-contact";
 import definitions from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -41,6 +45,32 @@ export function ChatCompactionNotice(): JSX.Element | null {
     (state) => state.currentRootFolderId,
   );
   const user = useWidgetUser();
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const incognitoContact =
+    rootFolderId === DefaultFolderId.INCOGNITO &&
+    threadId &&
+    z.uuid().safeParse(threadId).success
+      ? incognitoPageContactChannel(
+          user.isPublic ? user.leadId : user.id,
+          threadId,
+        )
+      : null;
+  useEffect(() => {
+    if (!incognitoContact) {
+      return undefined;
+    }
+    return subscribeToChannel(
+      incognitoContact,
+      INCOGNITO_PAGE_CONTACT_EVENT,
+      () => undefined,
+      locale,
+      logger,
+      undefined,
+      user.isPublic,
+    );
+  }, [incognitoContact, locale, logger, user.isPublic]);
+
   if (
     user.isPublic ||
     rootFolderId === DefaultFolderId.BACKGROUND ||

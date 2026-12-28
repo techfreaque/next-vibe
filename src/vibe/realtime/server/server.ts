@@ -37,6 +37,7 @@ import {
   compactionNoticeChannel,
   isCompactionNoticeChannel,
 } from "../../agent/ai-stream/compaction-notice";
+import { isIncognitoPageContactChannel } from "../../agent/ai-stream/incognito-page-contact";
 import {
   DRAIN_HANDOFF_CHANNEL,
   DRAIN_HANDOFF_EVENT,
@@ -127,6 +128,7 @@ import {
 } from "./chat-compaction-auth";
 import { EventStreamPeer } from "./event-stream-peer";
 import { handleHttpProxy } from "./http-proxy";
+import { logIncognitoPageContact } from "./incognito-page-contact";
 import { LongPollPeer, type LongPollResult } from "./long-poll-peer";
 import {
   cancelPendingSubscribes,
@@ -700,9 +702,19 @@ async function syncSubscription(
 // CONNECTION MANAGEMENT
 // ============================================================================
 
-function subscribeToChannel(ws: RealtimePeer, channel: string): void {
+const incognitoPageConnections = new WeakMap<RealtimePeer, string>();
+
+function subscribeToChannel(
+  ws: RealtimePeer,
+  channel: string,
+  logger: EndpointLogger,
+): void {
+  const measuresPageContact = isIncognitoPageContactChannel(channel);
+  if (measuresPageContact && !ws.data.browserHandshake) {
+    return;
+  }
   if (
-    isCompactionNoticeChannel(channel) &&
+    (measuresPageContact || isCompactionNoticeChannel(channel)) &&
     (ws.data.selfHub || ws.data.connectorInstanceId)
   ) {
     return;
@@ -712,6 +724,15 @@ function subscribeToChannel(ws: RealtimePeer, channel: string): void {
   if (!set) {
     set = new Set();
     channels.set(channel, set);
+  }
+  if (measuresPageContact && !set.has(ws)) {
+    const connection = incognitoPageConnections.get(ws) ?? crypto.randomUUID();
+    incognitoPageConnections.set(ws, connection);
+    logIncognitoPageContact(logger, channel, {
+      kind: "joined",
+      at: Date.now(),
+      connection,
+    });
   }
   set.add(ws);
   ws.data.channels.add(channel);
@@ -728,9 +749,21 @@ function subscribeToChannel(ws: RealtimePeer, channel: string): void {
   }
 }
 
-function unsubscribeFromChannel(ws: RealtimePeer, channel: string): void {
+function unsubscribeFromChannel(
+  ws: RealtimePeer,
+  channel: string,
+  logger: EndpointLogger,
+): void {
   const set = channels.get(channel);
   if (set?.delete(ws)) {
+    const connection = incognitoPageConnections.get(ws);
+    if (connection && isIncognitoPageContactChannel(channel)) {
+      logIncognitoPageContact(logger, channel, {
+        kind: "left",
+        at: Date.now(),
+        connection,
+      });
+    }
     if (set.size === 0) {
       channels.delete(channel);
       // Keep the replay state alive from the moment the last socket left: a
@@ -755,9 +788,9 @@ function unsubscribeFromChannel(ws: RealtimePeer, channel: string): void {
   ws.data.replayQueues?.delete(channel);
 }
 
-function unsubscribeFromAll(ws: RealtimePeer): void {
+function unsubscribeFromAll(ws: RealtimePeer, logger: EndpointLogger): void {
   for (const channel of ws.data.channels) {
-    unsubscribeFromChannel(ws, channel);
+    unsubscribeFromChannel(ws, channel, logger);
   }
 }
 
@@ -811,7 +844,7 @@ async function handleClientFrame(
 
     if (msg.type === "unsubscribe") {
       cancelPendingSubscribes(ws.data, msg.channel);
-      unsubscribeFromChannel(ws, msg.channel);
+      unsubscribeFromChannel(ws, msg.channel, logger);
       logger.debug(`[WS] Unsubscribed from ${msg.channel}`);
       return;
     }
@@ -997,7 +1030,7 @@ async function handleClientFrame(
         restricted.add(msg.channel);
         publicFolderChannels.set(ws.data, restricted);
       }
-      subscribeToChannel(ws, msg.channel);
+      subscribeToChannel(ws, msg.channel, logger);
       if (msg.replay) {
         await syncSubscription(ws, msg.channel, msg.since, logger, {
           frameReceivedAt,
@@ -1329,7 +1362,7 @@ async function openEventStream(
     }
     wsClients.delete(closed);
     const channelCount = closed.data.channels.size;
-    unsubscribeFromAll(closed);
+    unsubscribeFromAll(closed, logger);
     logger.debug("[WS] Event stream closed", {
       requestId: closed.data.requestId,
       longPoll: closed instanceof LongPollPeer,
@@ -2506,7 +2539,7 @@ export function startWebSocketServer(
         // Clear first since subscribeToChannel() re-adds them
         ws.data.channels.clear();
         for (const channel of initialChannels) {
-          subscribeToChannel(ws, channel);
+          subscribeToChannel(ws, channel, logger);
         }
         if (ws.data.connectorInstanceId) {
           connectorSockets.set(ws.data.connectorInstanceId, ws);
@@ -2576,7 +2609,7 @@ export function startWebSocketServer(
         const diagnosis = shuttingDown
           ? null
           : diagnoseWsClose(ws.data, code, reason, Date.now(), heartbeatLagMs);
-        unsubscribeFromAll(ws);
+        unsubscribeFromAll(ws, logger);
         if (diagnosis?.kind === "idle-timeout") {
           const cleanClientSleep = isCleanIdleBrowserSleep(
             diagnosis,
@@ -2685,7 +2718,7 @@ export function startWebSocketServer(
       const restricted = publicFolderChannels.get(ws.data);
       if (restricted?.size) {
         for (const channel of restricted) {
-          unsubscribeFromChannel(ws, channel);
+          unsubscribeFromChannel(ws, channel, logger);
         }
         ws.close(1012, "Public-folder access changed");
       }

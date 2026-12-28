@@ -39,6 +39,7 @@ import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
 import { RemoteEventBridgeRepository } from "next-vibe/realtime/remote-event-bridge/repository";
+import { logIncognitoPageContact } from "next-vibe/realtime/server/incognito-page-contact";
 import { recordStoppedRun } from "next-vibe/realtime/server/request-receipts";
 import { isHumanActionRequiredFailure } from "next-vibe/tasks/watchdog/policy";
 import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
@@ -99,6 +100,7 @@ import { SkillsRepository } from "../../skills/repository";
 import { settledBudgetCredits } from "../../usage-meter/budget";
 import { isDirectOwnerInteractive } from "../../usage-policy/classification";
 import type { VideoGenModelSelection } from "../../video-generation/models";
+import { incognitoPageContactChannel } from "../incognito-page-contact";
 import { getChatModelById } from "../models";
 import type { ResolvedNativeRunPolicy } from "../providers/native-agent/options/policy";
 import { NativeTurnSession } from "../providers/native-agent/session";
@@ -145,11 +147,11 @@ import {
   StreamErrorType,
 } from "./core/constants";
 import type { SetupCreditRefusal } from "./core/credit-validator-handler";
+import { turnStoppedAt } from "./core/early-stop";
 import {
   IncognitoTurnDeliveryCollector,
   NO_DELIVERY_STORE,
 } from "./core/incognito-delivery";
-import { turnStoppedAt } from "./core/early-stop";
 import { ProviderFactory } from "./core/infra";
 import { LocalStreamRuns } from "./core/local-stream-runs";
 import { resolveModelSkill } from "./core/modality-resolver";
@@ -1298,6 +1300,7 @@ export class AiStreamRepository {
     | ResponseType<AiStreamPostResponseOutput>
     | ResponseType<HeadlessAiStreamResult>
   > {
+    const startedAt = Date.now();
     const timing = new TurnTiming(performance.now(), httpReceivedAt);
     // The turn keeps running after the client leaves; its timing row says
     // what it was doing at that moment.
@@ -1827,7 +1830,9 @@ export class AiStreamRepository {
       };
     }
 
-    const newIncognitoRun = (threadId: string): IncognitoTurnDeliveryCollector =>
+    const newIncognitoRun = (
+      threadId: string,
+    ): IncognitoTurnDeliveryCollector =>
       new IncognitoTurnDeliveryCollector(
         user,
         threadId,
@@ -3517,6 +3522,23 @@ export class AiStreamRepository {
           // Capture even when the provider returned before an assistant row existed.
           capturedTotalCreditsDeducted = ctx.dbWriter.totalCreditsDeducted;
           capturedBudgetCredits = settledBudgetCredits(ctx.dbWriter);
+          if (incognitoDelivery) {
+            logIncognitoPageContact(
+              logger,
+              incognitoPageContactChannel(
+                user.isPublic ? user.leadId : user.id,
+                threadResultThreadId,
+              ),
+              {
+                kind: "finished",
+                at: Date.now(),
+                startedAt,
+                reportedModelUsd: ctx.upstreamCostUsd,
+                estimatedModelUsd: ctx.upstreamFallbackCostUsd,
+                deductedCredits: capturedTotalCreditsDeducted,
+              },
+            );
+          }
           capturedProviderFailureFinishReason = ctx.providerFailureFinishReason;
           capturedProviderErrorText =
             ctx.providerFailureFinishReason === "content-filter"
