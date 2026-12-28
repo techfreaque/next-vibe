@@ -22,6 +22,7 @@ import { z } from "zod";
 
 import { JournalEntryStatus } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
+import { expenseReports } from "@/expenses/db";
 import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 
 import { AttachmentRecordType } from "../enum";
@@ -61,6 +62,7 @@ beforeAll(async () => {
     await import("./[attachmentId]/download/repository"));
   await pg.exec(`
     ${looseTable(installationModuleSettings)}
+    ${looseTable(expenseReports)}
     CREATE TABLE users (id uuid PRIMARY KEY, public_name text NOT NULL);
     CREATE TABLE companies (
       id uuid PRIMARY KEY, name text NOT NULL, is_active boolean NOT NULL DEFAULT true
