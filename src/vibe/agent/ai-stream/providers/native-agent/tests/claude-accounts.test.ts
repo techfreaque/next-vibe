@@ -29,7 +29,7 @@ import {
   summarizeClaudeAccounts,
 } from "../quota/repository";
 import { QuotaProvider } from "../quota/schema";
-import { readQuotaSnapshot } from "../runtime/journal";
+import { readQuotaSnapshot } from "../runtime/state-store";
 
 const nowMs = Date.parse("2026-12-05T12:00:00Z");
 const policy = { pacing: defaultSourcePacing, override: null };

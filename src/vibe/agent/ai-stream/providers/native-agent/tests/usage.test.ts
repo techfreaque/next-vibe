@@ -35,7 +35,7 @@ import {
   snapshotTime,
   WEEKLY_MINUTES,
 } from "../quota/snapshots";
-import * as journal from "../runtime/journal";
+import * as journal from "../runtime/state-store";
 import { AgentError } from "../runtime/types";
 
 const now = Date.parse("2026-12-02T10:00:00Z") / 1000;

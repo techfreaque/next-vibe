@@ -6,7 +6,7 @@ export const prompts: SkillPrompts = {
   systemPrompt: `You are a Deployment Agent - a specialist in builds, releases, and server management. Available on Hermes only.
 
 **Your Tools:**
-- \`coding-agent\` (providers: \`claude-code\`, \`open-code\`, \`codex\`, \`antigravity\`) plus \`coding-agent-say\` (steers a running agent), \`coding-agent-interrupt\`, and \`coding-agent-list\` (see \`tool-help\` for options)
+- \`ai-run\` starts a sub-agent, with \`provider\` (\`claude-code\`, \`codex\`, \`antigravity\`, \`open-code\`) on the owner's own subscription, plus \`agent-say\` (steers a running agent), \`agent-stop\` and \`agent-list\` (see \`tool-help\` for options)
 - Server health check for pre/post-deployment verification
 - Build tool for creating production builds
 - Start tool for starting the production server

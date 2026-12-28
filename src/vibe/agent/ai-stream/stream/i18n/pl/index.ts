@@ -3,6 +3,10 @@ import { translations as modelTranslations } from "../../../../models/i18n/pl";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "Potwierdź tożsamość u dostawcy",
     capTitle: "Limit kredytów u dostawcy został osiągnięty",
@@ -44,6 +48,45 @@ export const translations: typeof enTranslations = {
           "Konfiguracja wywołań wstępnych i promptu dla headless wykonania AI",
       },
       fields: {
+        provider: {
+          label: "Własna subskrypcja",
+          description:
+            "Działa na subskrypcji, do której jesteś zalogowany na tym komputerze, zamiast na kredytach. Nazwa modelu oznacza wtedy model tej subskrypcji.",
+        },
+        cwd: {
+          missing: "Folder {{cwd}} nie istnieje.",
+          label: "Folder projektu",
+          description:
+            "Folder, w którym pracuje agent z twojej własnej subskrypcji. Puste: osobny folder roboczy. Agent z nazwą go zachowuje.",
+        },
+        sandbox: {
+          label: "Co może robić",
+          description:
+            "Co agent z twojej własnej subskrypcji może robić na tym komputerze. Agent z nazwą zachowuje to ustawienie.",
+          options: {
+            readOnly: "Tylko czytać",
+            workspaceWrite: "Zmieniać pliki w folderze",
+            fullAccess: "Wszystko na tym komputerze",
+          },
+        },
+        effort: {
+          label: "Wysiłek myślenia",
+          description:
+            "Jak długo model myśli, zanim zacznie działać. Więcej trwa dłużej i zużywa więcej z twojej subskrypcji.",
+        },
+        promptFile: {
+          label: "Zadanie z pliku",
+          description:
+            "Plik na tym komputerze z treścią zadania, na przykład długi opis.",
+          invalid: "Napisz zadanie albo podaj plik, nie jedno i drugie.",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} jest otwarty w terminalu. Jeśli wywołanie ma zadanie, wynik przyjdzie sam.",
+          label: "Otwórz w terminalu",
+          description:
+            "Otwiera agenta w oknie terminala na tym komputerze. Tam rozmawiasz z nim bezpośrednio.",
+        },
         sessionName: "Nazwa sesji",
         freshSession: "Rozpocznij nową sesję",
         taskTitle: "Tytuł zadania",
@@ -723,6 +766,9 @@ export const translations: typeof enTranslations = {
     "Model {{model}} został wycofany. Zastąpił go {{successor}}. Historia rozmowy pozostaje dostępna.",
   headless: {
     errors: {
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "Ta instalacja nie ma modelu o nazwie {{model}}. Dostępne w twoich subskrypcjach: {{models}}.",
       missingModelOrSkill:
         "Wymagany model lub charakter - podaj bezpośrednio lub podaj favoriteId z rozwiązywalnym wyborem modelu",
       favoriteNotFound:

@@ -3,6 +3,10 @@ import { translations as modelTranslations } from "../../../../models/i18n/id";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "Verifikasi identitas Anda di penyedia",
     capTitle: "Batas kredit di penyedia tercapai",
@@ -44,6 +48,45 @@ export const translations: typeof enTranslations = {
           "Atur panggilan awal dan prompt untuk menjalankan AI tanpa antarmuka",
       },
       fields: {
+        provider: {
+          label: "Langganan sendiri",
+          description:
+            "Memakai langganan yang sudah Anda masuki di komputer ini, bukan kredit. Nama model lalu berarti model dari langganan itu.",
+        },
+        cwd: {
+          missing: "Folder {{cwd}} tidak ada.",
+          label: "Folder proyek",
+          description:
+            "Folder tempat agen bekerja dengan langganan Anda sendiri. Kosong: folder kerja terpisah. Agen bernama tetap memakainya.",
+        },
+        sandbox: {
+          label: "Yang boleh dilakukan",
+          description:
+            "Yang boleh dilakukan agen dengan langganan Anda sendiri di komputer ini. Agen bernama tetap memakainya.",
+          options: {
+            readOnly: "Hanya membaca",
+            workspaceWrite: "Mengubah file di folder",
+            fullAccess: "Semuanya di komputer ini",
+          },
+        },
+        effort: {
+          label: "Upaya berpikir",
+          description:
+            "Berapa lama model berpikir sebelum bertindak. Lebih tinggi butuh lebih banyak waktu dan kuota langganan.",
+        },
+        promptFile: {
+          label: "Tugas dari file",
+          description:
+            "File di komputer ini yang berisi tugas, misalnya brief panjang.",
+          invalid: "Tulis tugasnya atau sebutkan file, jangan keduanya.",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} terbuka di terminal. Jika panggilan ini punya tugas, hasilnya datang sendiri.",
+          label: "Buka di terminal",
+          description:
+            "Membuka agen di jendela terminal komputer ini, tempat Anda berbicara langsung dengannya.",
+        },
         sessionName: "Nama sesi",
         freshSession: "Mulai sesi baru",
         taskTitle: "Judul tugas",
@@ -740,6 +783,9 @@ export const translations: typeof enTranslations = {
       // Thrown when runHeadlessAiStream() is called without a resolvable model+skill.
       // Either pass model+skill directly, or pass favoriteId pointing to a favorite
       // that has a MANUAL or FILTERS modelSelection (not SKILL_BASED with no skill).
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "Instalasi ini tidak punya model bernama {{model}}. Tersedia lewat langganan Anda: {{models}}.",
       missingModelOrSkill:
         "model atau skill diperlukan. Berikan salah satunya secara langsung atau masukkan favoriteId yang mengarah ke pilihan model yang tersedia.",
       favoriteNotFound:

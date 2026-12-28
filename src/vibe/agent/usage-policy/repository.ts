@@ -16,13 +16,13 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { stateDir } from "../ai-stream/providers/native-agent/runtime/paths";
 import {
   changeSourcePolicyRow,
   importSourcePolicyRows,
   readSourcePolicyRows,
   type SourcePolicyRow,
-} from "../ai-stream/providers/native-agent/runtime/journal";
-import { stateDir } from "../ai-stream/providers/native-agent/runtime/paths";
+} from "../ai-stream/providers/native-agent/runtime/state-store";
 import { agentSourcePolicies, agentUserSourceGrants } from "./db";
 import type { OverrideAction, UserSourceGrantOutput } from "./fields";
 import { scopedTranslation } from "./i18n";

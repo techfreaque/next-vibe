@@ -2,22 +2,15 @@ import { closeSync, existsSync, fstatSync, openSync, readSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-import { isValidAgentName } from "../../../agents/constants";
-
-export const isValidName = isValidAgentName;
-
 /**
- * Where a run keeps its transcript and its control-channel file. On disk under the home directory, never in the
- * system temp directory: that can be a RAM disk.
+ * What this computer keeps about its subscriptions: sign-ins, quotas, usage rules
+ * and the transcript of a running CLI. On disk under the home directory, never
+ * in the system temp directory: that can be a RAM disk.
  */
 export function stateDir(env: NodeJS.ProcessEnv = process.env): string {
   return env.PCV_SUBAGENTS_HOME || join(homedir(), ".cache", "pcv-subagents");
 }
 
-export const runningDir = (dir: string): string => join(dir, "running");
-// Callers pass names accepted by isValidName.
-export const runningFile = (dir: string, name: string): string =>
-  join(runningDir(dir), `${name}.json`);
 export const agentDir = (dir: string, name: string): string =>
   join(dir, "agents", name);
 
@@ -26,7 +19,7 @@ export function transcriptTail(
   name: string,
   lines: number,
 ): string {
-  if (lines <= 0 || !isValidName(name)) {
+  if (lines <= 0) {
     return "";
   }
   const transcript = join(agentDir(dir, name), "transcript.md");

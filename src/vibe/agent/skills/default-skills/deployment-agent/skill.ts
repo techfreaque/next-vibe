@@ -4,13 +4,13 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { HEALTH_ALIAS } from "next-vibe/platforms/web/health/constants";
 
-import {
-  CODING_AGENT_ALIAS,
-  CODING_AGENT_INTERRUPT_ALIAS,
-  CODING_AGENT_LIST_ALIAS,
-  CODING_AGENT_SAY_ALIAS,
-} from "../../../ai-stream/agents/constants";
 import { ChatModelId } from "../../../ai-stream/models";
+import {
+  AGENT_LIST_ALIAS,
+  AGENT_SAY_ALIAS,
+  AGENT_STOP_ALIAS,
+  AI_RUN_ALIAS,
+} from "../../../ai-stream/run/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
 import {
@@ -45,10 +45,10 @@ export const deploymentAgentSkill: Skill = {
       ? [UserPermissionRole.ADMIN]
       : [],
   availableTools: [
-    tool(CODING_AGENT_ALIAS),
-    tool(CODING_AGENT_SAY_ALIAS),
-    tool(CODING_AGENT_INTERRUPT_ALIAS),
-    tool(CODING_AGENT_LIST_ALIAS),
+    tool(AI_RUN_ALIAS),
+    tool(AGENT_SAY_ALIAS),
+    tool(AGENT_STOP_ALIAS),
+    tool(AGENT_LIST_ALIAS),
     tool(HEALTH_ALIAS),
     tool(TOOL_HELP_ALIAS),
     ...workspaceTools("publish"),

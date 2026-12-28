@@ -14,7 +14,6 @@ import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals"
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import { missingProjectRules } from "../../agents/project-rules";
 import { LocalStreamRuns } from "../../repository/core/local-stream-runs";
 import {
   type NativeRunMeterPort,
@@ -33,7 +32,7 @@ import { isAvailableOpenCodeRoute } from "./open-code/catalog";
 import { prepareClaudeNativeLaunch } from "./options/claude";
 import type { ResolvedNativeRunPolicy } from "./options/policy";
 import { NativePartsMapper } from "./parts-mapper";
-import { nativeProgress } from "./progress";
+import { missingProjectRules } from "./project-rules";
 import { pickClaudeAccount } from "./quota/repository";
 import type { RunResult } from "./runtime/types";
 import { nativePromptTurns, type SeedAttachment } from "./seed-transcript";
@@ -340,13 +339,11 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
               ),
             );
           }
-          const progress = nativeProgress(nativeRun.policy?.reportProgress);
           const onEvent = (
             event: NativeEvent,
             priorCostUsd: number | undefined,
             observeSession = true,
           ): void => {
-            progress?.(event);
             if (observeSession && !inferenceOnly) {
               nativeRun.session?.observe(event);
             }

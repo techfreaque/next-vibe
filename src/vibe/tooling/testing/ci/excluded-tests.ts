@@ -87,7 +87,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/vibe/agent/ai-stream/stream/tests/route.regular.full.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.vibe-coder.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.video-approval.test.ts",
-      "src/vibe/agent/ai-stream/agents/tests/coding-agent.direct.test.ts",
       "src/vibe/agent/cortex/cortex-ai.test.ts",
     ],
   },

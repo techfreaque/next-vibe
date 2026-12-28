@@ -249,39 +249,6 @@ describe.skipIf(process.platform === "win32")("native agent provider", () => {
     expect(await systemOf(false)).not.toMatch(/Shared rule|Local rule/);
   });
 
-  it("reports its tools and messages to the caller that launched it", async () => {
-    const root = join(base, "ws-progress");
-    const evaluated = evaluateNativeRunPolicy({
-      cli: "claude",
-      baseModel: "claude-sonnet-5-5",
-      auth: {
-        user: { isPublic: false, roles: [UserPermissionRole.ADMIN] },
-        isIncognito: false,
-        relayReceiver: false,
-      },
-      workspaceRoot: root,
-      claudeOsSandboxAvailable: true,
-    });
-    if (!evaluated.ok) {
-      expect.unreachable(evaluated.reason);
-    }
-    const progress: string[] = [];
-    const { stream } = await model(null, root, undefined, {
-      ...evaluated.policy,
-      reportProgress: (type, text) => progress.push(`${type}: ${text}`),
-    }).doStream(
-      callOptions([
-        { role: "user", content: [{ type: "text", text: "List files" }] },
-      ]),
-    );
-    await collect(stream);
-    expect(progress).toEqual([
-      "message: Running ls.",
-      "tool: Bash",
-      `message: Got: ${"List files".length}`,
-    ]);
-  });
-
   it("reports a failed turn as an error and closes open work", async () => {
     const { stream } = await model(null, join(base, "ws-fail")).doStream(
       callOptions([

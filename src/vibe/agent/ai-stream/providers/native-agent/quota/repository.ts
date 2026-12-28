@@ -36,8 +36,8 @@ import {
   MAIN_CLAUDE_ACCOUNT,
   usableClaudeAccounts,
 } from "../claude/accounts";
-import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/journal";
 import { stateDir } from "../runtime/paths";
+import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/state-store";
 import { claudeQuotaKey } from "./claude-meter";
 import {
   probeAgyQuota,

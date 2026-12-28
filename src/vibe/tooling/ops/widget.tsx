@@ -1,6 +1,6 @@
 "use client";
 
-import { scopedTranslation as agentsTranslation } from "next-vibe/agent/ai-stream/agents/i18n";
+import { scopedTranslation as agentsTranslation } from "next-vibe/agent/ai-stream/run/i18n";
 import { Div } from "next-vibe/ui/components/div";
 import { Pre } from "next-vibe/ui/components/pre";
 import { Span } from "next-vibe/ui/components/span";
@@ -59,8 +59,8 @@ function snapshotText(
               .length,
           ),
           ...agents.data.agents.map(
-            ({ name, provider, status, finishedAt }) =>
-              `- ${name} · ${provider} · ${agentT(status)}${finishedAt ? ` · ${finishedAt}` : ""}`,
+            ({ name, model, status, finishedAt }) =>
+              `- ${name} · ${model ?? unavailable} · ${agentT(status)}${finishedAt ? ` · ${finishedAt}` : ""}`,
           ),
         ]
       : [`${unavailable} (${agents.error})`]),

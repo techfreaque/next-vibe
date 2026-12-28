@@ -1,5 +1,5 @@
 "use client";
-import type codingAgentDefinitions from "next-vibe/agent/ai-stream/agents/definition";
+import type aiRunDefinitions from "next-vibe/agent/ai-stream/run/definition";
 import type { ChatMessage } from "next-vibe/agent/chat/db";
 import { GroupedAssistantMessage } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/grouped-assistant-message";
 import type { MessageGroup } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/message-grouping";
@@ -32,12 +32,17 @@ import { useCallback, useMemo, useState } from "react";
 import { ExecBackend } from "@/ssh/enum";
 
 import { SITE_CONTAINER } from "../constants";
-import { mkAssistantMsg, mkDemoToolMsg, mkUserMsg } from "./demo-messages";
+import {
+  aiRunDemoDefaults,
+  mkAssistantMsg,
+  mkDemoToolMsg,
+  mkUserMsg,
+} from "./demo-messages";
 import { STORY_DEMO_VISITOR } from "./demo-visitor";
 import { scopedTranslation } from "./i18n";
 import { MockChatProvider } from "./mock-chat-provider";
 
-type CodingAgentEndpoint = typeof codingAgentDefinitions.POST;
+type AiRunEndpoint = typeof aiRunDefinitions.POST;
 type CortexExecEndpoint = typeof cortexExecDefinitions.POST;
 type CortexSearchEndpoint = typeof cortexSearchDefinitions.GET;
 type TaskListEndpoint = typeof cronTasksDefinitions.GET;
@@ -309,21 +314,28 @@ function buildHeartbeatGroup(t: ScopedT): MessageGroup {
     t("home.personal.demos.heartbeat.reasoning3"),
   );
 
-  const codingTool = mkDemoToolMsg<CodingAgentEndpoint>({
+  const codingTool = mkDemoToolMsg<AiRunEndpoint>({
     id: "heartbeat-code",
     threadId: tid,
     sequenceId: seq,
     toolCallId: "toolu_cc1",
-    toolName: "coding-agent",
+    toolName: "ai-run",
     args: {
+      ...aiRunDemoDefaults,
       prompt: t("home.personal.demos.heartbeat.taskInput"),
       provider: "claude-code",
-      interactiveMode: false,
       taskTitle: t("home.personal.demos.heartbeat.taskTitle"),
     },
     result: {
-      output: t("home.personal.demos.heartbeat.taskOutput"),
-      durationMs: 11800,
+      text: t("home.personal.demos.heartbeat.taskOutput"),
+      threadId: null,
+      lastAiMessageId: null,
+      threadTitle: null,
+      threadCreatedAt: null,
+      promptTokens: null,
+      completionTokens: null,
+      creditCost: null,
+      preCallResults: [],
     },
     executionTime: 11800,
   });
@@ -424,22 +436,28 @@ function buildClaudeCodeGroup(t: ScopedT): MessageGroup {
     t("home.personal.demos.claudeCode.reasoning"),
   );
 
-  const codingTool = mkDemoToolMsg<CodingAgentEndpoint>({
+  const codingTool = mkDemoToolMsg<AiRunEndpoint>({
     id: "cc-spawn",
     threadId: tid,
     sequenceId: seq,
     toolCallId: "toolu_cc2",
-    toolName: "coding-agent",
+    toolName: "ai-run",
     args: {
+      ...aiRunDemoDefaults,
       prompt: t("home.personal.demos.claudeCode.taskInput"),
       provider: "claude-code",
-      interactiveMode: false,
       taskTitle: "Build HackerNews digest tool",
     },
     result: {
-      output:
-        "Created: hackernews/top endpoint + daily cron wired at 08:00. Character filter set for TypeScript, self-hosting, AI. First digest queued for tomorrow.",
-      durationMs: 31200,
+      text: "Created: hackernews/top endpoint + daily cron wired at 08:00. Character filter set for TypeScript, self-hosting, AI. First digest queued for tomorrow.",
+      threadId: null,
+      lastAiMessageId: null,
+      threadTitle: null,
+      threadCreatedAt: null,
+      promptTokens: null,
+      completionTokens: null,
+      creditCost: null,
+      preCallResults: [],
     },
     executionTime: 31200,
   });

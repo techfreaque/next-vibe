@@ -1586,6 +1586,7 @@ export async function createIncognitoThread(
     defaultModel: null,
     defaultSkill: null,
     defaultFavoriteId: null,
+    nativeOptions: null,
     systemPrompt: null,
     pinned: false,
     archived: false,

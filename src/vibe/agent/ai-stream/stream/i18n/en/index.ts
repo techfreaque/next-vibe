@@ -2,6 +2,10 @@
 import { translations as modelTranslations } from "../../../../models/i18n/en";
 
 export const translations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "Verify your identity to use this provider",
     capTitle: "Remote credit limit reached",
@@ -42,6 +46,45 @@ export const translations = {
         description: "Configure pre-calls and prompt for headless AI execution",
       },
       fields: {
+        provider: {
+          label: "Own subscription",
+          description:
+            "Runs on a subscription you are signed in to on this computer instead of credits. A model name then means that subscription's model.",
+        },
+        cwd: {
+          missing: "The folder {{cwd}} does not exist.",
+          label: "Project folder",
+          description:
+            "The folder an agent on your own subscription works in. Empty: its own scratch folder. A named agent keeps it.",
+        },
+        sandbox: {
+          label: "What it may do",
+          description:
+            "What an agent on your own subscription may do on this computer. A named agent keeps it.",
+          options: {
+            readOnly: "Only read",
+            workspaceWrite: "Change files in the folder",
+            fullAccess: "Everything on this computer",
+          },
+        },
+        effort: {
+          label: "Thinking effort",
+          description:
+            "How long the model thinks before it acts. Higher takes longer and uses more of your subscription.",
+        },
+        promptFile: {
+          label: "Task from a file",
+          description:
+            "A file on this computer that holds the task, for example a long brief.",
+          invalid: "Write the task or name a file, not both.",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} is open in a terminal. If the call has a task, its result arrives on its own.",
+          label: "Open in a terminal",
+          description:
+            "Opens the agent in a terminal window on this computer, where you talk to it yourself.",
+        },
         sessionName: "Session name",
         freshSession: "Start a fresh session",
         taskTitle: "Task title",
@@ -732,6 +775,9 @@ export const translations = {
       // Thrown when runHeadlessAiStream() is called without a resolvable model+skill.
       // Either pass model+skill directly, or pass favoriteId pointing to a favorite
       // that has a MANUAL or FILTERS modelSelection (not SKILL_BASED with no skill).
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "This installation has no model called {{model}}. Available on your own subscriptions: {{models}}.",
       missingModelOrSkill:
         "model or skill required - pass one directly or provide a favoriteId with a resolvable model selection",
       favoriteNotFound:

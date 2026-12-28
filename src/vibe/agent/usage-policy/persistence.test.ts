@@ -23,7 +23,7 @@ import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
 import {
   importSourcePolicyRows,
   readSourcePolicyRows,
-} from "../ai-stream/providers/native-agent/runtime/journal";
+} from "../ai-stream/providers/native-agent/runtime/state-store";
 
 let pg = new PGlite();
 const database = { ...databaseModule };

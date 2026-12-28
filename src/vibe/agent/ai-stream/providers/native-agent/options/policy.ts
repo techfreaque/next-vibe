@@ -53,11 +53,6 @@ const RESOLVED_NATIVE_POLICY_BRAND: unique symbol = Symbol(
   "ResolvedNativeRunPolicy",
 );
 
-export type ReportNativeProgress = (
-  type: "tool" | "message",
-  text: string,
-) => void;
-
 export type NativeRunAuthContext = NativeWorkspaceAuthContext;
 
 export type NativePolicyErrorCode =
@@ -83,8 +78,6 @@ export interface ResolvedNativeRunPolicy {
   /** True only when the provider actively enforces outbound network restriction. */
   readonly networkEnforced: boolean;
   readonly effort: NativeReasoningEffort | undefined;
-  /** Lets the caller that launched this run follow it. Sub-agents do not get it. */
-  readonly reportProgress?: ReportNativeProgress | undefined;
 }
 
 export type NativePolicyEvaluation =

@@ -19,6 +19,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
 import type { ChatModelSelection } from "../../ai-stream/models";
+import type { NativeRunOptions } from "../../ai-stream/providers/native-agent/options/schema";
 import type {
   AudioVisionModelSelection,
   ImageVisionModelSelection,
@@ -126,6 +127,10 @@ export const chatFavorites = pgTable(
     // null = task isolation (sub-agents get skill systemPrompt + companionPrompt only, no user favorites)
     // set = sub-agents inherit that favorite's model + tool config (power-user override)
     subAgentFavoriteId: uuid("sub_agent_favorite_id"),
+
+    // Folder, access and effort for a model on the owner's own subscription.
+    // Paths belong to this computer, so they never leave the instance.
+    nativeOptions: jsonb("native_options").$type<NativeRunOptions>(),
 
     // Usage stats
     useCount: integer("use_count").default(0).notNull(),

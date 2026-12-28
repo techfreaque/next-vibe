@@ -2,8 +2,8 @@
 import "server-only";
 
 import { MAIN_CLAUDE_ACCOUNT } from "../claude/accounts";
-import { saveQuotaSnapshot } from "../runtime/journal";
 import { stateDir } from "../runtime/paths";
+import { saveQuotaSnapshot } from "../runtime/state-store";
 import { QuotaProvider } from "./schema";
 import { parseClaudeUsage, snapshotTime } from "./snapshots";
 

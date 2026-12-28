@@ -3,6 +3,10 @@ import { translations as modelTranslations } from "../../../../models/i18n/sk";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "Over si totožnosť u poskytovateľa",
     capTitle: "Limit kreditov u poskytovateľa",
@@ -44,6 +48,45 @@ export const translations: typeof enTranslations = {
           "Nastaviť predbežné volania a zadanie pre spustenie AI bez používateľského rozhrania",
       },
       fields: {
+        provider: {
+          label: "Vlastné predplatné",
+          description:
+            "Beží cez predplatné, do ktorého si na tomto počítači prihlásený, namiesto kreditov. Názov modelu potom znamená model tohto predplatného.",
+        },
+        cwd: {
+          missing: "Priečinok {{cwd}} neexistuje.",
+          label: "Priečinok projektu",
+          description:
+            "Priečinok, v ktorom pracuje agent cez tvoje vlastné predplatné. Prázdne: vlastný pracovný priečinok. Pomenovaný agent si ho ponechá.",
+        },
+        sandbox: {
+          label: "Čo smie robiť",
+          description:
+            "Čo smie agent cez tvoje vlastné predplatné na tomto počítači. Pomenovaný agent si nastavenie ponechá.",
+          options: {
+            readOnly: "Iba čítať",
+            workspaceWrite: "Meniť súbory v priečinku",
+            fullAccess: "Všetko na tomto počítači",
+          },
+        },
+        effort: {
+          label: "Úsilie pri premýšľaní",
+          description:
+            "Ako dlho model premýšľa, kým začne konať. Viac trvá dlhšie a minie viac z tvojho predplatného.",
+        },
+        promptFile: {
+          label: "Úloha zo súboru",
+          description:
+            "Súbor na tomto počítači s úlohou, napríklad dlhé zadanie.",
+          invalid: "Napíš úlohu alebo uveď súbor, nie oboje.",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} je otvorený v termináli. Ak má volanie úlohu, výsledok príde sám.",
+          label: "Otvoriť v termináli",
+          description:
+            "Otvorí agenta v okne terminálu na tomto počítači. Tam sa s ním rozprávaš priamo.",
+        },
         sessionName: "Názov relácie",
         freshSession: "Začať novú reláciu",
         taskTitle: "Názov úlohy",
@@ -735,6 +778,9 @@ export const translations: typeof enTranslations = {
       // Thrown when runHeadlessAiStream() is called without a resolvable model+skill.
       // Either pass model+skill directly, or pass favoriteId pointing to a favorite
       // that has a MANUAL or FILTERS modelSelection (not SKILL_BASED with no skill).
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "Táto inštalácia nemá model s názvom {{model}}. Dostupné cez tvoje predplatné: {{models}}.",
       missingModelOrSkill:
         "Chýba model alebo zručnosť. Zadajte ich priamo alebo použite favoriteId obľúbenej konfigurácie s platným výberom modelu.",
       favoriteNotFound:

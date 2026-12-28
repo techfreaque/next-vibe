@@ -26,7 +26,7 @@ import {
 import type { RunInput } from "../codex/run";
 import type { NativeEvent, NativeEventSink } from "../native-events";
 import { AGY_REFUSAL_QUOTA_KEY, parseSnapshot } from "../quota/snapshots";
-import { readQuotaSnapshot } from "../runtime/journal";
+import { readQuotaSnapshot } from "../runtime/state-store";
 import { agentDir, transcriptTail } from "../runtime/paths";
 
 const FIXTURE = join(import.meta.dirname, "fake-agy.fixture.mjs");

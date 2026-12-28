@@ -1,0 +1,269 @@
+/**
+ * A sub-agent is a chat. What it does, said and ended with is read from that
+ * chat, whichever model or CLI runs it and in whichever process.
+ */
+import "server-only";
+
+import { and, eq, inArray, or, type SQL, sql } from "drizzle-orm";
+import { db } from "next-vibe/database";
+
+import { chatMessages, chatThreads } from "../../chat/db";
+import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
+import { isUuid } from "../../chat/slugify";
+import { stripThinkTags } from "../../text-to-speech/content-processing";
+import type { ChatModelId } from "../models";
+import type { NativeRunOptions } from "../providers/native-agent/options/schema";
+import { parseNativeToolName } from "../providers/native-agent/tool-name";
+import {
+  STEP_INTERRUPTED,
+  STEP_REPLACED,
+  STEP_STOPPED_BY_USER,
+  StreamErrorType,
+} from "../repository/core/constants";
+import { AgentStatus } from "./enum";
+import { aiRunNames } from "./names/db";
+
+/** Without a name the list shows what runs, then what ran last. */
+const LIST_LIMIT = 50;
+
+export interface AgentSession {
+  threadId: string;
+  name: string;
+  isNamed: boolean;
+  model: ChatModelId | null;
+  options: NativeRunOptions | null;
+  status: (typeof AgentStatus)[keyof typeof AgentStatus];
+  startedAt?: string;
+  finishedAt?: string;
+  lastMessage?: string;
+  lastError?: string;
+}
+
+interface SessionRow extends Record<string, string | NativeRunOptions | null> {
+  threadId: string;
+  name: string | null;
+  title: string;
+  model: ChatModelId | null;
+  options: NativeRunOptions | null;
+  state: ThreadStreamingState;
+  promptAt: string | null;
+  endRole: ChatMessageRole | null;
+  endAt: string | null;
+  finish: string | null;
+  errorType: string | null;
+  error: string | null;
+  reply: string | null;
+}
+
+/** An ended turn: the finish its last step stored, or the error below it. */
+export function endedStatus(
+  row: Pick<SessionRow, "endRole" | "finish" | "errorType">,
+): AgentSession["status"] {
+  if (row.endRole === ChatMessageRole.ERROR) {
+    return row.errorType === StreamErrorType.STREAM_INTERRUPTED
+      ? AgentStatus.INTERRUPTED
+      : AgentStatus.FAILED;
+  }
+  switch (row.finish) {
+    case "error":
+      return AgentStatus.FAILED;
+    case STEP_STOPPED_BY_USER:
+    case STEP_REPLACED:
+    case STEP_INTERRUPTED:
+    case "other":
+      return AgentStatus.INTERRUPTED;
+    default:
+      // A tool call without an answer after it: the turn never got there.
+      return row.endRole === ChatMessageRole.TOOL
+        ? AgentStatus.INTERRUPTED
+        : row.endRole
+          ? AgentStatus.COMPLETED
+          : AgentStatus.IDLE;
+  }
+}
+
+/** The words that started a turn, not what was said while it ran. */
+function isPrompt(message: SQL): SQL {
+  return sql`${message}.role = ${ChatMessageRole.USER}
+    AND ${message}.metadata->>'isQueued' IS DISTINCT FROM 'true'
+    AND ${message}.metadata->>'nativeSteerRun' IS NULL`;
+}
+
+export async function readAgentSessions(
+  ownerId: string,
+  reference?: string,
+): Promise<AgentSession[]> {
+  const isRunning = sql`t.streaming_state <> ${ThreadStreamingState.IDLE}`;
+  const wanted =
+    reference === undefined
+      ? sql`n.name IS NOT NULL`
+      : isUuid(reference)
+        ? sql`t.id = ${reference}`
+        : sql`n.name = ${reference}`;
+  const { rows } = await db.execute<SessionRow>(sql`
+    WITH picked AS (
+      SELECT t.id, t.title, t.default_model, t.streaming_state, t.updated_at,
+        t.native_options, n.name
+      FROM ${chatThreads} t
+      LEFT JOIN ${aiRunNames} n ON n.thread_id = t.id AND n.owner_id = t.user_id
+      WHERE t.user_id = ${ownerId} AND ${wanted}
+      ORDER BY ${isRunning} DESC, t.updated_at DESC
+      LIMIT ${LIST_LIMIT}
+    )
+    SELECT t.id AS "threadId", t.name, t.title, t.default_model AS model,
+      t.native_options AS options, t.streaming_state AS state,
+      to_char(prompt.created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "promptAt",
+      ending.role AS "endRole",
+      to_char(ending.updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "endAt",
+      ending.metadata->>'finishReason' AS finish,
+      ending.error_type AS "errorType",
+      coalesce(ending.error_message, ending.content) AS error,
+      reply.content AS reply
+    FROM picked t
+    LEFT JOIN LATERAL (
+      SELECT m.* FROM ${chatMessages} m
+      WHERE m.thread_id = t.id
+        AND m.role IN (${ChatMessageRole.ASSISTANT}, ${ChatMessageRole.TOOL}, ${ChatMessageRole.ERROR})
+        AND m.metadata->>'isCompacting' IS DISTINCT FROM 'true'
+      ORDER BY m.created_at DESC, m.id DESC LIMIT 1
+    ) ending ON true
+    LEFT JOIN LATERAL (
+      SELECT m.created_at FROM ${chatMessages} m
+      WHERE m.thread_id = t.id AND ${isPrompt(sql.raw("m"))}
+        AND (t.streaming_state <> ${ThreadStreamingState.IDLE}
+          OR ending.created_at IS NULL OR m.created_at <= ending.created_at)
+      ORDER BY m.created_at DESC, m.id DESC LIMIT 1
+    ) prompt ON true
+    LEFT JOIN LATERAL (
+      SELECT m.content FROM ${chatMessages} m
+      WHERE m.thread_id = t.id AND m.role = ${ChatMessageRole.ASSISTANT}
+        AND trim(coalesce(m.content, '')) <> ''
+        AND m.metadata->>'isCompacting' IS DISTINCT FROM 'true'
+        AND (prompt.created_at IS NULL OR m.created_at >= prompt.created_at)
+      ORDER BY m.created_at DESC, m.id DESC LIMIT 1
+    ) reply ON true
+    ORDER BY t.streaming_state <> ${ThreadStreamingState.IDLE} DESC, t.updated_at DESC
+  `);
+  return rows.map((row) => {
+    const isActive = row.state !== ThreadStreamingState.IDLE;
+    const lastMessage = stripThinkTags(row.reply ?? "").trim();
+    return {
+      threadId: row.threadId,
+      name: row.name ?? row.title,
+      isNamed: row.name !== null,
+      model: row.model,
+      options: row.options,
+      status: isActive ? AgentStatus.RUNNING : endedStatus(row),
+      ...(row.promptAt && { startedAt: row.promptAt }),
+      ...(!isActive && row.endAt && { finishedAt: row.endAt }),
+      ...(lastMessage && { lastMessage }),
+      ...(!isActive &&
+        row.endRole === ChatMessageRole.ERROR &&
+        row.error && { lastError: row.error }),
+    };
+  });
+}
+
+/** A CLI's own tool by its plain name: "Bash" instead of "native:claude:Bash". */
+export function agentToolName(stored: string | null): string | null {
+  return stored && (parseNativeToolName(stored)?.tool ?? stored);
+}
+
+/** The end of the transcript, as text. */
+export async function readAgentTail(
+  threadId: string,
+  lines: number,
+): Promise<string> {
+  if (lines <= 0) {
+    return "";
+  }
+  const rows = await db
+    .select({
+      role: chatMessages.role,
+      content: chatMessages.content,
+      error: chatMessages.errorMessage,
+      tool: sql<
+        string | null
+      >`${chatMessages.metadata}->'toolCall'->>'toolName'`,
+    })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.threadId, threadId),
+        inArray(chatMessages.role, [
+          ChatMessageRole.USER,
+          ChatMessageRole.ASSISTANT,
+          ChatMessageRole.TOOL,
+          ChatMessageRole.ERROR,
+        ]),
+      ),
+    )
+    .orderBy(sql`${chatMessages.createdAt} DESC`, sql`${chatMessages.id} DESC`)
+    .limit(lines);
+  return rows
+    .toReversed()
+    .map((row) => {
+      switch (row.role) {
+        case ChatMessageRole.TOOL:
+          return `- ${agentToolName(row.tool) ?? "tool"}`;
+        case ChatMessageRole.ERROR:
+          return `## error\n\n${row.error ?? row.content ?? ""}`;
+        case ChatMessageRole.USER:
+          return `## task\n\n${row.content ?? ""}`;
+        default:
+          return `## agent\n\n${stripThinkTags(row.content ?? "")}`;
+      }
+    })
+    .join("\n\n")
+    .trimEnd()
+    .split(/\r?\n/)
+    .slice(-lines)
+    .join("\n");
+}
+
+/** The chat a name or a chat id means, for the account that owns it. */
+export async function findAgentThread(
+  ownerId: string,
+  reference: string,
+): Promise<
+  | Pick<
+      typeof chatThreads.$inferSelect,
+      | "id"
+      | "rootFolderId"
+      | "folderId"
+      | "streamingState"
+      | "defaultModel"
+      | "defaultSkill"
+      | "nativeOptions"
+    >
+  | undefined
+> {
+  const [thread] = await db
+    .select({
+      id: chatThreads.id,
+      rootFolderId: chatThreads.rootFolderId,
+      folderId: chatThreads.folderId,
+      streamingState: chatThreads.streamingState,
+      defaultModel: chatThreads.defaultModel,
+      defaultSkill: chatThreads.defaultSkill,
+      nativeOptions: chatThreads.nativeOptions,
+    })
+    .from(chatThreads)
+    .leftJoin(
+      aiRunNames,
+      and(
+        eq(aiRunNames.threadId, chatThreads.id),
+        eq(aiRunNames.ownerId, ownerId),
+      ),
+    )
+    .where(
+      and(
+        eq(chatThreads.userId, ownerId),
+        isUuid(reference)
+          ? or(eq(chatThreads.id, reference), eq(aiRunNames.name, reference))
+          : eq(aiRunNames.name, reference),
+      ),
+    )
+    .limit(1);
+  return thread;
+}

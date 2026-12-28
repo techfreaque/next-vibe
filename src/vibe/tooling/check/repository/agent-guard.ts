@@ -7,14 +7,14 @@
  * touched, once at the end of their task; the single full check belongs to
  * the deploy gate, which asks for it explicitly with `--full`.
  *
- * Pure module (no server-only, no env schema): `vibe coding-agent` imports the
+ * Pure module (no server-only, no env schema): the native agent runner imports the
  * marker name to set it on every agent it spawns.
  */
 
 import { existsSync } from "node:fs";
 import { delimiter, dirname, isAbsolute, join, resolve, sep } from "node:path";
 
-/** Set to "1" by `vibe coding-agent` for every agent it spawns. */
+/** Set to "1" for every CLI that ai-run starts. */
 export const CODING_AGENT_ENV_MARKER = "VIBE_CODING_AGENT";
 
 /** Process that runs the agent. What the agent opens is closed when it ends. */
@@ -33,7 +33,7 @@ const CODING_AGENT_ENV_KEYS: readonly string[] = [
   "CODEX_THREAD_ID",
 ];
 
-/** The child env entries `vibe coding-agent` adds for a spawned agent. */
+/** The child env entries of a started agent CLI. */
 export const CODING_AGENT_CHILD_ENV: Readonly<Record<string, string>> = {
   [CODING_AGENT_ENV_MARKER]: "1",
   [CODING_AGENT_PID_ENV]: String(process.pid),

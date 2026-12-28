@@ -3,6 +3,10 @@ import { translations as modelTranslations } from "../../../../models/i18n/es";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "Verifica tu identidad con el proveedor",
     capTitle: "Has alcanzado el límite de créditos del proveedor",
@@ -43,6 +47,45 @@ export const translations: typeof enTranslations = {
         description: "Configure pre-calls and prompt for headless AI execution",
       },
       fields: {
+        provider: {
+          label: "Suscripción propia",
+          description:
+            "Usa una suscripción con la sesión iniciada en este ordenador en lugar de créditos. El nombre del modelo se refiere entonces a esa suscripción.",
+        },
+        cwd: {
+          missing: "La carpeta {{cwd}} no existe.",
+          label: "Carpeta del proyecto",
+          description:
+            "La carpeta donde trabaja un agente con tu propia suscripción. Vacío: una carpeta de trabajo propia. Un agente con nombre la conserva.",
+        },
+        sandbox: {
+          label: "Qué puede hacer",
+          description:
+            "Qué puede hacer en este ordenador un agente con tu propia suscripción. Un agente con nombre lo conserva.",
+          options: {
+            readOnly: "Solo leer",
+            workspaceWrite: "Cambiar archivos de la carpeta",
+            fullAccess: "Todo en este ordenador",
+          },
+        },
+        effort: {
+          label: "Esfuerzo de razonamiento",
+          description:
+            "Cuánto piensa el modelo antes de actuar. Más esfuerzo tarda más y gasta más de tu suscripción.",
+        },
+        promptFile: {
+          label: "Tarea desde un archivo",
+          description:
+            "Un archivo de este ordenador con la tarea, por ejemplo unas instrucciones largas.",
+          invalid: "Escribe la tarea o indica un archivo, no ambos.",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} está abierto en una terminal. Si la llamada tiene una tarea, el resultado llega solo.",
+          label: "Abrir en una terminal",
+          description:
+            "Abre el agente en una ventana de terminal de este ordenador, donde hablas tú con él.",
+        },
         sessionName: "Nombre de la sesión",
         freshSession: "Iniciar una sesión nueva",
         taskTitle: "Título de la tarea",
@@ -748,6 +791,9 @@ export const translations: typeof enTranslations = {
       // Thrown when runHeadlessAiStream() is called without a resolvable model+skill.
       // Either pass model+skill directly, or pass favoriteId pointing to a favorite
       // that has a MANUAL or FILTERS modelSelection (not SKILL_BASED with no skill).
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "Esta instalación no tiene ningún modelo llamado {{model}}. Disponibles con tus suscripciones: {{models}}.",
       missingModelOrSkill:
         "modelo o habilidad requerida - pasar uno directamente o proporcionar un favoriteId con una selección de modelo resolvable",
       favoriteNotFound:

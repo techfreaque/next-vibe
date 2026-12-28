@@ -95,15 +95,19 @@ import { SkillsRepository } from "../../skills/repository";
 import { settledBudgetCredits } from "../../usage-meter/budget";
 import { isDirectOwnerInteractive } from "../../usage-policy/classification";
 import type { VideoGenModelSelection } from "../../video-generation/models";
-import { isValidAgentName } from "../agents/constants";
 import { incognitoPageContactChannel } from "../incognito-page-contact";
 import { getChatModelById } from "../models";
-import type { ResolvedNativeRunPolicy } from "../providers/native-agent/options/policy";
+import { resolveTurnNativePolicy } from "../providers/native-agent/options/resolve";
+import type { NativeRunOptions } from "../providers/native-agent/options/schema";
 import { NativeTurnSession } from "../providers/native-agent/session";
 import { resolveNativeRepository } from "../providers/native-agent/workspace";
 import { isProviderRequestFailureLogged } from "../providers/shared/provider-failure-receipt";
 import { headlessPlacement } from "../run/child-placement";
-import { hasAiRunModelSource, mayUseNamedAiRunSession } from "../run/constants";
+import {
+  hasAiRunModelSource,
+  isValidAgentName,
+  mayUseNamedAiRunSession,
+} from "../run/constants";
 import type {
   AiStreamRunPostRequestOutput,
   AiStreamRunPostResponseOutput,
@@ -317,8 +321,8 @@ export interface CreateAiStreamParams {
   parentAbortSignal?: AbortSignal;
   /** Headless caller's guard, notified even when settlement is followed by a failure. */
   onBudgetSettled?: (credits: number) => void | Promise<void>;
-  /** Validated policy selected by an authenticated local native caller. */
-  nativePolicy?: ResolvedNativeRunPolicy;
+  /** Folder, access and effort this run asks for on the owner's subscription. */
+  nativeOptions?: NativeRunOptions;
   /**
    * Set when a scheduled task runs this stream. Rides the stream's
    * toolExecutionContext so every billed step lands in the task spend ledger
@@ -526,7 +530,7 @@ export class AiStreamRepository {
     user,
     t: aiStreamT,
     toolExecutionContext,
-    nativePolicy,
+    nativeOptions,
   }: {
     data: AiStreamRunPostRequestOutput;
     locale: CountryLanguage;
@@ -534,7 +538,8 @@ export class AiStreamRepository {
     user: JwtPayloadType;
     t: AiStreamT;
     toolExecutionContext: ToolExecutionContext;
-    nativePolicy?: ResolvedNativeRunPolicy;
+    /** Folder, access and effort this run asks for on the owner's subscription. */
+    nativeOptions?: NativeRunOptions;
   }): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
     // Generic dispatch regenerates a role-filtered schema. Validate its output
     // before any pre-call can execute, including on direct repository calls.
@@ -1001,7 +1006,7 @@ export class AiStreamRepository {
         onBudgetSettled: (credits) => {
           toolExecutionContext.ownerUsageRun?.addBudgetCredits(credits);
         },
-        nativePolicy,
+        nativeOptions,
         maxToolCalls,
         availableToolsOverride: requestAvailableTools,
         pinnedToolsOverride: requestPinnedTools,
@@ -1264,7 +1269,7 @@ export class AiStreamRepository {
       staysThroughDrain,
       headlessIntake,
       onThreadCreated,
-      nativePolicy,
+      nativeOptions,
       deferredWakeUpPayload,
       explicitParentMessageId,
       parentThreadId,
@@ -1388,6 +1393,23 @@ export class AiStreamRepository {
       if (!consentGate.success) {
         return consentGate;
       }
+    }
+
+    const native: Awaited<ReturnType<typeof resolveTurnNativePolicy>> =
+      data.executionContext.mode === "local"
+        ? await resolveTurnNativePolicy({
+            model: data.model,
+            user,
+            isIncognito: data.rootFolderId === DefaultFolderId.INCOGNITO,
+            isRelayed: Boolean(relayReceiver),
+            threadId: data.threadId,
+            favoriteId: data.favoriteConfig?.id,
+            runOptions: nativeOptions,
+            locale,
+          })
+        : success(null);
+    if (!native.success) {
+      return native;
     }
 
     // ================================================================
@@ -3258,6 +3280,12 @@ export class AiStreamRepository {
                 ownerMetered: Boolean(toolExecutionContext.ownerUsageRun),
               });
             }
+            if (native.data?.threadOptions && !isIncognito) {
+              await db
+                .update(chatThreads)
+                .set({ nativeOptions: native.data.threadOptions })
+                .where(eq(chatThreads.id, threadResultThreadId));
+            }
             // Read the final branch after compaction and confirmed tool writes.
             const chain = await fetchAncestorBranch(
               threadResultThreadId,
@@ -3287,14 +3315,14 @@ export class AiStreamRepository {
               undefined,
               nativeMeter,
               nativeSession,
-              nativePolicy
-                ? nativePolicy.repository
+              native.data
+                ? native.data.policy.repository
                 : resolveNativeRepository({
                     scopes: agentEnv.NATIVE_AGENT_REPO_SCOPES,
                     threadId: threadResultThreadId,
                     skillId: data.skill,
                   }),
-              nativePolicy,
+              native.data?.policy,
             );
           }
 

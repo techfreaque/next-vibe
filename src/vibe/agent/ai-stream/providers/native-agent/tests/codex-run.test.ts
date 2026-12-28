@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 
-import { z } from "zod";
-
 import { incomingSchema, type JsonObject } from "../codex/protocol";
 import { RpcError, type RpcTransport } from "../codex/rpc";
 import {
@@ -11,12 +9,6 @@ import {
   type RunInput,
   type RunPorts,
 } from "../codex/run";
-import {
-  callAgent,
-  findRunning,
-  listRunning,
-  serveControl,
-} from "../runtime/control";
 import { removeTestDirs, testDir, testRoot } from "./test-paths.fixture";
 
 after(removeTestDirs);
@@ -467,41 +459,6 @@ describe("AgentRun", () => {
     assert.notEqual(
       server.replies.find((reply) => reply.id === 901)?.error,
       undefined,
-    );
-  });
-});
-
-describe("control channel", () => {
-  it("reaches a running agent by name and forgets it when it ends", async () => {
-    const { run, dir, server } = makeRun();
-    await run.start();
-    const control = await serveControl(
-      dir,
-      { name: "a", cwd: testRoot(), threadId: run.thread },
-      {
-        say: (message) => run.say(message),
-        interrupt: () => run.interrupt(),
-        tail: (lines) => run.tail(lines),
-      },
-    );
-    assert.deepEqual(
-      (await listRunning(dir)).map((info) => info.name),
-      ["a"],
-    );
-    await callAgent(dir, "a", "say", { message: "hello" }, z.object({}));
-    assert.equal(server.requests.at(-1)?.method, "turn/steer");
-    assert.ok(
-      (
-        await callAgent(dir, "a", "status", {}, z.object({ tail: z.string() }))
-      ).tail.includes("hello"),
-    );
-    control.close();
-    assert.equal(await findRunning(dir, "a"), undefined);
-    await assert.rejects(
-      callAgent(dir, "a", "say", { message: "x" }, z.object({})),
-      {
-        code: "not_found",
-      },
     );
   });
 });

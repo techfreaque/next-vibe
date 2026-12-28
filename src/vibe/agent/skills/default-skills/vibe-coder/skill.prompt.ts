@@ -7,7 +7,7 @@ import type { SkillPrompts } from "../../prompts";
  * them: `vibe gen` writes AGENTS.md from this text, and it is the system prompt
  * of the vibe-coder skill. Every next-vibe user gets it, so nothing about one
  * installation belongs here. That goes to the gitignored AGENTS.local.md
- * (ai-stream/agents/project-rules.ts).
+ * (ai-stream/providers/native-agent/project-rules.ts).
  */
 export const PROJECT_INSTRUCTIONS = `# Project Overview
 
@@ -95,7 +95,7 @@ Every fix answers these five points in its report:
 | --------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | \`src/vibe/\`                 | The framework, imported as \`next-vibe/<area>/...\`                                                              |
 | \`src/vibe/core/\`            | Endpoint definitions, route handling, i18n, permissions, generators                                            |
-| \`src/vibe/agent/\`           | AI: \`ai-stream\` (the loop, coding agents in \`agents/\`), \`chat\`, \`skills\`, \`cortex\` (memory and files), \`models\`, media generation |
+| \`src/vibe/agent/\`           | AI: \`ai-stream\` (the loop, sub-agents in \`run/\`, own subscriptions in \`providers/native-agent/\`), \`chat\`, \`skills\`, \`cortex\` (memory and files), \`models\`, media generation |
 | \`src/vibe/platforms/\`       | Surfaces: \`web\`, \`cli\`, \`mcp\`, \`react-native\`, \`electron\`, \`ai\`, \`vibe-frame\`                                    |
 | \`src/vibe/ui/\`              | Cross-platform components and hooks                                                                            |
 | \`src/vibe/unified-ui/\`      | Renders definitions as UI on every surface                                                                     |
@@ -157,7 +157,7 @@ One checkout can run two local instances and reach any number of connected ones.
 | Imports, dead code, wrong places  | \`vibe deps --mode=<unused\\|unused-symbols\\|unused-i18n\\|needs-move\\|cross-domain\\|boundaries\\|page-violations>\` |
 | Find a tool, see its fields       | \`vibe tool-help <query>\`                                                                                  |
 | Run any endpoint                  | \`vibe <alias> --field=value\` (\`-i\` interactive, \`-o json\`)                                                  |
-| Launch and steer agents           | \`vibe coding-agent\`, \`coding-agent-list\`, \`coding-agent-say\`, \`coding-agent-interrupt\`, \`coding-agent-usage\`  |
+| Launch and steer agents           | \`vibe ai-run --name=<name> --provider=<subscription>\`, \`agent-list\`, \`agent-say\`, \`agent-stop\`, \`agent-follow\`, \`coding-agent-usage\`  |
 | Build and roll out an image       | \`vibe image-push\` (\`ha/README.md\`)                                                                          |
 
 ## Workflow
@@ -260,7 +260,7 @@ One checkout can run two local instances and reach any number of connected ones.
 ## Keeping these rules clean
 
 - \`AGENTS.md\` is generated. Edit \`PROJECT_INSTRUCTIONS\` in \`src/vibe/agent/skills/default-skills/vibe-coder/skill.ts\` and run \`vibe gen\`. The same text is the system prompt of the \`vibe-coder\` skill.
-- Only what helps everyone who works with this code belongs here. The rest goes to \`AGENTS.local.md\`, which \`vibe coding-agent\` and the \`vibe-coder\` skill add to the prompt of local admins.
+- Only what helps everyone who works with this code belongs here. The rest goes to \`AGENTS.local.md\`, which every run on an own subscription and the \`vibe-coder\` skill add to the prompt of local admins.
 - One rule stands in one place. A new lesson changes or replaces an existing rule. What a check can enforce becomes a check, and the rule goes.
 - At most 320 lines and 30 KB: Codex stops reading at 32 KB.
 `;

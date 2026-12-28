@@ -33,5 +33,182 @@ export const translations: typeof enTranslations = {
       skillLabel: "skill: {{skill}}",
     },
   },
+  idle: "Bezczynny",
+  running: "W toku",
+  completed: "Ukończono",
+  interrupted: "Przerwano",
+  failed: "Niepowodzenie",
+  start: "Start",
+  message: "Wiadomość",
+  tool: "Działanie narzędzia",
+  category: "Agent",
+  tags: {
+    tasks: "Zadania",
+  },
+  agent: {
+    name: {
+      label: "Nazwa agenta",
+      description:
+        "Opcjonalna trwała nazwa agenta (od 1 do 40 liter, cyfr, myślników lub podkreśleń). Użycie tej samej nazwy wznawia rozmowę.",
+    },
+    status: "Stan",
+    cwd: "Katalog roboczy",
+    threadId: "ID rozmowy",
+    model: "Model",
+    errors: {
+      validation: {
+        title: "Błąd walidacji",
+        description: "Sprawdź nazwę, zadanie i opcje.",
+      },
+      unauthorized: {
+        title: "Brak autoryzacji",
+        description: "Zaloguj się, aby pracować ze swoimi agentami.",
+      },
+      internal: {
+        title: "Wykonanie nie powiodło się",
+        description: "Agent nie wystartował albo nieoczekiwanie się zakończył.",
+      },
+      forbidden: {
+        title: "Zabronione",
+        description: "Ci agenci należą do kogoś innego.",
+      },
+      notFound: {
+        title: "Nie znaleziono",
+        description:
+          "Nie znaleziono agenta, pliku z zadaniem ani katalogu roboczego.",
+      },
+      network: {
+        title: "Błąd sieci",
+        description: "Model albo jego dostawca jest teraz niedostępny.",
+      },
+      unknown: {
+        title: "Nieznany błąd",
+        description: "Nieoczekiwany błąd podczas wykonania.",
+      },
+      unsaved: {
+        title: "Niezapisane zmiany",
+        description: "Wykryto konflikt niezapisanych zmian.",
+      },
+      conflict: {
+        title: "Konflikt",
+        description:
+          "Agent jeszcze działa albo nie potwierdził ostatniego żądania.",
+      },
+      busy: "{{name}} jeszcze działa. Wyślij mu wiadomość przez agent-say, zatrzymaj go albo użyj innej nazwy.",
+      missing: "Nie ma agenta o nazwie {{name}}.",
+      stopPending:
+        "{{name}} nie potwierdził jeszcze zatrzymania. Zatrzymaj go ponownie.",
+      message:
+        "Napisz wiadomość albo podaj plik, nie jedno i drugie. Wiadomość może mieć najwyżej 16 384 znaki.",
+    },
+  },
+  say: {
+    title: "Napisz do działającego agenta",
+    titleShort: "Napisz do agenta",
+    description:
+      "Wyślij wiadomość do działającego agenta. Przeczyta ją zaraz po bieżącym wywołaniu narzędzia i od razu się do niej zastosuje. Gdy nic nie działa, wiadomość czeka na następne uruchomienie pod tą nazwą.",
+    success: {
+      title: "Wiadomość dostarczona",
+      description: "Działający agent ma już wiadomość.",
+    },
+    fields: {
+      message: {
+        label: "Wiadomość",
+        description: "Wskazówka do wstrzyknięcia w bieżącą turę.",
+      },
+      messageFile: {
+        label: "Plik z wiadomością",
+        description:
+          "Ścieżka do pliku z wiadomością względem bieżącego katalogu roboczego.",
+      },
+      queued: {
+        label: "Czeka na następny krok lub uruchomienie agenta",
+      },
+      delivered: {
+        label: "Dostarczono",
+      },
+    },
+  },
+  stop: {
+    title: "Zatrzymaj agenta",
+    titleShort: "Zatrzymaj agenta",
+    description:
+      "Zatrzymaj turę agenta razem z poleceniami, które właśnie wykonuje. Aby ją wznowić, użyj tej samej nazwy.",
+    success: {
+      title: "Agent zatrzymany",
+      description: "Tura i jej polecenia są zakończone.",
+    },
+    fields: {
+      interrupted: {
+        label: "Zatrzymano",
+      },
+      noInterrupt: {
+        label: "Brak aktywnej tury",
+      },
+    },
+  },
+  list: {
+    title: "Agenci AI",
+    titleShort: "Agenci AI",
+    description:
+      "Wyświetl aktywnych i zapisanych agentów. Podaj --name=<name> --lines=0, aby pobrać ostatnią odpowiedź końcową bez dziennika.",
+    success: {
+      title: "Lista agentów gotowa",
+      description: "Wczytano działających i zapisanych agentów.",
+    },
+    fields: {
+      summary: "{{name}} · {{model}} · {{status}}",
+      agents: {
+        label: "Agenci",
+      },
+      noAgents: {
+        label: "Nie ma jeszcze nazwanych agentów.",
+      },
+      lines: {
+        label: "Wiersze dziennika",
+        description:
+          "Ustaw 0 i podaj nazwę agenta, aby pobrać ostatnią odpowiedź końcową bez dziennika.",
+      },
+      tail: {
+        label: "Ostatnie wpisy",
+      },
+      emptyTail: {
+        label: "Dziennik jest pusty.",
+      },
+      lastMessage: {
+        label: "Ostatnia odpowiedź",
+      },
+      lastError: {
+        label: "Ostatni błąd",
+      },
+      startedAt: {
+        label: "Rozpoczęto",
+      },
+      finishedAt: {
+        label: "Zakończono",
+      },
+    },
+  },
+  follow: {
+    title: "Śledź agentów",
+    description:
+      "CLI przesyła zdarzenia w wierszach JSON. Każdy interfejs pozwala odczytać kolejne zdarzenia od kursora.",
+    all: "Wszyscy agenci",
+    since: "Po kursorze",
+    sinceDescription:
+      "Aby wznowić odczyt, podaj ostatni zwrócony kursor. Wpisz 0, aby zacząć od początku.",
+    poll: "Odczytaj jedną stronę",
+    pollDescription: "Zwróć jedną stronę i kursor do następnego odczytu.",
+    events: "Zdarzenia",
+    cursor: "Kursor",
+    nextCursor: "Następny kursor",
+    more: "Są kolejne zdarzenia",
+    turnId: "ID tury",
+    at: "Czas",
+    type: "Zdarzenie",
+    text: "Wiadomość lub działanie narzędzia",
+    invalidFilter: "Wybierz agenta lub wszystkich agentów.",
+    readFailed: "Nie udało się odczytać czatów agentów.",
+  },
   models: { names: modelTranslations.names },
 };

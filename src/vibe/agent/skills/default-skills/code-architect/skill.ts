@@ -7,15 +7,14 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { REBUILD_ALIAS } from "next-vibe/platforms/web/rebuild/constants";
 
-import {
-  CODING_AGENT_ALIAS,
-  CODING_AGENT_INTERRUPT_ALIAS,
-  CODING_AGENT_LIST_ALIAS,
-  CODING_AGENT_SAY_ALIAS,
-} from "../../../ai-stream/agents/constants";
 import { ChatModelId } from "../../../ai-stream/models";
 import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
-import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
+import {
+  AGENT_LIST_ALIAS,
+  AGENT_SAY_ALIAS,
+  AGENT_STOP_ALIAS,
+  AI_RUN_ALIAS,
+} from "../../../ai-stream/run/constants";
 import {
   CORTEX_EDIT_ALIAS,
   CORTEX_LIST_ALIAS,
@@ -66,10 +65,9 @@ export const codeArchitectSkill: Skill = {
     tool(CORTEX_EDIT_ALIAS),
     tool(CORTEX_LIST_ALIAS),
     tool(CORTEX_SEARCH_ALIAS),
-    tool(CODING_AGENT_ALIAS),
-    tool(CODING_AGENT_SAY_ALIAS),
-    tool(CODING_AGENT_INTERRUPT_ALIAS),
-    tool(CODING_AGENT_LIST_ALIAS),
+    tool(AGENT_SAY_ALIAS),
+    tool(AGENT_STOP_ALIAS),
+    tool(AGENT_LIST_ALIAS),
     tool(AI_RUN_ALIAS),
     tool(SQL_ALIAS),
     tool(REBUILD_ALIAS),

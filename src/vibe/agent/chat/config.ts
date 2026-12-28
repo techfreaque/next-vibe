@@ -12,11 +12,11 @@ import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-fiel
 
 import { DefaultFolderId } from "../../core/execution-context";
 import {
-  CODING_AGENT_ALIAS,
-  CODING_AGENT_INTERRUPT_ALIAS,
-  CODING_AGENT_LIST_ALIAS,
-  CODING_AGENT_SAY_ALIAS,
-} from "../ai-stream/agents/constants";
+  AGENT_FOLLOW_ALIAS,
+  AGENT_LIST_ALIAS,
+  AGENT_SAY_ALIAS,
+  AGENT_STOP_ALIAS,
+} from "../ai-stream/run/constants";
 import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
@@ -67,10 +67,10 @@ export const FOLDER_DENIED_TOOL_IDS: Partial<
     // fallback path, so the deny protected nothing. The async modes it could
     // open are blocked by FOLDER_BLOCKED_CALLBACK_MODES, and every denied
     // TARGET below is still refused by the execute-tool permission guard.
-    CODING_AGENT_ALIAS,
-    CODING_AGENT_SAY_ALIAS,
-    CODING_AGENT_INTERRUPT_ALIAS,
-    CODING_AGENT_LIST_ALIAS,
+    AGENT_SAY_ALIAS,
+    AGENT_STOP_ALIAS,
+    AGENT_LIST_ALIAS,
+    AGENT_FOLLOW_ALIAS,
     CORTEX_EXEC_ALIAS,
     "await-task",
     "complete-task",
@@ -95,10 +95,10 @@ export const FOLDER_DENIED_TOOL_IDS: Partial<
     THREAD_MEDIA_LIST_ALIAS,
   ],
   [DefaultFolderId.PUBLIC]: [
-    CODING_AGENT_ALIAS,
-    CODING_AGENT_SAY_ALIAS,
-    CODING_AGENT_INTERRUPT_ALIAS,
-    CODING_AGENT_LIST_ALIAS,
+    AGENT_SAY_ALIAS,
+    AGENT_STOP_ALIAS,
+    AGENT_LIST_ALIAS,
+    AGENT_FOLLOW_ALIAS,
     CORTEX_EXEC_ALIAS,
     EXECUTE_TOOL_ALIAS,
     "await-task",

@@ -19,7 +19,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { WidgetDataSchema } from "next-vibe/core/utils/json";
-import { UserRole } from "next-vibe/identity/roles/enum";
+import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -40,10 +40,28 @@ import {
 } from "../../chat/threads/public-placement";
 import { memoryRunSchema } from "../../cortex/dream/constants";
 import { SKILL_CREATOR_ID, SKILLS_LIST_ALIAS } from "../../skills/constants";
-import { isValidAgentName } from "../agents/constants";
-import { ChatModelId, ChatModelIdOptions, getChatModelById } from "../models";
+import {
+  ChatModelId,
+  ChatModelIdOptions,
+  getChatModelById,
+  isChatModelId,
+} from "../models";
+import {
+  nativeCwdSchema,
+  nativeReasoningEffortSchema,
+  nativeSandboxModeSchema,
+} from "../providers/native-agent/options/schema";
 import { scopedTranslation } from "../stream/i18n";
-import { AI_RUN_ALIAS, hasAiRunModelSource } from "./constants";
+import {
+  AI_RUN_ALIAS,
+  hasAiRunModelSource,
+  isValidAgentName,
+} from "./constants";
+import {
+  modelIdForName,
+  subscriptionOptions,
+  subscriptionSchema,
+} from "./subscription";
 const AiRunWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AiRunWidget })),
 );
@@ -53,13 +71,20 @@ const { POST: runPost } = createEndpoint({
   requestErrorMap: publicThreadPlacementErrorMap,
   method: Methods.POST,
   path: ["vibe", "agent", "ai-stream", "run"],
-  aliases: [AI_RUN_ALIAS, "run-ai", "agent-run"],
+  aliases: [
+    AI_RUN_ALIAS,
+    "run-ai",
+    "agent-run",
+    "subagent-run",
+    "coding-agent",
+  ],
   allowedRoles: [
     UserRole.ADMIN,
     UserRole.PUBLIC,
     UserRole.CUSTOMER,
     UserRole.PARTNER_ADMIN,
     UserRole.PARTNER_EMPLOYEE,
+    UserRole.MCP_VISIBLE,
   ],
   defaultAiPinned: [
     UserRole.PUBLIC,
@@ -77,7 +102,7 @@ const { POST: runPost } = createEndpoint({
           ? `${request.prompt.slice(0, 40)}...`
           : request.prompt;
       const modelName =
-        request.model && request.model !== "auto"
+        request.model && isChatModelId(request.model)
           ? getChatModelById(request.model).name
           : undefined;
       const skill = request.skill ?? undefined;
@@ -150,7 +175,11 @@ const { POST: runPost } = createEndpoint({
           Platform.REMOTE_SKILL,
           Platform.CRON,
         ],
-        schema: z.union([z.enum(ChatModelId), z.literal("auto")]).optional(),
+        schema: z
+          .string()
+          .transform(modelIdForName)
+          .pipe(z.union([z.enum(ChatModelId), z.literal("auto")]))
+          .optional(),
       }),
 
       skill: requestField(scopedTranslation, {
@@ -174,7 +203,8 @@ const { POST: runPost } = createEndpoint({
         description: "run.post.fields.prompt.description",
         placeholder: "run.post.fields.prompt.placeholder",
         columns: 12,
-        schema: z.string().min(1),
+        // Empty only beside a prompt file, which the request schema checks.
+        schema: z.string().default(""),
       }),
 
       // ── Optional extra instructions for the system prompt ────────────────
@@ -401,6 +431,77 @@ const { POST: runPost } = createEndpoint({
         schema: z.boolean().default(false),
       }),
 
+      // ── Runs on the owner's own subscription, on this computer ──────────
+      provider: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "run.post.fields.provider.label",
+        description: "run.post.fields.provider.description",
+        columns: 6,
+        options: subscriptionOptions,
+        visibleFor: [UserPermissionRole.ADMIN],
+        schema: subscriptionSchema.optional(),
+      }),
+      cwd: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "run.post.fields.cwd.label",
+        description: "run.post.fields.cwd.description",
+        columns: 12,
+        visibleFor: [UserPermissionRole.ADMIN],
+        schema: nativeCwdSchema.optional(),
+      }),
+      sandbox: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "run.post.fields.sandbox.label",
+        description: "run.post.fields.sandbox.description",
+        columns: 6,
+        options: [
+          {
+            value: "read-only",
+            label: "run.post.fields.sandbox.options.readOnly" as const,
+          },
+          {
+            value: "workspace-write",
+            label: "run.post.fields.sandbox.options.workspaceWrite" as const,
+          },
+          {
+            value: "danger-full-access",
+            label: "run.post.fields.sandbox.options.fullAccess" as const,
+          },
+        ],
+        visibleFor: [UserPermissionRole.ADMIN],
+        schema: nativeSandboxModeSchema.optional(),
+      }),
+      effort: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "run.post.fields.effort.label",
+        description: "run.post.fields.effort.description",
+        columns: 6,
+        visibleFor: [UserPermissionRole.ADMIN],
+        schema: nativeReasoningEffortSchema.optional(),
+      }),
+      interactiveMode: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "run.post.fields.interactiveMode.label",
+        description: "run.post.fields.interactiveMode.description",
+        columns: 6,
+        visibleFor: [UserPermissionRole.ADMIN],
+        schema: z.boolean().optional(),
+      }),
+      promptFile: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "run.post.fields.promptFile.label",
+        description: "run.post.fields.promptFile.description",
+        columns: 12,
+        visibleFor: [UserPermissionRole.ADMIN],
+        schema: z.string().optional(),
+      }),
+
       // ── Response ────────────────────────────────────────────────────────
       text: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -492,6 +593,19 @@ const { POST: runPost } = createEndpoint({
         label: "run.post.response.memoryRun",
         hidden: true,
         schema: memoryRunSchema.optional(),
+      }),
+
+      // A terminal window stays open after the call: its result comes through
+      // this task.
+      taskId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().optional(),
+      }),
+      terminalPending: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.boolean().optional(),
       }),
 
       // === BUTTONS ===
@@ -640,17 +754,30 @@ const modelSourceIssue = {
   message: "headless.errors.missingModelOrSkill",
 };
 
+const promptIssue = {
+  path: ["prompt"],
+  message: "run.post.fields.promptFile.invalid",
+};
+const hasOnePrompt = (data: {
+  prompt?: string;
+  promptFile?: string;
+}): boolean =>
+  Boolean(data.prompt?.trim()) !== Boolean(data.promptFile?.trim());
+
 const POST: typeof runPost = {
   ...runPost,
   requestSchema: runPost.requestSchema
     .refine(hasAiRunModelSource, modelSourceIssue)
+    .refine(hasOnePrompt, promptIssue)
     .refine(
       (data) =>
         Boolean(data.appendThreadId || data.name) ||
         hasPublicThreadCategory(data.rootFolderId, data.subFolderId),
       { path: ["subFolderId"] },
     ),
-  formSchema: runPost.formSchema.refine(hasAiRunModelSource, modelSourceIssue),
+  formSchema: runPost.formSchema
+    .refine(hasAiRunModelSource, modelSourceIssue)
+    .refine(hasOnePrompt, promptIssue),
 };
 
 export const endpoints = { POST };

@@ -3,6 +3,10 @@ import { translations as modelTranslations } from "../../../../models/i18n/hi";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "प्रदाता के पास अपनी पहचान सत्यापित करें",
     capTitle: "प्रदाता की क्रेडिट सीमा पूरी हो गई है",
@@ -42,6 +46,44 @@ export const translations: typeof enTranslations = {
         description: "हेडलेस AI एक्ज़ीक्यूशन के लिए प्री-कॉल और प्रॉम्प्ट कॉन्फ़िगर करें",
       },
       fields: {
+        provider: {
+          label: "अपनी सदस्यता",
+          description:
+            "क्रेडिट की जगह उस सदस्यता पर चलता है जिसमें आप इस कंप्यूटर पर साइन इन हैं। तब मॉडल का नाम उसी सदस्यता का मॉडल होता है।",
+        },
+        cwd: {
+          missing: "{{cwd}} फ़ोल्डर मौजूद नहीं है।",
+          label: "प्रोजेक्ट फ़ोल्डर",
+          description:
+            "वह फ़ोल्डर जिसमें आपकी अपनी सदस्यता वाला एजेंट काम करता है। खाली: उसका अलग काम का फ़ोल्डर। नाम वाला एजेंट इसे याद रखता है।",
+        },
+        sandbox: {
+          label: "वह क्या कर सकता है",
+          description:
+            "आपकी अपनी सदस्यता वाला एजेंट इस कंप्यूटर पर क्या कर सकता है। नाम वाला एजेंट इसे याद रखता है।",
+          options: {
+            readOnly: "केवल पढ़ना",
+            workspaceWrite: "फ़ोल्डर की फ़ाइलें बदलना",
+            fullAccess: "इस कंप्यूटर पर सब कुछ",
+          },
+        },
+        effort: {
+          label: "सोचने की मेहनत",
+          description:
+            "काम शुरू करने से पहले मॉडल कितना सोचता है। ज़्यादा सोचने में ज़्यादा समय लगता है और सदस्यता ज़्यादा खर्च होती है।",
+        },
+        promptFile: {
+          label: "फ़ाइल से काम",
+          description: "इस कंप्यूटर की वह फ़ाइल जिसमें काम लिखा है, जैसे लंबा विवरण।",
+          invalid: "काम लिखें या फ़ाइल बताएं, दोनों नहीं।",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} टर्मिनल में खुला है। अगर कॉल के साथ कोई टास्क है, तो नतीजा अपने आप आएगा।",
+          label: "टर्मिनल में खोलें",
+          description:
+            "एजेंट को इस कंप्यूटर की टर्मिनल विंडो में खोलता है, जहां आप खुद उससे बात करते हैं।",
+        },
         sessionName: "सत्र का नाम",
         freshSession: "नया सत्र शुरू करें",
         taskTitle: "कार्य का शीर्षक",
@@ -719,6 +761,9 @@ export const translations: typeof enTranslations = {
     "{{model}} बंद हो चुका है। उसकी जगह {{successor}} है। आपकी चैट हिस्ट्री यहीं है।",
   headless: {
     errors: {
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "इस इंस्टॉलेशन में {{model}} नाम का कोई मॉडल नहीं है। आपकी सदस्यताओं में उपलब्ध: {{models}}।",
       missingModelOrSkill:
         "model या skill ज़रूरी है: एक सीधे दें, या ऐसा favoriteId दें जिससे मॉडल तय हो सके",
       favoriteNotFound:

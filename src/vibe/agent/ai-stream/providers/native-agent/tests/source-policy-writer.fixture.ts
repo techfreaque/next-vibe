@@ -1,4 +1,4 @@
-import { changeSourcePolicyRow } from "../runtime/journal";
+import { changeSourcePolicyRow } from "../runtime/state-store";
 
 /** Adds to the stored number, as one of several processes doing so at once. */
 const [dir, count] = process.argv.slice(2);

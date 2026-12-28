@@ -29,8 +29,8 @@ import {
   parseAgyQuotaRefusal,
   parseSnapshot,
 } from "../quota/snapshots";
-import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/journal";
 import { agentDir, stateDir } from "../runtime/paths";
+import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/state-store";
 import { AgentError, type RunResult } from "../runtime/types";
 import { AntigravityNativeMapper, contentText } from "./native-mapper";
 import {

@@ -46,6 +46,7 @@ import {
 
 import type { CreditUsageChannelValue } from "@/credits/usage-channel";
 
+import type { NativeRunOptions } from "../ai-stream/providers/native-agent/options/schema";
 import type {
   ProviderFailureDetail,
   TurnTimingMetadata,
@@ -614,6 +615,9 @@ export const chatThreads = pgTable(
     // Settings
     defaultModel: text("default_model").$type<ChatModelId | null>(), // ModelId
     defaultSkill: text("default_tone"), // Skill ID (can be default character or custom UUID)
+    // Folder, access and effort of runs on the owner's own subscription. Paths
+    // belong to this computer, so they never leave the instance.
+    nativeOptions: jsonb("native_options").$type<NativeRunOptions>(),
     // Saved slot (chat_favorites row id) this chat uses, beside its skill and
     // model. The owner's only: never synced, exported or shown to readers.
     // Text without a foreign key: a guest's slots live in the browser.

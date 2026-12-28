@@ -738,6 +738,7 @@ export function ThreadsList({
         defaultModel: null,
         defaultSkill: null,
         defaultFavoriteId: null,
+        nativeOptions: null,
         systemPrompt: null,
         sortOrder: 0,
         pinned: thread.pinned,

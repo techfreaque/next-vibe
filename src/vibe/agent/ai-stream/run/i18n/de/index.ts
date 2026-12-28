@@ -33,5 +33,183 @@ export const translations: typeof enTranslations = {
       skillLabel: "Skill: {{skill}}",
     },
   },
+  idle: "Inaktiv",
+  running: "Läuft",
+  completed: "Abgeschlossen",
+  interrupted: "Unterbrochen",
+  failed: "Fehlgeschlagen",
+  start: "Gestartet",
+  message: "Nachricht",
+  tool: "Werkzeugaktivität",
+  category: "Agent",
+  tags: {
+    tasks: "Aufgaben",
+  },
+  agent: {
+    name: {
+      label: "Agentenname",
+      description:
+        "Optionaler dauerhafter Name (1 bis 40 Buchstaben, Ziffern, Binde- oder Unterstriche). Derselbe Name setzt das Gespräch fort.",
+    },
+    status: "Status",
+    cwd: "Arbeitsverzeichnis",
+    threadId: "Gesprächs-ID",
+    model: "Modell",
+    errors: {
+      validation: {
+        title: "Validierungsfehler",
+        description: "Prüfe Name, Aufgabe und Optionen.",
+      },
+      unauthorized: {
+        title: "Nicht autorisiert",
+        description: "Melde dich an, um mit deinen Agenten zu arbeiten.",
+      },
+      internal: {
+        title: "Ausführung fehlgeschlagen",
+        description: "Der Agent konnte nicht starten oder brach unerwartet ab.",
+      },
+      forbidden: {
+        title: "Verboten",
+        description: "Diese Agenten gehören jemand anderem.",
+      },
+      notFound: {
+        title: "Nicht gefunden",
+        description:
+          "Agent, Aufgabendatei oder Arbeitsverzeichnis nicht gefunden.",
+      },
+      network: {
+        title: "Netzwerkfehler",
+        description:
+          "Das Modell oder sein Anbieter ist gerade nicht erreichbar.",
+      },
+      unknown: {
+        title: "Unbekannter Fehler",
+        description: "Unerwarteter Fehler während der Ausführung.",
+      },
+      unsaved: {
+        title: "Ungespeicherte Änderungen",
+        description: "Konflikt durch ungespeicherte Änderungen erkannt.",
+      },
+      conflict: {
+        title: "Konflikt",
+        description:
+          "Der Agent läuft noch oder hat die letzte Anfrage nicht bestätigt.",
+      },
+      busy: "{{name}} läuft noch. Schreib dem Agenten mit agent-say, stoppe ihn oder nimm einen anderen Namen.",
+      missing: "Es gibt keinen Agenten namens {{name}}.",
+      stopPending:
+        "{{name}} hat den Stopp noch nicht bestätigt. Stoppe den Agenten noch einmal.",
+      message:
+        "Schreib eine Nachricht oder nenne eine Datei, nicht beides. Eine Nachricht hat höchstens 16.384 Zeichen.",
+    },
+  },
+  say: {
+    title: "Einem laufenden Agenten schreiben",
+    titleShort: "Agenten schreiben",
+    description:
+      "Schick einem laufenden Agenten eine Nachricht. Er liest sie nach dem aktuellen Tool-Aufruf und handelt danach. Läuft gerade nichts, wartet sie auf den nächsten Start unter diesem Namen.",
+    success: {
+      title: "Nachricht zugestellt",
+      description: "Der laufende Agent hat die Nachricht.",
+    },
+    fields: {
+      message: {
+        label: "Nachricht",
+        description: "Anweisung für den laufenden Durchlauf.",
+      },
+      messageFile: {
+        label: "Nachrichtendatei",
+        description:
+          "Pfad zu einer Datei mit der Nachricht, relativ zum Arbeitsverzeichnis.",
+      },
+      queued: {
+        label: "Wartet auf den nächsten Schritt oder Start des Agenten",
+      },
+      delivered: {
+        label: "Zugestellt",
+      },
+    },
+  },
+  stop: {
+    title: "Einen Agenten stoppen",
+    titleShort: "Agent stoppen",
+    description:
+      "Stoppt die laufende Runde eines Agenten mit allen Befehlen, die er gerade ausführt. Unter demselben Namen kannst du sie später fortsetzen.",
+    success: {
+      title: "Agent gestoppt",
+      description: "Die Runde und ihre Befehle sind beendet.",
+    },
+    fields: {
+      interrupted: {
+        label: "Gestoppt",
+      },
+      noInterrupt: {
+        label: "Kein laufender Durchlauf",
+      },
+    },
+  },
+  list: {
+    title: "KI-Agenten",
+    titleShort: "KI-Agenten",
+    description:
+      "Zeige laufende und gespeicherte Agenten. Mit --name=<name> --lines=0 rufst du die letzte Abschlussantwort ohne Protokoll ab.",
+    success: {
+      title: "Agenten geladen",
+      description: "Laufende und gespeicherte Agenten geladen.",
+    },
+    fields: {
+      summary: "{{name}} · {{model}} · {{status}}",
+      agents: {
+        label: "Agenten",
+      },
+      noAgents: {
+        label: "Noch keine benannten Agenten.",
+      },
+      lines: {
+        label: "Protokollzeilen",
+        description:
+          "Mit einem Agentennamen und dem Wert 0 erhältst du die letzte Abschlussantwort ohne Protokoll.",
+      },
+      tail: {
+        label: "Letzte Protokollzeilen",
+      },
+      emptyTail: {
+        label: "Das Protokoll ist leer.",
+      },
+      lastMessage: {
+        label: "Letzte Antwort",
+      },
+      lastError: {
+        label: "Letzter Fehler",
+      },
+      startedAt: {
+        label: "Startzeit",
+      },
+      finishedAt: {
+        label: "Endzeit",
+      },
+    },
+  },
+  follow: {
+    title: "Agenten verfolgen",
+    description:
+      "Die CLI streamt Agentenereignisse als JSON-Zeilen. Mit einer Cursor-Abfrage lassen sich Ereignisse auf jeder Oberfläche nachlesen.",
+    all: "Alle Agenten",
+    since: "Nach Cursor",
+    sinceDescription:
+      "Letzten zurückgegebenen Cursor zum Fortsetzen verwenden. Mit 0 beginnt die Abfrage beim ersten Ereignis.",
+    poll: "Einmal abfragen",
+    pollDescription: "Eine Seite mit Folgecursor abrufen und beenden.",
+    events: "Ereignisse",
+    cursor: "Cursor",
+    nextCursor: "Folgecursor",
+    more: "Weitere Ereignisse verfügbar",
+    turnId: "Runden-ID",
+    at: "Zeitpunkt",
+    type: "Ereignis",
+    text: "Nachricht oder Werkzeugaktivität",
+    invalidFilter: "Wähle einen Agentennamen oder alle Agenten.",
+    readFailed: "Die Chats der Agenten konnten nicht gelesen werden.",
+  },
   models: { names: modelTranslations.names },
 };

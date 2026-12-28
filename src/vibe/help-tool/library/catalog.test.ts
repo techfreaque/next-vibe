@@ -168,7 +168,7 @@ test("the authorized directory provides the task destinations in one job each", 
   expect(byRoute.get("models")?.job).toBe("ai-media");
   expect(byRoute.get("campaign-stats")?.job).toBe("grow");
   expect(byRoute.get("task-list")?.job).toBe("operations");
-  expect(byRoute.get("coding-agent-list")?.job).toBe("ai-media");
+  expect(byRoute.get("agent-list")?.job).toBe("ai-media");
   expect(byRoute.get("remote-connections")?.job).toBe("operations");
   expect(byRoute.get("payment-processor")?.job).toBe("get-paid");
   expect(byRoute.get("whop-catalog-sync")?.job).toBe("get-paid");

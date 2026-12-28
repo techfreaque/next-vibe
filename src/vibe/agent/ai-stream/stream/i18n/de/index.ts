@@ -3,6 +3,10 @@ import { translations as modelTranslations } from "../../../../models/i18n/de";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "Der Anbieter braucht einen Identitätsnachweis",
     capTitle: "Guthabenlimit beim Anbieter erreicht",
@@ -44,6 +48,45 @@ export const translations: typeof enTranslations = {
           "Vorausrufe und Prompt für headless KI-Ausführung konfigurieren",
       },
       fields: {
+        provider: {
+          label: "Eigenes Abo",
+          description:
+            "Läuft über ein Abo, in dem du auf diesem Computer angemeldet bist, statt über Credits. Der Modellname meint dann das Modell dieses Abos.",
+        },
+        cwd: {
+          missing: "Den Ordner {{cwd}} gibt es nicht.",
+          label: "Projektordner",
+          description:
+            "Der Ordner, in dem ein Agent über dein eigenes Abo arbeitet. Leer: ein eigener Arbeitsordner. Ein benannter Agent behält ihn.",
+        },
+        sandbox: {
+          label: "Was er darf",
+          description:
+            "Was ein Agent über dein eigenes Abo auf diesem Computer darf. Ein benannter Agent behält die Einstellung.",
+          options: {
+            readOnly: "Nur lesen",
+            workspaceWrite: "Dateien im Ordner ändern",
+            fullAccess: "Alles auf diesem Computer",
+          },
+        },
+        effort: {
+          label: "Denkaufwand",
+          description:
+            "Wie lange das Modell nachdenkt, bevor es handelt. Mehr dauert länger und verbraucht mehr von deinem Abo.",
+        },
+        promptFile: {
+          label: "Aufgabe aus einer Datei",
+          description:
+            "Eine Datei auf diesem Computer mit der Aufgabe, zum Beispiel ein langes Briefing.",
+          invalid: "Schreib die Aufgabe oder nenne eine Datei, nicht beides.",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} ist in einem Terminal offen. Gehört eine Aufgabe zum Aufruf, kommt das Ergebnis von selbst.",
+          label: "Im Terminal öffnen",
+          description:
+            "Öffnet den Agenten in einem Terminalfenster auf diesem Computer. Dort sprichst du selbst mit ihm.",
+        },
         sessionName: "Sitzungsname",
         freshSession: "Neue Sitzung beginnen",
         taskTitle: "Aufgabentitel",
@@ -733,6 +776,9 @@ export const translations: typeof enTranslations = {
     "{{model}} wurde eingestellt. {{successor}} ist der Nachfolger. Dein Chatverlauf bleibt erhalten.",
   headless: {
     errors: {
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "Diese Installation hat kein Modell namens {{model}}. Über deine eigenen Abos verfügbar: {{models}}.",
       missingModelOrSkill:
         "Modell oder Skill erforderlich - direkt angeben oder favoriteId mit auflösbarer Modellauswahl bereitstellen",
       favoriteNotFound:

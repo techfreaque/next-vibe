@@ -5,7 +5,6 @@ import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { codingAgentChildEnv } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
-import { AgentStatus } from "../../../agents/enum";
 import type { RunInput } from "../codex/run";
 import type { NativeEventSink } from "../native-events";
 import { recordClaudeQuota } from "../quota/claude-meter";
@@ -230,11 +229,7 @@ export class StructuredRun {
     const message = this.final || this.messages.at(-1) || "";
     const failed = code !== 0 || this.failure !== undefined;
     const { status, error } = settleTurn(
-      this.interrupted
-        ? AgentStatus.INTERRUPTED
-        : failed
-          ? AgentStatus.FAILED
-          : AgentStatus.COMPLETED,
+      this.interrupted ? "interrupted" : failed ? "failed" : "completed",
       message,
       failed && !this.interrupted
         ? (this.failure ??

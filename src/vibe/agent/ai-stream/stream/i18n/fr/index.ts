@@ -3,6 +3,10 @@ import { translations as modelTranslations } from "../../../../models/i18n/fr";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "Vérifiez votre identité auprès du fournisseur",
     capTitle: "Plafond de crédits atteint chez le fournisseur",
@@ -44,6 +48,45 @@ export const translations: typeof enTranslations = {
           "Configurer les pré-appels et le prompt pour une exécution IA sans interface",
       },
       fields: {
+        provider: {
+          label: "Votre abonnement",
+          description:
+            "Utilise un abonnement connecté sur cet ordinateur au lieu des crédits. Le nom du modèle désigne alors celui de cet abonnement.",
+        },
+        cwd: {
+          missing: "Le dossier {{cwd}} n’existe pas.",
+          label: "Dossier du projet",
+          description:
+            "Le dossier où travaille un agent sur votre propre abonnement. Vide : un dossier de travail à part. Un agent nommé le garde.",
+        },
+        sandbox: {
+          label: "Ce qu’il peut faire",
+          description:
+            "Ce qu’un agent sur votre propre abonnement peut faire sur cet ordinateur. Un agent nommé garde ce réglage.",
+          options: {
+            readOnly: "Lire seulement",
+            workspaceWrite: "Modifier les fichiers du dossier",
+            fullAccess: "Tout sur cet ordinateur",
+          },
+        },
+        effort: {
+          label: "Effort de réflexion",
+          description:
+            "Le temps que le modèle prend pour réfléchir avant d’agir. Plus d’effort prend plus de temps et consomme plus de votre abonnement.",
+        },
+        promptFile: {
+          label: "Tâche dans un fichier",
+          description:
+            "Un fichier de cet ordinateur qui contient la tâche, par exemple un long brief.",
+          invalid: "Écrivez la tâche ou indiquez un fichier, pas les deux.",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} est ouvert dans un terminal. Si l’appel a une tâche, le résultat arrive tout seul.",
+          label: "Ouvrir dans un terminal",
+          description:
+            "Ouvre l’agent dans une fenêtre de terminal sur cet ordinateur, où vous lui parlez vous-même.",
+        },
         sessionName: "Nom de la session",
         freshSession: "Démarrer une nouvelle session",
         taskTitle: "Titre de la tâche",
@@ -740,6 +783,9 @@ export const translations: typeof enTranslations = {
     "Le modèle {{model}} a été retiré. {{successor}} le remplace. Ton historique reste accessible.",
   headless: {
     errors: {
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "Cette installation n’a aucun modèle nommé {{model}}. Disponibles avec vos abonnements : {{models}}.",
       missingModelOrSkill:
         "model ou skill requis : passez-en un directement ou fournissez un favoriteId avec une sélection de modèle résolvable",
       favoriteNotFound:

@@ -3,6 +3,10 @@ import { translations as modelTranslations } from "../../../../models/i18n/pt";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "Confirme a sua identidade com o fornecedor",
     capTitle: "Atingiu o limite de créditos do fornecedor",
@@ -44,6 +48,45 @@ export const translations: typeof enTranslations = {
           "Configure as chamadas prévias e o prompt para executar a IA sem interface",
       },
       fields: {
+        provider: {
+          label: "Assinatura própria",
+          description:
+            "Usa uma assinatura em que você entrou neste computador em vez de créditos. O nome do modelo passa a ser o dessa assinatura.",
+        },
+        cwd: {
+          missing: "A pasta {{cwd}} não existe.",
+          label: "Pasta do projeto",
+          description:
+            "A pasta em que um agente trabalha com a sua própria assinatura. Vazio: uma pasta de trabalho separada. Um agente com nome a mantém.",
+        },
+        sandbox: {
+          label: "O que ele pode fazer",
+          description:
+            "O que um agente com a sua própria assinatura pode fazer neste computador. Um agente com nome mantém a escolha.",
+          options: {
+            readOnly: "Só ler",
+            workspaceWrite: "Alterar arquivos da pasta",
+            fullAccess: "Tudo neste computador",
+          },
+        },
+        effort: {
+          label: "Esforço de raciocínio",
+          description:
+            "Quanto o modelo pensa antes de agir. Mais esforço demora mais e gasta mais da sua assinatura.",
+        },
+        promptFile: {
+          label: "Tarefa de um arquivo",
+          description:
+            "Um arquivo deste computador com a tarefa, por exemplo um briefing longo.",
+          invalid: "Escreva a tarefa ou indique um arquivo, não os dois.",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} está aberto em um terminal. Se a chamada tem uma tarefa, o resultado chega sozinho.",
+          label: "Abrir em um terminal",
+          description:
+            "Abre o agente em uma janela de terminal deste computador, onde você mesmo fala com ele.",
+        },
         sessionName: "Nome da sessão",
         freshSession: "Iniciar uma nova sessão",
         taskTitle: "Título da tarefa",
@@ -743,6 +786,9 @@ export const translations: typeof enTranslations = {
       // Thrown when runHeadlessAiStream() is called without a resolvable model+skill.
       // Either pass model+skill directly, or pass favoriteId pointing to a favorite
       // that has a MANUAL or FILTERS modelSelection (not SKILL_BASED with no skill).
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "Esta instalação não tem um modelo chamado {{model}}. Disponíveis nas suas assinaturas: {{models}}.",
       missingModelOrSkill:
         "Informe model ou skill diretamente ou use um favoriteId que permita identificar o modelo",
       favoriteNotFound:

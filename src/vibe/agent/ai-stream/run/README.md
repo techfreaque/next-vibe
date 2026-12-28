@@ -1,0 +1,51 @@
+# AI runs and sub-agents
+
+`ai-run` starts every run that has no person typing: a sub-agent of a chat, a scheduled task, a coding agent, a call from the terminal or over MCP. Each one is a normal chat with its history, usage and limits. There is no second system for coding agents: they are runs with a skill or on an own subscription.
+
+```bash
+vibe ai-run --skill=researcher --prompt="Compare the three offers"
+vibe ai-run --name=fix-login --provider=codex --promptFile=.tmp/briefs/fix-login.md
+vibe ai-run --name=fix-login --prompt="Now cover the timeout path"
+vibe agent-list --name=fix-login --lines=20
+vibe agent-list --name=fix-login --lines=0 --output=json
+vibe agent-say --name=fix-login --message="Also cover logout"
+vibe agent-stop fix-login
+vibe agent-follow --name=fix-login
+```
+
+The names from before (`coding-agent`, `coding-agent-say`, `coding-agent-interrupt`, `coding-agent-list`, `coding-agent-follow`) are aliases of these tools.
+
+## Where is what
+
+| Path                                | What it does                                                           |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `definition.ts`, `repository.ts`    | The start: who may run what, on which subscription and in which folder |
+| `subscription.ts`                   | The subscriptions a run can use and the names of their models          |
+| `terminal.ts`                       | `interactiveMode`: opens the CLI in a terminal window                  |
+| `names/`                            | A name for a chat, one per account                                     |
+| `owner.ts`, `session.ts`            | Whose agents a call means, and what is read from their chats           |
+| `say/`, `stop/`, `list/`, `follow/` | Message, stop, list and watch any named run                            |
+| `scheduling/`                       | Which background run of a person works now and which one waits         |
+
+The loop itself is in `../repository/`, the CLIs in `../providers/native-agent/`, sign-ins and quotas in `../../ai-providers/`.
+
+## Names
+
+Rerunning a name continues its chat with the saved subscription, model, folder, access and effort. `--fresh` starts a new chat and leaves the old one readable by its id. A name that is running refuses a second start: send it a message.
+
+## Own subscriptions
+
+`provider` (`claude-code`, `codex`, `antigravity`, `open-code`) runs on a subscription this computer is signed in to instead of credits. Only admins can use it, and never from a public or incognito chat. It stays an explicit field because some model names exist twice: `gpt-6.2-sol` alone is the paid model.
+
+- `cwd` is the project folder. The terminal and MCP use the folder of the command. Credential and system folders are refused.
+- `sandbox` is `read-only`, `workspace-write` or `danger-full-access`. `effort` is checked against the model.
+- A run follows the `AGENTS.md` and `AGENTS.local.md` of its folder. `project-rules.ts` in `native-agent` adds what a CLI does not read itself.
+- OpenCode opens in a terminal only. A terminal session belongs to the person: nothing of it is recorded here, and a tracked one reports through `complete-task`.
+
+## Message and stop
+
+A running agent reads a message after its current tool call. An idle one finds it in its chat at the next run. `agent-stop` answers when the turn has ended, with the CLI and the commands it started.
+
+## Follow
+
+In the terminal `agent-follow` prints JSON lines: first a checkpoint `{"cursor":"..."}`, then `start`, `message`, `tool`, `completed`, `failed` and `interrupted`. Pass the last cursor as `--since` to continue. The app, MCP and `--poll` return up to 100 events with `nextCursor` and `hasMore`.

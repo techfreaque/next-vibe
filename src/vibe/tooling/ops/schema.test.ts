@@ -28,27 +28,27 @@ it("keeps unavailable sections distinguishable from healthy zero counts", () => 
 
 it("reports running agents and turns finished since the previous heartbeat", async () => {
   const { recentAgents } = await import("./repository");
-  const { AgentStatus, CodingAgentProvider } =
-    await import("next-vibe/agent/ai-stream/agents/enum");
-  const provider = CodingAgentProvider.CODEX;
+  const { AgentStatus } =
+    await import("next-vibe/agent/ai-stream/run/enum");
+  const model = "native-codex-sol";
   const now = Date.parse("2026-12-17T00:00:00Z");
   const { agents } = recentAgents(
     {
       agents: [
-        { name: "idle", status: AgentStatus.IDLE, provider },
+        { name: "idle", status: AgentStatus.IDLE, model },
         {
           name: "old",
           status: AgentStatus.COMPLETED,
-          provider,
+          model,
           finishedAt: "2026-12-16T20:59:59Z",
         },
         {
           name: "recent",
           status: AgentStatus.COMPLETED,
-          provider,
+          model,
           finishedAt: "2026-12-16T23:59:59Z",
         },
-        { name: "live", status: AgentStatus.RUNNING, provider },
+        { name: "live", status: AgentStatus.RUNNING, model },
       ],
     },
     now,
