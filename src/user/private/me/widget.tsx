@@ -1463,6 +1463,8 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
     ? new Date(profile.createdAt).toLocaleDateString(stableIntlLocale(locale), {
         year: "numeric",
         month: "short",
+        // The same month on the server and in every browser.
+        timeZone: "UTC",
       })
     : PENDING_VALUE;
 

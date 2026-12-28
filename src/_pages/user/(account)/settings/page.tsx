@@ -1,6 +1,8 @@
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
+import type { ChatSettingsGetResponseOutput } from "next-vibe/agent/chat/settings/definition";
+import { scopedTranslation as chatSettingsT } from "next-vibe/agent/chat/settings/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { canonicalPageUrl } from "next-vibe/core/i18n/core/metadata";
 import { NOINDEX_FOLLOW_ROBOTS } from "next-vibe/core/i18n/core/metadata";
@@ -12,6 +14,8 @@ import { Platform } from "next-vibe/platforms/platforms";
 import type { JSX } from "react";
 
 import { translations as configTranslations } from "@/env/i18n/en";
+import type { MeGetResponseOutput } from "@/user/private/me/definition";
+import { scopedTranslation as meT } from "@/user/private/me/i18n";
 
 import { scopedTranslation as pageT } from "./i18n";
 import { SettingsPageClient } from "./page-client";
@@ -26,6 +30,8 @@ export interface SettingsPageData {
   locale: CountryLanguage;
   user: JwtPayloadType;
   platform: Platform;
+  initialProfile: MeGetResponseOutput | undefined;
+  initialSettings: ChatSettingsGetResponseOutput | undefined;
 }
 
 export async function generateMetadata({
@@ -53,15 +59,40 @@ export async function tanstackLoader({
     logger,
   );
 
-  return { locale, user, platform: Platform.NEXT_PAGE };
+  // Rows that come with these answers stand in their place from the start.
+  const [profile, settings] = user.isPublic
+    ? [undefined, undefined]
+    : await Promise.all([
+        import("@/user/private/me/repository").then(
+          ({ UserProfileRepository }) =>
+            UserProfileRepository.getProfile(
+              user,
+              locale,
+              logger,
+              meT.scopedT(locale).t,
+            ),
+        ),
+        import("next-vibe/agent/chat/settings/repository").then(
+          ({ ChatSettingsRepository }) =>
+            ChatSettingsRepository.getSettings(
+              user,
+              logger,
+              chatSettingsT.scopedT(locale).t,
+            ),
+        ),
+      ]);
+
+  return {
+    locale,
+    user,
+    platform: Platform.NEXT_PAGE,
+    initialProfile: profile?.success ? profile.data : undefined,
+    initialSettings: settings?.success ? settings.data : undefined,
+  };
 }
 
-export function TanstackPage({
-  locale,
-  user,
-  platform,
-}: SettingsPageData): JSX.Element {
-  return <SettingsPageClient locale={locale} user={user} platform={platform} />;
+export function TanstackPage(data: SettingsPageData): JSX.Element {
+  return <SettingsPageClient {...data} />;
 }
 
 export default async function SettingsPage({
