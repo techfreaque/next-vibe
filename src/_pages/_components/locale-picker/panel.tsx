@@ -246,7 +246,7 @@ export function LocalePickerPanel({
             {model.languages.map((entry) => {
               const active = entry.code === pendingLanguage;
               return (
-                <Li key={entry.code} className="flex">
+                <Li key={entry.code} className="flex min-w-0">
                   <Button
                     id={`${idPrefix}-lang-${entry.code}`}
                     variant="outline"
@@ -264,7 +264,7 @@ export function LocalePickerPanel({
                       );
                     }}
                     className={cn(
-                      "relative flex h-9 w-full items-center justify-center rounded-md px-2 text-sm hover:bg-muted @[34rem]:justify-start @[34rem]:border-transparent @[34rem]:bg-transparent @[34rem]:px-3",
+                      "relative flex min-h-9 w-full items-center justify-center rounded-md px-2 py-px text-sm hover:bg-muted @[34rem]:justify-start @[34rem]:border-transparent @[34rem]:bg-transparent @[34rem]:px-3",
                       active &&
                         "border-primary bg-primary/15 font-semibold text-foreground hover:bg-primary/15 @[34rem]:border-transparent @[34rem]:bg-primary/15",
                     )}
@@ -272,7 +272,9 @@ export function LocalePickerPanel({
                     {active && (
                       <Span className="absolute bottom-2 left-0 top-2 hidden w-0.5 rounded-full bg-primary @[34rem]:block" />
                     )}
-                    {entry.nativeName}
+                    <Span className="min-w-0 whitespace-normal break-words text-center leading-4 @[34rem]:text-left">
+                      {entry.nativeName}
+                    </Span>
                   </Button>
                 </Li>
               );
