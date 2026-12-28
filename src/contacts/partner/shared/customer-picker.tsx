@@ -12,6 +12,7 @@ import {
 import { Div } from "next-vibe/ui/components/div";
 import { Search } from "next-vibe/ui/components/icons/Search";
 import { UserPlus } from "next-vibe/ui/components/icons/UserPlus";
+import { X } from "next-vibe/ui/components/icons/X";
 import {
   Popover,
   PopoverContent,
@@ -53,6 +54,7 @@ export function CustomerPicker({
   invalid = false,
   disabled = false,
   onSelect,
+  onClear,
 }: {
   companyId: string | undefined;
   selected: { name: string; email: string | null } | undefined;
@@ -61,6 +63,8 @@ export function CustomerPicker({
   invalid?: boolean;
   disabled?: boolean;
   onSelect: (customer: PickedCustomer) => void;
+  /** Offered where a record may stay without a customer. */
+  onClear?: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const logger = useWidgetLogger();
@@ -214,6 +218,18 @@ export function CustomerPicker({
                   ? t("widget.pickNewNamed", { name: text.trim() })
                   : t("widget.newContact")}
               </CommandItem>
+              {onClear && selected && (
+                <CommandItem
+                  value="no-contact"
+                  onSelect={() => {
+                    setOpen(false);
+                    onClear();
+                  }}
+                >
+                  <X className="mr-2 size-4" />
+                  {t("widget.pickNone")}
+                </CommandItem>
+              )}
             </CommandGroup>
           </CommandList>
         </Command>
@@ -231,6 +247,7 @@ export function PartnerIdPicker({
   invalid,
   disabled,
   onSelect,
+  onClear,
 }: {
   companyId: string | undefined;
   partnerId: string | undefined;
@@ -240,6 +257,7 @@ export function PartnerIdPicker({
   invalid?: boolean;
   disabled?: boolean;
   onSelect: (partnerId: string) => void;
+  onClear?: () => void;
 }): JSX.Element {
   const logger = useWidgetLogger();
   const user = useWidgetUser();
@@ -267,6 +285,7 @@ export function PartnerIdPicker({
       partnerRole={partnerRole}
       invalid={invalid}
       disabled={disabled}
+      onClear={onClear}
       onSelect={(choice) => {
         setPicked(choice);
         onSelect(choice.id);

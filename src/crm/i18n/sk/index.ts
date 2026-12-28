@@ -193,7 +193,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "Očakávané uzavretie",
       description: "Kedy čakáte rozhodnutie.",
-      placeholder: "2026-12-31",
+      placeholder: "Vyberte dátum",
     },
     source: {
       label: "Zdroj",
@@ -261,7 +261,7 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "Termín",
       description: "Dokedy to treba urobiť.",
-      placeholder: "2026-12-10",
+      placeholder: "Vyberte dátum",
     },
     assignedUserId: {
       self: "Priradiť mne",
@@ -282,12 +282,12 @@ export const translations: typeof enTranslations = {
     from: {
       label: "Od",
       description: "Prvý deň obdobia pre získané a stratené obchody.",
-      placeholder: "2026-01-01",
+      placeholder: "Vyberte dátum",
     },
     to: {
       label: "Do",
       description: "Posledný deň obdobia pre získané a stratené obchody.",
-      placeholder: "2026-12-31",
+      placeholder: "Vyberte dátum",
     },
   },
   response: {

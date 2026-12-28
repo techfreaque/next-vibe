@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
   account: "Il tuo account",
   company: "Azienda",
   sessionPreview: "Anteprima come",
-  backToTools: "Torna alla raccolta",
+  backToTools: "Torna alle app",
   pinned: "Strumenti preferiti",
   recent: "Usati di recente",
   allPins: "Mostra tutti i preferiti",

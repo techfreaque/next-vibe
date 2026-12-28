@@ -1,6 +1,7 @@
 "use client";
 
 import { Div } from "next-vibe/ui/components/div";
+import { Label } from "next-vibe/ui/components/label";
 import {
   useWidgetForm,
   useWidgetLocale,
@@ -9,14 +10,13 @@ import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-for
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import type { JSX, ReactNode } from "react";
 
-import { PartnerRoleFilter } from "@/contacts/enum";
+import { PartnerIdPicker } from "@/contacts/partner/shared/customer-picker";
 
 import { ActivityAssigneePicker } from "../../activity/shared/assignee-picker";
 import { OpportunityStatus } from "../../enum";
@@ -64,38 +64,68 @@ export function OpportunityFormFields({
 
   return (
     <>
-      <EntityPickerFieldWidget
-        fieldName="partnerId"
-        field={fields.partnerId}
-        selectedLabel={(partnerId && saved?.customer) || undefined}
-        listData={{
-          ...(companyId ? { companyId } : undefined),
-          recordsOnly: true,
-          role: PartnerRoleFilter.CUSTOMER,
-        }}
-      />
-      {showProspect && (
+      <Div className="min-w-0 space-y-2">
+        <Label className="flex min-h-5 items-center">
+          {t("fields.partnerId.label")}
+        </Label>
+        <PartnerIdPicker
+          companyId={companyId}
+          partnerId={partnerId ?? undefined}
+          knownName={saved?.customer}
+          invalid={errors.partnerId !== undefined}
+          onSelect={(id) =>
+            form.setValue("partnerId", id, {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+          onClear={() =>
+            form.setValue("partnerId", null, { shouldDirty: true })
+          }
+        />
+      </Div>
+      {forecast && (
         <CrmFields>
-          <TextFieldWidget fieldName="companyName" field={fields.companyName} />
-          <TextFieldWidget fieldName="contactName" field={fields.contactName} />
-          <EmailFieldWidget fieldName="email" field={fields.email} />
-          <TextFieldWidget fieldName="phone" field={fields.phone} />
-        </CrmFields>
-      )}
-      <CrmFields>
-        {forecast && (
           <NumberFieldWidget
             fieldName="expectedRevenue"
             presentation="money"
             currency={currency ?? saved?.currency}
             field={fields.expectedRevenue}
           />
-        )}
-        {forecast && (
           <DateFieldWidget
             fieldName="expectedCloseDate"
             field={fields.expectedCloseDate}
           />
+        </CrmFields>
+      )}
+      <TextareaFieldWidget fieldName="description" field={fields.description} />
+      <AdminFormMore
+        title={t("widget.sectionMore")}
+        expanded={Boolean(
+          saved ||
+          errors.companyName ||
+          errors.contactName ||
+          errors.email ||
+          errors.phone ||
+          errors.source ||
+          errors.probability ||
+          errors.currency ||
+          errors.tags,
+        )}
+      >
+        {showProspect && (
+          <>
+            <TextFieldWidget
+              fieldName="companyName"
+              field={fields.companyName}
+            />
+            <TextFieldWidget
+              fieldName="contactName"
+              field={fields.contactName}
+            />
+            <EmailFieldWidget fieldName="email" field={fields.email} />
+            <TextFieldWidget fieldName="phone" field={fields.phone} />
+          </>
         )}
         <ActivityAssigneePicker
           owner
@@ -108,17 +138,6 @@ export function OpportunityFormFields({
           }
         />
         <TextFieldWidget fieldName="source" field={fields.source} />
-      </CrmFields>
-      <TextareaFieldWidget fieldName="description" field={fields.description} />
-      <AdminFormMore
-        title={t("widget.sectionMore")}
-        expanded={Boolean(
-          saved?.tags.length ||
-          errors.probability ||
-          errors.currency ||
-          errors.tags,
-        )}
-      >
         {stageField}
         {forecast && (
           <NumberFieldWidget

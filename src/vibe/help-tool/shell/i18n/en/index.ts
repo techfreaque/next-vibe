@@ -27,7 +27,7 @@ export const translations = {
   account: "Your account",
   company: "Company",
   sessionPreview: "Preview as",
-  backToTools: "Back to Library",
+  backToTools: "Back to apps",
   pinned: "Pinned tools",
   recent: "Recently used",
   allPins: "Show all pins",

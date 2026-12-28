@@ -1395,6 +1395,10 @@ export function DefinitionWorkspace({
       };
     });
   };
+  const importantColumns = presentation?.priority?.flatMap((key) =>
+    columns.filter(({ id }) => id === key),
+  );
+  const boardColumns = importantColumns?.length ? importantColumns : columns;
   const columnBody = groupFilter
     ? (entry: ResourceGroupView): ReactNode => {
         const value = columnFilter(entry.key);
@@ -1417,7 +1421,7 @@ export function DefinitionWorkspace({
                 <ResourceRecordCard
                   key={row.key}
                   row={{ ...row, badge: undefined }}
-                  columns={columns}
+                  columns={boardColumns}
                   titleColumn={titleField}
                   groupColumn={group?.field}
                   locale={locale}

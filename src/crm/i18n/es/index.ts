@@ -197,7 +197,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "Cierre previsto",
       description: "Cuándo espera la decisión.",
-      placeholder: "2026-12-31",
+      placeholder: "Elija una fecha",
     },
     source: {
       label: "Origen",
@@ -265,7 +265,7 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "Vencimiento",
       description: "Fecha límite.",
-      placeholder: "2026-12-10",
+      placeholder: "Elija una fecha",
     },
     assignedUserId: {
       self: "Asignarme la actividad",
@@ -288,13 +288,13 @@ export const translations: typeof enTranslations = {
       label: "Desde",
       description:
         "Primer día del periodo para operaciones ganadas y perdidas.",
-      placeholder: "2026-01-01",
+      placeholder: "Elija una fecha",
     },
     to: {
       label: "Hasta",
       description:
         "Último día del periodo para operaciones ganadas y perdidas.",
-      placeholder: "2026-12-31",
+      placeholder: "Elija una fecha",
     },
   },
   response: {

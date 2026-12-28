@@ -203,7 +203,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "Erwarteter Abschluss",
       description: "Wann Sie mit der Entscheidung rechnen.",
-      placeholder: "2026-12-31",
+      placeholder: "Datum wählen",
     },
     source: {
       label: "Quelle",
@@ -217,7 +217,7 @@ export const translations: typeof enTranslations = {
     },
     description: {
       label: "Notizen",
-      description: "Interne Notizen zum Deal.",
+      description: "Interne Notizen zur Verkaufschance.",
       placeholder: "Lieferung muss vor März erfolgen.",
     },
     lostReason: {
@@ -272,7 +272,7 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "Fällig am",
       description: "Bis wann es erledigt sein muss.",
-      placeholder: "2026-12-10",
+      placeholder: "Datum wählen",
     },
     assignedUserId: {
       self: "Mir zuweisen",
@@ -293,14 +293,14 @@ export const translations: typeof enTranslations = {
     from: {
       label: "Von",
       description:
-        "Erster Tag des Zeitraums für gewonnene und verlorene Deals.",
-      placeholder: "2026-01-01",
+        "Erster Tag des Zeitraums für gewonnene und verlorene Verkaufschancen.",
+      placeholder: "Datum wählen",
     },
     to: {
       label: "Bis",
       description:
-        "Letzter Tag des Zeitraums für gewonnene und verlorene Deals.",
-      placeholder: "2026-12-31",
+        "Letzter Tag des Zeitraums für gewonnene und verlorene Verkaufschancen.",
+      placeholder: "Datum wählen",
     },
   },
   response: {
@@ -433,7 +433,7 @@ export const translations: typeof enTranslations = {
   opportunityCreate: {
     title: "Neue Verkaufschance",
     titleShort: "Neu",
-    description: "Nehmen Sie einen Deal in Ihre Pipeline auf.",
+    description: "Nehmen Sie eine Verkaufschance in Ihre Pipeline auf.",
     success: {
       title: "Verkaufschance angelegt",
       description: "Sie erscheint jetzt in Ihrer Pipeline.",
@@ -443,7 +443,7 @@ export const translations: typeof enTranslations = {
     title: "Pipeline",
     titleShort: "Pipeline",
     description:
-      "Ihre offenen Deals nach Phase, mit erwartetem und gewichtetem Umsatz und der nächsten Aktivität.",
+      "Ihre offenen Verkaufschancen nach Phase, mit erwartetem und gewichtetem Umsatz und der nächsten Aktivität.",
     success: {
       title: "Pipeline geladen",
       description: "Ihre Pipeline ist aktuell.",
@@ -453,7 +453,8 @@ export const translations: typeof enTranslations = {
       presetWon: "Gewonnen",
       presetLost: "Verloren",
       empty: "Noch keine Verkaufschancen.",
-      emptyHint: "Legen Sie Ihren ersten Deal an, um die Pipeline zu füllen.",
+      emptyHint:
+        "Legen Sie Ihre erste Verkaufschance an, um die Pipeline zu füllen.",
       noCompany:
         "Legen Sie eine Firma an oder treten Sie einer bei, um das CRM zu nutzen.",
       expected: "Erwartet",
@@ -466,7 +467,8 @@ export const translations: typeof enTranslations = {
   opportunityGet: {
     title: "Verkaufschance",
     titleShort: "Verkaufschance",
-    description: "Ein Deal mit Phase, Kunde, Umsatz, Aktivitäten und Angebot.",
+    description:
+      "Eine Verkaufschance mit Phase, Kunde, Umsatz, Aktivitäten und Angebot.",
     success: {
       title: "Verkaufschance geladen",
       description: "Die Verkaufschance ist aktuell.",
@@ -481,7 +483,7 @@ export const translations: typeof enTranslations = {
       openQuote: "Angebot öffnen",
       scheduleActivity: "Aktivität planen",
       markDone: "Erledigt",
-      deal: "Deal",
+      deal: "Verkaufschance",
       customer: "Kunde",
       quote: "Angebot",
       activities: "Aktivitäten",
@@ -494,7 +496,7 @@ export const translations: typeof enTranslations = {
   opportunityUpdate: {
     title: "Verkaufschance bearbeiten",
     titleShort: "Bearbeiten",
-    description: "Deal, Kunde oder Umsatz ändern.",
+    description: "Verkaufschance, Kunde oder Umsatz ändern.",
     success: {
       title: "Verkaufschance gespeichert",
       description: "Ihre Änderungen sind gespeichert.",
@@ -513,9 +515,9 @@ export const translations: typeof enTranslations = {
   opportunityWon: {
     title: "Als gewonnen markieren",
     titleShort: "Gewonnen",
-    description: "Den Deal als gewonnen abschließen.",
+    description: "Die Verkaufschance als gewonnen abschließen.",
     success: {
-      title: "Deal gewonnen",
+      title: "Verkaufschance gewonnen",
       description: "Die Verkaufschance ist als gewonnen markiert.",
     },
     widget: {
@@ -526,7 +528,8 @@ export const translations: typeof enTranslations = {
   opportunityLost: {
     title: "Als verloren markieren",
     titleShort: "Verloren",
-    description: "Den Deal als verloren abschließen und den Grund festhalten.",
+    description:
+      "Die Verkaufschance als verloren abschließen und den Grund festhalten.",
     success: {
       title: "Als verloren markiert",
       description: "Die Verkaufschance ist als verloren abgeschlossen.",
@@ -613,7 +616,7 @@ export const translations: typeof enTranslations = {
     title: "Pipeline-Auswertung",
     titleShort: "Auswertung",
     description:
-      "Offene Pipeline nach Phase, gewonnene und verlorene Deals im Zeitraum, Abschlussquote und Tage bis zum Abschluss, je Vertriebler.",
+      "Offene Pipeline nach Phase, gewonnene und verlorene Verkaufschancen im Zeitraum, Abschlussquote und Tage bis zum Abschluss, je Vertriebler.",
     success: {
       title: "Auswertung geladen",
       description: "Die Zahlen stammen aus Ihren Verkaufschancen.",

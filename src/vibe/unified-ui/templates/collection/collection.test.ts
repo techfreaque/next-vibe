@@ -17,6 +17,7 @@ import { describe, expect, it } from "vitest";
 import { OpportunityStatus } from "@/crm/enum";
 import opportunityGet from "@/crm/opportunity/[opportunityId]/get/definition";
 import opportunityLost from "@/crm/opportunity/[opportunityId]/lost/definition";
+import opportunityMove from "@/crm/opportunity/[opportunityId]/move/definition";
 import opportunityReopen from "@/crm/opportunity/[opportunityId]/reopen/definition";
 import opportunityWon from "@/crm/opportunity/[opportunityId]/won/definition";
 import opportunityList from "@/crm/opportunity/list/definition";
@@ -370,6 +371,7 @@ describe("collection row actions", () => {
     ]);
     const targets = [
       opportunityGet.GET,
+      opportunityMove.POST,
       opportunityWon.POST,
       opportunityLost.POST,
       opportunityReopen.POST,

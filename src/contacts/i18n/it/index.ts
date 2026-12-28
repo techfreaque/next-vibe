@@ -403,6 +403,7 @@ export const translations: typeof enTranslations = {
   widget: {
     pickSupplier: "Scegli o aggiungi un fornitore",
     pickChange: "Cambia",
+    pickNone: "Nessun cliente",
     pickNewNamed: "Aggiungi «{{name}}» come nuovo contatto",
     pickSearch: "Nome, email o partita IVA",
     pickCustomer: "Scegli o aggiungi un cliente",

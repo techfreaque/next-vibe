@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "डील बंद होने की तारीख",
       description: "फ़ैसला कब तक आने की उम्मीद है।",
-      placeholder: "2026-12-31",
+      placeholder: "तारीख़ चुनें",
     },
     source: {
       label: "सोर्स",
@@ -256,7 +256,7 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "आखिरी तारीख",
       description: "कब तक करना है।",
-      placeholder: "2026-12-10",
+      placeholder: "तारीख़ चुनें",
     },
     assignedUserId: {
       self: "मुझे सौंपें",
@@ -277,12 +277,12 @@ export const translations: typeof enTranslations = {
     from: {
       label: "से",
       description: "जीती और हारी डील के लिए अवधि का पहला दिन।",
-      placeholder: "2026-01-01",
+      placeholder: "तारीख़ चुनें",
     },
     to: {
       label: "तक",
       description: "जीती और हारी डील के लिए अवधि का आखिरी दिन।",
-      placeholder: "2026-12-31",
+      placeholder: "तारीख़ चुनें",
     },
   },
   response: {

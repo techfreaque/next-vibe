@@ -197,7 +197,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "Chiusura prevista",
       description: "Quando prevede la decisione.",
-      placeholder: "2026-12-31",
+      placeholder: "Scelga una data",
     },
     source: {
       label: "Provenienza",
@@ -265,7 +265,7 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "Scadenza",
       description: "Entro quando va fatto.",
-      placeholder: "2026-12-10",
+      placeholder: "Scelga una data",
     },
     assignedUserId: {
       self: "Assegna a me",
@@ -286,12 +286,12 @@ export const translations: typeof enTranslations = {
     from: {
       label: "Dal",
       description: "Primo giorno del periodo per le trattative vinte e perse.",
-      placeholder: "2026-01-01",
+      placeholder: "Scelga una data",
     },
     to: {
       label: "Al",
       description: "Ultimo giorno del periodo per le trattative vinte e perse.",
-      placeholder: "2026-12-31",
+      placeholder: "Scelga una data",
     },
   },
   response: {

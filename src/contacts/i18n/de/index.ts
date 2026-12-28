@@ -408,6 +408,7 @@ export const translations: typeof enTranslations = {
   widget: {
     pickSupplier: "Lieferanten auswählen oder neu anlegen",
     pickChange: "Ändern",
+    pickNone: "Kein Kunde",
     pickNewNamed: "„{{name}}“ neu anlegen",
     pickSearch: "Name, E-Mail oder USt-IdNr.",
     pickCustomer: "Kunden auswählen oder neu anlegen",

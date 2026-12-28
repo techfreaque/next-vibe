@@ -399,6 +399,7 @@ export const translations: typeof enTranslations = {
   widget: {
     pickSupplier: "Pilih atau tambah pemasok",
     pickChange: "Ubah",
+    pickNone: "Tanpa pelanggan",
     pickNewNamed: "Tambahkan “{{name}}” sebagai kontak baru",
     pickSearch: "Nama, email, atau NPWP",
     pickCustomer: "Pilih atau tambah pelanggan",

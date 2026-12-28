@@ -216,7 +216,8 @@ describe("CRM pipeline", () => {
       ids.b = b.data.opportunity.id;
       ids.c = c.data.opportunity.id;
 
-      const moved = await move(ids.a, stageIds.qualified ?? "");
+      // The board drops a card on a column by its name, in any case.
+      const moved = await move(ids.a, "qualified");
       expect(moved.success && moved.data.opportunity.probability).toBe(25);
 
       const manual = await sendTestRequest({

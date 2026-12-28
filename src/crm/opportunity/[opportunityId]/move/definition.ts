@@ -83,7 +83,8 @@ const { POST } = createEndpoint({
         description: "fields.stageId.description" as const,
         placeholder: "fields.stageId.placeholder" as const,
         columns: 6,
-        schema: z.uuid(),
+        // The board and the assistant name the stage; the form sends its id.
+        schema: z.string().trim().min(1).max(120),
         listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("../../../stage/list/definition")).default.GET,
         labelField: "name",

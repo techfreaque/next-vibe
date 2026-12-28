@@ -196,7 +196,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "Previsão de fechamento",
       description: "Quando você espera a decisão.",
-      placeholder: "2026-12-31",
+      placeholder: "Escolha uma data",
     },
     source: {
       label: "Origem",
@@ -264,7 +264,7 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "Prazo",
       description: "Até quando precisa ser feito.",
-      placeholder: "2026-12-10",
+      placeholder: "Escolha uma data",
     },
     assignedUserId: {
       self: "Atribuir a mim",
@@ -285,12 +285,12 @@ export const translations: typeof enTranslations = {
     from: {
       label: "De",
       description: "Primeiro dia do período para negócios ganhos e perdidos.",
-      placeholder: "2026-01-01",
+      placeholder: "Escolha uma data",
     },
     to: {
       label: "Até",
       description: "Último dia do período para negócios ganhos e perdidos.",
-      placeholder: "2026-12-31",
+      placeholder: "Escolha uma data",
     },
   },
   response: {

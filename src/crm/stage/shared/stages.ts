@@ -85,3 +85,20 @@ export async function activeStages(
     )
     .orderBy(asc(crmStages.sequence), asc(crmStages.createdAt));
 }
+
+/** An active stage by its id, or by its name as the viewer reads it. */
+export async function findStage(
+  client: Pick<typeof db, "select">,
+  companyId: string,
+  idOrName: string,
+  t: CrmT,
+): Promise<CrmStage | undefined> {
+  const stages = await activeStages(client, companyId);
+  const wanted = idOrName.toLocaleLowerCase();
+  return (
+    stages.find((stage) => stage.id === idOrName) ??
+    stages.find(
+      (stage) => stageDisplayName(stage, t).toLocaleLowerCase() === wanted,
+    )
+  );
+}

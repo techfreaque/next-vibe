@@ -196,7 +196,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "Perkiraan closing",
       description: "Kapan Anda perkirakan keputusannya keluar.",
-      placeholder: "2026-12-31",
+      placeholder: "Pilih tanggal",
     },
     source: {
       label: "Sumber",
@@ -264,7 +264,7 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "Tenggat",
       description: "Kapan harus selesai.",
-      placeholder: "2026-12-10",
+      placeholder: "Pilih tanggal",
     },
     assignedUserId: {
       self: "Tugaskan kepada saya",
@@ -286,12 +286,12 @@ export const translations: typeof enTranslations = {
     from: {
       label: "Dari",
       description: "Hari pertama periode untuk deal yang menang dan kalah.",
-      placeholder: "2026-01-01",
+      placeholder: "Pilih tanggal",
     },
     to: {
       label: "Sampai",
       description: "Hari terakhir periode untuk deal yang menang dan kalah.",
-      placeholder: "2026-12-31",
+      placeholder: "Pilih tanggal",
     },
   },
   response: {
