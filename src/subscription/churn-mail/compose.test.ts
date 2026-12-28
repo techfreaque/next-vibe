@@ -108,9 +108,9 @@ describe("churn alert rules", () => {
     expect(alert.next).toContain("No follow-up");
     expect(alert.subject).not.toContain("Customer Request");
     expect(alert.body).not.toContain("sub_fixture");
-    expect(new URL(alert.actions[0]?.href ?? "").pathname).toContain(
-      `/tools/users-view?arg.userId=${subscription.userId}`,
-    );
+    const userLink = new URL(alert.actions[0]?.href ?? "");
+    expect(userLink.pathname).toBe("/en-US/tools/users-view");
+    expect(userLink.searchParams.get("arg.userId")).toBe(subscription.userId);
     expect(new URL(alert.actions[1]?.href ?? "").searchParams.get("tab")).toBe(
       "billing",
     );
