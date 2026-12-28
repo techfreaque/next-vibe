@@ -2,8 +2,8 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";

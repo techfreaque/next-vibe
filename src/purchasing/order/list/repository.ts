@@ -33,8 +33,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { documentSearchPattern } from "@/finance/document-list";
 import { contactPartners } from "@/contacts/db";
+import { documentSearchPattern } from "@/finance/document-list";
 
 import { purchaseOrderLines, purchaseOrders } from "../../db";
 import {
