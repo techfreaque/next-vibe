@@ -1377,6 +1377,59 @@ describe("STT request cost", () => {
     },
   );
 
+  it("sends a recording above NanoGPT's upload size as a small copy at once", async () => {
+    const fixture = setup();
+    // 150 s of silence, 16 kHz mono 16-bit: 4.8 MB, which NanoGPT refuses.
+    const samples = 150 * 32_000;
+    const header = Buffer.alloc(44);
+    header.write("RIFF", 0);
+    header.writeUInt32LE(36 + samples, 4);
+    header.write("WAVEfmt ", 8);
+    header.writeUInt32LE(16, 16);
+    header.writeUInt16LE(1, 20);
+    header.writeUInt16LE(1, 22);
+    header.writeUInt32LE(16_000, 24);
+    header.writeUInt32LE(32_000, 28);
+    header.writeUInt16LE(2, 32);
+    header.writeUInt16LE(16, 34);
+    header.write("data", 36);
+    header.writeUInt32LE(samples, 40);
+    const original = new File(
+      [new Uint8Array(header), new Uint8Array(samples)],
+      "speech.wav",
+      { type: "audio/wav" },
+    );
+    const uploads: File[] = [];
+    const fetchImpl = async (
+      _input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      const part =
+        init?.body instanceof FormData ? init.body.get("file") : null;
+      if (part instanceof File) {
+        uploads.push(part);
+      }
+      return Response.json({ text: "Long recording transcribed." });
+    };
+    spyOn(fixtures, "createFixtureFetch").mockReturnValue(
+      Object.assign(fetchImpl, { preconnect: globalThis.fetch.preconnect }),
+    );
+    const result = await SpeechToTextRepository.transcribeAudio(
+      [original],
+      user,
+      locale,
+      { ...createEndpointLogger(false, locale), error: fixture.error },
+      SttModelId.QWEN3_ASR_0_6B,
+      rootlessToolExecutionContext(),
+    );
+
+    expect(result.success).toBe(true);
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0]?.type).toBe("audio/mpeg");
+    expect(uploads[0]?.size).toBeLessThan(1_000_000);
+    expect(fixture.error).not.toHaveBeenCalled();
+  });
+
   it("refuses a concurrent request when its full estimate cannot be held", async () => {
     const fixture = setup();
     const reserve = spyOn(

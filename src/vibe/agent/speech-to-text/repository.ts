@@ -182,7 +182,7 @@ interface SttChunkResult {
     responseSeconds?: number;
     usageSeconds?: number;
     uploadBytes: number;
-    preparation: "original" | "wav-transcode" | "compact-retry";
+    preparation: "original" | "wav-transcode" | "compact" | "compact-retry";
   };
   text: string;
   confidence: number | undefined;
@@ -191,6 +191,14 @@ interface SttChunkResult {
   providerJobId?: string;
   segments?: SttSegment[];
 }
+
+/**
+ * NanoGPT refused multipart uploads from 4.9 MB on (request_body_too_large,
+ * 2026-12-24..28); larger recordings go out as a small MP3 at once.
+ */
+const NANOGPT_MULTIPART_SAFE_BYTES = 4_000_000;
+/** 16 kHz mono 16-bit, what transcodeAudioToWav writes. */
+const STT_WAV_BYTES_PER_SECOND = 32_000;
 
 const errorCodeSchema = z.object({ code: z.string() });
 
@@ -1339,7 +1347,22 @@ export class SpeechToTextRepository {
     let upload: File;
     let uploadMime: string;
     let useM4a = false;
-    if (needsWavTranscode) {
+    // A browser recording grows several times as WAV: 163 s of WebM became
+    // 5.2 MB, NanoGPT refused it, and only then a small copy went out (prod
+    // 2026-12-28 UsKjQWra). Send the small copy right away.
+    const compactFirst =
+      !compactRetry &&
+      target === "nanoGPT" &&
+      providerModel.startsWith("qwen/qwen3-asr") &&
+      (needsWavTranscode
+        ? measuredDuration * STT_WAV_BYTES_PER_SECOND
+        : file.size) > NANOGPT_MULTIPART_SAFE_BYTES
+        ? await compactAudioForStt(file, logger, signal)
+        : null;
+    if (compactFirst && compactFirst.size > 0) {
+      upload = compactFirst;
+      uploadMime = compactFirst.type;
+    } else if (needsWavTranscode) {
       const transcoded = await transcodeAudioToWav(file, logger, signal);
       if (!transcoded) {
         return fail({
@@ -1470,6 +1493,7 @@ export class SpeechToTextRepository {
           normalizedMime: uploadMime,
           uploadExtension: useM4a ? "m4a" : undefined,
           fileSize: file.size,
+          uploadSize: upload.size,
           audioContainer: { ...container },
           audioDurationMs: Math.round(measuredDuration * 1000),
         });
@@ -1488,6 +1512,7 @@ export class SpeechToTextRepository {
         response.status === 413 &&
         providerErrorCode === "request_body_too_large" &&
         !compactRetry &&
+        !compactFirst &&
         !signal.aborted
       ) {
         const compact = await compactAudioForStt(file, logger, signal);
@@ -1581,6 +1606,8 @@ export class SpeechToTextRepository {
         uploadBytes: upload.size,
         preparation: compactRetry
           ? "compact-retry"
+          : compactFirst
+            ? "compact"
           : needsWavTranscode
             ? "wav-transcode"
             : "original",
