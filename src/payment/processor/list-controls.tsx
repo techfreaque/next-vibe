@@ -52,6 +52,7 @@ export function SegmentGroup<TValue extends string>({
             key={option.value ?? "all"}
             type="button"
             size="sm"
+            aria-pressed={option.value === value}
             variant={option.value === value ? "secondary" : "ghost"}
             className="h-7 shrink-0 px-2.5 text-xs"
             disabled={disabled}
