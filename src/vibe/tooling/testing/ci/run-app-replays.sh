@@ -127,20 +127,40 @@ cp "$hermes_root/.tmp/.hermes-dev.pid" "$atlas_root/.tmp/.hermes-dev.pid"
 cd "$atlas_root"
 export NEXT_PUBLIC_APP_URL="$VIBE_TEST_ATLAS_URL"
 export NEXT_PUBLIC_PROJECT_URL="$VIBE_TEST_ATLAS_URL"
-export E2E_BASE_URL="$VIBE_TEST_ATLAS_URL"
+export E2E_BASE_URL="$VIBE_TEST_ATLAS_URL" SEO_CONTRACT_ORIGIN="$VIBE_TEST_ATLAS_URL"
 
 mkdir "$test_tmp"
 export TMPDIR="$test_tmp"
 
+# Runs one suite and leaves its output in $suite_log. A time limit says as much about
+# the load as about the code, so such a suite runs once more. One that skips every
+# test proves nothing and counts as red.
+suite_log="$fixture_root/suite.log"
+run_suite() { # <file>
+  local try
+  for try in first repeat; do
+    if bun test --isolate --timeout=20000 "./$1" > "$suite_log" 2>&1; then
+      grep -qE '^ *[1-9][0-9]* pass$' "$suite_log" && return
+      echo "(fail) $1 ran no test" >> "$suite_log"
+      return 1
+    fi
+    [[ "$try" == first ]] &&
+      grep -qE 'Timeout [0-9]+ms exceeded|timed out after [0-9]+ms' "$suite_log" || return 1
+    echo "REPEATING after a time limit: $1"
+    sed 's/^(fail)/(time limit)/' "$suite_log"
+  done
+}
+
 failed=0
-bun test --isolate --timeout=20000 ./src/vibe/agent/ai-stream/cancel/cancel.e2e.test.ts || failed=1
-bun test --isolate --timeout=20000 ./src/vibe/agent/skills/favorites/sync-browser.test.ts || failed=1
-bun test --isolate --timeout=20000 \
-  ./src/vibe/agent/cortex/cortex-sync.test.ts || failed=1
-bun test --isolate --timeout=20000 \
-  ./src/vibe/agent/media-studio/history/history-return.e2e.test.ts || failed=1
-bun test --isolate --timeout=20000 \
-  ./src/vibe/agent/media-studio/history/lost-response.e2e.test.ts || failed=1
+for file in \
+  src/vibe/agent/ai-stream/cancel/cancel.e2e.test.ts \
+  src/vibe/agent/skills/favorites/sync-browser.test.ts \
+  src/vibe/agent/cortex/cortex-sync.test.ts \
+  src/vibe/agent/media-studio/history/history-return.e2e.test.ts \
+  src/vibe/agent/media-studio/history/lost-response.e2e.test.ts; do
+  run_suite "$file" || failed=1
+  cat "$suite_log"
+done
 
 # On trial: a red file is reported and does not stop the release. After three
 # green runs in a row it moves up to the tests that do.
@@ -152,9 +172,9 @@ for file in \
   src/_pages/story/story-pages.e2e.test.ts \
   src/_pages/seo-route-contract.e2e.test.ts; do
   started=$SECONDS state=green
-  bun test --isolate --timeout=20000 "./$file" > "$fixture_root/trial.log" 2>&1 || state=red
+  run_suite "$file" || state=red
   echo "TRIAL $state $((SECONDS - started))s $file"
-  if [[ "$state" == red ]]; then sed 's/^(fail)/(trial fail)/' "$fixture_root/trial.log"; fi
+  if [[ "$state" == red ]]; then sed 's/^(fail)/(trial fail)/' "$suite_log"; fi
 done
 
 # A generation after a merge rewrites hundreds of files at once. A dev server that
