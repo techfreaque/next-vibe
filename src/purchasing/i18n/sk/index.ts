@@ -381,10 +381,6 @@ export const translations: typeof enTranslations = {
         dueOnReceipt: "Splatné pri prevzatí",
         netDays: "{{days}} dní",
         address: "Adresa",
-        deactivateTitle: "Deaktivovať {{name}}?",
-        deactivateMessage:
-          "U tohto dodávateľa už nebude možné objednávať. Existujúce objednávky a došlé faktúry zostanú bez zmeny.",
-        deactivateFailed: "Dodávateľ nebol deaktivovaný",
         loadFailed: "Dodávateľa sa nepodarilo načítať",
         retry: "Skúsiť znova",
         loading: "Načítava sa dodávateľ",
@@ -1462,8 +1458,6 @@ export const translations: typeof enTranslations = {
     post: {
       widget: {
         productSearch: "Hľadať produkty podľa názvu alebo kódu",
-        search: "Hľadať",
-        noProducts: "Žiadne zodpovedajúce produkty.",
         clearProduct: "Zrušiť výber produktu",
         backToOrder: "Späť na objednávku",
         lineAdded: "Položka bola pridaná",

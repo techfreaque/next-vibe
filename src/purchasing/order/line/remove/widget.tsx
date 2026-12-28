@@ -19,16 +19,19 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useMemo } from "react";
 
 import { PurchaseOrderStatus } from "../../../enum";
 import orderDefinition from "../../[poId]/get/definition";
+import { PurchaseLines } from "../../[poId]/get/widget";
 import type definition from "./definition";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function OrderLineRemoveWidget(_props: {
+export function OrderLineRemoveWidget({
+  field,
+}: {
   field: (typeof definition.POST)["fields"];
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
@@ -45,8 +48,7 @@ export function OrderLineRemoveWidget(_props: {
   const responseOnly = useWidgetResponseOnly();
   const poId = form.watch("poId");
   const lineId = form.watch("lineId");
-  const verify =
-    interactive && !responseOnly && !result && Boolean(poId && lineId);
+  const verify = interactive && !responseOnly && !result && Boolean(poId);
   const options = useMemo(
     () => ({
       read: {
@@ -56,21 +58,29 @@ export function OrderLineRemoveWidget(_props: {
           staleTime: 0,
           refetchOnMount: "always" as const,
           disableLocalCache: true,
-          queryKey: `po-line-confirmation:${poId ?? ""}:${lineId ?? ""}`,
+          queryKey: `po-line-confirmation:${poId ?? ""}`,
         },
       },
     }),
-    [poId, lineId, verify],
+    [poId, verify],
   );
   const read = useEndpoint(orderDefinition, options, logger, user).read;
   const loading = verify && (read?.isLoading || read?.isFetching);
   const order = read?.response?.success ? read.response.data.result : undefined;
-  const line =
-    order?.id === poId &&
-    order?.status === PurchaseOrderStatus.DRAFT &&
-    !loading
-      ? order.lines.find((item) => item.id === lineId)
+  const draft =
+    order?.id === poId && order?.status === PurchaseOrderStatus.DRAFT
+      ? order
       : undefined;
+  const line = loading
+    ? undefined
+    : draft?.lines.find((item) => item.id === lineId);
+  const backToOrder = (): void => {
+    if (navigation.canGoBack) {
+      navigation.pop();
+    } else if (poId) {
+      navigation.push(orderDefinition.GET, { urlPathParams: { poId } });
+    }
+  };
 
   if (result !== undefined) {
     const totalsLabel = t("orderLineRemove.post.widget.updatedOrderTotals");
@@ -110,12 +120,12 @@ export function OrderLineRemoveWidget(_props: {
           />
         </Div>
 
-        {navigation.canGoBack && (
+        {poId && interactive && !responseOnly && (
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => navigation.pop()}
+            onClick={backToOrder}
             className="self-start"
           >
             {t("orderLineRemove.post.widget.backToOrder")}
@@ -127,6 +137,17 @@ export function OrderLineRemoveWidget(_props: {
 
   return (
     <Div className="flex flex-col gap-4">
+      {interactive && !responseOnly && (
+        <EntityPickerFieldWidget
+          fieldName="poId"
+          field={{ ...field.children.poId, hidden: false }}
+          listData={{ eligibleStatuses: [PurchaseOrderStatus.DRAFT] }}
+          selectedLabel={order?.poNumber}
+          onValueChange={() =>
+            form.setValue("lineId", "", { shouldDirty: true })
+          }
+        />
+      )}
       {loading ? (
         <Span aria-live="polite" className="text-sm text-muted-foreground">
           {t("orderLineRemove.post.widget.verifying")}
@@ -155,10 +176,17 @@ export function OrderLineRemoveWidget(_props: {
             {t("orderLineRemove.post.widget.warning")}
           </Span>
         </>
+      ) : draft ? (
+        <PurchaseLines
+          order={draft}
+          onRemove={(id) => form.setValue("lineId", id, { shouldDirty: true })}
+        />
       ) : (
-        <Span aria-live="polite" className="text-sm text-muted-foreground">
-          {t("orderLineRemove.post.widget.unavailable")}
-        </Span>
+        poId && (
+          <Span aria-live="polite" className="text-sm text-muted-foreground">
+            {t("orderLineRemove.post.widget.unavailable")}
+          </Span>
+        )
       )}
       <FormAlertWidget field={{}} />
       <Div className="flex flex-wrap justify-end gap-2">

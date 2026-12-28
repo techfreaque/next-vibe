@@ -35,6 +35,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import type { JSX } from "react";
 
 import { PurchaseOrderStatus, PurchaseOrderStatusDB } from "../../enum";
@@ -44,7 +45,11 @@ import type { OrderListResponseOutput } from "./definition";
 
 type Order = NonNullable<OrderListResponseOutput["result"]>[number];
 
-export function OrderListWidget(): JSX.Element {
+export function OrderListWidget({
+  field,
+}: {
+  field?: (typeof definition.GET)["fields"];
+} = {}): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const response = useWidgetResponse();
   const read = useWidgetEndpointMutations()?.read;
@@ -139,18 +144,16 @@ export function OrderListWidget(): JSX.Element {
   const title = t("orderList.get.title");
   const filterLabel = t("orderList.get.widget.statusAll");
   const ready = data !== undefined && !read?.isLoadingFresh;
-  const readyToBill = orders.filter(
-    ({ status }) => status === PurchaseOrderStatus.RECEIVED,
-  );
+  const readyToBill = orders.filter((order) => order.readyToBill);
   const overdueOrders = orders.filter(
     (order) =>
       (order.status === PurchaseOrderStatus.CONFIRMED ||
         order.status === PurchaseOrderStatus.PARTIALLY_RECEIVED) &&
       isPurchaseDeliveryOverdue(order.expectedDeliveryDate, order.status),
   );
-  const attention = readyToBill.length + overdueOrders.length;
-  const attentionOrder =
-    attention === 1 ? (readyToBill[0] ?? overdueOrders[0]) : undefined;
+  const attentionOrders = [...new Set([...readyToBill, ...overdueOrders])];
+  const attention = attentionOrders.length;
+  const attentionOrder = attention === 1 ? attentionOrders[0] : undefined;
   const counts = new Intl.NumberFormat(stableIntlLocale(locale));
   return (
     <WidgetShell layout={onPick ? "compact" : "page"}>
@@ -185,6 +188,9 @@ export function OrderListWidget(): JSX.Element {
             )
           }
         />
+      )}
+      {onPick && interactive && field && (
+        <TextFieldWidget fieldName="search" field={field.children.search} />
       )}
       {!onPick && interactive && (orders.length > 0 || filter) && (
         <>

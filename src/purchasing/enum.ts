@@ -36,6 +36,12 @@ export const PurchaseOrderStatusDB = [
   PurchaseOrderStatus.CANCELLED,
 ] as const;
 
+/** Orders eligible for billing once they have an unbilled receipt. */
+export const PURCHASE_ORDER_BILLABLE_STATUSES = [
+  PurchaseOrderStatus.PARTIALLY_RECEIVED,
+  PurchaseOrderStatus.RECEIVED,
+] as const;
+
 /** Orders still waiting for goods: they count as open commitments. */
 export const PURCHASE_ORDER_OPEN_STATUSES = [
   PurchaseOrderStatus.DRAFT,

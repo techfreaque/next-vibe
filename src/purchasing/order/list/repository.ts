@@ -10,11 +10,13 @@ import {
   count,
   desc,
   eq,
+  exists,
   ilike,
   inArray,
   lt,
   notInArray,
   or,
+  sql,
 } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -31,10 +33,14 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { documentSearchPattern } from "@/finance/document-list";
 import { contactPartners } from "@/contacts/db";
 
-import { purchaseOrders } from "../../db";
-import { PurchaseOrderStatus } from "../../enum";
+import { purchaseOrderLines, purchaseOrders } from "../../db";
+import {
+  PURCHASE_ORDER_BILLABLE_STATUSES,
+  PurchaseOrderStatus,
+} from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type {
   OrderListRequestOutput,
@@ -96,6 +102,25 @@ export class OrderListRepository {
       }
 
       const conditions = [inArray(purchaseOrders.companyId, companyIds)];
+      if (data.eligibleStatuses) {
+        conditions.push(inArray(purchaseOrders.status, data.eligibleStatuses));
+      }
+      const unbilledReceipt = db
+        .select({ id: purchaseOrderLines.id })
+        .from(purchaseOrderLines)
+        .where(
+          and(
+            eq(purchaseOrderLines.poId, purchaseOrders.id),
+            sql`least(${purchaseOrderLines.quantityReceived}, ${purchaseOrderLines.quantity}) > ${purchaseOrderLines.quantityBilled}`,
+          ),
+        );
+      const readyToBill = sql<boolean>`
+        ${inArray(purchaseOrders.status, PURCHASE_ORDER_BILLABLE_STATUSES)}
+        and ${exists(unbilledReceipt)}
+      `;
+      if (data.readyToBill) {
+        conditions.push(readyToBill);
+      }
       if (data.vendorId) {
         conditions.push(eq(purchaseOrders.vendorId, data.vendorId));
       }
@@ -113,7 +138,7 @@ export class OrderListRepository {
       }
       const search = data.search?.trim();
       if (search) {
-        const pattern = `%${search.replaceAll(/[\\%_]/g, "\\$&")}%`;
+        const pattern = documentSearchPattern(search);
         const match = or(
           ilike(purchaseOrders.poNumber, pattern),
           ilike(contactPartners.name, pattern),
@@ -144,6 +169,7 @@ export class OrderListRepository {
           vendorId: purchaseOrders.vendorId,
           vendorName: contactPartners.name,
           status: purchaseOrders.status,
+          readyToBill,
           currency: purchaseOrders.currency,
           total: purchaseOrders.total,
           expectedDeliveryDate: purchaseOrders.expectedDeliveryDate,
@@ -191,6 +217,7 @@ export class OrderListRepository {
           vendorId: row.vendorId,
           vendorName: row.vendorName ?? "",
           status: row.status,
+          readyToBill: row.readyToBill,
           currency: row.currency,
           total: row.total,
           expectedDeliveryDate: row.expectedDeliveryDate,

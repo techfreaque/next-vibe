@@ -372,10 +372,6 @@ export const translations: typeof enTranslations = {
         dueOnReceipt: "Pagamento alla ricezione",
         netDays: "{{days}} giorni netti",
         address: "Indirizzo",
-        deactivateTitle: "Disattivare {{name}}?",
-        deactivateMessage:
-          "Non potrai più ordinare da questo fornitore. Ordini e fatture esistenti restano invariati.",
-        deactivateFailed: "Il fornitore non è stato disattivato",
         loadFailed: "Impossibile caricare questo fornitore",
         retry: "Riprova",
         loading: "Caricamento fornitore",
@@ -1451,8 +1447,6 @@ export const translations: typeof enTranslations = {
     post: {
       widget: {
         productSearch: "Cerca prodotti per nome o codice",
-        search: "Cerca",
-        noProducts: "Nessun prodotto corrispondente.",
         clearProduct: "Rimuovi prodotto",
         backToOrder: "Torna all'ordine",
         lineAdded: "Articolo di linea aggiunto",

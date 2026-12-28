@@ -42,7 +42,10 @@ import { OrderLinesTable } from "@/finance/order-lines-table";
 import warehouseGetDefinition from "@/inventory/warehouse/[warehouseId]/get/definition";
 import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
-import { PurchaseOrderStatus } from "../../../enum";
+import {
+  PURCHASE_ORDER_BILLABLE_STATUSES,
+  PurchaseOrderStatus,
+} from "../../../enum";
 import { isPurchaseDeliveryOverdue, purchaseOrderStatus } from "../../status";
 import type definition from "./definition";
 
@@ -65,11 +68,6 @@ const CONFIRMABLE_STATUSES = new Set<string>([PurchaseOrderStatus.SENT]);
 const RECEIVABLE_STATUSES = new Set<string>([
   PurchaseOrderStatus.CONFIRMED,
   PurchaseOrderStatus.PARTIALLY_RECEIVED,
-]);
-// Received quantities not billed yet can be billed, one bill per delivery if needed
-const BILLABLE_STATUSES = new Set<string>([
-  PurchaseOrderStatus.PARTIALLY_RECEIVED,
-  PurchaseOrderStatus.RECEIVED,
 ]);
 // Only DRAFT can have lines added
 const LINE_EDITABLE_STATUSES = new Set<string>([PurchaseOrderStatus.DRAFT]);
@@ -163,12 +161,18 @@ export function OrderGetWidget({
 
   const handleConvertToBill = (e?: ButtonMouseEvent): void => {
     e?.stopPropagation();
-    void (async (): Promise<void> => {
-      const def = await import("../convert-to-bill/definition");
-      navigation.push(def.default.POST, {
+    void Promise.all([
+      import("../convert-to-bill/definition"),
+      import("@/payment/bill/[billId]/get/definition"),
+    ]).then(([{ default: convert }, { default: bill }]) =>
+      navigation.push(convert.POST, {
         urlPathParams: { poId: result.id },
-      });
-    })();
+        replaceOnSuccess: {
+          endpoint: bill.GET,
+          getUrlPathParams: ({ result: draft }) => ({ billId: draft.billId }),
+        },
+      }),
+    );
   };
 
   const handleCancel = (e: ButtonMouseEvent): void => {
@@ -239,6 +243,9 @@ export function OrderGetWidget({
 
   // A statusbar stage runs the same action as its button.
   const canAct = interactive && !responseOnly;
+  const canBill = PURCHASE_ORDER_BILLABLE_STATUSES.some(
+    (billableStatus) => billableStatus === result.status,
+  );
   const unbilled = result.lines.some(
     (line) =>
       Math.min(line.quantityReceived, line.quantity) > line.quantityBilled,
@@ -285,7 +292,7 @@ export function OrderGetWidget({
           [PurchaseOrderStatus.PARTIALLY_RECEIVED]: receive,
           [PurchaseOrderStatus.RECEIVED]: receive,
           [PurchaseOrderStatus.BILLED]:
-            canAct && BILLABLE_STATUSES.has(result.status) && unbilled
+            canAct && canBill && unbilled
               ? () => handleConvertToBill()
               : undefined,
         }}
@@ -358,7 +365,7 @@ export function OrderGetWidget({
                   {t("orderGet.get.widget.receive")}
                 </Button>
               )}
-              {BILLABLE_STATUSES.has(result.status) && unbilled && (
+              {canBill && unbilled && (
                 <Button type="button" onClick={handleConvertToBill}>
                   {t("orderGet.get.widget.convertToBill")}
                 </Button>
@@ -488,7 +495,7 @@ export function OrderGetWidget({
   );
 }
 
-function PurchaseLines({
+export function PurchaseLines({
   order,
   onRemove,
 }: {

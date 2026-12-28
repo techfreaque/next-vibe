@@ -10,7 +10,6 @@ import { ListItem } from "next-vibe/ui/components/list-item";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { RecordTable } from "next-vibe/ui/components/record-table";
-import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import {
   StatusPill,
@@ -29,17 +28,14 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
-  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponse,
   useWidgetTranslation,
-  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useMemo } from "react";
+import type { JSX } from "react";
 import { z } from "zod";
 
 import { RecordVendorPricesPanel } from "../../../vendor-price/list/widget";
@@ -208,25 +204,10 @@ export function VendorGetWidget({
   const interactive = useWidgetIsInteractive();
   const response = useWidgetResponse();
   const read = useWidgetEndpointMutations()?.read;
-  const logger = useWidgetLogger();
-  const user = useWidgetUser();
   const form = useWidgetForm<typeof definition.GET>();
   const requestedId = form?.watch("vendorId");
   const vendorId = result?.id ?? "";
-  const deactivateOptions = useMemo(
-    () => ({ create: { urlPathParams: { vendorId } } }),
-    [vendorId],
-  );
-  const deactivate = useEndpoint(
-    deactivateDefinition,
-    deactivateOptions,
-    logger,
-    user,
-  ).create;
-  const deactivateFailed = deactivate?.response?.success === false;
-  // The record refetch can return the cached row; trust the action result.
-  const isActive =
-    result?.isActive === true && deactivate?.response?.success !== true;
+  const isActive = result?.isActive === true;
 
   const back = (): void => {
     if (navigation.canGoBack) {
@@ -264,15 +245,11 @@ export function VendorGetWidget({
       }),
     );
   };
-  const runDeactivate = (): void => {
-    if (!deactivate) {
-      return;
-    }
-    void (async (): Promise<void> => {
-      if (await deactivate.submitForm()) {
-        await read?.refetch();
-      }
-    })();
+  const openDeactivate = (): void => {
+    navigation.push(deactivateDefinition.POST, {
+      urlPathParams: { vendorId },
+      renderInModal: true,
+    });
   };
   const createOrder = (): void => {
     if (!result) {
@@ -520,33 +497,16 @@ export function VendorGetWidget({
           : undefined
       }
       moreActions={
-        interactive && isActive && deactivate
+        interactive && isActive
           ? [
               {
                 key: "deactivate",
                 label: t("vendorGet.get.widget.deactivate"),
                 destructive: true,
-                disabled: deactivate.isSubmitting,
-                onClick: runDeactivate,
-                confirm: {
-                  title: t("vendorGet.get.widget.deactivateTitle", {
-                    name: result.name,
-                  }),
-                  message: t("vendorGet.get.widget.deactivateMessage"),
-                  confirmLabel: t("vendorGet.get.widget.deactivate"),
-                },
+                onClick: openDeactivate,
               },
             ]
           : undefined
-      }
-      feedback={
-        deactivateFailed ? (
-          <ResultBanner
-            variant="danger"
-            title={t("vendorGet.get.widget.deactivateFailed")}
-            message={deactivate?.response?.message}
-          />
-        ) : undefined
       }
       facts={facts}
       overview={overview}

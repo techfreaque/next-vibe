@@ -28,6 +28,7 @@ import { scopedTranslation as inventoryTranslation } from "@/inventory/i18n";
 import { DEFAULT_LOW_STOCK_THRESHOLD } from "@/inventory/stock/list/threshold";
 import stockDefinition from "@/inventory/stock/list/definition";
 import { catalogProducts } from "@/products/db";
+import catalogList from "@/products/catalog/list/definition";
 import { ProductType } from "@/products/enum";
 
 import { paymentBills } from "@/payment/db";
@@ -49,6 +50,7 @@ const companyName = "E2E Purchase Workshop";
 const vendorName = "E2E Birch Components";
 const warehouseName = "E2E Receiving Workshop";
 const productName = "E2E Bearing Kit";
+const productSku = "E2E-BEARING-SET";
 const units = 4;
 const unitCost = 12.375;
 const orderGross = 59.4;
@@ -116,7 +118,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
         companyId,
         ownerUserId: userId,
         name: productName,
-        sku: "E2E-BEARING-SET",
+        sku: productSku,
         type: ProductType.PHYSICAL,
         currency: "EUR",
         basePrice: unitCost,
@@ -230,23 +232,28 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
       if (!draft) return;
       await submit(t("orderCreate.post.widget.viewOrder")).click();
       await submit(t("orderGet.get.widget.addLine")).click();
-      await page
-        .getByRole("textbox", {
-          name: t("orderLineAdd.post.widget.productSearch"),
-          exact: true,
-        })
-        .fill(productName);
-      await submit(t("orderLineAdd.post.widget.search")).click();
+      await submit(t("orderLineAdd.post.widget.productSearch")).click();
+      const { t: catalog } =
+        catalogList.GET.scopedTranslation.scopedT(E2E_LOCALE);
+      const productSearch = page.getByRole("textbox", {
+        name: catalog("get.widget.searchPage"),
+        exact: true,
+      });
+      await productSearch.fill(`${productSku}-missing`);
+      await visibleText(catalog("get.widget.noMatches")).waitFor();
+      await productSearch.fill(productSku);
       await page
         .getByRole("button", { name: productName })
         .filter({ visible: true })
         .first()
         .click();
-      await page
-        .getByLabel(t("orderLineAdd.post.itemDescription.label"), {
-          exact: true,
-        })
-        .fill(productName);
+      expect(
+        await page
+          .getByLabel(t("orderLineAdd.post.itemDescription.label"), {
+            exact: true,
+          })
+          .inputValue(),
+      ).toBe(productName);
       await page
         .getByLabel(t("orderLineAdd.post.quantity.label"), { exact: true })
         .fill(String(units));

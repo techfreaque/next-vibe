@@ -367,10 +367,6 @@ export const translations = {
         dueOnReceipt: "Due on receipt",
         netDays: "Net {{days}} days",
         address: "Address",
-        deactivateTitle: "Deactivate {{name}}?",
-        deactivateMessage:
-          "You can no longer order from this vendor. Existing purchase orders and bills stay as they are.",
-        deactivateFailed: "Supplier was not deactivated",
         loadFailed: "Could not load this supplier",
         retry: "Try again",
         loading: "Loading supplier",
@@ -1426,8 +1422,6 @@ export const translations = {
     post: {
       widget: {
         productSearch: "Search products by name or SKU",
-        search: "Search",
-        noProducts: "No matching products.",
         clearProduct: "Clear product",
         backToOrder: "Back to order",
         lineAdded: "Line item added",

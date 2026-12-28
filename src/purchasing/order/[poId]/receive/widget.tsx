@@ -106,11 +106,20 @@ export function OrderReceiveWidget({
         description={order?.poNumber}
         className="max-w-3xl"
         primaryAction={
-          navigation.canGoBack ? (
-            <Button type="button" onClick={() => navigation.pop()}>
-              {t("orderReceive.post.widget.backToPO")}
-            </Button>
-          ) : null
+          <Button
+            type="button"
+            onClick={() => {
+              if (navigation.canGoBack) {
+                navigation.pop();
+              } else {
+                navigation.push(detailDefinition.GET, {
+                  urlPathParams: { poId },
+                });
+              }
+            }}
+          >
+            {t("orderReceive.post.widget.backToPO")}
+          </Button>
         }
       >
         <ResultBanner
@@ -169,9 +178,20 @@ export function OrderReceiveWidget({
         </Button>
       }
     >
-      {!poId && (
-        <EntityPickerFieldWidget fieldName="poId" field={field.children.poId} />
-      )}
+      <EntityPickerFieldWidget
+        fieldName="poId"
+        field={field.children.poId}
+        listData={{
+          eligibleStatuses: [
+            PurchaseOrderStatus.CONFIRMED,
+            PurchaseOrderStatus.PARTIALLY_RECEIVED,
+          ],
+        }}
+        onValueChange={() => {
+          form.setValue("lines", [], { shouldDirty: true });
+          form.setValue("receiptId", crypto.randomUUID());
+        }}
+      />
       {poId &&
         !order &&
         (read?.error ? (

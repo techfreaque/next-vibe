@@ -378,10 +378,6 @@ export const translations: typeof enTranslations = {
         dueOnReceipt: "Bayar saat tagihan diterima",
         netDays: "Bayar dalam {{days}} hari",
         address: "Alamat",
-        deactivateTitle: "Nonaktifkan {{name}}?",
-        deactivateMessage:
-          "Pemasok ini tidak bisa dipilih untuk pesanan baru. Pesanan pembelian dan tagihan yang sudah ada tetap berlaku.",
-        deactivateFailed: "Pemasok gagal dinonaktifkan",
         loadFailed: "Gagal memuat data pemasok ini",
         retry: "Coba lagi",
         loading: "Memuat data pemasok",
@@ -1461,8 +1457,6 @@ export const translations: typeof enTranslations = {
     post: {
       widget: {
         productSearch: "Cari produk berdasarkan nama atau SKU",
-        search: "Cari",
-        noProducts: "Tidak ada produk yang cocok.",
         clearProduct: "Hapus pilihan produk",
         backToOrder: "Kembali ke pesanan",
         lineAdded: "Item ditambahkan",

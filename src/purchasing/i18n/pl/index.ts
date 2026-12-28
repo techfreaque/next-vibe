@@ -376,10 +376,6 @@ export const translations: typeof enTranslations = {
         dueOnReceipt: "Płatne przy odbiorze",
         netDays: "{{days}} dni netto",
         address: "Adres",
-        deactivateTitle: "Dezaktywować {{name}}?",
-        deactivateMessage:
-          "Nie złożysz już zamówienia u tego dostawcy. Istniejące zamówienia i faktury zakupu pozostają bez zmian.",
-        deactivateFailed: "Dostawca nie został dezaktywowany",
         loadFailed: "Nie udało się wczytać dostawcy",
         retry: "Spróbuj ponownie",
         loading: "Wczytywanie dostawcy",
@@ -1418,8 +1414,6 @@ export const translations: typeof enTranslations = {
     post: {
       widget: {
         productSearch: "Szukaj produktów po nazwie lub SKU",
-        search: "Szukaj",
-        noProducts: "Brak pasujących produktów.",
         clearProduct: "Wyczyść wybór produktu",
         backToOrder: "Powrót do zamówienia",
         lineAdded: "Pozycja dodana",

@@ -366,10 +366,6 @@ export const translations: typeof enTranslations = {
         dueOnReceipt: "प्राप्ति पर देय",
         netDays: "नेट {{days}} दिन",
         address: "पता",
-        deactivateTitle: "{{name}} को निष्क्रिय करें?",
-        deactivateMessage:
-          "आप इस वेंडर से आगे ऑर्डर नहीं कर पाएँगे। मौजूदा परचेज़ ऑर्डर और बिल जैसे हैं वैसे रहेंगे।",
-        deactivateFailed: "वेंडर निष्क्रिय नहीं हुआ",
         loadFailed: "यह वेंडर लोड नहीं हो सका",
         retry: "दोबारा कोशिश करें",
         loading: "वेंडर लोड हो रहा है",
@@ -1424,8 +1420,6 @@ export const translations: typeof enTranslations = {
     post: {
       widget: {
         productSearch: "नाम या SKU से प्रोडक्ट खोजें",
-        search: "खोजें",
-        noProducts: "कोई प्रोडक्ट मैच नहीं हुआ।",
         clearProduct: "प्रोडक्ट हटाएँ",
         backToOrder: "ऑर्डर पर वापस",
         lineAdded: "लाइन आइटम जुड़ गया",
