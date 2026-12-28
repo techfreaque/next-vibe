@@ -180,22 +180,12 @@ export function OverviewView({
             <Jump
               section={`${sections}rules`}
               label={t("start.rules")}
-              count={
-                carried.length === 1
-                  ? nameOf(carried[0].path)
-                  : number.format(carried.length)
-              }
+              count={number.format(carried.length)}
             />
             <Jump
               section={`${sections}guarded`}
               label={t("start.guardedShort")}
-              count={
-                data.guarded.length === 1
-                  ? data.guarded[0].isFolder
-                    ? cortexFolderName(data.guarded[0].path, locale)
-                    : nameOf(data.guarded[0].path)
-                  : number.format(data.guarded.length)
-              }
+              count={number.format(data.guarded.length)}
             />
           </Div>
         )}
@@ -463,7 +453,7 @@ export function OverviewView({
   );
 }
 
-/** How much there is further down, or the only one by its name. A click goes to it. */
+/** How much there is further down. A click goes to it. */
 function Jump({
   section,
   label,

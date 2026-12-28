@@ -266,6 +266,8 @@ function Workspace({
     descending: false,
   });
   const [saves, setSaves] = useState<Record<string, SaveState>>({});
+  /** The file in view was opened from the overview: the way back leads there. */
+  const [fromStart, setFromStart] = useState(false);
   /** The file that was opened to be corrected. */
   const [toEdit, setToEdit] = useState<string | null>(null);
   /** The note corrected on the overview, and whether it has a tab of its own. */
@@ -475,6 +477,10 @@ function Workspace({
   const go = (next: Place, how: "read" | "edit" = "read"): void => {
     setToEdit(how === "edit" ? pathOf(next) : null);
     setCorrecting(null);
+    setFromStart(
+      next.view === "file" &&
+        (place.view === "start" || (place.view === "file" && fromStart)),
+    );
     setExpanded((open) => ({ ...open, ...openedBy(next) }));
     onPlace(
       next.view === "folder" && next.path === ROOT_PATH
@@ -1093,16 +1099,20 @@ function Workspace({
                 size="sm"
                 className="-ml-2 h-10 min-w-0 gap-1 px-2"
                 onClick={() =>
-                  placePath === null
-                    ? go({ view: "browse" })
-                    : openFolder(folderOf(placePath))
+                  fromStart
+                    ? go({ view: "start" })
+                    : placePath === null
+                      ? go({ view: "browse" })
+                      : openFolder(folderOf(placePath))
                 }
               >
                 <ChevronLeft className="h-5 w-5 shrink-0" />
                 <Span className="truncate">
-                  {placePath === null || folderOf(placePath) === ROOT_PATH
-                    ? t("nav.files")
-                    : folderLabel(folderOf(placePath), locale, names)}
+                  {fromStart
+                    ? t("nav.start")
+                    : placePath === null || folderOf(placePath) === ROOT_PATH
+                      ? t("nav.files")
+                      : folderLabel(folderOf(placePath), locale, names)}
                 </Span>
               </Button>
             ) : (

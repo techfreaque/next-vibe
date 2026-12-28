@@ -234,7 +234,7 @@ export const translations = {
     toCheck: "Questions for you",
     guardedShort: "Protected",
     title: "What your AI knows about you",
-    lead: "It draws on this when it fits the chat. Open anything that is wrong and correct it.",
+    lead: "It draws on this when it fits the chat. If something is wrong, correct it right here.",
     add: "Add a memory",
     fullEditor: "Open in the full editor",
     nothingTitle: "Your AI does not know you yet",

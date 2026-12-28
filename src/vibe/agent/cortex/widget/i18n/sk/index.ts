@@ -237,7 +237,7 @@ export const translations: typeof enTranslations = {
     toCheck: "Otázky pre vás",
     guardedShort: "Chránené",
     title: "Čo vaša AI vie o vás",
-    lead: "Siahne po tom, keď sa to hodí k chatu. Ak niečo nesedí, otvorte to a opravte.",
+    lead: "Siahne po tom, keď sa to hodí k chatu. Ak niečo nesedí, opravte to priamo tu.",
     add: "Pridať spomienku",
     fullEditor: "Otvoriť v plnom editore",
     nothingTitle: "Vaša AI vás ešte nepozná",

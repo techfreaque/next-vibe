@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
     toCheck: "Perguntas para você",
     guardedShort: "Protegido",
     title: "O que sua IA sabe sobre você",
-    lead: "Ela usa isto quando combina com o chat. Se algo estiver errado, abra e corrija.",
+    lead: "Ela usa isto quando combina com o chat. Se algo estiver errado, corrija aqui mesmo.",
     add: "Adicionar uma memória",
     fullEditor: "Abrir no editor completo",
     nothingTitle: "Sua IA ainda não conhece você",

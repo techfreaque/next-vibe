@@ -240,7 +240,7 @@ export const translations: typeof enTranslations = {
     toCheck: "Pertanyaan untuk Anda",
     guardedShort: "Dilindungi",
     title: "Apa yang AI Anda ketahui tentang Anda",
-    lead: "Ini dipakai saat cocok dengan obrolan. Kalau ada yang salah, buka dan perbaiki.",
+    lead: "Ini dipakai saat cocok dengan obrolan. Kalau ada yang salah, perbaiki langsung di sini.",
     add: "Tambah memori",
     fullEditor: "Buka di editor lengkap",
     nothingTitle: "AI Anda belum mengenal Anda",

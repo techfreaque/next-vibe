@@ -237,7 +237,7 @@ export const translations: typeof enTranslations = {
     toCheck: "Pytania do Ciebie",
     guardedShort: "Chronione",
     title: "Co Twoja AI wie o Tobie",
-    lead: "Sięga po to, gdy pasuje do czatu. Jeśli coś się nie zgadza, otwórz to i popraw.",
+    lead: "Sięga po to, gdy pasuje do czatu. Jeśli coś się nie zgadza, popraw to od razu tutaj.",
     add: "Dodaj wspomnienie",
     fullEditor: "Otwórz w pełnym edytorze",
     nothingTitle: "Twoja AI jeszcze Cię nie zna",

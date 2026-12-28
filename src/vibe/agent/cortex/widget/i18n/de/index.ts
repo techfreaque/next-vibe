@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     toCheck: "Fragen an dich",
     guardedShort: "Geschützt",
     title: "Was deine KI über dich weiß",
-    lead: "Darauf greift sie zurück, wenn es zum Chat passt. Stimmt etwas nicht, öffne es und korrigiere es.",
+    lead: "Darauf greift sie zurück, wenn es zum Chat passt. Stimmt etwas nicht, korrigiere es gleich hier.",
     add: "Erinnerung hinzufügen",
     fullEditor: "Im großen Editor öffnen",
     nothingTitle: "Deine KI kennt dich noch nicht",
