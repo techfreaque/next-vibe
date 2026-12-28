@@ -13,9 +13,11 @@ import { ttsModelDefinitions, TtsModelId } from "../models";
 import {
   isVoiceSampleLanguage,
   VOICE_SAMPLE_PUBLIC_PATH,
-  voiceSampleFilename,
   type VoiceSampleLanguage,
+  type VoiceSampleManifest,
+  voiceSampleTextVersion,
 } from "./constants";
+import { voiceSampleFilename } from "./filenames";
 import { VOICE_SAMPLE_MANIFEST } from "./manifest";
 
 export interface VoiceSample {
@@ -28,15 +30,11 @@ export interface VoiceSample {
   matchesRequestedLanguage: boolean;
 }
 
-type Manifest = Readonly<Partial<Record<string, string>>>;
-
 function clipLanguages(
-  manifest: Manifest,
+  manifest: VoiceSampleManifest,
   voiceId: string,
 ): VoiceSampleLanguage[] {
-  return (manifest[voiceId] ?? "")
-    .split(" ")
-    .filter((language) => isVoiceSampleLanguage(language));
+  return Object.keys(manifest[voiceId] ?? {}).filter(isVoiceSampleLanguage);
 }
 
 const TTS_MODEL_IDS: ReadonlyMap<string, TtsModelId> = new Map(
@@ -51,11 +49,17 @@ function sample(
   voiceId: string,
   language: VoiceSampleLanguage,
   matchesRequestedLanguage: boolean,
-): VoiceSample {
+  manifest: VoiceSampleManifest,
+): VoiceSample | null {
+  const filename = voiceSampleFilename(voiceId, language);
+  const audioVersion = manifest[voiceId]?.[language];
+  if (!filename || !audioVersion) {
+    return null;
+  }
   return {
     voiceId,
     language,
-    url: `${VOICE_SAMPLE_PUBLIC_PATH}/${voiceSampleFilename(voiceId, language)}`,
+    url: `${VOICE_SAMPLE_PUBLIC_PATH}/${filename}?v=${audioVersion}${voiceSampleTextVersion(language)}`,
     matchesRequestedLanguage,
   };
 }
@@ -63,7 +67,7 @@ function sample(
 export function findVoiceSample(
   voiceId: string,
   language: string | undefined,
-  manifest: Manifest = VOICE_SAMPLE_MANIFEST,
+  manifest: VoiceSampleManifest = VOICE_SAMPLE_MANIFEST,
 ): VoiceSample | null {
   const own = clipLanguages(manifest, voiceId);
   const ttsId = asTtsModelId(voiceId);
@@ -71,7 +75,7 @@ export function findVoiceSample(
 
   if (requested && isVoiceSampleLanguage(requested)) {
     if (own.includes(requested)) {
-      return sample(voiceId, requested, true);
+      return sample(voiceId, requested, true, manifest);
     }
     const variant = ttsId
       ? ttsSpeakerVariants(ttsId).find((id) =>
@@ -79,7 +83,7 @@ export function findVoiceSample(
         )
       : undefined;
     if (variant) {
-      return sample(variant, requested, true);
+      return sample(variant, requested, true, manifest);
     }
   }
   if (own.length === 0) {
@@ -93,12 +97,12 @@ export function findVoiceSample(
     own.find((clip) => clip === nativeBase) ??
     own.find((clip) => clip === "en") ??
     own[0];
-  return sample(voiceId, fallback, false);
+  return sample(voiceId, fallback, false, manifest);
 }
 
 export function hasVoiceSample(
   voiceId: string,
-  manifest: Manifest = VOICE_SAMPLE_MANIFEST,
+  manifest: VoiceSampleManifest = VOICE_SAMPLE_MANIFEST,
 ): boolean {
   return clipLanguages(manifest, voiceId).length > 0;
 }

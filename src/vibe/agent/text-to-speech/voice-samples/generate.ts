@@ -2,7 +2,7 @@
  * Generate the voice preview clips (one per voice and language it speaks).
  *
  *   bun src/vibe/agent/text-to-speech/voice-samples/generate.ts \
- *     [--out=data/voice-samples] [--batch-size=50] [--concurrency=4] \
+ *     [--out=.tmp/voice-samples] [--batch-size=50] [--concurrency=4] \
  *     [--provider=openrouter] [--max-batches=N] [--dry-run] [--write-manifest]
  *
  * Synthesis runs through TtsSynthesis.run, the read-aloud code path: the same
@@ -18,8 +18,8 @@
  * clip already on disk is skipped. WAV answers are re-encoded to MP3 (ffmpeg).
  * `--write-manifest` publishes the finished clips: it copies them into the
  * committed static folder `public/voice-samples/` (served as
- * `/voice-samples/<file>.mp3` by every build) and writes manifest.ts from the
- * ledger. Commit both; the clips ship with the code, never through storage.
+ * `/voice-samples/<provider>/<voice>-<language>.mp3` by every build) and writes manifest.ts from the
+ * published audio. Commit both; the clips ship with the code, never through storage.
  */
 
 import { spawnSync } from "node:child_process";
@@ -42,14 +42,16 @@ import { parseBase64DataUri } from "../../shared/media-generation";
 import { ModelSelectionType } from "../../skills/enum";
 import { scopedTranslation } from "../i18n";
 import { supportsTtsLanguage } from "../language";
-import type { TtsModelOption } from "../models";
+import { TtsModelId, type TtsModelOption } from "../models";
 import type { TtsFetchImpl } from "../provider-retry";
 import { TtsSynthesis } from "../synthesis";
 import {
-  VOICE_SAMPLE_EXTENSION,
   VOICE_SAMPLE_LANGUAGES,
   VOICE_SAMPLE_PUBLIC_DIR,
+  type VoiceSampleLanguage,
 } from "./constants";
+import { voiceSampleFilename } from "./filenames";
+import { manifestSource, voiceSampleAudioVersion } from "./manifest-source";
 import {
   batchJobsByProvider,
   DEFAULT_COST_GUARD,
@@ -65,7 +67,7 @@ import {
 const ledgerRowSchema = z.object({
   voiceId: z.string(),
   language: z.string(),
-  fileId: z.string(),
+  filename: z.string(),
   ok: z.boolean(),
   provider: z.string().optional(),
   providerModel: z.string().optional(),
@@ -101,7 +103,7 @@ function parseArgs(argv: readonly string[]): Args {
   const value = (name: string): string | undefined =>
     argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
   return {
-    out: value("out") ?? "data/voice-samples",
+    out: value("out") ?? ".tmp/voice-samples",
     batchSize: Number(value("batch-size") ?? 50),
     concurrency: Math.max(1, Number(value("concurrency") ?? 4)),
     provider: value("provider") ?? null,
@@ -185,37 +187,14 @@ function toMp3(bytes: Buffer): Buffer | null {
   return result.status === 0 && result.stdout.length > 0 ? result.stdout : null;
 }
 
-function languageOrder(language: string): number {
-  return VOICE_SAMPLE_LANGUAGES.findIndex((entry) => entry === language);
-}
-
-export function manifestSource(rows: readonly VoiceSampleLedgerRow[]): string {
-  const languages = new Map<string, Set<string>>();
-  for (const row of rows) {
-    if (row.ok) {
-      languages.set(
-        row.voiceId,
-        (languages.get(row.voiceId) ?? new Set()).add(row.language),
-      );
-    }
-  }
-  const entries = [...languages]
-    .toSorted(([a], [b]) => a.localeCompare(b))
-    .map(
-      ([voiceId, set]) =>
-        `  ${JSON.stringify(voiceId)}: ${JSON.stringify([...set].toSorted((a, b) => languageOrder(a) - languageOrder(b)).join(" "))},`,
-    );
-  return `/**
- * Voice preview clips committed under public/voice-samples: voice id ->
- * space-separated base languages. Written by \`bun
- * src/vibe/agent/text-to-speech/voice-samples/generate.ts --write-manifest\`;
- * do not edit by hand.
- */
-export const VOICE_SAMPLE_MANIFEST: Readonly<Partial<Record<string, string>>> =
-  {
-${entries.join("\n")}
-  };
-`;
+async function writeSampleFile(
+  destination: string,
+  bytes: Uint8Array,
+): Promise<void> {
+  await fs.mkdir(path.dirname(destination), { recursive: true });
+  const temporary = `${destination}.${randomUUID()}.tmp`;
+  await fs.writeFile(temporary, bytes, { flag: "wx" });
+  await fs.rename(temporary, destination);
 }
 
 async function main(): Promise<number> {
@@ -234,50 +213,51 @@ async function main(): Promise<number> {
   await fs.mkdir(clipDir, { recursive: true });
 
   const ledger = await readLedger(ledgerFile);
+  const publicDir = path.resolve(VOICE_SAMPLE_PUBLIC_DIR);
   const latest = new Map<string, VoiceSampleLedgerRow>();
   for (const row of ledger) {
-    latest.set(row.fileId, row);
+    latest.set(row.filename, row);
   }
-  const done = new Set(
-    [...latest.values()]
-      .filter(
-        (row) =>
-          row.ok &&
-          existsSync(
-            path.join(clipDir, `${row.fileId}.${VOICE_SAMPLE_EXTENSION}`),
-          ),
-      )
-      .map((row) => row.fileId),
-  );
 
-  if (args.writeManifestOnly) {
-    const okRows = [...latest.values()].filter((row) => done.has(row.fileId));
-    const publicDir = path.resolve(VOICE_SAMPLE_PUBLIC_DIR);
-    await fs.mkdir(publicDir, { recursive: true });
-    let copied = 0;
-    for (const row of okRows) {
-      const filename = `${row.fileId}.${VOICE_SAMPLE_EXTENSION}`;
-      const source = path.join(clipDir, filename);
-      const dest = path.join(publicDir, filename);
-      const [from, to] = await Promise.all([
-        fs.stat(source),
-        fs.stat(dest).catch(() => null),
-      ]);
-      if (to?.size !== from.size) {
-        await fs.copyFile(source, dest);
+  const done = new Set<string>();
+  const manifest: Record<
+    string,
+    Partial<Record<VoiceSampleLanguage, string>>
+  > = {};
+  let copied = 0;
+  for (const voiceId of Object.values(TtsModelId)) {
+    for (const language of VOICE_SAMPLE_LANGUAGES) {
+      const filename = voiceSampleFilename(voiceId, language);
+      if (!filename) {
+        continue;
+      }
+      const staged = path.join(clipDir, filename);
+      const published = path.join(publicDir, filename);
+      const source = existsSync(staged) ? staged : published;
+      if (!existsSync(source)) {
+        continue;
+      }
+      done.add(filename);
+      if (!args.writeManifestOnly) {
+        continue;
+      }
+      const bytes = await fs.readFile(source);
+      if (
+        source !== published &&
+        (!existsSync(published) || !bytes.equals(await fs.readFile(published)))
+      ) {
+        await writeSampleFile(published, bytes);
         copied++;
       }
+      (manifest[voiceId] ??= {})[language] = voiceSampleAudioVersion(bytes);
     }
+  }
+
+  if (args.writeManifestOnly) {
+    const target = path.join(import.meta.dir, "manifest.ts");
+    await writeSampleFile(target, Buffer.from(manifestSource(manifest)));
     process.stdout.write(
-      `clips: ${copied} copied, ${okRows.length - copied} already in ${publicDir}\n`,
-    );
-    const target = path.resolve(
-      path.dirname(new URL(import.meta.url).pathname),
-      "manifest.ts",
-    );
-    await fs.writeFile(target, manifestSource(okRows));
-    process.stdout.write(
-      `manifest: ${okRows.length} clips, ${new Set(okRows.map((row) => row.voiceId)).size} voices -> ${target}\n`,
+      `manifest: ${done.size} clips, ${copied} copied -> ${target}\n`,
     );
     return 0;
   }
@@ -285,7 +265,7 @@ async function main(): Promise<number> {
   const allJobs = planVoiceSampleJobs();
   const jobs = allJobs.filter(
     (job) =>
-      !done.has(job.fileId) &&
+      !done.has(job.filename) &&
       (providerFilter.data === null ||
         job.estimateProvider === providerFilter.data),
   );
@@ -337,7 +317,7 @@ async function main(): Promise<number> {
     const base = {
       voiceId: job.voiceId,
       language: job.language,
-      fileId: job.fileId,
+      filename: job.filename,
       chars: job.chars,
       estimateUsd: job.estimateUsd,
     };
@@ -439,10 +419,7 @@ async function main(): Promise<number> {
           },
         };
       }
-      await fs.writeFile(
-        path.join(clipDir, `${job.fileId}.${VOICE_SAMPLE_EXTENSION}`),
-        bytes,
-      );
+      await writeSampleFile(path.join(clipDir, job.filename), bytes);
       const listUsd = listCostUsd(used, job.chars);
       const reported = result.data.providerCostUsd;
       const unpricedUsd = listCostUsd(

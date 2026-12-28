@@ -50,34 +50,17 @@ export function isVoiceSampleLanguage(
   return Object.hasOwn(VOICE_SAMPLE_TEXTS, value);
 }
 
-// BigInt() calls, not literals: the client build targets below ES2020.
-const FNV_OFFSET = BigInt("0xcbf29ce484222325");
-const FNV_PRIME = BigInt("0x100000001b3");
-const MASK_64 = BigInt("0xffffffffffffffff");
-
-function fnv1a64(input: string): string {
-  let hash = FNV_OFFSET;
-  for (const byte of new TextEncoder().encode(input)) {
-    hash ^= BigInt(byte);
-    hash = (hash * FNV_PRIME) & MASK_64;
+/** A sentence edit invalidates cached previews even when the audio is reused. */
+export function voiceSampleTextVersion(language: VoiceSampleLanguage): string {
+  let hash = 0x811c9dc5;
+  for (const byte of new TextEncoder().encode(VOICE_SAMPLE_TEXTS[language])) {
+    hash = Math.imul(hash ^ byte, 0x01000193);
   }
-  return hash.toString(16).padStart(16, "0");
+  return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
-/**
- * Stable file id of one clip. The sentence is part of the hash, so a
- * changed sample text gets a new file instead of a stale cached one.
- */
-export function voiceSampleFileId(
-  voiceId: string,
-  language: VoiceSampleLanguage,
-): string {
-  return `vs-${fnv1a64(`${voiceId}\n${language}\n${VOICE_SAMPLE_TEXTS[language]}`)}`;
-}
-
-export function voiceSampleFilename(
-  voiceId: string,
-  language: VoiceSampleLanguage,
-): string {
-  return `${voiceSampleFileId(voiceId, language)}.${VOICE_SAMPLE_EXTENSION}`;
-}
+export type VoiceSampleManifest = Readonly<
+  Partial<
+    Record<string, Readonly<Partial<Record<VoiceSampleLanguage, string>>>>
+  >
+>;

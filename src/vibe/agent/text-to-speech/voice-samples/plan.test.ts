@@ -16,7 +16,7 @@ describe("planVoiceSampleJobs", () => {
 
   it("plans one unique clip per voice and spoken language", () => {
     expect(jobs.length).toBeGreaterThan(0);
-    expect(new Set(jobs.map((job) => job.fileId)).size).toBe(jobs.length);
+    expect(new Set(jobs.map((job) => job.filename)).size).toBe(jobs.length);
     for (const job of jobs) {
       expect(job.estimateProvider).not.toBe(ApiProvider.UNBOTTLED);
       expect(job.estimateUsd).toBeGreaterThan(0);

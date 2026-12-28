@@ -12,9 +12,9 @@ import { TtsModelId, type TtsModelOption, ttsModelOptions } from "../models";
 import {
   VOICE_SAMPLE_LANGUAGES,
   VOICE_SAMPLE_TEXTS,
-  voiceSampleFileId,
   type VoiceSampleLanguage,
 } from "./constants";
+import { voiceSampleFilename } from "./filenames";
 
 export interface VoiceSampleJob {
   voiceId: TtsModelId;
@@ -22,7 +22,7 @@ export interface VoiceSampleJob {
   text: string;
   /** Characters billed (UTF-16 length, as synthesis bills them) */
   chars: number;
-  fileId: string;
+  filename: string;
   /** Provider of the cheapest direct route: the estimate's route and the batch key */
   estimateProvider: ApiProvider;
   /** List USD on the cheapest direct route */
@@ -67,6 +67,10 @@ export function planVoiceSampleJobs(
       if (!supportsTtsLanguage(route, language)) {
         continue;
       }
+      const filename = voiceSampleFilename(voiceId, language);
+      if (!filename) {
+        continue;
+      }
       const text = VOICE_SAMPLE_TEXTS[language];
       const chars = text.length;
       jobs.push({
@@ -74,7 +78,7 @@ export function planVoiceSampleJobs(
         language,
         text,
         chars,
-        fileId: voiceSampleFileId(voiceId, language),
+        filename,
         estimateProvider: route.apiProvider,
         estimateUsd: listCostUsd(route, chars),
       });
