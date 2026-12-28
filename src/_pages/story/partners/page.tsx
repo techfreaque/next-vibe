@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Details } from "next-vibe/ui/components/details";
@@ -96,7 +95,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("meta.title", { appName, ...referral }),
     category: t("meta.category"),
     description: t("meta.description", { appName, ...referral }),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });

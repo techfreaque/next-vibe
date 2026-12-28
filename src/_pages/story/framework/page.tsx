@@ -17,7 +17,6 @@ import {
   modelHref,
   uncensoredKind,
 } from "next-vibe/agent/models/public-catalog/model-format";
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import {
   type CountryLanguage,
   LanguagesArr,
@@ -308,7 +307,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("meta.title"),
     category: t("meta.category"),
     description: t("meta.description"),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords")],
   });

@@ -125,7 +125,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName, modelCount }),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });

@@ -6,7 +6,6 @@
 import type { Metadata } from "next";
 import type { LeaderboardResponseOutput } from "next-vibe/agent/refusal-index/leaderboard/definition";
 import { RefusalPublicRepository } from "next-vibe/agent/refusal-index/repository";
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { hreflangFor } from "next-vibe/core/i18n/core/seo-locales";
@@ -42,7 +41,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName }),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords", { appName })],
   });

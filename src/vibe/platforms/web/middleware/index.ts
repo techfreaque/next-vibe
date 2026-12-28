@@ -23,6 +23,10 @@ import {
 } from "@/leads/growth/attribution";
 import { compareCanonicalRedirectPath } from "@/seo/compare-canonical-redirect";
 import { legacyRedirectPath, pathAfterLocale } from "@/seo/legacy-routes";
+import {
+  RETIRED_SHARE_IMAGE_PATHS,
+  RETIRED_SHARE_IMAGE_TARGET,
+} from "@/seo/retired-images";
 import { authPageHref } from "@/user/public/login/callback-url";
 
 import {
@@ -329,6 +333,14 @@ export async function middleware(
     return NextResponseClass.redirect(
       new URL(`${repairedFilePath}${request.nextUrl.search}`, publicOrigin),
       308,
+    );
+  }
+
+  // Link previews of old shares still ask for pictures we removed.
+  if (RETIRED_SHARE_IMAGE_PATHS.has(path)) {
+    return NextResponseClass.redirect(
+      new URL(RETIRED_SHARE_IMAGE_TARGET, publicOrigin),
+      301,
     );
   }
 

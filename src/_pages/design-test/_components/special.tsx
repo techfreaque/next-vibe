@@ -127,10 +127,10 @@ export function SpecialPreview(): JSX.Element {
             <Card>
               <CardContent className="pt-6">
                 <Image
-                  src="/images/example-image.png"
+                  src="/og-image.jpg"
                   alt="Sample image"
                   width={400}
-                  height={300}
+                  height={210}
                   className="rounded-md"
                 />
               </CardContent>
