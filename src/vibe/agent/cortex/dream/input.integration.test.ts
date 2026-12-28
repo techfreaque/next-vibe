@@ -404,6 +404,6 @@ describe("what a memory run has not read yet", () => {
       at: cutoff,
       id: "00000000-0000-0000-0000-000000000000",
     }, cutoff);
-    expect(items.filter((item) => item.threadId === thread.id).map((item) => item.said)).toEqual(["0.999"]);
+    expect(items.map((item) => item.said)).toEqual(["0.999"]);
   });
 });
