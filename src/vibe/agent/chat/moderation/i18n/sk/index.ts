@@ -6,6 +6,18 @@ export const translations: typeof enTranslations = {
     moderation: "Moderovanie",
   },
   get: {
+    loading: "Načítavajú sa nahlásené chaty",
+    retry: "Skúsiť znova",
+    untitled: "Chat bez názvu",
+    publicFeed: "Verejný kanál",
+    sharedChat: "Zdieľaný chat",
+    cancel: "Zrušiť",
+    confirm: {
+      remove:
+        "„{{title}}“ zmizne pre všetkých. Neskôr ho obnovíte tlačidlom „Zamietnuť hlásenia“.",
+      banAuthor:
+        "„{{title}}“ zmizne pre všetkých. Účet autora bude zablokovaný a odhlásený na všetkých zariadeniach.",
+    },
     reportedMessage: "Otvoriť nahlásenú správu",
     title: "Nahlásený obsah",
     titleShort: "Nahlásené príspevky",

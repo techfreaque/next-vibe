@@ -6,6 +6,18 @@ export const translations: typeof enTranslations = {
     moderation: "Moderasi",
   },
   get: {
+    loading: "Memuat obrolan yang dilaporkan",
+    retry: "Coba lagi",
+    untitled: "Obrolan tanpa judul",
+    publicFeed: "Feed publik",
+    sharedChat: "Obrolan yang dibagikan",
+    cancel: "Batal",
+    confirm: {
+      remove:
+        "“{{title}}” hilang untuk semua orang. Anda bisa memulihkannya nanti dengan “Abaikan”.",
+      banAuthor:
+        "“{{title}}” hilang untuk semua orang. Akun penulisnya diblokir dan dikeluarkan dari semua perangkat.",
+    },
     reportedMessage: "Buka pesan yang dilaporkan",
     title: "Konten yang dilaporkan",
     titleShort: "Antrean moderasi",

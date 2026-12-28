@@ -4,6 +4,18 @@ export const translations = {
     moderation: "Moderation",
   },
   get: {
+    loading: "Loading reported chats",
+    retry: "Try again",
+    untitled: "Untitled chat",
+    publicFeed: "Public feed",
+    sharedChat: "Shared chat",
+    cancel: "Cancel",
+    confirm: {
+      remove:
+        "“{{title}}” disappears for everyone. You can bring it back later with Dismiss.",
+      banAuthor:
+        "“{{title}}” disappears for everyone. The author’s account is banned and signed out on every device.",
+    },
     reportedMessage: "Open reported message",
     title: "Reported Content",
     titleShort: "Moderation Queue",

@@ -6,6 +6,18 @@ export const translations: typeof enTranslations = {
     moderation: "Moderación",
   },
   get: {
+    loading: "Cargando chats denunciados",
+    retry: "Volver a intentar",
+    untitled: "Chat sin título",
+    publicFeed: "Feed público",
+    sharedChat: "Chat compartido",
+    cancel: "Cancelar",
+    confirm: {
+      remove:
+        "«{{title}}» desaparece para todos. Puedes recuperarlo más tarde con «Descartar».",
+      banAuthor:
+        "«{{title}}» desaparece para todos. La cuenta del autor queda bloqueada y se cierra su sesión en todos los dispositivos.",
+    },
     reportedMessage: "Abrir mensaje denunciado",
     title: "Contenido notificado",
     titleShort: "Cola de moderación",
@@ -32,7 +44,7 @@ export const translations: typeof enTranslations = {
         rootFolderId: { content: "Carpeta" },
         authorId: { content: "Autor ID" },
         authorName: { content: "Autor" },
-        authorBanned: { content: "Autores prohibidos" },
+        authorBanned: { content: "Autor bloqueado" },
         moderationStatus: { content: "Situación" },
         reportCount: { content: "Informes" },
         reasons: { content: "Razones" },
@@ -84,9 +96,9 @@ export const translations: typeof enTranslations = {
     empty: "Nada reportado. La comunidad se ve sana.",
     status: {
       visible: "Visible",
-      underReview: "En examen",
+      underReview: "En revisión",
       removed: "Retirado",
-      authorBanned: "Autores prohibidos",
+      authorBanned: "Autor bloqueado",
     },
     reasons: {
       spam: "Spam",
@@ -97,9 +109,9 @@ export const translations: typeof enTranslations = {
       other: "Otro",
     },
     action: {
-      dismiss: "Sueldo",
+      dismiss: "Descartar",
       remove: "Retirar",
-      banAuthor: "Remove + ban autor",
+      banAuthor: "Retirar y bloquear al autor",
     },
     backButton: {
       label: "Atrás",
@@ -122,15 +134,15 @@ export const translations: typeof enTranslations = {
       },
     },
     actions: {
-      dismiss: "Informes de desestimación (restoreo)",
+      dismiss: "Descartar denuncias (restaurar)",
       remove: "Eliminar el contenido",
-      banAuthor: "Eliminar y prohibir el autor",
+      banAuthor: "Retirar y bloquear al autor",
     },
     response: {
       patchId: { content: "ID del hilo" },
       patchStatus: { content: "Estado nuevo" },
       patchReportCount: { content: "Cuenta del informe" },
-      authorBanned: { content: "Autores prohibidos" },
+      authorBanned: { content: "Autor bloqueado" },
     },
     errors: {
       validation: {

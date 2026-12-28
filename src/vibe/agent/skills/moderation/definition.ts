@@ -39,7 +39,10 @@ const { GET } = createEndpoint({
   path: ["vibe", "agent", "skills", "moderation"],
   aliases: [SKILL_MODERATION_ALIAS],
   allowedRoles: [UserRole.ADMIN] as const,
-  options: { sharedCollection: SharedCollection.SKILL_MODERATION },
+  options: {
+    sharedCollection: SharedCollection.SKILL_MODERATION,
+    formOptions: { autoSubmit: true, debounceMs: 0 },
+  },
 
   title: "get.title" as const,
   titleShort: "get.titleShort" as const,
@@ -252,8 +255,8 @@ const { PATCH } = createEndpoint({
         label: "patch.fields.action.label" as const,
         description: "patch.fields.action.description" as const,
         options: [
-          { value: "hide", label: "patch.fields.action.label" as const },
-          { value: "clear", label: "patch.fields.action.label" as const },
+          { value: "hide", label: "patch.actions.hide" as const },
+          { value: "clear", label: "patch.actions.clear" as const },
         ],
         columns: 6,
         schema: z.enum(["hide", "clear"]),

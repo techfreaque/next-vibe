@@ -4,6 +4,12 @@ export const translations = {
     moderation: "Moderation",
   },
   get: {
+    loading: "Loading reported skills",
+    retry: "Try again",
+    previous: "Previous",
+    next: "Next",
+    emptyPage: "This page has no reports.",
+    firstPage: "Go to first page",
     title: "Reported Skills",
     titleShort: "Reported skills",
     description: "List skills with reports, sorted by report count",
@@ -71,6 +77,10 @@ export const translations = {
     },
   },
   patch: {
+    actions: {
+      hide: "Remove from public listings",
+      clear: "Clear reports",
+    },
     title: "Moderate Skill",
     titleShort: "Moderate Skill",
     description: "Hide a reported skill or clear its reports",
@@ -81,8 +91,7 @@ export const translations = {
       },
       action: {
         label: "Action",
-        description:
-          "hide = set status to UNLISTED, clear = reset report count to 0",
+        description: "Choose how to handle the reports for this skill.",
       },
     },
     response: {

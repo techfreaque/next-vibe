@@ -6,6 +6,18 @@ export const translations: typeof enTranslations = {
     moderation: "Moderazione",
   },
   get: {
+    loading: "Caricamento delle chat segnalate",
+    retry: "Riprova",
+    untitled: "Chat senza titolo",
+    publicFeed: "Feed pubblico",
+    sharedChat: "Chat condivisa",
+    cancel: "Annulla",
+    confirm: {
+      remove:
+        "“{{title}}” sparisce per tutti. Puoi ripristinarla più tardi con “Ignora”.",
+      banAuthor:
+        "“{{title}}” sparisce per tutti. L’account dell’autore viene bloccato e scollegato da tutti i dispositivi.",
+    },
     reportedMessage: "Apri il messaggio segnalato",
     title: "Contenuto segnalato",
     titleShort: "Coda di moderazione",
@@ -32,7 +44,7 @@ export const translations: typeof enTranslations = {
         rootFolderId: { content: "Cartella" },
         authorId: { content: "Autore ID" },
         authorName: { content: "Autore" },
-        authorBanned: { content: "Autore bandito" },
+        authorBanned: { content: "Autore bloccato" },
         moderationStatus: { content: "Stato" },
         reportCount: { content: "Report" },
         reasons: { content: "Motivi" },
@@ -84,9 +96,9 @@ export const translations: typeof enTranslations = {
     empty: "Niente di segnalato. La comunità sembra sana.",
     status: {
       visible: "Visibile",
-      underReview: "In rassegna",
-      removed: "Rimozione",
-      authorBanned: "Autore bandito",
+      underReview: "In revisione",
+      removed: "Rimosso",
+      authorBanned: "Autore bloccato",
     },
     reasons: {
       spam: "Spam",
@@ -97,9 +109,9 @@ export const translations: typeof enTranslations = {
       other: "Altro",
     },
     action: {
-      dismiss: "Deliberazione",
+      dismiss: "Ignora",
       remove: "Rimuovi",
-      banAuthor: "Rimuovere + divieto autore",
+      banAuthor: "Rimuovi e blocca l'autore",
     },
     backButton: {
       label: "Indietro",
@@ -122,15 +134,15 @@ export const translations: typeof enTranslations = {
       },
     },
     actions: {
-      dismiss: "Resoconti di licenziamento (restore)",
-      remove: "Rimuovere i contenuti",
-      banAuthor: "Rimuovere e vietare l'autore",
+      dismiss: "Ignora le segnalazioni (ripristina)",
+      remove: "Rimuovi il contenuto",
+      banAuthor: "Rimuovi e blocca l'autore",
     },
     response: {
       patchId: { content: "File ID" },
       patchStatus: { content: "Nuovo stato" },
       patchReportCount: { content: "Relazione" },
-      authorBanned: { content: "Autore bandito" },
+      authorBanned: { content: "Autore bloccato" },
     },
     errors: {
       validation: {

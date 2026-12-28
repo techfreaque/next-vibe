@@ -6,6 +6,18 @@ export const translations: typeof enTranslations = {
     moderation: "Moderation",
   },
   get: {
+    loading: "Gemeldete Chats werden geladen",
+    retry: "Erneut versuchen",
+    untitled: "Chat ohne Titel",
+    publicFeed: "Öffentlicher Feed",
+    sharedChat: "Geteilter Chat",
+    cancel: "Abbrechen",
+    confirm: {
+      remove:
+        "„{{title}}“ verschwindet für alle. Mit „Verwerfen“ holen Sie den Chat später zurück.",
+      banAuthor:
+        "„{{title}}“ verschwindet für alle. Das Konto des Autors wird gesperrt und überall abgemeldet.",
+    },
     reportedMessage: "Gemeldete Nachricht öffnen",
     title: "Gemeldete Inhalte",
     titleShort: "Gemeldete Beiträge",
