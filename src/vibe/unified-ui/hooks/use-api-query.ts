@@ -75,6 +75,30 @@ const subscribeNever = (): (() => void) => noopUnsubscribe;
 const isNotHydrating = (): boolean => false;
 const isHydrating = (): boolean => true;
 
+/** Which request each page-provided answer belongs to. */
+const initialDataKeys = new WeakMap<WeakKey, string>();
+
+/**
+ * Data a page was rendered with answers one request: the first one it is
+ * offered to. Offered to every key, a filter chosen later started out with the
+ * unfiltered rows as its own fresh answer, and kept them whenever its real
+ * request was skipped, lost or cut (credit history, 2026-12-28).
+ */
+function answersKey(
+  initialData: CreateApiEndpointAny["types"]["ResponseOutput"],
+  key: string,
+): boolean {
+  if (typeof initialData !== "object" || initialData === null) {
+    return initialData !== undefined && initialData !== null;
+  }
+  const owner = initialDataKeys.get(initialData);
+  if (owner === undefined) {
+    initialDataKeys.set(initialData, key);
+    return true;
+  }
+  return owner === key;
+}
+
 /**
  * React Query hook for API queries
  *
@@ -193,6 +217,8 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
   // isolateServerRender), so initialData below lands in that request's cache
   // only. Never write it into the module-level client here — that one is shared
   // by every request and by CLI/MCP renders in the same process.
+
+  const seedsKey = answersKey(initialData, queryKey[0]);
 
   // Use React Query's useQuery hook
   const query = useQuery({
@@ -345,11 +371,11 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     // initialData populates the cache and respects staleTime.
     // initialDataUpdatedAt is required - without it React Query treats the data as
     // infinitely stale and immediately refetches, defeating the purpose of initialData.
-    initialData: initialData
+    initialData: seedsKey
       ? (): ResponseType<TEndpoint["types"]["ResponseOutput"]> =>
           success(initialData)
       : undefined,
-    initialDataUpdatedAt: initialData ? (): number => Date.now() : undefined,
+    initialDataUpdatedAt: seedsKey ? (): number => Date.now() : undefined,
   });
 
   // Hydration must render what the server rendered. The server's per-request
