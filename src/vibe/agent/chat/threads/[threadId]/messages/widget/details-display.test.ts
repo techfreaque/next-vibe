@@ -359,6 +359,22 @@ describe("buildTurnSegments", () => {
     expect(isNarrationText("```ts\nx\n```")).toBe(false);
   });
 
+  it("keeps a short story visible when its picture follows", () => {
+    const segments = buildTurnSegments([
+      assistant("a1", '"That\'s mine."\n\n"Poetic license."', 0),
+      tool("t1", done, 1),
+      assistant("a2", "There it is.", 2),
+    ]);
+    expect(segments.map((s) => s.kind)).toEqual([
+      "content",
+      "steps",
+      "content",
+    ]);
+    expect(isNarrationText("Snow ticked against the shutters. ".repeat(12))).toBe(
+      false,
+    );
+  });
+
   it("never folds a tool that waits for confirmation, errors or compaction", () => {
     const segments = buildTurnSegments([
       assistant("a1", "<think>plan</think>", 0),

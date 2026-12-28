@@ -384,13 +384,13 @@ export type TurnSegment<M extends StepMessage> =
 
 /**
  * Short in-between text ("Let me look that up.") folds into the steps when
- * more steps follow. Long text, images, tables and code stay visible: they
- * are real output, not narration.
+ * more steps follow. Longer text, several paragraphs, images, tables and code
+ * stay visible: they are real output, such as a short story before its picture.
  */
-export const MAX_NARRATION_LENGTH = 600;
+export const MAX_NARRATION_LENGTH = 300;
 
 export function isNarrationText(text: string): boolean {
-  if (text.length > MAX_NARRATION_LENGTH) {
+  if (text.length > MAX_NARRATION_LENGTH || /\n\s*\n/.test(text.trim())) {
     return false;
   }
   // Markdown images, fenced code and tables are output the reader needs.

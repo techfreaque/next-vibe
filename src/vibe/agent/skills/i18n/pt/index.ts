@@ -2979,7 +2979,7 @@ export const translations: typeof enTranslations = {
           description:
             "Fanfics longas com continuidade amarrada. Guarda a bíblia inteira de uma série no contexto de 1M.",
           strength: "Escrita de ponta, lembra de cada detalhe",
-          weakness: "Só texto",
+          weakness: "Cria imagens, mas não vê as suas",
         },
         kimi: {
           description:
@@ -3017,7 +3017,7 @@ export const translations: typeof enTranslations = {
           description:
             "Ajustado para roleplay. Campanhas longas, NPCs afiados e dados honestos por pouco dinheiro.",
           strength: "Feito para roleplay, memória longa, barato",
-          weakness: "Só texto",
+          weakness: "Cria imagens, mas não vê as suas",
         },
         venice: {
           description:

@@ -2985,7 +2985,7 @@ export const translations: typeof enTranslations = {
           description:
             "Fanfic panjang dengan kontinuitas rapat. Seluruh series bible muat dalam konteks 1M-nya.",
           strength: "Tulisan kelas atas, ingat setiap detail",
-          weakness: "Hanya teks",
+          weakness: "Bisa menggambar, tapi tidak bisa melihat gambarmu",
         },
         kimi: {
           description:
@@ -3023,7 +3023,7 @@ export const translations: typeof enTranslations = {
           description:
             "Disetel untuk roleplay. Kampanye panjang, NPC yang hidup, dan dadu yang adil dengan harga murah.",
           strength: "Khusus roleplay, ingatan panjang, murah",
-          weakness: "Hanya teks",
+          weakness: "Bisa menggambar, tapi tidak bisa melihat gambarmu",
         },
         venice: {
           description:

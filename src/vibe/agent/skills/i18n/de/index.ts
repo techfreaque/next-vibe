@@ -2885,7 +2885,7 @@ export const translations: typeof enTranslations = {
           description:
             "Lange Fics mit lückenloser Kontinuität. Hält eine komplette Serienbibel in seinem 1M Kontext.",
           strength: "Spitzenklasse beim Schreiben, merkt sich jedes Detail",
-          weakness: "Nur Text",
+          weakness: "Malt Bilder, sieht deine aber nicht",
         },
         kimi: {
           description:
@@ -2923,7 +2923,7 @@ export const translations: typeof enTranslations = {
           description:
             "Aufs Rollenspiel trainiert. Lange Kampagnen, markante NPCs und faire Würfel zum kleinen Preis.",
           strength: "Fürs Rollenspiel trainiert, langes Gedächtnis, günstig",
-          weakness: "Nur Text",
+          weakness: "Malt Bilder, sieht deine aber nicht",
         },
         venice: {
           description:

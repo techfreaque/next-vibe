@@ -2937,7 +2937,7 @@ export const translations: typeof enTranslations = {
           description:
             "Dlhé fanfikcie s pevnou kontinuitou. Celú bibliu série udrží vo svojom kontexte 1M.",
           strength: "Špičkové písanie, pamätá si každý detail",
-          weakness: "Len text",
+          weakness: "Kreslí obrázky, no tvoje nevidí",
         },
         kimi: {
           description:
@@ -2975,7 +2975,7 @@ export const translations: typeof enTranslations = {
           description:
             "Vyladený na roleplay. Dlhé kampane, výrazné NPC a férové kocky za nízku cenu.",
           strength: "Vyladený na roleplay, dlhá pamäť, lacný",
-          weakness: "Len text",
+          weakness: "Kreslí obrázky, no tvoje nevidí",
         },
         venice: {
           description:

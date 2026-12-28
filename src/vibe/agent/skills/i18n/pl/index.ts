@@ -2860,7 +2860,7 @@ export const translations: typeof enTranslations = {
           description:
             "Długie fiki z żelazną ciągłością. Cała biblia serii mieści się w jego kontekście 1M.",
           strength: "Pisanie najwyższej klasy, pamięta każdy szczegół",
-          weakness: "Tylko tekst",
+          weakness: "Rysuje obrazy, ale Twoich nie widzi",
         },
         kimi: {
           description:
@@ -2897,7 +2897,7 @@ export const translations: typeof enTranslations = {
           description:
             "Dostrojony do roleplayu. Długie kampanie, wyraziści NPC-e i uczciwe kości za niewielkie pieniądze.",
           strength: "Pod roleplay, długa pamięć, tani",
-          weakness: "Tylko tekst",
+          weakness: "Rysuje obrazy, ale Twoich nie widzi",
         },
         venice: {
           description:

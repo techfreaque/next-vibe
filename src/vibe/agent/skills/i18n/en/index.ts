@@ -2857,7 +2857,7 @@ export const translations = {
           description:
             "Long fics with tight continuity. Holds a whole series bible in its 1M context.",
           strength: "Top-tier writing, remembers every detail",
-          weakness: "Text only",
+          weakness: "Draws pictures, but cannot see yours",
         },
         kimi: {
           description:
@@ -2895,7 +2895,7 @@ export const translations = {
           description:
             "Tuned for roleplay. Long campaigns, sharp NPCs and fair dice at a low price.",
           strength: "Roleplay-tuned, long memory, cheap",
-          weakness: "Text only",
+          weakness: "Draws pictures, but cannot see yours",
         },
         venice: {
           description:

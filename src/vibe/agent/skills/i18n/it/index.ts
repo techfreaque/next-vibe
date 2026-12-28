@@ -2933,7 +2933,7 @@ export const translations: typeof enTranslations = {
           description:
             "Fanfiction lunghe con una continuità di ferro. Tiene l'intera bibbia di una saga nel suo contesto da 1M.",
           strength: "Scrittura di altissimo livello, ricorda ogni dettaglio",
-          weakness: "Solo testo",
+          weakness: "Crea immagini, ma non vede le tue",
         },
         kimi: {
           description:
@@ -2970,7 +2970,7 @@ export const translations: typeof enTranslations = {
           description:
             "Ottimizzato per il gioco di ruolo. Campagne lunghe, PNG ben caratterizzati e dadi onesti a poco prezzo.",
           strength: "Ottimizzato per il GdR, memoria lunga, economico",
-          weakness: "Solo testo",
+          weakness: "Crea immagini, ma non vede le tue",
         },
         venice: {
           description:

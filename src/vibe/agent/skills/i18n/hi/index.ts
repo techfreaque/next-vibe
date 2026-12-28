@@ -2790,7 +2790,7 @@ export const translations: typeof enTranslations = {
           description:
             "कसी हुई निरंतरता वाले लंबे फ़िक। 1M कॉन्टेक्स्ट में पूरी सीरीज़ की बाइबल याद रखता है।",
           strength: "टॉप-क्लास लेखन, हर डिटेल याद रखता है",
-          weakness: "सिर्फ़ टेक्स्ट",
+          weakness: "तस्वीरें बनाता है, पर आपकी नहीं देख सकता",
         },
         kimi: {
           description:
@@ -2827,7 +2827,7 @@ export const translations: typeof enTranslations = {
           description:
             "रोलप्ले के लिए ट्यून किया गया। लंबे कैंपेन, तेज़-तर्रार NPC और ईमानदार पासे, कम दाम में।",
           strength: "रोलप्ले-ट्यून्ड, लंबी याददाश्त, सस्ता",
-          weakness: "सिर्फ़ टेक्स्ट",
+          weakness: "तस्वीरें बनाता है, पर आपकी नहीं देख सकता",
         },
         venice: {
           description:

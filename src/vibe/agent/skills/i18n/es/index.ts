@@ -2939,7 +2939,7 @@ export const translations: typeof enTranslations = {
           description:
             "Fics largos con una continuidad impecable. Le cabe la biblia entera de una saga en su contexto de 1M.",
           strength: "Escritura de primer nivel, recuerda cada detalle",
-          weakness: "Solo texto",
+          weakness: "Dibuja, pero no ve tus imágenes",
         },
         kimi: {
           description:
@@ -2976,7 +2976,7 @@ export const translations: typeof enTranslations = {
           description:
             "Ajustado para rol. Campañas largas, PNJ con chispa y dados justos a buen precio.",
           strength: "Especializado en rol, memoria larga, barato",
-          weakness: "Solo texto",
+          weakness: "Dibuja, pero no ve tus imágenes",
         },
         venice: {
           description:
