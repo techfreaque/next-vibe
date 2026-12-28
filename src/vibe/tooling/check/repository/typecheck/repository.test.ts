@@ -196,15 +196,23 @@ describe("tsrs diagnostics", () => {
     });
   });
 
-  it("filters source diagnostics and attributes pathless diagnostics to their project", () => {
+  it("reports dependency diagnostics separately and keeps project diagnostics in scope", () => {
+    const outsideScope: ReturnType<
+      typeof TypecheckRepository.parseTypecheckOutput
+    >["errors"] = [];
     const result = TypecheckRepository.parseTypecheckOutput(
       [...SOURCE_DIAGNOSTICS, GLOBAL_DIAGNOSTIC].join("\n"),
       "other.ts",
       false,
       new Map(),
       "packages/example/tsconfig.json",
+      outsideScope,
     );
 
+    expect(outsideScope).toMatchObject([
+      { file: "type errors.ts", line: 1, severity: "error", rule: "TS2322" },
+      { file: "type errors.ts", line: 2, severity: "error", rule: "TS2322" },
+    ]);
     expect(result).toEqual({
       errors: [
         {
