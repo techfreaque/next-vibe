@@ -17,6 +17,8 @@ export interface FailedRecipient {
   smtpStatus?: string;
   deliveryStatus?: string;
   remoteSmtpStatus?: string;
+  remoteEnhancedStatus?: string;
+  remoteGreetingRefusal?: true;
   remoteMta?: string;
   relayConnectFailure?: "timeout" | "refused" | "unreachable";
   policy?: { status: string; block?: "S3150" | "sender-blocklisted" };
@@ -173,10 +175,10 @@ function structuredFailures(status: string): FailedRecipient[] {
       const deliveryStatus = /^[45]\.\d{1,3}\.\d{1,3}$/.test(code)
         ? code
         : undefined;
-      const remoteSmtpStatus =
-        /^(?:smtp;\s*|x-postfix;.*?refused to talk to me:\s*)([45]\d{2})(?:[ -]|$)/i.exec(
+      const [, greetingRefusal, remoteSmtpStatus, remoteEnhancedStatus] =
+        /^(?:smtp;\s*|(x-postfix;.*?refused to talk to me:\s*))([45]\d{2})(?:[ -]|$)(?:([45]\.\d{1,3}\.\d{1,3})(?=\s|$))?/i.exec(
           remoteDiagnostic,
-        )?.[1];
+        ) ?? [];
       const connect = postfixConnectDiagnostic(remoteDiagnostic);
       const remoteMta = dnsMta(fields.get("remote-mta")) ?? connect?.remoteMta;
       const smtpStatus =
@@ -188,6 +190,8 @@ function structuredFailures(status: string): FailedRecipient[] {
         ...(smtpStatus && { smtpStatus }),
         ...(deliveryStatus && { deliveryStatus }),
         ...(remoteSmtpStatus && { remoteSmtpStatus }),
+        ...(remoteEnhancedStatus && { remoteEnhancedStatus }),
+        ...(greetingRefusal && { remoteGreetingRefusal: true as const }),
         ...(remoteMta && { remoteMta }),
         ...(connect && { relayConnectFailure: connect.failure }),
         ...(policy && { policy }),

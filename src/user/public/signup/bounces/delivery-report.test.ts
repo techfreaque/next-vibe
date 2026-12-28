@@ -67,6 +67,7 @@ describe("signup delivery reports", () => {
         smtpStatus: "5.7.1",
         deliveryStatus: "5.7.1",
         remoteSmtpStatus: "550",
+        remoteEnhancedStatus: "5.7.1",
       },
     ]);
   });
@@ -97,6 +98,7 @@ describe("signup delivery reports", () => {
           smtpStatus: "4.0.0",
           deliveryStatus: "4.0.0",
           remoteSmtpStatus: "554",
+          remoteGreetingRefusal: true,
           policy: { status: "4.0.0", block: "sender-blocklisted" },
           temporary: true,
           ...(action === "delayed" && { delayed: true }),
@@ -185,6 +187,7 @@ describe("signup delivery reports", () => {
           smtpStatus: "5.2.2",
           deliveryStatus: "5.2.2",
           remoteSmtpStatus: "552",
+          remoteEnhancedStatus: "5.2.2",
         },
         {
           recipient: "delayed@example.org",
@@ -192,6 +195,7 @@ describe("signup delivery reports", () => {
           smtpStatus: "4.2.2",
           deliveryStatus: "4.2.2",
           remoteSmtpStatus: "452",
+          remoteEnhancedStatus: "4.2.2",
           temporary: true,
           delayed: true,
         },
@@ -201,6 +205,7 @@ describe("signup delivery reports", () => {
           smtpStatus: "5.4.6",
           deliveryStatus: "5.4.6",
           remoteSmtpStatus: "554",
+          remoteEnhancedStatus: "5.4.6",
         },
       ],
       messageId: undefined,
@@ -224,11 +229,11 @@ describe("signup delivery reports", () => {
       )
       .replace(
         "Status: 5.7.1",
-        "Status: 4.3.0\nRemote-MTA: dns; mx.example.org",
+        "Status: 4.6.0\nRemote-MTA: dns; mx.example.org",
       )
       .replace(
         /Diagnostic-Code: smtp;[^\n]*\n [^\n]*/,
-        "Diagnostic-Code: smtp; 451 4.3.0 Temporary mail system problem",
+        "Diagnostic-Code: smtp; 421 4.7.0 Temporary mail system problem",
       );
     const report = await parseDeliveryReport(Buffer.from(receipt));
     expect(report?.reportingMta).toBe("relay.example.org");
@@ -237,12 +242,14 @@ describe("signup delivery reports", () => {
       {
         temporary: true,
         reason: SignupBounceReason.OTHER,
-        deliveryStatus: "4.3.0",
-        remoteSmtpStatus: "451",
+        deliveryStatus: "4.6.0",
+        remoteSmtpStatus: "421",
+        remoteEnhancedStatus: "4.7.0",
         remoteMta: "mx.example.org",
       },
     ]);
     expect(report?.failures[0]?.delayed).toBeUndefined();
+    expect(report?.failures[0]?.remoteGreetingRefusal).toBeUndefined();
     const invalid = await parseDeliveryReport(
       Buffer.from(
         receipt

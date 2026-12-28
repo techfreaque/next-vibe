@@ -1623,6 +1623,8 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
         dispatchAgeMs: 43_260_000,
         reportMailboxLagMs: 60_000,
         remoteSmtpStatus: null,
+        remoteEnhancedStatus: null,
+        remoteGreetingRefusal: null,
         deliveryStatus: "4.4.1",
       },
     }),
@@ -1795,6 +1797,11 @@ it("logs a provider that refuses us in its greeting at the first delay and again
       expect.objectContaining({
         recipientDomain: "t-online.de",
         smtpPolicyBlock: "sender-blocklisted",
+        occurrenceEvidence: expect.objectContaining({
+          remoteSmtpStatus: "554",
+          remoteEnhancedStatus: null,
+          remoteGreetingRefusal: true,
+        }),
       }),
     );
     expect(sendEmail).toHaveBeenCalledTimes(1);

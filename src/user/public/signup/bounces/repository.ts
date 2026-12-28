@@ -715,6 +715,8 @@ export async function recordOutgoingDeliveryFailures(
               ? receivedAt.getTime() - report.reportedAt.getTime()
               : null,
           remoteSmtpStatus: failure.remoteSmtpStatus ?? null,
+          remoteEnhancedStatus: failure.remoteEnhancedStatus ?? null,
+          remoteGreetingRefusal: failure.remoteGreetingRefusal ?? null,
           deliveryStatus: failure.deliveryStatus ?? null,
         },
       });
