@@ -54,6 +54,8 @@ const pulseSessionCostSchema = z.object({
   last: z.number(),
   /** Average credits over `sessions` charged sessions. */
   average: z.number(),
+  /** The middle one: a single long session does not move it. */
+  usual: z.number(),
   sessions: z.number().int(),
 });
 /** The last memory run that had something to read. */
@@ -389,7 +391,7 @@ const { GET } = createEndpoint({
         autopilotThreadCount: 0,
         dreamerTaskId: null,
         autopilotTaskId: null,
-        dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+        dreamerSessionCost: { last: 14.2, average: 22.1, usual: 22.1, sessions: 10 },
         dreamerLastRun: {
           at: "2026-12-28T02:00:41.000Z",
           text: "Your appointment is now noted for 11 January, 9:30.",

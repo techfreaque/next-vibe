@@ -202,6 +202,15 @@ export const translations = {
       lastRun: "Last run:",
       neverRun: "Never run",
       folderLink: "Open Dreams folder",
+      nightCost: {
+        one:
+          "Your last night cost {{credits}} credits.",
+        usual:
+          "A night usually costs you {{credits}} credits, going by your last {{nights}}.",
+        none:
+          "The price depends on how much you wrote that day. After your first night you see here what it cost you.",
+        free: "A night with nothing new is free.",
+      },
       sessionCost:
         "Per session: max {{steps}} steps. Stops once it passes {{cap}} credits.",
       runNow: "Run now",

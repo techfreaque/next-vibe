@@ -9,9 +9,14 @@ import {
 } from "next-vibe/tasks/enum";
 import { taskSpendLedger } from "next-vibe/tasks/watchdog/db";
 import { SpendKind } from "next-vibe/tasks/watchdog/enum";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
 
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
-import { pulseSessionCost } from "./session-cost";
+import { cortexDreamPieces } from "../../../cortex/dream/db";
+import { dreamNightCost, pulseSessionCost } from "./session-cost";
 
 const DAY = 24 * 60 * 60 * 1000;
 const first = new Date("2026-12-01T02:00:00Z");
@@ -70,6 +75,7 @@ it("adds up the steps of a session and leaves free sessions out", async () => {
   expect(await pulseSessionCost(taskId)).toEqual({
     last: 20,
     average: 15,
+    usual: 15,
     sessions: 2,
   });
 });
@@ -81,6 +87,51 @@ it("averages the last ten charged sessions only", async () => {
   expect(await pulseSessionCost(taskId)).toEqual({
     last: 5,
     average: 5,
+    usual: 5,
     sessions: 10,
   });
 });
+
+it("counts the pieces of a memory run night by night, and the old kind until there are any", async () => {
+  expect(await dreamNightCost(null)).toBeNull();
+  expect(await dreamNightCost(taskId)).toEqual(await pulseSessionCost(taskId));
+  const account = await createTestUser(
+    `night-cost-${crypto.randomUUID()}@example.com`,
+  );
+  if (!account.success) {
+    return expect.unreachable(account.message);
+  }
+  const { id: userId } = account.data.user;
+  try {
+    // Oldest first. The free night says nothing about the price of a paid one.
+    const nights = [[2], [30, 10], [3, 1], [0]];
+    let minute = 0;
+    for (const costs of nights) {
+      const runId = crypto.randomUUID();
+      for (const credits of costs) {
+        const at = new Date(first.getTime() + (minute += 1) * 60_000);
+        await db.insert(cortexDreamPieces).values({
+          userId,
+          runId,
+          taskId,
+          readUntil: at,
+          readUntilId: crypto.randomUUID(),
+          messages: 1,
+          files: 0,
+          paths: [],
+          summary: "",
+          credits,
+          createdAt: at,
+        });
+      }
+    }
+    expect(await dreamNightCost(taskId)).toEqual({
+      last: 4,
+      average: 46 / 3,
+      usual: 4,
+      sessions: 3,
+    });
+  } finally {
+    await deleteTestUser(userId);
+  }
+}, 60_000);

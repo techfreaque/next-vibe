@@ -207,6 +207,15 @@ export const translations: typeof enTranslations = {
       lastRun: "Dernière exécution :",
       neverRun: "Jamais exécuté",
       folderLink: "Ouvrir le dossier Rêves",
+      nightCost: {
+        one:
+          "Ta dernière nuit a coûté {{credits}} crédits.",
+        usual:
+          "Une nuit te coûte en général {{credits}} crédits, d'après tes {{nights}} dernières.",
+        none:
+          "Le prix dépend de ce que tu as écrit dans la journée. Après la première nuit, tu verras ici ce qu'elle t'a coûté.",
+        free: "S'il n'y a rien de nouveau, tu ne paies rien.",
+      },
       sessionCost:
         "Par session : {{steps}} étapes max. S'arrête une fois {{cap}} crédits dépassés.",
       runNow: "Lancer maintenant",

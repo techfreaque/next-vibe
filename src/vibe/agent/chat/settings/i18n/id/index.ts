@@ -205,6 +205,15 @@ export const translations: typeof enTranslations = {
       lastRun: "Terakhir dijalankan:",
       neverRun: "Belum pernah dijalankan",
       folderLink: "Buka folder Dreams",
+      nightCost: {
+        one:
+          "Malam terakhirmu memakai {{credits}} kredit.",
+        usual:
+          "Satu malam biasanya memakai {{credits}} kredit, dilihat dari {{nights}} malam terakhirmu.",
+        none:
+          "Biayanya tergantung seberapa banyak yang kamu tulis hari itu. Setelah malam pertama, biayanya muncul di sini.",
+        free: "Kalau tidak ada yang baru, gratis.",
+      },
       sessionCost:
         "Maksimal {{steps}} langkah per sesi. Sesi berhenti setelah melewati {{cap}} kredit.",
       runNow: "Jalankan sekarang",

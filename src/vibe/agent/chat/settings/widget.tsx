@@ -995,6 +995,26 @@ function PulseSectionDreaming({
           aria-label={t("post.dreaming.toggle.label")}
         />
       </SettingsRow>
+      <P className="text-sm text-muted-foreground">
+        {sessionCost
+          ? t(
+              sessionCost.sessions === 1
+                ? "post.dreaming.nightCost.one"
+                : "post.dreaming.nightCost.usual",
+              {
+                credits: formatCreditAmount(
+                  Math.round(sessionCost.usual * 100) / 100,
+                  locale,
+                ),
+                nights: sessionCost.sessions,
+              },
+            )
+          : t("post.dreaming.nightCost.none")}
+        {/* With instructions of their own it always runs. */}
+        {prompt === null || prompt === t("post.dreaming.prompt.defaultPrompt")
+          ? ` ${t("post.dreaming.nightCost.free")}`
+          : ""}
+      </P>
       {(folderUrl ?? threadCount > 0) && (
         <Div className="flex items-center gap-2">
           {folderUrl && (
@@ -1035,7 +1055,6 @@ function PulseSectionDreaming({
             cap: PULSE_SESSION_CAP_CREDITS,
           })}
         />
-        <PulseSessionCostLine cost={sessionCost} locale={locale} />
       </Div>
       <SettingsRow label={t("post.dreaming.prompt.label")} stacked>
         <Textarea

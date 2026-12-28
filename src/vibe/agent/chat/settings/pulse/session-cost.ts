@@ -1,14 +1,38 @@
 import "server-only";
 
-import { sql } from "drizzle-orm";
+import { desc, eq, gt, max, sql, sum } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { cronTaskExecutions } from "next-vibe/tasks/cron/db";
 import { taskSpendLedger } from "next-vibe/tasks/watchdog/db";
 
+import { cortexDreamPieces } from "../../../cortex/dream/db";
 import type { PulseSessionCost } from "../definition";
 
 /** Sessions the average is taken over. */
 const RECENT_SESSIONS = 10;
+
+function mean(values: readonly number[]): number {
+  return values.reduce((total, value) => total + value, 0) / values.length;
+}
+
+/** Newest first. */
+function summary(costs: readonly number[]): PulseSessionCost | null {
+  const [last] = costs;
+  if (last === undefined) {
+    return null;
+  }
+  const sorted = costs.toSorted((a, b) => a - b);
+  const middle = sorted.slice(
+    Math.floor((sorted.length - 1) / 2),
+    Math.floor(sorted.length / 2) + 1,
+  );
+  return {
+    last,
+    average: mean(costs),
+    usual: mean(middle),
+    sessions: costs.length,
+  };
+}
 
 /**
  * What the last sessions of a background task were charged, from the task's
@@ -37,13 +61,30 @@ export async function pulseSessionCost(
     ORDER BY run.started_at DESC
     LIMIT ${RECENT_SESSIONS}
   `);
-  const [last] = rows;
-  if (!last) {
+  return summary(rows.map(({ credits }) => credits));
+}
+
+/**
+ * What the last nights of the memory run took from this person, night by
+ * night. Nights with nothing new are free and left out. Whoever has none of
+ * these yet sees what their nights cost before they were worked off in pieces.
+ */
+export async function dreamNightCost(
+  taskId: string | null,
+): Promise<PulseSessionCost | null> {
+  if (!taskId) {
     return null;
   }
-  return {
-    last: last.credits,
-    average: rows.reduce((sum, { credits }) => sum + credits, 0) / rows.length,
-    sessions: rows.length,
-  };
+  const spent = sum(cortexDreamPieces.credits).mapWith(Number);
+  const nights = await db
+    .select({ credits: spent })
+    .from(cortexDreamPieces)
+    .where(eq(cortexDreamPieces.taskId, taskId))
+    .groupBy(cortexDreamPieces.runId)
+    .having(gt(spent, 0))
+    .orderBy(desc(max(cortexDreamPieces.createdAt)))
+    .limit(RECENT_SESSIONS);
+  return (
+    summary(nights.map(({ credits }) => credits)) ?? pulseSessionCost(taskId)
+  );
 }
