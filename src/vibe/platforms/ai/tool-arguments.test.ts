@@ -153,6 +153,26 @@ describe("model tool arguments", () => {
     ).toEqual([]);
   });
 
+  it("explains how to move a tool-help model search to the model catalog", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const issues = await modelTargetIssues(
+      "tool-help",
+      { query: "deepseek", modelType: "text" },
+      user,
+    );
+    expect(issues).toContainEqual(
+      expect.stringContaining("call models with query and modelType"),
+    );
+    expect(
+      await modelTargetIssues("tool-help", { query: "image" }, user),
+    ).toEqual([]);
+  });
+
   it("directs a media inspection request away from thread-media-list", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
@@ -3461,6 +3481,13 @@ describe("model tool arguments", () => {
     const invalid = validator.safeParse({ ...input, maxLength: 2000 });
     expect(invalid.error?.issues[0]?.message).toContain(
       "Omit maxLength. Image generation takes prompt and optional model, aspectRatio, and inputMediaUrl",
+    );
+    const invalidAnnotation = validator.safeParse({
+      ...input,
+      aspectRatio_note: "Keep the composition centered",
+    });
+    expect(invalidAnnotation.error?.issues[0]?.message).toContain(
+      "Put any additional instruction in a supported text field and omit aspectRatio_note",
     );
     const invalidOutputRatio = validator.safeParse({
       ...input,

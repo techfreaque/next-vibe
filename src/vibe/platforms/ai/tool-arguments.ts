@@ -7,6 +7,7 @@ import {
   CORTEX_SEARCH_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
+import { MODEL_LIST_ALIAS } from "../../agent/models/list/constants";
 import {
   RUN_CODE_ALIAS,
   RUN_CODE_KEBAB_ALIAS,
@@ -25,6 +26,11 @@ import { loggedFieldName } from "../../logger/telemetry-privacy";
 export const EXECUTE_TOOL_ENVELOPE_HINT =
   "An execute-tool call requires both toolName (the exact target name from the catalog) and input. Put every target field directly inside the input JSON object. Use one call per target. Use {} for input only when no target fields are needed. Write the answer to the user in the assistant message. Ask for missing information there.";
 export const INVALID_CALLBACK_MODE_HINT = "Choose a supported callback mode";
+
+export function annotatedToolField(key: string): string | undefined {
+  const field = key.replace(/_(?:note|comment)$/, "");
+  return field === key ? undefined : field;
+}
 
 export function runCodeInputExample(toolName?: string): string {
   const input = { code: 'name = "Ada"\nprint(name)' };
@@ -535,7 +541,19 @@ export function unknownToolFields(
       (nested === false || (properties && nested === undefined))
     ) {
       unknown.push(`'${key}'`);
+      const annotatedField = annotatedToolField(key);
       if (
+        annotatedField &&
+        properties &&
+        Object.hasOwn(properties, annotatedField) &&
+        Object.hasOwn(value, annotatedField) &&
+        typeof entry === "string" &&
+        entry.trim()
+      ) {
+        hints.push(
+          `Use the declared field ${annotatedField} for its value. Put any additional instruction in a supported text field and omit ${key}`,
+        );
+      } else if (
         path === "arguments" &&
         key === "toolName" &&
         typeof entry === "string" &&
@@ -711,6 +729,16 @@ export function unknownToolFields(
             Object.hasOwn(properties, "input")
             ? "Use 'input' (not 'inputinput') for the target tool's fields"
             : "Put the target fields directly inside the first input object",
+        );
+      } else if (
+        key === "modelType" &&
+        properties &&
+        ["toolName", "query", "category"].every((name) =>
+          Object.hasOwn(properties, name),
+        )
+      ) {
+        hints.push(
+          `To find a model, call ${MODEL_LIST_ALIAS} with query and modelType if the catalog is available. To find a tool, send query without modelType`,
         );
       } else if (
         key === "toolIds" &&

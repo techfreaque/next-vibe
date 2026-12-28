@@ -46,6 +46,7 @@ import { VIDEO_TRIM_ALIAS } from "../../agent/video-trim/constants";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
 import type { EndpointMeta } from "../../core/definition/endpoints-meta";
 import type { WidgetData } from "../../core/utils/json";
+import { annotatedToolField } from "./tool-arguments";
 
 type MediaKind = "image" | "audio" | "video";
 type Fields = Record<string, WidgetData>;
@@ -630,14 +631,13 @@ export function withoutBlankFieldAnnotations(
   if (!isFields(input)) {
     return input;
   }
-  const suffix = /_(?:note|comment)$/;
   let known: readonly string[] | undefined;
   const removed = Object.entries(input).flatMap(([key, value]) => {
-    if (typeof value !== "string" || value.trim() !== "" || !suffix.test(key)) {
+    if (typeof value !== "string" || value.trim() !== "") {
       return [];
     }
-    const field = key.replace(suffix, "");
-    if (!Object.hasOwn(input, field) || input[field] === undefined) {
+    const field = annotatedToolField(key);
+    if (!field || !Object.hasOwn(input, field) || input[field] === undefined) {
       return [];
     }
     known ??= knownFields();
