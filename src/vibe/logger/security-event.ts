@@ -298,23 +298,60 @@ export function httpRefusalOccurrenceForLogger(
   };
 }
 
-/** Match repeated catalog misses without retaining an unrecognized tool name. */
+/** Keep the lookup and syntax evidence for each miss without the submitted name. */
 export function catalogMissOccurrenceEvidence(
   source: HttpFailureSource | undefined,
-): { requestedToolTag?: string } {
+): Record<string, string | number | boolean> {
   const evidence = source?.evidence;
   if (
     source?.denialCode !== "tool-route-not-in-local-catalog" ||
     evidence === null ||
     typeof evidence !== "object" ||
-    !("requestedToolTag" in evidence)
+    Array.isArray(evidence)
   ) {
     return {};
   }
-  const tag = evidence.requestedToolTag;
-  return typeof tag === "string" && /^[0-9a-f]{16}$/u.test(tag)
-    ? { requestedToolTag: tag }
-    : {};
+  const receipt: Record<string, string | number | boolean> = {};
+  const fields = new Map<string, LoggerMetadata>(Object.entries(evidence));
+  const requestedToolTag = fields.get("requestedToolTag");
+  const requestedToolLength = fields.get("requestedToolLength");
+  const lookupSource = fields.get("lookupSource");
+  const closestTools = fields.get("closestTools");
+  if (
+    typeof requestedToolTag === "string" &&
+    /^[0-9a-f]{16}$/u.test(requestedToolTag)
+  ) {
+    receipt.requestedToolTag = requestedToolTag;
+  }
+  if (
+    typeof requestedToolLength === "number" &&
+    Number.isSafeInteger(requestedToolLength) &&
+    requestedToolLength >= 0
+  ) {
+    receipt.requestedToolLength = requestedToolLength;
+  }
+  if (
+    lookupSource === "preloaded-miss" ||
+    lookupSource === "generated-registry"
+  ) {
+    receipt.lookupSource = lookupSource;
+  }
+  if (Array.isArray(closestTools)) {
+    receipt.catalogCandidateCount = closestTools.length;
+  }
+  for (const key of [
+    "requestedToolHadOuterSpace",
+    "requestedToolHasWhitespace",
+    "requestedToolHasBrace",
+    "requestedToolHasAngleBracket",
+    "requestedToolHasSlash",
+  ]) {
+    const value = fields.get(key);
+    if (typeof value === "boolean") {
+      receipt[key] = value;
+    }
+  }
+  return receipt;
 }
 
 export function httpRefusalForLogger(

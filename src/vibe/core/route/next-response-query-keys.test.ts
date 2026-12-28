@@ -316,7 +316,14 @@ it("retains a catalog miss's decision and target tag in each refusal sample", ()
       }),
       "handler-result",
       denialCode,
-      { requestedToolTag, privateInput: "fixture-private-value" },
+      {
+        requestedToolTag,
+        requestedToolLength: 15,
+        lookupSource: "preloaded-miss",
+        requestedToolHasSlash: false,
+        requestedToolHasBrace: "fixture-private-value",
+        privateInput: "fixture-private-value",
+      },
     );
     expect(
       wrapErrorResponse(failure, logger, locale, executeToolDefinitions.POST, request)
@@ -331,11 +338,21 @@ it("retains a catalog miss's decision and target tag in each refusal sample", ()
           method: "POST",
           denialCode,
           requestedToolTag,
+          requestedToolLength: 15,
+          lookupSource: "preloaded-miss",
+          requestedToolHasSlash: false,
         }),
       }),
     );
     expect(warn.mock.calls.at(-1)?.[1]).toMatchObject({
-      occurrenceEvidence: expect.not.objectContaining({ privateInput: expect.anything() }),
+      occurrenceEvidence: expect.not.objectContaining({
+        privateInput: expect.anything(),
+      }),
+    });
+    expect(warn.mock.calls.at(-1)?.[1]).toMatchObject({
+      occurrenceEvidence: expect.not.objectContaining({
+        requestedToolHasBrace: expect.anything(),
+      }),
     });
   }
 });

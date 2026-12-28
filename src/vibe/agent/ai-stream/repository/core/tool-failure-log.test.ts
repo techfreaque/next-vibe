@@ -417,7 +417,7 @@ describe("logToolCallFailure", () => {
     },
   );
 
-  it("keeps a catalog miss tag without retaining the unknown tool name", () => {
+  it("keeps a catalog miss's lookup and syntax evidence without its tool name", () => {
     const { logger, error } = recordingLogger();
     const refusal = withRouteFailureSource(
       fail({
@@ -426,7 +426,14 @@ describe("logToolCallFailure", () => {
       }),
       "handler-result",
       "tool-route-not-in-local-catalog",
-      { requestedToolTag: "0123456789abcdef" },
+      {
+        requestedToolTag: "0123456789abcdef",
+        requestedToolLength: 20,
+        lookupSource: "generated-registry",
+        requestedToolHasWhitespace: false,
+        requestedToolHasBrace: true,
+        closestTools: ["user-me"],
+      },
     );
     logToolCallFailure({
       ...base,
@@ -441,6 +448,11 @@ describe("logToolCallFailure", () => {
       .toMatchObject({
         toolName: "[unrecognized]",
         requestedToolTag: "0123456789abcdef",
+        requestedToolLength: 20,
+        lookupSource: "generated-registry",
+        requestedToolHasWhitespace: false,
+        requestedToolHasBrace: true,
+        catalogCandidateCount: 1,
       });
     expect(JSON.stringify(report)).not.toContain("fixture-unknown-tool");
   });
