@@ -54,6 +54,18 @@ it("converts fetched HTML off the request thread with the same cleanup", async (
   expect(shortPage).toEqual({ ok: true, data: "Second page" });
 });
 
+it("converts an 8 MB page with many siblings within the fetch worker deadline", async () => {
+  const paragraph = "Article content ".repeat(10).trim();
+  const paragraphCount = 50_000;
+  const html = `<main>${`<p>${paragraph}</p>`.repeat(paragraphCount)}</main>`;
+  const expected = `${paragraph}\n\n`.repeat(paragraphCount).trimEnd();
+
+  const result = await convertHtmlInWorker(html, "https://example.test/article");
+
+  expect(result).toMatchObject({ ok: true });
+  expect(result.ok && result.data === expected).toBe(true);
+}, 15_000);
+
 it("records when a fetch worker deadline expires before it starts", async () => {
   const deadline = new AbortController();
   const conversion = runFetchWorker(
