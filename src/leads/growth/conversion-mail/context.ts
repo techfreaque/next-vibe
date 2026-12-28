@@ -29,6 +29,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { QueryResultRow } from "pg";
 
 import { ipNetworkLookup } from "@/leads/geo/asn/lookup";
+import { loadCustomerMedia } from "@/messenger/customer-media/repository";
 import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
 import { paymentTransactions } from "@/payment/db";
 import { PaymentProvider, PaymentStatus } from "@/payment/enum";
@@ -553,31 +554,33 @@ export async function loadConversionContext(
       )
     : null;
 
-  const [payments, balance, topModel, sharedAccounts, lookupNetwork] =
-    await Promise.all([
-      paid
-        ? safe(
-            "payments",
-            () => loadPayments(input.userId, input),
-            null,
-            logger,
-          )
-        : Promise.resolve(null),
-      safe(
-        "balance",
-        () => loadBalance(input.userId, leadId, logger),
-        null,
-        logger,
-      ),
-      safe("top model", () => loadTopModel(input.userId), null, logger),
-      safe(
-        "shared network",
-        () => loadSharedNetworkAccounts(input.userId),
-        0,
-        logger,
-      ),
-      ipNetworkLookup(logger),
-    ]);
+  const [
+    payments,
+    balance,
+    topModel,
+    sharedAccounts,
+    lookupNetwork,
+    customerMedia,
+  ] = await Promise.all([
+    paid
+      ? safe("payments", () => loadPayments(input.userId, input), null, logger)
+      : Promise.resolve(null),
+    safe(
+      "balance",
+      () => loadBalance(input.userId, leadId, logger),
+      null,
+      logger,
+    ),
+    safe("top model", () => loadTopModel(input.userId), null, logger),
+    safe(
+      "shared network",
+      () => loadSharedNetworkAccounts(input.userId),
+      0,
+      logger,
+    ),
+    ipNetworkLookup(logger),
+    loadCustomerMedia(input.userId, logger),
+  ]);
 
   // Neither the visit nor the lead recorded a country (geo cache cold at the
   // time): resolve it from the lead's IP now. The IP itself never leaves here.
@@ -785,6 +788,7 @@ export async function loadConversionContext(
         ? ""
         : Math.round(balance).toLocaleString(stableIntlLocale(locale)),
     balanceAfterPurchase: Boolean(providerSessionId) && !input.creditsDeferred,
+    customerMedia,
     firstModel: journey?.firstModel ? getInternalMailModelName(journey.firstModel) ?? "" : "",
     topModel: topModel
       ? t("value.topModel", {

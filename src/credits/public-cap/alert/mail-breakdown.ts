@@ -11,6 +11,7 @@ import { scopedTranslation as leadTranslation } from "next-vibe/identity/lead/i1
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { ledgerMediaKind } from "@/messenger/customer-media/kind";
 import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
 
 import { creditTransactions } from "../../db";
@@ -20,16 +21,19 @@ import type { FreeTierMailBreakdown } from "./mail";
 
 const DAY_MS = 86_400_000;
 
-const rowsSchema = z.array(z.object({
-  kind: z.enum(["total", "model", "country", "source", "network", "user"]),
-  label: z.string().nullable(),
-  today: z.coerce.number(),
-  yesterday: z.coerce.number(),
-  consumers: z.coerce.number(),
-  yesterday_consumers: z.coerce.number(),
-  signups: z.coerce.number(),
-  yesterday_signups: z.coerce.number(),
-}));
+const rowsSchema = z.array(
+  z.object({
+    kind: z.enum(["total", "model", "country", "source", "network", "user"]),
+    label: z.string().nullable(),
+    rank: z.coerce.number(),
+    today: z.coerce.number(),
+    yesterday: z.coerce.number(),
+    consumers: z.coerce.number(),
+    yesterday_consumers: z.coerce.number(),
+    signups: z.coerce.number(),
+    yesterday_signups: z.coerce.number(),
+  }),
+);
 
 export async function loadFreeTierMailBreakdown(
   start: Date,
@@ -96,7 +100,7 @@ export async function loadFreeTierMailBreakdown(
         FROM ${leads}
         WHERE signed_up_at >= ${priorStart} AND signed_up_at <= ${todayEnd}
       )
-      SELECT 'total' AS kind, NULL AS label,
+      SELECT 'total' AS kind, NULL AS label, 0 AS rank,
         coalesce(sum(credits) FILTER (WHERE current_day), 0) AS today,
         coalesce(sum(credits) FILTER (WHERE NOT current_day), 0) AS yesterday,
         count(DISTINCT consumer) FILTER (WHERE current_day) AS consumers,
@@ -106,7 +110,7 @@ export async function loadFreeTierMailBreakdown(
       FROM attributed
       UNION ALL
       SELECT kind, CASE WHEN kind = 'user' THEN left(label, 8) ELSE label END,
-        today, yesterday, 0, 0, 0, 0 FROM ranked WHERE rank <= 3
+        rank, today, yesterday, 0, 0, 0, 0 FROM ranked WHERE rank <= 3 OR kind = 'model'
       ORDER BY kind, today DESC, label
     `);
     const parsed = rowsSchema.parse(rows);
@@ -114,22 +118,39 @@ export async function loadFreeTierMailBreakdown(
     if (!total) {
       return undefined;
     }
-    const countries = new Intl.DisplayNames(toIntlLocale(locale), { type: "region", fallback: "none" });
+    const countries = new Intl.DisplayNames(toIntlLocale(locale), {
+      type: "region",
+      fallback: "none",
+    });
     const leadT = leadTranslation.scopedT(locale).t;
     const groups: FreeTierMailBreakdown["groups"] = [];
-    for (const { kind, label, today, yesterday } of parsed) {
-      if (kind === "total" || !label) {
+    for (const { kind, label, rank, today, yesterday } of parsed) {
+      if (
+        kind === "total" ||
+        !label ||
+        (rank > 3 && !ledgerMediaKind(null, label))
+      ) {
         continue;
       }
       const displayLabel =
-        kind === "model" ? getInternalMailModelName(label) :
-        kind === "country" ? (/^[A-Z]{2}$/.test(label) && label !== "ZZ" ? countries.of(label) : undefined) :
-        kind === "source" ? LeadSourceDB.find((source) => source === label) :
-        kind === "network" ? `AS${label}` : label;
+        kind === "model"
+          ? getInternalMailModelName(label)
+          : kind === "country"
+            ? /^[A-Z]{2}$/.test(label) && label !== "ZZ"
+              ? countries.of(label)
+              : undefined
+            : kind === "source"
+              ? LeadSourceDB.find((source) => source === label)
+              : kind === "network"
+                ? `AS${label}`
+                : label;
       if (!displayLabel) {
         continue;
       }
-      const sourceKey = kind === "source" ? LeadSourceDB.find((source) => source === displayLabel) : undefined;
+      const sourceKey =
+        kind === "source"
+          ? LeadSourceDB.find((source) => source === displayLabel)
+          : undefined;
       groups.push({
         kind,
         label: sourceKey ? leadT(sourceKey) : displayLabel,

@@ -36,6 +36,9 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { QueryResultRow } from "pg";
 
+import { loadCustomerMedia } from "@/messenger/customer-media/repository";
+import type { CustomerMedia } from "@/messenger/customer-media/schema";
+
 import { contacts } from "../contact/db";
 import { ContactSubject } from "../contact/enum";
 import { contactTicketMessages } from "../contact/tickets/db";
@@ -186,6 +189,7 @@ export interface ChurnExperience {
   usage: UsageSection | null;
   incognito: IncognitoUsage | null;
   media: MediaSection | null;
+  customerMedia?: CustomerMedia;
   friction: FrictionSection | null;
   /** Sections whose query failed (logged); the mail says so instead of showing zeros. */
   unavailable: string[];
@@ -854,6 +858,7 @@ export async function buildChurnExperience(
     chat,
     incognito,
     media,
+    customerMedia,
     errors,
     failures,
     freePoolLimits,
@@ -874,6 +879,12 @@ export async function buildChurnExperience(
       readIncognitoUsage(userId, since),
     ),
     section("media", logger, userId, () => buildMedia(userId, since)),
+    cancellation
+      ? loadCustomerMedia(userId, logger, {
+          until: now,
+          cancelledAt: cancellation.canceledAt ?? cancellation.endedAt,
+        })
+      : undefined,
     section("errors", logger, userId, () => buildErrors(userId, since)),
     section("payments", logger, userId, () =>
       countFailedPayments(userId, since),
@@ -938,6 +949,7 @@ export async function buildChurnExperience(
     usage,
     incognito,
     media,
+    customerMedia,
     friction,
     comparison: comparison ?? undefined,
     bugTasks: bugTasks ?? undefined,

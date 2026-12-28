@@ -13,6 +13,7 @@ import {
   CreditUsageChannelDB,
 } from "@/credits/usage-channel";
 import { scopedTranslation as growthTranslation } from "@/leads/growth/i18n";
+import { customerMediaTables } from "@/messenger/customer-media/table";
 import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
 import { CheckoutModeDB, PaymentStatus, PaymentStatusDB } from "@/payment/enum";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
@@ -64,6 +65,7 @@ export interface CancellationAlert {
   timeline: { title: string; rows: MailRow[] };
   details: { title: string; rows: MailRow[] };
   context: string[];
+  mediaTables?: ReturnType<typeof customerMediaTables>;
   partial: string;
   next: string;
   actions: { label: string; href: string }[];
@@ -565,6 +567,7 @@ export function composeChurnMail(
   ];
   const partial =
     !experience || experience.unavailable.length ? t("partial") : "";
+  const mediaTables = customerMediaTables(experience?.customerMedia, locale);
   const body = [
     summary,
     "",
@@ -585,6 +588,16 @@ export function composeChurnMail(
     "",
     timeline.title,
     ...timeline.rows.map(formatRow),
+    ...mediaTables.flatMap(({ title, rows, columns }) => [
+      "",
+      title,
+      columns.join(" · "),
+      ...rows.map((row) =>
+        row
+          .map((cell) => (typeof cell === "string" ? cell : cell.label))
+          .join(" · "),
+      ),
+    ]),
     ...(details.rows.length
       ? ["", details.title, ...details.rows.map(formatRow)]
       : []),
@@ -642,6 +655,7 @@ export function composeChurnMail(
     timeline,
     details,
     context,
+    mediaTables,
     partial,
     next,
     actions,

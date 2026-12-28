@@ -39,6 +39,7 @@ export function renderChurnMail(
       },
     ],
     tables: [
+      ...(alert.mediaTables ?? []),
       {
         title: t("linkedBugs"),
         columns: ["", t("taskStatus")],

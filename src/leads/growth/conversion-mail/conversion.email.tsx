@@ -15,6 +15,7 @@ import type { ReactElement } from "react";
 import { z } from "zod";
 
 import { networkSchema } from "@/leads/geo/asn/network-type";
+import { customerMediaSchema } from "@/messenger/customer-media/schema";
 import type { TrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { paymentAttemptActivitySchema } from "@/payment/risk/attempt-activity";
 
@@ -82,6 +83,7 @@ export const conversionMailPropsSchema = z.object({
   revenue: z.string(),
   balance: z.string(),
   balanceAfterPurchase: z.boolean().optional(),
+  customerMedia: customerMediaSchema.optional(),
   /** Model of the first chat message ("" = not recorded) */
   firstModel: z.string(),
   topModel: z.string(),

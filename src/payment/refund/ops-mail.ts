@@ -9,6 +9,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
+import { loadCustomerMedia } from "@/messenger/customer-media/repository";
+import { customerMediaTables } from "@/messenger/customer-media/table";
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
@@ -28,9 +30,9 @@ import { scopedTranslation as paymentTranslation } from "../i18n";
 import { minorToDecimal } from "../money";
 import { whopMoneySchema, whopMoneyToMinor } from "../providers/whop/api";
 import { paymentRiskAssessments } from "../risk/db";
-import { scopedTranslation as riskTranslation } from "../risk/i18n";
 import { paymentHoldReviews } from "../risk/hold-review/db";
 import { scopedTranslation as holdTranslation } from "../risk/hold-review/i18n";
+import { scopedTranslation as riskTranslation } from "../risk/i18n";
 import {
   protectiveRefundCases,
   protectiveRefundPayments,
@@ -39,7 +41,7 @@ import { WHOP_PAYMENT_PREFIX } from "../risk/provider-evidence";
 import { webhookPayload } from "../risk/provider-payload";
 import { dossierUrl } from "../risk/review-alert";
 import { PAYMENT_RISK_SCORE_MAX } from "../risk/rules";
-import { scopedTranslation, type PaymentRefundTranslationKey } from "./i18n";
+import { type PaymentRefundTranslationKey, scopedTranslation } from "./i18n";
 import { readRefundMetadata } from "./record";
 
 type Payment = typeof paymentTransactions.$inferSelect;
@@ -385,6 +387,9 @@ export async function sendReversalOpsMail(
         meta.issuerAlert || target.kind === "dispute"
           ? await whopPostSaleFee(row.payment)
           : null;
+      const media = row.payment.userId
+        ? await loadCustomerMedia(row.payment.userId, logger)
+        : undefined;
       for (const entry of entries) {
         const flag = paymentMetadata?.issuerFlag;
         const trigger =
@@ -396,7 +401,9 @@ export async function sendReversalOpsMail(
                     payment:
                       flag.paymentId === row.payment.id
                         ? t("opsMail.thisPayment")
-                        : t("opsMail.otherPayment", { id: flag.paymentId.slice(0, 8) }),
+                        : t("opsMail.otherPayment", {
+                            id: flag.paymentId.slice(0, 8),
+                          }),
                   })
                 : t(protectiveTriggers[row.trigger])
               : t(
@@ -407,7 +414,10 @@ export async function sendReversalOpsMail(
                   ),
                 );
         const amount = money(entry.amount, entry.currency);
-        const headline = t(kind === "dispute" ? "opsMail.disputed" : "opsMail.refunded", { amount });
+        const headline = t(
+          kind === "dispute" ? "opsMail.disputed" : "opsMail.refunded",
+          { amount },
+        );
         const subject = `[unbottled ${row.caseId ? "protective refund" : kind}] ${headline}`;
         const signals = (row.assessment?.signals ?? [])
           .filter(({ points }) => points > 0)
@@ -415,37 +425,59 @@ export async function sendReversalOpsMail(
           .slice(0, 3)
           .map(({ code }) => riskT(code));
         const feeLabel = (minor: number | null): string =>
-          minor === null ? "" : money(minorToDecimal(minor), row.payment.currency);
+          minor === null
+            ? ""
+            : money(minorToDecimal(minor), row.payment.currency);
         const mail = renderInternalMail({
           locale,
           headline,
           figures: [
             { label: t("opsMail.amount"), value: amount },
-            { label: t("widget.originalAmount"), value: money(row.payment.amount, row.payment.currency) },
+            {
+              label: t("widget.originalAmount"),
+              value: money(row.payment.amount, row.payment.currency),
+            },
             { label: t("opsMail.fees"), value: feeLabel(fee) },
             { label: t("opsMail.disputeFees"), value: feeLabel(postSaleFee) },
             { label: t("opsMail.customerMail"), value: t(noticeKeys[notice]) },
           ],
+          tables: customerMediaTables(media, locale),
           sections: [
             { title: t("opsMail.trigger"), paragraphs: [trigger] },
             { title: t("opsMail.signals"), paragraphs: signals },
           ],
           action: {
             title: t("opsMail.action"),
-            text: kind === "dispute"
-              ? t("opsMail.disputeNext")
-              : notice === "sent" ? t("opsMail.done") : t("opsMail.noticeNext"),
+            text:
+              kind === "dispute"
+                ? t("opsMail.disputeNext")
+                : notice === "sent"
+                  ? t("opsMail.done")
+                  : t("opsMail.noticeNext"),
           },
           buttons: row.payment.userId
-            ? [{ label: t("opsMail.dossier"), href: dossierUrl(row.payment.userId, locale) }]
+            ? [
+                {
+                  label: t("opsMail.dossier"),
+                  href: dossierUrl(row.payment.userId, locale),
+                },
+              ]
             : [],
           details: [
-            { label: t("opsMail.provider"), value: paymentT(row.payment.provider) },
+            {
+              label: t("opsMail.provider"),
+              value: paymentT(row.payment.provider),
+            },
             {
               label: t("opsMail.risk"),
-              value: row.assessment ? `${number.format(row.assessment.score)} / ${number.format(PAYMENT_RISK_SCORE_MAX)}` : "",
+              value: row.assessment
+                ? `${number.format(row.assessment.score)} / ${number.format(PAYMENT_RISK_SCORE_MAX)}`
+                : "",
             },
-            { label: t("opsMail.hold"), value: row.holdReason ? holdT(row.holdReason) : "" },
+            {
+              label: t("opsMail.hold"),
+              value: row.holdReason ? holdT(row.holdReason) : "",
+            },
             { label: t("opsMail.payment"), value: row.payment.id.slice(0, 8) },
             { label: t("opsMail.case"), value: row.caseId?.slice(0, 8) ?? "" },
           ],
