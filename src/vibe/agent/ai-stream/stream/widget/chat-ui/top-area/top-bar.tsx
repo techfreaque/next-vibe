@@ -6,6 +6,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { MessageSquarePlus } from "next-vibe/ui/components/icons/MessageSquarePlus";
 import { PanelLeft } from "next-vibe/ui/components/icons/PanelLeft";
 import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { useCallback, useSyncExternalStore } from "react";
 
@@ -119,7 +120,17 @@ export function TopBar({ locale }: TopBarProps): JSX.Element {
       {(!sidebarCollapsed ||
         !activeThreadId ||
         activeThreadId === NEW_MESSAGE_ID) && (
-        <Div className="flex-1 flex justify-center">
+        <Div
+          className={cn(
+            "flex-1 flex justify-center",
+            // The server cannot know a phone's width: its open thread brings
+            // its own logo, so this one stays hidden until hydration.
+            !mounted &&
+              activeThreadId &&
+              activeThreadId !== NEW_MESSAGE_ID &&
+              "max-[930px]:hidden",
+          )}
+        >
           <Logo locale={locale} pathName="/story" size="h-8" />
         </Div>
       )}
