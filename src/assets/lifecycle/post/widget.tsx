@@ -181,7 +181,7 @@ export function AssetLifecyclePostWidget({
     () => new Map(accounts.map((acc) => [acc.id, `${acc.code} · ${acc.name}`])),
     [accounts],
   );
-  const currency = contextData?.currency ?? "EUR";
+  const currency = contextData?.currency;
 
   const assetId = form?.watch("assetId");
   const { detail: asset } = useAssetActionDetail(companyId, assetId);
@@ -261,7 +261,8 @@ export function AssetLifecyclePostWidget({
     };
   });
 
-  const previewRows = (previewPlan?.lines ?? []).map((line, idx) => {
+  const previewLines = currency ? (previewPlan?.lines ?? []) : [];
+  const previewRows = previewLines.map((line, idx) => {
     const sideCell = (
       <StatusPill
         status={line.side}
@@ -275,7 +276,9 @@ export function AssetLifecyclePostWidget({
         role: t(`lineRole.${line.role}`),
         account: accountLabelById.get(line.accountId) ?? line.accountId,
         side: sideCell,
-        amount: formatMoney(line.amountCents / 100, currency, locale),
+        amount: currency
+          ? formatMoney(line.amountCents / 100, currency, locale)
+          : "",
       },
     };
   });

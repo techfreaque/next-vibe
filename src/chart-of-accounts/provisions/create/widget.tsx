@@ -111,7 +111,7 @@ export function ProvisionsCreateWidget({
   const companyScope =
     contextData?.scopeCompanyId === companyId ? contextData : undefined;
   const accounts = companyScope?.accounts ?? [];
-  const companyCurrency = companyScope?.currency ?? "EUR";
+  const companyCurrency = companyScope?.currency;
   const canWrite = companyScope ? companyScope.canWrite : true;
 
   const openList = (): void => {
