@@ -54,7 +54,8 @@ AGENTS.md is the project-wide guide for every coding agent. Instance-specific fa
 | `docs/guides/`                            | How-tos (`quickstart`, `debugging`, `autonomous-operations`, ...)                                                                                                                                           |
 | `scripts/`, `ha/`, `docker-compose.*.yml` | Install, image build, HA deploy scripts and infrastructure (`ha/README.md`)                                                                                                                                 |
 | `*.config.ts` (root)                      | `check.config.ts`, `build.config.ts`, `drizzle.config.ts`, `release.config.ts`                                                                                                                              |
-| `.tmp/`                                   | Disposable runtime state: pid/log files, caches, trash. May be wiped any time; keep nothing there you need later                                                                                            |
+| `.tmp/`                                   | Disposable project output. Builds, caches, logs and process state are regenerated when needed.                                                                                                           |
+| `chat-data/`                              | Persistent local databases, chat data and CLI session state.                                                                                                                                                |
 
 ### Endpoint layout
 
@@ -199,7 +200,7 @@ Never say "should work": prove it. If something looks wrong while testing, fix i
 - Fixture replay (`src/generated/ai-fixtures/`) is ORDINAL per test-file folder (`http-cache/<prefix>/<NNNN>-<instance>-<model>-{req,res}.json`), counter in the `fixtures` table keyed by threadId; `streamContext` is required through the whole chain.
 - **Never clear, move or delete a whole fixture folder** (moving to `.tmp/todelete` counts). To re-record a turn, delete only that ordinal's req/res pair; to reset a counter, delete its `fixtures` row. Re-records append `-2`, `-3` files.
 - Give persistence tests their own fixture prefix and a disposable user, with cleanup registered before the call. `bun test -t "LOC"` also matches "LOCAL": use unambiguous names.
-- PGlite is single-process WASM. Other processes reach it through the Unix-socket proxy (`src/vibe/database/pglite-server.ts`, socket `data.db.pg/.s.PGSQL.5432`). Never open it directly from a second process.
+- PGlite is single-process WASM. Other processes reach it through the loopback TCP proxy (`src/vibe/database/pglite-server.ts`). Its heartbeat and other disposable state live under `.tmp/pglite/`. Never open it directly from a second process.
 
 ### Deploy & infrastructure
 
