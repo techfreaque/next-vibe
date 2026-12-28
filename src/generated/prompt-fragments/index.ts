@@ -475,7 +475,7 @@ export async function getPromptFragment(
         }),
       );
     case "local-project-rules":
-      return import("@/vibe/agent/ai-stream/agents/system-prompt").then(
+      return import("@/vibe/agent/ai-stream/providers/native-agent/system-prompt").then(
         ({ localProjectRulesFragment }) => ({
           localProjectRulesFragment,
         }),

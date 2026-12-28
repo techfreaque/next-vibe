@@ -4,11 +4,12 @@
  *
  * command: vibe gen
  * source: src/_pages/** (page.tsx, helpers and i18n files)
- * routes: 153
+ * routes: 154
  */
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
 export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
+  "/checkout/[checkoutId]": "2c4f8f90",
   "/creator/[userId]": "02005ea0",
   "/docs/api": "f2c3239c",
   "/help": "441a3115",
@@ -24,14 +25,14 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/skill/[skillId]": "ef00c430",
   "/skills": "68edcf97",
   "/status": "fd95b67a",
-  "/story": "f727d943",
+  "/story": "aaf45993",
   "/story/abliterated-ai-chat": "f28a124c",
   "/story/about-us": "d688b450",
   "/story/blog": "6bb8a787",
   "/story/blog/abliterated-model-gguf-guide": "8636dec6",
   "/story/blog/abliterated-vs-uncensored-models": "1e29467e",
   "/story/blog/ai-agent-runs-a-startup": "3b6fcdd6",
-  "/story/blog/ai-chat-no-sign-up": "006d03b8",
+  "/story/blog/ai-chat-no-sign-up": "90569fbe",
   "/story/blog/ai-fanfiction-writing-workflow": "38fa9548",
   "/story/blog/ai-music-and-voice-generators": "f35fa3db",
   "/story/blog/ai-ops-agent-tudo-sobre-ia": "d012e69e",

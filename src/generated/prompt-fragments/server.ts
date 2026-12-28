@@ -13,7 +13,7 @@ import { db } from "next-vibe/database";
 import { cronTasks as cronTasksTable } from "next-vibe/tasks/cron/db";
 
 import { contactFragment } from "@/contact/system-prompt";
-import { localProjectRulesFragment } from "@/vibe/agent/ai-stream/agents/system-prompt";
+import { localProjectRulesFragment } from "@/vibe/agent/ai-stream/providers/native-agent/system-prompt";
 import {
   autonomyStatusFragment,
   bootstrapFragment,
