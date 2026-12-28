@@ -17,9 +17,11 @@ import {
   desc,
   eq,
   getTableColumns,
+  gt,
   inArray,
   isNull,
   or,
+  type SQL,
 } from "drizzle-orm";
 import {
   chatFolders,
@@ -32,7 +34,14 @@ import { studioGenerations } from "next-vibe/agent/media-studio/db";
 import { customSkills } from "next-vibe/agent/skills/db";
 import { chatFavorites } from "next-vibe/agent/skills/favorites/db";
 import {
+  encodeJsonExport,
+  type ExportSection,
+  exportSection,
+  streamExport,
+} from "next-vibe/core/route/export-stream";
+import {
   createStreamingResponse,
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -105,56 +114,47 @@ function formatBytes(size: number): string {
 }
 
 export class ExportMyDataRepository {
-  private static readonly EXPORT_CHUNK_LENGTH = 64 * 1024;
-
   static async exportResponse(
     user: JwtPrivatePayloadType,
     logger: EndpointLogger,
     t: ExportMyDataT,
     download: ExportMyDataRequestOutput["download"],
   ): Promise<ResponseType<ExportMyDataResponseOutput> | StreamingResponse> {
-    const result = await ExportMyDataRepository.exportMyData(user, logger, t);
-    if (!result.success || !download) {
-      return result;
+    if (!download) {
+      return await ExportMyDataRepository.exportMyData(user, logger, t);
     }
-
-    // Serve one representation directly. Re-encoding both files inside a
-    // JSON envelope can exceed the server's string allocation on large
-    // accounts even when serializing the archive itself succeeds.
-    const json = download === "json";
-    const text = json ? result.data.json : result.data.markdown;
-    const filename = json
-      ? result.data.jsonFilename
-      : result.data.markdownFilename;
-    let offset = 0;
-    const body = new ReadableStream<string>({
-      pull(controller): void {
-        if (offset >= text.length) {
-          controller.close();
-          return;
-        }
-        controller.enqueue(
-          text.slice(
-            offset,
-            offset + ExportMyDataRepository.EXPORT_CHUNK_LENGTH,
-          ),
-        );
-        offset += ExportMyDataRepository.EXPORT_CHUNK_LENGTH;
-      },
-    }).pipeThrough(new TextEncoderStream());
-
-    return createStreamingResponse(
-      new Response(body, {
-        headers: {
-          "Content-Type": json
-            ? "application/json"
-            : "text/markdown; charset=utf-8",
-          "Content-Disposition": `attachment; filename="${filename}"`,
-          "Cache-Control": "private, no-store",
-          "X-Content-Type-Options": "nosniff",
-        },
-      }),
-    );
+    try {
+      const prepared = await ExportMyDataRepository.prepare(user, logger, t);
+      if (!prepared.success) {
+        return prepared;
+      }
+      const data = prepared.data;
+      const json = download === "json";
+      const filename = json ? data.jsonFilename : data.markdownFilename;
+      const body = json
+        ? streamExport(data.json(), (error) => {
+            logger.error("Error streaming user data", parseError(error));
+          })
+        : await data.markdown();
+      return createStreamingResponse(
+        new Response(body, {
+          headers: {
+            "Content-Type": json
+              ? "application/json"
+              : "text/markdown; charset=utf-8",
+            "Content-Disposition": `attachment; filename="${filename}"`,
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+          },
+        }),
+      );
+    } catch (error) {
+      return ExportMyDataRepository.failExport(
+        error instanceof Error ? error : new Error(String(error)),
+        logger,
+        t,
+      );
+    }
   }
 
   static async exportMyData(
@@ -163,269 +163,331 @@ export class ExportMyDataRepository {
     t: ExportMyDataT,
   ): Promise<ResponseType<ExportMyDataResponseOutput>> {
     try {
-      if (!user.id) {
-        return fail({
-          message: t("get.errors.unauthorized.title"),
-          errorType: ErrorResponseTypes.UNAUTHORIZED,
-        });
+      const prepared = await ExportMyDataRepository.prepare(user, logger, t);
+      if (!prepared.success) {
+        return prepared;
       }
-      const userId: string = user.id;
-      logger.debug("Exporting user data", {
-        userId,
-        omittedColumns: omittedExportColumns,
+      const data = prepared.data;
+      const chunks = [];
+      for await (const chunk of data.json()) {
+        chunks.push(chunk);
+      }
+      return success({
+        json: chunks.join(""),
+        jsonFilename: data.jsonFilename,
+        markdown: await data.markdown(),
+        markdownFilename: data.markdownFilename,
       });
+    } catch (error) {
+      return ExportMyDataRepository.failExport(
+        error instanceof Error ? error : new Error(String(error)),
+        logger,
+        t,
+      );
+    }
+  }
 
-      const [account] = await db
-        .select(userColumns)
-        .from(users)
-        .where(eq(users.id, userId));
-      if (!account) {
-        return fail({
-          message: t("get.errors.notFound.title"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
-      }
+  private static failExport(
+    error: Error,
+    logger: EndpointLogger,
+    t: ExportMyDataT,
+  ): ErrorResponseType {
+    logger.error("Error exporting user data", parseError(error));
+    return fail({
+      message: t("get.errors.server.description"),
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
+  }
 
-      const ownThreadIds = db
-        .select({ id: chatThreads.id })
-        .from(chatThreads)
-        .where(eq(chatThreads.userId, userId));
+  private static async prepare(
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    t: ExportMyDataT,
+  ): Promise<
+    ResponseType<{
+      json: () => AsyncGenerator<string>;
+      jsonFilename: string;
+      markdown: () => Promise<string>;
+      markdownFilename: string;
+    }>
+  > {
+    if (!user.id) {
+      return fail({
+        message: t("get.errors.unauthorized.title"),
+        errorType: ErrorResponseTypes.UNAUTHORIZED,
+      });
+    }
+    const userId: string = user.id;
+    logger.debug("Exporting user data", {
+      userId,
+      omittedColumns: omittedExportColumns,
+    });
 
-      const linkedLeadIds = db
-        .select({ id: userLeadLinks.leadId })
-        .from(userLeadLinks)
-        .where(eq(userLeadLinks.userId, userId));
+    const [account] = await db
+      .select(userColumns)
+      .from(users)
+      .where(eq(users.id, userId));
+    if (!account) {
+      return fail({
+        message: t("get.errors.notFound.title"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
 
-      const ownWalletIds = db
-        .select({ id: creditWallets.id })
-        .from(creditWallets)
-        .where(eq(creditWallets.userId, userId));
+    const ownThreadIds = db
+      .select({ id: chatThreads.id })
+      .from(chatThreads)
+      .where(eq(chatThreads.userId, userId));
 
-      const [
-        roles,
-        addresses,
-        folders,
-        threads,
-        messages,
-        memories,
-        skills,
-        favorites,
-        wallets,
-        transactions,
-        referralCodeRows,
-        referralLinks,
-        earnings,
-        payouts,
-        newsletter,
-        subscriptionRows,
-        payments,
-        contactRows,
-        leadRows,
-        journeys,
-        studioRows,
-        recentThreadIds,
-        linkedLeadRows,
-      ] = await Promise.all([
-        db.select().from(userRoles).where(eq(userRoles.userId, userId)),
-        db.select().from(userAddresses).where(eq(userAddresses.userId, userId)),
-        db.select().from(chatFolders).where(eq(chatFolders.userId, userId)),
-        db
-          .select(threadColumns)
-          .from(chatThreads)
-          .where(eq(chatThreads.userId, userId)),
-        db
-          .select(messageColumns)
-          .from(chatMessages)
-          .where(inArray(chatMessages.threadId, ownThreadIds)),
-        db.select().from(cortexNodes).where(eq(cortexNodes.userId, userId)),
-        db.select().from(customSkills).where(eq(customSkills.userId, userId)),
-        db.select().from(chatFavorites).where(eq(chatFavorites.userId, userId)),
-        db.select().from(creditWallets).where(eq(creditWallets.userId, userId)),
-        db
-          .select()
-          .from(creditTransactions)
-          .where(inArray(creditTransactions.walletId, ownWalletIds)),
-        db
-          .select()
-          .from(referralCodes)
-          .where(eq(referralCodes.ownerUserId, userId)),
-        db
-          .select()
-          .from(userReferrals)
-          .where(
-            or(
-              eq(userReferrals.referrerUserId, userId),
-              eq(userReferrals.referredUserId, userId),
-            ),
-          ),
-        db
-          .select()
-          .from(referralEarnings)
-          .where(eq(referralEarnings.earnerUserId, userId)),
-        db
-          .select()
-          .from(payoutRequests)
-          .where(eq(payoutRequests.userId, userId)),
-        db
-          .select()
-          .from(newsletterSubscriptions)
-          .where(
-            or(
-              eq(newsletterSubscriptions.userId, userId),
-              eq(newsletterSubscriptions.email, account.email),
-            ),
-          ),
-        db.select().from(subscriptions).where(eq(subscriptions.userId, userId)),
-        db
-          .select()
-          .from(paymentTransactions)
-          .where(eq(paymentTransactions.userId, userId)),
-        db
-          .select()
-          .from(contacts)
-          .where(
-            or(
-              eq(contacts.userId, userId),
-              eq(contacts.email, account.email),
-              and(
-                isNull(contacts.userId),
-                inArray(contacts.leadId, linkedLeadIds),
-              ),
-            ),
-          ),
-        db
-          .select()
-          .from(leads)
-          .where(
-            or(
-              eq(leads.convertedUserId, userId),
-              // A linked browser may belong to another person's account.
-              and(
-                isNull(leads.convertedUserId),
-                inArray(leads.id, linkedLeadIds),
-              ),
-              eq(leads.email, account.email),
-            ),
-          ),
-        db
-          .select()
-          .from(growthJourneys)
-          .where(
-            or(
-              eq(growthJourneys.userId, userId),
-              and(
-                isNull(growthJourneys.userId),
-                inArray(growthJourneys.leadId, linkedLeadIds),
-              ),
-            ),
-          ),
-        db
-          .select()
-          .from(studioGenerations)
-          .where(
-            or(
-              eq(studioGenerations.userId, userId),
-              inArray(studioGenerations.leadId, linkedLeadIds),
-            ),
-          )
-          .orderBy(desc(studioGenerations.createdAt)),
-        // Newest threads first; one extra row detects the namespace cap.
+    const linkedLeadIds = db
+      .select({ id: userLeadLinks.leadId })
+      .from(userLeadLinks)
+      .where(eq(userLeadLinks.userId, userId));
+
+    const ownWalletIds = db
+      .select({ id: creditWallets.id })
+      .from(creditWallets)
+      .where(eq(creditWallets.userId, userId));
+
+    const contactOwner = or(
+      eq(contacts.userId, userId),
+      eq(contacts.email, account.email),
+      and(isNull(contacts.userId), inArray(contacts.leadId, linkedLeadIds)),
+    );
+    const leadOwner = or(
+      eq(leads.convertedUserId, userId),
+      // A linked browser may belong to another person's account.
+      and(isNull(leads.convertedUserId), inArray(leads.id, linkedLeadIds)),
+      eq(leads.email, account.email),
+    );
+    const studioOwner = or(
+      eq(studioGenerations.userId, userId),
+      inArray(studioGenerations.leadId, linkedLeadIds),
+    );
+    const messageOwner = inArray(chatMessages.threadId, ownThreadIds);
+    const [recentThreadIds, linkedLeadRows, studioFileUrls] = await Promise.all(
+      [
         db
           .select({ id: chatThreads.id })
           .from(chatThreads)
           .where(eq(chatThreads.userId, userId))
           .orderBy(desc(chatThreads.updatedAt))
           .limit(EXPORT_NAMESPACE_CAP + 1),
+        linkedLeadIds,
         db
-          .select({ id: userLeadLinks.leadId })
-          .from(userLeadLinks)
-          .where(eq(userLeadLinks.userId, userId)),
-      ]);
-
-      const storedFiles = await ExportMyDataRepository.collectFiles({
-        userId,
-        recentThreadIds: recentThreadIds.map((row) => row.id),
-        leadIds: linkedLeadRows.map((row) => row.id),
-        studioUrls: studioRows.flatMap((row) => (row.url ? [row.url] : [])),
-        logger,
-      });
-
-      const generatedAt = new Date();
-      const sections = {
-        account: [account],
-        roles,
-        addresses,
-        chatFolders: folders,
-        chatThreads: threads,
-        chatMessages: messages,
-        memories,
-        skills,
-        favorites,
-        creditWallets: wallets,
-        creditTransactions: transactions,
-        referralCodes: referralCodeRows,
-        referrals: referralLinks,
-        referralEarnings: earnings,
-        payoutRequests: payouts,
-        newsletter,
-        subscriptions: subscriptionRows,
-        payments,
-        contactMessages: contactRows,
-        leads: leadRows,
-        attribution: journeys,
-        studioGenerations: studioRows,
-        files: storedFiles.files,
-      };
-
-      const json = JSON.stringify(
-        {
-          exportedAt: generatedAt.toISOString(),
-          userId,
-          filesListComplete: storedFiles.complete,
-          filesListTruncated: storedFiles.truncated,
-          ...sections,
-        },
-        null,
-        2,
-      );
-
-      const lines = [
-        `# ${t("get.md.heading")}`,
-        "",
-        `${t("get.md.generated")}: ${generatedAt.toISOString()}`,
-        "",
-        `## ${t("get.md.account")}`,
-        "",
-        `- ${t("get.md.email")}: ${account.email}`,
-        `- ${t("get.md.name")}: ${account.publicName}`,
-        `- ${t("get.md.memberSince")}: ${account.createdAt.toISOString()}`,
-        "",
-        `## ${t("get.md.contents")}`,
-        "",
-        ...Object.entries(sections).map(
-          ([name, rows]) => `- ${name}: ${rows.length} ${t("get.md.records")}`,
+          .select({ url: studioGenerations.url })
+          .from(studioGenerations)
+          .where(studioOwner)
+          .orderBy(desc(studioGenerations.createdAt)),
+      ],
+    );
+    const storedFiles = await ExportMyDataRepository.collectFiles({
+      userId,
+      recentThreadIds: recentThreadIds.map((row) => row.id),
+      leadIds: linkedLeadRows.map((row) => row.id),
+      studioUrls: studioFileUrls.flatMap((row) => (row.url ? [row.url] : [])),
+      logger,
+    });
+    const rolesOwner = eq(userRoles.userId, userId);
+    const addressesOwner = eq(userAddresses.userId, userId);
+    const chatFoldersOwner = eq(chatFolders.userId, userId);
+    const chatThreadsOwner = eq(chatThreads.userId, userId);
+    const memoriesOwner = eq(cortexNodes.userId, userId);
+    const skillsOwner = eq(customSkills.userId, userId);
+    const favoritesOwner = eq(chatFavorites.userId, userId);
+    const creditWalletsOwner = eq(creditWallets.userId, userId);
+    const creditTransactionsOwner = inArray(
+      creditTransactions.walletId,
+      ownWalletIds,
+    );
+    const referralCodesOwner = eq(referralCodes.ownerUserId, userId);
+    const referralsOwner = or(
+      eq(userReferrals.referrerUserId, userId),
+      eq(userReferrals.referredUserId, userId),
+    );
+    const referralEarningsOwner = eq(referralEarnings.earnerUserId, userId);
+    const payoutRequestsOwner = eq(payoutRequests.userId, userId);
+    const newsletterOwner = or(
+      eq(newsletterSubscriptions.userId, userId),
+      eq(newsletterSubscriptions.email, account.email),
+    );
+    const subscriptionsOwner = eq(subscriptions.userId, userId);
+    const paymentsOwner = eq(paymentTransactions.userId, userId);
+    const attributionOwner = or(
+      eq(growthJourneys.userId, userId),
+      and(
+        isNull(growthJourneys.userId),
+        inArray(growthJourneys.leadId, linkedLeadIds),
+      ),
+    );
+    const sections: Record<string, ExportSection> = {
+      account: exportSection(
+        async () => [account],
+        async () => 1,
+      ),
+      roles: exportSection(
+        () => db.select().from(userRoles).where(rolesOwner),
+        async () => await db.$count(userRoles, rolesOwner),
+      ),
+      addresses: exportSection(
+        () => db.select().from(userAddresses).where(addressesOwner),
+        async () => await db.$count(userAddresses, addressesOwner),
+      ),
+      chatFolders: exportSection(
+        () => db.select().from(chatFolders).where(chatFoldersOwner),
+        async () => await db.$count(chatFolders, chatFoldersOwner),
+      ),
+      chatThreads: exportSection(
+        () =>
+          db.select(threadColumns).from(chatThreads).where(chatThreadsOwner),
+        async () => await db.$count(chatThreads, chatThreadsOwner),
+      ),
+      chatMessages: exportSection(
+        () => ExportMyDataRepository.readMessages(messageOwner),
+        async () => await db.$count(chatMessages, messageOwner),
+      ),
+      memories: exportSection(
+        () => db.select().from(cortexNodes).where(memoriesOwner),
+        async () => await db.$count(cortexNodes, memoriesOwner),
+      ),
+      skills: exportSection(
+        () => db.select().from(customSkills).where(skillsOwner),
+        async () => await db.$count(customSkills, skillsOwner),
+      ),
+      favorites: exportSection(
+        () => db.select().from(chatFavorites).where(favoritesOwner),
+        async () => await db.$count(chatFavorites, favoritesOwner),
+      ),
+      creditWallets: exportSection(
+        () => db.select().from(creditWallets).where(creditWalletsOwner),
+        async () => await db.$count(creditWallets, creditWalletsOwner),
+      ),
+      creditTransactions: exportSection(
+        () =>
+          db.select().from(creditTransactions).where(creditTransactionsOwner),
+        async () =>
+          await db.$count(creditTransactions, creditTransactionsOwner),
+      ),
+      referralCodes: exportSection(
+        () => db.select().from(referralCodes).where(referralCodesOwner),
+        async () => await db.$count(referralCodes, referralCodesOwner),
+      ),
+      referrals: exportSection(
+        () => db.select().from(userReferrals).where(referralsOwner),
+        async () => await db.$count(userReferrals, referralsOwner),
+      ),
+      referralEarnings: exportSection(
+        () => db.select().from(referralEarnings).where(referralEarningsOwner),
+        async () => await db.$count(referralEarnings, referralEarningsOwner),
+      ),
+      payoutRequests: exportSection(
+        () => db.select().from(payoutRequests).where(payoutRequestsOwner),
+        async () => await db.$count(payoutRequests, payoutRequestsOwner),
+      ),
+      newsletter: exportSection(
+        () => db.select().from(newsletterSubscriptions).where(newsletterOwner),
+        async () => await db.$count(newsletterSubscriptions, newsletterOwner),
+      ),
+      subscriptions: exportSection(
+        () => db.select().from(subscriptions).where(subscriptionsOwner),
+        async () => await db.$count(subscriptions, subscriptionsOwner),
+      ),
+      payments: exportSection(
+        () => db.select().from(paymentTransactions).where(paymentsOwner),
+        async () => await db.$count(paymentTransactions, paymentsOwner),
+      ),
+      contactMessages: exportSection(
+        () => db.select().from(contacts).where(contactOwner),
+        async () => await db.$count(contacts, contactOwner),
+      ),
+      leads: exportSection(
+        () => db.select().from(leads).where(leadOwner),
+        async () => await db.$count(leads, leadOwner),
+      ),
+      attribution: exportSection(
+        () => db.select().from(growthJourneys).where(attributionOwner),
+        async () => await db.$count(growthJourneys, attributionOwner),
+      ),
+      studioGenerations: exportSection(
+        () =>
+          db
+            .select()
+            .from(studioGenerations)
+            .where(studioOwner)
+            .orderBy(desc(studioGenerations.createdAt)),
+        async () => await db.$count(studioGenerations, studioOwner),
+      ),
+      files: exportSection(
+        async () => storedFiles.files,
+        async () => storedFiles.files.length,
+      ),
+    };
+    const generatedAt = new Date().toISOString();
+    const day = generatedAt.slice(0, 10);
+    return success({
+      json: () =>
+        encodeJsonExport(
+          {
+            exportedAt: generatedAt,
+            userId,
+            filesListComplete: storedFiles.complete,
+            filesListTruncated: storedFiles.truncated,
+          },
+          sections,
         ),
-        "",
-        ...ExportMyDataRepository.filesMarkdown(storedFiles, t),
-        t("get.md.note"),
-        "",
-      ];
+      jsonFilename: `my-data-${day}.json`,
+      markdown: async () => {
+        const sectionLines: string[] = [];
+        for (const [name, section] of Object.entries(sections)) {
+          sectionLines.push(
+            `- ${name}: ${await section.count()} ${t("get.md.records")}`,
+          );
+        }
+        return [
+          `# ${t("get.md.heading")}`,
+          "",
+          `${t("get.md.generated")}: ${generatedAt}`,
+          "",
+          `## ${t("get.md.account")}`,
+          "",
+          `- ${t("get.md.email")}: ${account.email}`,
+          `- ${t("get.md.name")}: ${account.publicName}`,
+          `- ${t("get.md.memberSince")}: ${account.createdAt.toISOString()}`,
+          "",
+          `## ${t("get.md.contents")}`,
+          "",
+          ...sectionLines,
+          "",
+          ...ExportMyDataRepository.filesMarkdown(storedFiles, t),
+          t("get.md.note"),
+          "",
+        ].join("\n");
+      },
+      markdownFilename: `my-data-${day}.md`,
+    });
+  }
 
-      const day = generatedAt.toISOString().slice(0, 10);
-      return success({
-        json,
-        jsonFilename: `my-data-${day}.json`,
-        markdown: lines.join("\n"),
-        markdownFilename: `my-data-${day}.md`,
-      });
-    } catch (error) {
-      logger.error("Error exporting user data", parseError(error), {
-        userId: user.id,
-      });
-      return fail({
-        message: t("get.errors.server.description"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
+  private static async *readMessages(
+    owner: SQL,
+  ): AsyncGenerator<
+    Omit<typeof chatMessages.$inferSelect, "embedding" | "searchVector">
+  > {
+    const pageSize = 100;
+    let afterId: string | undefined;
+    while (true) {
+      const rows = await db
+        .select(messageColumns)
+        .from(chatMessages)
+        .where(afterId ? and(owner, gt(chatMessages.id, afterId)) : owner)
+        .orderBy(chatMessages.id)
+        .limit(pageSize);
+      for (const row of rows) {
+        yield row;
+      }
+      afterId = rows.at(-1)?.id;
+      if (rows.length < pageSize || !afterId) {
+        return;
+      }
     }
   }
 

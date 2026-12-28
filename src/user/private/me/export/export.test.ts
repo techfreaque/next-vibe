@@ -7,7 +7,9 @@ import "server-only";
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { userAddresses } from "next-vibe/identity/user/db";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import {
   createTestUser,
@@ -17,17 +19,15 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import definitions from "./definition";
 import { scopedTranslation } from "./i18n";
 import { ExportMyDataRepository } from "./repository";
 
-const exportSchema = z.record(
-  z.string(),
-  z.union([
-    z.string(),
-    z.boolean(),
-    z.array(z.record(z.string(), z.json())),
-  ]),
-);
+const rowsSchema = z.array(z.record(z.string(), z.json()));
+const exportSchema = z.object({
+  account: rowsSchema,
+  filesListComplete: z.boolean(),
+}).catchall(z.union([z.string(), z.boolean(), rowsSchema]));
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -124,11 +124,16 @@ describe("ExportMyDataRepository.exportMyData", () => {
   });
 
   it("rejects public callers", async () => {
-    const result = await ExportMyDataRepository.exportMyData(
-      { ...alice.user, id: undefined },
-      logger,
-      t,
-    );
+    const result = await sendTestRequest({
+      endpoint: definitions.GET,
+      data: {},
+      user: {
+        isPublic: true,
+        leadId: alice.user.leadId,
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      toolExecutionContext: undefined,
+    });
     expect(result.success).toBe(false);
   });
 });
