@@ -2,6 +2,7 @@ import { expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import * as agentEnvironment from "next-vibe/agent/env";
+import type { EndedRoute } from "next-vibe/agent/route-availability";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import * as databaseModule from "next-vibe/database";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
@@ -226,12 +227,77 @@ it("renders marked public documents without a lead or optional database reads", 
     hasSystem: true,
     forceSystem: true,
   });
-  expect(await getEnvAvailability()).toMatchObject({
+  const connectedAvailability = await getEnvAvailability();
+  expect(connectedAvailability).toMatchObject({
+    nanoGPT: true,
     unbottledSystem: true,
     unbottledForce: true,
   });
+  expect(connectedAvailability.endedRoutes).toBeUndefined();
   expect(getState).toHaveBeenCalledTimes(1);
   getState.mockRestore();
+});
+
+it("retains the last successful retirement read across independent availability failures", async () => {
+  const { getEnvAvailability } =
+    await import("next-vibe/agent/env-availability");
+  const endedRouteState =
+    await import("next-vibe/agent/ai-stream/providers/ended-route-state");
+  const inference = await import("next-vibe/remote-connection/inference-state");
+  const logPersistence = await import("next-vibe/logger/db-persist");
+  const retiredRoute = {
+    apiProvider: "nano-gpt",
+    providerModel: "retired-provider-model",
+    code: "model_retired",
+  } satisfies EndedRoute;
+  const retirements = spyOn(endedRouteState, "readEndedRoutes");
+  const connection = spyOn(inference, "getInstanceInferenceState");
+  const persist = spyOn(logPersistence, "persistErrorLog").mockImplementation(
+    (): void => undefined,
+  );
+  const previousLogTarget = process.env["VIBE_LOG_TARGET"];
+  process.env["VIBE_LOG_TARGET"] = "db";
+  const retirementError = new Error("Retirement read unavailable");
+  try {
+    connection.mockRejectedValueOnce(new Error("Connection read unavailable"));
+    retirements.mockResolvedValueOnce([retiredRoute]);
+    expect(await getEnvAvailability()).toMatchObject({
+      nanoGPT: true,
+      unbottledSystem: false,
+      unbottledForce: false,
+      endedRoutes: [retiredRoute],
+    });
+    expect(persist).not.toHaveBeenCalled();
+
+    connection.mockResolvedValue({ hasSystem: true, forceSystem: true });
+    retirements.mockRejectedValueOnce(retirementError);
+    expect(await getEnvAvailability()).toMatchObject({
+      nanoGPT: true,
+      unbottledSystem: true,
+      unbottledForce: true,
+      endedRoutes: [retiredRoute],
+    });
+    expect(persist).toHaveBeenCalledTimes(1);
+    expect(persist.mock.calls[0]?.slice(0, 3)).toEqual([
+      "error",
+      "[Model routes] Could not read provider retirements",
+      retirementError,
+    ]);
+
+    retirements.mockResolvedValueOnce([]);
+    expect((await getEnvAvailability()).endedRoutes).toBeUndefined();
+    retirements.mockRejectedValueOnce(retirementError);
+    expect((await getEnvAvailability()).endedRoutes).toBeUndefined();
+  } finally {
+    connection.mockRestore();
+    retirements.mockRestore();
+    persist.mockRestore();
+    if (previousLogTarget === undefined) {
+      delete process.env["VIBE_LOG_TARGET"];
+    } else {
+      process.env["VIBE_LOG_TARGET"] = previousLogTarget;
+    }
+  }
 });
 
 it("resolves verified crawler documents as leadless public users without enabling degraded SSR", async () => {

@@ -1,7 +1,9 @@
 import "server-only";
 
 import { coreEnv } from "next-vibe/core/env";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { Environment } from "next-vibe/env/env-util";
+import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { isDegradedPublicDocument } from "../platforms/web/middleware/public-document.server";
 import { refreshNanoGptCatalogModelHolds } from "./ai-stream/providers/nano-gpt-model-availability";
@@ -271,10 +273,41 @@ export function buildMissingKeyMessage(
   return `${info.label} API key not configured. Add ${info.envKey}=<your-key> to your .env file. Get your key at ${info.url}`;
 }
 
+let lastKnownEndedRoutes: readonly EndedRoute[] = [];
+
+async function getEndedRouteAvailability(): Promise<readonly EndedRoute[]> {
+  try {
+    const { readEndedRoutes } =
+      await import("./ai-stream/providers/ended-route-state");
+    lastKnownEndedRoutes = await readEndedRoutes();
+  } catch (error) {
+    createEndpointLogger(false, defaultLocale).error(
+      "[Model routes] Could not read provider retirements",
+      error instanceof Error ? error : String(error),
+    );
+  }
+  return lastKnownEndedRoutes;
+}
+
+async function getConnectedInferenceAvailability(): Promise<
+  Pick<AgentEnvAvailability, "unbottledSystem" | "unbottledForce">
+> {
+  try {
+    // Keep the root layout on the lean inference-state module. Importing
+    // remote-connection/routing pulls the endpoint registry into its graph.
+    const { getInstanceInferenceState } =
+      await import("next-vibe/remote-connection/inference-state");
+    const { hasSystem, forceSystem } = await getInstanceInferenceState();
+    return { unbottledSystem: hasSystem, unbottledForce: forceSystem };
+  } catch {
+    // CLI, cold boot, or an outage can make connection state unavailable.
+    return { unbottledSystem: false, unbottledForce: false };
+  }
+}
+
 /**
- * Full instance availability — env flags plus live connections-DB inference
- * state. Server-only: reads the connections table. Client surfaces get
- * this value passed down from the page into AgentAvailabilityProvider.
+ * Server-only snapshot of configured providers, connected inference, and route
+ * health. Database-degraded public documents use env flags and in-memory holds.
  */
 export async function getEnvAvailability(): Promise<AgentEnvAvailability> {
   const withHeldRoutes = (
@@ -303,29 +336,13 @@ export async function getEnvAvailability(): Promise<AgentEnvAvailability> {
   if (envAvailability.nanoGPT && coreEnv.NODE_ENV !== Environment.TEST) {
     void refreshNanoGptCatalogModelHolds();
   }
-  try {
-    // Lean module on purpose — see inference-state.ts. Never route this
-    // through remote-connection/routing: the root layout calls it on every
-    // page, and that graph bundles every endpoint widget into the client.
-    const { getInstanceInferenceState } =
-      await import("next-vibe/remote-connection/inference-state");
-    const { readEndedRoutes } =
-      await import("./ai-stream/providers/ended-route-state");
-    const [{ hasSystem, forceSystem }, endedRoutes] = await Promise.all([
-      getInstanceInferenceState(),
-      readEndedRoutes(),
-    ]);
-
-    return withHeldRoutes({
-      ...envAvailability,
-      unbottledSystem: hasSystem,
-      unbottledForce: forceSystem,
-      ...(endedRoutes.length > 0 && { endedRoutes }),
-    });
-  } catch {
-    // No reachable database (CLI without one, cold boot, outage). Env flags are
-    // still the truth for every non-relayed provider, so degrade to those
-    // instead of failing the caller.
-    return withHeldRoutes(envAvailability);
-  }
+  const [connectedInference, endedRoutes] = await Promise.all([
+    getConnectedInferenceAvailability(),
+    getEndedRouteAvailability(),
+  ]);
+  return withHeldRoutes({
+    ...envAvailability,
+    ...connectedInference,
+    ...(endedRoutes.length > 0 && { endedRoutes }),
+  });
 }
