@@ -478,114 +478,48 @@ export class CreditUsageReportRepository {
     };
   }
 
-  static async build(
+  static async summarize(
     win: AnalyticsWindow,
     filters: CreditUsageFilters,
-  ): Promise<{
-    report: Omit<CreditUsageReportResponseOutput, "featureLabels">;
-    guestSpendUsd: Kpi;
-  }> {
+  ): Promise<
+    Pick<
+      CreditUsageReportResponseOutput,
+      "kpis" | "spendByActor" | "spendByFunding" | "spendByKind" | "costVsSpend"
+    > & { guestSpendUsd: Kpi }
+  > {
     const cte = creditUsageCte(win.from, win.to, filters);
     const bucket = bucketSql(sql.raw("at"), win.bucket);
-
-    const wideCte = creditUsageCte(
-      win.previousFrom ?? win.from,
-      win.to,
-      filters,
-    );
-    const inCurrent = sql`at >= ${ts(win.from)}`;
-    const breakdown = (dimension: string): SQL => sql`${wideCte}
-      SELECT ${sql.raw(dimension)} AS key,
-        sum(c) FILTER (WHERE ${inCurrent}) AS credits,
-        sum(c) FILTER (WHERE NOT (${inCurrent})) AS prev,
-        sum(cost) FILTER (WHERE has_cost AND ${inCurrent}) AS cost,
-        sum(c) FILTER (WHERE has_cost AND ${inCurrent}) AS costed,
-        sum(c) FILTER (WHERE user_id IS NULL AND ${inCurrent}) AS guest,
-        count(DISTINCT COALESCE(user_id::text, 'lead:' || lead_id::text)) FILTER (WHERE ${inCurrent}) AS spenders
-      FROM f GROUP BY 1
-      HAVING COALESCE(sum(c), 0) > 0
-      ORDER BY COALESCE(sum(c) FILTER (WHERE ${inCurrent}), 0) DESC, 3 DESC NULLS LAST
-      LIMIT ${BREAKDOWN_LIMIT}`;
-
-    type BreakdownSqlRow = QueryResultRow & {
-      key: string | null;
-      credits: NumLike;
-      prev: NumLike;
-      cost: NumLike;
-      costed: NumLike;
-      guest: NumLike;
-      spenders: NumLike;
-    };
-
-    const [totals, series, byModel, byFeature, byProvider, spenders] =
-      await Promise.all([
-        CreditUsageReportRepository.totals(win, filters),
-        db.execute<
-          QueryResultRow & {
-            bucket: string;
-            users: NumLike;
-            guests: NumLike;
-            free: NumLike;
-            pack: NumLike;
-            spend: NumLike;
-            costed: NumLike;
-            cost: NumLike;
-          } & Record<`fund_${FundingKey}`, NumLike>
-        >(sql`${cte}
-          SELECT ${bucket} AS bucket,
-            sum(c) FILTER (WHERE user_id IS NOT NULL) AS users,
-            sum(c) FILTER (WHERE user_id IS NULL) AS guests,
-            sum(fc) AS free,
-            sum(c - fc) AS pack,
-            ${sql.join(
-              FUNDING_KEYS.map(
-                (key) =>
-                  sql`${fundingSum([key])} AS ${sql.identifier(`fund_${key}`)}`,
-              ),
-              sql`, `,
-            )},
-            sum(c) AS spend,
-            sum(c) FILTER (WHERE has_cost) AS costed,
-            sum(cost) FILTER (WHERE has_cost) AS cost
-          FROM f GROUP BY 1`),
-        db.execute<BreakdownSqlRow>(
-          breakdown("COALESCE(model, 'feature:' || feature)"),
-        ),
-        db.execute<BreakdownSqlRow>(breakdown("feature")),
-        db.execute<BreakdownSqlRow>(breakdown("provider")),
-        db.execute<
-          QueryResultRow & {
-            user_id: string | null;
-            lead_id: string | null;
-            email: string | null;
-            credits: NumLike;
-            free: NumLike;
-            tx: NumLike;
-            cost: NumLike;
-            costed: NumLike;
-            purchased: NumLike;
-            subscription: NumLike;
-            grants: NumLike;
-            pack_unknown: NumLike;
-            top_model: string | null;
-            last: string;
-          }
-        >(sql`${cte}
-          SELECT f.user_id::text AS user_id, f.lead_id::text AS lead_id, u.email,
-            sum(f.c) AS credits, sum(f.fc) AS free, count(*) AS tx,
-            sum(f.cost) FILTER (WHERE f.has_cost) AS cost,
-            sum(f.c) FILTER (WHERE f.has_cost) AS costed,
-            ${fundingSum(["purchased"], "f.")} AS purchased,
-            ${fundingSum(["subscription"], "f.")} AS subscription,
-            ${fundingSum(GRANT_FUNDING, "f.")} AS grants,
-            ${fundingSum(["packUnknown"], "f.")} AS pack_unknown,
-            mode() WITHIN GROUP (ORDER BY COALESCE(f.model, f.feature)) AS top_model,
-            to_char(max(f.at), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS last
-          FROM f LEFT JOIN users u ON u.id = f.user_id
-          GROUP BY f.user_id, f.lead_id, u.email
-          ORDER BY 4 DESC, max(f.at) DESC, 1, 2
-          LIMIT ${TOP_SPENDER_LIMIT}`),
-      ]);
+    const [totals, series] = await Promise.all([
+      CreditUsageReportRepository.totals(win, filters),
+      db.execute<
+        QueryResultRow & {
+          bucket: string;
+          users: NumLike;
+          guests: NumLike;
+          free: NumLike;
+          pack: NumLike;
+          spend: NumLike;
+          costed: NumLike;
+          cost: NumLike;
+        } & Record<`fund_${FundingKey}`, NumLike>
+      >(sql`${cte}
+        SELECT ${bucket} AS bucket,
+          sum(c) FILTER (WHERE user_id IS NOT NULL) AS users,
+          sum(c) FILTER (WHERE user_id IS NULL) AS guests,
+          sum(fc) AS free,
+          sum(c - fc) AS pack,
+          ${sql.join(
+            FUNDING_KEYS.map(
+              (key) =>
+                sql`${fundingSum([key])} AS ${sql.identifier(`fund_${key}`)}`,
+            ),
+            sql`, `,
+          )},
+          sum(c) AS spend,
+          sum(c) FILTER (WHERE has_cost) AS costed,
+          sum(cost) FILTER (WHERE has_cost) AS cost
+        FROM f GROUP BY 1`),
+    ]);
 
     const pickSeries = (
       key:
@@ -610,32 +544,6 @@ export class CreditUsageReportRepository {
         })),
       );
 
-    const toBreakdown = (rows: BreakdownSqlRow[]): BreakdownRow[] =>
-      rows.map((r) => {
-        const credits = num(r.credits);
-        const costed = num(r.costed);
-        // Rows with previous spend but none now show as -100% declines.
-        const cost = num(r.cost);
-        const costedUsd = costed * CREDIT_VALUE_USD;
-        return {
-          key: r.key,
-          metrics: {
-            credits: toLedgerCredits(credits),
-            usd: round(credits * CREDIT_VALUE_USD),
-            ...(costed > 0 ? { costUsd: round(cost, 4) } : {}),
-            costCoverage: round(ratio(costed, credits), 4),
-            ...(win.previousFrom && num(r.prev) > 0
-              ? { change: round((credits - num(r.prev)) / num(r.prev), 4) }
-              : {}),
-            ...(costed > 0
-              ? { marginPct: round(ratio(costedUsd - cost, costedUsd), 4) }
-              : {}),
-            spenders: num(r.spenders),
-            guestShare: round(ratio(num(r.guest), credits), 4),
-          },
-        };
-      });
-
     const cur = totals.current;
     const prev = totals.previous;
     // Provider cost is only recorded since mid-Nov 2026: a previous period
@@ -644,16 +552,7 @@ export class CreditUsageReportRepository {
     const curMargin = marginUsd(cur);
     const prevMargin = prevCost ? marginUsd(prevCost) : null;
 
-    const report: Omit<CreditUsageReportResponseOutput, "featureLabels"> = {
-      window: serializeWindow(win),
-      appliedFilters: {
-        actor: filters.actor,
-        creditKind: filters.creditKind,
-        model: filters.model ?? null,
-        feature: filters.feature ?? null,
-        provider: filters.provider ?? null,
-        includeInternal: filters.includeInternal,
-      },
+    return {
       kpis: {
         creditsSpent: kpi(
           cur.credits,
@@ -758,6 +657,135 @@ export class CreditUsageReportRepository {
           { key: "upstreamCostUsd", values: pickSeries("cost") },
         ],
       },
+      guestSpendUsd: kpi(
+        cur.guestCredits * CREDIT_VALUE_USD,
+        prev ? prev.guestCredits * CREDIT_VALUE_USD : null,
+      ),
+    };
+  }
+
+  static async build(
+    win: AnalyticsWindow,
+    filters: CreditUsageFilters,
+  ): Promise<{
+    report: Omit<CreditUsageReportResponseOutput, "featureLabels">;
+    guestSpendUsd: Kpi;
+  }> {
+    const cte = creditUsageCte(win.from, win.to, filters);
+
+    const wideCte = creditUsageCte(
+      win.previousFrom ?? win.from,
+      win.to,
+      filters,
+    );
+    const inCurrent = sql`at >= ${ts(win.from)}`;
+    const breakdown = (dimension: string): SQL => sql`${wideCte}
+      SELECT ${sql.raw(dimension)} AS key,
+        sum(c) FILTER (WHERE ${inCurrent}) AS credits,
+        sum(c) FILTER (WHERE NOT (${inCurrent})) AS prev,
+        sum(cost) FILTER (WHERE has_cost AND ${inCurrent}) AS cost,
+        sum(c) FILTER (WHERE has_cost AND ${inCurrent}) AS costed,
+        sum(c) FILTER (WHERE user_id IS NULL AND ${inCurrent}) AS guest,
+        count(DISTINCT COALESCE(user_id::text, 'lead:' || lead_id::text)) FILTER (WHERE ${inCurrent}) AS spenders
+      FROM f GROUP BY 1
+      HAVING COALESCE(sum(c), 0) > 0
+      ORDER BY COALESCE(sum(c) FILTER (WHERE ${inCurrent}), 0) DESC, 3 DESC NULLS LAST
+      LIMIT ${BREAKDOWN_LIMIT}`;
+
+    type BreakdownSqlRow = QueryResultRow & {
+      key: string | null;
+      credits: NumLike;
+      prev: NumLike;
+      cost: NumLike;
+      costed: NumLike;
+      guest: NumLike;
+      spenders: NumLike;
+    };
+
+    const [
+      { guestSpendUsd, ...summary },
+      byModel,
+      byFeature,
+      byProvider,
+      spenders,
+    ] = await Promise.all([
+      CreditUsageReportRepository.summarize(win, filters),
+      db.execute<BreakdownSqlRow>(
+        breakdown("COALESCE(model, 'feature:' || feature)"),
+      ),
+      db.execute<BreakdownSqlRow>(breakdown("feature")),
+      db.execute<BreakdownSqlRow>(breakdown("provider")),
+      db.execute<
+        QueryResultRow & {
+          user_id: string | null;
+          lead_id: string | null;
+          email: string | null;
+          credits: NumLike;
+          free: NumLike;
+          tx: NumLike;
+          cost: NumLike;
+          costed: NumLike;
+          purchased: NumLike;
+          subscription: NumLike;
+          grants: NumLike;
+          pack_unknown: NumLike;
+          top_model: string | null;
+          last: string;
+        }
+      >(sql`${cte}
+          SELECT f.user_id::text AS user_id, f.lead_id::text AS lead_id, u.email,
+            sum(f.c) AS credits, sum(f.fc) AS free, count(*) AS tx,
+            sum(f.cost) FILTER (WHERE f.has_cost) AS cost,
+            sum(f.c) FILTER (WHERE f.has_cost) AS costed,
+            ${fundingSum(["purchased"], "f.")} AS purchased,
+            ${fundingSum(["subscription"], "f.")} AS subscription,
+            ${fundingSum(GRANT_FUNDING, "f.")} AS grants,
+            ${fundingSum(["packUnknown"], "f.")} AS pack_unknown,
+            mode() WITHIN GROUP (ORDER BY COALESCE(f.model, f.feature)) AS top_model,
+            to_char(max(f.at), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS last
+          FROM f LEFT JOIN users u ON u.id = f.user_id
+          GROUP BY f.user_id, f.lead_id, u.email
+          ORDER BY 4 DESC, max(f.at) DESC, 1, 2
+          LIMIT ${TOP_SPENDER_LIMIT}`),
+    ]);
+
+    const toBreakdown = (rows: BreakdownSqlRow[]): BreakdownRow[] =>
+      rows.map((r) => {
+        const credits = num(r.credits);
+        const costed = num(r.costed);
+        // Rows with previous spend but none now show as -100% declines.
+        const cost = num(r.cost);
+        const costedUsd = costed * CREDIT_VALUE_USD;
+        return {
+          key: r.key,
+          metrics: {
+            credits: toLedgerCredits(credits),
+            usd: round(credits * CREDIT_VALUE_USD),
+            ...(costed > 0 ? { costUsd: round(cost, 4) } : {}),
+            costCoverage: round(ratio(costed, credits), 4),
+            ...(win.previousFrom && num(r.prev) > 0
+              ? { change: round((credits - num(r.prev)) / num(r.prev), 4) }
+              : {}),
+            ...(costed > 0
+              ? { marginPct: round(ratio(costedUsd - cost, costedUsd), 4) }
+              : {}),
+            spenders: num(r.spenders),
+            guestShare: round(ratio(num(r.guest), credits), 4),
+          },
+        };
+      });
+
+    const report: Omit<CreditUsageReportResponseOutput, "featureLabels"> = {
+      window: serializeWindow(win),
+      appliedFilters: {
+        actor: filters.actor,
+        creditKind: filters.creditKind,
+        model: filters.model ?? null,
+        feature: filters.feature ?? null,
+        provider: filters.provider ?? null,
+        includeInternal: filters.includeInternal,
+      },
+      ...summary,
       byModel: toBreakdown(byModel.rows),
       byFeature: toBreakdown(byFeature.rows),
       byProvider: toBreakdown(byProvider.rows),
@@ -791,12 +819,6 @@ export class CreditUsageReportRepository {
         };
       }),
     };
-    return {
-      report,
-      guestSpendUsd: kpi(
-        cur.guestCredits * CREDIT_VALUE_USD,
-        prev ? prev.guestCredits * CREDIT_VALUE_USD : null,
-      ),
-    };
+    return { report, guestSpendUsd };
   }
 }

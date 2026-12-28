@@ -8,7 +8,7 @@ import type { PGlite } from "@electric-sql/pglite";
  */
 
 import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
-import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -86,6 +86,35 @@ test("previous period without cost data has no cost comparison", async () => {
     estimatedCostUsd: null,
     costedUsageMarginUsd: null,
   });
+});
+
+test("the overview summary uses only the totals and trend queries", async () => {
+  const { db } = await import("next-vibe/database");
+  const { CreditUsageReportRepository } = await import("./repository");
+  const filters = {
+    actor: UsageActor.ALL,
+    creditKind: UsageCreditKind.ALL,
+    includeInternal: false,
+  };
+  const { report, guestSpendUsd } = await CreditUsageReportRepository.build(
+    win,
+    filters,
+  );
+  const execute = spyOn(db, "execute");
+  try {
+    const summary = await CreditUsageReportRepository.summarize(win, filters);
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(summary).toEqual({
+      kpis: report.kpis,
+      spendByActor: report.spendByActor,
+      spendByFunding: report.spendByFunding,
+      spendByKind: report.spendByKind,
+      costVsSpend: report.costVsSpend,
+      guestSpendUsd,
+    });
+  } finally {
+    execute.mockRestore();
+  }
 });
 
 test("guest spend rounds the ledger total once, independently of the guest share", async () => {
