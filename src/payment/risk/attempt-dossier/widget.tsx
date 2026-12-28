@@ -1,6 +1,7 @@
 "use client";
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -26,6 +27,7 @@ import type { JSX } from "react";
 import { formatIpNetwork } from "@/leads/geo/asn/network-type";
 import { scopedTranslation as geoTranslation } from "@/leads/geo/i18n";
 
+import { PaymentProvider } from "../../enum";
 import { scopedTranslation as paymentTranslation } from "../../i18n";
 import { scopedTranslation as holdTranslation } from "../hold-review/i18n";
 import { scopedTranslation as riskTranslation } from "../i18n";
@@ -144,6 +146,16 @@ export function PaymentAttemptDossierWidget({
                   label={t("status")}
                   value={paymentT(payment.status)}
                 />
+                {payment.amount !== undefined && payment.currency && (
+                  <DetailField
+                    label={t("amount")}
+                    value={formatCurrency(
+                      payment.amount,
+                      payment.currency,
+                      locale,
+                    )}
+                  />
+                )}
                 <DetailField
                   label={t("createdAt")}
                   value={dateTime.format(new Date(payment.createdAt))}
@@ -201,86 +213,88 @@ export function PaymentAttemptDossierWidget({
                   <EmptyBlock title={t("noAssessment")} />
                 )}
               </SectionGroup>
-              <SectionGroup title={t("providerAttempts")}>
-                {!(payment.providerAttempts ?? []).length && (
-                  <EmptyBlock title={t("noAttempts")} />
-                )}
-                {(payment.providerAttempts ?? []).map((attempt) => (
-                  <SectionGroup
-                    key={attempt.id}
-                    title={t(`state.${attempt.status}`)}
-                  >
-                    <DetailGrid>
-                      {attempt.network && (
+              {payment.provider !== PaymentProvider.NOWPAYMENTS && (
+                <SectionGroup title={t("providerAttempts")}>
+                  {!(payment.providerAttempts ?? []).length && (
+                    <EmptyBlock title={t("noAttempts")} />
+                  )}
+                  {(payment.providerAttempts ?? []).map((attempt) => (
+                    <SectionGroup
+                      key={attempt.id}
+                      title={t(`state.${attempt.status}`)}
+                    >
+                      <DetailGrid>
+                        {attempt.network && (
+                          <DetailField
+                            label={geoT("network.payment")}
+                            value={formatIpNetwork(
+                              attempt.network,
+                              geoT(`network.${attempt.network.kind}`),
+                            )}
+                          />
+                        )}
                         <DetailField
-                          label={geoT("network.payment")}
-                          value={formatIpNetwork(
-                            attempt.network,
-                            geoT(`network.${attempt.network.kind}`),
-                          )}
+                          label={t("attemptTime")}
+                          value={
+                            attempt.attemptedAt
+                              ? dateTime.format(new Date(attempt.attemptedAt))
+                              : missing
+                          }
                         />
-                      )}
-                      <DetailField
-                        label={t("attemptTime")}
-                        value={
-                          attempt.attemptedAt
-                            ? dateTime.format(new Date(attempt.attemptedAt))
-                            : missing
-                        }
-                      />
-                      <DetailField
-                        label={t("recordedAt")}
-                        value={dateTime.format(new Date(attempt.recordedAt))}
-                      />
-                      <DetailField
-                        label={t("reason")}
-                        value={attempt.reason ?? missing}
-                        mono
-                      />
-                      <DetailField
-                        label={t("streetAvs")}
-                        value={
-                          attempt.streetAvs
-                            ? t(`check.${attempt.streetAvs}`)
-                            : missing
-                        }
-                      />
-                      <DetailField
-                        label={t("zipAvs")}
-                        value={
-                          attempt.zipAvs
-                            ? t(`check.${attempt.zipAvs}`)
-                            : missing
-                        }
-                      />
-                      <DetailField
-                        label={t("threeDs")}
-                        value={
-                          attempt.threeDs
-                            ? t(`three.${attempt.threeDs}`)
-                            : missing
-                        }
-                      />
-                      <DetailField
-                        label={t("score")}
-                        value={
-                          attempt.providerRiskScore === null
-                            ? missing
-                            : String(attempt.providerRiskScore)
-                        }
-                      />
-                      <DetailField
-                        label={t("level")}
-                        value={
-                          attempt.providerRiskLevel
-                            ? t(`providerLevel.${attempt.providerRiskLevel}`)
-                            : missing
-                        }
-                      />
-                    </DetailGrid>
-                  </SectionGroup>
-                ))}
-              </SectionGroup>
+                        <DetailField
+                          label={t("recordedAt")}
+                          value={dateTime.format(new Date(attempt.recordedAt))}
+                        />
+                        <DetailField
+                          label={t("reason")}
+                          value={attempt.reason ?? missing}
+                          mono
+                        />
+                        <DetailField
+                          label={t("streetAvs")}
+                          value={
+                            attempt.streetAvs
+                              ? t(`check.${attempt.streetAvs}`)
+                              : missing
+                          }
+                        />
+                        <DetailField
+                          label={t("zipAvs")}
+                          value={
+                            attempt.zipAvs
+                              ? t(`check.${attempt.zipAvs}`)
+                              : missing
+                          }
+                        />
+                        <DetailField
+                          label={t("threeDs")}
+                          value={
+                            attempt.threeDs
+                              ? t(`three.${attempt.threeDs}`)
+                              : missing
+                          }
+                        />
+                        <DetailField
+                          label={t("score")}
+                          value={
+                            attempt.providerRiskScore === null
+                              ? missing
+                              : String(attempt.providerRiskScore)
+                          }
+                        />
+                        <DetailField
+                          label={t("level")}
+                          value={
+                            attempt.providerRiskLevel
+                              ? t(`providerLevel.${attempt.providerRiskLevel}`)
+                              : missing
+                          }
+                        />
+                      </DetailGrid>
+                    </SectionGroup>
+                  ))}
+                </SectionGroup>
+              )}
             </SectionGroup>
           ))}
           {interactive && (

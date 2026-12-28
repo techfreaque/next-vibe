@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Prehľad pokusov o platbu",
   description:
-    "Vyhľadajte uložené doklady o platbách cez Stripe a Whop pre jeden účet.",
+    "Pozrite si zaznamenané platby a pokusy o platbu kartou pre daný účet.",
+  amount: "Suma",
   userId: "ID účtu",
   page: "Strana",
   next: "Nasledujúca strana",

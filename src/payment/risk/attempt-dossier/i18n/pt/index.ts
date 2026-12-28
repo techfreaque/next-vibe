@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Dossiê de tentativas de pagamento",
   description:
-    "Consulte as evidências de pagamento da Stripe e da Whop salvas para uma conta.",
+    "Consulte os pagamentos e as tentativas com cartão registrados para uma conta.",
+  amount: "Valor",
   userId: "ID da conta",
   page: "Página",
   next: "Próxima página",

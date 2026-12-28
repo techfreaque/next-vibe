@@ -1,7 +1,7 @@
 export const translations = {
   title: "Payment attempt dossier",
-  description:
-    "Look up stored Stripe and Whop payment evidence for one account.",
+  description: "Review saved payments and card attempts for an account.",
+  amount: "Amount",
   userId: "Account ID",
   page: "Page",
   next: "Next page",

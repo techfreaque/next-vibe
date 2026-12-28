@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Historia prób płatności",
   description:
-    "Sprawdź zapisane dane płatności Stripe i Whop dla jednego konta.",
+    "Sprawdź płatności i próby płatności kartą zapisane dla danego konta.",
+  amount: "Kwota",
   userId: "Identyfikator konta",
   page: "Strona",
   next: "Następna strona",

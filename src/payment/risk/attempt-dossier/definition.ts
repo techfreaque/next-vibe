@@ -5,6 +5,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -16,7 +17,7 @@ import { z } from "zod";
 
 import { networkSchema } from "@/leads/geo/asn/network-type";
 
-import { PaymentProvider, PaymentStatusDB, RefundStatusDB } from "../../enum";
+import { PaymentProviderDB, PaymentStatusDB, RefundStatusDB } from "../../enum";
 import {
   assessmentSchema,
   blockReasonSchema,
@@ -25,10 +26,6 @@ import {
 } from "./evidence";
 import { scopedTranslation } from "./i18n";
 
-export const dossierProviders = [
-  PaymentProvider.STRIPE,
-  PaymentProvider.WHOP,
-] as const;
 export const dossierPageSize = 25;
 export const PAYMENT_ATTEMPT_DOSSIER_ALIAS = "payment-attempt-dossier" as const;
 
@@ -40,8 +37,10 @@ const widget = lazyWidget(() =>
 
 const paymentSchema = z.object({
   id: z.uuid(),
-  provider: z.enum(dossierProviders),
+  provider: z.enum(PaymentProviderDB),
   status: z.enum(PaymentStatusDB),
+  amount: z.number().optional(),
+  currency: z.enum(CurrenciesArr).optional(),
   createdAt: z.iso.datetime(),
   latestFailureCode: failureCodeSchema.nullable(),
   declinedBeforePayment: z.boolean().default(false),
