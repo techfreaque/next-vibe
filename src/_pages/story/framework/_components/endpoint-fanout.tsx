@@ -6,10 +6,9 @@
 
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
+import { StaticCode } from "next-vibe/ui/components/static-code";
 import type { IconComponent } from "next-vibe/ui/lib/helper";
 import type { JSX } from "react";
-
-import { StaticCode } from "../../../_components/static-code";
 
 export interface FanoutSurface {
   key: string;

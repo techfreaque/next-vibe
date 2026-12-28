@@ -7,9 +7,8 @@
  * grammar and re-tokenize ~90 blocks during hydration on this page.
  */
 
+import { StaticCode } from "next-vibe/ui/components/static-code";
 import type { JSX } from "react";
-
-import { StaticCode } from "@/_pages/_components/static-code";
 
 import { CodeTabsFrame } from "./code-tabs-frame";
 
