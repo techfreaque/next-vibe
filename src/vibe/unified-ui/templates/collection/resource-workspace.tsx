@@ -1172,9 +1172,9 @@ export function ResourceWorkspace({
             aria-label={t("open", { name: row.title })}
             className="flex h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0.5 p-0 text-start whitespace-normal after:absolute after:inset-0"
             onClick={row.open}>
-            <Span className="font-semibold break-words">{row.title}</Span>
-            {row.reference && <Span className="break-words text-xs text-muted-foreground">{row.reference}</Span>}
-            {compactColumns.filter(({ tag, align, id }) => priorityColumns?.includes(id) && !tag && align === "start" && !row.empty?.includes(id)).slice(0, 1).map(({ id }) => (
+            <Span className="max-w-full font-semibold wrap-anywhere">{row.title}</Span>
+            {row.reference && <Span className="max-w-full wrap-anywhere text-xs text-muted-foreground">{row.reference}</Span>}
+            {(preferred?.length ? preferred : secondaryColumns).filter(({ tag, align, id }) => !tag && align === "start" && !row.empty?.includes(id)).slice(0, 1).map(({ id }) => (
               <Span key={id} className="text-xs text-muted-foreground [&_*]:text-xs">{row.cells[id]}</Span>
             ))}
           </Button>

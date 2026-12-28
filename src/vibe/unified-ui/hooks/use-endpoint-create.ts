@@ -178,6 +178,7 @@ export function useEndpointCreate<TEndpoint extends CreateApiEndpointAny>(
   /* eslint-disable react-compiler/react-compiler */
   useEffect(() => {
     if (formResult?.form && prefillKey !== prevPrefillKeyRef.current) {
+      const firstPrefill = prevPrefillKeyRef.current === null;
       prevPrefillKeyRef.current = prefillKey;
       // A reset while handleSubmit is validating makes react-hook-form drop
       // that submit silently (its resetCallId check). An optimistic cache
@@ -203,7 +204,17 @@ export function useEndpointCreate<TEndpoint extends CreateApiEndpointAny>(
         const definedOverrides = Object.fromEntries(
           Object.entries(overrides).filter(([, value]) => value !== undefined),
         );
-        formResult.form.reset({ ...defaults, ...definedOverrides });
+        // Effects of the form's content run before this one. An edit form whose
+        // record is already cached has filled its saved values by now, and the
+        // first reset must not empty it again.
+        const filled = firstPrefill
+          ? Object.fromEntries(
+              Object.entries(formResult.form.getValues()).filter(
+                ([, value]) => value !== undefined,
+              ),
+            )
+          : {};
+        formResult.form.reset({ ...defaults, ...filled, ...definedOverrides });
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- prefillKey is the stable serialized composite
