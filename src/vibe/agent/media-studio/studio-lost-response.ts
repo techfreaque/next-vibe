@@ -60,6 +60,7 @@ async function fetchStudioRun(
     { requestId, paginationInfo: { page: 1, limit: 1 } },
     undefined,
     locale,
+    { asksAboutLostWrite: true },
   );
   if (!response.success) {
     return undefined;

@@ -552,6 +552,7 @@ async function readSentMessage({
     { rootFolderId: data.rootFolderId, admissionCheck: true },
     { threadId, messageId },
     locale,
+    { asksAboutLostWrite: true },
   );
   const refusal = sendRefusalFromCheck(exact);
   if (refusal) {
@@ -661,6 +662,7 @@ async function askSendAdmitted({
       { rootFolderId: data.rootFolderId, limit: ADMISSION_PROOF_PAGE_SIZE },
       { threadId },
       locale,
+      { asksAboutLostWrite: true },
     );
     if (hasCachedAdmission(data, logger)) {
       return true;

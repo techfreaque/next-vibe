@@ -157,6 +157,7 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
   user,
   signal,
   refetchesOnReconnect = false,
+  asksAboutLostWrite = false,
   options = {},
 }: {
   endpoint: TEndpoint;
@@ -179,6 +180,8 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
    * is a `noHttpResponse` failure (see callApi).
    */
   refetchesOnReconnect?: boolean;
+  /** Checks for `confirmLostWrite` whether a write arrived (see callApi). */
+  asksAboutLostWrite?: boolean;
   options?: QueryExecutorOptions<
     TEndpoint["types"]["RequestOutput"],
     TEndpoint["types"]["ResponseOutput"],
@@ -281,7 +284,7 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
       requestData,
       pathParams,
       undefined,
-      { signal, refetchesOnReconnect },
+      { signal, refetchesOnReconnect, asksAboutLostWrite },
     );
 
     if (!response.success) {

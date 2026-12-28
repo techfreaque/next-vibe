@@ -463,6 +463,9 @@ export const OperationalOutcome = {
   // "left-unseen", or a retry still waiting when the hidden page unloaded).
   HTTP_READ_LEFT_UNSEEN:
     "Endpoint read lost on a hidden page that unloaded before reading it again",
+  // The question whether a lost write arrived got lost too; the write reports.
+  HTTP_LOST_WRITE_CHECK_UNANSWERED:
+    "Check for a lost write got no answer, the write reports its own outcome",
   HTTP_WRITE_ADMITTED_RESPONSE_LOST:
     "Endpoint write stored by the server, browser lost the response",
   HTTP_WRITE_RECOVERED_AFTER_LOSS:
@@ -726,6 +729,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.HTTP_READ_LOST_OFFLINE,
   OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS,
   OperationalOutcome.HTTP_READ_LEFT_UNSEEN,
+  OperationalOutcome.HTTP_LOST_WRITE_CHECK_UNANSWERED,
   OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
   OperationalOutcome.HTTP_WRITE_LOST_OFFLINE,
   OperationalOutcome.HTTP_RESPONSE_BUILD_SKEW,

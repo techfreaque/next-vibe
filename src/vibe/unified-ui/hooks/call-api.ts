@@ -1528,6 +1528,7 @@ function reportApiFailure(
   refetchesOnReconnect = false,
   readKey: string | null = null,
   writeSignal?: AbortSignal,
+  asksAboutLostWrite = false,
 ): void {
   const endpointPath = endpoint.path.join("/");
   if (diag.alreadyLogged) {
@@ -1955,6 +1956,16 @@ function reportApiFailure(
     return;
   }
   if (
+    asksAboutLostWrite &&
+    noHttpResponse &&
+    diag.thrown !== undefined &&
+    !isAbort &&
+    isBrowserNetworkLossMessage(diag.thrown.message)
+  ) {
+    logger.info(OperationalOutcome.HTTP_LOST_WRITE_CHECK_UNANSWERED, context);
+    return;
+  }
+  if (
     (readKey !== null ||
       (refetchesOnReconnect && endpoint.method === Methods.GET)) &&
     noHttpResponse &&
@@ -2213,6 +2224,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     onTransportFailureReported,
     confirmLostWrite,
     refetchesOnReconnect = false,
+    asksAboutLostWrite = false,
     nativeAuthToken,
     signal,
   }: {
@@ -2235,6 +2247,12 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
      * on its own (the signup status poll PATCH, every 15 s and on return).
      */
     refetchesOnReconnect?: boolean;
+    /**
+     * This read answers `confirmLostWrite`: did the write arrive? It takes the
+     * line that just lost the write. When it is lost as well, the write's own
+     * report says how it ended and that its check stayed without an answer.
+     */
+    asksAboutLostWrite?: boolean;
     /**
      * Asked once when a write lost its response to a browser network error.
      * Resolve true only when the server provably stored the write; the caller
@@ -2310,6 +2328,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         refetchesOnReconnect,
         readKey,
         signal,
+        asksAboutLostWrite,
       );
     } catch {
       // Reporting must never turn a handled failure into a thrown one.

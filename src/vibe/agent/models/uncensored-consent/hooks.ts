@@ -137,6 +137,7 @@ export async function submitUncensoredConsent(
           undefined,
           undefined,
           locale,
+          { asksAboutLostWrite: true },
         );
         if (
           !status.success ||
