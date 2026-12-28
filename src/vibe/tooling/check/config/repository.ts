@@ -362,13 +362,12 @@ export default checkConfig.eslint?.buildFlatConfig?.(
       settings["typescript.preferences.preferTypeOnlyAutoImports"] =
         ts.preferTypeOnlyAutoImports;
     }
-    const useTsgo = ts.useTsgo ?? ts.experimentalUseTsgo;
-    if (useTsgo !== undefined) {
+    const useTsrs = ts.useTsrs ?? ts.useTsgo ?? ts.experimentalUseTsgo;
+    if (useTsrs !== undefined) {
       delete settings["typescript.experimental.useTsgo"];
-      settings["js/ts.experimental.useTsgo"] = useTsgo;
-      if (useTsgo) {
-        // The editor extension launches the Rust checker through its SDK;
-        // this keeps editor diagnostics aligned with `vibe check`.
+      settings["js/ts.experimental.useTsgo"] = useTsrs;
+      if (useTsrs) {
+        // The extension invokes the SDK's tsgo launcher even when it runs tsrs.
         settings["typescript.native-preview.tsdk"] = "node_modules/tsrs/tsdk";
       }
     }

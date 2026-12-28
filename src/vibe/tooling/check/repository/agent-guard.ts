@@ -1,7 +1,7 @@
 /**
  * Repo-wide check guard for coding agents.
  *
- * A repo-wide `vibe check` starts tsgo + oxlint + ESLint over every file and
+ * A repo-wide `vibe check` starts tsrs + oxlint + ESLint over every file and
  * needs several GB of RAM. Several coding agents doing that at once took the
  * whole machine down (OOM, 2026-12-03). Agents check only the files they
  * touched, once at the end of their task; the single full check belongs to

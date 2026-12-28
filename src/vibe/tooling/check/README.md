@@ -28,7 +28,7 @@ All of them run in parallel. Total time = slowest tool, not the sum.
 
 The TypeScript step runs `tsrs --noEmit --skipLibCheck --pretty false --project <tsconfig>`.
 Set `typecheck.useLspDaemon: true` to keep the tsrs language server warm between checks.
-Set `TSRS_PATH` to use a specific tsrs executable. This setting replaces `TSGO_PATH`.
+Set `TSRS_PATH` to use a specific tsrs executable.
 
 ## Install
 
@@ -191,7 +191,7 @@ Write your own oxlint JS plugins and reference them by path in `jsPlugins`.
 
 ### VSCode Integration
 
-Set `vscode.enabled: true` and `vscode.autoGenerateSettings: true`. On each run, `vibe-check` writes `.vscode/settings.json` with oxlint, oxfmt, and TypeScript settings pre-configured.
+Set `vscode.enabled: true` and `vscode.autoGenerateSettings: true`. On each run, `vibe-check` writes `.vscode/settings.json` with oxlint, oxfmt, and TypeScript settings pre-configured. Set `vscode.settings.typescript.useTsrs: true` and install the TypeScript Native Preview extension to use tsrs for editor diagnostics in VS Code or Cursor. Run the package install before opening the workspace so the extension can find the tsrs SDK.
 
 ## Migrating an Existing Setup
 

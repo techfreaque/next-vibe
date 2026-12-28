@@ -1,10 +1,10 @@
 /**
  * Intentional TypeScript TYPE ERRORS for LSP daemon tests.
  *
- * Every error is a genuine type-system violation caught by `tsgo --noEmit`.
+ * Every error is a genuine type-system violation caught by `tsrs --noEmit`.
  * DO NOT FIX — these are the test corpus.
  *
- * Verified errors (run `tsgo --noEmit` from test-project root):
+ * Verified errors (run `tsrs --noEmit` from test-project root):
  *   TS2322 line 14  — string → number assignment
  *   TS2339 line 20  — property missing on type
  *   TS2554 line 27  — wrong argument count

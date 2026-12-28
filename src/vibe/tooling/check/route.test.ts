@@ -98,7 +98,7 @@ interface FileStat {
 
 /**
  * Mode A (no-lsp, tsrs cold): verified from actual output (2026-11-13,
- * oxlint 1.91, TypeScript 7 / tsgo). Oxlint now prints short plugin names
+ * oxlint 1.91, TypeScript 7 diagnostics). Oxlint now prints short plugin names
  * ("jsx-a11y(...)", "restricted(no-throw)"), and the restricted-syntax plugin
  * reports one rule per restriction instead of a single "restricted-syntax".
  */
@@ -395,8 +395,10 @@ function extractSummary(output: string): {
   const files = parseInt(output.match(/Files:\s+(\d+)/)?.[1] ?? "0", 10);
   const issues = parseInt(output.match(/Issues:\s+(\d+)/)?.[1] ?? "0", 10);
   const errors = parseInt(
-    (output.match(/❌\s*Errors:\s*(\d+)/) ??
-      output.match(/❌\s*(\d+)\s*errors/))?.[1] ?? "0",
+    (
+      output.match(/❌\s*Errors:\s*(\d+)/) ??
+      output.match(/❌\s*(\d+)\s*errors/)
+    )?.[1] ?? "0",
     10,
   );
   return { files, issues, errors, warnings: issues - errors };
@@ -841,7 +843,11 @@ describe("Running From Project Root", () => {
 // COMPILED RUNTIME (optional — skips if not built)
 // ============================================================
 describe("Compiled Runtime", () => {
-  const COMPILED_RUNTIME = resolve(ROOT_PATH, PACKAGE_BUILD_DIR, ".dist/bin/vibe-runtime.js");
+  const COMPILED_RUNTIME = resolve(
+    ROOT_PATH,
+    PACKAGE_BUILD_DIR,
+    ".dist/bin/vibe-runtime.js",
+  );
   let compiledOutput: string;
 
   beforeAll(() => {

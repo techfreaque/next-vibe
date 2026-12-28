@@ -859,7 +859,7 @@ const vscode: CheckConfig["vscode"] = {
       validateEnable: true,
       suggestAutoImports: true,
       preferTypeOnlyAutoImports: true,
-      useTsgo: typecheck.enabled,
+      useTsrs: typecheck.enabled,
     },
     files: { eol: "\n" },
     search: {
