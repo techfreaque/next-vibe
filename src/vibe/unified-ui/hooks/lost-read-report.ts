@@ -33,6 +33,7 @@ import {
 } from "next-vibe/ui/lib/dom";
 
 import type { WidgetData } from "../../core/utils/json";
+import { pageLifecycle } from "../../logger/page-lifecycle";
 
 export type LostReadFailureReason =
   | "failed"
@@ -152,11 +153,18 @@ export function onPagehide(persisted: boolean): void {
   flushWhere((report) => (report.seenSinceLoss ? "page-left" : "left-unseen"));
 }
 
-function watchPage(): void {
+/**
+ * Called when a read starts, before anything is lost: a loss that is first
+ * reported while the page leaves would otherwise wait for a pagehide that is
+ * already over, and never be reported. The page lifecycle listens first, so
+ * its pagehide reports are held before this one settles them.
+ */
+export function watchLostReads(): void {
   if (globalThis.__vibeLostReadPageWatch || typeof document === "undefined") {
     return;
   }
   globalThis.__vibeLostReadPageWatch = true;
+  pageLifecycle();
   addDocumentListener("visibilitychange", () => {
     if (getVisibilityState() === "hidden") {
       // Wait one task: a non-persisted pagehide that follows decides how
@@ -212,7 +220,7 @@ export function holdLostReadReport(
   if (typeof document === "undefined") {
     return false;
   }
-  watchPage();
+  watchLostReads();
   const visible = getVisibilityState() !== "hidden";
   const reports = held();
   const earlier = reports.get(key);

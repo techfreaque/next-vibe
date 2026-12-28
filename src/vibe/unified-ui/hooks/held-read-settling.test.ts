@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 
 import creditsDefinition from "@/credits/definition";
+import logoutDefinition from "@/user/private/logout/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { resetBrowserTransportEvidenceForTests } from "../../logger/browser-transport-evidence";
@@ -44,7 +45,7 @@ beforeEach(() => {
       value,
     });
   };
-  define("document", { visibilityState: "visible", ...listeners });
+  define("document", { visibilityState: "visible", cookie: "", ...listeners });
   define("window", {
     location: {
       origin: "http://localhost",
@@ -110,7 +111,81 @@ function leavePage(afterMs: number): void {
 
 const failed = "error: Endpoint transport failed: GET request";
 
+// Prod alnFnL96Uy0GKg56: the page left 17 ms after it cut the logout.
+describe("a logout the page cut when it left", () => {
+  const cut = `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`;
+  const lost = "error: Endpoint transport failed: POST request";
+  it.each([
+    ["refused", true, 17, [cut]],
+    ["still running", true, 17, [cut]],
+    ["refused", true, 1_500, [lost]],
+    ["still running", true, 1_500, [lost]],
+    ["still running", false, 17, [lost]],
+  ])(
+    "with its retry %s, handed over: %p, page left %i ms later",
+    async (retry, nextPageFinishes, afterMs, expected) => {
+      let calls = 0;
+      Object.defineProperty(globalThis, "fetch", {
+        configurable: true,
+        writable: true,
+        value: (): Promise<Response> => {
+          calls += 1;
+          return calls === 1 || retry === "refused"
+            ? Promise.reject(new TypeError("Failed to fetch"))
+            : new Promise(() => undefined);
+        },
+      });
+      const { callApi } = await import("./call-api");
+      void callApi<CreateApiEndpointAny>(
+        logoutDefinition.POST,
+        logger,
+        {
+          isPublic: false,
+          id: "00000000-0000-4000-8000-000000000001",
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+        undefined,
+        { retryPreRequestTransport: { idempotent: true, nextPageFinishes } },
+      );
+      for (let turn = 0; turn < 200; turn += 1) {
+        await Promise.resolve();
+      }
+      expect(calls).toBe(2);
+      leavePage(afterMs);
+      expect(rows).toEqual(expected);
+    },
+  );
+});
+
 describe("a lost read that was held", () => {
+  it.each([
+    [17, `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`],
+    [1_500, failed],
+  ])("is not dropped with its retry running %i ms later", async (ms, row) => {
+    let calls = 0;
+    Object.defineProperty(globalThis, "fetch", {
+      configurable: true,
+      writable: true,
+      value: (): Promise<Response> => {
+        calls += 1;
+        return calls === 1
+          ? Promise.reject(new TypeError("Load failed"))
+          : new Promise(() => undefined);
+      },
+    });
+    void read();
+    for (let turn = 0; turn < 200; turn += 1) {
+      await Promise.resolve();
+    }
+    expect(calls).toBe(2);
+    leavePage(ms);
+    expect(rows).toEqual([row]);
+  });
+
   it.each([
     [200, `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`],
     [1_500, failed],

@@ -154,6 +154,7 @@ import {
   holdLostReadReport,
   lostReadKey,
   settleLostRead,
+  watchLostReads,
 } from "./lost-read-report";
 import { holdLostWriteReport } from "./lost-write-report";
 import {
@@ -2350,6 +2351,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
   } = {},
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
   const retryPreRequestTransport = unsentRetry !== false;
+  const nextPageFinishes =
+    unsentRetry !== false && unsentRetry.nextPageFinishes === true;
   // Every keyed write (usesIdempotencyKey) gets one key for this user
   // action, sent on every attempt: the server runs the action once per key,
   // so any network loss is resent (prod a_YdKZQAtIFQSIjI: an iOS image
@@ -2373,16 +2376,21 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
           ? "unsent-only"
           : "none";
   // Identity of this query read, to hold a lost read's report until the
-  // hook's next read of it settles (lost-read-report.ts).
+  // hook's next read of it settles (lost-read-report.ts). A write the next
+  // page finishes is repeated the same way, so its report waits the same way.
   const readKey =
-    refetchesOnReconnect &&
-    (endpoint.method === Methods.GET || retryIdempotentTransport)
+    nextPageFinishes ||
+    (refetchesOnReconnect &&
+      (endpoint.method === Methods.GET || retryIdempotentTransport))
       ? lostReadKey(
           `${endpoint.path.join("/")}/${endpoint.method}`,
           requestData,
           pathParams,
         )
       : null;
+  if (readKey !== null) {
+    watchLostReads();
+  }
   const reportFailure = (
     result: ErrorResponseType,
     diag: CallDiagnostics,
