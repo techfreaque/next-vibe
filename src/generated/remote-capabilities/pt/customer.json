@@ -130174,7 +130174,7 @@
         },
         "destinationCountry": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "País de destino",
           "description": "Código de duas letras, por exemplo DE ou SK.",
           "schema": {
@@ -226684,6 +226684,33 @@
               }
             },
             "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "existingCollectionId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Cobrança anterior",
+          "description": "Devolve o ficheiro guardado desta cobrança em vez de criar um novo.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

@@ -130171,7 +130171,7 @@
         },
         "destinationCountry": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Krajina určenia",
           "description": "Dvojpísmenový kód, napríklad DE alebo SK.",
           "schema": {
@@ -226666,6 +226666,33 @@
               }
             },
             "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "existingCollectionId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Skoršie inkaso",
+          "description": "Vráti uložený súbor tohto inkasa namiesto vytvorenia nového.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

@@ -130171,7 +130171,7 @@
         },
         "destinationCountry": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Destination country",
           "description": "Two-letter code, for example DE or SK.",
           "schema": {
@@ -226654,6 +226654,33 @@
               }
             },
             "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "existingCollectionId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Earlier collection",
+          "description": "Returns the stored file of this collection instead of creating a new one.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

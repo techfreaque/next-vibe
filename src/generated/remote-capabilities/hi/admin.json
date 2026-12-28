@@ -221238,7 +221238,7 @@
         },
         "destinationCountry": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "गंतव्य देश",
           "description": "दो अक्षरों का कोड, जैसे DE या SK।",
           "schema": {
@@ -492093,6 +492093,33 @@
               }
             },
             "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "existingCollectionId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "पिछली वसूली",
+          "description": "नई फ़ाइल बनाने के बजाय इस वसूली की सहेजी गई फ़ाइल लौटाता है।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

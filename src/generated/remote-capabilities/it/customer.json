@@ -130179,7 +130179,7 @@
         },
         "destinationCountry": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Paese di destinazione",
           "description": "Codice di due lettere, ad esempio DE o SK.",
           "schema": {
@@ -226689,6 +226689,33 @@
               }
             },
             "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "existingCollectionId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Incasso precedente",
+          "description": "Restituisce il file salvato di questo incasso invece di crearne uno nuovo.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
