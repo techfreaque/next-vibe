@@ -203,7 +203,10 @@ const { GET } = createEndpoint({
   },
 
   // Route to client (localStorage) for incognito threads - caller passes rootFolderId
-  useClientRoute: ({ data }) => data.rootFolderId === DefaultFolderId.INCOGNITO,
+  // Whether a send arrived is for the server to say: it keeps the refusal of an
+  // incognito send too, the browser's own storage never knows it.
+  useClientRoute: ({ data }) =>
+    data.rootFolderId === DefaultFolderId.INCOGNITO && !data.admissionCheck,
 
   examples: {
     urlPathParams: {

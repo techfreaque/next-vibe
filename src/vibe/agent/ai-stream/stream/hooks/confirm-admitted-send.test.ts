@@ -17,6 +17,7 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
 import { useChatStore } from "../../../chat/hooks/store";
+import messageDefinition from "../../../chat/threads/[threadId]/messages/[messageId]/definition";
 import {
   removeMessage,
   upsertMessage,
@@ -58,10 +59,7 @@ describe("lost stream send admission proof", () => {
       ),
     ).toBe(false);
     expect(
-      canProveSendAdmission(
-        { ...send, operation: "answer-as-ai" },
-        notPending,
-      ),
+      canProveSendAdmission({ ...send, operation: "answer-as-ai" }, notPending),
     ).toBe(false);
     expect(
       canProveSendAdmission({ ...send, userMessageId: null }, notPending),
@@ -174,9 +172,15 @@ describe("sendUntilAnswered", () => {
   it.each([DefaultFolderId.PRIVATE, DefaultFolderId.INCOGNITO])(
     "resends a lost Answer as AI action through the same path in %s",
     async (rootFolderId) => {
-      const action = { ...send, rootFolderId, operation: "answer-as-ai" as const };
+      const action = {
+        ...send,
+        rootFolderId,
+        operation: "answer-as-ai" as const,
+      };
       expect(await run(action, false)).toEqual({ calls: 2, result: ok });
-      expect((await run({ ...action, userMessageId: null }, false)).calls).toBe(1);
+      expect((await run({ ...action, userMessageId: null }, false)).calls).toBe(
+        1,
+      );
     },
   );
 
@@ -421,13 +425,21 @@ describe("sendUntilAnswered", () => {
   );
 
   it("backs off an isolated multipart send before reusing its stable message ID", async () => {
-    const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
-    const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+    const originalDocument = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const originalWindow = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
     Object.defineProperties(globalThis, {
       document: { configurable: true, value: new EventTarget() },
       window: { configurable: true, value: new EventTarget() },
     });
-    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue("visible");
+    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
+      "visible",
+    );
     const online = spyOn(media, "isOnline").mockReturnValue(true);
     const controller = new AbortController();
     const attempt = { requestId: "upload", lostResponseAdmitted: false };
@@ -579,9 +591,7 @@ describe("sendUntilAnswered", () => {
         },
       }),
     ).toBe(true);
-    expect(reads).toEqual([
-      { threadId, messageId: send.userMessageId ?? "" },
-    ]);
+    expect(reads).toEqual([{ threadId, messageId: send.userMessageId ?? "" }]);
     expect(
       await confirmSendAdmitted({
         ...context,
@@ -613,6 +623,20 @@ describe("sendUntilAnswered", () => {
       }),
     ).toBe(false);
     expect(reads).toBe(0);
+  });
+
+  it("asks the server, not the browser's storage, for the refusal of a lost incognito send", async () => {
+    const ask = messageDefinition.GET.useClientRoute;
+    const urlPathParams = {
+      threadId,
+      messageId: send.userMessageId ?? threadId,
+    };
+    const rootFolderId = DefaultFolderId.INCOGNITO;
+    const base = { urlPathParams, locale: defaultLocale, logger };
+    expect(
+      await ask?.({ ...base, data: { rootFolderId, admissionCheck: true } }),
+    ).toBe(false);
+    expect(await ask?.({ ...base, data: { rootFolderId } })).toBe(true);
   });
 
   it("resends the first send of a new stored thread once (prod MC8EMYt1tqiS9GYk)", async () => {
@@ -755,9 +779,9 @@ describe("sendUntilAnswered lost-send report", () => {
         calls++;
         const outcome = calls === 1 ? lost : second;
         if (outcome === lost) {
-          expect(
-            holdLostWriteReport(signal, (s) => settlements.push(s)),
-          ).toBe(true);
+          expect(holdLostWriteReport(signal, (s) => settlements.push(s))).toBe(
+            true,
+          );
         }
         if (calls === 1) {
           attempt.lostResponseAdmitted = admitted;
@@ -930,9 +954,9 @@ describe("refusal of a send whose answer the browser lost (prod MC8EMYt1tqiS9GYk
         noHttpResponse: true as const,
       }),
     ).toBeNull();
-    expect(sendRefusalFromCheck({ ...refusal, noHttpResponse: true as const })).toBe(
-      null,
-    );
+    expect(
+      sendRefusalFromCheck({ ...refusal, noHttpResponse: true as const }),
+    ).toBe(null);
   });
 
   it.each([DefaultFolderId.INCOGNITO, DefaultFolderId.PRIVATE])(
