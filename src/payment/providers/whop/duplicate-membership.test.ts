@@ -32,7 +32,7 @@ import {
   SubscriptionStatus,
 } from "../../../subscription/enum";
 import { subscriptionRenewalSessionKey } from "../../../subscription/renewal-key";
-import { paymentTransactions } from "../../db";
+import { paymentTransactions, paymentWebhooks } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
 import { PaymentRepository } from "../../repository";
 import { getWhopCredentials } from "./config";
@@ -369,9 +369,22 @@ it.skipIf(!secret)(
       });
       const second = await deliver("payment.succeeded", secondPayload);
       expect(second.success, JSON.stringify(second)).toBe(true);
-      // Whop retries the same payment: nothing is granted twice.
+      // A completed delivery is skipped, including its provider cancellation.
       const retry = await deliver("payment.succeeded", secondPayload);
       expect(retry.success, JSON.stringify(retry)).toBe(true);
+      expect(
+        calls.filter((call) => call.path.endsWith("/cancel")),
+      ).toHaveLength(1);
+
+      // After an interruption the receipt stays unprocessed, even if credits were granted.
+      await db
+        .update(paymentWebhooks)
+        .set({ processed: false })
+        .where(
+          eq(paymentWebhooks.providerEventId, `whop_payment_${secondPayment}`),
+        );
+      const recovered = await deliver("payment.succeeded", secondPayload);
+      expect(recovered.success, JSON.stringify(recovered)).toBe(true);
 
       const [row] = await db
         .select()
