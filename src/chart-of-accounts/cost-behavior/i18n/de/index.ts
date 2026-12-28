@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
       "Erlöskonten werden nur gezählt oder ausgelassen und haben keine Kostenart.",
   },
   fields: {
+    currencyPlaceholder: "Unternehmenswährung",
+    moreOptions: "Weitere Optionen",
     companyId: "Firma",
     from: "Von",
     to: "Bis",

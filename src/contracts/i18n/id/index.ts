@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       "Tanpa pemberitahuan pemutusan, kontrak berlanjut satu periode lagi.",
     renewalMonths: "Periode perpanjangan (bulan)",
     currency: "Mata uang",
-    currencyHint: "Tiga huruf, mis. IDR. Kosong = mata uang perusahaan.",
+    currencyHint: "Kosong = mata uang perusahaan.",
     totalValue: "Nilai kontrak",
     totalValueHint:
       "Total yang disepakati untuk seluruh masa kontrak, jika ada.",

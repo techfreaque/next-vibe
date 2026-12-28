@@ -108,6 +108,13 @@ export const translations = {
       description: "You have unsaved changes",
     },
   },
+  accountField: {
+    option: "{{code}} · {{name}}",
+    choose: "Choose an account",
+    optional: "Choose an account (optional)",
+    loading: "Loading",
+    search: "Number or name",
+  },
   accountGet: {
     title: "Get Account",
     titleShort: "Account",
@@ -442,6 +449,8 @@ export const translations = {
     success: { title: "Entry Reversed", description: "Reversal entry created" },
     errorNotPosted: "Only POSTED entries can be reversed",
     errorAlreadyReversed: "Entry has already been reversed",
+    errorLaterStep:
+      "A later booking builds on this one. Reverse the later booking first, or book it again from the loan or provision.",
   },
   ledger: {
     widget: {

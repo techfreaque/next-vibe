@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
       "राजस्व खाते या तो गिने जाते हैं या छोड़े जाते हैं, उनका कोई लागत वर्ग नहीं होता।",
   },
   fields: {
+    currencyPlaceholder: "कंपनी की मुद्रा",
+    moreOptions: "और विकल्प",
     companyId: "कंपनी",
     from: "से",
     to: "तक",

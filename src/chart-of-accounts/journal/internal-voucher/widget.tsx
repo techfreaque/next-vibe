@@ -770,10 +770,6 @@ export function InternalVoucherCreateWidget({
                 fieldName="description"
                 field={children.description}
               />
-              <TextFieldWidget
-                fieldName="idempotencyKey"
-                field={children.idempotencyKey}
-              />
             </Div>
             <TextareaFieldWidget fieldName="memo" field={children.memo} />
           </SectionGroup>

@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       "Ohne fristgerechte Kündigung läuft der Vertrag eine weitere Laufzeit.",
     renewalMonths: "Verlängerungszeitraum (Monate)",
     currency: "Währung",
-    currencyHint: "Drei Buchstaben, z. B. EUR. Leer = Unternehmenswährung.",
+    currencyHint: "Leer = Unternehmenswährung.",
     totalValue: "Vertragswert",
     totalValueHint:
       "Vereinbarte Gesamtsumme für die ganze Laufzeit, falls es eine gibt.",

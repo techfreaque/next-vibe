@@ -61,6 +61,7 @@ export const translations = {
       "Tag bookings with the dimension of their sphere. Untagged bookings count as the main activity. Choose a sphere and leave the dimension empty to clear it.",
   },
   fields: {
+    currencyPlaceholder: "Company currency",
     companyId: "Company",
     from: "From",
     fromHelp: "Empty: 1 January of this year.",

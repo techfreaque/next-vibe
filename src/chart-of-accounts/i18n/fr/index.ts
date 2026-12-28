@@ -116,6 +116,13 @@ export const translations: typeof enTranslations = {
       description: "Vous avez des modifications non enregistrées",
     },
   },
+  accountField: {
+    option: "{{code}} · {{name}}",
+    choose: "Choisir un compte",
+    optional: "Choisir un compte (facultatif)",
+    loading: "Chargement",
+    search: "Numéro ou nom",
+  },
   accountGet: {
     title: "Afficher le compte",
     titleShort: "Compte",
@@ -466,6 +473,8 @@ export const translations: typeof enTranslations = {
     },
     errorNotPosted: "Seules les écritures POSTED peuvent être contre-passées",
     errorAlreadyReversed: "L'écriture a déjà été contre-passée",
+    errorLaterStep:
+      "Une écriture ultérieure dépend de celle-ci. Annulez d'abord la plus récente, ou comptabilisez à nouveau depuis l'emprunt ou la provision.",
   },
   ledger: {
     widget: {

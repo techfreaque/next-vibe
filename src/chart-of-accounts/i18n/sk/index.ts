@@ -125,6 +125,13 @@ export const translations: typeof enTranslations = {
       description: "Máte neuložené zmeny",
     },
   },
+  accountField: {
+    option: "{{code}} · {{name}}",
+    choose: "Vybrať účet",
+    optional: "Vybrať účet (voliteľné)",
+    loading: "Načítava sa",
+    search: "Číslo alebo názov",
+  },
   accountGet: {
     title: "Získať účet",
     titleShort: "Účet",
@@ -474,6 +481,8 @@ export const translations: typeof enTranslations = {
     },
     errorNotPosted: "Stornovať možno len zaúčtované zápisy.",
     errorAlreadyReversed: "Zápis už bol stornovaný.",
+    errorLaterStep:
+      "Na tomto zápise stojí neskorší. Najprv stornujte ten neskorší, alebo zaúčtujte znova z úveru či rezervy.",
   },
   ledger: {
     widget: {

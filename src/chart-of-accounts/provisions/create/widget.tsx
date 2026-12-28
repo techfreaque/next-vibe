@@ -67,7 +67,6 @@ export function ProvisionsCreateWidget({
   const companyId = form.watch("companyId") ?? toolCompanyId;
   const expenseAccountId = form.watch("expenseAccountId");
   const provisionAccountId = form.watch("provisionAccountId");
-  const originalAmountCents = form.watch("originalAmountCents");
   const watchedCurrency = form.watch("currency");
 
   useEffect(() => {
@@ -114,12 +113,6 @@ export function ProvisionsCreateWidget({
   const accounts = companyScope?.accounts ?? [];
   const companyCurrency = companyScope?.currency ?? "EUR";
   const canWrite = companyScope ? companyScope.canWrite : true;
-
-  const previewCurrency = (watchedCurrency || companyCurrency).toUpperCase();
-  const previewAmount =
-    Number.isSafeInteger(originalAmountCents) && originalAmountCents > 0
-      ? formatMoney(formatCents(originalAmountCents), previewCurrency, locale)
-      : null;
 
   const openList = (): void => {
     navigation.push(provisionsListDef.GET, {
@@ -209,7 +202,7 @@ export function ProvisionsCreateWidget({
             value={data.basisSummaryOut}
           />
           <DetailField
-            label={t("fields.originalAmountCents")}
+            label={t("fields.originalAmount")}
             value={formatMoney(
               formatCents(data.originalAmountCentsOut),
               data.currencyOut,
@@ -306,18 +299,15 @@ export function ProvisionsCreateWidget({
 
           <SectionGroup title={t("create.datesSection")}>
             <Div className="grid gap-3 @md:grid-cols-2">
-              <Div className="flex flex-col gap-1">
-                <NumberFieldWidget
-                  fieldName="originalAmountCents"
-                  field={children.originalAmountCents}
-                />
-                <Span className="text-xs text-muted-foreground">
-                  {previewAmount
-                    ? `${t("create.amountHint")} (${previewAmount})`
-                    : t("create.amountHint")}
-                </Span>
-              </Div>
-              <TextFieldWidget fieldName="currency" field={children.currency} />
+              <NumberFieldWidget
+                fieldName="originalAmountCents"
+                presentation="cents"
+                currency={watchedCurrency ?? companyCurrency}
+                field={{
+                  ...children.originalAmountCents,
+                  label: "fields.originalAmount",
+                }}
+              />
               <TextFieldWidget
                 fieldName="effectiveDate"
                 field={children.effectiveDate}

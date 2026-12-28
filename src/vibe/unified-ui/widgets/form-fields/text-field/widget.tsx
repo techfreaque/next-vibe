@@ -35,7 +35,14 @@ import {
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
 import { getFieldValidationState } from "../_shared/validation";
-import { isIsoDateSchema, isoDayFromPickerDate } from "./iso-date";
+import {
+  isDateFormatExample,
+  isIsoDateSchema,
+  isoDayFromPickerDate,
+  withoutDateFormat,
+} from "./iso-date";
+import { isIsoMonthSchema } from "./iso-month";
+import { MonthInput } from "./month-input";
 import type { TextFieldWidgetConfig } from "./types";
 
 /**
@@ -123,6 +130,10 @@ export function TextFieldWidget<
   const isRequired = !field.schema.isOptional();
   // A "YYYY-MM-DD" text field is a calendar day: use the shared date picker.
   const isoDate = isIsoDateSchema(field.schema);
+  const isoMonth = isIsoMonthSchema(field.schema);
+  const placeholder = field.placeholder ? tField(field.placeholder) : undefined;
+  const datePlaceholder =
+    placeholder && !isDateFormatExample(placeholder) ? placeholder : undefined;
 
   return (
     <FormField
@@ -139,7 +150,9 @@ export function TextFieldWidget<
 
         return (
           <FieldFrame
-            label={label}
+            label={
+              (isoDate || isoMonth) && label ? withoutDateFormat(label) : label
+            }
             description={
               field.description ? tField(field.description) : undefined
             }
@@ -169,12 +182,18 @@ export function TextFieldWidget<
                   }
                   onBlur={formField.onBlur}
                   locale={locale}
-                  aria-label={field.label && tField(field.label)}
-                  placeholder={
-                    field.placeholder ? tField(field.placeholder) : undefined
-                  }
+                  aria-label={label ? withoutDateFormat(label) : undefined}
+                  placeholder={datePlaceholder}
                   disabled={isDisabled || field.disabled || field.readonly}
                   inputClassName={styleClassName.inputClassName}
+                />
+              ) : isoMonth ? (
+                <MonthInput
+                  value={formField.value}
+                  onChange={formField.onChange}
+                  locale={locale}
+                  label={label ? withoutDateFormat(label) : undefined}
+                  disabled={isDisabled || field.disabled || field.readonly}
                 />
               ) : (
                 // Render normal text input

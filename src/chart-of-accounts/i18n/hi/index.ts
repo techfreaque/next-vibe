@@ -110,6 +110,13 @@ export const translations: typeof enTranslations = {
       description: "आपके बदलाव सेव नहीं हुए हैं",
     },
   },
+  accountField: {
+    option: "{{code}} · {{name}}",
+    choose: "खाता चुनें",
+    optional: "खाता चुनें (वैकल्पिक)",
+    loading: "लोड हो रहा है",
+    search: "नंबर या नाम",
+  },
   accountGet: {
     title: "अकाउंट पाएँ",
     titleShort: "अकाउंट",
@@ -440,6 +447,8 @@ export const translations: typeof enTranslations = {
     success: { title: "एंट्री रिवर्स हो गई", description: "रिवर्सल एंट्री बन गई" },
     errorNotPosted: "सिर्फ़ POSTED एंट्री रिवर्स हो सकती हैं",
     errorAlreadyReversed: "एंट्री पहले ही रिवर्स हो चुकी है",
+    errorLaterStep:
+      "बाद की एक एंट्री इस पर टिकी है। पहले उसे उलटें, या लोन या प्रावधान से दोबारा बुक करें।",
   },
   ledger: {
     widget: {

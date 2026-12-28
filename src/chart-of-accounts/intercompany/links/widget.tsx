@@ -18,6 +18,8 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
+
 import { cellButton, cellPill } from "../widget-parts";
 import type definition from "./definition";
 import type { IntercompanyPartner } from "./definition";
@@ -181,13 +183,15 @@ export function IntercompanyLinkSaveWidget({
           fieldName="partnerCompanyId"
           field={c.partnerCompanyId}
         />
-        <EntityPickerFieldWidget
+        <AccountFieldWidget
           fieldName="receivableAccountId"
           field={c.receivableAccountId}
+          prefer={["ASSET"]}
         />
-        <EntityPickerFieldWidget
+        <AccountFieldWidget
           fieldName="payableAccountId"
           field={c.payableAccountId}
+          prefer={["LIABILITY"]}
         />
       </AdminFormSection>
     </AdminForm>

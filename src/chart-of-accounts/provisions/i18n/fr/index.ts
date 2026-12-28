@@ -69,7 +69,6 @@ export const translations: typeof enTranslations = {
     readOnlyNotice:
       "Vous disposez d'un accès en lecture seule au grand livre de cette société.",
     back: "Retour",
-    amountHint: "Saisissez le montant en centimes, ex. 150000 pour 1 500,00.",
   },
   action: {
     title: "Comptabiliser ou ajuster la provision",
@@ -135,15 +134,15 @@ export const translations: typeof enTranslations = {
     remainingAmountCents: "Restant (centimes)",
     expenseAccountId: "Compte de charge",
     provisionAccountId: "Compte de provision / dépréciation",
-    effectiveDate: "Date d'effet (AAAA-MM-JJ)",
-    reviewDate: "Date de revue (AAAA-MM-JJ)",
+    effectiveDate: "Date d'effet",
+    reviewDate: "Date de revue",
     includeAgingPreview: "Inclure l'aperçu balance âgée AR",
     asOfDate: "Date d'arrêté (AAAA-MM-JJ)",
     tier91To180RatePercent: "Taux 91–180 j (%)",
     tier181To365RatePercent: "Taux 181–365 j (%)",
     tierOver365RatePercent: "Taux >365 j (%)",
     eventType: "Type d'événement",
-    eventDate: "Date d'événement (AAAA-MM-JJ)",
+    eventDate: "Date d'événement",
     amountCents: "Montant (centimes)",
     counterAccountId: "Compte de contrepartie",
     notes: "Notes",
@@ -162,6 +161,11 @@ export const translations: typeof enTranslations = {
     dueDate: "Échéance",
     invoiceCount: "Factures",
     actions: "Actions",
+    originalAmount: "Montant initial",
+    amount: "Montant",
+    releasedAmount: "Repris",
+    utilizedAmount: "Utilisé",
+    remainingAmount: "Restant",
   },
   placeholders: {
     title: "ex. Dépréciation créances échues exercice 2026",
@@ -227,8 +231,8 @@ export const translations: typeof enTranslations = {
     invalidCurrency: "La devise doit être un code ISO de 3 lettres majuscules.",
     currencyMismatch:
       "La devise de la provision doit correspondre à la devise fonctionnelle de la société.",
-    invalidAmount: "Le montant doit être un entier positif en centimes.",
-    amountRequired: "Un montant en centimes est requis pour cet événement.",
+    invalidAmount: "Saisissez un montant supérieur à 0.",
+    amountRequired: "Saisissez un montant supérieur à 0.",
     postAmountMismatch:
       "Le montant de comptabilisation initiale doit correspondre au montant d'origine.",
     exceedsRemaining:

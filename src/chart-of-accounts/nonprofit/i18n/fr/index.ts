@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       "Affectez chaque écriture à l'axe de son secteur. Les écritures sans affectation comptent dans l'activité principale. Pour retirer une affectation, choisissez le secteur et laissez l'axe vide.",
   },
   fields: {
+    currencyPlaceholder: "Devise de l'entreprise",
     companyId: "Société",
     from: "Du",
     fromHelp: "Vide : 1er janvier de cette année.",

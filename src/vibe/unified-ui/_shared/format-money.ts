@@ -72,3 +72,15 @@ export function formatDocDate(
     timeZone: "UTC",
   }).format(new Date(date));
 }
+
+/** "2026-12" as "December 2026"; anything else stays as it is. */
+export function formatDocMonth(month: string, locale: CountryLanguage): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(month);
+  return match
+    ? new Intl.DateTimeFormat(stableIntlLocale(locale), {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1))
+    : month;
+}

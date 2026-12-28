@@ -69,7 +69,6 @@ export const translations: typeof enTranslations = {
     readOnlyNotice:
       "Sie haben nur Lesezugriff auf das Hauptbuch dieses Unternehmens.",
     back: "Zurück",
-    amountHint: "Betrag in Cent eingeben, z. B. 150000 für 1.500,00.",
   },
   action: {
     title: "Rückstellung buchen oder anpassen",
@@ -135,15 +134,15 @@ export const translations: typeof enTranslations = {
     remainingAmountCents: "Restbetrag (Cent)",
     expenseAccountId: "Aufwandskonto",
     provisionAccountId: "Rückstellungs-/Wertberichtigungskonto",
-    effectiveDate: "Stichtag (JJJJ-MM-TT)",
-    reviewDate: "Prüfdatum (JJJJ-MM-TT)",
+    effectiveDate: "Stichtag",
+    reviewDate: "Prüfdatum",
     includeAgingPreview: "Forderungsalter-Vorschau einbeziehen",
     asOfDate: "Stichtag Vorschau (JJJJ-MM-TT)",
     tier91To180RatePercent: "Satz 91–180 T. (%)",
     tier181To365RatePercent: "Satz 181–365 T. (%)",
     tierOver365RatePercent: "Satz >365 T. (%)",
     eventType: "Ereignisart",
-    eventDate: "Buchungsdatum (JJJJ-MM-TT)",
+    eventDate: "Buchungsdatum",
     amountCents: "Betrag (Cent)",
     counterAccountId: "Gegenkonto",
     notes: "Notizen",
@@ -162,6 +161,11 @@ export const translations: typeof enTranslations = {
     dueDate: "Fälligkeitsdatum",
     invoiceCount: "Rechnungen",
     actions: "Aktionen",
+    originalAmount: "Ursprungsbetrag",
+    amount: "Betrag",
+    releasedAmount: "Aufgelöst",
+    utilizedAmount: "Verbraucht",
+    remainingAmount: "Restbetrag",
   },
   placeholders: {
     title: "z. B. Wertberichtigung überfälliger Forderungen GJ 2026",
@@ -228,9 +232,8 @@ export const translations: typeof enTranslations = {
       "Die Währung muss ein 3-stelliger ISO-Code in Großbuchstaben sein.",
     currencyMismatch:
       "Die Währung der Rückstellung muss der Funktionswährung des Unternehmens entsprechen.",
-    invalidAmount: "Der Betrag muss eine positive ganze Zahl in Cent sein.",
-    amountRequired:
-      "Für diese Ereignisart ist ein Betrag in Cent erforderlich.",
+    invalidAmount: "Geben Sie einen Betrag über 0 ein.",
+    amountRequired: "Geben Sie einen Betrag über 0 ein.",
     postAmountMismatch:
       "Der Erstbuchungsbetrag muss dem Ursprungsbetrag entsprechen.",
     exceedsRemaining:

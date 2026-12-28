@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       "Tandai jurnal dengan dimensi bidangnya. Jurnal tanpa tanda dihitung sebagai kegiatan utama. Untuk menghapus penetapan, pilih bidangnya lalu kosongkan dimensinya.",
   },
   fields: {
+    currencyPlaceholder: "Mata uang perusahaan",
     companyId: "Perusahaan",
     from: "Dari",
     fromHelp: "Kosong: 1 Januari tahun ini.",

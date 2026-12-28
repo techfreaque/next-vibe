@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
       "I conti di ricavo si contano o si escludono e non hanno una natura di costo.",
   },
   fields: {
+    currencyPlaceholder: "Valuta dell'azienda",
+    moreOptions: "Altre opzioni",
     companyId: "Azienda",
     from: "Dal",
     to: "Al",

@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       "Si nadie lo rescinde a tiempo, el contrato se prorroga otro periodo.",
     renewalMonths: "Duración de la prórroga (meses)",
     currency: "Moneda",
-    currencyHint: "Tres letras, p. ej. EUR. Vacío = moneda de la empresa.",
+    currencyHint: "Vacío = moneda de la empresa.",
     totalValue: "Importe del contrato",
     totalValueHint: "Total pactado para toda la vigencia, si lo hay.",
     tolerance: "Margen de tolerancia de precio (%)",

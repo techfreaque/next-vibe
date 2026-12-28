@@ -46,6 +46,7 @@ export const translations: typeof enTranslations = {
       fixFields: "हाइलाइट किए फ़ील्ड जाँचें और दोबारा कोशिश करें।",
       hiddenInvalid:
         "“{{field}}” गायब है या अमान्य है। पेज रीलोड करें और दोबारा कोशिश करें।",
+      showMeFirst: "पहले दिखाएँ",
     },
     toolUnavailable: {
       permissionTitle: "आपको इस टूल का एक्सेस नहीं है",

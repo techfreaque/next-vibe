@@ -119,6 +119,13 @@ export const translations: typeof enTranslations = {
       description: "Hai modifiche non salvate",
     },
   },
+  accountField: {
+    option: "{{code}} · {{name}}",
+    choose: "Scegli un conto",
+    optional: "Scegli un conto (facoltativo)",
+    loading: "Caricamento",
+    search: "Numero o nome",
+  },
   accountGet: {
     title: "Ottieni account",
     titleShort: "Account",
@@ -468,6 +475,8 @@ export const translations: typeof enTranslations = {
     },
     errorNotPosted: "Solo le voci POSTED possono essere invertite",
     errorAlreadyReversed: "L'ingresso è già stato invertito",
+    errorLaterStep:
+      "Una registrazione successiva dipende da questa. Storni prima quella successiva, oppure registri di nuovo dal prestito o dall'accantonamento.",
   },
   ledger: {
     widget: {

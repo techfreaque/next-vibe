@@ -51,6 +51,8 @@ export const translations = {
       "Revenue accounts can only be counted or left out, and have no cost class.",
   },
   fields: {
+    currencyPlaceholder: "Company currency",
+    moreOptions: "More options",
     companyId: "Company",
     from: "From",
     to: "To",

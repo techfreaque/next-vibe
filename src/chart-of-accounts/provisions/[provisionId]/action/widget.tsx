@@ -67,7 +67,6 @@ export function ProvisionActionWidget({
 
   const companyId = form.watch("companyId") ?? toolCompanyId;
   const eventType = form.watch("eventType");
-  const amountCents = form.watch("amountCents");
   const counterAccountId = form.watch("counterAccountId");
 
   useEffect(() => {
@@ -124,10 +123,6 @@ export function ProvisionActionWidget({
 
   const needsCounterAccount =
     eventType === "UTILIZE" || eventType === "RELEASE";
-  const formattedPreviewAmount =
-    Number.isSafeInteger(Number(amountCents)) && Number(amountCents) > 0
-      ? formatMoney(formatCents(Number(amountCents)), companyCurrency, locale)
-      : null;
 
   const openList = (): void => {
     navigation.push(provisionsListDef.GET, {
@@ -202,7 +197,7 @@ export function ProvisionActionWidget({
             value={formatDocDate(data.eventDateOut, locale)}
           />
           <DetailField
-            label={t("fields.amountCents")}
+            label={t("fields.amount")}
             value={formatMoney(
               formatCents(data.amountCentsOut),
               data.currency,
@@ -218,7 +213,7 @@ export function ProvisionActionWidget({
             value={t(`status.${data.status}`)}
           />
           <DetailField
-            label={t("fields.remainingAmountCents")}
+            label={t("fields.remainingAmount")}
             value={formatMoney(
               formatCents(data.remainingAmountCents),
               data.currency,
@@ -281,24 +276,19 @@ export function ProvisionActionWidget({
                 fieldName="eventDate"
                 field={children.eventDate}
               />
-              <Div className="flex flex-col gap-1">
-                <NumberFieldWidget
-                  fieldName="amountCents"
-                  field={children.amountCents}
-                />
-                {formattedPreviewAmount && (
-                  <Span className="text-xs text-muted-foreground">
-                    {formattedPreviewAmount}
-                  </Span>
-                )}
-              </Div>
+              <NumberFieldWidget
+                fieldName="amountCents"
+                presentation="cents"
+                currency={companyCurrency}
+                field={{ ...children.amountCents, label: "fields.amount" }}
+              />
               <TextFieldWidget fieldName="notes" field={children.notes} />
             </Div>
           </SectionGroup>
 
-          <SectionGroup title={t("action.accountingSection")}>
-            <Div className="grid gap-3 @md:grid-cols-2">
-              {needsCounterAccount && (
+          {needsCounterAccount && (
+            <SectionGroup title={t("action.accountingSection")}>
+              <Div className="grid gap-3 @md:grid-cols-2">
                 <Div className="flex flex-col gap-1">
                   <Span className="text-sm font-medium">
                     {t("fields.counterAccountId")}
@@ -329,32 +319,9 @@ export function ProvisionActionWidget({
                     {t("action.counterAccountHint")}
                   </Span>
                 </Div>
-              )}
-
-              <Div className="flex flex-col gap-1">
-                <TextFieldWidget
-                  fieldName="idempotencyKey"
-                  field={children.idempotencyKey}
-                />
-                <Div className="flex justify-end">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      form.setValue(
-                        "idempotencyKey",
-                        `prv-evt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-                        { shouldDirty: true, shouldValidate: true },
-                      );
-                    }}
-                  >
-                    {t("action.generateKeyAction")}
-                  </Button>
-                </Div>
               </Div>
-            </Div>
-          </SectionGroup>
+            </SectionGroup>
+          )}
 
           <Div className="flex justify-end">
             <SubmitButtonWidget<typeof definition.POST>

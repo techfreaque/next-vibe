@@ -210,14 +210,12 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "fields.effectiveDate" as const,
-        placeholder: "placeholders.effectiveDate" as const,
         schema: z.string().regex(ISO_DATE_REGEX),
       }),
       reviewDate: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "fields.reviewDate" as const,
-        placeholder: "placeholders.reviewDate" as const,
         schema: z
           .union([z.string().regex(ISO_DATE_REGEX), z.literal("")])
           .nullable()

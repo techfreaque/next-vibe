@@ -46,6 +46,7 @@ export const translations: typeof enTranslations = {
       fixFields: "Controlla i campi evidenziati e riprova.",
       hiddenInvalid:
         "“{{field}}” manca o non è valido. Ricarica la pagina e riprova.",
+      showMeFirst: "Mostra prima",
     },
     toolUnavailable: {
       permissionTitle: "Non hai accesso a questo strumento",

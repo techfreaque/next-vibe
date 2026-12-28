@@ -21,6 +21,7 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   formatDocDate,
+  formatDocMonth,
   formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
@@ -222,7 +223,7 @@ export function AccrualsCreateWidget({
           />
           <DetailField
             label={t("fields.startMonth")}
-            value={data.startMonthOut}
+            value={formatDocMonth(data.startMonthOut, locale)}
           />
           <DetailField
             label={t("fields.autoPost")}
@@ -253,7 +254,7 @@ export function AccrualsCreateWidget({
               id: inst.id,
               cells: {
                 installmentIndex: String(inst.installmentIndex),
-                periodMonth: inst.periodMonth,
+                periodMonth: formatDocMonth(inst.periodMonth, locale),
                 postingDate: formatDocDate(inst.postingDate, locale),
                 amount: formatMoney(inst.amount, data.currency, locale),
                 status: statusCell,
@@ -265,7 +266,7 @@ export function AccrualsCreateWidget({
               {data.installments.map((inst) => (
                 <ListItem
                   key={inst.id}
-                  title={`#${inst.installmentIndex} · ${inst.periodMonth}`}
+                  title={`#${inst.installmentIndex} · ${formatDocMonth(inst.periodMonth, locale)}`}
                   subtitle={formatDocDate(inst.postingDate, locale)}
                   meta={formatMoney(inst.amount, data.currency, locale)}
                 />
@@ -323,6 +324,21 @@ export function AccrualsCreateWidget({
               )}
               <SelectFieldWidget fieldName="kind" field={children.kind} />
               <TextFieldWidget fieldName="name" field={children.name} />
+              <NumberFieldWidget
+                fieldName="totalAmount"
+                presentation="money"
+                currency={companyCurrency}
+                field={children.totalAmount}
+              />
+              <NumberFieldWidget
+                fieldName="installmentCount"
+                presentation="quantity"
+                field={children.installmentCount}
+              />
+              <TextFieldWidget
+                fieldName="startMonth"
+                field={children.startMonth}
+              />
               <TextFieldWidget
                 fieldName="evidenceReference"
                 field={children.evidenceReference}
@@ -331,20 +347,8 @@ export function AccrualsCreateWidget({
                 fieldName="description"
                 field={children.description}
               />
-              <NumberFieldWidget
-                fieldName="totalAmount"
-                field={children.totalAmount}
-              />
-              <TextFieldWidget
-                fieldName="startMonth"
-                field={children.startMonth}
-              />
-              <NumberFieldWidget
-                fieldName="installmentCount"
-                field={children.installmentCount}
-              />
             </Div>
-            <Div className="flex flex-col gap-1 pt-2">
+            <Div className="flex flex-col gap-1 pt-4">
               <BooleanFieldWidget
                 fieldName="autoPost"
                 field={children.autoPost}
@@ -370,7 +374,7 @@ export function AccrualsCreateWidget({
                     })
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label={t("fields.debitAccountId")}>
                     <SelectValue placeholder={t("create.selectAccount")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -396,7 +400,7 @@ export function AccrualsCreateWidget({
                     })
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label={t("fields.creditAccountId")}>
                     <SelectValue placeholder={t("create.selectAccount")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -439,7 +443,7 @@ export function AccrualsCreateWidget({
                     id: `${item.installmentIndex}:${item.periodMonth}`,
                     cells: {
                       installmentIndex: String(item.installmentIndex),
-                      periodMonth: item.periodMonth,
+                      periodMonth: formatDocMonth(item.periodMonth, locale),
                       postingDate: formatDocDate(item.postingDate, locale),
                       amount: formatMoney(item.amount, companyCurrency, locale),
                     },
@@ -449,7 +453,7 @@ export function AccrualsCreateWidget({
                       {previewPlan.map((item) => (
                         <ListItem
                           key={`${item.installmentIndex}:${item.periodMonth}`}
-                          title={`#${item.installmentIndex} · ${item.periodMonth}`}
+                          title={`#${item.installmentIndex} · ${formatDocMonth(item.periodMonth, locale)}`}
                           subtitle={formatDocDate(item.postingDate, locale)}
                           meta={formatMoney(
                             item.amount,

@@ -43,3 +43,11 @@ test("round-trips the exact edit value and retains legacy decimal strings", () =
     "12.3456",
   );
 });
+
+test("shows stored cents as an amount and stores a typed amount as cents", () => {
+  expect(decimalInputText(123_450, "en-US", "cents", false)).toBe("1234.50");
+  expect(decimalInputText(123_450, "de-DE", "cents", true)).toBe("1234,5");
+  expect(parseDecimalInput("1.234,56", "de-DE", "cents")).toBe(123_456);
+  expect(parseDecimalInput("0.29", "en-US", "cents")).toBe(29);
+  expect(parseDecimalInput("19.99", "en-US", "cents")).toBe(1999);
+});

@@ -23,6 +23,7 @@ import {
 } from "../enum";
 import { migrateCloseReceiptFixture } from "../period/[periodId]/close/test-fixture";
 import { formatJournalUnits } from "../shared/journal-validation";
+import { REVERSAL_SOURCE_TEST_DDL } from "./reversal-source-ddl";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
@@ -65,6 +66,7 @@ const user: JwtPrivatePayloadType = {
 };
 
 beforeAll(async () => {
+  await pg.exec(REVERSAL_SOURCE_TEST_DDL);
   await pg.exec(`
     CREATE TABLE bank_statement_lines (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -133,7 +135,10 @@ beforeAll(async () => {
   `);
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   await migrateCloseReceiptFixture(pg);
-  const annualClose = new URL("../../../drizzle/20261207002500_accounting_year_closings.sql", import.meta.url);
+  const annualClose = new URL(
+    "../../../drizzle/20261207002500_accounting_year_closings.sql",
+    import.meta.url,
+  );
   await pg.exec(await Bun.file(annualClose).text());
 });
 
@@ -169,14 +174,21 @@ test("manual journal writes, period closing, and reversal preserve ledger histor
   };
   const create = (data: CoaJournalCreateRequestOutput) =>
     CoaJournalCreateRepository.createEntry(data, user, logger, defaultLocale);
-  const [preview] = await db.select({ updatedAt: accountingPeriods.updatedAt }).from(accountingPeriods).where(eq(accountingPeriods.id, january));
-  const close = () => CoaPeriodCloseRepository.closePeriod(
-    january,
-    { revision: preview.updatedAt.toISOString(), accrualEvidence: "January accounting review" },
-    user,
-    logger,
-    defaultLocale,
-  );
+  const [preview] = await db
+    .select({ updatedAt: accountingPeriods.updatedAt })
+    .from(accountingPeriods)
+    .where(eq(accountingPeriods.id, january));
+  const close = () =>
+    CoaPeriodCloseRepository.closePeriod(
+      january,
+      {
+        revision: preview.updatedAt.toISOString(),
+        accrualEvidence: "January accounting review",
+      },
+      user,
+      logger,
+      defaultLocale,
+    );
   const reverse = (entryId: string, date: string) =>
     CoaJournalReverseRepository.reverseEntry(
       { entryId, reversalDate: new Date(date) },
@@ -338,7 +350,12 @@ test("manual journal writes, period closing, and reversal preserve ledger histor
 
   const secondPage = await CoaLedgerRepository.getLedger(
     bank,
-    { page: 2, pageSize: 1, dateFrom: new Date("2026-01-01"), dateTo: new Date("2026-02-28") },
+    {
+      page: 2,
+      pageSize: 1,
+      dateFrom: new Date("2026-01-01"),
+      dateTo: new Date("2026-02-28"),
+    },
     user.id,
     logger,
     defaultLocale,

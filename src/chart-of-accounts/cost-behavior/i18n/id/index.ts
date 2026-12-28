@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
       "Akun pendapatan hanya dihitung atau dikecualikan dan tidak punya kelas biaya.",
   },
   fields: {
+    currencyPlaceholder: "Mata uang perusahaan",
+    moreOptions: "Opsi lainnya",
     companyId: "Perusahaan",
     from: "Dari",
     to: "Sampai",

@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     autoRenewHint: "Bez wypowiedzenia umowa obowiązuje przez kolejny okres.",
     renewalMonths: "Okres przedłużenia (miesiące)",
     currency: "Waluta",
-    currencyHint: "Trzy litery, np. PLN. Puste = waluta firmy.",
+    currencyHint: "Puste = waluta firmy.",
     totalValue: "Wartość umowy",
     totalValueHint: "Uzgodniona kwota za cały okres umowy, jeśli jest.",
     tolerance: "Tolerancja cenowa (%)",

@@ -69,7 +69,6 @@ export const translations: typeof enTranslations = {
     readOnlyNotice:
       "Hai accesso in sola lettura alla contabilità di questa azienda.",
     back: "Indietro",
-    amountHint: "Inserisci l'importo in centesimi, es. 150000 per 1.500,00.",
   },
   action: {
     title: "Contabilizza o modifica accantonamento",
@@ -135,15 +134,15 @@ export const translations: typeof enTranslations = {
     remainingAmountCents: "Residuo (centesimi)",
     expenseAccountId: "Conto di costo",
     provisionAccountId: "Conto fondo / svalutazione",
-    effectiveDate: "Data efficacia (AAAA-MM-GG)",
-    reviewDate: "Data revisione (AAAA-MM-GG)",
+    effectiveDate: "Data efficacia",
+    reviewDate: "Data revisione",
     includeAgingPreview: "Includi anteprima scadenzario crediti",
     asOfDate: "Data di riferimento (AAAA-MM-GG)",
     tier91To180RatePercent: "Aliquota 91–180 gg (%)",
     tier181To365RatePercent: "Aliquota 181–365 gg (%)",
     tierOver365RatePercent: "Aliquota >365 gg (%)",
     eventType: "Tipo evento",
-    eventDate: "Data evento (AAAA-MM-GG)",
+    eventDate: "Data evento",
     amountCents: "Importo (centesimi)",
     counterAccountId: "Conto di contropartita",
     notes: "Note",
@@ -162,6 +161,11 @@ export const translations: typeof enTranslations = {
     dueDate: "Scadenza",
     invoiceCount: "Fatture",
     actions: "Azioni",
+    originalAmount: "Importo originale",
+    amount: "Importo",
+    releasedAmount: "Rilasciato",
+    utilizedAmount: "Utilizzato",
+    remainingAmount: "Residuo",
   },
   placeholders: {
     title: "es. Fondo svalutazione crediti scaduti 2026",
@@ -228,9 +232,8 @@ export const translations: typeof enTranslations = {
       "La valuta deve essere un codice ISO maiuscolo di 3 lettere.",
     currencyMismatch:
       "La valuta dell'accantonamento deve corrispondere alla valuta funzionale aziendale.",
-    invalidAmount:
-      "L'importo deve essere un numero intero positivo in centesimi.",
-    amountRequired: "L'importo in centesimi è obbligatorio per questo evento.",
+    invalidAmount: "Inserisca un importo maggiore di 0.",
+    amountRequired: "Inserisca un importo maggiore di 0.",
     postAmountMismatch:
       "L'importo iniziale di registrazione deve coincidere con l'importo originale.",
     exceedsRemaining:

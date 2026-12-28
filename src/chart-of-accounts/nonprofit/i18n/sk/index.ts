@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       "Zápisy označte dimenziou ich oblasti. Neoznačené zápisy sa počítajú do hlavnej činnosti. Ak chcete priradenie zrušiť, vyberte oblasť a dimenziu nechajte prázdnu.",
   },
   fields: {
+    currencyPlaceholder: "Mena firmy",
     companyId: "Firma",
     from: "Od",
     fromHelp: "Prázdne: 1. januára tohto roka.",

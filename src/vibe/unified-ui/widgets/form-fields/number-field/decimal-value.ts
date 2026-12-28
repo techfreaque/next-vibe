@@ -2,7 +2,8 @@ import type { CountryLanguage } from "../../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../../core/i18n/core/language-utils";
 import { exactNumberFormat } from "../../../_shared/format-number";
 
-export type DecimalPresentation = "quantity" | "money" | "percent";
+/** `cents` stores whole minor units; the person reads and types the amount. */
+export type DecimalPresentation = "quantity" | "money" | "percent" | "cents";
 
 export function decimalInputText(
   value: number | string | null | undefined,
@@ -16,6 +17,9 @@ export function decimalInputText(
   }
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return "";
+  }
+  if (presentation === "cents") {
+    return decimalInputText(value / 100, locale, "money", editing, currency);
   }
   if (presentation === "money" && !editing) {
     // Keep the existing two-place display for older callers without a currency.
@@ -87,6 +91,8 @@ export function parseDecimalInput(
     return Number.NaN;
   }
   const decimal = `${negative ? "-" : ""}${integer || "0"}.${decimals}`;
-  const value = Number(presentation === "percent" ? `${decimal}e-2` : decimal);
+  const shift =
+    presentation === "percent" ? "e-2" : presentation === "cents" ? "e2" : "";
+  const value = Number(`${decimal}${shift}`);
   return Number.isFinite(value) ? value : Number.NaN;
 }

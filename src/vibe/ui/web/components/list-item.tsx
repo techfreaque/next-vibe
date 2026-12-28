@@ -16,6 +16,10 @@ export type ListItemProps = {
   selected?: boolean;
 } & StyleType;
 
+/** The buttons of a row act alone; only the rest of the row opens the record. */
+const cameFromActions = (target: EventTarget): boolean =>
+  target instanceof Element && !!target.closest("[data-list-item-actions]");
+
 export function ListItem({
   avatar,
   title,
@@ -40,9 +44,17 @@ export function ListItem({
       style={style}
       {...(onClick
         ? {
-            onClick,
+            onClick: (e: React.MouseEvent<HTMLElement>) => {
+              if (!cameFromActions(e.target)) {
+                onClick();
+              }
+            },
             onKeyDown: (e: React.KeyboardEvent) => {
-              if (e.key === "Enter" || e.key === " ") {
+              // A button inside the row handles its own keys.
+              if (
+                e.target === e.currentTarget &&
+                (e.key === "Enter" || e.key === " ")
+              ) {
                 e.preventDefault();
                 onClick();
               }
@@ -71,7 +83,10 @@ export function ListItem({
       </div>
       {trailing ? <div className="flex-shrink-0">{trailing}</div> : null}
       {actions ? (
-        <div className="flex items-center gap-1 flex-shrink-0 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100">
+        <div
+          data-list-item-actions
+          className="flex items-center gap-1 flex-shrink-0"
+        >
           {actions}
         </div>
       ) : null}

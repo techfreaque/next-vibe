@@ -51,7 +51,7 @@ import {
   pickerDateFromUtcDay,
   utcDayFromPickerDate,
 } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useId, useMemo } from "react";
 
@@ -1067,7 +1067,8 @@ export function FinancialAnalysisWidget({
             }
           />
           <Div className="w-40">
-            <TextFieldWidget
+            <CurrencySelectFieldWidget
+              emptyIsCompanyCurrency
               fieldName="currency"
               field={{
                 ...children.currency,

@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
       "Contas de receita só são contadas ou excluídas e não têm tipo de custo.",
   },
   fields: {
+    currencyPlaceholder: "Moeda da empresa",
+    moreOptions: "Mais opções",
     companyId: "Empresa",
     from: "De",
     to: "Até",

@@ -66,8 +66,6 @@ export const translations = {
     postNowAction: "Post to ledger",
     readOnlyNotice: "You have read-only access to this company's ledger.",
     back: "Back",
-    amountHint:
-      "Enter the amount in minor units (cents), e.g. 150000 for 1,500.00.",
   },
   action: {
     title: "Post or adjust provision",
@@ -132,15 +130,15 @@ export const translations = {
     remainingAmountCents: "Remaining (cents)",
     expenseAccountId: "Expense account",
     provisionAccountId: "Provision / allowance account",
-    effectiveDate: "Effective date (YYYY-MM-DD)",
-    reviewDate: "Review date (YYYY-MM-DD)",
+    effectiveDate: "Effective date",
+    reviewDate: "Review date",
     includeAgingPreview: "Include AR bad-debt aging preview",
     asOfDate: "As-of date (YYYY-MM-DD)",
     tier91To180RatePercent: "91–180d rate (%)",
     tier181To365RatePercent: "181–365d rate (%)",
     tierOver365RatePercent: ">365d rate (%)",
     eventType: "Event type",
-    eventDate: "Event date (YYYY-MM-DD)",
+    eventDate: "Event date",
     amountCents: "Amount (cents)",
     counterAccountId: "Counter account",
     notes: "Notes",
@@ -159,6 +157,11 @@ export const translations = {
     dueDate: "Due date",
     invoiceCount: "Invoices",
     actions: "Actions",
+    originalAmount: "Original amount",
+    amount: "Amount",
+    releasedAmount: "Released",
+    utilizedAmount: "Utilized",
+    remainingAmount: "Remaining",
   },
   placeholders: {
     title: "e.g. FY2026 bad-debt allowance for overdue invoices",
@@ -220,8 +223,8 @@ export const translations = {
     invalidCurrency: "Currency must be a 3-letter uppercase ISO code.",
     currencyMismatch:
       "Provision currency must match the company's functional currency.",
-    invalidAmount: "Amount must be a positive integer in minor units (cents).",
-    amountRequired: "Amount in cents is required for this event type.",
+    invalidAmount: "Enter an amount above 0.",
+    amountRequired: "Enter an amount above 0.",
     postAmountMismatch:
       "Initial POST amount must match the provision's original amount.",
     exceedsRemaining:

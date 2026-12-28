@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       "Assegna alle registrazioni la dimensione della loro area. Le registrazioni senza assegnazione contano come attività principale. Per togliere un'assegnazione, scegli l'area e lascia vuota la dimensione.",
   },
   fields: {
+    currencyPlaceholder: "Valuta dell'azienda",
     companyId: "Azienda",
     from: "Dal",
     fromHelp: "Vuoto: 1° gennaio di quest'anno.",

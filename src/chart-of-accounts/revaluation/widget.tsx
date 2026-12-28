@@ -29,7 +29,7 @@ import {
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
+import { PreviewSubmitWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/preview-submit";
 import { type JSX, useEffect, useRef } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
@@ -48,7 +48,6 @@ export function FxRevaluationWidget({
   const navigation = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
   const toolCompanyId = useToolCompanyId();
-  const dryRun = form?.watch("dryRun") ?? true;
 
   const initialized = useRef(false);
   useEffect(() => {
@@ -83,12 +82,10 @@ export function FxRevaluationWidget({
       title={t("revaluation.title")}
       description={t("revaluation.description")}
       primaryAction={
-        <SubmitButtonWidget<typeof definition.POST>
-          field={{
-            text: dryRun
-              ? "revaluation.previewAction"
-              : "revaluation.postAction",
-          }}
+        <PreviewSubmitWidget
+          fieldName="dryRun"
+          action={t("revaluation.postAction")}
+          previewed={data?.dryRunResponse === true}
         />
       }
     >
@@ -101,10 +98,6 @@ export function FxRevaluationWidget({
         )}
         <DateFieldWidget fieldName="asOfDate" field={field.children.asOfDate} />
         <Div className="flex flex-col gap-3 pt-1">
-          <BooleanFieldWidget
-            fieldName="dryRun"
-            field={field.children.dryRun}
-          />
           <BooleanFieldWidget
             fieldName="postReversalNextDay"
             field={field.children.postReversalNextDay}

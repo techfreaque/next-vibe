@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       "Marque cada lançamento com a dimensão da sua esfera. Lançamentos sem marcação contam como atividade principal. Para limpar uma atribuição, escolha a esfera e deixe a dimensão vazia.",
   },
   fields: {
+    currencyPlaceholder: "Moeda da empresa",
     companyId: "Empresa",
     from: "De",
     fromHelp: "Vazio: 1º de janeiro deste ano.",

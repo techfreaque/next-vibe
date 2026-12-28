@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     autoRenewHint: "Sem aviso prévio, o contrato segue por mais um período.",
     renewalMonths: "Período de renovação (meses)",
     currency: "Moeda",
-    currencyHint: "Três letras, ex.: EUR. Em branco = moeda da empresa.",
+    currencyHint: "Em branco = moeda da empresa.",
     totalValue: "Valor do contrato",
     totalValueHint: "Total acordado para toda a vigência, se houver.",
     tolerance: "Tolerância de preço (%)",

@@ -69,7 +69,6 @@ export const translations: typeof enTranslations = {
     readOnlyNotice:
       "Máte prístup len na čítanie do hlavnej knihy tejto spoločnosti.",
     back: "Späť",
-    amountHint: "Zadajte sumu v centoch, napr. 150000 pre 1 500,00.",
   },
   action: {
     title: "Zaúčtovať alebo upraviť rezervu",
@@ -135,15 +134,15 @@ export const translations: typeof enTranslations = {
     remainingAmountCents: "Zostatok (centy)",
     expenseAccountId: "Nákladový účet",
     provisionAccountId: "Účet rezervy / opravnej položky",
-    effectiveDate: "Dátum účinnosti (RRRR-MM-DD)",
-    reviewDate: "Dátum revízie (RRRR-MM-DD)",
+    effectiveDate: "Dátum účinnosti",
+    reviewDate: "Dátum revízie",
     includeAgingPreview: "Zahrnúť náhľad starnutia pohľadávok",
     asOfDate: "K dátumu (RRRR-MM-DD)",
     tier91To180RatePercent: "Sadzba 91–180 d (%)",
     tier181To365RatePercent: "Sadzba 181–365 d (%)",
     tierOver365RatePercent: "Sadzba >365 d (%)",
     eventType: "Typ udalosti",
-    eventDate: "Dátum udalosti (RRRR-MM-DD)",
+    eventDate: "Dátum udalosti",
     amountCents: "Suma (centy)",
     counterAccountId: "Protiúčet",
     notes: "Poznámky",
@@ -162,6 +161,11 @@ export const translations: typeof enTranslations = {
     dueDate: "Splatnosť",
     invoiceCount: "Faktúry",
     actions: "Akcie",
+    originalAmount: "Pôvodná suma",
+    amount: "Suma",
+    releasedAmount: "Rozpustené",
+    utilizedAmount: "Čerpané",
+    remainingAmount: "Zostatok",
   },
   placeholders: {
     title: "napr. Opravná položka k pohľadávkam po splatnosti 2026",
@@ -222,8 +226,8 @@ export const translations: typeof enTranslations = {
     invalidCurrency: "Mena musí byť 3-písmenový ISO kód veľkými písmenami.",
     currencyMismatch:
       "Mena rezervy sa musí zhodovať s funkčnou menou spoločnosti.",
-    invalidAmount: "Suma musí byť kladné celé číslo v centoch.",
-    amountRequired: "Pre tento typ udalosti je povinná suma v centoch.",
+    invalidAmount: "Zadajte sumu vyššiu ako 0.",
+    amountRequired: "Zadajte sumu vyššiu ako 0.",
     postAmountMismatch:
       "Suma prvotného zaúčtovania sa musí rovnať pôvodnej sume rezervy.",
     exceedsRemaining:

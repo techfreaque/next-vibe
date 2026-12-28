@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       "Versehen Sie Buchungen mit der Dimension ihres Bereichs. Buchungen ohne Kennzeichnung zählen zur Haupttätigkeit. Um eine Zuordnung zu löschen, wählen Sie den Bereich und lassen die Dimension leer.",
   },
   fields: {
+    currencyPlaceholder: "Unternehmenswährung",
     companyId: "Unternehmen",
     from: "Von",
     fromHelp: "Leer: 1. Januar dieses Jahres.",

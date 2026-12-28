@@ -119,6 +119,13 @@ export const translations: typeof enTranslations = {
       description: "Masz niezapisane zmiany",
     },
   },
+  accountField: {
+    option: "{{code}} · {{name}}",
+    choose: "Wybierz konto",
+    optional: "Wybierz konto (opcjonalnie)",
+    loading: "Wczytywanie",
+    search: "Numer lub nazwa",
+  },
   accountGet: {
     widget: {
       active: "Aktywne",
@@ -455,6 +462,8 @@ export const translations: typeof enTranslations = {
     },
     errorNotPosted: "Tylko zaksięgowane zapisy mogą być stornowane",
     errorAlreadyReversed: "Zapis został już stornowany",
+    errorLaterStep:
+      "Późniejszy zapis opiera się na tym. Najpierw wystornuj późniejszy albo zaksięguj ponownie z kredytu lub rezerwy.",
   },
   ledger: {
     widget: {

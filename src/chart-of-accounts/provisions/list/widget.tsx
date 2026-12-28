@@ -643,7 +643,7 @@ export function ProvisionsListWidget(): JSX.Element {
 
                     <DetailGrid>
                       <DetailField
-                        label={t("fields.originalAmountCents")}
+                        label={t("fields.originalAmount")}
                         value={formatMoney(
                           formatCents(item.originalAmountCents),
                           item.currency,
@@ -651,7 +651,7 @@ export function ProvisionsListWidget(): JSX.Element {
                         )}
                       />
                       <DetailField
-                        label={t("fields.remainingAmountCents")}
+                        label={t("fields.remainingAmount")}
                         value={formatMoney(
                           formatCents(item.remainingAmountCents),
                           item.currency,
@@ -659,7 +659,7 @@ export function ProvisionsListWidget(): JSX.Element {
                         )}
                       />
                       <DetailField
-                        label={t("fields.utilizedAmountCents")}
+                        label={t("fields.utilizedAmount")}
                         value={formatMoney(
                           formatCents(item.utilizedAmountCents),
                           item.currency,
@@ -667,7 +667,7 @@ export function ProvisionsListWidget(): JSX.Element {
                         )}
                       />
                       <DetailField
-                        label={t("fields.releasedAmountCents")}
+                        label={t("fields.releasedAmount")}
                         value={formatMoney(
                           formatCents(item.releasedAmountCents),
                           item.currency,
@@ -720,7 +720,7 @@ export function ProvisionsListWidget(): JSX.Element {
                         columns={[
                           { id: "eventType", label: t("fields.eventType") },
                           { id: "eventDate", label: t("fields.eventDate") },
-                          { id: "amount", label: t("fields.amountCents") },
+                          { id: "amount", label: t("fields.amount") },
                           {
                             id: "counterAccount",
                             label: t("fields.counterAccountId"),

@@ -122,6 +122,13 @@ export const translations: typeof enTranslations = {
       description: "Você tem alterações que ainda não foram salvas",
     },
   },
+  accountField: {
+    option: "{{code}} · {{name}}",
+    choose: "Escolher conta",
+    optional: "Escolher conta (opcional)",
+    loading: "Carregando",
+    search: "Número ou nome",
+  },
   accountGet: {
     title: "Consultar conta",
     titleShort: "Conta",
@@ -465,6 +472,8 @@ export const translations: typeof enTranslations = {
     },
     errorNotPosted: "Só é possível estornar lançamentos com status POSTED",
     errorAlreadyReversed: "Este lançamento já foi estornado",
+    errorLaterStep:
+      "Um lançamento posterior depende deste. Estorne primeiro o posterior ou contabilize de novo pelo empréstimo ou pela provisão.",
   },
   ledger: {
     widget: {

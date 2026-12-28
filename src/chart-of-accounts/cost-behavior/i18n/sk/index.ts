@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
       "Výnosové účty sa len započítajú alebo vynechajú a nemajú druh nákladu.",
   },
   fields: {
+    currencyPlaceholder: "Mena firmy",
+    moreOptions: "Ďalšie možnosti",
     companyId: "Firma",
     from: "Od",
     to: "Do",

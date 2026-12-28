@@ -46,6 +46,7 @@ export const translations: typeof enTranslations = {
       fixFields: "Periksa kolom yang disorot, lalu coba lagi.",
       hiddenInvalid:
         "“{{field}}” belum diisi atau tidak valid. Muat ulang halaman, lalu coba lagi.",
+      showMeFirst: "Lihat dulu",
     },
     toolUnavailable: {
       permissionTitle: "Anda tidak punya akses ke alat ini",

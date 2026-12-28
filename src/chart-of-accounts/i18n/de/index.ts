@@ -122,6 +122,13 @@ export const translations: typeof enTranslations = {
       description: "Sie haben ungespeicherte Änderungen",
     },
   },
+  accountField: {
+    option: "{{code}} · {{name}}",
+    choose: "Konto wählen",
+    optional: "Konto wählen (optional)",
+    loading: "Wird geladen",
+    search: "Nummer oder Name",
+  },
   accountGet: {
     widget: {
       active: "Aktiv",
@@ -461,6 +468,8 @@ export const translations: typeof enTranslations = {
     },
     errorNotPosted: "Nur gebuchte Buchungen können storniert werden",
     errorAlreadyReversed: "Buchung wurde bereits storniert",
+    errorLaterStep:
+      "Eine spätere Buchung baut auf dieser auf. Stornieren Sie zuerst die spätere Buchung oder buchen Sie im Kredit oder in der Rückstellung neu.",
   },
   ledger: {
     widget: {

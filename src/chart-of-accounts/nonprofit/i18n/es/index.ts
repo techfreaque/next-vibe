@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       "Asigna a cada asiento la dimensión de su ámbito. Los asientos sin asignar cuentan como actividad principal. Para quitar una asignación, elige el ámbito y deja la dimensión vacía.",
   },
   fields: {
+    currencyPlaceholder: "Moneda de la empresa",
     companyId: "Empresa",
     from: "Desde",
     fromHelp: "Vacío: 1 de enero de este año.",

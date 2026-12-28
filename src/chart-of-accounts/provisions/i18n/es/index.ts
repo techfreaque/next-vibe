@@ -69,7 +69,6 @@ export const translations: typeof enTranslations = {
     readOnlyNotice:
       "Tienes acceso de solo lectura al libro mayor de esta empresa.",
     back: "Volver",
-    amountHint: "Ingresa el importe en centavos, p. ej. 150000 para 1.500,00.",
   },
   action: {
     title: "Contabilizar o ajustar provisión",
@@ -135,15 +134,15 @@ export const translations: typeof enTranslations = {
     remainingAmountCents: "Restante (centavos)",
     expenseAccountId: "Cuenta de gasto",
     provisionAccountId: "Cuenta de provisión / deterioro",
-    effectiveDate: "Fecha efectiva (AAAA-MM-DD)",
-    reviewDate: "Fecha de revisión (AAAA-MM-DD)",
+    effectiveDate: "Fecha efectiva",
+    reviewDate: "Fecha de revisión",
     includeAgingPreview: "Incluir vista previa de antigüedad AR",
     asOfDate: "Fecha de corte (AAAA-MM-DD)",
     tier91To180RatePercent: "Tasa 91–180 d (%)",
     tier181To365RatePercent: "Tasa 181–365 d (%)",
     tierOver365RatePercent: "Tasa >365 d (%)",
     eventType: "Tipo de evento",
-    eventDate: "Fecha del evento (AAAA-MM-DD)",
+    eventDate: "Fecha del evento",
     amountCents: "Importe (centavos)",
     counterAccountId: "Contracuenta",
     notes: "Notas",
@@ -162,6 +161,11 @@ export const translations: typeof enTranslations = {
     dueDate: "Vencimiento",
     invoiceCount: "Facturas",
     actions: "Acciones",
+    originalAmount: "Importe original",
+    amount: "Importe",
+    releasedAmount: "Revertido",
+    utilizedAmount: "Utilizado",
+    remainingAmount: "Restante",
   },
   placeholders: {
     title: "p. ej. Deterioro de facturas vencidas 2026",
@@ -224,9 +228,8 @@ export const translations: typeof enTranslations = {
     invalidCurrency: "La moneda debe ser un código ISO de 3 letras mayúsculas.",
     currencyMismatch:
       "La moneda de la provisión debe coincidir con la moneda funcional de la empresa.",
-    invalidAmount:
-      "El importe debe ser un entero positivo en unidades menores (centavos).",
-    amountRequired: "El importe en centavos es obligatorio para este evento.",
+    invalidAmount: "Introduzca un importe mayor que 0.",
+    amountRequired: "Introduzca un importe mayor que 0.",
     postAmountMismatch:
       "El importe inicial debe coincidir con el importe original de la provisión.",
     exceedsRemaining:

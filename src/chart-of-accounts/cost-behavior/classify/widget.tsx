@@ -15,6 +15,8 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
+
 import type definition from "./definition";
 
 export function CostClassifyWidget({
@@ -69,7 +71,11 @@ export function CostClassifyWidget({
     >
       <AdminFormSection title={t("classify.titleShort")} columns={2}>
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-        <EntityPickerFieldWidget fieldName="accountId" field={c.accountId} />
+        <AccountFieldWidget
+          fieldName="accountId"
+          field={c.accountId}
+          prefer={["EXPENSE"]}
+        />
         <SelectFieldWidget fieldName="costBehavior" field={c.costBehavior} />
         <SelectFieldWidget fieldName="costClass" field={c.costClass} />
       </AdminFormSection>

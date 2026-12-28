@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
       "Un compte de produits est compté ou exclu, sans nature de coût.",
   },
   fields: {
+    currencyPlaceholder: "Devise de l'entreprise",
+    moreOptions: "Plus d'options",
     companyId: "Société",
     from: "Du",
     to: "Au",

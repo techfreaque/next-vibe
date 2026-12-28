@@ -68,7 +68,6 @@ export const translations: typeof enTranslations = {
     postNowAction: "Zaksięguj w księdze",
     readOnlyNotice: "Masz dostęp tylko do odczytu księgi tej firmy.",
     back: "Wstecz",
-    amountHint: "Wprowadź kwotę w groszach/centach, np. 150000 dla 1 500,00.",
   },
   action: {
     title: "Zaksięguj lub skoryguj rezerwę",
@@ -133,15 +132,15 @@ export const translations: typeof enTranslations = {
     remainingAmountCents: "Pozostało (grosze/centy)",
     expenseAccountId: "Konto kosztów",
     provisionAccountId: "Konto rezerwy / odpisu",
-    effectiveDate: "Data obowiązywania (RRRR-MM-DD)",
-    reviewDate: "Data przeglądu (RRRR-MM-DD)",
+    effectiveDate: "Data obowiązywania",
+    reviewDate: "Data przeglądu",
     includeAgingPreview: "Dołącz podgląd wiekowania należności",
     asOfDate: "Stan na dzień (RRRR-MM-DD)",
     tier91To180RatePercent: "Stawka 91–180 dni (%)",
     tier181To365RatePercent: "Stawka 181–365 dni (%)",
     tierOver365RatePercent: "Stawka >365 dni (%)",
     eventType: "Typ zdarzenia",
-    eventDate: "Data zdarzenia (RRRR-MM-DD)",
+    eventDate: "Data zdarzenia",
     amountCents: "Kwota (grosze/centy)",
     counterAccountId: "Konto przeciwstawne",
     notes: "Uwagi",
@@ -160,6 +159,11 @@ export const translations: typeof enTranslations = {
     dueDate: "Termin płatności",
     invoiceCount: "Faktury",
     actions: "Akcje",
+    originalAmount: "Kwota pierwotna",
+    amount: "Kwota",
+    releasedAmount: "Rozwiązane",
+    utilizedAmount: "Wykorzystane",
+    remainingAmount: "Pozostało",
   },
   placeholders: {
     title: "np. Odpis na przeterminowane należności 2026",
@@ -221,9 +225,8 @@ export const translations: typeof enTranslations = {
     invalidCurrency: "Waluta musi być 3-literowym kodem ISO wielkimi literami.",
     currencyMismatch:
       "Waluta rezerwy musi być zgodna z walutą funkcjonalną firmy.",
-    invalidAmount:
-      "Kwota musi być dodatnią liczbą całkowitą w jednostkach mniejszych.",
-    amountRequired: "Dla tego zdarzenia wymagana jest kwota.",
+    invalidAmount: "Podaj kwotę większą od 0.",
+    amountRequired: "Podaj kwotę większą od 0.",
     postAmountMismatch:
       "Kwota pierwotnego księgowania musi być równa kwocie rezerwy.",
     exceedsRemaining:

@@ -22,7 +22,7 @@ const DimensionsManageWidgetLazy = lazyWidget(() =>
 );
 
 const DimensionsSaveWidgetLazy = lazyWidget(() =>
-  import("./widget").then((m) => ({ default: m.DimensionsSaveWidget })),
+  import("./save-widget").then((m) => ({ default: m.DimensionsSaveWidget })),
 );
 
 const allowedRoles = [

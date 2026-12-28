@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       "Sans résiliation dans les délais, le contrat repart pour une nouvelle période.",
     renewalMonths: "Durée de reconduction (mois)",
     currency: "Devise",
-    currencyHint: "Trois lettres, ex. EUR. Vide = devise de l'entreprise.",
+    currencyHint: "Vide = devise de l'entreprise.",
     totalValue: "Montant du contrat",
     totalValueHint: "Montant total convenu sur toute la durée, s'il y en a un.",
     tolerance: "Tolérance de prix (%)",

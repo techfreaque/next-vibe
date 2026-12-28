@@ -122,6 +122,13 @@ export const translations: typeof enTranslations = {
       description: "Tienes cambios sin guardar",
     },
   },
+  accountField: {
+    option: "{{code}} · {{name}}",
+    choose: "Elegir cuenta",
+    optional: "Elegir cuenta (opcional)",
+    loading: "Cargando",
+    search: "Número o nombre",
+  },
   accountGet: {
     title: "Consiga Cuenta",
     titleShort: "Cuenta",
@@ -470,6 +477,8 @@ export const translations: typeof enTranslations = {
     },
     errorNotPosted: "Sólo las entradas de POSTED pueden ser revertidas",
     errorAlreadyReversed: "La entrada ya se ha revertido",
+    errorLaterStep:
+      "Un asiento posterior depende de este. Anule primero el posterior o contabilice de nuevo desde el préstamo o la provisión.",
   },
   ledger: {
     widget: {

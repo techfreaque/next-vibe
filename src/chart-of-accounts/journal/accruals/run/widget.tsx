@@ -6,7 +6,6 @@ import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Calendar } from "next-vibe/ui/components/icons/Calendar";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ListItem } from "next-vibe/ui/components/list-item";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
@@ -15,6 +14,7 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   formatDocDate,
+  formatDocMonth,
   formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
@@ -37,6 +37,7 @@ import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import journalEntryGetDef from "../../[entryId]/get/definition";
 import accrualsListDef from "../list/definition";
+import { currentYearMonth } from "../math";
 import type definition from "./definition";
 
 export function AccrualsRunWidget({
@@ -64,6 +65,12 @@ export function AccrualsRunWidget({
       form.setValue("companyId", toolCompanyId, { shouldDirty: false });
     }
   }, [form, interactive, toolCompanyId]);
+
+  useEffect(() => {
+    if (interactive && form && !form.getValues("asOfMonth")) {
+      form.setValue("asOfMonth", currentYearMonth(), { shouldDirty: false });
+    }
+  }, [form, interactive]);
 
   const trigger = (dryRun: boolean): void => {
     form.setValue("dryRun", dryRun, { shouldDirty: true });
@@ -130,7 +137,7 @@ export function AccrualsRunWidget({
         scheduleNumber: scheduleCell,
         scheduleName: item.scheduleName,
         kind: t(`kind.${item.kind}`),
-        periodMonth: `${item.periodMonth} (#${item.installmentIndex})`,
+        periodMonth: `${formatDocMonth(item.periodMonth, locale)} (#${item.installmentIndex})`,
         postingDate: formatDocDate(item.postingDate, locale),
         amount: formatMoney(item.amount, item.currency, locale),
         outcome: outcomeCell,
@@ -205,7 +212,7 @@ export function AccrualsRunWidget({
               }}
             />
           )}
-          <Div className="min-w-44">
+          <Div className="w-full @sm:w-80">
             <TextFieldWidget
               fieldName="asOfMonth"
               field={field.children.asOfMonth}
@@ -218,32 +225,26 @@ export function AccrualsRunWidget({
 
       {data && (
         <>
-          <ResultBanner
-            variant={data.preview ? "info" : "success"}
-            title={t("run.success")}
-          />
-          <Div className="grid gap-3 @sm:grid-cols-2 @lg:grid-cols-5">
-            <MetricCard
-              label={t("fields.processedCount")}
-              value={data.processedCount}
+          {rows.length > 0 && (
+            <ResultBanner
+              variant={
+                data.failedCount > 0
+                  ? "warning"
+                  : data.preview
+                    ? "info"
+                    : "success"
+              }
+              title={t(data.preview ? "run.previewTitle" : "run.success")}
+              message={
+                data.preview
+                  ? undefined
+                  : t("run.summary", {
+                      booked: data.postedCount,
+                      failed: data.failedCount,
+                    })
+              }
             />
-            <MetricCard
-              label={t("fields.previewCount")}
-              value={data.previewCount}
-            />
-            <MetricCard
-              label={t("fields.postedCount")}
-              value={data.postedCount}
-            />
-            <MetricCard
-              label={t("fields.failedCount")}
-              value={data.failedCount}
-            />
-            <MetricCard
-              label={t("fields.completedScheduleCount")}
-              value={data.completedScheduleCount}
-            />
-          </Div>
+          )}
           {rows.length > 0 ? (
             <RecordTable
               label={t("fields.items")}
@@ -255,8 +256,17 @@ export function AccrualsRunWidget({
                 { id: "postingDate", label: t("fields.postingDate") },
                 { id: "amount", label: t("fields.amount") },
                 { id: "outcome", label: t("fields.status") },
-                { id: "journalEntry", label: t("fields.journalEntryNumber") },
-                { id: "error", label: t("fields.lastError") },
+                ...(rows.some(({ item }) => item.journalEntryId)
+                  ? [
+                      {
+                        id: "journalEntry",
+                        label: t("fields.journalEntryNumber"),
+                      },
+                    ]
+                  : []),
+                ...(rows.some(({ item }) => item.error)
+                  ? [{ id: "error", label: t("fields.lastError") }]
+                  : []),
               ]}
               rows={rows.map(({ id, cells }) => ({ id, cells }))}
               compact={
@@ -264,7 +274,7 @@ export function AccrualsRunWidget({
                   {rows.map(({ id, item }) => (
                     <ListItem
                       key={id}
-                      title={`${item.scheduleNumber} · ${item.periodMonth}`}
+                      title={`${item.scheduleNumber} · ${formatDocMonth(item.periodMonth, locale)}`}
                       subtitle={`${item.scheduleName} · ${formatMoney(item.amount, item.currency, locale)}${item.error ? ` · ${item.error}` : ""}`}
                       meta={
                         item.journalEntryNumber ??

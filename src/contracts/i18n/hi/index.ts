@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     autoRenewHint: "नोटिस न देने पर कॉन्ट्रैक्ट अगली अवधि के लिए चलता रहता है।",
     renewalMonths: "रिन्यूअल अवधि (महीने)",
     currency: "करेंसी",
-    currencyHint: "तीन अक्षर, जैसे INR। खाली = कंपनी की करेंसी।",
+    currencyHint: "खाली = कंपनी की करेंसी।",
     totalValue: "कॉन्ट्रैक्ट वैल्यू",
     totalValueHint: "पूरी अवधि के लिए तय कुल रकम, अगर कोई है।",
     tolerance: "रेट टॉलरेंस (%)",

@@ -42,7 +42,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { ReportControls } from "next-vibe/unified-ui/templates/report/controls";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useMemo } from "react";
 
@@ -480,7 +480,8 @@ export function CashFlowWidget({
             }
           />
           <Div className="w-40">
-            <TextFieldWidget
+            <CurrencySelectFieldWidget
+              emptyIsCompanyCurrency
               fieldName="currency"
               field={{
                 ...children.currency,

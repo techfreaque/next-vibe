@@ -31,21 +31,12 @@ import { getTheme } from "../_shared/constants";
 import { FieldFrame } from "../_shared/field-frame";
 import { getFieldStyleClassName } from "../_shared/styling";
 import { getFieldValidationState } from "../_shared/validation";
+import { scopedTranslation as fieldTranslation } from "../i18n";
+import { currencyChoices } from "./currencies";
 import type { CurrencySelectFieldWidgetConfig } from "./types";
 
-// Common currencies
-const CURRENCIES = [
-  { value: "USD", label: "US Dollar (USD)" },
-  { value: "EUR", label: "Euro (EUR)" },
-  { value: "GBP", label: "British Pound (GBP)" },
-  { value: "JPY", label: "Japanese Yen (JPY)" },
-  { value: "CHF", label: "Swiss Franc (CHF)" },
-  { value: "CAD", label: "Canadian Dollar (CAD)" },
-  { value: "AUD", label: "Australian Dollar (AUD)" },
-  { value: "CNY", label: "Chinese Yuan (CNY)" },
-  { value: "INR", label: "Indian Rupee (INR)" },
-  { value: "BRL", label: "Brazilian Real (BRL)" },
-];
+/** Radix selects need a value for "nothing chosen". */
+const EMPTY = "none";
 
 export function CurrencySelectFieldWidget<
   TEndpoint extends CreateApiEndpointAny,
@@ -57,11 +48,15 @@ export function CurrencySelectFieldWidget<
 >({
   field,
   fieldName,
+  emptyIsCompanyCurrency = false,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
   CurrencySelectFieldWidgetConfig<TKey, TSchema, TUsage>
->): JSX.Element {
+> & {
+  /** Nothing chosen means the company's own currency, and the field says so. */
+  emptyIsCompanyCurrency?: boolean;
+}): JSX.Element {
   const t = useWidgetTranslation<TEndpoint>();
   const locale = useWidgetLocale();
   const form = useWidgetForm();
@@ -74,6 +69,13 @@ export function CurrencySelectFieldWidget<
   }
   const theme = getTheme(field.theme);
   const isRequired = !field.schema.isOptional();
+  // An edit form must be able to say "empty it": undefined means unchanged.
+  const cleared = field.schema.isNullable() ? null : undefined;
+  const emptyLabel = emptyIsCompanyCurrency
+    ? fieldTranslation.scopedT(locale).t("companyCurrency")
+    : field.placeholder
+      ? t(field.placeholder)
+      : undefined;
 
   return (
     <FormField
@@ -99,7 +101,9 @@ export function CurrencySelectFieldWidget<
           >
             {(accessibility) => (
               <Select
-                onValueChange={(value) => formField.onChange(value)}
+                onValueChange={(value) =>
+                  formField.onChange(value === EMPTY ? cleared : value)
+                }
                 value={
                   formField.value !== undefined && formField.value !== null
                     ? String(formField.value)
@@ -112,14 +116,19 @@ export function CurrencySelectFieldWidget<
                   {...accessibility}
                   className={cn(styleClassName.inputClassName, "h-10")}
                 >
-                  <SelectValue
-                    placeholder={
-                      field.placeholder ? t(field.placeholder) : undefined
-                    }
-                  />
+                  <SelectValue placeholder={emptyLabel} />
                 </SelectTrigger>
                 <SelectContent>
-                  {CURRENCIES.map((currency) => (
+                  {!isRequired && (
+                    <SelectItem value={EMPTY}>{emptyLabel ?? "-"}</SelectItem>
+                  )}
+                  {currencyChoices(
+                    field.schema,
+                    typeof formField.value === "string"
+                      ? formField.value
+                      : undefined,
+                    locale,
+                  ).map((currency) => (
                     <SelectItem key={currency.value} value={currency.value}>
                       {currency.label}
                     </SelectItem>

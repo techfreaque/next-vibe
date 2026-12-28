@@ -7,13 +7,6 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import {
   Table,
@@ -51,6 +44,7 @@ import { useFieldArray } from "react-hook-form";
 import { scopedTranslation as accountingTranslation } from "../../i18n";
 import journalEntry from "../../journal/[entryId]/get/definition";
 import { journalLineType } from "../../shared/journal-validation";
+import { ChoiceField } from "../manage/choice-field";
 import type definitions from "./definition";
 
 interface DimensionsAllocateWidgetProps {
@@ -90,7 +84,7 @@ export function DimensionsAllocateWidget({
       ? (entry?.lines ?? [])
       : [];
   const selectedLine = entryLines.find((line) => line.lineId === lineId);
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
     name: "allocations",
   });
@@ -162,38 +156,34 @@ export function DimensionsAllocateWidget({
           ) : !entry ? (
             <LoadingBlock message={frameworkT("widgets.recordState.loading")} />
           ) : (
-            <Select
+            <ChoiceField
+              id="cost-centre-line"
+              label={t("fields.journalEntryLineId")}
               value={selectedLine?.lineId}
-              onValueChange={(value) => {
+              choices={entryLines.map((line) => {
+                const type = journalLineType(line.lineType);
+                return {
+                  id: line.lineId,
+                  label: [
+                    line.accountCode,
+                    line.lineDescription || line.accountName,
+                    type && ledgerT(type),
+                    formatMoney(line.amount, line.currency, locale),
+                  ]
+                    .filter(Boolean)
+                    .join(", "),
+                };
+              })}
+              onChoose={(value) => {
                 form.setValue("journalEntryLineId", value, {
                   shouldDirty: true,
                 });
                 if (lineId !== value) {
-                  remove();
+                  // Most lines go to one cost centre as a whole.
+                  replace([{ dimensionId: "", percentage: 100 }]);
                 }
               }}
-            >
-              <SelectTrigger aria-label={t("fields.journalEntryLineId")}>
-                <SelectValue placeholder={t("fields.journalEntryLineId")} />
-              </SelectTrigger>
-              <SelectContent>
-                {entryLines.map((line) => {
-                  const type = journalLineType(line.lineType);
-                  return (
-                    <SelectItem key={line.lineId} value={line.lineId}>
-                      {[
-                        line.accountCode,
-                        line.lineDescription || line.accountName,
-                        type && ledgerT(type),
-                        formatMoney(line.amount, line.currency, locale),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
+            />
           ))}
       </Div>
       {!auto && selectedLine && companyId && (
@@ -215,19 +205,24 @@ export function DimensionsAllocateWidget({
                 <NumberFieldWidget
                   fieldName={`allocations.${index}.percentage`}
                   field={split.percentage}
+                  presentation="quantity"
                 />
                 <NumberFieldWidget
                   fieldName={`allocations.${index}.amount`}
                   field={split.amount}
+                  presentation="money"
                 />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => remove(index)}
-                >
-                  {t("widget.removeRow")}
-                </Button>
+                {fields.length > 1 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="self-end"
+                    onClick={() => remove(index)}
+                  >
+                    {t("widget.removeRow")}
+                  </Button>
+                )}
               </Div>
             ))}
             <Button

@@ -119,6 +119,13 @@ export const translations: typeof enTranslations = {
       description: "Masih ada perubahan yang belum disimpan",
     },
   },
+  accountField: {
+    option: "{{code}} · {{name}}",
+    choose: "Pilih akun",
+    optional: "Pilih akun (opsional)",
+    loading: "Memuat",
+    search: "Nomor atau nama",
+  },
   accountGet: {
     title: "Ambil akun",
     titleShort: "Akun",
@@ -462,6 +469,8 @@ export const translations: typeof enTranslations = {
     },
     errorNotPosted: "Hanya entri berstatus POSTED yang bisa dibalik",
     errorAlreadyReversed: "Entri ini sudah dibalik",
+    errorLaterStep:
+      "Ada pembukuan setelahnya yang bergantung pada ini. Batalkan yang lebih baru dulu, atau bukukan lagi dari pinjaman atau provisi.",
   },
   ledger: {
     widget: {

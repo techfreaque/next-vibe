@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
       "Konta przychodowe można tylko liczyć albo pominąć i nie mają rodzaju kosztu.",
   },
   fields: {
+    currencyPlaceholder: "Waluta firmy",
+    moreOptions: "Więcej opcji",
     companyId: "Firma",
     from: "Od",
     to: "Do",

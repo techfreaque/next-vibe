@@ -86,10 +86,10 @@ export function ControlPanelBreadcrumbs({
                   type="button"
                   variant="link"
                   size="unset"
-                  className="h-auto max-w-full truncate p-0 text-base font-normal text-primary @max-lg/cp:text-sm"
+                  className="h-auto max-w-full justify-start p-0 text-base font-normal text-primary @max-lg/cp:text-sm"
                   onClick={item.onClick}
                 >
-                  {item.label}
+                  <Span className="min-w-0 truncate">{item.label}</Span>
                 </Button>
               ) : (
                 <Span className="text-muted-foreground">{item.label}</Span>

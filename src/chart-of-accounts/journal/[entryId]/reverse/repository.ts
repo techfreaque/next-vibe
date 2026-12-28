@@ -39,6 +39,7 @@ import {
 import type { CoaJournalReverseRequestOutput } from "./definition";
 import { describeJournalReversal } from "./i18n/entry-description";
 import { hasManagedJournalDocument } from "./managed-document";
+import { releaseReversedSource } from "./release-source";
 
 export class CoaJournalReverseRepository {
   static async reverseEntry(
@@ -53,7 +54,10 @@ export class CoaJournalReverseRepository {
       const { t } = scopedTranslation.scopedT(locale);
 
       const [initialEntry] = await db
-        .select({ companyId: journalEntries.companyId })
+        .select({
+          companyId: journalEntries.companyId,
+          date: journalEntries.date,
+        })
         .from(journalEntries)
         .where(eq(journalEntries.id, data.entryId));
 
@@ -75,7 +79,13 @@ export class CoaJournalReverseRepository {
         return authResult;
       }
 
-      const reversalDate = data.reversalDate ?? new Date();
+      // Today, or the day of the entry when that is still ahead.
+      const now = new Date();
+      const reversalDate =
+        data.reversalDate ??
+        (accountingDay(now) < accountingDay(initialEntry.date)
+          ? initialEntry.date
+          : now);
       const result = await db.transaction(async (tx) => {
         const company = await lockLedgerCompany(tx, initialEntry.companyId);
         const [entry] = await tx
@@ -167,6 +177,21 @@ export class CoaJournalReverseRepository {
             message: t("journalCreate.errorAccount"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
+        }
+
+        if (!(await releaseReversedSource(tx, entry))) {
+          return withRouteFailureSource(
+            fail({
+              message: t("journalReverse.errorLaterStep"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            }),
+            "handler-result",
+            "journal-reversal-source-moved-on",
+            {
+              sourceType: entry.sourceType,
+              hasSourceDocumentId: entry.sourceId !== null,
+            },
+          );
         }
 
         const reversalEntry = await writeJournalReversal(

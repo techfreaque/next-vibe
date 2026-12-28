@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
       "Las cuentas de ingresos solo se cuentan o se excluyen y no tienen tipo de coste.",
   },
   fields: {
+    currencyPlaceholder: "Moneda de la empresa",
+    moreOptions: "Más opciones",
     companyId: "Empresa",
     from: "Desde",
     to: "Hasta",

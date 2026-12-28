@@ -95,7 +95,7 @@ export const translations = {
     autoRenewHint: "Without notice the contract runs for another term.",
     renewalMonths: "Renewal term (months)",
     currency: "Currency",
-    currencyHint: "Three letters, e.g. EUR. Empty = company currency.",
+    currencyHint: "Empty = company currency.",
     totalValue: "Contract value",
     totalValueHint: "Agreed total for the whole term, if there is one.",
     tolerance: "Price tolerance (%)",

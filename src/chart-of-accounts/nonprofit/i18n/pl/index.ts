@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       "Oznaczaj księgowania wymiarem ich rodzaju działalności. Księgowania bez oznaczenia liczą się do działalności głównej. Aby usunąć przypisanie, wybierz rodzaj działalności i zostaw wymiar pusty.",
   },
   fields: {
+    currencyPlaceholder: "Waluta firmy",
     companyId: "Firma",
     from: "Od",
     fromHelp: "Puste: 1 stycznia bieżącego roku.",

@@ -17,6 +17,8 @@ import {
   executeMutation,
   settleMutationResult,
 } from "./mutation-executor";
+import { markReadsOutOfDate } from "./stale-reads";
+import { queryClient } from "./store";
 import type { ApiMutationOptions } from "./types";
 import type { UnsentWriteRetry } from "./unsent-write-retry";
 
@@ -190,23 +192,20 @@ export function useApiMutation<TEndpoint extends CreateApiEndpointAny>(
           retryIdempotentTransport: variables.retryIdempotentTransport,
           retryPreRequestTransport: variables.retryPreRequestTransport,
           signal: variables.signal,
-          onSuccess: options.onSuccess
-            ? (
-                context,
-              ):
-                | void
-                | ErrorResponseType
-                | Promise<void | ErrorResponseType> => {
-                return options.onSuccess?.({
-                  requestData: context.requestData,
-                  pathParams: context.urlPathParams,
-                  responseData: context.responseData,
-                  logger: context.logger,
-                  user: context.user,
-                  locale: context.locale,
-                });
-              }
-            : undefined,
+          onSuccess: (
+            context,
+          ): void | ErrorResponseType | Promise<void | ErrorResponseType> => {
+            // Before the callback: what it writes into the cache is up to date.
+            markReadsOutOfDate(queryClient, endpoint, user);
+            return options.onSuccess?.({
+              requestData: context.requestData,
+              pathParams: context.urlPathParams,
+              responseData: context.responseData,
+              logger: context.logger,
+              user: context.user,
+              locale: context.locale,
+            });
+          },
           onError: options.onError
             ? (context): void | Promise<void> =>
                 options.onError?.({

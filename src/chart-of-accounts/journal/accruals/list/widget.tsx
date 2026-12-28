@@ -25,6 +25,7 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   formatDocDate,
+  formatDocMonth,
   formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
@@ -418,7 +419,7 @@ export function AccrualsListWidget(): JSX.Element {
                         id: inst.id,
                         cells: {
                           installmentIndex: String(inst.installmentIndex),
-                          periodMonth: inst.periodMonth,
+                          periodMonth: formatDocMonth(inst.periodMonth, locale),
                           postingDate: formatDocDate(inst.postingDate, locale),
                           amount: formatMoney(
                             inst.amount,
@@ -436,7 +437,7 @@ export function AccrualsListWidget(): JSX.Element {
                         {schedule.installments.map((inst) => (
                           <ListItem
                             key={inst.id}
-                            title={`#${inst.installmentIndex} · ${inst.periodMonth}`}
+                            title={`#${inst.installmentIndex} · ${formatDocMonth(inst.periodMonth, locale)}`}
                             subtitle={`${formatDocDate(inst.postingDate, locale)} · ${formatMoney(inst.amount, schedule.currency, locale)}${inst.lastError ? ` · ${inst.lastError}` : ""}`}
                             meta={
                               inst.journalEntryNumber ??

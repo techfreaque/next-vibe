@@ -17,6 +17,7 @@ import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import { executeQuery } from "./query-executor";
 import { buildKey, type CacheKeyRequestData } from "./query-key-builder";
+import { markReadsOutOfDate } from "./stale-reads";
 import { generateStorageKey } from "./storage-client";
 import type { ApiMutationOptions, ApiQueryOptions } from "./types";
 
@@ -529,17 +530,17 @@ export const apiClient = {
       locale,
       user,
       options: {
-        onSuccess: options.onSuccess
-          ? (context) =>
-              options.onSuccess?.({
-                requestData: context.requestData,
-                pathParams: context.urlPathParams,
-                responseData: context.responseData,
-                logger: context.logger,
-                user: context.user,
-                locale: context.locale,
-              })
-          : undefined,
+        onSuccess: (context) => {
+          markReadsOutOfDate(queryClient, endpoint, user);
+          return options.onSuccess?.({
+            requestData: context.requestData,
+            pathParams: context.urlPathParams,
+            responseData: context.responseData,
+            logger: context.logger,
+            user: context.user,
+            locale: context.locale,
+          });
+        },
         onError: options.onError
           ? (context) =>
               options.onError?.({

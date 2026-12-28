@@ -26,7 +26,7 @@ import { ReportControls } from "next-vibe/unified-ui/templates/report/controls";
 import { scopedTranslation as reportTranslation } from "next-vibe/unified-ui/templates/report/i18n";
 import type { ReportScope } from "next-vibe/unified-ui/templates/report/model";
 import { ReportStatement } from "next-vibe/unified-ui/templates/report/statement";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useMemo } from "react";
 
@@ -286,7 +286,8 @@ export function ProfitLossWidget({
         onChange={(id) => form.setValue("companyId", id, { shouldDirty: true })}
       />
       <Div className="w-40">
-        <TextFieldWidget
+        <CurrencySelectFieldWidget
+          emptyIsCompanyCurrency
           fieldName="currency"
           field={{
             ...children.currency,

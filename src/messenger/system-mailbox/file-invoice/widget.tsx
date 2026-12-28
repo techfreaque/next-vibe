@@ -33,6 +33,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { type JSX, useEffect } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import { UploadOutcome } from "@/finance/supplier-evidence/upload/enum";
 import { scopedTranslation as uploadTranslation } from "@/finance/supplier-evidence/upload/i18n";
 
@@ -292,10 +293,11 @@ export function SystemMailFileInvoiceWidget({
               fieldName="taxAmount"
               field={field.children.taxAmount}
             />
-            <EntityPickerFieldWidget
+            <AccountFieldWidget
               fieldName="debitAccountId"
               field={field.children.debitAccountId}
-              listData={{ companyId, postableOnly: true }}
+              prefer={["EXPENSE"]}
+              companyId={companyId}
             />
           </Div>
         </Div>

@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       "Senza disdetta il contratto si rinnova per un altro periodo.",
     renewalMonths: "Durata del rinnovo (mesi)",
     currency: "Valuta",
-    currencyHint: "Tre lettere, es. EUR. Vuoto = valuta dell'azienda.",
+    currencyHint: "Vuoto = valuta dell'azienda.",
     totalValue: "Valore del contratto",
     totalValueHint:
       "Importo totale concordato per l'intera durata, se previsto.",

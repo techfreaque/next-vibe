@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     autoRenewHint: "Ak zmluvu nikto včas nevypovie, platí ďalšie obdobie.",
     renewalMonths: "Obdobie predĺženia (mesiace)",
     currency: "Mena",
-    currencyHint: "Tri písmená, napr. EUR. Prázdne = mena firmy.",
+    currencyHint: "Prázdne = mena firmy.",
     totalValue: "Hodnota zmluvy",
     totalValueHint: "Dohodnutá celková suma za celé obdobie, ak existuje.",
     tolerance: "Cenová tolerancia (%)",

@@ -7,7 +7,6 @@
 
 import { Check } from "next-vibe/ui/components/icons/Check";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
-import { Search } from "next-vibe/ui/components/icons/Search";
 import { X } from "next-vibe/ui/components/icons/X";
 import type { JSX } from "react";
 import React, { useMemo, useState } from "react";
@@ -194,17 +193,16 @@ export function AutocompleteField({
             </button>
           )}
         </div>
-        <PopoverContent className="w-full p-0" align="start">
+        <PopoverContent
+          className="w-auto min-w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] p-0"
+          align="start"
+        >
           <Command id="autocomplete-listbox" shouldFilter={false}>
-            <div className="flex items-center border-b px-3">
-              <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
-              <CommandInput
-                placeholder={searchPlaceholder ?? ""}
-                value={searchValue}
-                onValueChange={setSearchValue}
-                className="flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
-              />
-            </div>
+            <CommandInput
+              placeholder={searchPlaceholder ?? ""}
+              value={searchValue}
+              onValueChange={setSearchValue}
+            />
             <CommandList className="max-h-[300px]">
               <CommandEmpty>
                 <div className="py-6 text-center text-sm">

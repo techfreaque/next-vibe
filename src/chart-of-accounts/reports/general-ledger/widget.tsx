@@ -34,6 +34,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { ReportControls } from "next-vibe/unified-ui/templates/report/controls";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -329,7 +330,8 @@ export function GeneralLedgerWidget({
             />
           </Div>
           <Div className="w-28">
-            <TextFieldWidget
+            <CurrencySelectFieldWidget
+              emptyIsCompanyCurrency
               fieldName="currency"
               field={{ ...children.currency, description: undefined }}
             />
