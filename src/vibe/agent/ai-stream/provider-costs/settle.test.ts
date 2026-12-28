@@ -92,10 +92,30 @@ describe("ProviderCostsRepository.settle", () => {
     const hourMs = 60 * 60_000;
     const generationId = `req_${stamp}-PrematureFailure`;
     const lateGenerationId = `req_${stamp}-PrematureLateFailure`;
-    const recoverable = await insertAttempt(generationId, null, 0, ApiProvider.NANO_GPT);
-    const expired = await insertAttempt(`req_${stamp}-ExpiredFailure`, null, 1, ApiProvider.NANO_GPT);
-    const finalAttemptDone = await insertAttempt(`req_${stamp}-FinalAttemptDone`, null, 2, ApiProvider.NANO_GPT);
-    const lateRecoverable = await insertAttempt(lateGenerationId, null, 3, ApiProvider.NANO_GPT);
+    const recoverable = await insertAttempt(
+      generationId,
+      null,
+      0,
+      ApiProvider.NANO_GPT,
+    );
+    const expired = await insertAttempt(
+      `req_${stamp}-ExpiredFailure`,
+      null,
+      1,
+      ApiProvider.NANO_GPT,
+    );
+    const finalAttemptDone = await insertAttempt(
+      `req_${stamp}-FinalAttemptDone`,
+      null,
+      2,
+      ApiProvider.NANO_GPT,
+    );
+    const lateRecoverable = await insertAttempt(
+      lateGenerationId,
+      null,
+      3,
+      ApiProvider.NANO_GPT,
+    );
     for (const [id, ageHours, hoursSinceFailure, lookupAttempts] of [
       [recoverable, 20, 8, 4],
       [expired, 25, 8, 4],
@@ -137,14 +157,18 @@ describe("ProviderCostsRepository.settle", () => {
       );
       expect(result.success && result.data.settled).toBe(2);
       expect(lookups).toEqual([generationId, lateGenerationId]);
-      const [row] = await db.select().from(providerGenerationAttempts)
+      const [row] = await db
+        .select()
+        .from(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.id, recoverable));
       expect(row).toMatchObject({
         lookupAttempts: 5,
         lookupState: "settled",
         providerCostUsd: 0.02,
       });
-      const [lateRow] = await db.select().from(providerGenerationAttempts)
+      const [lateRow] = await db
+        .select()
+        .from(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.id, lateRecoverable));
       expect(lateRow).toMatchObject({
         lookupAttempts: 6,
@@ -158,12 +182,18 @@ describe("ProviderCostsRepository.settle", () => {
 
   it("keeps a newer claim when an old receipt lookup returns after its lease", async () => {
     const generationId = `req_${stamp}-NewerClaim`;
-    const rowId = await insertAttempt(generationId, null, 0, ApiProvider.NANO_GPT);
+    const rowId = await insertAttempt(
+      generationId,
+      null,
+      0,
+      ApiProvider.NANO_GPT,
+    );
     const nextLookupAt = new Date(Date.now() + 30 * 60_000);
     ProviderCostsRepository.deps = {
       ...originalDeps,
       lookupNanoGpt: async () => {
-        await db.update(providerGenerationAttempts)
+        await db
+          .update(providerGenerationAttempts)
           .set({ nextLookupAt })
           .where(eq(providerGenerationAttempts.id, rowId));
         return { kind: "failed", reason: "HTTP 404" };
@@ -176,7 +206,9 @@ describe("ProviderCostsRepository.settle", () => {
         defaultLocale,
       );
       expect(result.success && result.data.failed).toBe(0);
-      const [row] = await db.select().from(providerGenerationAttempts)
+      const [row] = await db
+        .select()
+        .from(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.id, rowId));
       expect(row).toMatchObject({
         lookupState: "pending",
@@ -185,14 +217,20 @@ describe("ProviderCostsRepository.settle", () => {
       });
     } finally {
       ProviderCostsRepository.deps = originalDeps;
-      await db.delete(providerGenerationAttempts)
+      await db
+        .delete(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.id, rowId));
     }
   });
 
   it("keeps a refund settled when the gross charge lookup was already in flight", async () => {
     const generationId = `req_${stamp}-ConcurrentRefund`;
-    const rowId = await insertAttempt(generationId, null, 0, ApiProvider.NANO_GPT);
+    const rowId = await insertAttempt(
+      generationId,
+      null,
+      0,
+      ApiProvider.NANO_GPT,
+    );
     const now = new Date();
     const lookups: string[] = [];
     ProviderCostsRepository.deps = {
@@ -200,7 +238,12 @@ describe("ProviderCostsRepository.settle", () => {
       lookupNanoGpt: async (id) => {
         lookups.push(id);
         await recordNanoGptRequestEnd(
-          id,
+          {
+            id: rowId,
+            apiProvider: ApiProvider.NANO_GPT,
+            generationId: id,
+            startedAt: now,
+          },
           { endedBy: "body", finishReason: "error", fullyRefunded: true },
           now,
           logger,
@@ -219,7 +262,9 @@ describe("ProviderCostsRepository.settle", () => {
         expect(result.data.absorbedCostUsd).toBe(0);
       }
       expect(lookups).toEqual([generationId]);
-      const [row] = await db.select().from(providerGenerationAttempts)
+      const [row] = await db
+        .select()
+        .from(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.id, rowId));
       expect(row).toMatchObject({
         lookupState: "settled",
@@ -229,7 +274,8 @@ describe("ProviderCostsRepository.settle", () => {
       });
     } finally {
       ProviderCostsRepository.deps = originalDeps;
-      await db.delete(providerGenerationAttempts)
+      await db
+        .delete(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.id, rowId));
     }
   });
@@ -286,7 +332,9 @@ describe("ProviderCostsRepository.settle", () => {
         { providerJobId: ids.nanoLedgered },
       );
       expect(nanoCharge.success).toBe(true);
-      const nanoLedgerBefore = await db.select().from(creditTransactions)
+      const nanoLedgerBefore = await db
+        .select()
+        .from(creditTransactions)
         .where(eq(creditTransactions.providerJobId, ids.nanoLedgered));
       expect(nanoLedgerBefore[0]?.metadata).toMatchObject({
         billingBasis: "token_price",
@@ -305,7 +353,12 @@ describe("ProviderCostsRepository.settle", () => {
       // Cancelled before any chunk: no cost, no ledger row.
       const lookupRow = await insertAttempt(ids.absorbedLookup, null, 3);
       const pendingRow = await insertAttempt(ids.pending404, null, 4);
-      const nanoPaid = await insertAttempt(ids.nanoLedgered, null, 5, ApiProvider.NANO_GPT);
+      const nanoPaid = await insertAttempt(
+        ids.nanoLedgered,
+        null,
+        5,
+        ApiProvider.NANO_GPT,
+      );
       await db
         .update(providerGenerationAttempts)
         .set({
@@ -316,7 +369,12 @@ describe("ProviderCostsRepository.settle", () => {
         })
         .where(eq(providerGenerationAttempts.id, nanoPaid));
       // The OpenRouter ledger ID cannot cover another provider's charge.
-      const nanoAbsorbed = await insertAttempt(ids.ledgeredStep, null, 6, ApiProvider.NANO_GPT);
+      const nanoAbsorbed = await insertAttempt(
+        ids.ledgeredStep,
+        null,
+        6,
+        ApiProvider.NANO_GPT,
+      );
 
       const lookups: string[] = [];
       const nanoLookups: string[] = [];
@@ -442,7 +500,9 @@ describe("ProviderCostsRepository.settle", () => {
         .from(creditTransactions)
         .where(eq(creditTransactions.providerJobId, ids.ledgeredHead));
       expect(ledgerAfter).toEqual(ledgerBefore);
-      const nanoLedgerAfter = await db.select().from(creditTransactions)
+      const nanoLedgerAfter = await db
+        .select()
+        .from(creditTransactions)
         .where(eq(creditTransactions.providerJobId, ids.nanoLedgered));
       expect(nanoLedgerAfter).toEqual(nanoLedgerBefore);
     } finally {
@@ -451,14 +511,22 @@ describe("ProviderCostsRepository.settle", () => {
   }, 30_000);
 
   it("keeps an unknown NanoGPT cost an error and names what the turn charged", async () => {
-    const created = await createTestUser(`provider-costs-turn-${stamp}@example.com`);
+    const created = await createTestUser(
+      `provider-costs-turn-${stamp}@example.com`,
+    );
     expect(created.success).toBe(true);
     if (!created.success) {
       return;
     }
     const { user } = created.data;
     try {
-      await CreditRepository.addUserCredits(user.id, 10, "permanent", logger, creditsT);
+      await CreditRepository.addUserCredits(
+        user.id,
+        10,
+        "permanent",
+        logger,
+        creditsT,
+      );
       // The turn billed step 0; step 1 ended without a receipt and was re-sent.
       const charge = await CreditRepository.deductCreditsForModelUsage(
         user,
@@ -476,9 +544,27 @@ describe("ProviderCostsRepository.settle", () => {
             version: 1,
             totalMs: 24_003,
             attempts: [
-              { step: 0, sentAtMs: 10, endReason: "eof", apiProvider: ApiProvider.NANO_GPT, providerRequestId: ids.nanoBilledStep },
-              { step: 1, sentAtMs: 7000, endReason: "eof", apiProvider: ApiProvider.NANO_GPT, providerRequestId: ids.nanoUnbilled },
-              { step: 1, sentAtMs: 22_000, endReason: "eof", apiProvider: ApiProvider.AIMLAPI, providerRequestId: `P-${stamp}` },
+              {
+                step: 0,
+                sentAtMs: 10,
+                endReason: "eof",
+                apiProvider: ApiProvider.NANO_GPT,
+                providerRequestId: ids.nanoBilledStep,
+              },
+              {
+                step: 1,
+                sentAtMs: 7000,
+                endReason: "eof",
+                apiProvider: ApiProvider.NANO_GPT,
+                providerRequestId: ids.nanoUnbilled,
+              },
+              {
+                step: 1,
+                sentAtMs: 22_000,
+                endReason: "eof",
+                apiProvider: ApiProvider.AIMLAPI,
+                providerRequestId: `P-${stamp}`,
+              },
             ],
           },
         },
@@ -523,11 +609,16 @@ describe("ProviderCostsRepository.settle", () => {
       ProviderCostsRepository.deps = {
         ...originalDeps,
         sleep: () => Promise.resolve(),
-        lookupNanoGpt: () => Promise.resolve({
-          kind: "failed",
-          reason: "HTTP 500",
-          lookupReceipt: { status: 500, elapsedMs: 23, requestId: "fixture-final-lookup" },
-        }),
+        lookupNanoGpt: () =>
+          Promise.resolve({
+            kind: "failed",
+            reason: "HTTP 500",
+            lookupReceipt: {
+              status: 500,
+              elapsedMs: 23,
+              requestId: "fixture-final-lookup",
+            },
+          }),
       };
       const result = await ProviderCostsRepository.settle(
         { batchSize: 1, dryRun: false },
@@ -565,7 +656,11 @@ describe("ProviderCostsRepository.settle", () => {
           previousLookupFailure: null,
           finalLookupFailure: "HTTP 500",
           ledgered: false,
-          finalLookupReceipt: { status: 500, elapsedMs: 23, requestId: "fixture-final-lookup" },
+          finalLookupReceipt: {
+            status: 500,
+            elapsedMs: 23,
+            requestId: "fixture-final-lookup",
+          },
         }),
       );
     } finally {
@@ -581,7 +676,9 @@ describe("ProviderCostsRepository.settle", () => {
     const now =
       Date.UTC(2001, 0, 1, 12) + Math.floor(Math.random() * 3_000) * 86_400_000;
     const providerModel = `fixture/day-total-${stamp}`;
-    const dayStart = new Date(Math.floor(now / 86_400_000) * 86_400_000 - 3 * 86_400_000);
+    const dayStart = new Date(
+      Math.floor(now / 86_400_000) * 86_400_000 - 3 * 86_400_000,
+    );
     const day = dayStart.toISOString().slice(0, 10);
     const insertNano = async (
       generationId: string | null,
@@ -614,8 +711,14 @@ describe("ProviderCostsRepository.settle", () => {
       return id;
     };
     // Two debited requests, one already proved unbilled, and three unresolved.
-    await insertNano(`req_${stamp}-DayDebitA`, { lookupState: "settled", ledgered: true });
-    await insertNano(`req_${stamp}-DayDebitB`, { lookupState: "settled", ledgered: true });
+    await insertNano(`req_${stamp}-DayDebitA`, {
+      lookupState: "settled",
+      ledgered: true,
+    });
+    await insertNano(`req_${stamp}-DayDebitB`, {
+      lookupState: "settled",
+      ledgered: true,
+    });
     await insertNano(`req_${stamp}-DayUnbilled`, {
       lookupState: "not-found",
       providerCostUsd: 0,
@@ -623,7 +726,10 @@ describe("ProviderCostsRepository.settle", () => {
       ledgered: false,
     });
     const unresolved = [
-      await insertNano(`req_${stamp}-Day404A`, { lookupState: "failed", lastLookupFailure: "HTTP 404" }),
+      await insertNano(`req_${stamp}-Day404A`, {
+        lookupState: "failed",
+        lastLookupFailure: "HTTP 404",
+      }),
       await insertNano(`req_${stamp}-DayTransportFailure`, {
         lookupState: "failed",
         lastLookupFailure: "receipt-transport-error",
@@ -639,7 +745,9 @@ describe("ProviderCostsRepository.settle", () => {
     const usageFor = (requests: number) => ({
       kind: "usage" as const,
       usage: {
-        byLabel: new Map([["Fixture Day Model", { requests, netCostUsd: requests * 0.01 }]]),
+        byLabel: new Map([
+          ["Fixture Day Model", { requests, netCostUsd: requests * 0.01 }],
+        ]),
         labels: new Map([[providerModel, "Fixture Day Model"]]),
       },
     });
@@ -656,7 +764,12 @@ describe("ProviderCostsRepository.settle", () => {
       };
       const result = await ProviderCostsRepository.settle(
         { batchSize: 1, dryRun: false },
-        { ...logger, error: (message): void => { errors.push(message); } },
+        {
+          ...logger,
+          error: (message): void => {
+            errors.push(message);
+          },
+        },
         defaultLocale,
       );
       expect(result.success).toBe(true);
@@ -664,26 +777,51 @@ describe("ProviderCostsRepository.settle", () => {
     try {
       // The day billed three requests: one of the unresolved attempts was billed.
       await run(3);
-      const billed = await db.select().from(providerGenerationAttempts)
+      const billed = await db
+        .select()
+        .from(providerGenerationAttempts)
         .where(inArray(providerGenerationAttempts.id, unresolved));
-      expect(billed.map((row) => [row.lookupState, row.providerCostUsd, row.costSource])).toEqual([
+      expect(
+        billed.map((row) => [
+          row.lookupState,
+          row.providerCostUsd,
+          row.costSource,
+        ]),
+      ).toEqual([
         ["settled", 0.00333333, "day-total"],
         ["settled", 0.00333333, "day-total"],
         ["settled", 0.00333333, "day-total"],
       ]);
-      expect(errors.filter((message) => message.includes("NanoGPT"))).toEqual([]);
+      expect(errors.filter((message) => message.includes("NanoGPT"))).toEqual(
+        [],
+      );
 
       // A day whose total matches the receipts proves the rest unbilled.
-      await db.update(providerGenerationAttempts)
-        .set({ lookupState: "failed", providerCostUsd: null, costSource: null, lastLookupFailure: "HTTP 404" })
+      await db
+        .update(providerGenerationAttempts)
+        .set({
+          lookupState: "failed",
+          providerCostUsd: null,
+          costSource: null,
+          lastLookupFailure: "HTTP 404",
+        })
         .where(inArray(providerGenerationAttempts.id, unresolved));
-      await db.update(providerGenerationAttempts)
-        .set({ lookupState: "settled", providerCostUsd: 0.216114, costSource: "estimate" })
+      await db
+        .update(providerGenerationAttempts)
+        .set({
+          lookupState: "settled",
+          providerCostUsd: 0.216114,
+          costSource: "estimate",
+        })
         .where(inArray(providerGenerationAttempts.id, unresolved.slice(2)));
       await run(2);
-      const proven = await db.select().from(providerGenerationAttempts)
+      const proven = await db
+        .select()
+        .from(providerGenerationAttempts)
         .where(inArray(providerGenerationAttempts.id, unresolved));
-      expect(proven.map((row) => [row.lookupState, row.providerCostUsd])).toEqual([
+      expect(
+        proven.map((row) => [row.lookupState, row.providerCostUsd]),
+      ).toEqual([
         ["not-found", 0],
         ["not-found", 0],
         ["not-found", 0],
@@ -724,20 +862,31 @@ describe("ProviderCostsRepository.settle", () => {
     ProviderCostsRepository.deps = {
       ...originalDeps,
       sleep: () => Promise.resolve(),
-      lookupNanoGpt: () => Promise.resolve({ kind: "failed", reason: "HTTP 404" }),
+      lookupNanoGpt: () =>
+        Promise.resolve({ kind: "failed", reason: "HTTP 404" }),
       nanoGptDayUsage: () => Promise.resolve({ kind: "disabled" }),
     };
     try {
       const result = await ProviderCostsRepository.settle(
         { batchSize: 1, dryRun: false },
-        { ...logger, error: (message): void => { errors.push(message); } },
+        {
+          ...logger,
+          error: (message): void => {
+            errors.push(message);
+          },
+        },
         defaultLocale,
       );
       expect(result.success && result.data.failed).toBe(1);
       expect(errors).toEqual([]);
-      const [row] = await db.select().from(providerGenerationAttempts)
+      const [row] = await db
+        .select()
+        .from(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.id, id));
-      expect([row?.lookupState, row?.lastLookupFailure]).toEqual(["failed", "HTTP 404"]);
+      expect([row?.lookupState, row?.lastLookupFailure]).toEqual([
+        "failed",
+        "HTTP 404",
+      ]);
     } finally {
       ProviderCostsRepository.deps = originalDeps;
     }

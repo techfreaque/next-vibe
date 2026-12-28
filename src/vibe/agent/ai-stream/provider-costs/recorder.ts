@@ -84,6 +84,44 @@ async function upsertAttempt(
   /** A kept row never overwrites one whose end was already written. */
   keptEarlier = false,
 ): Promise<void> {
+  if (row.apiProvider === String(ApiProvider.NANO_GPT)) {
+    const insert = db.insert(providerGenerationAttempts).values(row);
+    if (!row.endedBy) {
+      await insert.onConflictDoNothing({
+        target: providerGenerationAttempts.id,
+      });
+      return;
+    }
+    const refund = row.costSource === "provider-refund";
+    await insert.onConflictDoUpdate({
+      target: providerGenerationAttempts.id,
+      set: {
+        endedBy: row.endedBy,
+        finishReason: row.finishReason,
+        endedAt: sql`coalesce(${providerGenerationAttempts.endedAt}, excluded.ended_at)`,
+        // A refund records net cost. A supplier lookup reports the gross charge.
+        ...(refund
+          ? {
+              providerCostUsd: row.providerCostUsd,
+              costSource: row.costSource,
+              ledgered: row.ledgered,
+              lookupState: row.lookupState,
+              lastLookupFailure: row.lastLookupFailure,
+              settledAt: row.settledAt,
+            }
+          : row.reportedCostUsd === undefined
+            ? {}
+            : {
+                reportedCostUsd: row.reportedCostUsd,
+                providerCostUsd: sql`coalesce(${providerGenerationAttempts.providerCostUsd}, excluded.provider_cost_usd)`,
+                costSource: sql`coalesce(${providerGenerationAttempts.costSource}, excluded.cost_source)`,
+              }),
+      },
+      setWhere: sql`${providerGenerationAttempts.costSource} is distinct from 'provider-refund'
+        and (${!keptEarlier || refund} or ${providerGenerationAttempts.endedBy} is null)`,
+    });
+    return;
+  }
   const receiptSettled = sql`${providerGenerationAttempts.lookupState} = 'settled' and ${providerGenerationAttempts.costSource} = 'generation-lookup'`;
   await db
     .insert(providerGenerationAttempts)
@@ -140,6 +178,34 @@ export async function writeKeptAttempt(
       error: parseError(error).message,
     });
     return "unavailable";
+  }
+}
+
+/** Keep a NanoGPT start or terminal row through a database outage. */
+export async function writeNanoGptAttempt(
+  row: AttemptRow,
+  logger: EndpointLogger,
+): Promise<void> {
+  try {
+    await upsertAttempt(row);
+  } catch (error) {
+    logger.error(
+      row.endedBy
+        ? "[ProviderCosts] Failed to record a NanoGPT request end"
+        : "[ProviderCosts] Failed to record NanoGPT request receipt",
+      {
+        generationId: row.generationId,
+        endedBy: row.endedBy,
+        // A replay of the start can already be in progress when the end is kept.
+        kept: keepWrite(
+          "provider-attempt",
+          `${row.id}:${row.endedBy ? "end" : "start"}`,
+          JSON.stringify(row),
+          logger,
+        ),
+        error: parseError(error).message,
+      },
+    );
   }
 }
 
