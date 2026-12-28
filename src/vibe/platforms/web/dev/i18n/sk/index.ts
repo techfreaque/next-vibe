@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Vývoj",
     titleShort: "Vývojový server",
-    description: "Koncový bod vývojového servera",
+    description:
+      "Spustí vývojový server. Každý priečinok má jeden server Atlas a jeden Hermes: nový štart ho nahradí. Servery iných priečinkov bežia ďalej.",
     form: {
       title: "Nastavenia vývojového servera",
       description: "Nastaviť parametre vývojového servera",
@@ -40,7 +41,7 @@ export const translations: typeof enTranslations = {
 
       port: {
         title: "Port",
-        description: "Číslo portu pre vývojový server",
+        description: "Želaný port. Ak je obsadený, server použije ďalší voľný.",
       },
       skipGeneratorWatcher: {
         title: "Nespúšťať sledovanie zmien pre generátor",

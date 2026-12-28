@@ -2350,7 +2350,7 @@ export class ServerStartRepository {
     }
 
     const { resolveWebProxyPorts, startWebProxy } = await import("../proxy");
-    const { appPort, wsPort, disableProxy } = await resolveWebProxyPorts(port);
+    const { appPort, wsPort, disableProxy } = resolveWebProxyPorts(port);
     ServerStartRepository.killProcessOnPort(appPort, logger);
     if (disableProxy) {
       ServerStartRepository.killProcessOnPort(wsPort, logger);
@@ -2511,7 +2511,7 @@ export class ServerStartRepository {
         appPort: nextPort,
         wsPort,
         disableProxy,
-      } = await resolveWebProxyPorts(port);
+      } = resolveWebProxyPorts(port);
       // Load the WS server + Redis client now, in slices, while the Next.js
       // child boots; startWebProxy awaits the same promise before it binds.
       void warmRealtimeModules(logger);

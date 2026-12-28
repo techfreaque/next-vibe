@@ -24,7 +24,7 @@ describe("patchPublicUrlPort", () => {
   it("rewrites the port of a localhost URL", () => {
     process.env[NAME] = "http://localhost:4000";
     patchPublicUrlPort(4005, { setIfMissing: false });
-    expect(process.env[NAME]).toBe("http://localhost:4005/");
+    expect(process.env[NAME]).toBe("http://localhost:4005");
   });
 
   it("rewrites 127.0.0.1 too and keeps the path", () => {

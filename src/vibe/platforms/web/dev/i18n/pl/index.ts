@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Tytuł",
     titleShort: "Serwer dev",
-    description: "Opis endpointu",
+    description:
+      "Uruchamia serwer deweloperski. Każdy folder ma jeden serwer Atlas i jeden Hermes: ponowny start go zastępuje. Serwery innych folderów działają dalej.",
     form: {
       title: "Konfiguracja",
       description: "Skonfiguruj parametry",
@@ -40,7 +41,8 @@ export const translations: typeof enTranslations = {
 
       port: {
         title: "Port",
-        description: "Numer portu dla serwera deweloperskiego",
+        description:
+          "Żądany port. Jeśli jest zajęty, serwer użyje następnego wolnego.",
       },
       skipGeneratorWatcher: {
         title: "Pomiń obserwator generatora",

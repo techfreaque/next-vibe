@@ -55,14 +55,14 @@ export interface WebProxyPorts {
  * the public port directly and every `disableProxy` branch downstream folds to
  * the no-proxy side, which is exactly the shape those branches already had.
  */
-export function resolveWebProxyPorts(port: number): Promise<WebProxyPorts> {
+export function resolveWebProxyPorts(port: number): WebProxyPorts {
   // Resolve the layout without loading realtime or its database dependencies.
   const disableProxy = serverSystemEnv.VIBE_DISABLE_PROXY;
-  return Promise.resolve({
+  return {
     appPort: disableProxy ? port : port + NEXT_PORT_OFFSET,
     wsPort: disableProxy ? port + WS_SIDECAR_OFFSET : port,
     disableProxy,
-  });
+  };
 }
 
 export interface WebProxyHandle {

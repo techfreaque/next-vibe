@@ -13,13 +13,14 @@ if [[ ! -d "$root/.git" || -s "$root/.env" || "$root" != */.tmp/image-build/* ]]
 fi
 mkdir -p "$logs" "$root/.tmp"
 scratch=$(mktemp -d "$root/.tmp/release-tests-XXXXXX")
+home=$(mktemp -d) # outside the project, as a real one
 containers=()
 jobs_running=()
 cleanup() {
   for pid in "${jobs_running[@]}"; do kill -TERM "$pid" 2>/dev/null || true; done
   wait
   for id in "${containers[@]}"; do docker rm -f "$id" >/dev/null 2>&1 || true; done
-  find "$scratch" -depth -delete 2>/dev/null || true
+  find "$scratch" "$home" -depth -delete 2>/dev/null || true
 }
 trap cleanup EXIT
 trap 'exit 143' TERM INT HUP
@@ -37,14 +38,13 @@ if [[ -n "$found" ]]; then
   exit 1
 fi
 
-mkdir "$scratch/home"
 clean=(
-  env -i "PATH=$PATH" "HOME=$scratch/home" "USER=${USER:-}" LANG=C.UTF-8 CI=true
+  env -i "PATH=$PATH" "HOME=$home" "USER=${USER:-}" LANG=C.UTF-8 CI=true
   "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
   WS_PUBSUB_TYPE=local
   # Invented, so that the payment tests run. They open no provider account.
   WHOP_ENVIRONMENT=sandbox WHOP_SANDBOX_API_KEY=ci-only WHOP_SANDBOX_WEBHOOK_SECRET=ci-only
-  WHOP_SANDBOX_COMPANY_ID=biz_ci STRIPE_SECRET_KEY=ci-only STRIPE_WEBHOOK_SECRET=ci-only
+  WHOP_SANDBOX_COMPANY_ID=biz_ci
   VIBE_ADMIN_USER_EMAIL=ci-admin@example.com VIBE_ADMIN_USER_PASSWORD=ci-admin-local-only
 )
 

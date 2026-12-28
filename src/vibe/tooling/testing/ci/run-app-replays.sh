@@ -81,12 +81,6 @@ for app_root in "$atlas_root" "$hermes_root"; do
   cp -a "$root/src/generated/." "$app_root/src/generated/"
   # Without it the app takes the .env of a folder above.
   : > "$app_root/.env"
-  # `vibe dev` allows one server per project and role. As a project of their own
-  # these two run beside the shared ones.
-  (cd "$app_root" && bun -e '
-    const pkg = await Bun.file("package.json").json();
-    await Bun.write("package.json", JSON.stringify({ ...pkg, repository: "release-app-replays" }));
-  ')
 done
 
 start_app() {

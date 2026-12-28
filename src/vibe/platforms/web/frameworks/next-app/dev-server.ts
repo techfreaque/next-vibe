@@ -17,7 +17,6 @@ import { appendRawToServerLog } from "../../../../logger/file";
 import { createNextjsFormatter } from "../../../../logger/formatters";
 import type { EndpointLogger } from "../../../../logger/types";
 import { NEXT_DEV_DIR, NEXT_PROFILE_DIR } from "../../../../working-paths";
-import { DEV_RENDERER_SESSION_ENV } from "../../dev/constants";
 import { resolveStartNodeOptions } from "../../node-options";
 import { addPidToFile, removePidFromFile } from "../../pid";
 
@@ -39,7 +38,6 @@ export function startNextDev({
   disableProxy,
   profile,
   activePidFile,
-  rendererMarker,
   isShuttingDown,
   onExit,
   logger,
@@ -49,7 +47,6 @@ export function startNextDev({
   disableProxy: boolean;
   profile: boolean;
   activePidFile: string;
-  rendererMarker: string | undefined;
   isShuttingDown: () => boolean;
   onExit: (code: number | null) => void;
   logger: EndpointLogger;
@@ -84,7 +81,6 @@ export function startNextDev({
         env: {
           ...process.env,
           ...profilingEnv,
-          [DEV_RENDERER_SESSION_ENV]: rendererMarker,
           // Respect any explicit NODE_OPTIONS --max-old-space-size; otherwise
           // derive a cgroup-aware default (capped at 8192 MB) to force GC before OOM.
           NODE_OPTIONS: resolveStartNodeOptions(process.env.NODE_OPTIONS),
@@ -94,7 +90,7 @@ export function startNextDev({
     );
     child = nextProcess;
 
-    // Track the child in the local PID file for diagnostics and profiling.
+    // Track child PID in PID file so it gets killed on next startup too
     if (nextProcess.pid) {
       addPidToFile(activePidFile, nextProcess.pid);
     }

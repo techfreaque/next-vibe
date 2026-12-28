@@ -7,7 +7,7 @@ import {
   BUILD_ALIAS,
   BUILD_SERVER_ALIAS,
 } from "../platforms/web/build/constants";
-import { DEV_ALIASES } from "../platforms/web/dev/constants";
+import { DEV_ALIASES, DEV_PORT_ENV } from "../platforms/web/dev/constants";
 import { REBUILD_ALIAS } from "../platforms/web/rebuild/constants";
 import { START_ALIASES } from "../platforms/web/start/constants";
 
@@ -100,27 +100,11 @@ export function argvPreviewMode(argv: readonly string[]): boolean | undefined {
   return undefined;
 }
 
-/**
- * Both env schemas must point a dev server's local hub at its explicit port.
- * One-shot Hermes commands retain the default for hub-based transports.
- */
+/** The port of the local Hermes server: the one its dev server took, or the default. */
 export function localPreviewPort(): string {
-  if (!_isHermesDev) {
-    return process.env["PREVIEW_PORT"] ?? "3001";
-  }
-  if (_isDevCommand) {
-    for (const [index, arg] of _args.entries()) {
-      const explicit =
-        arg === "--port" ? _args[index + 1] : arg.match(/^--port=(\d+)$/)?.[1];
-      if (explicit && /^\d+$/.test(explicit)) {
-        const port = Number(explicit);
-        if (port > 0 && port <= 65535) {
-          return String(port);
-        }
-      }
-    }
-  }
-  return "3002";
+  return _isHermesDev
+    ? (process.env[DEV_PORT_ENV] ?? "3002")
+    : (process.env["PREVIEW_PORT"] ?? "3001");
 }
 
 export const isPreviewMode =

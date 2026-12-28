@@ -1,8 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, readlinkSync, statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { win32 } from "node:path";
-
-import { commandWord, isDevCommandWord } from "../../../env/detect";
 
 const bootId =
   process.platform === "linux"
@@ -23,40 +21,6 @@ function commandArgs(commandLine: string): string[] {
     : (commandLine.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map((arg) =>
         arg.replace(/^["']|["']$/g, ""),
       );
-}
-
-export function devProcessRole(
-  commandLine: string,
-): "atlas" | "hermes" | undefined {
-  const [executable, ...args] = commandArgs(commandLine);
-  const runner = win32.basename(executable ?? "").replace(/\.exe$/i, "");
-  const scriptIndex = args.findIndex((arg) =>
-    /^vibe-runtime\.[tj]s$/.test(win32.basename(arg)),
-  );
-  if (
-    scriptIndex === -1 ||
-    !/^(bun|node|tsx|vibe-.+)$/.test(runner) ||
-    args
-      .slice(0, scriptIndex)
-      .some(
-        (arg, index) =>
-          !arg.startsWith("-") &&
-          !["run", "tsx"].includes(arg) &&
-          !["--tsconfig", "--require", "--import", "-r", "--conditions"].some(
-            (flag) => flag === args[index - 1],
-          ),
-      )
-  ) {
-    return undefined;
-  }
-
-  const command = commandWord(args.slice(scriptIndex + 1));
-  if (!isDevCommandWord(command)) {
-    return undefined;
-  }
-  return args.includes("--hermes") || args.includes("--preview")
-    ? "hermes"
-    : "atlas";
 }
 
 export function readProcess(pid: number): ProcessIdentity | undefined {
@@ -134,31 +98,7 @@ export function readProcess(pid: number): ProcessIdentity | undefined {
   };
 }
 
-export function processCwd(pid: number): string | undefined {
-  if (process.platform === "linux") {
-    try {
-      return readlinkSync(`/proc/${pid}/cwd`);
-    } catch {
-      return undefined;
-    }
-  }
-  if (process.platform === "darwin") {
-    const cwd = readProcessCommand("lsof", [
-      "-a",
-      "-p",
-      String(pid),
-      "-d",
-      "cwd",
-      "-Fn",
-    ])
-      .split("\n")
-      .find((line) => line.startsWith("n"));
-    return cwd?.slice(1);
-  }
-  return undefined;
-}
-
-export function readProcessCommand(command: string, args: string[]): string {
+function readProcessCommand(command: string, args: string[]): string {
   try {
     return execFileSync(command, args, {
       encoding: "utf8",

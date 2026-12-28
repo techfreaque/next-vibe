@@ -15,6 +15,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeSync } from "node:fs";
 
 import { coreEnv } from "../../../core/env";
+import { coreClientEnv } from "../../../core/env-client";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { parseError } from "../../../core/utils/parse-error";
 import {
@@ -50,13 +51,12 @@ import {
   DEV_VITE_SHUTDOWN_GRACE_MS,
   devPidFileFor,
   LOCAL_BASE_PORT,
-  writePidFile,
 } from "../pid";
 import type { WebProxyPorts } from "../proxy";
-import { patchPublicUrlPort } from "../public-url";
+import { patchPublicUrlPort, withLocalPort } from "../public-url";
 import { declaredBunVersion, isBunOlderThan } from "./bun-version";
+import { DEV_PORT_ENV } from "./constants";
 import type { DevRequestOutput } from "./definition";
-import { preflightDevPorts } from "./port-preflight";
 import { claimDevSession } from "./session";
 
 /**
@@ -83,7 +83,6 @@ export class DevRepository {
   }
 
   private static shuttingDown = false;
-  private static rendererMarker: string | undefined;
   /** Active PID file — set by execute() to support vibe --hermes dev (HERMES_DEV_PID_FILE) */
   private static activePidFile: string = ATLAS_PID_FILE;
 
@@ -114,41 +113,41 @@ export class DevRepository {
     const isLocalDev = coreEnv.IS_PREVIEW_MODE;
     DevRepository.activePidFile = devPidFileFor(isLocalDev);
 
-    // Derive port: explicit --port > LOCAL_BASE_PORT for Hermes dev > NEXT_PUBLIC_APP_URL port > default 3000
-    const port =
+    // Wanted port: explicit --port > LOCAL_BASE_PORT for Hermes dev > NEXT_PUBLIC_APP_URL port > default 3000
+    const wantedPort =
       data.port ??
       (isLocalDev ? LOCAL_BASE_PORT : undefined) ??
       DevRepository.portFromUrl(coreEnv.NEXT_PUBLIC_APP_URL) ??
       3000;
     const tanstack = data.framework === ServerFramework.TANSTACK;
     const { resolveWebProxyPorts } = await import("../proxy");
-    const proxyPorts = await resolveWebProxyPorts(port);
-    const requiredPorts = [proxyPorts.appPort];
-    if (!tanstack || !proxyPorts.disableProxy) {
-      requiredPorts.push(proxyPorts.wsPort);
-    }
 
     const pidFile = DevRepository.activePidFile;
-    const portError = await claimDevSession({
-      role: isLocalDev ? "hermes" : "atlas",
-      port,
-      checkPorts: (releasingPids) =>
-        preflightDevPorts(
-          [...new Set([port, ...requiredPorts])],
-          releasingPids,
-        ),
-      onClaim: (rendererMarker) => {
-        DevRepository.rendererMarker = rendererMarker;
+    const port = await claimDevSession({
+      pidFile,
+      wantedPort,
+      portsFor: (candidate) => {
+        const { appPort, wsPort, disableProxy } =
+          resolveWebProxyPorts(candidate);
+        return [
+          ...new Set([
+            candidate,
+            appPort,
+            ...(tanstack && disableProxy ? [] : [wsPort]),
+          ]),
+        ];
+      },
+      onClaim: () => {
         rotateServerLog();
         truncateClientLogs();
-        writePidFile(pidFile, logger, [], port);
       },
-      log: (message) => logger.vibe(message),
+      logger,
     });
-    if (portError) {
-      logger.error(portError);
+    if (typeof port === "string") {
+      logger.error(port);
       process.exit(1);
     }
+    const proxyPorts = resolveWebProxyPorts(port);
     // Guaranteed last-resort offline hint - process.on("exit") always fires, even on crash.
     // Skip if we're being replaced: the new instance already owns (or deleted) the PID file.
     process.on("exit", (code) => {
@@ -281,7 +280,16 @@ export class DevRepository {
 
     // Patch NEXT_PUBLIC_APP_URL to reflect the actual port.
     // This ensures runtime env reads (and all child processes) see the correct URL.
+    process.env[DEV_PORT_ENV] = String(port);
+    recordDerivedEnvKeys(process.env, [DEV_PORT_ENV]);
     patchPublicUrlPort(port, { setIfMissing: true });
+    // Both were read before the port was known. A stale one would send this
+    // server's realtime events to whatever runs on the wanted port.
+    coreEnv.NEXT_PUBLIC_APP_URL = withLocalPort(
+      coreEnv.NEXT_PUBLIC_APP_URL,
+      port,
+    );
+    coreClientEnv.NEXT_PUBLIC_APP_URL = coreEnv.NEXT_PUBLIC_APP_URL;
 
     DevRepository.logStartupInfo(port, logger, data);
 
@@ -825,7 +833,6 @@ export class DevRepository {
       disableProxy,
       profile,
       activePidFile: DevRepository.activePidFile,
-      rendererMarker: DevRepository.rendererMarker,
       isShuttingDown: (): boolean => DevRepository.shuttingDown,
       onExit: (code): void => {
         shutdown(code === 0 ? 0 : 1);

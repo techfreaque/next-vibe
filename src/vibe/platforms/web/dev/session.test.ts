@@ -1,183 +1,132 @@
 import type { Subprocess } from "bun";
-import { describe, expect, it } from "bun:test";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { afterEach, describe, expect, it } from "bun:test";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-function checkout(path: string, project: string): void {
-  mkdirSync(path);
-  mkdirSync(join(path, ".tmp"));
-  writeFileSync(join(path, ".env.example"), "");
-  writeFileSync(join(path, "package.json"), JSON.stringify({ name: project }));
+const children: Subprocess[] = [];
+
+afterEach(async () => {
+  for (const child of children) {
+    child.kill("SIGKILL");
+  }
+  await Promise.all(children.splice(0).map((child) => child.exited));
+});
+
+/** A folder with a small server that claims its session like `vibe dev`. */
+function checkout(base: string, name: string): string {
+  const folder = join(base, name);
+  mkdirSync(folder);
   writeFileSync(
-    join(path, "vibe-runtime.ts"),
+    join(folder, "server.ts"),
     `
-      import { writeFileSync } from "node:fs";
       import { claimDevSession } from ${JSON.stringify(import.meta.resolve("./session.ts"))};
-      const hermes = process.argv.includes("--hermes");
-      const role = hermes ? "hermes" : "atlas";
-      const server = Bun.serve({ port: 0, fetch: () => new Response("listening") });
-      process.on("SIGTERM", async () => {
-        await server.stop(true);
-        process.exit(0);
+      const [role, wanted] = process.argv.slice(2);
+      const port = await claimDevSession({
+        pidFile: ".tmp/." + role + ".pid",
+        wantedPort: Number(wanted),
+        portsFor: (candidate) => [candidate, candidate + 100],
+        onClaim: () => undefined,
+        logger: { debug() {}, info() {}, warn() {}, error() {}, vibe() {} },
       });
-      if (process.argv.includes("--legacy")) {
-        writeFileSync(hermes ? ".tmp/.hermes-dev.pid" : ".tmp/.atlas.pid",
-          process.pid + "\\nPORT:" + server.port);
-      } else if (process.argv.includes("dev")) {
-        const error = await claimDevSession({
-          role,
-          port: server.port,
-          checkPorts: async (releasing) => {
-            if (releasing.size === 0 && process.argv.includes("--hold")) {
-              console.log("locked");
-              await new Promise(() => { /* wait for SIGTERM */ });
-            }
-          },
-          onClaim: (marker) => {
-            if (process.argv.includes("--print-marker")) console.log(marker);
-          },
-          log: console.log,
-        });
-        if (error) {
-          console.log(error);
-          await server.stop(true);
-          process.exit(1);
-        }
+      if (typeof port === "string") {
+        console.log("refused:" + port);
+        process.exit(1);
       }
-      console.log("listening:" + server.port);
+      for (const used of [port, port + 100]) {
+        Bun.serve({ port: used, fetch: () => new Response(process.cwd() + ":" + role) });
+      }
+      console.log("listening:" + port);
     `,
   );
+  return folder;
 }
 
-function launch(cwd: string, args: string[]): {
-  child: Subprocess<"ignore", "pipe", "inherit">;
-  line: () => Promise<string>;
-} {
+async function start(
+  folder: string,
+  role: string,
+  wanted: number,
+): Promise<{ child: Subprocess; port: number }> {
   const child = Bun.spawn({
-    cmd: [process.execPath, "vibe-runtime.ts", ...args],
-    cwd,
-    env: {
-      PATH: process.env["PATH"],
-      HOME: process.env["HOME"],
-    },
+    cmd: [process.execPath, "server.ts", role, String(wanted)],
+    cwd: folder,
+    env: { PATH: process.env["PATH"], HOME: process.env["HOME"] },
     stdin: "ignore",
     stdout: "pipe",
     stderr: "inherit",
   });
-  const reader = child.stdout.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  return {
-    child,
-    line: async () => {
-      while (!buffer.includes("\n")) {
-        const next = await reader.read();
-        if (next.done) {
-          return buffer;
-        }
-        buffer += decoder.decode(next.value, { stream: true });
-      }
-      const end = buffer.indexOf("\n");
-      const line = buffer.slice(0, end);
-      buffer = buffer.slice(end + 1);
-      return line;
-    },
-  };
+  children.push(child);
+  let output = "";
+  for await (const chunk of child.stdout.pipeThrough(new TextDecoderStream())) {
+    output += chunk;
+    const port = /^listening:(\d+)$/mu.exec(output)?.[1];
+    if (port) {
+      return { child, port: Number(port) };
+    }
+  }
+  expect(output).toBe("a listening server");
+  return { child, port: 0 };
+}
+
+async function answer(port: number): Promise<string> {
+  // oxlint-disable-next-line restricted/no-raw-fetch -- disposable test server
+  return (await fetch(`http://127.0.0.1:${port}`)).text();
+}
+
+/** A port far from the shared servers, with its internal one free as well. */
+function wantedPort(): number {
+  const server = Bun.serve({ port: 0, fetch: () => new Response() });
+  const port = server.port ?? 0;
+  void server.stop(true);
+  return Math.min(port, 65_000);
 }
 
 describe.skipIf(process.platform !== "linux")("development sessions", () => {
-  it("replaces a server from its own folder only, and leaves other folders, roles and projects alone", async () => {
-    const parent = join(process.cwd(), ".tmp", "two-dev-servers-1228");
-    mkdirSync(parent, { recursive: true });
-    const base = mkdtempSync(join(parent, "session-"));
-    const first = join(base, "first");
-    const second = join(base, "second");
-    const other = join(base, "other");
-    const project = `fixture-${crypto.randomUUID()}`;
-    checkout(first, project);
-    checkout(second, project);
-    checkout(other, `${project}-other`);
+  it("runs beside a server of another folder and replaces only its own", async () => {
+    const base = mkdtempSync(join(tmpdir(), "dev-sessions-"));
+    const first = checkout(base, "first");
+    const second = checkout(base, "second");
+    const wanted = wantedPort();
 
-    const atlas = launch(first, ["dev", "--legacy"]);
-    const hermes = launch(second, ["--hermes", "dev"]);
-    const unrelated = launch(other, ["dev"]);
-    const production = launch(first, ["start"]);
-    const children = [atlas.child, hermes.child, unrelated.child, production.child];
-    try {
-      const [oldPort] = await Promise.all(
-        [atlas, hermes, unrelated, production].map((server) => server.line()),
-      );
-      expect(oldPort).toMatch(/^listening:\d+$/);
-      const refused = launch(second, ["dev"]);
-      children.push(refused.child);
-      const refusal = await refused.line();
-      expect(refusal).toContain(`already runs in ${first} on port`);
-      expect(refusal).toContain(`PID ${atlas.child.pid}`);
-      expect(await refused.child.exited).toBe(1);
-      expect(atlas.child.exitCode).toBeNull();
+    const atlas = await start(first, "atlas", wanted);
+    const beside = await start(second, "atlas", wanted);
+    expect(atlas.port).toBe(wanted);
+    expect(beside.port).toBeGreaterThan(wanted);
+    expect(await answer(atlas.port)).toBe(`${first}:atlas`);
+    expect(await answer(beside.port)).toBe(`${second}:atlas`);
+    expect(readFileSync(join(second, ".tmp/.atlas.pid"), "utf8")).toBe(
+      `${beside.child.pid}\nPORT:${beside.port}`,
+    );
 
-      const replacement = launch(first, ["dev", "--print-marker"]);
-      children.push(replacement.child);
-      expect(await replacement.line()).toContain(`PID ${atlas.child.pid}`);
-      const marker = await replacement.line();
-      expect(marker).toMatch(/^[a-f0-9]{64}:atlas$/);
-      expect(await replacement.line()).toMatch(/^listening:\d+$/);
-      expect(await atlas.child.exited).toBe(0);
-      expect(hermes.child.exitCode).toBeNull();
-      expect(unrelated.child.exitCode).toBeNull();
-      expect(production.child.exitCode).toBeNull();
+    // The other role of the same folder stays, too.
+    const hermes = await start(first, "hermes", wanted);
+    expect(hermes.port).toBeGreaterThan(beside.port);
+    expect(atlas.child.exitCode).toBeNull();
 
-      // A Next renderer can outlive a killed launcher. Start a fake one with
-      // the same inherited role marker and leave it listening after the crash.
-      const renderer = Bun.spawn({
-        cmd: [
-          process.execPath,
-          "--eval",
-          `import { writeFileSync } from "node:fs";
-          writeFileSync("/proc/self/comm", "next-server");
-          const server = Bun.serve({ port: 0, fetch: () => new Response("renderer") });
-          process.on("SIGTERM", async () => { await server.stop(true); process.exit(0); });
-          console.log("ready");`,
-        ],
-        cwd: first,
-        env: { ...process.env, VIBE_DEV_RENDERER_SESSION: marker },
-        stdin: "ignore",
-        stdout: "pipe",
-        stderr: "inherit",
-      });
-      children.push(renderer);
-      const ready = renderer.stdout.getReader();
-      expect(new TextDecoder().decode((await ready.read()).value)).toContain("ready");
-      ready.releaseLock();
-      replacement.child.kill("SIGKILL");
-      await replacement.child.exited;
-      const beside = launch(second, ["dev"]);
-      children.push(beside.child);
-      expect(await beside.line()).toContain(`still runs in ${first} (PID ${renderer.pid})`);
-      expect(await beside.child.exited).toBe(1);
-      expect(renderer.exitCode).toBeNull();
-      const holding = launch(first, ["dev", "--hold"]);
-      children.push(holding.child);
-      expect(await holding.line()).toContain(`renderer (PID ${renderer.pid})`);
-      expect(await holding.line()).toBe("locked");
-      expect(await renderer.exited).toBe(0);
-      const contender = launch(second, ["dev"]);
-      children.push(contender.child);
-      expect(await contender.line()).toMatch(/Another atlas development launch is in progress/);
-      expect(await contender.child.exited).toBe(1);
+    const replacement = await start(first, "atlas", wanted);
+    await atlas.child.exited;
+    expect(replacement.port).toBe(wanted);
+    expect(await answer(wanted)).toBe(`${first}:atlas`);
+    expect(await answer(hermes.port)).toBe(`${first}:hermes`);
+    expect(await answer(beside.port)).toBe(`${second}:atlas`);
 
-      holding.child.kill("SIGKILL");
-      await holding.child.exited;
-      const recovered = launch(second, ["dev"]);
-      children.push(recovered.child);
-      expect(await recovered.line()).toMatch(/^listening:\d+$/);
-    } finally {
-      for (const child of children) {
-        if (child.exitCode === null && child.signalCode === null) {
-          child.kill("SIGTERM");
-        }
-      }
-      await Promise.all(children.map((child) => child.exited));
-    }
+    replacement.child.kill("SIGTERM");
+    await replacement.child.exited;
+    expect(await answer(beside.port)).toBe(`${second}:atlas`);
+  }, 30_000);
+});
+
+it("knows the port a Hermes dev server took in the processes it starts", () => {
+  const child = Bun.spawnSync({
+    cmd: [
+      process.execPath,
+      "--eval",
+      `process.argv.splice(1, process.argv.length, "vibe-runtime.ts", "--hermes", "dev");
+      const env = await import(${JSON.stringify(import.meta.resolve("../../../env/detect.ts"))});
+      console.log(env.argvPreviewMode(process.argv), env.localPreviewPort());`,
+    ],
+    env: { ...process.env, VIBE_DEV_PORT: "3160" },
+    stdout: "pipe",
   });
+  expect(child.stdout.toString().trim()).toBe("true 3160");
 });
