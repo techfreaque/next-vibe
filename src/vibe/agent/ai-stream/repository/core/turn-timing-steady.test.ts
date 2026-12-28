@@ -2018,6 +2018,41 @@ it("attributes response wait to the provider that served the replacement attempt
   }
 });
 
+it("attributes a slow read after a keep-alive to first output", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const attempt = timing.startAttempt(undefined, { apiProvider: "nano-gpt" });
+    now = 1000;
+    attempt?.headers(200, "fixture-keep-alive");
+    attempt?.observeRead(64, now, "chunk");
+    now = 38_000;
+    attempt?.observeRead(64, 1000, "chunk");
+    attempt?.wireOutput("text");
+    attempt?.end("eof");
+    timing.sdkStepEnded(0, now, now, {}, { toolCalls: [], content: [] });
+
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, "nano-gpt", "fixture");
+    expect(warn.mock.calls).toEqual([
+      [
+        "[AI Stream] Slow upstream wait: nano-gpt",
+        expect.objectContaining({
+          slowPhase: "provider-first-output",
+          occurrenceEvidence: expect.objectContaining({
+            providerLongestReadMs: 37_000,
+            providerRequestId: "fixture-keep-alive",
+          }),
+        }),
+      ],
+    ]);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it("attributes the first output of a resend to its serving provider", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
@@ -3190,7 +3225,15 @@ it("keeps provider receipts, request size and our own share per slow occurrence"
       requestBytes: 6_547_107,
     });
     now = 26_000;
-    attempt?.headers(200, "req_fixture");
+    attempt?.headers(200, "req_fixture", {
+      edgeRequestId: "edge-fixture",
+      responseClock: {
+        sentAt: "2026-01-01T00:00:00.000Z",
+        receivedAt: "2026-01-01T00:00:26.000Z",
+        responseDate: null,
+      },
+    });
+    attempt?.servingHost("fixture-host");
     attempt?.responseId("chatcmpl-fixture");
     attempt?.observeRead(64, now, "chunk");
     attempt?.wireOutput("text");
@@ -3231,6 +3274,8 @@ it("keeps provider receipts, request size and our own share per slow occurrence"
           providerModel: "vendor/model",
           providerRequestId: "req_fixture",
           providerResponseId: "chatcmpl-fixture",
+          providerEdgeId: "edge-fixture",
+          servingHost: "fixture-host",
           firstOutputMs: 26_000,
           requestBytes: 6_547_107,
           ownStallMs: 0,

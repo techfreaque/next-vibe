@@ -2102,7 +2102,8 @@ export class TurnTiming {
     const unsent = timing.unsentStepPreparation;
     if (unsent) {
       const compactionMs = unsent.preparationBreakdown?.compaction ?? 0;
-      const choiceWaitMs = unsent.preparationBreakdown?.compactionChoiceWait ?? 0;
+      const choiceWaitMs =
+        unsent.preparationBreakdown?.compactionChoiceWait ?? 0;
       considerCompaction(
         "step-compaction",
         compactionMs - choiceWaitMs,
@@ -2473,8 +2474,19 @@ export class TurnTiming {
           !bufferedQuiet(bodyWaitMs)
         ) {
           hasSlowProviderWait = true;
+          const wireAttempt = timedStep?.attempts[attemptIndex];
+          const firstWireOutput = wireAttempt
+            ? this.providerWireOutput.get(wireAttempt)?.first.receivedAtMs
+            : undefined;
+          // A keep-alive can arrive before the first output. A later body
+          // read that waits for that output is still a first-output wait.
+          const readStartedAt = attempt.longestBodyReadStartedAtMs;
+          const beforeFirstOutput =
+            firstWireOutput !== undefined &&
+            readStartedAt !== undefined &&
+            readStartedAt < firstWireOutput;
           consider(
-            "provider-body-read",
+            beforeFirstOutput ? "provider-first-output" : "provider-body-read",
             bodyWaitMs,
             step.index,
             attemptIndex,
@@ -2911,7 +2923,9 @@ export class TurnTiming {
         otherSlowPhases: Object.entries(timing.phases)
           .filter(
             ([phase, ms]) =>
-              phase !== slowPhase && ms !== undefined && ms >= slowPhaseThresholdMs,
+              phase !== slowPhase &&
+              ms !== undefined &&
+              ms >= slowPhaseThresholdMs,
           )
           .map(([phase, ms]) => ({ phase, ms })),
         providerAttempts: providerAttempts?.length
@@ -3056,6 +3070,14 @@ export class TurnTiming {
           longestMediaAttempt?.requestId ??
           (waitedAttempt && this.providerRequestIds.get(waitedAttempt))
         )?.match(/^[a-z0-9._:-]{1,120}$/i)?.[0],
+        servingHost:
+          longestMediaAttempt?.upstreamProvider ??
+          (waitedAttempt && this.providerServingHosts.get(waitedAttempt)),
+        providerEdgeId:
+          compactionProvider?.edgeRequestId ??
+          longestMediaAttempt?.edgeRequestId ??
+          (waitedAttempt &&
+            this.providerResponseTiming.get(waitedAttempt)?.edgeRequestId),
         ...(waitedAttempt && {
           providerResponseId: this.providerStreamResponseIds
             .get(waitedAttempt)
