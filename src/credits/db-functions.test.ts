@@ -5,6 +5,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CreditPackType, CreditTransactionType } from "./enum";
+import { monthPeriod } from "./anti-farming/personal-links";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -76,7 +77,7 @@ it("reads the same guest balance before and after backfill, then drops a split w
   const { maintainGuestPools } = await import("./guest-pool/repository");
   const { getPoolBalance } = await import("./db-functions");
   const logger = createEndpointLogger(false, defaultLocale);
-  const params = { p_user_id: null, p_lead_id: legacySeed, p_free_cap: 10 };
+  const params = { p_user_id: null, p_lead_id: legacySeed, p_free_cap: 10, p_period_id: monthPeriod(new Date()) };
   const cleanMembershipSql = `
     SELECT 1 FROM guest_pool_members JOIN guest_pools USING (pool_id)
     WHERE lead_id = $1 AND dirty_since IS NULL
@@ -145,7 +146,7 @@ it("adds raw fractional wallet and pack numerics and counts legacy free usage", 
 
   const { getPoolBalance } = await import("./db-functions");
   const logger = createEndpointLogger(false, defaultLocale);
-  const params = { p_user_id: user, p_lead_id: lead };
+  const params = { p_user_id: user, p_lead_id: lead, p_period_id: monthPeriod(new Date()) };
   const capped = await getPoolBalance.call(
     { ...params, p_free_cap: 10 },
     logger,
@@ -193,7 +194,7 @@ it("expires only account-pool packs and still counts an unlinked session lead's 
 
   const { getPoolBalance } = await import("./db-functions");
   const logger = createEndpointLogger(false, defaultLocale);
-  const params = { p_user_id: user, p_lead_id: sessionLead, p_free_cap: 10 };
+  const params = { p_user_id: user, p_lead_id: sessionLead, p_free_cap: 10, p_period_id: monthPeriod(new Date()) };
   expect(await getPoolBalance.call(params, logger)).toMatchObject({
     total: 5,
     free: 5,

@@ -148,6 +148,7 @@ import { SIGNUP_GUEST_SPEND_LOOKBACK_HOURS } from "./anti-farming/config";
 import { freePoolClaims } from "./anti-farming/db";
 import { protectionEnv } from "./anti-farming/env";
 import { recordAntiFarmingEvent } from "./anti-farming/events";
+import { monthPeriod } from "./anti-farming/personal-links";
 import {
   type AccountFreeAccess as FreeCreditsAccess,
   claimGuestPool,
@@ -2386,6 +2387,7 @@ export class CreditRepository {
         p_user_id: pool.poolId,
         p_lead_id: leadId,
         p_free_cap: effectiveCap,
+        p_period_id: monthPeriod(new Date()),
       },
       logger,
     );
@@ -2493,6 +2495,7 @@ export class CreditRepository {
           p_user_id: user.isPublic ? null : user.id,
           p_lead_id: user.leadId ?? null,
           p_free_cap: cap,
+          p_period_id: monthPeriod(new Date()),
         },
         logger,
       );
@@ -2689,6 +2692,7 @@ export class CreditRepository {
           p_user_id: user.isPublic ? null : user.id,
           p_lead_id: user.isPublic ? user.leadId : null,
           p_free_cap: cap,
+          p_period_id: monthPeriod(new Date()),
         },
         logger,
       );

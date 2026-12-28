@@ -48,6 +48,9 @@ export const getPoolBalance = defineDbFunction({
     p_user_id: "uuid",
     p_lead_id: "uuid",
     p_free_cap: "numeric",
+    // The pool's current month ("2026-12"), resolved by the caller: the app
+    // decides which month it is, this function runs on the database's clock.
+    p_period_id: "text",
   } as const,
   returns: {
     total: "numeric",
@@ -199,7 +202,7 @@ export const getPoolBalance = defineDbFunction({
   }),
 
   // eslint-disable-next-line no-unused-vars -- p_lead_id used by compiled queries (q.*ForLead), not directly in logic body
-  logic: (q, { p_user_id, p_lead_id: _p_lead_id, p_free_cap }) => {
+  logic: (q, { p_user_id, p_lead_id: _p_lead_id, p_free_cap, p_period_id }) => {
     // Compiled queries run through the raw driver, without Drizzle's numeric
     // column decoders. Older usage metadata can also contain numeric strings.
     const readNumeric: (value: string | number | null) => number = Number;
@@ -321,8 +324,7 @@ export const getPoolBalance = defineDbFunction({
 
     // ── Step 5: Calculate free credits spent this period ─────────────────
     // Read the current period once across the lead wallets in this pool.
-    const now = new Date();
-    const activePeriodId = `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const activePeriodId = String(p_period_id);
     const leadWalletIds = wallets
       .filter((w) => w.leadId !== null)
       .map((w) => w.id);

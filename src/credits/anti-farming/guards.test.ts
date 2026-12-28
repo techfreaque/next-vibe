@@ -104,9 +104,32 @@ function rand(n: number): number {
  * this DB (same name + browser within 30 min) must never join this run's pools. */
 const RUN_UA = `run-${String(Date.now())}-${String(rand(1e6))}`;
 
+/**
+ * Fresh /24 networks, never the same one twice in a run. Drawn at random they
+ * collided: with about 30 accounts over 500 networks, one run in three put two
+ * unrelated accounts on one network, and the pool they shared made the
+ * counts and anchors of a later case wrong. The run starts at a random
+ * network and takes the next one each time, so a run never meets the leftovers
+ * of an earlier run on the same database at its first networks either.
+ */
+const NETWORKS_PER_KIND = 500;
+const nextNetwork = (() => {
+  const used = { home: 0, hosting: 0 };
+  const start = { home: rand(NETWORKS_PER_KIND), hosting: rand(NETWORKS_PER_KIND) };
+  return (kind: keyof typeof used): number => {
+    if (used[kind] >= NETWORKS_PER_KIND) {
+      throw new Error(`more than ${String(NETWORKS_PER_KIND)} ${kind} networks in one run`);
+    }
+    const index = (start[kind] + used[kind]) % NETWORKS_PER_KIND;
+    used[kind] += 1;
+    return index;
+  };
+})();
+
 /** Fresh residential /24 (fixture: not hosting) */
 function homeNet(): string {
-  const net = `100.${String(200 + rand(2))}.${String(rand(250))}`;
+  const index = nextNetwork("home");
+  const net = `100.${String(200 + (index % 2))}.${String(Math.floor(index / 2))}`;
   subnets.push(`${net}.0/24`);
   return net;
 }
@@ -115,7 +138,8 @@ function homeNet(): string {
  * counts 198.18.0.0/15 (benchmarking) as private, and free-pool linking
  * ignores private addresses. */
 function hostingNet(): string {
-  const net = `100.${String(202 + rand(2))}.${String(rand(250))}`;
+  const index = nextNetwork("hosting");
+  const net = `100.${String(202 + (index % 2))}.${String(Math.floor(index / 2))}`;
   subnets.push(`${net}.0/24`);
   return net;
 }

@@ -15,6 +15,7 @@ import { CreditUsageChannel } from "../usage-channel";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import { guestDebitWalletSetHash } from "./receipt";
+import { monthPeriod } from "../anti-farming/personal-links";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -141,7 +142,7 @@ it("restricts the route to admins and hides it from AI", () => {
 it("restores wallet and monthly capacity once, keeps gross usage and replays after source deletion", async () => {
   const debit = await createDebit();
   const { getPoolBalance } = await import("../db-functions");
-  const params = { p_user_id: null, p_lead_id: debit.spendingLeadId, p_free_cap: 20 };
+  const params = { p_user_id: null, p_lead_id: debit.spendingLeadId, p_free_cap: 20, p_period_id: monthPeriod(new Date()) };
   expect((await getPoolBalance.call(params, logger)).free).toBeCloseTo(20 - originalCost, 6);
   const responses = await Promise.all([reverse(debit), reverse(debit), reverse(debit)]);
   expect(responses.every((response) => response.success)).toBe(true);
