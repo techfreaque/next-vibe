@@ -271,15 +271,27 @@ describe("persistErrorLog", () => {
       undefined,
       ["api-keys", "POST", "api-key-payment-risk-verification"],
     );
-    persistErrorLog("warn", message, undefined, [
-      { ...refusal, occurrenceEvidence: { userAgentFamily: "chrome" } },
-    ], "en-US");
-    persistErrorLog("warn", message, undefined, [
-      { ...refusal, occurrenceEvidence: { userAgentFamily: "safari" } },
-    ], "de-DE");
-    persistErrorLog("warn", message, undefined, [
-      { ...verification, occurrenceEvidence: { userAgentFamily: "chrome" } },
-    ], "en-US");
+    persistErrorLog(
+      "warn",
+      message,
+      undefined,
+      [{ ...refusal, occurrenceEvidence: { userAgentFamily: "chrome" } }],
+      "en-US",
+    );
+    persistErrorLog(
+      "warn",
+      message,
+      undefined,
+      [{ ...refusal, occurrenceEvidence: { userAgentFamily: "safari" } }],
+      "de-DE",
+    );
+    persistErrorLog(
+      "warn",
+      message,
+      undefined,
+      [{ ...verification, occurrenceEvidence: { userAgentFamily: "chrome" } }],
+      "en-US",
+    );
 
     await settle(1300);
 
@@ -289,7 +301,9 @@ describe("persistErrorLog", () => {
     const entitlementRows = upserts.filter(
       (row) => row.fingerprint === refusal.httpRefusalGroup,
     );
-    expect(entitlementRows.reduce((count, row) => count + row.occurrences, 0)).toBe(2);
+    expect(
+      entitlementRows.reduce((count, row) => count + row.occurrences, 0),
+    ).toBe(2);
     expect(
       entitlementRows
         .flatMap((row) => row.recentEvidence ?? [])
@@ -299,9 +313,18 @@ describe("persistErrorLog", () => {
 
   it("keeps the emitting machine in model tool failure occurrence evidence", async () => {
     for (const message of [INVALID_MODEL_TOOL_ARGS, TOOL_CALL_FAILED]) {
-      persistErrorLog("error", message, undefined, [
-        { toolName: "rename-thread", occurrenceEvidence: { model: "fixture" } },
-      ], "en-US");
+      persistErrorLog(
+        "error",
+        message,
+        undefined,
+        [
+          {
+            toolName: "rename-thread",
+            occurrenceEvidence: { model: "fixture" },
+          },
+        ],
+        "en-US",
+      );
     }
 
     await settle(1300);
@@ -415,9 +438,18 @@ describe("persistErrorLog", () => {
       rows.length,
     );
     expect(rows.flatMap((row) => row.recentEvidence ?? [])).toEqual([
-      expect.objectContaining({ providerModel: "model-one", servingHost: "host-one" }),
-      expect.objectContaining({ providerModel: "model-two", servingHost: "host-two" }),
-      expect.objectContaining({ providerModel: "model-three", servingHost: "host-three" }),
+      expect.objectContaining({
+        providerModel: "model-one",
+        servingHost: "host-one",
+      }),
+      expect.objectContaining({
+        providerModel: "model-two",
+        servingHost: "host-two",
+      }),
+      expect.objectContaining({
+        providerModel: "model-three",
+        servingHost: "host-three",
+      }),
     ]);
   });
 
@@ -426,13 +458,38 @@ describe("persistErrorLog", () => {
     const message = "[Renderer] Event loop stalled while taking traffic";
     // Shapes of prod rows vF2XySrZjrjP8ifx and u3E_HHThzzA2OPmX (one per stall).
     const stalls = [
-      { stallMs: 9574, streakMs: 16, rssMb: 874, profileEvidence: "short-streak", hotStacks: "o chunks/971504.js:1 x1", stallStartedAt: "2026-12-20T00:46:22.184Z", inFlightAtRecovery: "none", timerStallAlignment: { uncertaintyMs: 10601, possibleSamples: 1 } },
-      { stallMs: 18572, streakMs: 6153, rssMb: 1965, profileEvidence: "matching-streak", hotStacks: "i8 chunks/716603.js:1 x106", stallStartedAt: "2026-12-19T06:20:12.948Z", inFlightAtRecovery: "POST vibe/agent/ai-stream/stream handler age=10s", timerStallAlignment: { uncertaintyMs: 3, possibleSamples: 4 } },
+      {
+        stallMs: 9574,
+        streakMs: 16,
+        rssMb: 874,
+        profileEvidence: "short-streak",
+        hotStacks: "o chunks/971504.js:1 x1",
+        stallStartedAt: "2026-12-20T00:46:22.184Z",
+        inFlightAtRecovery: "none",
+        timerStallAlignment: { uncertaintyMs: 10601, possibleSamples: 1 },
+      },
+      {
+        stallMs: 18572,
+        streakMs: 6153,
+        rssMb: 1965,
+        profileEvidence: "matching-streak",
+        hotStacks: "i8 chunks/716603.js:1 x106",
+        stallStartedAt: "2026-12-19T06:20:12.948Z",
+        inFlightAtRecovery: "POST vibe/agent/ai-stream/stream handler age=10s",
+        timerStallAlignment: { uncertaintyMs: 3, possibleSamples: 4 },
+      },
     ];
     for (const stall of stalls) {
-      persistErrorLog("error", message, stall, [{ node: "fixture-node" }], "en-GLOBAL", {
-        fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS,
-      });
+      persistErrorLog(
+        "error",
+        message,
+        stall,
+        [{ node: "fixture-node" }],
+        "en-GLOBAL",
+        {
+          fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS,
+        },
+      );
     }
     // The second stall coalesces in the spool and lands after the window.
     await settle(1300);
@@ -465,9 +522,9 @@ describe("persistErrorLog", () => {
     );
     await settle(50);
     expect(samples).toBe(1);
-    expect(upserts.find((row) => row.message === message)?.metadata).toContainEqual(
-      { diagnostic: { receivedBytes: 512 } },
-    );
+    expect(
+      upserts.find((row) => row.message === message)?.metadata,
+    ).toContainEqual({ diagnostic: { receivedBytes: 512 } });
   });
 
   it("retains bounded cause diagnostics without storing response bodies or changing the fingerprint", async () => {
@@ -536,9 +593,33 @@ describe("persistErrorLog", () => {
     expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(1);
     expect(
       rows.some((r) =>
-        JSON.stringify(r.metadata).includes('"pgCheckoutTimeout":{"poolMax":10'),
+        JSON.stringify(r.metadata).includes(
+          '"pgCheckoutTimeout":{"poolMax":10',
+        ),
       ),
     ).toBe(true);
+  });
+
+  it("keeps the database error code visible when SQL fills the error row", async () => {
+    const cause = Object.assign(
+      new Error("canceling statement due to statement timeout"),
+      { code: "57014" },
+    );
+    const message = "Reporting statement failed";
+    const sql = `Failed query: SELECT ${"column_name, ".repeat(75)}id FROM sample WHERE id = $1`;
+    persistErrorLog(
+      "error",
+      message,
+      new Error(`${sql}\nparams: private-bound-value`, { cause }),
+      [],
+      "en-GLOBAL",
+    );
+
+    await settle(1300);
+    const row = upserts.find((entry) => entry.message.startsWith(message));
+    expect(row?.message).toContain("SQLSTATE 57014 | Failed query: SELECT");
+    expect(row?.updatesMessageOnConflict).toBe(true);
+    expect(JSON.stringify(row)).not.toContain("private-bound-value");
   });
 
   it("puts one error class on one row when only ids and numbers vary", async () => {
@@ -766,8 +847,13 @@ describe("persistErrorLog", () => {
 
   it("keeps a Caddy error on the original fingerprint when a host receipt is added", async () => {
     const message = "[client] Caddy admission returned HTTP 503";
-    const receipt = { edgePhase: "drained-peer-admission", edgePath: "/_ha/admit" };
-    const options = { fingerprintIgnoreKeys: CLIENT_LOG_FINGERPRINT_IGNORE_KEYS };
+    const receipt = {
+      edgePhase: "drained-peer-admission",
+      edgePath: "/_ha/admit",
+    };
+    const options = {
+      fingerprintIgnoreKeys: CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
+    };
     const host = { reportedBy: "s1", container: "caddy" };
     persistErrorLog("error", message, undefined, [host], "en-US", options);
     persistErrorLog(
@@ -782,7 +868,9 @@ describe("persistErrorLog", () => {
     await settle(1300);
     expect(fingerprintsFor(message).size).toBe(1);
     expect(occurrencesFor(message)).toBe(2);
-    expect(upserts.filter((row) => row.message === message).at(-1)?.metadata).toContainEqual({
+    expect(
+      upserts.filter((row) => row.message === message).at(-1)?.metadata,
+    ).toContainEqual({
       ...host,
       hostRuntimeReceipt: receipt,
     });
@@ -830,11 +918,16 @@ describe("persistErrorLog", () => {
       helpToolInstanceSelectorPresent: true,
       retryPendingProgress: { phase: "fetch", elapsedMs: 120 },
       retryFailureProgress: { phase: "response-body", elapsedMs: 310 },
-      edgeUploadReceipt: { serverReceipt: "found", serverReceiptReceivedBytes: 120 },
+      edgeUploadReceipt: {
+        serverReceipt: "found",
+        serverReceiptReceivedBytes: 120,
+      },
       priorAttemptServerReceipt: { serverReceipt: "none-recorded" },
       responseIngressIdMismatch: true,
     };
-    const options = { fingerprintIgnoreKeys: CLIENT_LOG_FINGERPRINT_IGNORE_KEYS };
+    const options = {
+      fingerprintIgnoreKeys: CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
+    };
     persistErrorLog("error", message, undefined, [context], "en-US", options);
     persistErrorLog(
       "error",
@@ -848,8 +941,9 @@ describe("persistErrorLog", () => {
     await settle(1300);
     expect(fingerprintsFor(message).size).toBe(1);
     expect(occurrencesFor(message)).toBe(2);
-    expect(upserts.filter((row) => row.message === message).at(-1)?.metadata)
-      .toContainEqual({ ...context, ...retryEvidence });
+    expect(
+      upserts.filter((row) => row.message === message).at(-1)?.metadata,
+    ).toContainEqual({ ...context, ...retryEvidence });
   });
 
   it("keeps one refusal class in one row whatever its refusalDetail", async () => {
@@ -883,7 +977,10 @@ describe("persistErrorLog", () => {
 
   it("groups one provider failure across provider job ids", async () => {
     const message = "[Provider Images] No image URL in response (job-id test)";
-    for (const providerJobId of ["VK3iyBjkj4nuHnroO3PC3", "AbNN2TmtMI-uFf85dGOc1"]) {
+    for (const providerJobId of [
+      "VK3iyBjkj4nuHnroO3PC3",
+      "AbNN2TmtMI-uFf85dGOc1",
+    ]) {
       persistErrorLog(
         "error",
         message,

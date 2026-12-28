@@ -50,6 +50,18 @@ function truncate(str: string | undefined | null, maxLen: number): string {
   return `${str.slice(0, maxLen - 3)}...`;
 }
 
+function isMetadataRecord(
+  value: LoggerMetadata,
+): value is Readonly<Record<string, LoggerMetadata>> {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !(value instanceof Error) &&
+    !(value instanceof Date) &&
+    !Array.isArray(value)
+  );
+}
+
 /** Extract a short stack trace (first few frames) */
 function extractStack(error: LoggerMetadata | undefined): string | undefined {
   if (error instanceof Error && error.stack) {
@@ -264,17 +276,11 @@ function serializeMetaForFingerprint(
   const isIgnored = (k: string): boolean =>
     BASE_FINGERPRINT_IGNORE_KEYS.has(k) || (ignoreKeys?.has(k) ?? false);
   const stable = allMeta.flatMap((m): LoggerMetadata[] => {
-    if (
-      m === null ||
-      typeof m !== "object" ||
-      m instanceof Error ||
-      m instanceof Date ||
-      Array.isArray(m)
-    ) {
+    if (!isMetadataRecord(m)) {
       return [m];
     }
     const out: Record<string, LoggerMetadata> = {};
-    for (const [k, v] of Object.entries(m)) {
+    for (const [k, v] of Object.entries<LoggerMetadata>(m)) {
       if (!isIgnored(k)) {
         out[k] = v;
       }
@@ -547,28 +553,17 @@ export function takeOccurrenceEvidence(meta: readonly LoggerMetadata[]): {
   let evidence: OccurrenceEvidence | null = null;
   const rest = meta.map((item): LoggerMetadata => {
     if (
-      item === null ||
-      typeof item !== "object" ||
-      Array.isArray(item) ||
-      item instanceof Error ||
-      item instanceof Date ||
+      !isMetadataRecord(item) ||
       !Object.hasOwn(item, OCCURRENCE_EVIDENCE_LOG_KEY)
     ) {
       return item;
     }
-    const entries: [string, LoggerMetadata][] = Object.entries(item);
+    const entries = Object.entries<LoggerMetadata>(item);
     for (const [key, value] of entries) {
-      if (
-        key !== OCCURRENCE_EVIDENCE_LOG_KEY ||
-        value === null ||
-        typeof value !== "object" ||
-        Array.isArray(value) ||
-        value instanceof Error ||
-        value instanceof Date
-      ) {
+      if (key !== OCCURRENCE_EVIDENCE_LOG_KEY || !isMetadataRecord(value)) {
         continue;
       }
-      const signals: [string, LoggerMetadata][] = Object.entries(value);
+      const signals = Object.entries<LoggerMetadata>(value);
       const flat: OccurrenceEvidence = {};
       for (const [signal, signalValue] of signals) {
         if (typeof signalValue === "string") {
@@ -649,14 +644,7 @@ function buildRow(
   // object (not an Error instance) so structured context isn't lost.
   // Exception diagnostics are attached separately after fingerprinting.
   const collected: LoggerMetadata[] = [{ locale }];
-  if (
-    error !== null &&
-    error !== undefined &&
-    !(error instanceof Error) &&
-    typeof error === "object" &&
-    !(error instanceof Date) &&
-    !Array.isArray(error)
-  ) {
+  if (isMetadataRecord(error)) {
     collected.push(error);
   }
   collected.push(...extraMeta);
@@ -748,8 +736,25 @@ function buildRow(
     evidence["hostBox"] = truncate(sanitizeLogText(hostBoxLabel()), 120);
   }
 
+  // Keep the database error code visible when the SQL fills the row.
+  const databaseCause = error instanceof Error ? error.cause : undefined;
+  const storedMessage =
+    error instanceof Error &&
+    error.message.startsWith("Failed query: ") &&
+    databaseCause instanceof Error &&
+    "code" in databaseCause &&
+    typeof databaseCause.code === "string" &&
+    /^[0-9A-Z]{5}$/.test(databaseCause.code)
+      ? truncate(
+          sanitizeLogText(
+            `${enrichedMessage}: SQLSTATE ${databaseCause.code} | ${error.message}`,
+          ),
+          MAX_MESSAGE_LENGTH,
+        )
+      : truncatedMessage;
+
   return {
-    message: truncatedMessage,
+    message: storedMessage,
     errorType,
     stackTrace,
     // jsonb would store nested Errors as `{}` - keep message/stack/cause.
@@ -824,7 +829,8 @@ async function upsertErrorLog(
           target: errorLogs.fingerprint,
           set: {
             occurrences: sql`${errorLogs.occurrences} + ${row.occurrences}`,
-            ...(isHostCpuStealVendorWarning(row.message)
+            ...(isHostCpuStealVendorWarning(row.message) ||
+            /: SQLSTATE [0-9A-Z]{5} \| Failed query: /.test(row.message)
               ? {
                   message: sql`CASE WHEN excluded.created_at >= ${errorLogs.createdAt} THEN excluded.message ELSE ${errorLogs.message} END`,
                 }

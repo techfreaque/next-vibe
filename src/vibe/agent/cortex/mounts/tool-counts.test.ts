@@ -79,6 +79,8 @@ beforeAll(async () => {
     `INSERT INTO chat_messages (thread_id, role, metadata) VALUES
       ($1, 'tool', '{"toolCall":{"toolName":" web-search ","args":{"query":"a"},"result":{"output":"ok"}}}'::jsonb),
       ($1, 'tool', '{"toolCall":{"toolName":"brave-search","args":{"query":"b"},"result":{"results":[]}}}'::jsonb),
+      ($1, 'tool', '{"toolCall":{"toolName":"execute-tool","args":{"toolName":"web-search","input":{"query":"wrapped"}},"result":{"result":{"output":"ok"}}}}'::jsonb),
+      ($1, 'tool', '{"toolCall":{"toolName":"execute-tool","args":{"toolName":"another-tool","input":{"query":"ignored"}},"result":{"result":{"output":"ignored"}}}}'::jsonb),
       ($1, 'tool', '{"toolCall":{"toolName":"web-search","args":{"query":"pending"}}}'::jsonb),
       ($1, 'user', '{"toolCall":{"toolName":"web-search","result":{"output":"ignored"}}}'::jsonb),
       ($1, 'tool', '{"toolCall":{"toolName":"generate_image","args":{"prompt":"cat"},"result":{"imageUrl":"https://example.com/cat.png"}}}'::jsonb),
@@ -128,7 +130,7 @@ it("queries only the mount counts rendered in a Cortex prompt", async () => {
 });
 
 it("counts only completed tool rows for searches and generations and uses the partial tool index", async () => {
-  expect(await fileCount(owner, "/searches")).toBe(2);
+  expect(await fileCount(owner, "/searches")).toBe(3);
   expect(await fileCount(otherUser, "/searches")).toBe(1);
   expect(await fileCount(owner, "/gens")).toBe(2);
   expect(await fileCount(otherUser, "/gens")).toBe(1);
@@ -228,7 +230,8 @@ it("lists stored videos from execute-tool completions, native chat and Studio", 
 it("reads the user's own chats first, never all messages by date", async () => {
   await pg.exec(
     `CREATE INDEX messages_by_date ON chat_messages (created_at);
-     SET enable_sort = off;`,
+     SET enable_sort = off;
+     SET enable_seqscan = off;`,
   );
   const plan = async (query: string, params: string[]): Promise<string> =>
     (await pg.query<{ "QUERY PLAN": string }>(`EXPLAIN ${query}`, params)).rows
@@ -251,8 +254,14 @@ it("reads the user's own chats first, never all messages by date", async () => {
     );
     expect(listings.length).toBeGreaterThan(0);
     for (const { query, params } of listings) {
-      expect(await plan(query, params)).not.toContain("messages_by_date");
+      const listingPlan = await plan(query, params);
+      expect(listingPlan).not.toContain("messages_by_date");
+      if (root === "/searches") {
+        expect(listingPlan).toMatch(/Index Cond: .*ANY.*execute-tool/);
+      }
     }
   }
-  await pg.exec("DROP INDEX messages_by_date; SET enable_sort = on;");
+  await pg.exec(
+    "DROP INDEX messages_by_date; RESET enable_sort; RESET enable_seqscan;",
+  );
 });

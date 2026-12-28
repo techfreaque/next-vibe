@@ -6,19 +6,20 @@ import "server-only";
  * Reconstructed from the chat messages that hold a web search, called by its
  * own name or through execute-tool
  */
-import { and, eq, inArray, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, or, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { z } from "zod";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { unwrapExecutedToolCall } from "../../chat/storage/tool-media-result";
+import { storedMediaCallCandidates } from "../../chat/storage/video-result-filter";
+import { newestMessagesFirst } from "./newest-first";
 import type {
   LiveMountIndex,
   VirtualListEntry,
   VirtualReadResult,
 } from "./resolver";
-import { newestMessagesFirst } from "./newest-first";
 
 interface SearchResult {
   title: string;
@@ -91,7 +92,7 @@ const SEARCH_TOOL_NAMES = [
   "v1_core_agent_brave-search_GET",
 ] as const;
 
-/** The indexed expression of chat_messages_tool_name_idx. */
+/** The indexed tool name in chat_messages_thread_tool_call_idx. */
 const TOOL_NAME = sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName')`;
 
 /** Newest search messages one listing reads. */
@@ -280,19 +281,14 @@ export async function indexSearches(
 export function chatSearches(userId: string): SQL | undefined {
   return and(
     eq(chatThreads.userId, userId),
-    // Match the partial index predicate even in a generic prepared plan.
-    sql`${chatMessages.role} = 'tool'`,
+    storedMediaCallCandidates(SEARCH_TOOL_NAMES),
     or(
-      inArray(TOOL_NAME, SEARCH_TOOL_NAMES),
-      and(
-        eq(TOOL_NAME, EXECUTE_TOOL_ALIAS),
-        inArray(
-          sql`TRIM(${chatMessages.metadata}->'toolCall'->'args'->>'toolName')`,
-          SEARCH_TOOL_NAMES,
-        ),
+      ne(TOOL_NAME, EXECUTE_TOOL_ALIAS),
+      inArray(
+        sql`TRIM(${chatMessages.metadata}->'toolCall'->'args'->>'toolName')`,
+        SEARCH_TOOL_NAMES,
       ),
     ),
-    sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
   );
 }
 
