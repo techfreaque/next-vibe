@@ -296,7 +296,7 @@ class CutTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, env))
 
     def test_preflight_checks_helper_database_and_live_counter(self):
-        cut = load(BASE / "q104-cut.py")
+        cut = load(BASE / "fixtures" / "q104-cut.py")
         for node, role, recovery in [("s1", "primary", "f"), ("s2", "standby", "t")]:
             state = f"node={node} role={role} pg={role} ts=123"
             for reply, db, counter, ok in [
@@ -318,7 +318,7 @@ class CutTests(unittest.TestCase):
                     helper.assert_called_once_with(node, "SSH_ORIGINAL_COMMAND=state /usr/local/sbin/ha-peer-cmd")
 
     def test_s1_requires_idle_shared_port_and_checks_lingering_sidecar(self):
-        cut = load(BASE / "q104-cut.py")
+        cut = load(BASE / "fixtures" / "q104-cut.py")
         for shared, sidecar, expected in [
             (0, None, True), (None, 0, False), (1, None, False),
             (0, 1, False), (0, 0, True),
@@ -329,7 +329,7 @@ class CutTests(unittest.TestCase):
                 self.assertEqual(cut.idle("s1"), expected)
 
     def test_drain_needs_both_fresh_idle_roles_and_closed_sockets(self):
-        cut = load(BASE / "q104-cut.py")
+        cut = load(BASE / "fixtures" / "q104-cut.py")
         now = datetime.datetime.now(datetime.timezone.utc)
         counts = {"loops": 0, "tasks": 0, "runs": 0}
         reports = [{"role": "next", "counts": {**counts, "http": 0}, "at": now.isoformat()},
@@ -347,7 +347,7 @@ class CutTests(unittest.TestCase):
         self.assertFalse(idle())
 
     def simulate(self, failure):
-        cut = load(BASE / "q104-cut.py")
+        cut = load(BASE / "fixtures" / "q104-cut.py")
         calls = []
         def ssh(node, command):
             calls.append((node, command))

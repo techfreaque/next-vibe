@@ -1,4 +1,4 @@
-"""Read-only Q104 preflight and supervised cut after DNS drain and old runner stop."""
+"""Switchover test fixture from the Q104 supervised cut."""
 import concurrent.futures
 import datetime
 import json
@@ -6,7 +6,6 @@ import os
 import shlex
 import re
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -195,14 +194,3 @@ def cut():
         else:
             event("writer fence may have started; use the role-specific recovery procedure")
         raise
-
-
-if __name__ == "__main__":
-    if sys.argv[1:] == ["--preflight"]:
-        for result in both(preflight):
-            event(result)
-        sys.exit(0)
-    now = datetime.datetime.now(datetime.timezone.utc)
-    if sys.argv[1:] != ["--execute-q104"] or now.strftime("%Y-%m-%d") != "2026-11-27" or not ("03:15" <= now.strftime("%H:%M") < "04:30"):
-        sys.exit("Q104 cut requires --execute-q104 during 03:15 to 04:30 UTC on November 27")
-    cut()
