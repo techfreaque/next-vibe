@@ -940,12 +940,7 @@ function trackEmptyStepAfterTools(
     answeredToolNames: ctx.sdkLastStepToolNames,
   });
   const toolNames = stepResult.toolNames ?? [];
-  // A textless rename-only step after the answer was written neither creates
-  // nor settles an obligation: the step after it owes what the step before
-  // it owed (prod 2026-12-18 11:02 RdePwvHHfgJ2CC3C: GPT-6.1 Terra on AI/ML
-  // API wrote the answer, renamed the thread in a step of its own, then
-  // closed with 4 tokens; the user saw the answer and an empty-answer error
-  // under it). An earlier lookup the rename step skipped still owes.
+  // A standalone rename leaves any prior answer obligation in place.
   if (
     ctx.sdkTurnHasAnswerText &&
     stepResult.toolCallCount > 0 &&
@@ -1100,6 +1095,10 @@ export function onStepFinish(
         })
       : undefined,
     emptyContinuation,
+    onlyThreadNaming:
+      stepResult.onlyRenameCalls &&
+      !ctx.sdkLastStepWroteAnswer &&
+      !stepResult.files?.length,
     continuesPaidTurn: followedToolResults && ctx.tokenStepCount > 0,
     metered,
     reportedCostUsd: upstream.costUsd,
@@ -1197,10 +1196,14 @@ export function onStepFinish(
     return undefined;
   }
 
-  // The user pays nothing for an absorbed step; the request is provider cost
-  // (provider-cut.ts). Its partial text and the error bubble stay as they are.
   if (outcome.kind === "absorbed") {
     const { cause } = outcome;
+    const threadNaming = cause === "thread-naming";
+    const wireWaiver = threadNaming
+      ? cause
+      : emptyContinuation
+        ? "empty-after-tools"
+        : null;
     const cutRequestId = recordBilledProviderRequestIds(
       state.p.provider,
       withActiveProviderReceiptId(
@@ -1215,9 +1218,9 @@ export function onStepFinish(
     if (ctx.emptyStepAfterTools && requestId) {
       ctx.emptyStepAfterTools.providerRequestId = requestId;
     }
-    if (emptyContinuation) {
+    if (wireWaiver) {
       ctx.unchargedRequests.push({
-        reason: "empty-after-tools",
+        reason: wireWaiver,
         requestId,
         startedAt: ctx.stepPricingStartedAt,
         finishedAt: Date.now(),
@@ -1228,8 +1231,7 @@ export function onStepFinish(
     }
     if (
       finished.failedOver ||
-      (emptyContinuation &&
-        modelConfig.apiProvider === ApiProvider.OPENUNCENSORED)
+      (wireWaiver && modelConfig.apiProvider === ApiProvider.OPENUNCENSORED)
     ) {
       // These requests are priced once using their wire receipts: a step the
       // next route served has its own failover charge row.
@@ -1248,7 +1250,7 @@ export function onStepFinish(
         inputTokens,
         outputTokens,
         outputCountKnown:
-          emptyContinuation && stepResult.usage.outputTokens !== undefined,
+          wireWaiver !== null && stepResult.usage.outputTokens !== undefined,
         reportedCostUsd:
           modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
             ? reportedUncensoredCost(upstream)
@@ -1258,7 +1260,7 @@ export function onStepFinish(
               ? gabCost
               : upstream.costUsd,
         reportedCostProvider: upstream.metadataProvider,
-        ...(cause === "content-filter" || emptyContinuation
+        ...(cause === "content-filter" || wireWaiver
           ? { cachedInputTokens, cacheWriteTokens, hourWriteTokens }
           : {}),
         streamedOutputChars: Math.max(
@@ -1267,6 +1269,10 @@ export function onStepFinish(
         ),
         promptTokensEstimate: ctx.lastStepInputTokens,
         providerRequestId: requestId,
+        afterAttemptRecorded:
+          threadNaming && "generationAttempts" in state.p.provider
+            ? state.p.provider.generationAttempts.flush()
+            : undefined,
         startedAt: ctx.stepPricingStartedAt,
         threadId: state.p.threadId,
         messageId: ctx.currentAssistantMessageId ?? ctx.lastAssistantMessageId,

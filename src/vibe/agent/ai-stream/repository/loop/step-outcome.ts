@@ -95,6 +95,8 @@ export function classifyStep(step: {
   toolStepDelivery?: Delivery;
   /** Tool results were answered with nothing at all, not even hidden text. */
   emptyContinuation: boolean;
+  /** This request delivered only a sidebar title and preview. */
+  onlyThreadNaming?: boolean;
   /** The step answered tool results of a turn that already has a paid step. */
   continuesPaidTurn: boolean;
   metered: boolean;
@@ -156,6 +158,9 @@ export function classifyStep(step: {
     // completion event: the user pays nothing, last step or not.
     if (finishReason === "error") {
       return { kind: "absorbed", cause: "finish-error" };
+    }
+    if (step.onlyThreadNaming && !refused) {
+      return { kind: "absorbed", cause: "thread-naming" };
     }
   }
   return billable ? { kind: "billed" } : { kind: "empty" };

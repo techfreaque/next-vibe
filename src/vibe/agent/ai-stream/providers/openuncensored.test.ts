@@ -879,11 +879,12 @@ describe("OpenUncensored chat model", () => {
     });
   });
 
-  it("keeps the wire cost of an empty tool continuation off the user debit", async () => {
+  it("keeps empty tool continuations and standalone naming off the wire debit", async () => {
     const recordAbsorbed = mock(async () => {});
     const responses = [
       { requestId: "tool-step", text: "Delivered", usd: 0.01 },
       { requestId: "empty-step", text: "", usd: 0.02 },
+      { requestId: "title-step", text: "", usd: 0.03 },
     ];
     const provider = createOpenUncensored(
       logger,
@@ -921,6 +922,7 @@ describe("OpenUncensored chat model", () => {
       "Delivered",
     );
     expect(await streamText({ model, prompt: "continuation" }).text).toBe("");
+    expect(await streamText({ model, prompt: "title step" }).text).toBe("");
     const charge = await takeOpenUncensoredCharge(
       model,
       "chat-turn",
@@ -932,6 +934,12 @@ describe("OpenUncensored chat model", () => {
           startedAt: undefined,
           finishedAt: Date.now(),
         },
+        {
+          reason: "thread-naming",
+          requestId: "title-step",
+          startedAt: undefined,
+          finishedAt: Date.now(),
+        },
       ],
     );
     expect(charge).toMatchObject({
@@ -940,12 +948,19 @@ describe("OpenUncensored chat model", () => {
       requestCount: 1,
       upstreamCost: { upstreamCostUsd: 0.01 },
     });
-    expect(recordAbsorbed).toHaveBeenCalledTimes(1);
+    expect(recordAbsorbed).toHaveBeenCalledTimes(2);
     expect(recordAbsorbed).toHaveBeenCalledWith(
       expect.objectContaining({
         providerJobId: "empty-step",
         costUsd: 0.02,
         absorptionReason: "empty-after-tools",
+      }),
+    );
+    expect(recordAbsorbed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerJobId: "title-step",
+        costUsd: 0.03,
+        absorptionReason: "thread-naming",
       }),
     );
   });

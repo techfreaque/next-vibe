@@ -294,7 +294,10 @@ export interface FinishedModelCall {
   providerMetadata: ProviderMetadata | undefined;
   responseId: string;
   text: string;
-  toolCallCount: number;
+  toolCalls: readonly Pick<
+    StepResult<ToolSet>["toolCalls"][number],
+    "toolName" | "input"
+  >[];
   files: Array<{ mediaType: string }>;
 }
 
@@ -544,18 +547,29 @@ export class StreamLoop implements StreamLoopState {
       return false;
     }
     this.finishedModelCall = null;
+    const onlyRenameCalls =
+      call.toolCalls.length > 0 &&
+      call.toolCalls.every(({ toolName, input }) =>
+        isThreadRenameCall(
+          toolName,
+          modelDispatchControls(
+            toolName,
+            WidgetDataSchema.safeParse(input).data,
+          ).wrappedToolName,
+        ),
+      );
     // Its output is billed from the real usage below, not as a cut-off step.
     this.p.ctx.stepStreamedOutputChars = 0;
     const requestId = this.p.ctx.activeProviderRequestId;
     this.p.logger.info(
-      "[AI Stream] Turn ended while the step's tools ran - step billed from its finished model call",
+      "[AI Stream] Turn ended while the step's tools ran - settling its finished model call",
       {
         model: this.p.modelConfig.id,
         apiProvider: this.p.modelConfig.apiProvider,
         finishReason: call.finishReason,
         inputTokens: call.usage.inputTokens ?? null,
         outputTokens: call.usage.outputTokens ?? null,
-        toolCallCount: call.toolCallCount,
+        toolCallCount: call.toolCalls.length,
       },
     );
     // Pending tool results cannot classify this step as rejected.
@@ -570,9 +584,9 @@ export class StreamLoop implements StreamLoopState {
       files: call.files,
       text: this.replacedAttempts.keptText(call.text),
       providerTextPresent: call.text.length > 0,
-      toolCallCount: call.toolCallCount,
-      onlyRenameCalls: false,
-      onlyHousekeepingCalls: false,
+      toolCallCount: call.toolCalls.length,
+      onlyRenameCalls,
+      onlyHousekeepingCalls: onlyRenameCalls,
     });
     return true;
   }
@@ -2369,8 +2383,7 @@ export class StreamLoop implements StreamLoopState {
           text: content
             .map((part) => (part.type === "text" ? part.text : ""))
             .join(""),
-          toolCallCount: content.filter((part) => part.type === "tool-call")
-            .length,
+          toolCalls: content.filter((part) => part.type === "tool-call"),
           files: content.flatMap((part) =>
             part.type === "file" ? [{ mediaType: part.file.mediaType }] : [],
           ),

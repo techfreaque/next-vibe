@@ -1344,6 +1344,69 @@ describe("step-tracked turns (models with tools)", () => {
     });
   });
 
+  it("charges for the answer and absorbs a separate rename request at its reported cost", async () => {
+    const { loop, ctx, billed, absorbedCharges } = setup(
+      ChatModelId.GPT_5_4_PRO,
+      "",
+      undefined,
+      ApiProvider.AIMLAPI,
+    );
+    await onStepFinish(loop, {
+      ...EMPTY_STEP,
+      text: "The answer.",
+      response: { id: "answer-request" },
+    });
+    await onStepFinish(loop, {
+      ...EMPTY_STEP,
+      finishReason: "tool-calls",
+      toolCallCount: 1,
+      toolNames: ["rename-thread"],
+      onlyRenameCalls: true,
+      onlyHousekeepingCalls: true,
+      response: { id: "title-request" },
+      providerMetadata: { [ApiProvider.AIMLAPI]: { usage: { cost: 0.02 } } },
+    });
+
+    expect(ctx.tokenStepCount).toBe(1);
+    expect(ctx.providerJobIds).toEqual(["answer-request"]);
+    expect(ctx.unchargedRequests).toMatchObject([
+      { reason: "thread-naming", requestId: "title-request" },
+    ]);
+    expect(absorbedCharges()).toEqual([
+      expect.objectContaining({
+        providerJobId: "title-request",
+        absorptionReason: "thread-naming",
+        finishReason: "tool-calls",
+        costUsd: 0.02,
+      }),
+    ]);
+    await billCompletedSteps(loop);
+    expect(billed()).toBe(
+      calculateCreditCost(loop.p.modelConfig, 500, 200),
+    );
+  });
+
+  it("keeps the normal charge when the rename rides with an answer or another tool", async () => {
+    const { loop, ctx, absorbedCharges } = setup(ChatModelId.GROK_4_7, "");
+    await onStepFinish(loop, {
+      ...EMPTY_STEP,
+      text: "The answer.",
+      toolCallCount: 1,
+      toolNames: ["rename-thread"],
+      onlyRenameCalls: true,
+      onlyHousekeepingCalls: true,
+    });
+    await onStepFinish(loop, {
+      ...EMPTY_STEP,
+      toolCallCount: 2,
+      toolNames: ["rename-thread", "web-search"],
+    });
+
+    expect(ctx.tokenStepCount).toBe(2);
+    expect(ctx.unchargedRequests).toEqual([]);
+    expect(absorbedCharges()).toEqual([]);
+  });
+
   it("bills a continuation that contains provider text", () => {
     const { loop, ctx } = setup(ChatModelId.GROK_4_7, chunkStream({}));
     onStepFinish(loop, {
@@ -1950,7 +2013,7 @@ describe("cut-off step on abort", () => {
       providerMetadata: undefined,
       responseId: "fixture-response",
       text: "",
-      toolCallCount: 1,
+      toolCalls: [{ toolName: "describe_image", input: {} }],
       files: [],
     });
     const error = new StreamAbortError(AbortReason.USER_CANCELLED);
@@ -1966,6 +2029,30 @@ describe("cut-off step on abort", () => {
     expect(deduct.mock.calls[0]?.[0].amount).toBeGreaterThan(0);
     // Settled once: a second abort pass bills nothing more.
     expect(loop.settleFinishedModelCall()).toBe(false);
+  });
+
+  it("does not charge a completed rename model request when Stop lands during its tool phase", async () => {
+    const { loop, ctx, charges } = setup(ChatModelId.GROK_4_7, "");
+    ctx.lastAssistantMessageId = crypto.randomUUID();
+    loop.noteFinishedModelCall({
+      usage: { ...EMPTY_STEP.usage, inputTokenDetails: {} },
+      finishReason: "tool-calls",
+      providerMetadata: undefined,
+      responseId: "title-before-stop",
+      text: "",
+      toolCalls: [{ toolName: "rename-thread", input: { title: "Test" } }],
+      files: [],
+    });
+
+    const error = new StreamAbortError(AbortReason.USER_CANCELLED);
+    loop.p.streamAbortController.abort(error);
+    await runAbortHandler(loop, error);
+
+    expect(ctx.tokenStepCount).toBe(0);
+    expect(ctx.unchargedRequests).toMatchObject([
+      { reason: "thread-naming", requestId: "title-before-stop" },
+    ]);
+    expect(charges()).toBe(0);
   });
 
   it("a user stop after a tool result cleared the content bills the streamed output", async () => {
@@ -2654,7 +2741,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
       providerMetadata: undefined,
       responseId: "fixture-response",
       text: "",
-      toolCallCount: 1,
+      toolCalls: [{ toolName: "describe_image", input: {} }],
       files: [],
     });
     const stop = new StreamAbortError(AbortReason.USER_CANCELLED);

@@ -77,6 +77,7 @@ export const providerGenerationAttempts = pgTable(
         "system-embedding",
         "wallet-shortfall",
         "empty-after-tools",
+        "thread-naming",
         "free-tier-overshoot",
         // A history summary made after a reply that no turn used
         // (compacting/background-summary.ts): our cost, never billed.

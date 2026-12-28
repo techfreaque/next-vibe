@@ -57,10 +57,13 @@ import {
 } from "./shared/upstream-cost";
 import { capAtShownPrice } from "./shown-price";
 
-/** Request boundary captured by the SDK when a tool continuation ends empty. */
 /** A request of the turn the person does not pay for, and why. */
 export interface UnchargedRequest {
-  reason: "empty-after-tools" | "cut-without-text" | "nothing-delivered";
+  reason:
+    | "empty-after-tools"
+    | "cut-without-text"
+    | "nothing-delivered"
+    | "thread-naming";
   requestId: string | null;
   startedAt: number | undefined;
   finishedAt: number;
@@ -648,16 +651,14 @@ export class RouteFailoverAttempts {
       if (!settle) {
         return null;
       }
-      this.logger.info(
-        "[Route failover] Failover request cut by the provider - not billed, absorbed",
-        {
-          ...evidence,
-          inputTokens,
-          outputTokens,
-          billingBasis: receipt.billingBasis,
-          absorbedCostUsd: receipt.usd,
-        },
-      );
+      this.logger.info("[Route failover] Request cost absorbed", {
+        ...evidence,
+        inputTokens,
+        outputTokens,
+        billingBasis: receipt.billingBasis,
+        absorbedCostUsd: receipt.usd,
+        absorptionReason: waived,
+      });
       if (!gab && route.apiProvider !== ApiProvider.NANO_GPT) {
         void this.recordAbsorbedCharge?.({
           apiProvider: route.apiProvider,

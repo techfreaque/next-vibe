@@ -4,7 +4,7 @@
  * billed to the user: the provider failed, so its cost is ours. Owner
  * decision 2026-12-15: charging users for provider faults would be a pricing
  * change; absorbing them is not. A user stop and a client disconnect keep
- * their own rules (AbortErrorHandler).
+ * their own rules (AbortErrorHandler). This path also records title-only requests.
  *
  * The absorbed cost lands in provider_generation_attempts with
  * ledgered = false, so absorbedCostGroups reports it:
@@ -68,7 +68,8 @@ export interface ProviderCutStep {
     | "stream-failed"
     | "content-filter"
     | "empty-stop"
-    | "empty-after-tools";
+    | "empty-after-tools"
+    | "thread-naming";
   finishReason?: string;
   /** Usage the provider reported for the step, when it reported any. */
   inputTokens: number;
@@ -134,7 +135,8 @@ export function priceProviderCutStep(
       costSource:
         modelConfig.apiProvider === ApiProvider.UNCENSORED_AI &&
         step.cause !== "empty-stop" &&
-        step.cause !== "empty-after-tools"
+        step.cause !== "empty-after-tools" &&
+        step.cause !== "thread-naming"
           ? "estimate"
           : "catalog-price",
     };
@@ -164,7 +166,7 @@ export function priceProviderCutStep(
   };
 }
 
-/** Store a provider-cut step as absorbed provider cost; the user pays nothing. */
+/** Store an absorbed step's provider cost; the user pays nothing. */
 export function absorbProviderCutStep(
   modelConfig: ChatModelOption,
   step: ProviderCutStep,
@@ -172,7 +174,18 @@ export function absorbProviderCutStep(
 ): void {
   const refused = step.cause === "content-filter";
   const emptyAfterTools = step.cause === "empty-after-tools";
-  const emptyStop = step.cause === "empty-stop" || emptyAfterTools;
+  const { cause, providerRequestId } = step;
+  const emptyStop = cause === "empty-stop" || emptyAfterTools;
+  const threadNaming = step.cause === "thread-naming";
+  const receiptAbsorptionReason =
+    cause === "cut-without-text" || cause === "thread-naming"
+      ? cause
+      : undefined;
+  const completed = emptyStop || threadNaming;
+  const requestId =
+    providerRequestId && /^[a-z0-9_.:-]{1,128}$/i.test(providerRequestId)
+      ? providerRequestId
+      : null;
   const receiptAlreadyRecorded =
     step.reportedCostUsd !== null &&
     step.reportedCostProvider !== undefined &&
@@ -188,29 +201,27 @@ export function absorbProviderCutStep(
     (recordsOwnAttempts(modelConfig.apiProvider) &&
       !(
         modelConfig.apiProvider === ApiProvider.VENICE_AI &&
-        emptyStop &&
+        completed &&
         step.reportedCostUsd !== null
       ));
   const price = priceProviderCutStep(modelConfig, step);
   logger.info(
-    refused && !recordsOwn
-      ? "[AI Stream] Empty provider refusal charged to platform"
-      : emptyStop
-        ? "[AI Stream] Empty provider response charged to platform"
-        : step.cause === "cut-without-text"
-          ? "[AI Stream] Step cut before any answer text charged to platform"
-          : "[AI Stream] Provider cut the step - not billed, absorbed",
+    threadNaming
+      ? "[AI Stream] Standalone chat naming charged to platform"
+      : refused && !recordsOwn
+        ? "[AI Stream] Empty provider refusal charged to platform"
+        : emptyStop
+          ? "[AI Stream] Empty provider response charged to platform"
+          : step.cause === "cut-without-text"
+            ? "[AI Stream] Step cut before any answer text charged to platform"
+            : "[AI Stream] Provider cut the step - not billed, absorbed",
     {
       model: modelConfig.id,
       apiProvider: modelConfig.apiProvider,
       providerModel: modelConfig.providerModel,
       reportedCostProvider: step.reportedCostProvider,
       cause: step.cause,
-      providerRequestId:
-        step.providerRequestId &&
-        /^[a-z0-9_.:-]{1,128}$/i.test(step.providerRequestId)
-          ? step.providerRequestId
-          : null,
+      providerRequestId: requestId,
       inputTokens: step.inputTokens,
       outputTokens: step.outputTokens,
       streamedOutputChars: step.streamedOutputChars,
@@ -222,8 +233,8 @@ export function absorbProviderCutStep(
   );
   if (recordsOwn) {
     if (
-      step.cause === "cut-without-text" &&
-      step.providerRequestId &&
+      receiptAbsorptionReason &&
+      requestId &&
       (modelConfig.apiProvider === ApiProvider.OPENROUTER ||
         modelConfig.apiProvider === ApiProvider.NANO_GPT)
     ) {
@@ -231,8 +242,8 @@ export function absorbProviderCutStep(
         scheduleUnchargedProviderReceipt(
           {
             apiProvider: modelConfig.apiProvider,
-            generationId: step.providerRequestId,
-            reason: step.cause,
+            generationId: requestId,
+            reason: receiptAbsorptionReason,
             afterAttemptRecorded: step.afterAttemptRecorded,
           },
           logger,
@@ -246,33 +257,28 @@ export function absorbProviderCutStep(
       apiProvider: modelConfig.apiProvider,
       modelId: modelConfig.id,
       providerModel: modelConfig.providerModel,
-      providerJobId:
-        step.providerRequestId &&
-        /^[a-z0-9_.:-]{1,128}$/i.test(step.providerRequestId)
-          ? step.providerRequestId
-          : null,
+      providerJobId: requestId,
       httpStatus: 200,
       costUsd: price.costUsd,
       startedAt:
         step.startedAt === undefined ? new Date() : new Date(step.startedAt),
       costSource: price.costSource,
       endedBy:
-        refused || emptyStop || step.cause === "finish-error"
+        refused || completed || cause === "finish-error"
           ? "body"
           : step.cause === "cut-without-text"
             ? "cancelled"
             : "body-error",
       finishReason: refused
         ? "content_filter"
-        : emptyStop
+        : completed
           ? (step.finishReason ?? "stop")
           : step.cause === "finish-error"
             ? "error"
             : null,
-      ...(emptyAfterTools && { absorptionReason: "empty-after-tools" }),
-      ...(step.cause === "cut-without-text" && {
-        absorptionReason: step.cause,
-      }),
+      absorptionReason: emptyAfterTools
+        ? "empty-after-tools"
+        : receiptAbsorptionReason,
       threadId: step.threadId,
       messageId: step.messageId ?? undefined,
     },
