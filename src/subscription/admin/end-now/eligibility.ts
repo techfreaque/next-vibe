@@ -15,6 +15,7 @@ import {
   PaymentStatus,
   RefundStatus,
 } from "@/payment/enum";
+import { whopCheckoutIdSql } from "@/payment/providers/whop/api";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
 
@@ -68,7 +69,7 @@ const legacyWhopMembership = sql`
       and ${paymentWebhooks.processed}
       and ${webhookData}->>'id' = ${paymentTransactions.providerPaymentIntentId}
       and ${webhookData}->>'membership_id' = ${subscriptions.providerSubscriptionId}
-      and coalesce(${webhookData}->>'checkout_configuration_id',
+      and coalesce(${whopCheckoutIdSql(webhookData)},
         ${paymentTransactions.providerPaymentIntentId}) = ${paymentTransactions.providerSessionId}
   )`;
 

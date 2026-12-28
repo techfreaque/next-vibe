@@ -10,6 +10,7 @@
 
 import "server-only";
 
+import { type SQL, sql } from "drizzle-orm";
 import { fetchProviderForRequest as providerFetch } from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { z } from "zod";
@@ -53,7 +54,26 @@ const metadataSchema = z
   .nullable()
   .optional();
 
-export const whopPaymentSchema = z.object({
+/**
+ * Payment metadata key that names our checkout. Whop sets
+ * `checkout_configuration_id` only for payments made on its own page.
+ */
+export const WHOP_CHECKOUT_ID_KEY = "whopCheckoutId";
+
+/** The checkout a raw payment in a stored webhook belongs to. */
+export function whopCheckoutIdSql(payment: SQL): SQL {
+  return sql`coalesce(${payment}->>'checkout_configuration_id', ${payment} #>> ${sql.raw(`'{metadata,${WHOP_CHECKOUT_ID_KEY}}'`)})`;
+}
+
+/** The checkout id our own card form wrote into the payment, if any. */
+export function whopCheckoutIdFromMetadata(
+  metadata: { [key: string]: JsonValue } | null | undefined,
+): string | null {
+  const id = metadata?.[WHOP_CHECKOUT_ID_KEY];
+  return typeof id === "string" ? id : null;
+}
+
+export const whopPaymentFields = z.object({
   id: z.string(),
   account_id: z.string().nullish(),
   status: z.string().nullable().optional(),
@@ -132,6 +152,13 @@ export const whopPaymentSchema = z.object({
   user: z.object({ id: z.string().nullish() }).nullish(),
   metadata: metadataSchema,
 });
+/** A payment, with the checkout id wherever Whop put it. */
+export const whopPaymentSchema = whopPaymentFields.transform((payment) => ({
+  ...payment,
+  checkout_configuration_id:
+    payment.checkout_configuration_id ??
+    whopCheckoutIdFromMetadata(payment.metadata),
+}));
 export type WhopPayment = z.infer<typeof whopPaymentSchema>;
 
 export const whopMembershipSchema = z.object({

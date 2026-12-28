@@ -61,6 +61,9 @@ import {
   whopMembershipSchema,
   whopRequest,
 } from "./api";
+import type { CardFormMetadata } from "./card-form/repository";
+import { cardFormUrl } from "./card-form/urls";
+import { isCardFormReady } from "./card-form/wallet-domain";
 import { ensureWhopVariant, whopVariantSpec } from "./catalog";
 import { getWhopCredentials, isWhopConfigured } from "./config";
 import {
@@ -263,9 +266,16 @@ export class WhopProvider implements PaymentProvider {
         provider: PaymentProviderEnum.WHOP,
         productId: params.productId,
       };
-      const redirectUrl = params.successUrl.startsWith("https://")
-        ? whopRedirectUrl(params.successUrl)
+      const returnUrl = whopRedirectUrl(params.successUrl);
+      const redirectUrl = returnUrl.startsWith("https://")
+        ? returnUrl
         : undefined;
+      // A checkout limited to some methods (UPI, card instead of a delayed
+      // bank payment) keeps Whop's page: only there Whop enforces the limit.
+      const onOurPage =
+        !payOnce &&
+        !params.cardOnlyPrice &&
+        (await isCardFormReady(returnUrl, logger));
       const checkout = await whopRequest({
         method: "POST",
         path: "/checkout_configurations",
@@ -306,6 +316,21 @@ export class WhopProvider implements PaymentProvider {
         });
       }
 
+      const hostedUrl = await whopPrefilledUrl(
+        checkout.data.purchase_url,
+        params.userId,
+      );
+
+      const cardForm: CardFormMetadata | null = onOurPage
+        ? {
+            variantId: variant.data.variantId,
+            productId: params.productId,
+            interval: params.interval,
+            returnUrl,
+            hostedUrl,
+          }
+        : null;
+
       await ensureCheckoutTransaction({
         userId: params.userId,
         providerSessionId: checkout.data.id,
@@ -319,6 +344,7 @@ export class WhopProvider implements PaymentProvider {
         metadata: {
           ...metadata,
           [PRE_CAPTURE_SNAPSHOT_METADATA_KEY]: { checkout: checkoutSnapshot },
+          ...(cardForm && { cardForm }),
         },
       });
 
@@ -328,14 +354,14 @@ export class WhopProvider implements PaymentProvider {
         productId: params.productId,
         interval: params.interval,
         payOnce,
+        onOurPage,
         environment: getWhopCredentials().environment,
       });
       return success({
         sessionId: checkout.data.id,
-        checkoutUrl: await whopPrefilledUrl(
-          checkout.data.purchase_url,
-          params.userId,
-        ),
+        checkoutUrl: cardForm
+          ? cardFormUrl(returnUrl, locale, checkout.data.id)
+          : hostedUrl,
         providerPriceId: variant.data.variantId,
         providerProductId: variant.data.whopProductId,
       });

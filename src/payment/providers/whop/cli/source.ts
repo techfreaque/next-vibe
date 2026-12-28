@@ -9,6 +9,7 @@ import {
   whopListSchema,
   whopMembershipSchema,
   type WhopPayment,
+  whopPaymentSchema,
   whopRequest,
   type WhopResult,
 } from "../api";
@@ -188,9 +189,8 @@ export async function readListenerDeliveries(
       type: parsed.data.type,
       timestamp: parsed.data.timestamp ?? row.sent_at,
       checkoutId:
-        typeof parsed.data.data.checkout_configuration_id === "string"
-          ? parsed.data.data.checkout_configuration_id
-          : undefined,
+        whopPaymentSchema.safeParse(parsed.data.data).data
+          ?.checkout_configuration_id ?? undefined,
       body:
         typeof row.request_body === "string"
           ? row.request_body

@@ -68,6 +68,21 @@ The service runs exclusively against the Whop sandbox and forwards to
 localhost. You can use Whop's documented test cards to exercise a purchase
 or decline.
 
+## Card form on your own page
+
+The card form opens on `/<locale>/checkout/<id>` of your site, and a paid
+checkout returns to your overview. Whop shows Apple Pay and Google Pay there
+only on a verified domain. Until your domain is verified, production buyers
+get Whop's hosted page, so no wallet disappears. The sandbox always uses your
+own page. To switch production over:
+
+1. Deploy. The app serves Apple's file at
+   `/.well-known/apple-developer-merchantid-domain-association`.
+2. Register the exact host of your site for Apple Pay in the Whop dashboard.
+3. Wait up to ten minutes after Whop reports it as ready.
+
+[Apple Pay guide](https://docs.whop.com/payments/apple-pay)
+
 [Sandbox guide](https://docs.whop.com/developer/guides/sandbox) ·
 [Webhook guide](https://docs.whop.com/developer/guides/webhooks) ·
 [Delivery API](https://docs.whop.com/api-reference/webhooks/list-deliveries)
