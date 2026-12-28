@@ -7,6 +7,7 @@ import {
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import { collectPageSocket } from "./page-socket.test-helpers";
 
 class TestSocket extends EventTarget {
   static readonly CONNECTING = 0;
@@ -20,7 +21,7 @@ class TestSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    TestSocket.sockets.push(this);
+    collectPageSocket(TestSocket.sockets, this);
   }
 
   send(frame: string): void {
@@ -228,9 +229,9 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         attempts: 2,
         failedHandshakesDuringDrop: 1,
         firstFailedRetry: {
-          requestId: new URL(
-            TestSocket.sockets[2]?.url ?? "",
-          ).searchParams.get("requestId"),
+          requestId: new URL(TestSocket.sockets[2]?.url ?? "").searchParams.get(
+            "requestId",
+          ),
           startedAtMs: expect.any(Number),
           durationMs: 0,
           closeCode: 1006,

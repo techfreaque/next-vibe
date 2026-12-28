@@ -2,6 +2,7 @@ import { expect, it, jest } from "bun:test";
 
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import { collectPageSocket } from "./page-socket.test-helpers";
 
 class TestSocket extends EventTarget {
   static readonly CONNECTING = 0;
@@ -14,7 +15,7 @@ class TestSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    TestSocket.sockets.push(this);
+    collectPageSocket(TestSocket.sockets, this);
   }
 
   send(frame: string): void {

@@ -6,17 +6,25 @@ import {
 } from "../../logger/browser-transport-evidence";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../logger/types";
-import type { RealtimeCloseEvent, RealtimeMessageEvent, RealtimeSocket } from "./event-stream-socket";
+import type {
+  RealtimeCloseEvent,
+  RealtimeMessageEvent,
+  RealtimeSocket,
+} from "./event-stream-socket";
+import { collectPageSocket } from "./page-socket.test-helpers";
 
 type AnyEvent = RealtimeMessageEvent & RealtimeCloseEvent;
 
 class FakeEventStreamSocket implements RealtimeSocket {
   static readonly instances: FakeEventStreamSocket[] = [];
   readyState = 0;
-  private readonly listeners = new Map<string, Set<(event: AnyEvent) => void>>();
+  private readonly listeners = new Map<
+    string,
+    Set<(event: AnyEvent) => void>
+  >();
 
   constructor(readonly url: string) {
-    FakeEventStreamSocket.instances.push(this);
+    collectPageSocket(FakeEventStreamSocket.instances, this);
   }
 
   send(): void {
@@ -156,7 +164,11 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
       logger,
     );
     // Let the initial WS fail and switch to event-stream fallback.
-    for (let i = 0; i < 20 && FakeEventStreamSocket.instances.length === 0; i++) {
+    for (
+      let i = 0;
+      i < 20 && FakeEventStreamSocket.instances.length === 0;
+      i++
+    ) {
       await Promise.resolve();
       jest.advanceTimersByTime(2_000);
     }

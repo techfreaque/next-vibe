@@ -4,6 +4,7 @@ import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
 
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../logger/types";
+import { collectPageSocket } from "./page-socket.test-helpers";
 
 class FakeSocket extends EventTarget {
   static readonly CONNECTING = 0;
@@ -18,7 +19,7 @@ class FakeSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    FakeSocket.sockets.push(this);
+    collectPageSocket(FakeSocket.sockets, this);
   }
 
   send(frame: string): void {

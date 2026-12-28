@@ -3,6 +3,7 @@ import { expect, it } from "bun:test";
 import type { EndpointLogger } from "../../logger/types";
 import type { WsWireMessage } from "../core/types";
 import { writeSubscriptionReplay } from "../server/ws-replay-write";
+import { collectPageSocket } from "./page-socket.test-helpers";
 
 /**
  * A channel reopened with a resume cursor (the subscriber's cached data
@@ -22,7 +23,7 @@ class TestSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    TestSocket.sockets.push(this);
+    collectPageSocket(TestSocket.sockets, this);
   }
 
   send(frame: string): void {

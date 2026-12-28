@@ -7,6 +7,7 @@ import {
 } from "../../logger/browser-transport-evidence";
 import type { EndpointLogger } from "../../logger/types";
 import type { RealtimeSocket } from "./event-stream-socket";
+import { collectPageSocket } from "./page-socket.test-helpers";
 
 class FakeSocket extends EventTarget {
   static readonly CONNECTING = 0;
@@ -21,7 +22,7 @@ class FakeSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    FakeSocket.sockets.push(this);
+    collectPageSocket(FakeSocket.sockets, this);
   }
 
   send(frame: string): void {
@@ -99,24 +100,18 @@ async function runBlockedUpgrade(edgeAnswersDuringHandshake: boolean): Promise<{
   resetBrowserTransportEvidenceForTests();
   const client = await import("./client");
   // The event stream the tab moves to: it only has to exist here.
-  const unregister = client.registerEventStreamTransport(
-    (): RealtimeSocket => {
-      streamSockets++;
-      return {
-        readyState: 0,
-        send: () => undefined,
-        close: () => undefined,
-        addEventListener: () => undefined,
-      };
-    },
-  );
-  const unsubscribe = client.subscribeToChannel<{ payload: { reply?: string } }>(
-    "thread",
-    "__event__",
-    () => undefined,
-    "en-US",
-    logger,
-  );
+  const unregister = client.registerEventStreamTransport((): RealtimeSocket => {
+    streamSockets++;
+    return {
+      readyState: 0,
+      send: () => undefined,
+      close: () => undefined,
+      addEventListener: () => undefined,
+    };
+  });
+  const unsubscribe = client.subscribeToChannel<{
+    payload: { reply?: string };
+  }>("thread", "__event__", () => undefined, "en-US", logger);
   try {
     const first = FakeSocket.sockets.at(-1);
     first?.open();

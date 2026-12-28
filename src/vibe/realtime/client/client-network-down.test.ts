@@ -2,6 +2,7 @@ import { expect, it, jest, spyOn } from "bun:test";
 
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import { collectPageSocket } from "./page-socket.test-helpers";
 
 class FakeSocket extends EventTarget {
   static readonly CONNECTING = 0;
@@ -16,7 +17,7 @@ class FakeSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    FakeSocket.sockets.push(this);
+    collectPageSocket(FakeSocket.sockets, this);
   }
 
   send(frame: string): void {
@@ -144,7 +145,10 @@ it("names an outage while the visitor's network was down, and keeps it the error
       });
       fakeWindow.dispatchEvent(new Event(online ? "online" : "offline"));
     };
-    const failRetriesFor = (ms: number, current: FakeSocket | undefined): void => {
+    const failRetriesFor = (
+      ms: number,
+      current: FakeSocket | undefined,
+    ): void => {
       for (let elapsed = 0; elapsed < ms; elapsed += 1_000) {
         jest.advanceTimersByTime(1_000);
         const retry = FakeSocket.sockets.at(-1);
@@ -172,7 +176,11 @@ it("names an outage while the visitor's network was down, and keeps it the error
     );
     // The network comes back: the next retry opens.
     const failedSockets = FakeSocket.sockets.length;
-    for (let i = 0; i < 60 && FakeSocket.sockets.length === failedSockets; i++) {
+    for (
+      let i = 0;
+      i < 60 && FakeSocket.sockets.length === failedSockets;
+      i++
+    ) {
       jest.advanceTimersByTime(1_000);
     }
     const reconnected = FakeSocket.sockets.at(-1);
@@ -211,7 +219,8 @@ it("names an outage while the visitor's network was down, and keeps it the error
     failRetriesFor(25_000, reconnected);
     expect(errors).toContainEqual(
       expect.objectContaining({
-        message: "[WS Client] Connection did not recover by the outage deadline",
+        message:
+          "[WS Client] Connection did not recover by the outage deadline",
       }),
     );
   } finally {
