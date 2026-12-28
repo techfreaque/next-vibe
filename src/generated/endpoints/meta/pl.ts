@@ -11608,7 +11608,7 @@ const chunk1: EndpointMeta[] = [
           "assignedName",
           "doneAt",
         ],
-        filters: ["due", "kind", "mine", "includeDone"],
+        filters: ["search", "due", "kind", "mine", "includeDone"],
         paging: {
           kind: "page",
           page: "page",

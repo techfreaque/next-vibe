@@ -108655,6 +108655,31 @@
           },
           "schemaType": "primitive"
         },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Search",
+          "description": "Find an activity by its summary, deal name or note.",
+          "placeholder": "Activity, deal or note",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "due": {
           "type": "form_field",
           "fieldType": "select",
@@ -113717,8 +113742,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Search",
-          "description": "Title, customer, contact or email.",
-          "placeholder": "Search opportunities",
+          "description": "Deal, customer or amount",
+          "placeholder": "Deal, customer or amount",
           "schema": {
             "def": {
               "type": "optional",
@@ -144366,7 +144391,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Search",
-          "placeholder": "Name, description or reference",
+          "placeholder": "Name, description, reference or amount",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -191698,8 +191723,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Search",
-          "description": "Product, SKU or warehouse",
-          "placeholder": "Search products or warehouses",
+          "description": "Product, SKU, warehouse or unit cost",
+          "placeholder": "Product, SKU, warehouse or unit cost",
           "schema": {
             "def": {
               "type": "optional",
@@ -212479,8 +212504,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Search documents",
-          "placeholder": "Bill number or supplier",
-          "description": "Search accounts payable by bill number, supplier name or bill ID, and filter by company or status.",
+          "placeholder": "Bill number, supplier or amount",
+          "description": "Bill number, supplier or amount",
           "schema": {
             "def": {
               "type": "optional",
@@ -235035,8 +235060,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Search documents",
-          "placeholder": "Quote number, customer or title",
-          "description": "Search quotes by reference, customer, email, title or quote ID, and filter by company or status.",
+          "placeholder": "Quote number, customer, title or amount",
+          "description": "Quote number, customer, title or amount",
           "schema": {
             "def": {
               "type": "optional",
@@ -245854,8 +245879,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Search documents",
-          "placeholder": "Invoice number or customer",
-          "description": "Search by invoice number, customer name or ID.",
+          "placeholder": "Invoice number, customer or amount",
+          "description": "Invoice number, customer or amount",
           "schema": {
             "def": {
               "type": "optional",
@@ -271423,8 +271448,8 @@
             "search": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Search by name or SKU",
-              "placeholder": "Search by name or SKU",
+              "label": "Name, SKU or base price",
+              "placeholder": "Name, SKU or base price",
               "schema": {
                 "def": {
                   "type": "optional",
@@ -302083,6 +302108,32 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "phone": {
+                "type": "text",
+                "label": "Phone",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true

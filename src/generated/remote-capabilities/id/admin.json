@@ -199727,6 +199727,31 @@
           },
           "schemaType": "primitive"
         },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Cari",
+          "description": "Cari aktivitas berdasarkan ringkasan, nama peluang, atau catatan.",
+          "placeholder": "Aktivitas, peluang, atau catatan",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "due": {
           "type": "form_field",
           "fieldType": "select",
@@ -204789,8 +204814,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Cari",
-          "description": "Judul, pelanggan, kontak, atau email.",
-          "placeholder": "Cari peluang",
+          "description": "Peluang, pelanggan, atau nilai",
+          "placeholder": "Peluang, pelanggan, atau nilai",
           "schema": {
             "def": {
               "type": "optional",
@@ -236297,7 +236322,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Cari",
-          "placeholder": "Nama, keterangan, atau referensi",
+          "placeholder": "Nama, keterangan, referensi, atau jumlah",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -292931,8 +292956,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Cari",
-          "description": "Produk, SKU, atau gudang",
-          "placeholder": "Cari produk atau gudang",
+          "description": "Produk, SKU, gudang, atau biaya per unit",
+          "placeholder": "Produk, SKU, gudang, atau biaya per unit",
           "schema": {
             "def": {
               "type": "optional",
@@ -466220,8 +466245,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Cari dokumen",
-          "placeholder": "Nomor tagihan atau pemasok",
-          "description": "Cari utang usaha berdasarkan nomor tagihan, nama pemasok, atau ID tagihan. Saring hasil menurut perusahaan atau status.",
+          "placeholder": "Nomor tagihan, pemasok, atau jumlah",
+          "description": "Nomor tagihan, pemasok, atau jumlah",
           "schema": {
             "def": {
               "type": "optional",
@@ -500629,8 +500654,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Cari dokumen",
-          "placeholder": "Nomor penawaran, pelanggan, atau judul",
-          "description": "Cari penawaran berdasarkan referensi, pelanggan, email, judul, atau ID penawaran, lalu saring menurut perusahaan atau status.",
+          "placeholder": "Nomor penawaran, pelanggan, judul, atau jumlah",
+          "description": "Nomor penawaran, pelanggan, judul, atau jumlah",
           "schema": {
             "def": {
               "type": "optional",
@@ -511448,8 +511473,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Cari dokumen",
-          "placeholder": "Nomor faktur atau pelanggan",
-          "description": "Cari berdasarkan nomor faktur, nama pelanggan, atau ID pelanggan.",
+          "placeholder": "Nomor faktur, pelanggan, atau jumlah",
+          "description": "Nomor faktur, pelanggan, atau jumlah",
           "schema": {
             "def": {
               "type": "optional",
@@ -551996,8 +552021,8 @@
             "search": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Cari berdasarkan nama atau SKU",
-              "placeholder": "Cari berdasarkan nama atau SKU",
+              "label": "Nama, SKU, atau harga dasar",
+              "placeholder": "Nama, SKU, atau harga dasar",
               "schema": {
                 "def": {
                   "type": "optional",
@@ -582656,6 +582681,32 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "phone": {
+                "type": "text",
+                "label": "Telepon",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true

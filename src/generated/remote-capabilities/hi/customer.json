@@ -108650,6 +108650,31 @@
           },
           "schemaType": "primitive"
         },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "खोजें",
+          "description": "सारांश, सौदे के नाम या नोट से गतिविधि खोजें।",
+          "placeholder": "गतिविधि, सौदा या नोट",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "due": {
           "type": "form_field",
           "fieldType": "select",
@@ -113712,8 +113737,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "खोजें",
-          "description": "टाइटल, ग्राहक, कॉन्टैक्ट या ईमेल।",
-          "placeholder": "डील खोजें",
+          "description": "सौदा, ग्राहक या रकम",
+          "placeholder": "सौदा, ग्राहक या रकम",
           "schema": {
             "def": {
               "type": "optional",
@@ -144361,7 +144386,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "खोजें",
-          "placeholder": "नाम, विवरण या संदर्भ",
+          "placeholder": "नाम, विवरण, रेफ़रेंस या रकम",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -191693,8 +191718,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "खोजें",
-          "description": "प्रोडक्ट, SKU या वेयरहाउस",
-          "placeholder": "प्रोडक्ट या वेयरहाउस खोजें",
+          "description": "उत्पाद, SKU, गोदाम या प्रति इकाई लागत",
+          "placeholder": "उत्पाद, SKU, गोदाम या प्रति इकाई लागत",
           "schema": {
             "def": {
               "type": "optional",
@@ -212474,8 +212499,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "दस्तावेज़ खोजें",
-          "placeholder": "बिल नंबर या सप्लायर",
-          "description": "बिल नंबर, सप्लायर के नाम या बिल ID से अकाउंट्स पेएबल खोजें, और कंपनी या स्टेटस से फ़िल्टर करें।",
+          "placeholder": "बिल नंबर, आपूर्तिकर्ता या रकम",
+          "description": "बिल नंबर, आपूर्तिकर्ता या रकम",
           "schema": {
             "def": {
               "type": "optional",
@@ -235030,8 +235055,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "दस्तावेज़ खोजें",
-          "placeholder": "एस्टिमेट नंबर, ग्राहक या शीर्षक",
-          "description": "रेफ़रेंस, ग्राहक, ईमेल, शीर्षक या एस्टिमेट ID से एस्टिमेट खोजें, और कंपनी या स्थिति से फ़िल्टर करें।",
+          "placeholder": "कोटेशन नंबर, ग्राहक, शीर्षक या रकम",
+          "description": "कोटेशन नंबर, ग्राहक, शीर्षक या रकम",
           "schema": {
             "def": {
               "type": "optional",
@@ -245849,8 +245874,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "दस्तावेज़ खोजें",
-          "placeholder": "इनवॉइस नंबर या कस्टमर",
-          "description": "इनवॉइस नंबर, कस्टमर के नाम या ID से खोजें।",
+          "placeholder": "चालान नंबर, ग्राहक या रकम",
+          "description": "चालान नंबर, ग्राहक या रकम",
           "schema": {
             "def": {
               "type": "optional",
@@ -271418,8 +271443,8 @@
             "search": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "नाम या SKU से खोजें",
-              "placeholder": "नाम या SKU से खोजें",
+              "label": "नाम, SKU या मूल कीमत",
+              "placeholder": "नाम, SKU या मूल कीमत",
               "schema": {
                 "def": {
                   "type": "optional",
@@ -302078,6 +302103,32 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "phone": {
+                "type": "text",
+                "label": "फ़ोन",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true

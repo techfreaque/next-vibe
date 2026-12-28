@@ -199727,6 +199727,31 @@
           },
           "schemaType": "primitive"
         },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Suche",
+          "description": "Aktivitäten nach Betreff, Verkaufschance oder Notiz suchen.",
+          "placeholder": "Aktivität, Verkaufschance oder Notiz",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "due": {
           "type": "form_field",
           "fieldType": "select",
@@ -204789,8 +204814,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Suche",
-          "description": "Titel, Kunde, Ansprechpartner oder E-Mail.",
-          "placeholder": "Verkaufschancen durchsuchen",
+          "description": "Verkaufschance, Kunde oder Betrag",
+          "placeholder": "Verkaufschance, Kunde oder Betrag",
           "schema": {
             "def": {
               "type": "optional",
@@ -236297,7 +236322,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Suchen",
-          "placeholder": "Name, Buchungstext oder Referenz",
+          "placeholder": "Name, Buchungstext, Referenz oder Betrag",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -292931,8 +292956,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Suche",
-          "description": "Produkt, Artikelnummer oder Lager",
-          "placeholder": "Produkt oder Lager suchen",
+          "description": "Produkt, Artikelnummer, Lager oder Stückkosten",
+          "placeholder": "Produkt, Artikelnummer, Lager oder Stückkosten",
           "schema": {
             "def": {
               "type": "optional",
@@ -466220,8 +466245,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Dokumente suchen",
-          "placeholder": "Belegnummer oder Lieferant",
-          "description": "Suche nach Belegnummer, Lieferant oder Rechnungs-ID. Filtere nach Unternehmen oder Status.",
+          "placeholder": "Belegnummer, Lieferant oder Betrag",
+          "description": "Belegnummer, Lieferant oder Betrag",
           "schema": {
             "def": {
               "type": "optional",
@@ -500629,8 +500654,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Dokumente suchen",
-          "placeholder": "Angebotsnummer, Kunde oder Titel",
-          "description": "Suche nach Angebotsnummer, Kundenname, E-Mail, Titel oder Angebots-ID. Filtere nach Unternehmen oder Status.",
+          "placeholder": "Angebotsnummer, Kunde, Titel oder Betrag",
+          "description": "Angebotsnummer, Kunde, Titel oder Betrag",
           "schema": {
             "def": {
               "type": "optional",
@@ -511448,8 +511473,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Dokumente suchen",
-          "placeholder": "Rechnungsnummer oder Kunde",
-          "description": "Suchen Sie nach Rechnungsnummer, Kundenname oder ID.",
+          "placeholder": "Rechnungsnummer, Kunde oder Betrag",
+          "description": "Rechnungsnummer, Kunde oder Betrag",
           "schema": {
             "def": {
               "type": "optional",
@@ -551996,8 +552021,8 @@
             "search": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Name oder Artikelnummer suchen",
-              "placeholder": "Name oder Artikelnummer suchen",
+              "label": "Name, Artikelnummer oder Grundpreis",
+              "placeholder": "Name, Artikelnummer oder Grundpreis",
               "schema": {
                 "def": {
                   "type": "optional",
@@ -582656,6 +582681,32 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "phone": {
+                "type": "text",
+                "label": "Telefon",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true

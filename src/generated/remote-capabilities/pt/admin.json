@@ -199730,6 +199730,31 @@
           },
           "schemaType": "primitive"
         },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Buscar",
+          "description": "Pesquisa uma atividade pelo assunto, pela oportunidade ou pela nota.",
+          "placeholder": "Atividade, oportunidade ou nota",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "due": {
           "type": "form_field",
           "fieldType": "select",
@@ -204792,8 +204817,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Buscar",
-          "description": "Título, cliente, contato ou e-mail.",
-          "placeholder": "Buscar oportunidades",
+          "description": "Oportunidade, cliente ou valor",
+          "placeholder": "Oportunidade, cliente ou valor",
           "schema": {
             "def": {
               "type": "optional",
@@ -236300,7 +236325,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Buscar",
-          "placeholder": "Nome, descrição ou referência",
+          "placeholder": "Nome, descrição, referência ou valor",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -292934,8 +292959,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Buscar",
-          "description": "Produto, SKU ou depósito",
-          "placeholder": "Busque um produto ou depósito",
+          "description": "Produto, código, armazém ou custo unitário",
+          "placeholder": "Produto, código, armazém ou custo unitário",
           "schema": {
             "def": {
               "type": "optional",
@@ -466223,8 +466248,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Buscar documentos",
-          "placeholder": "Número da fatura ou fornecedor",
-          "description": "Busque contas a pagar pelo número da fatura, pelo nome do fornecedor ou pelo ID da conta. Filtre por empresa ou status.",
+          "placeholder": "Número da fatura, fornecedor ou valor",
+          "description": "Número da fatura, fornecedor ou valor",
           "schema": {
             "def": {
               "type": "optional",
@@ -500647,8 +500672,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Buscar documentos",
-          "placeholder": "Número do orçamento, cliente ou título",
-          "description": "Busque orçamentos por referência, cliente, e-mail, título ou ID do orçamento e filtre por empresa ou status.",
+          "placeholder": "Número do orçamento, cliente, título ou valor",
+          "description": "Número do orçamento, cliente, título ou valor",
           "schema": {
             "def": {
               "type": "optional",
@@ -511466,8 +511491,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Buscar documentos",
-          "placeholder": "Número da fatura ou cliente",
-          "description": "Busque pelo número da fatura, pelo nome do cliente ou pelo ID do cliente.",
+          "placeholder": "Número da fatura, cliente ou valor",
+          "description": "Número da fatura, cliente ou valor",
           "schema": {
             "def": {
               "type": "optional",
@@ -552014,8 +552039,8 @@
             "search": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Busque por nome ou SKU",
-              "placeholder": "Busque por nome ou SKU",
+              "label": "Nome, código do produto ou preço base",
+              "placeholder": "Nome, código do produto ou preço base",
               "schema": {
                 "def": {
                   "type": "optional",
@@ -582674,6 +582699,32 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "phone": {
+                "type": "text",
+                "label": "Telefone",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true

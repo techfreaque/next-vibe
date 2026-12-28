@@ -199727,6 +199727,31 @@
           },
           "schemaType": "primitive"
         },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Hľadať",
+          "description": "Vyhľadajte aktivitu podľa predmetu, obchodného prípadu alebo poznámky.",
+          "placeholder": "Aktivita, obchodný prípad alebo poznámka",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "due": {
           "type": "form_field",
           "fieldType": "select",
@@ -204789,8 +204814,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Hľadať",
-          "description": "Názov, zákazník, kontaktná osoba alebo e-mail.",
-          "placeholder": "Hľadať príležitosti",
+          "description": "Obchodný prípad, zákazník alebo suma",
+          "placeholder": "Obchodný prípad, zákazník alebo suma",
           "schema": {
             "def": {
               "type": "optional",
@@ -236297,7 +236322,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Hľadať",
-          "placeholder": "Názov, popis alebo referencia",
+          "placeholder": "Názov, popis, referencia alebo suma",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -292931,8 +292956,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Hľadať",
-          "description": "Produkt, SKU alebo sklad",
-          "placeholder": "Hľadajte produkt alebo sklad",
+          "description": "Produkt, kód, sklad alebo jednotková cena",
+          "placeholder": "Produkt, kód, sklad alebo jednotková cena",
           "schema": {
             "def": {
               "type": "optional",
@@ -466220,8 +466245,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Hľadať doklady",
-          "placeholder": "Číslo faktúry alebo dodávateľ",
-          "description": "Vyhľadávajte podľa čísla faktúry, dodávateľa alebo ID. Filtrujte podľa firmy alebo stavu.",
+          "placeholder": "Číslo faktúry, dodávateľ alebo suma",
+          "description": "Číslo faktúry, dodávateľ alebo suma",
           "schema": {
             "def": {
               "type": "optional",
@@ -500629,8 +500654,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Hľadať doklady",
-          "placeholder": "Číslo ponuky, zákazník alebo názov",
-          "description": "Vyhľadajte cenové ponuky podľa referencie, zákazníka, e-mailu, názvu alebo ID. Filtrovať môžete podľa firmy alebo stavu.",
+          "placeholder": "Číslo ponuky, zákazník, názov alebo suma",
+          "description": "Číslo ponuky, zákazník, názov alebo suma",
           "schema": {
             "def": {
               "type": "optional",
@@ -511448,8 +511473,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Hľadať doklady",
-          "placeholder": "Číslo faktúry alebo zákazník",
-          "description": "Vyhľadávajte podľa čísla faktúry, mena zákazníka alebo ID.",
+          "placeholder": "Číslo faktúry, zákazník alebo suma",
+          "description": "Číslo faktúry, zákazník alebo suma",
           "schema": {
             "def": {
               "type": "optional",
@@ -551978,8 +552003,8 @@
             "search": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Hľadať podľa názvu alebo SKU",
-              "placeholder": "Hľadať podľa názvu alebo SKU",
+              "label": "Názov, kód produktu alebo základná cena",
+              "placeholder": "Názov, kód produktu alebo základná cena",
               "schema": {
                 "def": {
                   "type": "optional",
@@ -582638,6 +582663,32 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "phone": {
+                "type": "text",
+                "label": "Telefón",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true
