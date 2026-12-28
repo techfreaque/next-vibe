@@ -18,6 +18,7 @@ import { settledBudgetCredits } from "../../../usage-meter/budget";
 import { isJsonRecord } from "../../providers/openrouter/routing";
 import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
 import { shrinkConsumedToolResults } from "../context/old-tool-result-shrink";
+import { noteRepeatedToolResults } from "../context/repeated-tool-result";
 import { truncateToContextWindow } from "../context/token-budget";
 import {
   AbortReason,
@@ -312,7 +313,9 @@ export async function prepareStep(
   // Old bulky lookup results are shortened before anything else reads the
   // prompt (size estimate, compaction, the request itself): see
   // context/old-tool-result-shrink.ts for the cost / prompt-cache tradeoff.
-  const shrunk = shrinkConsumedToolResults(rawStepMessages);
+  const shrunk = shrinkConsumedToolResults(
+    noteRepeatedToolResults(rawStepMessages),
+  );
   const stepMessages = shrunk.messages;
   const { ctx, timing } = state.p;
   const startMessagePhase = (
