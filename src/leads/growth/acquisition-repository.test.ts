@@ -1,5 +1,8 @@
-import { migrateTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
-import { PGlite } from "@electric-sql/pglite";
+import {
+  applyTestMigrationStatements,
+  createTestDatabase,
+} from "next-vibe/tooling/testing/testing-suite/test-database";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { GraphResolution } from "next-vibe/dataflow/enum";
@@ -8,8 +11,7 @@ import { PaymentStatus } from "@/payment/enum";
 
 import { AcquisitionMetric, AcquisitionSource } from "./acquisition";
 
-const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+let pg: PGlite;
 
 const visitor = "45c83992-bbe4-496a-82a0-2d84e837e001";
 const converted = "45c83992-bbe4-496a-82a0-2d84e837e002";
@@ -23,8 +25,8 @@ const range = {
 };
 
 beforeAll(async () => {
-  // Populate the old database before the visit backfill runs.
-  await migrateTestDatabase(pg, "20261120011649_curious_vindicator");
+  pg = await createTestDatabase();
+  void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
   await pg.query(
     "INSERT INTO users (id, created_at, creator_slug, email, password, private_name, public_name, locale) VALUES ($1, '2026-11-11', NULL, 'account@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL'), ($2, '2026-10-01', 'sample-creator', 'owner@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL')",
     [account, owner],
@@ -71,7 +73,11 @@ beforeAll(async () => {
     "INSERT INTO user_referrals (referred_user_id, referral_code_id, created_at, referrer_user_id) VALUES ($1, $2, '2026-11-11', $3)",
     [account, codeId, owner],
   );
-  await migrateTestDatabase(pg);
+  await applyTestMigrationStatements(
+    pg,
+    "20261120011649_curious_vindicator",
+    (statement) => statement.includes("INSERT INTO growth_visits"),
+  );
   // Signed out and still the same person: no figure counts it.
   await pg.query(
     `INSERT INTO leads (id, created_at, continues_lead_id, business_name, country, language, source) VALUES (gen_random_uuid(), '2026-11-11', $1, 'Fixture', 'US', 'en', 'enums.leadSource.website')`,

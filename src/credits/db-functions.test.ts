@@ -1,5 +1,5 @@
-import { migrateTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
-import { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -8,13 +8,15 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { CreditPackType, CreditTransactionType } from "./enum";
 import { monthPeriod } from "./anti-farming/personal-links";
 
-const pg = new PGlite();
-const db = drizzle(pg);
+let pg: PGlite;
+let db: ReturnType<typeof drizzle>;
 const legacySeed = crypto.randomUUID();
 const legacyBridge = crypto.randomUUID();
 const legacyPeer = crypto.randomUUID();
 
 beforeAll(async () => {
+  pg = await createTestDatabase();
+  db = drizzle(pg);
   const database = { ...(await import("next-vibe/database/index")) };
   const client = { ...(await import("next-vibe/database/client")) };
   void mock.module("next-vibe/database/index", () => ({
@@ -29,7 +31,8 @@ beforeAll(async () => {
     pool: pg,
   }));
 
-  await migrateTestDatabase(pg, "20261220002617_public_onslaught");
+  // These guests are older than the pool triggers.
+  await pg.exec("SET session_replication_role = replica");
   await pg.query(
     "INSERT INTO leads (id, business_name, country, language, source) SELECT id, 'Fixture', 'US', 'en', 'enums.leadSource.website' FROM unnest(ARRAY[$1::uuid, $2::uuid, $3::uuid]) AS l(id)",
     [legacySeed, legacyBridge, legacyPeer],
@@ -42,7 +45,7 @@ beforeAll(async () => {
     "INSERT INTO credit_wallets (id, lead_id, free_credits_remaining) VALUES (gen_random_uuid(), $1, 3.25)",
     [legacyPeer],
   );
-  await migrateTestDatabase(pg);
+  await pg.exec("SET session_replication_role = origin");
 });
 
 afterAll(async () => {
