@@ -76,7 +76,7 @@ const manifest: PackageManifest = {
       type: "git",
       url: GITHUB_REPO_URL,
     },
-    license: "MIT",
+    license: "MIT AND GPL-3.0-only",
   },
 };
 
