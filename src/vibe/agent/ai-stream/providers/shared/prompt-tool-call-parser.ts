@@ -59,7 +59,10 @@ export interface ParsedToolCall {
 }
 
 /** Offered tools: name -> parameter name -> declared JSON type. */
-export type PromptToolIndex = ReadonlyMap<string, ReadonlyMap<string, string>>;
+export type PromptToolIndex = ReadonlyMap<
+  string,
+  ReadonlyMap<string, string | undefined>
+>;
 
 /** Undecided markup held back longer than this is released as text. */
 export const MAX_PENDING_TOOL_CALL_CHARS = 80_000;
@@ -88,17 +91,15 @@ export function indexPromptTools(
   if (!tools || tools.length === 0) {
     return null;
   }
-  const index = new Map<string, ReadonlyMap<string, string>>();
+  const index = new Map<string, ReadonlyMap<string, string | undefined>>();
   for (const tool of tools) {
-    const params = new Map<string, string>();
+    const params = new Map<string, string | undefined>();
     const parsed = parameterSchema.safeParse(tool.function.parameters ?? {});
     for (const [key, schema] of Object.entries(
       parsed.success ? (parsed.data.properties ?? {}) : {},
     )) {
       const type = Array.isArray(schema.type) ? schema.type[0] : schema.type;
-      if (type) {
-        params.set(key, type);
-      }
+      params.set(key, type);
     }
     index.set(tool.function.name, params);
   }
@@ -1702,11 +1703,63 @@ function parseTaggedBody(
   ctx: ScanContext,
   body: string,
 ): ParsedToolCall[] | null {
+  const namespace = /^<([a-z][\w.-]*):invoke\s/i.exec(body)?.[1];
+  if (namespace) {
+    return parseQualifiedInvokes(ctx, body, namespace);
+  }
   if (/<invoke\s/i.test(body)) {
     return parseInvokes(ctx, body);
   }
   const nested = scanToolCalls(body, 0, ctx.tools, true, null);
   const calls = nested.blocks.flatMap((block) => block.calls);
+  return calls.length > 0 ? calls : null;
+}
+
+// A model can switch from the requested wrapper to XML invoke/parameter
+// markup mid-block. Accept complete calls that use one namespace throughout.
+function parseQualifiedInvokes(
+  ctx: ScanContext,
+  body: string,
+  namespace: string,
+): ParsedToolCall[] | null {
+  const prefix = escapeRegex(namespace);
+  const invoke = new RegExp(
+    `\\s*<${prefix}:invoke\\s+name\\s*=\\s*(["'])([\\w.:-]+)\\1\\s*>([\\s\\S]*?)</${prefix}:invoke\\s*>`,
+    "y",
+  );
+  const parameter = new RegExp(
+    `\\s*<${prefix}:parameter\\s+name\\s*=\\s*(["'])([\\w.:-]+)\\1\\s*>([\\s\\S]*?)</${prefix}:parameter\\s*>`,
+    "y",
+  );
+  const wrapperEnd = new RegExp(`^</${prefix}:function_calls\\s*>$`);
+  const calls: ParsedToolCall[] = [];
+  let rest = body;
+  while (rest !== "" && !wrapperEnd.test(rest)) {
+    invoke.lastIndex = 0;
+    const call = invoke.exec(rest);
+    const name = call?.[2].replace(/^functions\./, "");
+    const fields = name === undefined ? undefined : ctx.tools?.get(name);
+    if (!call || name === undefined || !fields) {
+      return null;
+    }
+
+    const args = new Map<string, JSONValue>();
+    let values = call[3].trim();
+    while (values !== "") {
+      parameter.lastIndex = 0;
+      const field = parameter.exec(values);
+      if (!field || !fields.has(field[2]) || args.has(field[2])) {
+        return null;
+      }
+      args.set(
+        field[2],
+        coerceValue(stripCdata(field[3]).trim(), fields.get(field[2])),
+      );
+      values = values.slice(parameter.lastIndex).trimStart();
+    }
+    calls.push({ name, arguments: Object.fromEntries(args) });
+    rest = rest.slice(invoke.lastIndex).trimStart();
+  }
   return calls.length > 0 ? calls : null;
 }
 
@@ -1847,7 +1900,7 @@ function namedCalls(
 /** Arguments from a JSON object or from `<parameter>` / `<arg_key>` pairs. */
 function bodyArguments(
   body: string,
-  params: ReadonlyMap<string, string> | undefined,
+  params: ReadonlyMap<string, string | undefined> | undefined,
 ): JSONRecord | null {
   if (body.startsWith("{")) {
     // A complete object with surplus closers after it is the whole call. The

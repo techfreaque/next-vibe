@@ -433,6 +433,36 @@ it("keeps adjacent dispatcher calls together across a named markup chunk boundar
   });
 });
 
+it("keeps qualified XML calls intact across streamed chunks", async () => {
+  const chunks = [
+    { delta: { content: '<tool_calls><example:invoke name="web-search">' } },
+    { delta: { content: '<example:parameter name="query">spring herbs' } },
+    {
+      delta: {
+        content: "</example:parameter></example:invoke></example:function_calls>",
+      },
+      finish_reason: "stop",
+    },
+  ];
+  const wire = chunks
+    .map((choice) => `data: ${JSON.stringify({ choices: [choice] })}\n\n`)
+    .join("");
+  const result = await run(new Response(`${wire}data: [DONE]\n\n`), true, logger, [
+    {
+      type: "function",
+      function: {
+        name: "web-search",
+        parameters: { properties: { query: { type: "string" } } },
+      },
+    },
+  ]);
+  expect(result).toEqual({
+    text: "",
+    toolCalls: ["web-search"],
+    finishReason: "tool_calls",
+  });
+});
+
 describe("generateToolSystemPrompt", () => {
   it("includes examples only for tools offered to this model", () => {
     const limited = promptFor("execute-tool");

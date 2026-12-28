@@ -50,7 +50,7 @@ const TOOLS: OpenAITool[] = [
         type: "object",
         properties: {
           toolName: { type: "string" },
-          input: { type: "object" },
+          input: {},
           callbackMode: { type: "string" },
         },
       },
@@ -206,6 +206,16 @@ describe("prompt tool-call formats", () => {
       [{ name: "web-search", arguments: { query: "x" } }],
     ],
     [
+      "qualified XML invoke after the canonical opener",
+      'Done.\n<tool_calls><example:invoke name="web-search"><example:parameter name="query">x</example:parameter><example:parameter name="maxResults">3</example:parameter></example:invoke></example:function_calls>',
+      [{ name: "web-search", arguments: { query: "x", maxResults: 3 } }],
+    ],
+    [
+      "qualified XML dispatcher with a declared JSON input",
+      'Done.\n<tool_calls><example:invoke name="execute-tool"><example:parameter name="toolName">web-search</example:parameter><example:parameter name="input">{"query":"x"}</example:parameter></example:invoke></example:function_calls>',
+      [{ name: "execute-tool", arguments: { toolName: "web-search", input: { query: "x" } } }],
+    ],
+    [
       "tool-name tag with attributes (Uncensored LM, prod)",
       'Done.\n\n<execute-tool toolName="rename-thread" input={"title":"T","description":"D"} callbackMode="endLoop"/>',
       [
@@ -230,6 +240,18 @@ describe("prompt tool-call formats", () => {
       );
     });
   }
+
+  it("rejects qualified calls with mismatched tags or undeclared fields", () => {
+    const opener = '<tool_calls><example:invoke name="web-search">';
+    const closer = "</example:invoke></example:function_calls>";
+    for (const fields of [
+      '<example:parameter name="query">tea</other:parameter>',
+      '<example:parameter name="extra">tea</example:parameter>',
+      '<example:parameter name="query">tea</example:parameter><example:parameter name="query">coffee</example:parameter>',
+    ]) {
+      expect(parse(`${opener}${fields}${closer}`).toolCalls).toBeNull();
+    }
+  });
 
   it("still parses the canonical block", () => {
     expect(
