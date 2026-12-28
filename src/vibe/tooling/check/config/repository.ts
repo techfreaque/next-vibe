@@ -43,6 +43,14 @@ import type {
   OxlintJsPlugin,
 } from "./types";
 
+/** The oxlint config that only sorts imports. */
+interface ImportSortConfig {
+  categories: { correctness: "off" };
+  jsPlugins: string[];
+  ignorePatterns: string[];
+  rules: NonNullable<(CheckConfig["oxlint"] & { enabled: true })["rules"]>;
+}
+
 /** The exports check.config.ts may provide. */
 interface CheckConfigModule {
   default?: CheckConfig | (() => CheckConfig);
@@ -873,7 +881,7 @@ export default checkConfig.eslint?.buildFlatConfig?.(
       : [];
   }
 
-  static importSortConfig(config: CheckConfig) {
+  static importSortConfig(config: CheckConfig): ImportSortConfig | undefined {
     if (!config.oxlint.enabled) {
       return undefined;
     }

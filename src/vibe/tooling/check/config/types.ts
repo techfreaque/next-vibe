@@ -241,7 +241,7 @@ interface PrettierConfigOptions {
   useTabs?: boolean;
   printWidth?: number;
   arrowParens?: "avoid" | "always";
-  endOfLine?: "lf" | "crlf" | "cr" | "auto";
+  endOfLine?: "lf" | "crlf" | "cr";
   bracketSpacing?: boolean;
   jsxSingleQuote?: boolean;
   jsxBracketSameLine?: boolean;
