@@ -1,12 +1,22 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { ApiProvider } from "../../../models/models";
+import { TurnTiming } from "../../repository/core/turn-timing";
+import { clearRouteSpeeds, recordRouteWait } from "../route-speed";
+import {
+  bindProviderRequestBody,
+  reportWireOutput,
+  reportWireServingHost,
+  waitForProviderStream,
+} from "../shared/stream-transport";
 import {
   applyExpectedCostRouting,
   endpointCost,
   expectedOutputTokens,
   rankEndpoints,
+  withVerifiedEndpointDispatch,
 } from "./expected-cost";
 import type { JsonRecord } from "./routing";
 import { verifiedModelEndpoints } from "./verified-endpoints";
@@ -52,5 +62,85 @@ describe("OpenRouter verified endpoint routing", () => {
   it("prices fresh and cached input separately", () => {
     const first = endpoints[0];
     expect(first && endpointCost(first, 1_000_000, 1_000_000, 500_000)).toBeCloseTo(10.9485);
+  });
+
+  it("uses the first reasoning event to measure the exact pinned endpoint", async () => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      timing.startStep(0);
+      const upstream = Object.assign(
+        async () => new Response("data: [DONE]\n\n"),
+        { preconnect: fetch.preconnect },
+      );
+      const dispatch = withVerifiedEndpointDispatch(
+        waitForProviderStream(upstream, timing, ApiProvider.OPENROUTER),
+        JSON.stringify,
+        { endpoints, guardedSlugs: ["wafer/us"] },
+      );
+      const body: JsonRecord = {
+        model: "moonshotai/kimi-k3-20260715",
+        stream: true,
+        provider: { only: ["wafer/us"] },
+      };
+      const response = await dispatch(
+        "https://openrouter.ai/api/v1/chat/completions",
+        bindProviderRequestBody({ method: "POST" }, JSON.stringify(body), body),
+      );
+      expect(response.body).not.toBeNull();
+      expect(timing.snapshot().steps[0]?.attempts[0]).toMatchObject({
+        pinnedEndpoint: "wafer/us",
+      });
+      expect(timing.snapshot().steps[0]?.attempts[0]?.servingHost).toBeUndefined();
+      if (response.body) {
+        reportWireServingHost(response.body, "Wafer");
+        now = 250;
+        reportWireOutput(response.body, "reasoning");
+        now = 60_000;
+        reportWireOutput(response.body, "text");
+        await response.text();
+      }
+      expect(timing.snapshot().steps[0]?.attempts[0]).toMatchObject({
+        servingHost: "wafer/us",
+        firstOutputAtMs: 250,
+      });
+    } finally {
+      clock.mockRestore();
+      clearRouteSpeeds();
+    }
+  });
+
+  it("passes over a slow exact endpoint without changing the build or the eligible ladder", () => {
+    const now = Date.now();
+    try {
+      const pinned = { apiProvider: ApiProvider.OPENROUTER, providerModel: "moonshotai/kimi-k3-20260715" };
+      const primary = { ...pinned, endpoint: "wafer/us" };
+      const alternate = { ...pinned, endpoint: "wafer/fast" };
+      for (let index = 0; index < 25; index += 1) {
+        recordRouteWait(primary, 2000, now);
+        recordRouteWait(alternate, 1000, now);
+      }
+      for (let index = 0; index < 5; index += 1) {
+        recordRouteWait(primary, 9000, now);
+      }
+      const body: JsonRecord = { model, messages: [] };
+      applyExpectedCostRouting(body, price, undefined, logger);
+      expect(body["model"]).toBe(pinned.providerModel);
+      expect(body["provider"]).toMatchObject({
+        only: ["wafer/fast", "wafer/us", "particle-ai/mxfp4"],
+        quantizations: ["mxfp4"],
+        require_parameters: true,
+      });
+      const noFallback: JsonRecord = {
+        model,
+        messages: [],
+        provider: { allow_fallbacks: false },
+      };
+      applyExpectedCostRouting(noFallback, price, undefined, logger);
+      expect(noFallback["provider"]).toMatchObject({ only: ["wafer/us"] });
+    } finally {
+      clearRouteSpeeds();
+    }
   });
 });

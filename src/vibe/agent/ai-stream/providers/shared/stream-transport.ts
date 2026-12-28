@@ -538,7 +538,13 @@ const PARSED_STREAM_REQUEST_BODY: unique symbol = Symbol(
   "vibe.parsedStreamRequestBody",
 );
 
+/** An exact endpoint imposed by our transport, never a caller header. */
+export const PINNED_STREAM_ENDPOINT: unique symbol = Symbol(
+  "vibe.pinnedStreamEndpoint",
+);
+
 type ParsedStreamRequestInit = RequestInit & {
+  readonly [PINNED_STREAM_ENDPOINT]?: string;
   readonly [PARSED_STREAM_REQUEST_BODY]?: {
     wire: string;
     body: JsonRecord | undefined;
@@ -636,6 +642,7 @@ export function waitForProviderStream(
       const attempt = timing?.startAttempt(receipts, {
         apiProvider: servingProvider,
         providerModel,
+        pinnedEndpoint: init[PINNED_STREAM_ENDPOINT],
         gateWaitMs: init[PROVIDER_GATE_WAIT_MS],
         gateRelease: init[PROVIDER_GATE_RELEASE],
         requestBytes: wireMediaBytes(init.body),

@@ -28,15 +28,15 @@ import {
   getProviderSettlementFactor,
   isModelOptionTokenBased,
   listedTokenRateToCredits,
+  type ModelOptionTokenBased,
   ownerSubscriptionName,
   providerUsdToCredits,
-  type ModelOptionTokenBased,
 } from "../../models/models";
 import { tokenTariffs } from "../../models/token-tariffs";
 import {
+  type ChatModelId,
   type ChatModelOption,
   chatModelOptionsPool,
-  type ChatModelId,
   getChatModelById,
   settlesOnWireReceipt,
 } from "../models";
@@ -45,6 +45,7 @@ import { ROUTE_STALL_HOLD_MS } from "./route-stall-breaker";
 export interface SpeedRoute {
   readonly apiProvider: string;
   readonly providerModel: string;
+  readonly endpoint?: string;
 }
 
 interface Wait {
@@ -79,7 +80,13 @@ const speeds: Map<string, RouteSpeed> = (globalThis.__vibeRouteSpeeds ??=
   new Map<string, RouteSpeed>());
 
 function keyOf(route: SpeedRoute): string {
-  return `${KEY_PREFIX}${route.apiProvider}:${route.providerModel}`;
+  return route.endpoint === undefined
+    ? `${KEY_PREFIX}${route.apiProvider}:${route.providerModel}`
+    : `${KEY_PREFIX}endpoint:${JSON.stringify([
+        route.apiProvider,
+        route.providerModel,
+        route.endpoint,
+      ])}`;
 }
 
 function speedOf(key: string): RouteSpeed {
@@ -302,6 +309,23 @@ export function fasterHost<R extends ChatModelOption>(
   if (!isModelOptionTokenBased(route) || !route.speedRoutingBuild) {
     return undefined;
   }
+  return fasterMeasuredRoute<R>(
+    route,
+    (isFaster) =>
+      find((other) => isInterchangeable(route, other) && isFaster(other)),
+    now,
+  );
+}
+
+/**
+ * Compare routes already verified by the caller to serve the same build,
+ * capabilities and tariff. The selected alternate must have fresh evidence.
+ */
+export function fasterMeasuredRoute<R extends SpeedRoute>(
+  route: R,
+  find: (isFaster: (other: R) => boolean) => R | undefined,
+  now: number = Date.now(),
+): { readonly host: R; readonly slowness: RouteSlowness } | undefined {
   const speed = knownSpeed(route, now);
   const oldestRecent = speed.waits[RECENT_WAITS - 1];
   if (
@@ -324,7 +348,6 @@ export function fasterHost<R extends ChatModelOption>(
     find(
       (other) =>
         (!alternate || keyOf(alternate) === keyOf(other)) &&
-        isInterchangeable(route, other) &&
         isFasterHost(other, slowness, now),
     );
   if (host && slowness) {

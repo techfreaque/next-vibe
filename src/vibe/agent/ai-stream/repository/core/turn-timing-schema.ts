@@ -295,6 +295,8 @@ export const turnTimingSchema = z.object({
            */
           apiProvider: tolerantId,
           providerModel: tolerantId,
+          /** Exact broker endpoint requested, even if dispatch was refused. */
+          pinnedEndpoint: tolerantId,
           /** The upstream host the route named for this request. */
           servingHost: tolerantId,
           sentAtMs: ms,

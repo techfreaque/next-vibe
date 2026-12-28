@@ -934,6 +934,7 @@ export class TurnTiming {
     route?: {
       apiProvider?: string;
       providerModel?: string;
+      pinnedEndpoint?: string;
       /** Time spent in our provider concurrency gate before the send. */
       gateWaitMs?: number;
       gateRelease?: ProviderGateRelease;
@@ -975,6 +976,7 @@ export class TurnTiming {
       ...(route?.providerModel && {
         providerModel: route.providerModel.slice(0, 160),
       }),
+      ...(route?.pinnedEndpoint && { pinnedEndpoint: route.pinnedEndpoint }),
       sentAtMs: this.offset(),
       ...(route?.gateWaitMs !== undefined &&
         route.gateWaitMs > 0 && {
@@ -1031,11 +1033,16 @@ export class TurnTiming {
         if (!observed) {
           recordOwnStall();
           attempt.firstOutputAtMs = receivedAtMs;
+          if (attempt.pinnedEndpoint) {
+            attempt.servingHost = attempt.pinnedEndpoint;
+            this.providerServingHosts.set(attempt, attempt.pinnedEndpoint);
+          }
           if (attempt.apiProvider && attempt.providerModel) {
             recordRouteWait(
               {
                 apiProvider: attempt.apiProvider,
                 providerModel: attempt.providerModel,
+                endpoint: attempt.pinnedEndpoint,
               },
               // The host's own time, without a stall of our process.
               receivedAtMs - attempt.sentAtMs - (attempt.ownStallMs ?? 0),
@@ -3080,6 +3087,7 @@ export class TurnTiming {
           (waitedAttempt &&
             this.providerResponseTiming.get(waitedAttempt)?.edgeRequestId),
         ...(waitedAttempt && {
+          pinnedEndpoint: waitedAttempt.pinnedEndpoint,
           providerResponseId: this.providerStreamResponseIds
             .get(waitedAttempt)
             ?.match(/^[a-z0-9._:-]{1,120}$/i)?.[0],
