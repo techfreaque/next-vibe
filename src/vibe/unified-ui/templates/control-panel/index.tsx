@@ -31,6 +31,7 @@ import { Fragment, type JSX, type ReactNode, useEffect } from "react";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { cn } from "../../_shared/cn";
+import { computePaginationBounds } from "../../widgets/containers/pagination/range";
 import { type ToolPageFrame, useToolPageFrame, useToolTrail } from "./context";
 import { scopedTranslation } from "./i18n";
 
@@ -135,24 +136,41 @@ export function ControlPanelBreadcrumbs({
   );
 }
 
-/** Odoo-style "1-80 / 312" pager with previous and next buttons. */
-export function ControlPanelPager({
-  locale,
-  from,
-  to,
-  total,
-  onPrevious,
-  onNext,
-  disabled,
-}: {
-  locale: CountryLanguage;
+export interface ControlPanelPage {
+  currentPage: number;
+  pageSizeApplied: number;
+  total: number;
+}
+
+interface PagerRange {
   from: number;
   to: number;
   total: number;
   onPrevious?: () => void;
   onNext?: () => void;
+}
+
+type PagerBounds =
+  | PagerRange
+  | {
+      paging: ControlPanelPage;
+      rowCount: number;
+      onPage: (page: number) => void;
+    };
+
+/** Pager showing a localized range and previous and next buttons. */
+export function ControlPanelPager({
+  locale,
+  disabled,
+  ...bounds
+}: {
+  locale: CountryLanguage;
   disabled?: boolean;
-}): JSX.Element | null {
+} & PagerBounds): JSX.Element | null {
+  const { from, to, total, onPrevious, onNext } =
+    "paging" in bounds
+      ? numberedPagerBounds(bounds.paging, bounds.rowCount, bounds.onPage)
+      : bounds;
   const { t } = scopedTranslation.scopedT(locale);
   if (total <= 0) {
     return null;
@@ -203,6 +221,27 @@ export function ControlPanelPager({
       </Div>
     </Div>
   );
+}
+
+function numberedPagerBounds(
+  { currentPage, pageSizeApplied, total }: ControlPanelPage,
+  rowCount: number,
+  onPage: (page: number) => void,
+): PagerRange {
+  const { page, startItem, endItem, canGoPrevious, canGoNext } =
+    computePaginationBounds({
+      page: currentPage,
+      limit: pageSizeApplied,
+      totalCount: total,
+      pageCount: Math.ceil(total / pageSizeApplied),
+    });
+  return {
+    from: startItem,
+    to: Math.min(endItem, startItem + rowCount - 1),
+    total,
+    onPrevious: canGoPrevious ? () => onPage(page - 1) : undefined,
+    onNext: canGoNext ? () => onPage(page + 1) : undefined,
+  };
 }
 
 /** Icon button group: one button per view the definition supports. */
