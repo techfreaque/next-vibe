@@ -19,6 +19,10 @@ import {
   tierName,
 } from "next-vibe/agent/models/public-catalog/model-format";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
+import {
+  firstParagraph,
+  PRIORITY_SKILL_IDS,
+} from "next-vibe/agent/skills/[id]/landing/seo-titles";
 import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/i18n";
 import {
   type CountryLanguage,
@@ -29,10 +33,6 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
 import { scopedTranslation as studioTranslation } from "@/_pages/create/i18n";
-import {
-  firstParagraph,
-  PRIORITY_SKILL_IDS,
-} from "@/_pages/skill/[skillId]/seo-titles";
 import { scopedTranslation as keyFactsTranslation } from "@/_pages/story/_shared/key-facts/i18n";
 import type { KeyFactId } from "@/_pages/story/_shared/key-facts/key-facts";
 import { loadKeyFacts } from "@/_pages/story/_shared/key-facts/key-facts-loader";

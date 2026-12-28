@@ -5,7 +5,8 @@
  * guides" block at the end of every post.
  */
 
-import type { SeoTitleSkillId } from "../../skill/[skillId]/seo-titles";
+import type { SeoTitleSkillId } from "next-vibe/agent/skills/[id]/landing/seo-titles";
+
 import { BLOG_POST_SLUGS } from "./posts-cards";
 import type { BlogPostSlug } from "./posts-meta";
 

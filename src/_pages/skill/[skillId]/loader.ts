@@ -26,6 +26,12 @@ import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { ownerSubscriptionName } from "next-vibe/agent/models/models";
 import { toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
+import { getSkillMessagePrice } from "next-vibe/agent/skills/[id]/landing/message-price";
+import {
+  firstParagraph,
+  isSeoTitleSkillId,
+  SEO_TITLE_KEYS,
+} from "next-vibe/agent/skills/[id]/landing/seo-titles";
 import { DEFAULT_SKILLS } from "next-vibe/agent/skills/config";
 import {
   ContentLevel,
@@ -53,20 +59,19 @@ import { notFound } from "next-vibe/ui/lib/not-found";
 import { permanentRedirect } from "next-vibe/ui/lib/redirect";
 import { cache } from "react";
 
+import { configScopedTranslation } from "@/env/i18n";
 import {
   buildBreadcrumbList,
   organizationId,
   pageUrl,
   websiteId,
 } from "@/seo/page-structured-data";
-import { configScopedTranslation } from "@/env/i18n";
 
 import {
   type SiteLayoutData,
   tanstackLoader as siteLayoutLoader,
 } from "../../story/layout";
 import { scopedTranslation, type SkillLandingPageT } from "./i18n";
-import { getSkillMessagePrice } from "./message-price";
 import type {
   LeadMagnetConfigData,
   RelatedSkill,
@@ -74,11 +79,6 @@ import type {
   ResolvedVariantInfo,
   SkillFaqItem,
 } from "./page-client";
-import {
-  firstParagraph,
-  isSeoTitleSkillId,
-  SEO_TITLE_KEYS,
-} from "./seo-titles";
 export interface SkillPageProps {
   params: Promise<{ locale: CountryLanguage; skillId: string }>;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;

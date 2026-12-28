@@ -4,6 +4,7 @@
  * the hub pages' own translations, so every link reads the same everywhere.
  */
 
+import type { SeoTitleSkillId } from "next-vibe/agent/skills/[id]/landing/seo-titles";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
@@ -12,7 +13,6 @@ import { Span } from "next-vibe/ui/components/span";
 import { H2, H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import type { SeoTitleSkillId } from "../../skill/[skillId]/seo-titles";
 import { scopedTranslation as abliteratedScopedTranslation } from "../abliterated-ai-chat/i18n";
 import { scopedTranslation as uncensoredScopedTranslation } from "../uncensored-ai/i18n";
 import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";

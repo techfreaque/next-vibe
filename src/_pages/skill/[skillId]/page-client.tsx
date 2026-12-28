@@ -1,6 +1,7 @@
 import { formatSkillId } from "next-vibe/agent/chat/slugify";
 import type { UncensoredModelMethod } from "next-vibe/agent/models/models";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
+import type { SkillMessagePrice } from "next-vibe/agent/skills/[id]/landing/message-price";
 import type { ContentLevelValue } from "next-vibe/agent/skills/enum";
 import type { FavoriteCreateRequestOutput } from "next-vibe/agent/skills/favorites/create/definition";
 import { Button } from "next-vibe/ui/components/button";
@@ -20,7 +21,6 @@ import { scopedTranslation } from "./i18n";
 import { LANDING_ACTION_CLASS } from "./landing-action-style";
 import type { LandingView } from "./landing-parts";
 import type { SkillLandingPageData } from "./loader";
-import type { SkillMessagePrice } from "./message-price";
 
 export interface ResolvedVariantInfo {
   id: string;

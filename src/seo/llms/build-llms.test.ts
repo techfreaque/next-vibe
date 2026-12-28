@@ -41,7 +41,7 @@ import {
   productsRepository,
 } from "@/products/platform-products";
 
-import { PRIORITY_SKILL_IDS } from "@/_pages/skill/[skillId]/seo-titles";
+import { PRIORITY_SKILL_IDS } from "next-vibe/agent/skills/[id]/landing/seo-titles";
 import {
   KEY_FACT_IDS,
   type KeyFactId,
