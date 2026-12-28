@@ -92,6 +92,21 @@ test("counts every matching entry by source, however small the page", async () =
   });
 });
 
+test("a chip that adds up several kinds opens exactly those entries", async () => {
+  const result = await CoaJournalListRepository.listEntries(
+    definitions.GET.requestSchema.parse({
+      companyId,
+      dateFrom: "2026-01-01",
+      dateTo: "2026-12-31",
+      sourceTypes: [JournalSourceType.MANUAL, JournalSourceType.TAX_PAYMENT],
+    }),
+    userId,
+    logger,
+    defaultLocale,
+  );
+  expect(result.success && result.data.totalCount).toBe(2);
+});
+
 test("a person outside every company gets no counts", async () => {
   const result = await CoaJournalListRepository.listEntries(
     definitions.GET.requestSchema.parse({}),

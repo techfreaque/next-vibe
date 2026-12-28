@@ -10,10 +10,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import type { JSX, ReactNode } from "react";
 
-import {
-  JournalSourceType,
-  type JournalSourceTypeValue,
-} from "@/chart-of-accounts/enum";
+import { type JournalSourceTypeValue } from "@/chart-of-accounts/enum";
 
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { formatDocDate } from "../../_shared/format-money";
@@ -23,7 +20,13 @@ import {
   useWidgetNavigation,
 } from "../../_shared/use-widget-context";
 import { ToolReadCaption } from "../states/read-caption";
-import { useReportComparison, useReportPostingSources } from "./comparison";
+import {
+  BILL_SOURCES,
+  MANUAL_SOURCES,
+  PAYMENT_SOURCES,
+  useReportComparison,
+  useReportPostingSources,
+} from "./comparison";
 import { scopedTranslation } from "./i18n";
 import { LedgerSheet } from "./ledger-sheet";
 import {
@@ -181,14 +184,16 @@ export function ReportStatement({
     })();
   };
 
-  const openJournal = (sourceType?: typeof JournalSourceTypeValue): void => {
+  const openJournal = (
+    sourceTypes?: readonly (typeof JournalSourceTypeValue)[],
+  ): void => {
     void import("@/chart-of-accounts/journal/list/definition").then((mod) =>
       navigation.push(mod.default.GET, {
         data: {
           companyId: scope.companyId,
           dateFrom: scope.from,
           dateTo: scope.through,
-          sourceType,
+          sourceTypes: sourceTypes && [...sourceTypes],
         },
       }),
     );
@@ -305,7 +310,7 @@ export function ReportStatement({
           variant="outline"
           size="sm"
           className="h-7 rounded-full px-2.5 text-xs tabular-nums"
-          onClick={() => openJournal(JournalSourceType.AR_PAYMENT)}
+          onClick={() => openJournal(PAYMENT_SOURCES)}
         >
           {t("sourceAutoPayments", {
             count: sourceCount(postingSources?.autoFromPayments),
@@ -316,7 +321,7 @@ export function ReportStatement({
           variant="outline"
           size="sm"
           className="h-7 rounded-full px-2.5 text-xs tabular-nums"
-          onClick={() => openJournal(JournalSourceType.AP_BILL)}
+          onClick={() => openJournal(BILL_SOURCES)}
         >
           {t("sourceSupplierBills", {
             count: sourceCount(postingSources?.supplierBills),
@@ -327,7 +332,7 @@ export function ReportStatement({
           variant="outline"
           size="sm"
           className="h-7 rounded-full px-2.5 text-xs tabular-nums"
-          onClick={() => openJournal(JournalSourceType.MANUAL)}
+          onClick={() => openJournal(MANUAL_SOURCES)}
         >
           {t("sourceManual", {
             count: sourceCount(postingSources?.manualEntries),

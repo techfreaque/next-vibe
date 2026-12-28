@@ -478,12 +478,22 @@ export function DefinitionWorkspace({
       ),
     ].map((key) => [key, undefined]),
   );
-  const activePresets = presets.filter((preset) =>
+  const matchingPresets = presets.filter((preset) =>
     Object.entries(preset.request).every(
       ([key, value]) =>
         JSON.stringify(readResourceField(read.request, key)) ===
         JSON.stringify(value),
     ),
+  );
+  // "My tasks" is "Open tasks" plus a person: only the narrower one is chosen.
+  const activePresets = matchingPresets.filter(
+    (preset) =>
+      !matchingPresets.some(
+        (other) =>
+          Object.keys(other.request).length >
+            Object.keys(preset.request).length &&
+          Object.keys(preset.request).every((key) => key in other.request),
+      ),
   );
   const presetKeys = new Set(
     activePresets.flatMap((preset) => Object.keys(preset.request)),

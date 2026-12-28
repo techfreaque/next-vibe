@@ -103,6 +103,15 @@ const fields = customWidgetObject({
       options: JournalSourceTypeOptions,
       schema: z.enum(JournalSourceTypeDB).optional(),
     }),
+    sourceTypes: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.MULTISELECT,
+      label: "journalList.sourceType.label" as const,
+      options: JournalSourceTypeOptions,
+      includeInCacheKey: true,
+      schema: z.array(z.enum(JournalSourceTypeDB)).optional(),
+      hidden: true,
+    }),
     dateFrom: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.DATE,
@@ -290,6 +299,7 @@ const { GET } = createEndpoint({
         "search",
         "status",
         "sourceType",
+        "sourceTypes",
         "periodId",
         "dateFrom",
         "dateTo",

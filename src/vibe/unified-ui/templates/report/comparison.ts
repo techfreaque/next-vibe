@@ -44,25 +44,25 @@ export interface ReportPostingSources {
   totalEntries?: number;
 }
 
-const PAYMENT_SOURCES = new Set<string>([
+export const PAYMENT_SOURCES = [
   JournalSourceType.AR_PAYMENT,
   JournalSourceType.AR_INVOICE,
   JournalSourceType.POS_ORDER,
   JournalSourceType.CREDIT_TRANSACTION,
   JournalSourceType.REVENUE_RECOGNITION,
-]);
+] as const;
 
-const BILL_SOURCES = new Set<string>([
+export const BILL_SOURCES = [
   JournalSourceType.AP_BILL,
   JournalSourceType.AP_PAYMENT,
   JournalSourceType.SUPPLIER_EVIDENCE,
-]);
+] as const;
 
-const MANUAL_SOURCES = new Set<string>([
+export const MANUAL_SOURCES = [
   JournalSourceType.MANUAL,
   JournalSourceType.BANK_RECONCILIATION,
   JournalSourceType.TAX_PAYMENT,
-]);
+] as const;
 
 export function useReportComparison(
   scope: ReportScope,
@@ -312,10 +312,10 @@ export function useReportPostingSources(
         ? journalResponse.data
         : undefined;
       const groups = journal?.countsBySource;
-      const countOf = (sources: ReadonlySet<string>): number | undefined =>
+      const countOf = (sources: readonly string[]): number | undefined =>
         groups?.reduce(
           (sum, group) =>
-            sources.has(group.sourceType) ? sum + group.count : sum,
+            sources.includes(group.sourceType) ? sum + group.count : sum,
           0,
         );
       const drafts = groups?.reduce(
