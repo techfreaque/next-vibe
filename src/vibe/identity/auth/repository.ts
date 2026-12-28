@@ -13,6 +13,7 @@ import {
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
+import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { VibeMode } from "next-vibe/env/env-util";
@@ -32,6 +33,7 @@ import {
 } from "next-vibe/identity/lead/middleware-ops";
 import { findRotatedLead } from "next-vibe/identity/lead/rotated-lead";
 import { setVisitorCookies } from "next-vibe/identity/lead/visitor-cookies";
+import { watchRequestVisitor } from "next-vibe/identity/lead/visitor-watch";
 import type { UserRoleValue } from "next-vibe/identity/roles/enum";
 import { cookies, headers } from "next-vibe/ui/lib/headers";
 
@@ -269,6 +271,17 @@ export class AuthRepository {
         locale,
         logger,
       );
+      if (leadId) {
+        trackBackgroundWork(
+          watchRequestVisitor({
+            platform,
+            headerLeadId,
+            sessionUserId: userId,
+            leadId,
+            logger,
+          }),
+        );
+      }
       return { leadId, shouldUpdateCookie: false };
     }
 
@@ -289,6 +302,15 @@ export class AuthRepository {
       // visitor's lead instead of rotating their cookie on a DB hiccup. The
       // failure itself is logged by validateLeadId.
       if (isValid !== false) {
+        trackBackgroundWork(
+          watchRequestVisitor({
+            platform,
+            headerLeadId,
+            sessionUserId: null,
+            leadId: existingLeadId,
+            logger,
+          }),
+        );
         return { leadId: existingLeadId, shouldUpdateCookie: false };
       }
       // A lead id made up by a script gets a fresh lead like any other; there

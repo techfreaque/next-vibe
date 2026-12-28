@@ -19,6 +19,7 @@ import {
   AUTH_TOKEN_COOKIE_NAME,
   CSRF_TOKEN_COOKIE_NAME,
   LEAD_ID_COOKIE_NAME,
+  VISITOR_PASS_COOKIE_NAME,
 } from "@/env/constants";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
@@ -28,10 +29,14 @@ import {
 } from "../../core/i18n/core/config";
 import type { EndpointAccessDenial } from "../../core/permissions/types";
 import type { ChannelDecision } from "../../core/route/handler-realtime";
+import { trackBackgroundWork } from "../../core/utils/background-work";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { visitorClient } from "../../identity/lead/visitor-pass-store";
+import { countVisitor } from "../../identity/lead/visitor-watch";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { GUEST_COOKIE_PROBE } from "../../logger/document-lead-timing";
+import { forwardedHttpClientIp } from "../../logger/http-client-address";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
@@ -499,6 +504,20 @@ export async function authenticateWsRequest(
   }
 
   // Public (unauthenticated) connection
+  trackBackgroundWork(
+    countVisitor({
+      entrance: "socket",
+      pass: parseCookieValue(cookieHeader, VISITOR_PASS_COOKIE_NAME),
+      bareLeadId: leadId,
+      sessionUserId: null,
+      leadId,
+      client: visitorClient(
+        forwardedHttpClientIp(req.headers),
+        req.headers.get("user-agent") ?? "",
+      ),
+      logger,
+    }),
+  );
   return {
     user: {
       isPublic: true,
