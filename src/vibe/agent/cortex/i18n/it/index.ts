@@ -26,7 +26,12 @@ export const translations: typeof enTranslations = {
       "Questo file è fissato, ma tutti i file fissati insieme arrivano al massimo a {{totalLimit}} caratteri, prima i più recenti. Le righe {{from}}-{{to}} non arrivano nelle conversazioni. Accorcia o sblocca altri file fissati.",
   },
   dream: {
+    kept: "Queste righe sono rimaste, perché tu non hai scritto nulla in proposito:",
     receipt: {
+      doubts: "È ancora così?",
+      documents: "Documenti che hai chiesto di aggiornare",
+      documentCredits: "{{credits}} crediti",
+      lines: "Da altri, non da te",
       lastRun: "Ultima esecuzione",
       messages: "Nuovi messaggi letti",
       files: "File cambiati letti",
@@ -36,14 +41,19 @@ export const translations: typeof enTranslations = {
       more: "C'è altro da leggere. La prossima esecuzione riparte da qui.",
       undo: "Annulla tutte le modifiche di questa esecuzione",
     },
+    others: {
+      own: "Dalle tue chat, {{date}}",
+      title: "Annotato da altri",
+      file: "Secondo {{path}}, {{date}}",
+      agreed:
+        'Secondo una risposta che hai accettato nella chat "{{chat}}", {{date}}',
+    },
     noRoom:
       "I crediti non bastano per il riordino della memoria: la prossima parte ne richiede fino a {{credits}}. Nessun addebito e niente va perso, il prossimo riordino riparte da qui.",
-    unreadable:
-      "La risposta del modello non era un elenco di modifiche.",
+    unreadable: "La risposta del modello non era un elenco di modifiche.",
     stopped:
       "Il riordino della memoria è stato fermato. Quello che era finito resta, il resto aspetta il prossimo.",
-    chatTitle:
-      "Riordino della memoria {{day}}",
+    chatTitle: "Riordino della memoria {{day}}",
     conflict:
       "{{path}} è stato modificato dopo che il riordino della memoria lo aveva letto. Resta il testo più recente e di questa parte non è stato salvato nulla.",
     notStored:

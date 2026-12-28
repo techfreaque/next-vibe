@@ -24,7 +24,12 @@ export const translations: typeof enTranslations = {
       "Diese Datei ist angeheftet, aber alle angehefteten Dateien zusammen dürfen höchstens {{totalLimit}} Zeichen füllen, neuere zuerst. Die Zeilen {{from}}-{{to}} fehlen in Gesprächen. Kürze andere angeheftete Dateien oder löse sie.",
   },
   dream: {
+    kept: "Diese Zeilen sind geblieben, weil du selbst nichts dazu geschrieben hast:",
     receipt: {
+      doubts: "Stimmt das noch?",
+      documents: "Dokumente, um die du gebeten hast",
+      documentCredits: "{{credits}} Credits",
+      lines: "Von anderen, nicht von dir",
       lastRun: "Letzter Lauf",
       messages: "Neue Nachrichten gelesen",
       files: "Geänderte Dateien gelesen",
@@ -34,14 +39,19 @@ export const translations: typeof enTranslations = {
       more: "Es gibt noch mehr zu lesen. Der nächste Lauf macht hier weiter.",
       undo: "Alle Änderungen dieses Laufs zurücknehmen",
     },
+    others: {
+      own: "Aus deinen Chats, {{date}}",
+      title: "Von anderen notiert",
+      file: "Laut {{path}}, {{date}}",
+      agreed:
+        "Laut einer Antwort im Chat „{{chat}}“, der du zugestimmt hast, {{date}}",
+    },
     noRoom:
       "Für den Gedächtnislauf reicht das Guthaben nicht: Der nächste Teil braucht bis zu {{credits}} Credits. Es wurde nichts berechnet und nichts geht verloren, der nächste Lauf macht dort weiter.",
-    unreadable:
-      "Die Antwort des Modells war keine Liste von Änderungen.",
+    unreadable: "Die Antwort des Modells war keine Liste von Änderungen.",
     stopped:
       "Der Gedächtnislauf wurde angehalten. Was fertig war, bleibt, der Rest wartet auf den nächsten Lauf.",
-    chatTitle:
-      "Gedächtnislauf {{day}}",
+    chatTitle: "Gedächtnislauf {{day}}",
     conflict:
       "{{path}} wurde geändert, nachdem der Gedächtnislauf die Datei gelesen hat. Der neuere Text bleibt, aus diesem Teil wurde nichts gespeichert.",
     notStored:

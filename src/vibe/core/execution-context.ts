@@ -514,6 +514,8 @@ export interface ToolExecutionContext {
   cronTaskId?: string;
   /** The tool call this execution runs inside; see `isEnclosingTask`. */
   enclosingCall?: EnclosingCall;
+  /** The run restates what it reads: the model thinks as briefly as it can. */
+  conciseThinking?: boolean;
   /**
    * HTTP correlation id of the request that started this execution (web
    * transport only). Audit rows (e.g. admin credit grants) record it so a

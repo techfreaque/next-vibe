@@ -257,6 +257,11 @@ export type MessageMetadata = {
   };
   creditCost?: number;
   usageChannel?: typeof CreditUsageChannelValue;
+  /**
+   * USER messages only: the order of a run that an assistant, a task or a
+   * program started. Nobody typed it, so it is not the person's word.
+   */
+  isRunOrder?: boolean;
   usageMeter?: UsageMeterMetadata;
   /** Cost estimate for an individual model step during streaming. */
   stepCreditCost?: number;

@@ -53,6 +53,7 @@ async function wrote(
   await db.insert(chatMessages).values({
     threadId,
     role,
+    authorId: userId,
     content: "Fixture",
     parentId: answersARun ? first : null,
     createdAt,

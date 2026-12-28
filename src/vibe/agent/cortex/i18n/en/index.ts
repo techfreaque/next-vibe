@@ -24,7 +24,12 @@ export const translations = {
       "This file is pinned, but all pinned files together load up to {{totalLimit}} characters and newer ones come first. Lines {{from}}-{{to}} are not loaded into conversations. Shorten or unpin other pinned files.",
   },
   dream: {
+    kept: "These lines stayed, because you did not say anything about them yourself:",
     receipt: {
+      doubts: "Is this still right?",
+      documents: "Documents you asked to change",
+      documentCredits: "{{credits}} credits",
+      lines: "From others, not from you",
       lastRun: "Last run",
       messages: "New messages read",
       files: "Changed files read",
@@ -34,14 +39,19 @@ export const translations = {
       more: "There is more to read. The next run goes on from here.",
       undo: "Take back all changes of this run",
     },
+    others: {
+      own: "From your chats, {{date}}",
+      title: "Noted from others",
+      file: "According to {{path}}, {{date}}",
+      agreed:
+        'According to an answer in the chat "{{chat}}" you said yes to, {{date}}',
+    },
     noRoom:
       "Not enough credits left for the memory run: the next part needs up to {{credits}}. Nothing was charged and nothing is lost, the next run starts there.",
-    unreadable:
-      "The model's answer was not a list of changes.",
+    unreadable: "The model's answer was not a list of changes.",
     stopped:
       "The memory run was stopped. What was finished stays, the rest waits for the next run.",
-    chatTitle:
-      "Memory run {{day}}",
+    chatTitle: "Memory run {{day}}",
     conflict:
       "{{path}} was changed after this memory run read it. The newer text stays, and nothing from this part was saved.",
     notStored:

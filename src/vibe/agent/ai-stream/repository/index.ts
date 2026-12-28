@@ -326,6 +326,8 @@ export interface CreateAiStreamParams {
   cronTaskId?: string;
   /** The ai-run call this stream answers (ToolExecutionContext.enclosingCall). */
   enclosingCall?: EnclosingCall;
+  /** ToolExecutionContext.conciseThinking of the caller. */
+  conciseThinking?: boolean;
   /**
    * Per-tool confirmation requirements injected by the relay target
    * (ws-provider) — the remote loop has no favorite of its own, so these
@@ -1007,6 +1009,7 @@ export class AiStreamRepository {
         fixtureScopeId: toolExecutionContext.fixtureScopeId,
         cronTaskId: toolExecutionContext.cronTaskId,
         enclosingCall: toolExecutionContext.enclosingCall,
+        conciseThinking: toolExecutionContext.conciseThinking,
       });
 
       if (!streamResult.success) {
@@ -1264,6 +1267,7 @@ export class AiStreamRepository {
       fixtureScopeId,
       cronTaskId,
       enclosingCall,
+      conciseThinking,
       skipUncensoredConsentGate,
       onAccepted,
       queuedStart,
@@ -1868,6 +1872,7 @@ export class AiStreamRepository {
       fixtureScopeId,
       cronTaskId,
       enclosingCall,
+      conciseThinking,
       resolvedRelayContext,
       onCreditRefusal: (evidence) => {
         creditRefusal = evidence;

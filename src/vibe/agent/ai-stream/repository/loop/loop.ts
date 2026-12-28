@@ -169,7 +169,10 @@ import {
   providerErrorTranslationKey,
 } from "../errors/provider-error-key";
 import { isTransientErrorText } from "../errors/transient";
-import { chatReasoningEffort } from "../reasoning-effort";
+import {
+  chatReasoningEffort,
+  conciseReasoningEffort,
+} from "../reasoning-effort";
 import {
   type ActiveLoopPhase,
   formatPendingToolLabel,
@@ -1888,10 +1891,13 @@ export class StreamLoop implements StreamLoopState {
       maxOutputTokens: number | undefined,
     ): typeof mediaOptions => {
       const merged = { ...mediaOptions };
-      const reasoning = chatReasoningEffort(route, {
-        maxOutputTokens,
-        interactive: hasSomeoneToAsk(this.p.toolExecutionContext),
-      });
+      const { toolExecutionContext } = this.p;
+      const reasoning = toolExecutionContext.conciseThinking
+        ? conciseReasoningEffort(route)
+        : chatReasoningEffort(route, {
+            maxOutputTokens,
+            interactive: hasSomeoneToAsk(toolExecutionContext),
+          });
       for (const [provider, options] of Object.entries(
         reasoning?.providerOptions ?? {},
       )) {

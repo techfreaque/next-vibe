@@ -640,6 +640,7 @@ export class MessagesRepository {
             })),
           }
         : {}),
+      ...(params.toolExecutionContext?.headless && { isRunOrder: true }),
       ...params.extraMetadata,
     };
     const hasMetadata = Object.keys(metadata).length > 0;

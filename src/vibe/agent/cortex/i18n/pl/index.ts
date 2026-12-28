@@ -24,7 +24,12 @@ export const translations: typeof enTranslations = {
       "Ten plik jest przypięty, ale wszystkie przypięte pliki razem mogą mieć najwyżej {{totalLimit}} znaków, a nowsze mają pierwszeństwo. Wiersze {{from}}-{{to}} nie trafiają do rozmów. Skróć lub odepnij inne pliki.",
   },
   dream: {
+    kept: "Te linijki zostały, bo w twoich wiadomościach nic o nich nie było:",
     receipt: {
+      doubts: "Czy to się jeszcze zgadza?",
+      documents: "Dokumenty, o które prosisz w czatach",
+      documentCredits: "{{credits}} kredytów",
+      lines: "Od innych, nie od Ciebie",
       lastRun: "Ostatnie uruchomienie",
       messages: "Przeczytane nowe wiadomości",
       files: "Przeczytane zmienione pliki",
@@ -34,14 +39,19 @@ export const translations: typeof enTranslations = {
       more: "Zostało jeszcze coś do przeczytania. Następne uruchomienie zacznie od tego miejsca.",
       undo: "Cofnij wszystkie zmiany z tego uruchomienia",
     },
+    others: {
+      own: "Z Twoich czatów, {{date}}",
+      title: "Zanotowane od innych",
+      file: "Według {{path}}, {{date}}",
+      agreed:
+        "Według odpowiedzi z czatu „{{chat}}”, przyjętej przez Ciebie, {{date}}",
+    },
     noRoom:
       "Za mało kredytów na przebieg pamięci: następna część może kosztować do {{credits}}. Nic nie pobrano i nic nie przepada, kolejny przebieg zacznie w tym miejscu.",
-    unreadable:
-      "Odpowiedź modelu nie była listą zmian.",
+    unreadable: "Odpowiedź modelu nie była listą zmian.",
     stopped:
       "Przebieg pamięci został zatrzymany. To, co gotowe, zostaje, reszta czeka na następny przebieg.",
-    chatTitle:
-      "Przebieg pamięci {{day}}",
+    chatTitle: "Przebieg pamięci {{day}}",
     conflict:
       "Plik {{path}} zmienił się po tym, jak odczytał go przebieg pamięci. Zostaje nowszy tekst, a z tej części nic nie zapisano.",
     notStored:

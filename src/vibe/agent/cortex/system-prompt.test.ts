@@ -61,6 +61,7 @@ function makeData(
 ): CortexRenderData {
   return {
     tree: [],
+    agreed: [],
     threadCounts: {},
     totalThreads: 0,
     hasUploads: false,
@@ -588,6 +589,14 @@ describe("cortexFragment.build - structure and content", () => {
     expect(out).toContain("memories/ (1)");
     // What is the same on every turn stands in the cached part.
     expect(out).not.toContain("cortex-write");
+  });
+});
+
+describe("what the user said yes to", () => {
+  it("stands with its source, and only when there is something", () => {
+    const line = "According to an answer in the chat Trip: the train at 9.";
+    expect(buildFragment({ agreed: [line] })).toContain(`\n- ${line}`);
+    expect(buildFragment()).not.toContain("said yes");
   });
 });
 

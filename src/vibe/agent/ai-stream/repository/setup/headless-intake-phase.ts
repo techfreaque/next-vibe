@@ -159,7 +159,7 @@ export async function runHeadlessIntakePhase(params: {
       isAI: false,
       model: null,
       skill: null,
-      metadata: {},
+      metadata: { isRunOrder: true },
     });
 
     // All pre-call messages share a sequenceId so they render as one grouped bubble

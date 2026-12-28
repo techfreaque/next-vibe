@@ -26,7 +26,12 @@ export const translations: typeof enTranslations = {
       "Este arquivo está fixado, mas todos os arquivos fixados juntos carregam até {{totalLimit}} caracteres, os mais recentes primeiro. As linhas {{from}}-{{to}} não chegam às conversas. Encurte ou desafixe outros arquivos.",
   },
   dream: {
+    kept: "Estas linhas ficaram, porque nas suas mensagens não havia nada sobre elas:",
     receipt: {
+      doubts: "Isso ainda está certo?",
+      documents: "Documentos que você pediu para mudar",
+      documentCredits: "{{credits}} créditos",
+      lines: "De terceiros, não de você",
       lastRun: "Última execução",
       messages: "Mensagens novas lidas",
       files: "Arquivos alterados lidos",
@@ -36,14 +41,19 @@ export const translations: typeof enTranslations = {
       more: "Ainda há mais para ler. A próxima execução continua daqui.",
       undo: "Desfazer todas as alterações desta execução",
     },
+    others: {
+      own: "Das suas conversas, {{date}}",
+      title: "Anotado de terceiros",
+      file: "Segundo {{path}}, {{date}}",
+      agreed:
+        'Segundo uma resposta que você aceitou no chat "{{chat}}", {{date}}',
+    },
     noRoom:
       "Não há créditos suficientes para a revisão da memória: a próxima parte precisa de até {{credits}}. Nada foi cobrado e nada se perde, a próxima revisão continua daqui.",
-    unreadable:
-      "A resposta do modelo não era uma lista de alterações.",
+    unreadable: "A resposta do modelo não era uma lista de alterações.",
     stopped:
       "A revisão da memória foi interrompida. O que ficou pronto permanece, o resto espera a próxima revisão.",
-    chatTitle:
-      "Revisão da memória {{day}}",
+    chatTitle: "Revisão da memória {{day}}",
     conflict:
       "{{path}} foi alterado depois que a revisão da memória o leu. O texto mais recente fica, e nada desta parte foi salvo.",
     notStored:

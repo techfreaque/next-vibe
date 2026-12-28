@@ -92,9 +92,9 @@ it("averages the last ten charged sessions only", async () => {
   });
 });
 
-it("counts the pieces of a memory run night by night, and the old kind until there are any", async () => {
+it("counts the pieces of a memory run night by night, and none of the old kind", async () => {
   expect(await dreamNightCost(null)).toBeNull();
-  expect(await dreamNightCost(taskId)).toEqual(await pulseSessionCost(taskId));
+  expect(await dreamNightCost(taskId)).toBeNull();
   const account = await createTestUser(
     `night-cost-${crypto.randomUUID()}@example.com`,
   );
@@ -121,10 +121,26 @@ it("counts the pieces of a memory run night by night, and the old kind until the
           paths: [],
           summary: "",
           credits,
+          documents: [],
           createdAt: at,
         });
       }
     }
+    // From before documents had requests of their own: priced differently.
+    const old = new Date(first.getTime() + (minute += 1) * 60_000);
+    await db.insert(cortexDreamPieces).values({
+      userId,
+      runId: crypto.randomUUID(),
+      taskId,
+      readUntil: old,
+      readUntilId: crypto.randomUUID(),
+      messages: 1,
+      files: 0,
+      paths: [],
+      summary: "",
+      credits: 500,
+      createdAt: old,
+    });
     expect(await dreamNightCost(taskId)).toEqual({
       last: 4,
       average: 46 / 3,

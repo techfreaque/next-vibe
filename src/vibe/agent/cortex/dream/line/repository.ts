@@ -1,0 +1,189 @@
+import "server-only";
+
+import { and, eq } from "drizzle-orm";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
+
+import { cortexNodes } from "../../db";
+import { publishCortexListChange } from "../../list-invalidation";
+import { CortexRevisionOperation } from "../../revisions/enum";
+import {
+  commitCortex,
+  cortexCaller,
+  type CortexStore,
+  type CortexTransaction,
+} from "../../store";
+import { cortexDreamLines } from "../db";
+import { factOf } from "../facts";
+import { FROM_OTHERS } from "../paths";
+import type {
+  CortexDreamLineRequestOutput,
+  CortexDreamLineResponseOutput,
+} from "./definition";
+import type { scopedTranslation } from "./i18n";
+
+type LineT = ReturnType<typeof scopedTranslation.scopedT>["t"];
+
+export class CortexDreamLineRepository {
+  static async decide({
+    data: { id, choice },
+    user,
+    locale,
+    logger,
+    t,
+    toolExecutionContext,
+    platform,
+  }: {
+    data: CortexDreamLineRequestOutput;
+    user: JwtPrivatePayloadType;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    t: LineT;
+    toolExecutionContext: ToolExecutionContext;
+    platform: Platform;
+  }): Promise<ResponseType<CortexDreamLineResponseOutput>> {
+    const caller = await cortexCaller({
+      userId: user.id,
+      user,
+      locale,
+      toolExecutionContext,
+      platform,
+    });
+    let refused: ResponseType<CortexDreamLineResponseOutput> | undefined;
+    try {
+      const state = await db.transaction(async (tx) => {
+        const done = await commitCortex(
+          caller,
+          (store) => decideLine(tx, store, user.id, id, choice, t),
+          tx,
+        );
+        if (!done.success) {
+          refused = done;
+          return tx.rollback();
+        }
+        return done.data.state;
+      });
+      publishCortexListChange(user.id, logger);
+      return success({ state });
+    } catch (error) {
+      if (refused) {
+        return refused;
+      }
+      logger.error("A line of a memory run could not be decided", {
+        userId: user.id,
+        error: parseError(error),
+      });
+      return fail({
+        message: t("post.errors.server.description"),
+        errorType: ErrorResponseTypes.DATABASE_ERROR,
+      });
+    }
+  }
+}
+
+async function decideLine(
+  tx: CortexTransaction,
+  store: CortexStore,
+  userId: string,
+  id: string,
+  choice: CortexDreamLineRequestOutput["choice"],
+  t: LineT,
+): Promise<ResponseType<CortexDreamLineResponseOutput>> {
+  const mine = and(
+    eq(cortexDreamLines.id, id),
+    eq(cortexDreamLines.userId, userId),
+  );
+  const [line] = await tx.select().from(cortexDreamLines).where(mine).limit(1);
+  if (!line) {
+    return fail({
+      message: t("post.gone"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+      expected: true,
+    });
+  }
+  // Two taps, or two open pages: the first one counts.
+  if (line.state !== "open") {
+    return success({ state: line.state });
+  }
+  if (line.doubt) {
+    if (choice === "deleted") {
+      let isThere = false;
+      const removed = await store.put(
+        line.target,
+        CortexRevisionOperation.EDIT,
+        (current) => {
+          const rows = current?.content?.split("\n") ?? [];
+          const place = rows.findIndex((row) => factOf(row) === line.text);
+          isThere = place !== -1;
+          return success({
+            content: (isThere ? rows.toSpliced(place, 1) : rows).join("\n"),
+          });
+        },
+      );
+      if (!removed.success) {
+        return removed;
+      }
+      if (!isThere) {
+        return fail({
+          message: t("post.gone"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+          expected: true,
+        });
+      }
+    }
+    await tx.update(cortexDreamLines).set({ state: choice }).where(mine);
+    return success({ state: choice });
+  }
+  if (choice === "fact") {
+    const noted = await store.put(
+      line.target,
+      CortexRevisionOperation.EDIT,
+      (current) =>
+        success({
+          content:
+            `${current?.content?.trimEnd() ?? ""}\n- ${line.text}\n`.trimStart(),
+        }),
+    );
+    if (!noted.success) {
+      return noted;
+    }
+  }
+  const entry = `- ${line.source}: ${line.text}`;
+  const [others] = await tx
+    .select({ text: cortexNodes.content })
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        eq(cortexNodes.path, FROM_OTHERS),
+        eq(cortexNodes.isDeleted, false),
+      ),
+    )
+    .limit(1);
+  const rows = others?.text?.split("\n") ?? [];
+  // The person may have changed or removed it there already.
+  if (rows.includes(entry)) {
+    const removed = await store.put(
+      FROM_OTHERS,
+      CortexRevisionOperation.EDIT,
+      () =>
+        success({ content: rows.filter((row) => row !== entry).join("\n") }),
+    );
+    if (!removed.success) {
+      return removed;
+    }
+  }
+  await tx.update(cortexDreamLines).set({ state: choice }).where(mine);
+  return success({ state: choice });
+}

@@ -7,6 +7,7 @@ import "server-only";
 import { eq, inArray, sql } from "drizzle-orm";
 import { chatThreads } from "next-vibe/agent/chat/db";
 import { storagePurgeJobs } from "next-vibe/agent/chat/storage/storage-purge/db";
+import { cortexDreamLines } from "next-vibe/agent/cortex/dream/db";
 import { studioGenerations } from "next-vibe/agent/media-studio/db";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -68,6 +69,13 @@ describe("account erasure", () => {
       addressLine1: "Erase St 1",
       city: "Berlin",
       country: "DE",
+    });
+    await db.insert(cortexDreamLines).values({
+      userId: account.user.id,
+      runId: crypto.randomUUID(),
+      text: "erase line",
+      source: "According to a mail",
+      target: "/memories/home.md",
     });
     const [c] = await db
       .insert(contacts)
@@ -181,6 +189,8 @@ describe("account erasure", () => {
 
     expect(await db.select().from(newsletterSubscriptions).where(eq(newsletterSubscriptions.email, email))).toHaveLength(0);
     expect(await db.select().from(userAddresses).where(eq(userAddresses.userId, account.user.id))).toHaveLength(0);
+
+    expect(await db.$count(cortexDreamLines, eq(cortexDreamLines.userId, account.user.id))).toBe(0);
 
     const [contact] = await db.select().from(contacts).where(eq(contacts.id, contactId));
     expect(contact?.email).toBeNull();

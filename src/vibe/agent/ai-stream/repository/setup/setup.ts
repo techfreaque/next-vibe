@@ -645,6 +645,7 @@ interface AiStreamSetupParams {
   /** Scheduled task running this stream: keys the spend ledger + budget guard. */
   cronTaskId?: string;
   enclosingCall?: EnclosingCall;
+  conciseThinking?: boolean;
   resolvedRelayContext?: ResolvedRelayContext;
   onCreditRefusal: (evidence: SetupCreditRefusal) => void;
   /** Carries the claim a thread created here was inserted with. */
@@ -1625,6 +1626,7 @@ async function prepareAiStream(
       return runningTaskId(params);
     },
     enclosingCall: params.enclosingCall,
+    conciseThinking: params.conciseThinking,
     // Voice mode on/off rides the context so a revival keeps speaking; the
     // voice itself resolves from the favorite/skill, not from here.
     voiceEnabled: data.voiceMode?.enabled ?? false,

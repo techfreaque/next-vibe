@@ -4,8 +4,11 @@ import { and, asc, desc, eq, gt, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { cronTaskExecutions } from "next-vibe/tasks/cron/db";
 
-import { memoryRunSchema } from "../../../cortex/dream/constants";
-import { cortexDreamPieces } from "../../../cortex/dream/db";
+import {
+  type MemoryRunLine,
+  memoryRunSchema,
+} from "../../../cortex/dream/constants";
+import { cortexDreamLines, cortexDreamPieces } from "../../../cortex/dream/db";
 import type { LastMemoryRun } from "../definition";
 
 /**
@@ -41,6 +44,7 @@ async function unfinishedRun(
     return null;
   }
   const changed = [...new Set(pieces.flatMap(({ paths }) => paths))];
+  const documents = pieces.flatMap((piece) => piece.documents ?? []);
   const sum = (key: "messages" | "files" | "credits"): number =>
     pieces.reduce((total, piece) => total + piece[key], 0);
   return {
@@ -53,15 +57,41 @@ async function unfinishedRun(
       messages: sum("messages"),
       files: sum("files"),
       changed,
+      ...(documents.length > 0 && { documents }),
       more: true,
     },
   };
+}
+
+/** What others wrote, as it stands now: kept, confirmed or removed. */
+function linesOf(runId: string): Promise<MemoryRunLine[]> {
+  return db
+    .select({
+      id: cortexDreamLines.id,
+      text: cortexDreamLines.text,
+      source: cortexDreamLines.source,
+      path: cortexDreamLines.path,
+      doubt: cortexDreamLines.doubt,
+      target: cortexDreamLines.target,
+      state: cortexDreamLines.state,
+    })
+    .from(cortexDreamLines)
+    .where(eq(cortexDreamLines.runId, runId))
+    .orderBy(asc(cortexDreamLines.createdAt), asc(cortexDreamLines.id));
 }
 
 /** What the last memory run did that had something to read. */
 export async function lastMemoryRun(
   taskId: string | null,
 ): Promise<LastMemoryRun | null> {
+  const last = await lastRun(taskId);
+  const lines = last?.run.changeId ? await linesOf(last.run.changeId) : [];
+  return last && lines.length > 0
+    ? { ...last, run: { ...last.run, lines } }
+    : last;
+}
+
+async function lastRun(taskId: string | null): Promise<LastMemoryRun | null> {
   if (!taskId) {
     return null;
   }
@@ -81,7 +111,10 @@ export async function lastMemoryRun(
     )
     .orderBy(desc(cronTaskExecutions.startedAt))
     .limit(1);
-  const unfinished = await unfinishedRun(taskId, row ? (row.end ?? row.at) : null);
+  const unfinished = await unfinishedRun(
+    taskId,
+    row ? (row.end ?? row.at) : null,
+  );
   if (unfinished) {
     return unfinished;
   }

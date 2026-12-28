@@ -1,9 +1,11 @@
 import "server-only";
 
 /**
- * The notes a nightly memory run works on. The memories come first, then the
- * documents changed last, as whole texts until the space is used up. The rest
- * is named only, and a file the model did not see cannot be changed.
+ * The notes a nightly memory run works on: the memories changed last, as whole
+ * texts until the space is used up, the rest by name. Of the documents, which may
+ * hold what others wrote, not even the names are shown: a name can be an order,
+ * too, and nearly all come from the assistant. A file the model did not see cannot be
+ * changed.
  */
 import { and, eq, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -13,17 +15,20 @@ import { cortexNodes } from "../db";
 import { CortexNodeType, CortexProtectionMode } from "../enum";
 import { getVirtualTemplateEntries } from "../repository";
 import { atOrUnderPath } from "../workspace-index";
+import { DREAM_LOG, FROM_OTHERS } from "./paths";
 import type { SeenFiles } from "./proposal";
 
 const ROOTS = ["/memories", "/documents"] as const;
-/** What the run writes itself: the person reads it, the model need not. */
-export const DREAM_LOG = "/documents/dream-log";
 /** About 15,000 tokens of notes in every request. */
 const SHOWN_CHARS = 60_000;
 
 export interface DreamFiles {
   /** The part of the request that lists them. */
   text: string;
+  /** Files a line from outside can belong to. */
+  memories: readonly string[];
+  /** Files no run may change. */
+  locked: (path: string) => boolean;
   /** The text each file had when it was read, also of those only named. */
   seen: SeenFiles;
   /** All paths there are, for what the run names itself. */
@@ -80,19 +85,17 @@ export async function dreamFiles(
       ? [{ path, content, updatedAt }]
       : [],
   );
-  const rank = (path: string): number => (isBelow(path, ROOTS[0]) ? 0 : 1);
   const candidates = notes
-    .filter(({ path }) => !isBelow(path, DREAM_LOG))
+    .filter(({ path }) => !isBelow(path, DREAM_LOG) && path !== FROM_OTHERS)
     .toSorted(
       (a, b) =>
-        rank(a.path) - rank(b.path) ||
         b.updatedAt.getTime() - a.updatedAt.getTime() ||
         a.path.localeCompare(b.path),
     );
   const shown = new Map<string, string>();
   let room = SHOWN_CHARS;
   for (const { path, content } of candidates) {
-    if (content.length <= room) {
+    if (isBelow(path, ROOTS[0]) && content.length <= room) {
       shown.set(path, content);
       room -= content.length;
     }
@@ -114,14 +117,25 @@ export async function dreamFiles(
     locks.some((lock) => isBelow(path, lock));
   const paths = [...shown.keys()];
   return {
+    memories: [
+      ...templates.map(({ path }) => path),
+      ...candidates.flatMap(({ path }) =>
+        isBelow(path, ROOTS[0]) && !isLocked(path) ? [path] : [],
+      ),
+    ].toSorted(),
+    locked: isLocked,
     text: [
       list(
         "Empty standard files",
         templates.map(({ path }) => path),
       ),
       list(
-        "Other files, text not shown",
-        candidates.flatMap(({ path }) => (shown.has(path) ? [] : [path])),
+        "Other notes, text not shown",
+        candidates.flatMap(({ path }) =>
+          !isBelow(path, ROOTS[0]) || shown.has(path) || isLocked(path)
+            ? []
+            : [path],
+        ),
       ),
       list("Locked, read only", paths.filter(isLocked), shown),
       list(

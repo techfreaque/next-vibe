@@ -23,13 +23,17 @@ import type { PgColumn } from "drizzle-orm/pg-core";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 
+import { CreditUsageChannel } from "@/credits/usage-channel";
+
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
 import { DREAM_DEFAULT_PROMPT } from "../../chat/settings/pulse/constants";
 import { skillNeedsNewInput } from "../../skills/resolver";
+import { stripThinkTags } from "../../text-to-speech/content-processing";
 import { cortexNodeRevisions, cortexNodes } from "../db";
 import { CortexRevisionSource } from "../revisions/enum";
 import { cortexDreamPieces } from "./db";
+import { DREAM_LOG, FROM_OTHERS } from "./paths";
 
 /** The Dreamer with its own instructions. With others it is a normal run. */
 export function isDreamRun(
@@ -56,10 +60,29 @@ export interface DreamProgress {
 
 export interface DreamItem extends DreamProgress {
   kind: "message" | "file";
-  /** What the model gets to read. */
+  /**
+   * What the request with the person's own words gets to read. Empty for all
+   * that somebody else wrote: the assistant, a mail, a page.
+   */
   text: string;
-  /** The changed file, which the model may have in its list already. */
-  path?: string;
+  /** The person's message alone. */
+  said?: string;
+  /** A changed file with somebody else's words, for the other request. */
+  outside?: { path: string; text: string };
+  /** What the message says and what it answers. */
+  reply?: { chat: string; threadId: string; parentId: string; text: string };
+}
+
+/** Files that hold what others wrote: what the person or a peer put there. */
+function fromOutside(path: string, source: string | null): boolean {
+  return (
+    path.startsWith("/documents/") &&
+    path !== FROM_OTHERS &&
+    !path.startsWith(`${DREAM_LOG}/`) &&
+    (path.startsWith("/documents/inbox/") ||
+      source === CortexRevisionSource.USER ||
+      source === CortexRevisionSource.SYNC)
+  );
 }
 
 const START_ID = "00000000-0000-0000-0000-000000000000";
@@ -104,6 +127,63 @@ function inOrder(a: DreamProgress, b: DreamProgress): number {
   );
 }
 
+const RUN_CHANNELS = [
+  CreditUsageChannel.AI_TOOL,
+  CreditUsageChannel.TASK,
+  CreditUsageChannel.API,
+];
+
+/**
+ * Typed by the person. Not by somebody else in a chat of theirs, nor by a run.
+ * A message from before runs were marked is told by the answer to it.
+ */
+function ownWord(message: SQL, userId: string): SQL {
+  return sql`${message}.author_id = ${userId}
+    AND ${message}.metadata->>'isRunOrder' IS DISTINCT FROM 'true'
+    AND NOT EXISTS (
+      SELECT 1 FROM chat_messages answered
+      WHERE answered.parent_id = ${message}.id
+        AND answered.metadata->>'usageChannel' IN (${sql.join(
+          RUN_CHANNELS.map((channel) => sql`${channel}`),
+          sql`, `,
+        )})
+    )`;
+}
+
+/**
+ * What names a chat: the start of the person's first message in it. The title
+ * can come from an assistant that had read something else.
+ */
+function opening(userId: string): SQL<string | null> {
+  return sql<string | null>`(
+    SELECT left(first.content, 80) FROM chat_messages first
+    WHERE first.thread_id = ${chatMessages.threadId}
+      AND first.role = ${ChatMessageRole.USER}
+      AND ${ownWord(sql`first`, userId)}
+      AND coalesce(first.content, '') <> ''
+    ORDER BY first.created_at LIMIT 1)`;
+}
+
+/** Does this document hold what others wrote? Asked before it is edited. */
+export async function isFromOutside(
+  userId: string,
+  path: string,
+): Promise<boolean> {
+  const rows = await db
+    .selectDistinct({ source: cortexNodeRevisions.source })
+    .from(cortexNodeRevisions)
+    .where(
+      and(
+        eq(cortexNodeRevisions.userId, userId),
+        eq(cortexNodeRevisions.path, path),
+      ),
+    );
+  // No history says nothing, so it counts as somebody else's.
+  return (
+    rows.length === 0 || rows.some(({ source }) => fromOutside(path, source))
+  );
+}
+
 /** The next unread items. `more`: there are others behind them. */
 export async function dreamInput(
   userId: string,
@@ -117,6 +197,9 @@ export async function dreamInput(
       role: chatMessages.role,
       text: chatMessages.content,
       chat: chatThreads.title,
+      opening: opening(userId),
+      threadId: chatMessages.threadId,
+      parentId: chatMessages.parentId,
     })
     .from(chatMessages)
     .innerJoin(chatThreads, eq(chatThreads.id, chatMessages.threadId))
@@ -128,6 +211,11 @@ export async function dreamInput(
         after(chatMessages.createdAt, chatMessages.id, since),
         isNotNull(chatMessages.content),
         ne(chatMessages.content, ""),
+        // Others write in a shared chat, too, and an assistant can start a run.
+        or(
+          ne(chatMessages.role, ChatMessageRole.USER),
+          ownWord(sql`${chatMessages}`, userId),
+        ),
         // Of a background chat only what the person answered there: the first
         // message is the order of a run, the rest its own work.
         or(
@@ -152,6 +240,7 @@ export async function dreamInput(
       id: cortexNodeRevisions.id,
       at: cortexNodeRevisions.createdAt,
       path: cortexNodeRevisions.path,
+      source: cortexNodeRevisions.source,
       // As it is now: an earlier piece may have changed it already.
       text: cortexNodes.content,
     })
@@ -193,13 +282,22 @@ export async function dreamInput(
   // on not at all.
   const newest = new Map(files.map((file) => [file.path, file.id]));
   const items: DreamItem[] = [
-    ...messages.map(({ id, at, role, text, chat }) => ({
-      kind: "message" as const,
-      id,
-      at,
-      text: `[${at.toISOString()}] Chat "${chat}", ${role === ChatMessageRole.USER ? "the user" : "the assistant"}:\n${shortened(text ?? "")}`,
-    })),
-    ...files.flatMap(({ id, at, path, text }) =>
+    ...messages.map(
+      ({ id, at, role, text, chat, opening: about, threadId, parentId }) => {
+        const message = { kind: "message" as const, id, at, text: "" };
+        if (role !== ChatMessageRole.USER) {
+          return message;
+        }
+        const said = shortened(text ?? "");
+        return {
+          ...message,
+          said,
+          text: `[${at.toISOString()}] Chat "${about?.replaceAll(/\s+/g, " ").trim() ?? ""}"${parentId ? ", in reply to the assistant" : ""}:\n${said}`,
+          ...(parentId && { reply: { chat, threadId, parentId, text: said } }),
+        };
+      },
+    ),
+    ...files.flatMap(({ id, at, path, source, text }) =>
       text === null || newest.get(path) !== id
         ? []
         : [
@@ -207,8 +305,10 @@ export async function dreamInput(
               kind: "file" as const,
               id,
               at,
-              path,
-              text: `[${at.toISOString()}] The file ${path} was changed and reads:\n${shortened(text)}`,
+              text: "",
+              ...(fromOutside(path, source) && {
+                outside: { path, text: shortened(text) },
+              }),
             },
           ],
     ),
@@ -220,4 +320,32 @@ export async function dreamInput(
   return next.length === 0 && end
     ? dreamInput(userId, end, until)
     : { items: next, more: end !== undefined };
+}
+
+/** How much of an answer is looked at to see what the person said yes to. */
+const ANSWER_CHARS = 3_000;
+
+/** The answer a message replies to, its end first of all: there it asks. */
+export async function answerBefore(
+  userId: string,
+  reply: NonNullable<DreamItem["reply"]>,
+): Promise<string | null> {
+  const { rows } = await db.execute<{ text: string }>(sql`
+    WITH RECURSIVE before AS (
+      SELECT m.id, m.parent_id, m.role, m.content, 1 AS step
+      FROM chat_messages m JOIN chat_threads t ON t.id = m.thread_id
+      WHERE m.id = ${reply.parentId}::uuid AND m.thread_id = ${reply.threadId}::uuid
+        AND t.user_id = ${userId}::uuid
+      UNION ALL
+      SELECT m.id, m.parent_id, m.role, m.content, step + 1
+      FROM before JOIN chat_messages m ON m.id = before.parent_id
+      WHERE before.role <> ${ChatMessageRole.USER} AND step < 200
+        AND NOT (before.role = ${ChatMessageRole.ASSISTANT} AND coalesce(before.content, '') <> '')
+    )
+    SELECT content AS text FROM before
+    WHERE role = ${ChatMessageRole.ASSISTANT} AND coalesce(content, '') <> ''
+    LIMIT 1
+  `);
+  const text = stripThinkTags(rows[0]?.text ?? "").trim();
+  return text === "" ? null : text.slice(-ANSWER_CHARS);
 }

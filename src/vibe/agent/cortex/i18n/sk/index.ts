@@ -26,7 +26,12 @@ export const translations: typeof enTranslations = {
       "Tento súbor je pripnutý, ale všetky pripnuté súbory spolu môžu mať najviac {{totalLimit}} znakov a novšie majú prednosť. Riadky {{from}}-{{to}} sa do konverzácií nedostanú. Skráť alebo odopni iné súbory.",
   },
   dream: {
+    kept: "Tieto riadky zostali, lebo v tvojich správach o nich nič nebolo:",
     receipt: {
+      doubts: "Platí to ešte?",
+      documents: "Dokumenty, o ktorých úpravu išlo",
+      documentCredits: "{{credits}} kreditov",
+      lines: "Od iných, nie od teba",
       lastRun: "Posledné spustenie",
       messages: "Prečítané nové správy",
       files: "Prečítané zmenené súbory",
@@ -36,14 +41,19 @@ export const translations: typeof enTranslations = {
       more: "Zostáva ešte čo čítať. Ďalšie spustenie bude pokračovať tu.",
       undo: "Vrátiť všetky zmeny z tohto spustenia",
     },
+    others: {
+      own: "Z tvojich četov, {{date}}",
+      title: "Zapísané od iných",
+      file: "Podľa {{path}}, {{date}}",
+      agreed:
+        "Podľa odpovede v čete „{{chat}}“, ktorú máš odsúhlasenú, {{date}}",
+    },
     noRoom:
       "Na beh pamäte nezostáva dosť kreditov: ďalšia časť potrebuje najviac {{credits}}. Nič sa neúčtovalo a nič sa nestratí, ďalší beh začne tu.",
-    unreadable:
-      "Odpoveď modelu nebola zoznamom zmien.",
+    unreadable: "Odpoveď modelu nebola zoznamom zmien.",
     stopped:
       "Beh pamäte bol zastavený. Čo bolo hotové, zostáva, zvyšok počká na ďalší beh.",
-    chatTitle:
-      "Beh pamäte {{day}}",
+    chatTitle: "Beh pamäte {{day}}",
     conflict:
       "Súbor {{path}} sa zmenil po tom, čo ho prečítal beh pamäte. Zostáva novší text a z tejto časti sa nič neuložilo.",
     notStored:

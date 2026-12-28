@@ -214,6 +214,14 @@ it("gives an admin the numbers of another person's run, not its content", async 
     messages: 12,
     files: 1,
     changed: ["/memories/health.md", "/documents/plan.md"],
+    lines: [
+      {
+        id: crypto.randomUUID(),
+        text: "Private appointment",
+        source: "According to a private chat",
+        target: "/memories/health.md",
+      },
+    ],
     more: false,
   };
   const result = { text: "Private", creditCost: 3.5, memoryRun: run };
@@ -243,6 +251,6 @@ it("gives an admin the numbers of another person's run, not its content", async 
   expect(await seenBy(ownerId)).toEqual(result);
   expect(await seenBy(otherOwnerId)).toEqual({
     creditCost: 3.5,
-    memoryRun: { ...run, changeId: null, changed: [], changedCount: 2 },
+    memoryRun: { ...run, changeId: null, changed: [], lines: [], changedCount: 2 },
   });
 });

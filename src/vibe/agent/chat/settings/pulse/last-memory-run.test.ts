@@ -15,7 +15,7 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
-import { cortexDreamPieces } from "../../../cortex/dream/db";
+import { cortexDreamLines, cortexDreamPieces } from "../../../cortex/dream/db";
 import { lastMemoryRun } from "./last-memory-run";
 
 const taskId = `dream-test-${crypto.randomUUID()}`;
@@ -123,6 +123,18 @@ it("shows what a killed run had finished, until the next one ends", async () => 
         more: true,
       },
     });
+    // What the person decided since then is what the page shows.
+    const line = {
+      id: crypto.randomUUID(),
+      text: "Meters are read on 9 January.",
+      source: "According to a mail",
+      path: null,
+      doubt: false,
+      target: "/memories/a.md",
+      state: "fact" as const,
+    };
+    await db.insert(cortexDreamLines).values({ ...line, userId, runId });
+    expect((await lastMemoryRun(taskId))?.run.lines).toEqual([line]);
     const next = {
       changeId: null,
       messages: 3,

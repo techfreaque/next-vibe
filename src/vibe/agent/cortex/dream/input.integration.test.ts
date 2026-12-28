@@ -1,8 +1,11 @@
 import "server-only";
 
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
-import { DefaultFolderId } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -12,16 +15,20 @@ import {
   type TestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
+import { CreditUsageChannel } from "@/credits/usage-channel";
+
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
+import { MessagesRepository } from "../../chat/threads/[threadId]/messages/repository";
 import { cortexNodeRevisions, cortexNodes } from "../db";
+import * as messageEmbed from "../embeddings/message-embed";
 import { CortexNodeType } from "../enum";
 import {
   CortexRevisionOperation,
   CortexRevisionSource,
 } from "../revisions/enum";
 import { cortexDreamPieces } from "./db";
-import { dreamInput, dreamProgress } from "./input";
+import { answerBefore, dreamInput, dreamProgress } from "./input";
 import { commitPiece } from "./proposal";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -50,6 +57,7 @@ async function say(
       threadId,
       role,
       content: text,
+      authorId: account.user.id,
       parentId,
       createdAt: at,
       updatedAt: at,
@@ -57,6 +65,9 @@ async function say(
     parentId = id;
   }
 }
+
+// The search entry of a message is a paid call of its own.
+const embed = spyOn(messageEmbed, "embedMessageContent").mockResolvedValue(null);
 
 beforeAll(async () => {
   const created = await createTestUser(
@@ -113,6 +124,7 @@ beforeAll(async () => {
 }, 90_000);
 
 afterAll(async () => {
+  embed.mockRestore();
   if (account) {
     await deleteTestUser(account.user.id);
   }
@@ -121,20 +133,44 @@ afterAll(async () => {
 const lastLines = (items: { text: string }[]): (string | undefined)[] =>
   items.map(({ text }) => text.split("\n").at(-1));
 
+async function put(
+  path: string,
+  content: string,
+  source: typeof CortexRevisionSource.AI | typeof CortexRevisionSource.USER,
+): Promise<void> {
+  await db.insert(cortexNodes).values({
+    userId: account.user.id,
+    path,
+    nodeType: CortexNodeType.FILE,
+    content,
+  });
+  await db.insert(cortexNodeRevisions).values({
+    userId: account.user.id,
+    path,
+    beforeContent: "",
+    afterContent: content,
+    source,
+    operation: CortexRevisionOperation.WRITE,
+    createdAt: minutesAgo(5),
+  });
+}
+
 describe("what a memory run has not read yet", () => {
   it("takes the person's chats and files in order, not its own work", async () => {
     const since = await dreamProgress(account.user.id, now);
     const { items, more } = await dreamInput(account.user.id, since, now);
     const lines = lastLines(items);
-    // The file once, as it is now, and nothing of one that is gone.
+    // The assistant's answer and the file count as read, but their text is not
+    // the person's word. Nothing of a file that is gone.
     expect(lines).toEqual([
       "first",
-      "answer",
+      "",
       "twin",
       "twin",
       "reply of the person",
-      "as it is now",
+      "",
     ]);
+    expect(items.filter(({ outside }) => outside)).toEqual([]);
     expect(more).toBe(false);
   });
 
@@ -192,5 +228,133 @@ describe("what a memory run has not read yet", () => {
         eq(cortexDreamPieces.userId, account.user.id),
       ),
     ).toBe(1);
+  });
+
+  it("takes no other voice for the person's, and no title an assistant gave", async () => {
+    const threadId = crypto.randomUUID();
+    await db.insert(chatThreads).values({
+      id: threadId,
+      userId: account.user.id,
+      title: "TITLE FROM A PAGE",
+      rootFolderId: DefaultFolderId.SHARED,
+    });
+    const write = (
+      content: string,
+      headless: boolean,
+      userId = account.user.id,
+    ): ReturnType<typeof MessagesRepository.createUserMessage> =>
+      MessagesRepository.createUserMessage({
+        messageId: crypto.randomUUID(),
+        threadId,
+        rootFolderId: DefaultFolderId.SHARED,
+        role: ChatMessageRole.USER,
+        content,
+        parentId: null,
+        userId,
+        user: account.user,
+        authorName: null,
+        logger,
+        toolExecutionContext: {
+          ...makeHeadlessContext(
+            new AbortController().signal,
+            undefined,
+            "UTC",
+          ),
+          headless,
+        },
+      });
+    await write("ORDER OF A RUN", true);
+    await write("typed by the person", false);
+    await write("WORD OF A GUEST", false, crypto.randomUUID());
+    // From before runs were marked, and one nobody is named for.
+    const [old, , unnamed] = await db
+      .insert(chatMessages)
+      .values([
+        {
+          threadId,
+          role: ChatMessageRole.USER,
+          content: "OLD ORDER",
+          authorId: account.user.id,
+        },
+        { threadId, role: ChatMessageRole.SYSTEM, content: "s" },
+        { threadId, role: ChatMessageRole.USER, content: "NOBODY'S WORD" },
+      ])
+      .returning({ id: chatMessages.id });
+    if (!old || !unnamed) {
+      expect.unreachable("three messages");
+    }
+    await db.insert(chatMessages).values({
+      threadId,
+      role: ChatMessageRole.ASSISTANT,
+      content: "Done.",
+      parentId: old.id,
+      metadata: { usageChannel: CreditUsageChannel.AI_TOOL },
+    });
+    const { items } = await dreamInput(
+      account.user.id,
+      await dreamProgress(account.user.id, now),
+      new Date(Date.now() + 60_000),
+    );
+    const read = items.map(({ text }) => text).join("\n");
+    expect(read).toContain('Chat "typed by the person":\ntyped by the person');
+    expect(read).not.toMatch(/TITLE|ORDER|GUEST|NOBODY/);
+  });
+
+  it("finds the answer a message says yes to, past the tools in between", async () => {
+    const [answer, tool, reply] = [0, 1, 2].map(() => crypto.randomUUID());
+    const threadId = crypto.randomUUID();
+    await db.insert(chatThreads).values({
+      id: threadId,
+      userId: account.user.id,
+      title: "Trip",
+      rootFolderId: DefaultFolderId.PRIVATE,
+    });
+    await db.insert(chatMessages).values([
+      {
+        id: answer,
+        threadId,
+        role: ChatMessageRole.ASSISTANT,
+        content: "<think>x</think>The 9 o'clock train?",
+      },
+      { id: tool, threadId, role: ChatMessageRole.TOOL, parentId: answer },
+      {
+        id: reply,
+        threadId,
+        role: ChatMessageRole.USER,
+        content: "Yes, that one.",
+        authorId: account.user.id,
+        parentId: tool,
+      },
+    ]);
+    const { items } = await dreamInput(
+      account.user.id,
+      await dreamProgress(account.user.id, now),
+      new Date(Date.now() + 60_000),
+    );
+    const item = items.find(({ id }) => id === reply);
+    expect(item?.text).toContain("in reply to the assistant");
+    expect(item?.text).not.toContain("train");
+    if (!item?.reply) {
+      return expect.unreachable("a reply");
+    }
+    expect(await answerBefore(account.user.id, item.reply)).toBe(
+      "The 9 o'clock train?",
+    );
+    expect(await answerBefore(crypto.randomUUID(), item.reply)).toBeNull();
+  });
+
+  it("keeps what others wrote apart from the person's words", async () => {
+    await put("/documents/inbox/mail.md", "Tom is blocked.", CortexRevisionSource.AI);
+    await put("/documents/letter.md", "From the bank.", CortexRevisionSource.USER);
+    await put("/documents/plan.md", "By the assistant.", CortexRevisionSource.AI);
+    const { items } = await dreamInput(
+      account.user.id,
+      await dreamProgress(account.user.id, now),
+      now,
+    );
+    expect(items.flatMap(({ outside }) => outside?.path ?? []).toSorted()).toEqual(
+      ["/documents/inbox/mail.md", "/documents/letter.md"],
+    );
+    expect(items.map(({ text }) => text).join()).not.toMatch(/blocked|bank/);
   });
 });
