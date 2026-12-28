@@ -190,7 +190,6 @@ import {
 import { GapFillExecutor } from "./handlers/gap-fill-executor";
 import { InitialEventsHandler } from "./handlers/initial-events-handler";
 import { StreamStartHandler } from "./handlers/stream-start-handler";
-import { isDuplicateIncognitoSend } from "./intake/incognito-send-claim";
 import { runAutoQueueBranch } from "./intake/queue";
 import { queueAfterTurn } from "./intake/queue-action";
 import {
@@ -1787,23 +1786,6 @@ export class AiStreamRepository {
     // stream, no credits, no tools. The queue processor will pick
     // this up after the current stream ends. (Server-side detection.)
     // ================================================================
-    if (
-      data.userMessageId &&
-      (await timing.timeAccessStage("queueAdmission", () =>
-        isDuplicateIncognitoSend(data, userId ?? user.leadId),
-      ))
-    ) {
-      logger.info("[AI Stream] Duplicate incognito send ignored", {
-        messageId: data.userMessageId,
-        threadId: data.threadId,
-      });
-      const duplicate: ResponseType<AiStreamPostResponseOutput> = success({
-        success: true,
-        messageId: data.userMessageId,
-        responseThreadId: data.threadId,
-      });
-      return duplicate;
-    }
     const queueResult = await admitTurn(false);
     if (queueResult !== null) {
       return queueResult;

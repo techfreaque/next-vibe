@@ -23,6 +23,20 @@ export function storesUserMessage(
     : false;
 }
 
+/** A message that is stored once per id: a new, regenerated or edited one. */
+export function hasMessageSendKey(data: {
+  operation: string;
+  threadId?: string | null;
+  userMessageId?: string | null;
+  toolConfirmations?: readonly { messageId: string }[] | null;
+}): boolean {
+  return (
+    storesUserMessage(data.operation) &&
+    !!data.threadId &&
+    !!data.userMessageId &&
+    !data.toolConfirmations?.length
+  );
+}
 
 /** Answer as AI has a client action ID, but creates no user message. */
 export function hasAnswerAsAiSendKey(data: {

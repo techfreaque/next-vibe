@@ -1,6 +1,9 @@
 import "server-only";
 
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import { scopedTranslation as sharedTranslation } from "next-vibe/core/i18n/shared";
 import {
   IdempotentRequestRepository,
@@ -20,9 +23,12 @@ import {
 import { AiStreamRepository, type CreateAiStreamParams } from "../repository";
 import { checkStreamRootAccess } from "../repository/request-access";
 import { resolveStreamTransport } from "../repository/request-transport";
-import { hasAnswerAsAiSendKey } from "./constants";
+import { hasAnswerAsAiSendKey, hasMessageSendKey } from "./constants";
 import definitions, { type AiStreamPostResponseOutput } from "./definition";
 import { rememberSendRefusal } from "./send-answer";
+
+/** No setup of a stored message takes this long: its server is gone. */
+const DEAD_SEND_AFTER_MS = 5 * 60_000;
 
 export class ChatStreamRepository {
   static async start({
@@ -37,8 +43,31 @@ export class ChatStreamRepository {
     request?: CreateAiStreamParams["request"];
     toolExecutionContext: ToolExecutionContext;
   }): Promise<ResponseType<AiStreamPostResponseOutput>> {
+    // Before the claim: whoever may not send must not get the answer that an
+    // earlier copy of the message received.
+    const denial = checkStreamRootAccess(
+      user.isPublic,
+      data.rootFolderId,
+      data.operation,
+      logger,
+      t,
+    );
+    const transport =
+      denial ??
+      (await resolveStreamTransport(
+        toolExecutionContext,
+        request?.headers,
+        user,
+        logger,
+        t,
+      ));
+    if (!transport.success) {
+      await rememberSendRefusal(user, data, transport);
+      return transport;
+    }
     const start = (): Promise<ResponseType<AiStreamPostResponseOutput>> =>
       ChatStreamRepository.startStream({
+        transport: transport.data,
         data,
         t,
         locale,
@@ -48,23 +77,34 @@ export class ChatStreamRepository {
         toolExecutionContext,
       });
     let result: ResponseType<AiStreamPostResponseOutput>;
-    if (hasAnswerAsAiSendKey(data)) {
-      // The action creates no user row to deduplicate against. Claim its
-      // client ID before dispatch, including remote runs and incognito.
-      const endpoint = `${definitions.POST.path.join("/")}/POST/answer-as-ai`;
+    const answersAsAi = hasAnswerAsAiSendKey(data);
+    if (answersAsAi || hasMessageSendKey(data)) {
+      // Two copies of one message can arrive at the same moment, on different
+      // nodes: before its row exists only this claim tells them apart. It also
+      // covers what never gets a row (Answer as AI, incognito).
+      const endpoint = `${definitions.POST.path.join("/")}/POST/${answersAsAi ? "answer-as-ai" : "message"}`;
       const claim = await IdempotentRequestRepository.claim({
         user,
         endpoint,
         key: `${data.threadId}:${data.userMessageId}`,
         logger,
-        runBoundMs: null,
-        takeover: false,
+        // A stored message is recognised by its row as well, so a copy may
+        // take over from a server that died before it wrote that row.
+        ...(answersAsAi || data.rootFolderId === DefaultFolderId.INCOGNITO
+          ? { runBoundMs: null, takeover: false as const }
+          : { runBoundMs: DEAD_SEND_AFTER_MS }),
         signal: request?.signal,
       });
       const sharedT = sharedTranslation.scopedT(locale).t;
       switch (claim.kind) {
         case "claimed": {
           result = await start();
+          if (!result.success && !answersAsAi) {
+            // Refused, so nothing runs: the same message may be sent again
+            // (after a top-up), and a waiting copy gets its own decision.
+            await IdempotentRequestRepository.release(claim.id, logger);
+            break;
+          }
           const answer = serializeIdempotentAnswer(result);
           if (answer !== null) {
             await IdempotentRequestRepository.settle(claim.id, answer, logger);
@@ -86,7 +126,7 @@ export class ChatStreamRepository {
             endpoint,
           });
         case "unavailable":
-          logger.error("Answer as AI admission could not be claimed", {
+          logger.error("Chat send could not be claimed", {
             error: claim.error,
           });
           return fail({
@@ -113,7 +153,8 @@ export class ChatStreamRepository {
     return result;
   }
 
-  private static async startStream({
+  private static startStream({
+    transport,
     data,
     t,
     locale,
@@ -122,30 +163,10 @@ export class ChatStreamRepository {
     request,
     toolExecutionContext,
   }: Pick<CreateAiStreamParams, "data" | "t" | "locale" | "logger" | "user"> & {
+    transport: ToolExecutionContext;
     request?: CreateAiStreamParams["request"];
     toolExecutionContext: ToolExecutionContext;
   }): Promise<ResponseType<AiStreamPostResponseOutput>> {
-    const denial = checkStreamRootAccess(
-      user.isPublic,
-      data.rootFolderId,
-      data.operation,
-      logger,
-      t,
-    );
-    if (denial) {
-      return denial;
-    }
-    const transport = await resolveStreamTransport(
-      toolExecutionContext,
-      request?.headers,
-      user,
-      logger,
-      t,
-    );
-    if (!transport.success) {
-      return transport;
-    }
-
     return AiStreamRepository.createAiStream({
       data,
       t,
@@ -154,9 +175,9 @@ export class ChatStreamRepository {
       user,
       request,
       inboundRemoteLoad: Boolean(
-        transport.data.remoteHttpDispatch ||
-        transport.data.remoteOriginInstanceId ||
-        transport.data.relayReceiver,
+        transport.remoteHttpDispatch ||
+        transport.remoteOriginInstanceId ||
+        transport.relayReceiver,
       ),
       interactiveChat:
         request?.headers.get("sec-fetch-site") === "same-origin" ||

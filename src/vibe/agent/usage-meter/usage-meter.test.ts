@@ -1460,7 +1460,7 @@ it("carries authenticated HTTP dispatch provenance through the stream adapter", 
         locale: defaultLocale,
         platform: Platform.NEXT_API,
         toolExecutionContext: context,
-        input,
+        input: { ...input, userMessageId: crypto.randomUUID() },
       });
       expect(result).toMatchObject({ success: true });
     }
@@ -1468,11 +1468,14 @@ it("carries authenticated HTTP dispatch provenance through the stream adapter", 
     expect(token.success).toBe(true);
     if (token.success) {
       const mobileBearer = `${token.data}${BEARER_LEAD_ID_SEPARATOR}${user.leadId}`;
+      const sent = crypto.randomUUID();
       for (const requestCase of [
-        { bearer:token.data, status:200 },
+        { bearer:token.data, status:200, id:sent },
         { bearer:mobileBearer, status:200 },
         { bearer:mobileBearer, origin:peer, status:200 },
         { bearer:mobileBearer, origin:"absent-fixture", status:403 },
+        // A message that was answered before: still no answer for this caller.
+        { bearer:mobileBearer, origin:"absent-fixture", status:403, id:sent },
         { bearer:mobileBearer, origin:otherPeer, status:403 },
         { bearer:token.data, origin:peer, status:403 },
       ]) {
@@ -1485,7 +1488,10 @@ it("carries authenticated HTTP dispatch provenance through the stream adapter", 
               ...(requestCase.origin ? {[REMOTE_ORIGIN_INSTANCE_HEADER]:requestCase.origin} : {}),
               "content-type": "application/json",
             },
-            body: JSON.stringify(definition.examples.requests.default),
+            body: JSON.stringify({
+              ...definition.examples.requests.default,
+              userMessageId: requestCase.id ?? crypto.randomUUID(),
+            }),
           },
         );
         const result = await POST(request, {

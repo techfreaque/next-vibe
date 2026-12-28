@@ -9,10 +9,10 @@ import { expect, it, spyOn } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
-import { privateJwtPayloadSchema } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { createE2EUser } from "../../chat/testing/e2e-seed";
 import { AiStreamRepository } from "../repository";
 import { AbortControllerSetup } from "../repository/core/stream";
 import definitions from "./definition";
@@ -22,12 +22,9 @@ import { ChatStreamRepository } from "./repository";
 it("keeps a chat run alive when its HTTP request closes", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const { t } = scopedTranslation.scopedT(defaultLocale);
-  const user = privateJwtPayloadSchema.parse({
-    id: crypto.randomUUID(),
-    leadId: crypto.randomUUID(),
-    isPublic: false,
-    roles: [],
-  });
+  const { user } = await createE2EUser(
+    `request-close-${crypto.randomUUID()}@example.invalid`,
+  );
   const client = new AbortController();
   const request = new NextRequest(
     "http://localhost/api/en-US/agent/ai-stream/stream",
