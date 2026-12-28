@@ -19,6 +19,7 @@ import {
   dropArrivedDraft,
   identityForSend,
   noteUndeliveredTurn,
+  settleReplaced,
   takeUndeliveredTurn,
   withdrawTurn,
 } from "./given-back";
@@ -132,6 +133,78 @@ describe("a message the page was closed on", () => {
     expect(changed).toMatchObject({
       newThreadId: lost.threadId,
       replacesMessageIds: [lost.messageId],
+    });
+  });
+
+  describe("whose text was changed", () => {
+    const send = async (
+      text: string,
+    ): Promise<ReturnType<typeof identityForSend>> => {
+      await settleReplaced(
+        draftKey,
+        { input: text, files: [] },
+        DefaultFolderId.PRIVATE,
+        caller,
+        5,
+      );
+      return identityForSend(draftKey, text, [], true);
+    };
+
+    it("takes its place if the server took it back", async () => {
+      const lost = await closedWhileSending("hello there");
+      await restoreUnsentMessages(draftKey, caller, async () => false);
+      expect(await send("hello you")).toMatchObject({
+        newThreadId: lost.threadId,
+        replacesMessageIds: [lost.messageId],
+      });
+      expect(withdrawn.mock.calls).toEqual([[{ ...lost, withdraw: true }]]);
+    });
+
+    it("starts a chat of its own if the first one arrived after all", async () => {
+      const lost = await closedWhileSending("hello there");
+      await restoreUnsentMessages(draftKey, caller, async () => false);
+      spyOn(apiClient, "mutate").mockResolvedValue(
+        success({ cancelled: false }),
+      );
+      const own = await send("hello you");
+      expect(own.replacesMessageIds).toBeUndefined();
+      expect(own.newThreadId).not.toBe(lost.threadId);
+      expect(own.messageId).not.toBe(lost.messageId);
+    });
+
+    it("follows it in a chat that was open", async () => {
+      const lost = await closedWhileSending("hello there", false);
+      await restoreUnsentMessages(draftKey, caller, async () => false);
+      spyOn(apiClient, "mutate").mockResolvedValue(
+        success({ cancelled: false }),
+      );
+      const reload = spyOn(apiClient, "refetchEndpoint").mockResolvedValue();
+      await send("hello you");
+      expect(reload.mock.calls[0]?.[2]).toMatchObject({
+        urlPathParams: { threadId: lost.threadId },
+      });
+    });
+
+    it("does not wait for a dead line, and still names what it replaces", async () => {
+      const lost = await closedWhileSending("hello there");
+      await restoreUnsentMessages(draftKey, caller, async () => false);
+      spyOn(apiClient, "mutate").mockReturnValue(new Promise(() => undefined));
+      expect((await send("hello you")).replacesMessageIds).toEqual([
+        lost.messageId,
+      ]);
+    });
+
+    it("is not asked about when nothing was changed", async () => {
+      await closedWhileSending("hello there");
+      await restoreUnsentMessages(draftKey, caller, async () => false);
+      expect(
+        settleReplaced(
+          draftKey,
+          { input: "hello there", files: [] },
+          DefaultFolderId.PRIVATE,
+          caller,
+        ),
+      ).toBeNull();
     });
   });
 

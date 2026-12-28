@@ -5,7 +5,9 @@
  */
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { IdempotentRequestRepository } from "next-vibe/core/route/idempotency/repository";
 import { db } from "next-vibe/database";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import type { E2EFixtures } from "next-vibe/tooling/testing/e2e/harness";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Locator } from "playwright";
@@ -15,6 +17,7 @@ import { STORAGE_KEYS } from "../../../chat/constants";
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { createE2ECreditUser } from "../../testing/e2e-credit-user";
+import { messageClaim } from "../withdraw-message";
 
 const STREAM_API = /\/api\/[^/]+\/vibe\/agent\/ai-stream\/stream$/;
 const MESSAGE_API =
@@ -71,6 +74,15 @@ async function sendFirst({
     },
     threadId,
     arrive: async () => {
+      // What the server notes before it stores the message.
+      const claim = await IdempotentRequestRepository.claim({
+        user,
+        ...messageClaim({ threadId, messageId }),
+        logger: createEndpointLogger(false, "en-GLOBAL"),
+        runBoundMs: null,
+        takeover: false,
+      });
+      expect(claim.kind).toBe("claimed");
       await db.insert(chatThreads).values({
         id: threadId,
         userId: user.id,
@@ -135,6 +147,26 @@ describe("E2E: a reload while the first message is on its way", () => {
       await page.waitForTimeout(1_000);
 
       expect(doubled).toEqual([]);
+    },
+    200_000,
+  );
+
+  e2e.it(
+    "keeps a changed text out of the chat whose first message arrived",
+    async (fixtures) => {
+      const { page } = fixtures;
+      const { input, threadId, reload, arrive } = await sendFirst(fixtures);
+      await reload();
+      // The composer does not learn that the message arrived.
+      await page.route(MESSAGE_API, (route) => route.abort());
+      await arrive();
+      await input.fill("Which way did they go?");
+      const own = page.waitForRequest(STREAM_API);
+      await input.press("Enter");
+      const body = (await own).postData() ?? "";
+
+      expect(body).toContain("Which way did they go?");
+      expect(body).not.toContain(threadId);
     },
     200_000,
   );

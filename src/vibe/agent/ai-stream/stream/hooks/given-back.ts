@@ -4,21 +4,28 @@
  * Nobody knows the fate of such a message: a copy can still be on the wire, and
  * Chromium goes on with a keepalive request that the page stopped. The server
  * takes an id once, so everything follows from the id:
- * - Sent again unchanged it keeps its id. Changed, it names what it replaces.
+ * - Sent again unchanged it keeps its id. Changed, it names what it replaces,
+ *   once the server has said that this has not arrived meanwhile.
  * - It arrives after all: the page shows it, without the error and the text.
  * - It is not wanted any more: the server is told not to answer it.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { apiClient, queryClient } from "next-vibe/unified-ui/hooks/store";
 
-import cancelDefinitions from "../../cancel/definition";
+import type { DefaultFolderId } from "../../../../core/execution-context";
+import messagesDefinition from "../../../chat/threads/[threadId]/messages/definition";
+import cancelDefinitions, {
+  type AiStreamCancelPostResponseOutput,
+} from "../../cancel/definition";
 import type { AiStreamPostRequestOutput } from "../definition";
 import { cancelUntilAnswered } from "./cancel-until-answered";
 import { hasCachedAdmission } from "./confirm-admitted-send";
 import { useChatInputStore } from "./input-store";
+import { QUESTION_TIMEOUT_MS } from "./unconfirmed-send";
 
 /** Which message, and for the first message of a chat also which thread. */
 export interface SendIdentity {
@@ -82,6 +89,53 @@ export function identityForSend(
   };
 }
 
+/**
+ * Before a changed text goes out: the server either takes the message it
+ * replaces back for good, or says that it has it already. Then the new text is
+ * a message of its own, not a second beginning of the same chat. Null if there
+ * is nothing to ask. Without an answer the send itself names what it replaces.
+ */
+export function settleReplaced(
+  draftKey: string,
+  now: { input: string; files: readonly File[] },
+  rootFolderId: DefaultFolderId,
+  caller: Caller,
+  timeoutMs = QUESTION_TIMEOUT_MS,
+): Promise<void> | null {
+  const known = restored.get(draftKey);
+  if (!known || isUnchanged(known, now)) {
+    return null;
+  }
+  const { threadId } = known;
+  const lost = [...(known.replacesMessageIds ?? []), known.messageId];
+  const settle = async (): Promise<void> => {
+    const answers = await Promise.all(
+      lost.map((messageId) => askToWithdraw(threadId, messageId, caller)),
+    );
+    const hasArrived = answers.some(
+      (answer) => answer.success && !answer.data.cancelled,
+    );
+    if (!hasArrived || restored.get(draftKey) !== known) {
+      return;
+    }
+    restored.delete(draftKey);
+    lost.forEach(sendGivenBackAgain);
+    if (known.newThreadId === null) {
+      // The new text follows it: the page has to know it first.
+      await apiClient.refetchEndpoint(messagesDefinition.GET, caller.logger, {
+        urlPathParams: { threadId },
+        requestData: { rootFolderId },
+      });
+    }
+  };
+  return Promise.race([
+    settle(),
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, timeoutMs);
+    }),
+  ]);
+}
+
 /** Edited and repeated ones, by the message they follow: newest id last. */
 const undeliveredTurns = new Map<
   string,
@@ -121,23 +175,30 @@ export function takeUndeliveredTurn(
   };
 }
 
+function askToWithdraw(
+  threadId: string,
+  messageId: string,
+  { user, locale, logger }: Caller,
+): Promise<ResponseType<AiStreamCancelPostResponseOutput>> {
+  return apiClient.mutate(
+    cancelDefinitions.POST,
+    logger,
+    user,
+    { threadId, messageId, withdraw: true },
+    undefined,
+    locale,
+  );
+}
+
 /** Asks until the server has answered, a last time when the page closes. */
 function withdraw(
   threadId: string,
   messageIds: readonly string[],
-  { user, locale, logger }: Caller,
+  caller: Caller,
 ): void {
   for (const messageId of messageIds) {
     void cancelUntilAnswered(
-      () =>
-        apiClient.mutate(
-          cancelDefinitions.POST,
-          logger,
-          user,
-          { threadId, messageId, withdraw: true },
-          undefined,
-          locale,
-        ),
+      () => askToWithdraw(threadId, messageId, caller),
       () => true,
     );
   }

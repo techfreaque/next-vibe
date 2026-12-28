@@ -22,7 +22,8 @@ import {
 /** A healthy send is confirmed well within this. */
 const FIRST_QUESTION_AFTER_MS = 5_000;
 const QUESTION_GAP_MS = 3_000;
-const QUESTION_TIMEOUT_MS = 4_000;
+/** A small question that takes longer is on a dead connection. */
+export const QUESTION_TIMEOUT_MS = 4_000;
 
 type Answer = Pick<HubAnswer, "answered" | "requestArrived">;
 

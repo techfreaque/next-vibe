@@ -24,6 +24,7 @@ import {
   isGivenBack,
   keepIdentity,
   type SendIdentity,
+  settleReplaced,
   whenGivenBackArrives,
 } from "../hooks/given-back";
 import type { SendMessageResult } from "../hooks/send-message";
@@ -190,6 +191,15 @@ export function useInputHandlers({
       ) {
         return;
       }
+      const isStillThisDraft = (): boolean => {
+        const current = useChatInputStore.getState();
+        return (
+          current.draftKey === draftKey &&
+          current.input === input &&
+          current.attachments === attachments &&
+          ownsSendNavigation(navigationStore.getState(), original, null)
+        );
+      };
       if (canSendRef.current) {
         if (checkingConsentRef.current) {
           return;
@@ -202,13 +212,19 @@ export function useInputHandlers({
         } finally {
           checkingConsentRef.current = false;
         }
-        const current = useChatInputStore.getState();
-        if (
-          current.draftKey !== draftKey ||
-          current.input !== input ||
-          current.attachments !== attachments ||
-          !ownsSendNavigation(navigationStore.getState(), original, null)
-        ) {
+        if (!isStillThisDraft()) {
+          return;
+        }
+      }
+      const question = settleReplaced(
+        draftKey,
+        { input, files: attachments },
+        original.currentRootFolderId,
+        { user, locale, logger },
+      );
+      if (question) {
+        await question;
+        if (!isStillThisDraft()) {
           return;
         }
       }
