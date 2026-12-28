@@ -6,11 +6,11 @@ import { join } from "node:path";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { z } from "zod";
 
-import { resolveAgyBinary } from "../../ai-stream/providers/native-agent/antigravity/run";
-import { claudeAccountEnv } from "../../ai-stream/providers/native-agent/claude/accounts";
-import { resolveClaudeExecutable } from "../../ai-stream/providers/native-agent/claude/executable";
-import { spawnCodexQuotaProbe } from "../../ai-stream/providers/native-agent/codex/process";
-import { AgentError } from "../../ai-stream/providers/native-agent/runtime/types";
+import { resolveAgyBinary } from "../antigravity/run";
+import { claudeAccountEnv } from "../claude/accounts";
+import { resolveClaudeExecutable } from "../claude/executable";
+import { spawnCodexQuotaProbe } from "../codex/process";
+import { AgentError } from "../runtime/types";
 import type { QuotaProbeFailureReason } from "./schema";
 import {
   CODEX_QUOTA_PROBE_PREFIX,

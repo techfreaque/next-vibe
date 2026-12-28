@@ -24,15 +24,15 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { claudeAccountName, ClaudeAccountQuota } from "../accounts/widget";
-import type { CodingAgentT } from "../i18n";
-import type definition from "./definition";
-import { QuotaWindowBar } from "./quota-window";
 import type {
   ProviderPolicySummary,
   QuotaWindow,
   UsagePaceReason,
-} from "./schema";
+} from "../../ai-stream/providers/native-agent/quota/schema";
+import { claudeAccountName, ClaudeAccountQuota } from "../accounts/widget";
+import type { CodingAgentT } from "../i18n";
+import type definition from "./definition";
+import { QuotaWindowBar } from "./quota-window";
 
 function statusVariant(
   reason: UsagePaceReason | null,

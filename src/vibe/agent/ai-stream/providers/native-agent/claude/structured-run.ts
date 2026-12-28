@@ -6,9 +6,9 @@ import { codingAgentChildEnv } from "next-vibe/tooling/check/repository/agent-gu
 import { z } from "zod";
 
 import { AgentStatus } from "../../../../coding-agent/enum";
-import { recordClaudeQuota } from "../../../../coding-agent/usage/claude-meter";
 import type { RunInput } from "../codex/run";
 import type { NativeEventSink } from "../native-events";
+import { recordClaudeQuota } from "../quota/claude-meter";
 import { quotaRefusal, settleTurn } from "../quota-refusal";
 import { AgentError, type RunResult } from "../runtime/types";
 import { ClaudeNativeMapper } from "./native-mapper";

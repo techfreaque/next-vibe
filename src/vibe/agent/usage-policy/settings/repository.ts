@@ -6,10 +6,8 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 
-import {
-  entryPacing,
-  getCodingAgentUsage,
-} from "../../coding-agent/usage/repository";
+import { entryPacing } from "../../ai-stream/providers/native-agent/quota/repository";
+import { getCodingAgentUsage } from "../../coding-agent/usage/repository";
 import type { SourcePolicyEntry } from "../fields";
 import { evaluateSubscription, isSubscriptionPolicySource } from "../pacing";
 import {

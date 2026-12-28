@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
 import type { UsageResponse } from "../../../coding-agent/usage/definition";
-import { QuotaProvider } from "../../../coding-agent/usage/schema";
 import { defaultSourcePacing } from "../../../usage-policy/pacing";
 import type { StoredSourcePolicy } from "../../../usage-policy/repository";
 import { ChatModelId } from "../../models";
+import { QuotaProvider } from "../../providers/native-agent/quota/schema";
 import {
   evaluateAutoNativeSelection,
   formatNoEligibleNativeModelMessage,
@@ -46,7 +46,11 @@ describe("ai-run native subscription selection", () => {
           claude,
           {
             ...gemini,
-            fiveHour: { usedPercent: 100, resetsAt: future, targetPercent: null },
+            fiveHour: {
+              usedPercent: 100,
+              resetsAt: future,
+              targetPercent: null,
+            },
           },
           codex,
         ],
@@ -101,9 +105,15 @@ describe("ai-run native subscription selection", () => {
   });
 
   it("treats a stale exhausted snapshot as unknown for both routing modes", () => {
-    const stale = { ...usage(QuotaProvider.CODEX, 100), snapshotAgeHours: 41, stale: true };
+    const stale = {
+      ...usage(QuotaProvider.CODEX, 100),
+      snapshotAgeHours: 41,
+      stale: true,
+    };
     for (const ownerInteractive of [false, true]) {
-      const selection = evaluateAutoNativeSelection([stale], installed, now, { ownerInteractive });
+      const selection = evaluateAutoNativeSelection([stale], installed, now, {
+        ownerInteractive,
+      });
       expect(selection.selectedProvider).toBeNull();
       expect(selection.candidates[0]).toMatchObject({
         eligible: false,
@@ -126,7 +136,9 @@ describe("ai-run native subscription selection", () => {
       ],
     ]);
     for (const ownerInteractive of [false, true]) {
-      const select = (spend?: number): ReturnType<typeof evaluateAutoNativeSelection> =>
+      const select = (
+        spend?: number,
+      ): ReturnType<typeof evaluateAutoNativeSelection> =>
         evaluateAutoNativeSelection([codex, claude], installed, now, {
           ownerInteractive,
           policies,
@@ -153,11 +165,17 @@ describe("ai-run native subscription selection", () => {
     >([
       [
         QuotaProvider.ANTIGRAVITY_GOOGLE,
-        { pacing: { ...defaultSourcePacing, reservePercent: 10 }, override: null },
+        {
+          pacing: { ...defaultSourcePacing, reservePercent: 10 },
+          override: null,
+        },
       ],
       [
         QuotaProvider.CODEX,
-        { pacing: { ...defaultSourcePacing, reservePercent: 10 }, override: null },
+        {
+          pacing: { ...defaultSourcePacing, reservePercent: 10 },
+          override: null,
+        },
       ],
       [
         QuotaProvider.CLAUDE_CODE,
@@ -176,9 +194,7 @@ describe("ai-run native subscription selection", () => {
       { ownerInteractive: false, policies },
     );
     expect(autonomous.selectedModel).toBeNull();
-    expect(
-      autonomous.candidates.map((c) => [c.provider, c.reason]),
-    ).toEqual([
+    expect(autonomous.candidates.map((c) => [c.provider, c.reason])).toEqual([
       [QuotaProvider.ANTIGRAVITY_GOOGLE, "pace"],
       [QuotaProvider.CODEX, "reserve"],
       [QuotaProvider.CLAUDE_CODE, "paused"],
@@ -230,7 +246,10 @@ describe("ai-run native subscription selection", () => {
           ],
           [
             QuotaProvider.CODEX,
-            { pacing: { ...defaultSourcePacing, reservePercent: 10 }, override: null },
+            {
+              pacing: { ...defaultSourcePacing, reservePercent: 10 },
+              override: null,
+            },
           ],
           [
             QuotaProvider.CLAUDE_CODE,

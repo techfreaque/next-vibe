@@ -6,7 +6,6 @@ import type { Readable, Writable } from "node:stream";
 import { CODING_AGENT_CHILD_ENV } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
-import { recordClaudeQuota } from "../../../../coding-agent/usage/claude-meter";
 import { resolveClaudeExecutable } from "../claude/executable";
 import { ClaudeNativeMapper } from "../claude/native-mapper";
 import type {
@@ -15,6 +14,7 @@ import type {
   NativeTurnStatus,
 } from "../native-events";
 import { buildClaudeProcessEnv } from "../options/claude";
+import { recordClaudeQuota } from "../quota/claude-meter";
 import { AgentError } from "../runtime/types";
 import { claudeNativeArgs } from "./claude-args";
 import type { NativeLaunch, SupervisedNativeRunner } from "./protocol";

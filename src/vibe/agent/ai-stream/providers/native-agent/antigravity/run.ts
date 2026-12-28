@@ -14,12 +14,6 @@ import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { codingAgentChildEnv } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
-import {
-  AGY_REFUSAL_QUOTA_KEY,
-  mergeAgyRefusals,
-  parseAgyQuotaRefusal,
-  parseSnapshot,
-} from "../../../../coding-agent/usage/snapshots";
 import { oneLine } from "../codex/events";
 import {
   type Json,
@@ -29,6 +23,12 @@ import {
 } from "../codex/protocol";
 import type { RunInput } from "../codex/run";
 import type { NativeEventSink } from "../native-events";
+import {
+  AGY_REFUSAL_QUOTA_KEY,
+  mergeAgyRefusals,
+  parseAgyQuotaRefusal,
+  parseSnapshot,
+} from "../quota/snapshots";
 import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/journal";
 import { agentDir, stateDir } from "../runtime/paths";
 import { AgentError, type RunResult } from "../runtime/types";

@@ -6,13 +6,11 @@ import { after, before, test } from "node:test";
 
 import { spyOn } from "bun:test";
 
-import * as agyRuntime from "../../ai-stream/providers/native-agent/antigravity/run";
-import * as journal from "../../ai-stream/providers/native-agent/runtime/journal";
-import { AgentError } from "../../ai-stream/providers/native-agent/runtime/types";
-import { defaultSourcePacing } from "../../usage-policy/pacing";
-import type { UsageResponse } from "../usage/definition";
-import * as quotaProbes from "../usage/probes";
-import { probeAgyQuota } from "../usage/probes";
+import type { UsageResponse } from "../../../../coding-agent/usage/definition";
+import { defaultSourcePacing } from "../../../../usage-policy/pacing";
+import * as agyRuntime from "../antigravity/run";
+import * as quotaProbes from "../quota/probes";
+import { probeAgyQuota } from "../quota/probes";
 import {
   attachPoliciesToUsageEntries,
   currentQuotaWindows,
@@ -21,7 +19,7 @@ import {
   readSavedQuota,
   recommendProvider,
   refreshQuotaSnapshot,
-} from "../usage/repository";
+} from "../quota/repository";
 import {
   AGY_REFUSAL_QUOTA_KEY,
   applyAgyRefusals,
@@ -36,7 +34,9 @@ import {
   snapshotAgeHours,
   snapshotTime,
   WEEKLY_MINUTES,
-} from "../usage/snapshots";
+} from "../quota/snapshots";
+import * as journal from "../runtime/journal";
+import { AgentError } from "../runtime/types";
 
 const now = Date.parse("2026-12-02T10:00:00Z") / 1000;
 

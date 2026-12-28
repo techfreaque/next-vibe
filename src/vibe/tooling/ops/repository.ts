@@ -1,11 +1,11 @@
 import "server-only";
 
+import { QuotaProvider } from "next-vibe/agent/ai-stream/providers/native-agent/quota/schema";
 import { AgentStatus } from "next-vibe/agent/coding-agent/enum";
 import agentList from "next-vibe/agent/coding-agent/list/definition";
 import { tools as agentListTools } from "next-vibe/agent/coding-agent/list/route";
 import agentUsage from "next-vibe/agent/coding-agent/usage/definition";
 import { tools as agentUsageTools } from "next-vibe/agent/coding-agent/usage/route";
-import { QuotaProvider } from "next-vibe/agent/coding-agent/usage/schema";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {

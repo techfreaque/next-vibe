@@ -1,12 +1,12 @@
 import { createEnumOptions } from "next-vibe/unified-ui/_shared/enum";
 import { z } from "zod";
 
+import { scopedTranslation } from "../../../../coding-agent/i18n";
 import {
   paceReasons,
   pacingOverrideSchema,
   sourcePacingSchema,
-} from "../../usage-policy/pacing";
-import { scopedTranslation } from "../i18n";
+} from "../../../../usage-policy/pacing";
 
 export const { enum: QuotaProvider } = createEnumOptions(scopedTranslation, {
   CLAUDE_CODE: "claude-code",

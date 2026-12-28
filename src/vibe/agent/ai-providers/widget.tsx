@@ -38,7 +38,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, type ReactNode, useState } from "react";
 
-import type { Subscription } from "../coding-agent/accounts/schema";
+import type { Subscription } from "../ai-stream/providers/native-agent/accounts/schema";
 import {
   claudeAccountName,
   ClaudeAccountQuota,

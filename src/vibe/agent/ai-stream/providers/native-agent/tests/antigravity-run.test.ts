@@ -14,10 +14,6 @@ import { after, describe, it } from "node:test";
 
 import { z } from "zod";
 
-import {
-  AGY_REFUSAL_QUOTA_KEY,
-  parseSnapshot,
-} from "../../../../coding-agent/usage/snapshots";
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../antigravity/constants";
 import { canPermitAntigravityWorkspaceRead } from "../antigravity/permissions";
 import {
@@ -29,6 +25,7 @@ import {
 } from "../antigravity/run";
 import type { RunInput } from "../codex/run";
 import type { NativeEvent, NativeEventSink } from "../native-events";
+import { AGY_REFUSAL_QUOTA_KEY, parseSnapshot } from "../quota/snapshots";
 import { readQuotaSnapshot } from "../runtime/journal";
 import { agentDir, transcriptTail } from "../runtime/paths";
 

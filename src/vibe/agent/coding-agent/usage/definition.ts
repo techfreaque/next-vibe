@@ -14,15 +14,15 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { codingAgentErrorTypes, codingAgentRoles } from "../fields";
-import { scopedTranslation } from "../i18n";
 import {
   claudeAccountUsageSchema,
   providerPolicySummarySchema,
   quotaProbeErrorSchema,
   quotaProviderSchema,
   quotaWindowSchema,
-} from "./schema";
+} from "../../ai-stream/providers/native-agent/quota/schema";
+import { codingAgentErrorTypes, codingAgentRoles } from "../fields";
+import { scopedTranslation } from "../i18n";
 
 const UsageWidget = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.UsageWidget })),

@@ -70,8 +70,9 @@ const customerUser: JwtPayloadType = {
 };
 
 beforeAll(async () => {
-  const quotaRepository = await import("../coding-agent/usage/repository");
-  mock.module("../coding-agent/usage/repository", () => ({
+  const quotaRepository =
+    await import("../ai-stream/providers/native-agent/quota/repository");
+  mock.module("../ai-stream/providers/native-agent/quota/repository", () => ({
     ...quotaRepository,
     readSavedQuota: (): Promise<
       Awaited<ReturnType<typeof quotaRepository.readSavedQuota>>
@@ -254,7 +255,8 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
     } = await import("./repository");
     const { evaluateNativeQuotaAdmission } =
       await import("../ai-stream/repository/core/native-quota");
-    const { QuotaProvider } = await import("../coding-agent/usage/schema");
+    const { QuotaProvider } =
+      await import("../ai-stream/providers/native-agent/quota/schema");
 
     const nowMs = Date.parse("2026-12-13T10:00:00Z");
     const resetsAt = "2026-12-16T10:00:00.000Z";

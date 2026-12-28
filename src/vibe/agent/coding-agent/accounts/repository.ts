@@ -8,14 +8,25 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 
+import type { Subscription } from "../../ai-stream/providers/native-agent/accounts/schema";
+import {
+  finishClaudeSignIn,
+  removeClaudeAccount,
+  type SignInFailure,
+  startClaudeSignIn,
+} from "../../ai-stream/providers/native-agent/accounts/sign-in";
+import {
+  finishSubscriptionSignIn,
+  startSubscriptionSignIn,
+} from "../../ai-stream/providers/native-agent/accounts/subscriptions";
 import { listClaudeAccounts } from "../../ai-stream/providers/native-agent/claude/accounts";
-import { readSourcePolicy } from "../../usage-policy/repository";
-import { scopedTranslation } from "../i18n";
 import {
   readClaudeAccounts,
   summarizeClaudeAccounts,
-} from "../usage/repository";
-import { QuotaProvider } from "../usage/schema";
+} from "../../ai-stream/providers/native-agent/quota/repository";
+import { QuotaProvider } from "../../ai-stream/providers/native-agent/quota/schema";
+import { readSourcePolicy } from "../../usage-policy/repository";
+import { scopedTranslation } from "../i18n";
 import type {
   ClaudeAccountRemoveRequest,
   ClaudeAccountRemoveResponse,
@@ -23,17 +34,6 @@ import type {
   ClaudeAccountSignInResponse,
   ClaudeAccountsResponse,
 } from "./definition";
-import type { Subscription } from "./schema";
-import {
-  finishClaudeSignIn,
-  removeClaudeAccount,
-  type SignInFailure,
-  startClaudeSignIn,
-} from "./sign-in";
-import {
-  finishSubscriptionSignIn,
-  startSubscriptionSignIn,
-} from "./subscriptions";
 
 export async function getClaudeAccounts(
   signal: AbortSignal | undefined,

@@ -22,15 +22,6 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
 import {
-  chooseClaudeAccount,
-  claudeAccountPacing,
-  currentQuotaWindows,
-  readClaudeAccounts,
-  readCurrentQuota,
-  readSavedQuota,
-} from "../../../coding-agent/usage/repository";
-import { QuotaProvider } from "../../../coding-agent/usage/schema";
-import {
   classifyRequestActor,
   type PolicyExecutionContextSlice,
 } from "../../../usage-policy/classification";
@@ -56,6 +47,15 @@ import {
   readWeeklySubscriptionValue,
   recordPacingReservation,
 } from "../../../usage-policy/reservations";
+import {
+  chooseClaudeAccount,
+  claudeAccountPacing,
+  currentQuotaWindows,
+  readClaudeAccounts,
+  readCurrentQuota,
+  readSavedQuota,
+} from "../../providers/native-agent/quota/repository";
+import { QuotaProvider } from "../../providers/native-agent/quota/schema";
 import { warmClaudeAccount } from "../../providers/native-agent/warm-claude-account";
 
 type QuotaProviderValue = (typeof QuotaProvider)[keyof typeof QuotaProvider];

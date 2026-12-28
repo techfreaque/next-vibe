@@ -9,6 +9,7 @@ import {
   type ChatModelOption,
   chatModelOptionsPool,
 } from "../ai-stream/models";
+import { readSavedQuota } from "../ai-stream/providers/native-agent/quota/repository";
 import { nativeQuotaProvider } from "../ai-stream/repository/core/native-quota";
 import type { NativeMeterReading } from "../ai-stream/repository/core/native-run-meter";
 import type { ModelStepUsage } from "../ai-stream/repository/loop/state";
@@ -17,7 +18,6 @@ import {
   readCacheUsage,
   readImageOutputTokens,
 } from "../ai-stream/repository/loop/token-accumulator";
-import { readSavedQuota } from "../coding-agent/usage/repository";
 import { meteredBudgetCredits } from "./budget";
 import {
   measureLocalUsage,

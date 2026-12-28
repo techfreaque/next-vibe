@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { QuotaProvider } from "../../../coding-agent/usage/schema";
 import { defaultSourcePacing } from "../../../usage-policy/pacing";
+import { QuotaProvider } from "../../providers/native-agent/quota/schema";
 import {
   evaluateNativeQuotaAdmission,
   exhaustedWindow,

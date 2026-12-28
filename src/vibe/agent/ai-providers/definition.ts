@@ -14,15 +14,15 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { subscriptionStateSchema } from "../coding-agent/accounts/schema";
-import { codingAgentRoles } from "../coding-agent/fields";
+import { subscriptionStateSchema } from "../ai-stream/providers/native-agent/accounts/schema";
 import {
   claudeAccountUsageSchema,
   providerPolicySummarySchema,
   quotaProbeErrorSchema,
   quotaProviderSchema,
   quotaWindowSchema,
-} from "../coding-agent/usage/schema";
+} from "../ai-stream/providers/native-agent/quota/schema";
+import { codingAgentRoles } from "../coding-agent/fields";
 import { scopedTranslation } from "./i18n";
 import { providerBalanceSchema, providerKeyStatusSchema } from "./schema";
 

@@ -11,25 +11,25 @@ import { delimiter, join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
-import {
-  claudeAccountEnv,
-  listClaudeAccounts,
-  usableClaudeAccounts,
-} from "../../ai-stream/providers/native-agent/claude/accounts";
-import { readQuotaSnapshot } from "../../ai-stream/providers/native-agent/runtime/journal";
-import { defaultSourcePacing } from "../../usage-policy/pacing";
+import { defaultSourcePacing } from "../../../../usage-policy/pacing";
 import {
   finishClaudeSignIn,
   removeClaudeAccount,
   startClaudeSignIn,
 } from "../accounts/sign-in";
-import { claudeQuotaKey, recordClaudeQuota } from "../usage/claude-meter";
+import {
+  claudeAccountEnv,
+  listClaudeAccounts,
+  usableClaudeAccounts,
+} from "../claude/accounts";
+import { claudeQuotaKey, recordClaudeQuota } from "../quota/claude-meter";
 import {
   chooseClaudeAccount,
   type ClaudeAccountEntry,
   summarizeClaudeAccounts,
-} from "../usage/repository";
-import { QuotaProvider } from "../usage/schema";
+} from "../quota/repository";
+import { QuotaProvider } from "../quota/schema";
+import { readQuotaSnapshot } from "../runtime/journal";
 
 const nowMs = Date.parse("2026-12-05T12:00:00Z");
 const policy = { pacing: defaultSourcePacing, override: null };

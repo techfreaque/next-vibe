@@ -25,8 +25,8 @@ import {
   readProviderKey,
 } from "@/finance/sources/provider-balance";
 
+import { readSubscriptions } from "../ai-stream/providers/native-agent/accounts/subscriptions";
 import { activeProviderAccountRouteHolds } from "../ai-stream/providers/route-stall-breaker";
-import { readSubscriptions } from "../coding-agent/accounts/subscriptions";
 import { getCodingAgentUsage } from "../coding-agent/usage/repository";
 import { agentEnv } from "../env";
 import { ApiProvider } from "../models/models";

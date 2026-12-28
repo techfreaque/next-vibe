@@ -13,10 +13,13 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import {
+  SUBSCRIPTIONS,
+  subscriptionSchema,
+} from "../../ai-stream/providers/native-agent/accounts/schema";
+import { claudeAccountUsageSchema } from "../../ai-stream/providers/native-agent/quota/schema";
 import { codingAgentErrorTypes, codingAgentRoles } from "../fields";
 import { scopedTranslation } from "../i18n";
-import { claudeAccountUsageSchema } from "../usage/schema";
-import { SUBSCRIPTIONS, subscriptionSchema } from "./schema";
 
 const ClaudeAccountsWidget = lazyWidget(() =>
   import("./widget").then((module) => ({

@@ -12,14 +12,6 @@ import {
 
 import type { UsageResponse } from "../../../coding-agent/usage/definition";
 import {
-  currentQuotaWindows,
-  entryPacing,
-  evaluateProviderPolicySummary,
-  getCodingAgentUsageWithPacing,
-  recommendProvider,
-} from "../../../coding-agent/usage/repository";
-import { QuotaProvider } from "../../../coding-agent/usage/schema";
-import {
   formatNoEligibleRouteMessage,
   type NoEligibleCandidateSummary,
 } from "../../../usage-policy/messages";
@@ -35,6 +27,14 @@ import { ChatModelId } from "../../models";
 import { resolveAgyBinary } from "../../providers/native-agent/antigravity/run";
 import { resolveClaudeExecutable } from "../../providers/native-agent/claude/executable";
 import { resolveCodexBinary } from "../../providers/native-agent/codex/process";
+import {
+  currentQuotaWindows,
+  entryPacing,
+  evaluateProviderPolicySummary,
+  getCodingAgentUsageWithPacing,
+  recommendProvider,
+} from "../../providers/native-agent/quota/repository";
+import { QuotaProvider } from "../../providers/native-agent/quota/schema";
 
 type Subscription = UsageResponse["providers"][number]["provider"];
 

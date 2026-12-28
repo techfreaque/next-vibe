@@ -26,9 +26,9 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import type { ClaudeAccountUsage } from "../../ai-stream/providers/native-agent/quota/schema";
 import type { CodingAgentT } from "../i18n";
 import { QuotaWindowBar } from "../usage/quota-window";
-import type { ClaudeAccountUsage } from "../usage/schema";
 import type definition from "./definition";
 
 export function claudeAccountName(

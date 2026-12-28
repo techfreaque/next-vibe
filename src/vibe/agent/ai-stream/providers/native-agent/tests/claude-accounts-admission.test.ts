@@ -15,11 +15,11 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 
 import { DefaultFolderId } from "../../../../../core/execution-context";
 import { chatThreads } from "../../../../chat/db";
-import { recordClaudeQuota } from "../../../../coding-agent/usage/claude-meter";
 import { checkNativeAdmissionDecision } from "../../../repository/core/native-quota";
 import { claudeAccountDir } from "../claude/accounts";
 import { resolveClaudeTranscriptPath } from "../claude-session";
 import { nativeAgentSessions } from "../db";
+import { recordClaudeQuota } from "../quota/claude-meter";
 import { createNativeTestAdmin } from "./replay-user";
 
 const VARS = [

@@ -3,8 +3,8 @@ import { ProgressBlock } from "next-vibe/ui/components/progress-block";
 import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
+import type { QuotaWindow } from "../../ai-stream/providers/native-agent/quota/schema";
 import type { CodingAgentT } from "../i18n";
-import type { QuotaWindow } from "./schema";
 
 /** One quota window as a bar. Only the weekly window has a target. */
 export function QuotaWindowBar({
