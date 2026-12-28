@@ -387,6 +387,8 @@ export interface HeadlessAiStreamResult {
   providerFailureFinishReason?: "error" | "content-filter" | null;
   /** Total credits deducted during this stream (model + tools) - for cost display in callers */
   totalCreditsDeducted?: number;
+  /** What the wallets lost of it, the amount to show. */
+  totalCreditsCharged?: number;
   budgetCreditsUsed?: number;
   /**
    * Number of tool schemas loaded into the AI context window for this stream.

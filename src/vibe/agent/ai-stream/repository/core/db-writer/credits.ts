@@ -416,6 +416,7 @@ export async function deductAndEmitCredits(
     ) {
       if (retriedDeduction) {
         w.totalCreditsDeducted += deducted;
+        w.totalCreditsCharged += charged;
       }
       return charged;
     }
@@ -485,6 +486,7 @@ export async function deductAndEmitCredits(
       });
     }
     w.totalCreditsDeducted += deducted;
+    w.totalCreditsCharged += charged;
     // A waived charge spends nothing of the task's budget.
     await guardTaskStep(
       w,

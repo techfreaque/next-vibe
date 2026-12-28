@@ -102,6 +102,19 @@ export function logHeadlessMissingAssistant(
 }
 
 /**
+ * What a headless turn cost the person: the credits their wallets lost. The
+ * listed credits are for budgets and can be more, free credits cost less.
+ */
+export function headlessCreditCost(
+  turn: Pick<
+    HeadlessAiStreamResult,
+    "totalCreditsCharged" | "totalCreditsDeducted"
+  >,
+): number | null {
+  return turn.totalCreditsCharged ?? turn.totalCreditsDeducted ?? null;
+}
+
+/**
  * Shape the headless turn result into the ai-run response: read the last
  * assistant message + tokens from the DB (in-memory content for incognito),
  * strip think-tags, fetch thread metadata, and attach the pre-call summary.
@@ -133,7 +146,7 @@ export async function shapeRunResult(params: {
   let rawText: string | null = lastAiMessageContent ?? null;
   let promptTokens: number | null = null;
   let completionTokens: number | null = null;
-  const creditCost = headlessResult.totalCreditsDeducted ?? null;
+  const creditCost = headlessCreditCost(headlessResult);
   const providerError = headlessResult.providerErrorText ?? null;
   const providerFailure = headlessResult.providerFailureFinishReason;
   const contentFiltered = providerFailure === "content-filter";

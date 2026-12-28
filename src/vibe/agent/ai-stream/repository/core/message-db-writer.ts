@@ -63,6 +63,8 @@ export class MessageDbWriter {
   lastGeneratedMediaUrl: string | null = null;
   /** Running total of credits deducted during this stream - used by headless callers to report cost */
   totalCreditsDeducted = 0;
+  /** What the wallets lost of it: free credits keep the lower price. */
+  totalCreditsCharged = 0;
   get totalCreditsMetered(): number {
     return this.toolExecutionContext.ownerUsageRun?.settledBudgetCredits ?? 0;
   }

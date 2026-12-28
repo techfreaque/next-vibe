@@ -36,6 +36,7 @@ import {
 } from "../ai-stream/provider-costs/recorder";
 import { AiStreamRepository } from "../ai-stream/repository";
 import { isStreamAbort } from "../ai-stream/repository/core/constants";
+import { headlessCreditCost } from "../ai-stream/repository/run-result";
 import type { HeadlessAiStreamResult } from "../ai-stream/repository/setup/setup";
 import type { AiStreamPostRequestOutput } from "../ai-stream/stream/definition";
 import { scopedTranslation as aiStreamScopedTranslation } from "../ai-stream/stream/i18n";
@@ -141,7 +142,6 @@ import {
   type ImageGenModelSelection,
 } from "./models";
 import { priceImageGeneration } from "./pricing";
-import { imageReferenceRefusal } from "./reference-refusal";
 import { getImagePromptLimit } from "./prompt-limits";
 import {
   classifyImageProviderError,
@@ -169,6 +169,7 @@ import {
   prepareExternalReference,
   sniffReferenceImageType,
 } from "./reference-probe";
+import { imageReferenceRefusal } from "./reference-refusal";
 
 /** Plain-language size hint for token-based (headless) image models. */
 const HEADLESS_SIZE_HINT: Record<typeof ImageSizeValue, string> = {
@@ -2034,7 +2035,7 @@ export class ImageGenerationRepository {
         return success(
           {
             imageUrl: "",
-            creditCost: result.data.totalCreditsDeducted ?? 0,
+            creditCost: headlessCreditCost(result.data) ?? 0,
             modelUsed: modelConfig.id,
             refusal: {
               kind: "contentPolicy",
@@ -2161,7 +2162,7 @@ export class ImageGenerationRepository {
 
     // Credits already deducted per-token by the headless AI stream - report the
     // actual cost so the UI displays it the same way as fixed-price image gen models.
-    const creditCost = result.data.totalCreditsDeducted ?? 0;
+    const creditCost = headlessCreditCost(result.data) ?? 0;
     logRatioMismatch(
       logger,
       modelConfig.id,

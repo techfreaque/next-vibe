@@ -69,6 +69,8 @@ export interface DbWriterState {
   lastGeneratedMediaUrl: string | null;
   /** Running total of credits deducted during this stream - used by headless callers to report cost */
   totalCreditsDeducted: number;
+  /** What the wallets lost of it: free credits keep the lower price. */
+  totalCreditsCharged: number;
   /**
    * Live credit holds of this turn's model requests (one per provider call,
    * see loop/credit-holds.ts). The turn's model charge settles them in its

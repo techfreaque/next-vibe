@@ -846,12 +846,14 @@ export class AiStreamRepository {
       // (favoriteIdOverride) may carry a subAgentFavoriteId. If so, the
       // sub-agent inherits THAT favorite's full config instead of the parent's.
       // null = task isolation (default); set = power-user override.
-      const { favoriteId: effectiveFavoriteId, config: overrideFavoriteConfig } =
-        await resolveRunFavorite({
-          favoriteId: favoriteIdOverride,
-          skill: data.skill,
-          userId: user.isPublic ? undefined : user.id,
-        });
+      const {
+        favoriteId: effectiveFavoriteId,
+        config: overrideFavoriteConfig,
+      } = await resolveRunFavorite({
+        favoriteId: favoriteIdOverride,
+        skill: data.skill,
+        userId: user.isPublic ? undefined : user.id,
+      });
 
       // ── Companion soul injection ─────────────────────────────────────────
       // When the calling companion (toolExecutionContext.skillId) has a companionPrompt
@@ -2183,6 +2185,7 @@ export class AiStreamRepository {
       null;
     const preparedRequest: { refusal?: ErrorResponseType } = {};
     let capturedTotalCreditsDeducted = 0;
+    let capturedTotalCreditsCharged = 0;
     let capturedBudgetCredits = 0;
     const capturedPinnedToolCount = tools ? Object.keys(tools).length : 0;
     let capturedDrainHandoff:
@@ -3474,6 +3477,7 @@ export class AiStreamRepository {
           // Compaction, tool steps and finalization all charge this run's writer.
           // Capture even when the provider returned before an assistant row existed.
           capturedTotalCreditsDeducted = ctx.dbWriter.totalCreditsDeducted;
+          capturedTotalCreditsCharged = ctx.dbWriter.totalCreditsCharged;
           capturedBudgetCredits = settledBudgetCredits(ctx.dbWriter);
           if (incognitoDelivery) {
             logIncognitoPageContact(
@@ -3998,6 +4002,7 @@ export class AiStreamRepository {
             providerErrorText: capturedProviderErrorText,
             providerFailureFinishReason: capturedProviderFailureFinishReason,
             totalCreditsDeducted: capturedTotalCreditsDeducted,
+            totalCreditsCharged: capturedTotalCreditsCharged,
             budgetCreditsUsed: capturedBudgetCredits,
             pinnedToolCount: capturedPinnedToolCount,
           },
