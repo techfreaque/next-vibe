@@ -204,7 +204,7 @@ export const config = {
     // structured-data logo) is unreachable.
     "/",
     // Retired link preview pictures (src/seo/retired-images.ts): redirected.
-    "/images/(careers-hero|home-hero|imprint-hero|not-found|privacy-hero|share-wordmark|terms-hero)\\.jpg",
+    "/images/(careers-hero|home-hero|imprint-hero|not-found|privacy-hero|terms-hero)\\.jpg",
     "/((?!_next/static|_next/image|image|images|favicon\\.ico|favicon\\.png|favicon\\.svg|logo\\.png|og-image\\.jpg|robots\\.txt|vibe-frame|voice-samples|api/[^/]+/manifest|_serverFn).*)",
   ],
 };

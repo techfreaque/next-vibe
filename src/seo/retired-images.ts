@@ -12,7 +12,6 @@ export const RETIRED_SHARE_IMAGE_PATHS: ReadonlySet<string> = new Set([
   "/images/imprint-hero.jpg",
   "/images/not-found.jpg",
   "/images/privacy-hero.jpg",
-  "/images/share-wordmark.jpg",
   "/images/terms-hero.jpg",
 ]);
 
