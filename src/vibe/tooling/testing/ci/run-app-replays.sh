@@ -113,6 +113,10 @@ bun test --isolate --timeout=20000 ./src/vibe/agent/ai-stream/cancel/cancel.e2e.
 bun test --isolate --timeout=20000 ./src/vibe/agent/skills/favorites/sync-browser.test.ts || failed=1
 bun test --isolate --timeout=20000 \
   ./src/vibe/agent/cortex/cortex-sync.test.ts || failed=1
+bun test --isolate --timeout=20000 \
+  ./src/vibe/agent/media-studio/history/history-return.e2e.test.ts || failed=1
+bun test --isolate --timeout=20000 \
+  ./src/vibe/agent/media-studio/history/lost-response.e2e.test.ts || failed=1
 if [[ "$failed" == 1 ]]; then
   # The tail holds only the last test file. A sync test that waited for a change
   # in vain (favorites FSB8) needs what the pair's socket, bridge and sync
