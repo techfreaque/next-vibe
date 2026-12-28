@@ -21,6 +21,7 @@ import {
   and,
   asc,
   eq,
+  exists,
   gt,
   gte,
   inArray,
@@ -884,10 +885,39 @@ export class ProviderCostsRepository {
     // Older schedules abandoned receipts when their next backoff crossed
     // expiry. Reclaim them under the same lease as pending rows.
     const finalLookupAt = sql<Date>`${attempts.startedAt} + make_interval(secs => ${NANO_GPT_FINAL_LOOKUP_AGE_MS / 1000})`;
+    const receiptWindowStart = new Date(
+      now.getTime() - NANO_GPT_RECEIPT_WINDOW_MS,
+    );
+    // Older runs marked the attempt settled as soon as a debit existed.
+    // Reclaim recent cut-offs only when the exact debit used a token estimate.
+    const estimatedDebit = db
+      .select({ id: creditTransactions.id })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.providerJobId, attempts.generationId),
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
+          sql`${creditTransactions.metadata}->>'apiProvider' = ${NANO_GPT_PROVIDER_ID}`,
+          sql`${creditTransactions.metadata}->>'billingBasis' = 'token_price'`,
+          sql`(${creditTransactions.amount} < 0 or ${creditTransactions.metadata} ? 'uncollectedCredits')`,
+        ),
+      );
     const due = and(
       lte(attempts.nextLookupAt, now),
       or(
         eq(attempts.lookupState, "pending"),
+        and(
+          eq(attempts.lookupState, "settled"),
+          eq(attempts.apiProvider, NANO_GPT_PROVIDER_ID),
+          eq(attempts.endedBy, "cancelled"),
+          eq(attempts.ledgered, true),
+          eq(attempts.lookupAttempts, 0),
+          isNull(attempts.providerCostUsd),
+          isNotNull(attempts.generationId),
+          gt(attempts.startedAt, receiptWindowStart),
+          gt(attempts.createdAt, receiptWindowStart),
+          exists(estimatedDebit),
+        ),
         and(
           eq(attempts.lookupState, "failed"),
           eq(attempts.apiProvider, NANO_GPT_PROVIDER_ID),
@@ -897,10 +927,7 @@ export class ProviderCostsRepository {
           ]),
           isNull(attempts.providerCostUsd),
           isNotNull(attempts.generationId),
-          gt(
-            attempts.startedAt,
-            new Date(now.getTime() - NANO_GPT_RECEIPT_WINDOW_MS),
-          ),
+          gt(attempts.startedAt, receiptWindowStart),
           or(
             and(
               eq(

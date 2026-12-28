@@ -306,6 +306,15 @@ describe("ProviderCostsRepository.settle", () => {
       const lookupRow = await insertAttempt(ids.absorbedLookup, null, 3);
       const pendingRow = await insertAttempt(ids.pending404, null, 4);
       const nanoPaid = await insertAttempt(ids.nanoLedgered, null, 5, ApiProvider.NANO_GPT);
+      await db
+        .update(providerGenerationAttempts)
+        .set({
+          endedBy: "cancelled",
+          lookupState: "settled",
+          settledAt: new Date(),
+          ledgered: true,
+        })
+        .where(eq(providerGenerationAttempts.id, nanoPaid));
       // The OpenRouter ledger ID cannot cover another provider's charge.
       const nanoAbsorbed = await insertAttempt(ids.ledgeredStep, null, 6, ApiProvider.NANO_GPT);
 
