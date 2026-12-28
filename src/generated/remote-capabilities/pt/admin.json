@@ -72934,6 +72934,265 @@
           },
           "schemaType": "primitive"
         },
+        "sourceTypes": {
+          "type": "form_field",
+          "fieldType": "multiselect",
+          "label": "Tipo de origem",
+          "options": [
+            {
+              "value": "enums.journalSourceType.MANUAL",
+              "label": "enums.journalSourceType.MANUAL"
+            },
+            {
+              "value": "enums.journalSourceType.AR_INVOICE",
+              "label": "enums.journalSourceType.AR_INVOICE"
+            },
+            {
+              "value": "enums.journalSourceType.AR_PAYMENT",
+              "label": "enums.journalSourceType.AR_PAYMENT"
+            },
+            {
+              "value": "enums.journalSourceType.AP_BILL",
+              "label": "enums.journalSourceType.AP_BILL"
+            },
+            {
+              "value": "enums.journalSourceType.AP_PAYMENT",
+              "label": "enums.journalSourceType.AP_PAYMENT"
+            },
+            {
+              "value": "enums.journalSourceType.SUPPLIER_EVIDENCE",
+              "label": "enums.journalSourceType.SUPPLIER_EVIDENCE"
+            },
+            {
+              "value": "enums.journalSourceType.BANK_RECONCILIATION",
+              "label": "enums.journalSourceType.BANK_RECONCILIATION"
+            },
+            {
+              "value": "enums.journalSourceType.POS_ORDER",
+              "label": "enums.journalSourceType.POS_ORDER"
+            },
+            {
+              "value": "enums.journalSourceType.TAX_PAYMENT",
+              "label": "enums.journalSourceType.TAX_PAYMENT"
+            },
+            {
+              "value": "enums.journalSourceType.PERIOD_CLOSE",
+              "label": "enums.journalSourceType.PERIOD_CLOSE"
+            },
+            {
+              "value": "enums.journalSourceType.CREDIT_TRANSACTION",
+              "label": "enums.journalSourceType.CREDIT_TRANSACTION"
+            },
+            {
+              "value": "enums.journalSourceType.REVENUE_RECOGNITION",
+              "label": "enums.journalSourceType.REVENUE_RECOGNITION"
+            },
+            {
+              "value": "enums.journalSourceType.STOCK_MOVEMENT",
+              "label": "enums.journalSourceType.STOCK_MOVEMENT"
+            },
+            {
+              "value": "enums.journalSourceType.SALES_DELIVERY",
+              "label": "enums.journalSourceType.SALES_DELIVERY"
+            },
+            {
+              "value": "enums.journalSourceType.OPENING_BALANCE",
+              "label": "enums.journalSourceType.OPENING_BALANCE"
+            },
+            {
+              "value": "enums.journalSourceType.AP_CREDIT_NOTE",
+              "label": "enums.journalSourceType.AP_CREDIT_NOTE"
+            },
+            {
+              "value": "enums.journalSourceType.AP_CREDIT_REFUND",
+              "label": "enums.journalSourceType.AP_CREDIT_REFUND"
+            },
+            {
+              "value": "enums.journalSourceType.EXPENSE_REPORT",
+              "label": "enums.journalSourceType.EXPENSE_REPORT"
+            },
+            {
+              "value": "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
+              "label": "enums.journalSourceType.EXPENSE_REIMBURSEMENT"
+            },
+            {
+              "value": "enums.journalSourceType.POS_CASH_DIFFERENCE",
+              "label": "enums.journalSourceType.POS_CASH_DIFFERENCE"
+            },
+            {
+              "value": "enums.journalSourceType.INTERCOMPANY",
+              "label": "enums.journalSourceType.INTERCOMPANY"
+            }
+          ],
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.journalSourceType.MANUAL": "enums.journalSourceType.MANUAL",
+                        "enums.journalSourceType.AR_INVOICE": "enums.journalSourceType.AR_INVOICE",
+                        "enums.journalSourceType.AR_PAYMENT": "enums.journalSourceType.AR_PAYMENT",
+                        "enums.journalSourceType.AP_BILL": "enums.journalSourceType.AP_BILL",
+                        "enums.journalSourceType.AP_PAYMENT": "enums.journalSourceType.AP_PAYMENT",
+                        "enums.journalSourceType.SUPPLIER_EVIDENCE": "enums.journalSourceType.SUPPLIER_EVIDENCE",
+                        "enums.journalSourceType.BANK_RECONCILIATION": "enums.journalSourceType.BANK_RECONCILIATION",
+                        "enums.journalSourceType.POS_ORDER": "enums.journalSourceType.POS_ORDER",
+                        "enums.journalSourceType.TAX_PAYMENT": "enums.journalSourceType.TAX_PAYMENT",
+                        "enums.journalSourceType.PERIOD_CLOSE": "enums.journalSourceType.PERIOD_CLOSE",
+                        "enums.journalSourceType.CREDIT_TRANSACTION": "enums.journalSourceType.CREDIT_TRANSACTION",
+                        "enums.journalSourceType.REVENUE_RECOGNITION": "enums.journalSourceType.REVENUE_RECOGNITION",
+                        "enums.journalSourceType.STOCK_MOVEMENT": "enums.journalSourceType.STOCK_MOVEMENT",
+                        "enums.journalSourceType.SALES_DELIVERY": "enums.journalSourceType.SALES_DELIVERY",
+                        "enums.journalSourceType.OPENING_BALANCE": "enums.journalSourceType.OPENING_BALANCE",
+                        "enums.journalSourceType.AP_CREDIT_NOTE": "enums.journalSourceType.AP_CREDIT_NOTE",
+                        "enums.journalSourceType.AP_CREDIT_REFUND": "enums.journalSourceType.AP_CREDIT_REFUND",
+                        "enums.journalSourceType.EXPENSE_REPORT": "enums.journalSourceType.EXPENSE_REPORT",
+                        "enums.journalSourceType.EXPENSE_REIMBURSEMENT": "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
+                        "enums.journalSourceType.POS_CASH_DIFFERENCE": "enums.journalSourceType.POS_CASH_DIFFERENCE",
+                        "enums.journalSourceType.INTERCOMPANY": "enums.journalSourceType.INTERCOMPANY"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.journalSourceType.MANUAL": "enums.journalSourceType.MANUAL",
+                      "enums.journalSourceType.AR_INVOICE": "enums.journalSourceType.AR_INVOICE",
+                      "enums.journalSourceType.AR_PAYMENT": "enums.journalSourceType.AR_PAYMENT",
+                      "enums.journalSourceType.AP_BILL": "enums.journalSourceType.AP_BILL",
+                      "enums.journalSourceType.AP_PAYMENT": "enums.journalSourceType.AP_PAYMENT",
+                      "enums.journalSourceType.SUPPLIER_EVIDENCE": "enums.journalSourceType.SUPPLIER_EVIDENCE",
+                      "enums.journalSourceType.BANK_RECONCILIATION": "enums.journalSourceType.BANK_RECONCILIATION",
+                      "enums.journalSourceType.POS_ORDER": "enums.journalSourceType.POS_ORDER",
+                      "enums.journalSourceType.TAX_PAYMENT": "enums.journalSourceType.TAX_PAYMENT",
+                      "enums.journalSourceType.PERIOD_CLOSE": "enums.journalSourceType.PERIOD_CLOSE",
+                      "enums.journalSourceType.CREDIT_TRANSACTION": "enums.journalSourceType.CREDIT_TRANSACTION",
+                      "enums.journalSourceType.REVENUE_RECOGNITION": "enums.journalSourceType.REVENUE_RECOGNITION",
+                      "enums.journalSourceType.STOCK_MOVEMENT": "enums.journalSourceType.STOCK_MOVEMENT",
+                      "enums.journalSourceType.SALES_DELIVERY": "enums.journalSourceType.SALES_DELIVERY",
+                      "enums.journalSourceType.OPENING_BALANCE": "enums.journalSourceType.OPENING_BALANCE",
+                      "enums.journalSourceType.AP_CREDIT_NOTE": "enums.journalSourceType.AP_CREDIT_NOTE",
+                      "enums.journalSourceType.AP_CREDIT_REFUND": "enums.journalSourceType.AP_CREDIT_REFUND",
+                      "enums.journalSourceType.EXPENSE_REPORT": "enums.journalSourceType.EXPENSE_REPORT",
+                      "enums.journalSourceType.EXPENSE_REIMBURSEMENT": "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
+                      "enums.journalSourceType.POS_CASH_DIFFERENCE": "enums.journalSourceType.POS_CASH_DIFFERENCE",
+                      "enums.journalSourceType.INTERCOMPANY": "enums.journalSourceType.INTERCOMPANY"
+                    },
+                    "options": [
+                      "enums.journalSourceType.MANUAL",
+                      "enums.journalSourceType.AR_INVOICE",
+                      "enums.journalSourceType.AR_PAYMENT",
+                      "enums.journalSourceType.AP_BILL",
+                      "enums.journalSourceType.AP_PAYMENT",
+                      "enums.journalSourceType.SUPPLIER_EVIDENCE",
+                      "enums.journalSourceType.BANK_RECONCILIATION",
+                      "enums.journalSourceType.POS_ORDER",
+                      "enums.journalSourceType.TAX_PAYMENT",
+                      "enums.journalSourceType.PERIOD_CLOSE",
+                      "enums.journalSourceType.CREDIT_TRANSACTION",
+                      "enums.journalSourceType.REVENUE_RECOGNITION",
+                      "enums.journalSourceType.STOCK_MOVEMENT",
+                      "enums.journalSourceType.SALES_DELIVERY",
+                      "enums.journalSourceType.OPENING_BALANCE",
+                      "enums.journalSourceType.AP_CREDIT_NOTE",
+                      "enums.journalSourceType.AP_CREDIT_REFUND",
+                      "enums.journalSourceType.EXPENSE_REPORT",
+                      "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
+                      "enums.journalSourceType.POS_CASH_DIFFERENCE",
+                      "enums.journalSourceType.INTERCOMPANY"
+                    ]
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.journalSourceType.MANUAL": "enums.journalSourceType.MANUAL",
+                      "enums.journalSourceType.AR_INVOICE": "enums.journalSourceType.AR_INVOICE",
+                      "enums.journalSourceType.AR_PAYMENT": "enums.journalSourceType.AR_PAYMENT",
+                      "enums.journalSourceType.AP_BILL": "enums.journalSourceType.AP_BILL",
+                      "enums.journalSourceType.AP_PAYMENT": "enums.journalSourceType.AP_PAYMENT",
+                      "enums.journalSourceType.SUPPLIER_EVIDENCE": "enums.journalSourceType.SUPPLIER_EVIDENCE",
+                      "enums.journalSourceType.BANK_RECONCILIATION": "enums.journalSourceType.BANK_RECONCILIATION",
+                      "enums.journalSourceType.POS_ORDER": "enums.journalSourceType.POS_ORDER",
+                      "enums.journalSourceType.TAX_PAYMENT": "enums.journalSourceType.TAX_PAYMENT",
+                      "enums.journalSourceType.PERIOD_CLOSE": "enums.journalSourceType.PERIOD_CLOSE",
+                      "enums.journalSourceType.CREDIT_TRANSACTION": "enums.journalSourceType.CREDIT_TRANSACTION",
+                      "enums.journalSourceType.REVENUE_RECOGNITION": "enums.journalSourceType.REVENUE_RECOGNITION",
+                      "enums.journalSourceType.STOCK_MOVEMENT": "enums.journalSourceType.STOCK_MOVEMENT",
+                      "enums.journalSourceType.SALES_DELIVERY": "enums.journalSourceType.SALES_DELIVERY",
+                      "enums.journalSourceType.OPENING_BALANCE": "enums.journalSourceType.OPENING_BALANCE",
+                      "enums.journalSourceType.AP_CREDIT_NOTE": "enums.journalSourceType.AP_CREDIT_NOTE",
+                      "enums.journalSourceType.AP_CREDIT_REFUND": "enums.journalSourceType.AP_CREDIT_REFUND",
+                      "enums.journalSourceType.EXPENSE_REPORT": "enums.journalSourceType.EXPENSE_REPORT",
+                      "enums.journalSourceType.EXPENSE_REIMBURSEMENT": "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
+                      "enums.journalSourceType.POS_CASH_DIFFERENCE": "enums.journalSourceType.POS_CASH_DIFFERENCE",
+                      "enums.journalSourceType.INTERCOMPANY": "enums.journalSourceType.INTERCOMPANY"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.journalSourceType.MANUAL": "enums.journalSourceType.MANUAL",
+                    "enums.journalSourceType.AR_INVOICE": "enums.journalSourceType.AR_INVOICE",
+                    "enums.journalSourceType.AR_PAYMENT": "enums.journalSourceType.AR_PAYMENT",
+                    "enums.journalSourceType.AP_BILL": "enums.journalSourceType.AP_BILL",
+                    "enums.journalSourceType.AP_PAYMENT": "enums.journalSourceType.AP_PAYMENT",
+                    "enums.journalSourceType.SUPPLIER_EVIDENCE": "enums.journalSourceType.SUPPLIER_EVIDENCE",
+                    "enums.journalSourceType.BANK_RECONCILIATION": "enums.journalSourceType.BANK_RECONCILIATION",
+                    "enums.journalSourceType.POS_ORDER": "enums.journalSourceType.POS_ORDER",
+                    "enums.journalSourceType.TAX_PAYMENT": "enums.journalSourceType.TAX_PAYMENT",
+                    "enums.journalSourceType.PERIOD_CLOSE": "enums.journalSourceType.PERIOD_CLOSE",
+                    "enums.journalSourceType.CREDIT_TRANSACTION": "enums.journalSourceType.CREDIT_TRANSACTION",
+                    "enums.journalSourceType.REVENUE_RECOGNITION": "enums.journalSourceType.REVENUE_RECOGNITION",
+                    "enums.journalSourceType.STOCK_MOVEMENT": "enums.journalSourceType.STOCK_MOVEMENT",
+                    "enums.journalSourceType.SALES_DELIVERY": "enums.journalSourceType.SALES_DELIVERY",
+                    "enums.journalSourceType.OPENING_BALANCE": "enums.journalSourceType.OPENING_BALANCE",
+                    "enums.journalSourceType.AP_CREDIT_NOTE": "enums.journalSourceType.AP_CREDIT_NOTE",
+                    "enums.journalSourceType.AP_CREDIT_REFUND": "enums.journalSourceType.AP_CREDIT_REFUND",
+                    "enums.journalSourceType.EXPENSE_REPORT": "enums.journalSourceType.EXPENSE_REPORT",
+                    "enums.journalSourceType.EXPENSE_REIMBURSEMENT": "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
+                    "enums.journalSourceType.POS_CASH_DIFFERENCE": "enums.journalSourceType.POS_CASH_DIFFERENCE",
+                    "enums.journalSourceType.INTERCOMPANY": "enums.journalSourceType.INTERCOMPANY"
+                  },
+                  "options": [
+                    "enums.journalSourceType.MANUAL",
+                    "enums.journalSourceType.AR_INVOICE",
+                    "enums.journalSourceType.AR_PAYMENT",
+                    "enums.journalSourceType.AP_BILL",
+                    "enums.journalSourceType.AP_PAYMENT",
+                    "enums.journalSourceType.SUPPLIER_EVIDENCE",
+                    "enums.journalSourceType.BANK_RECONCILIATION",
+                    "enums.journalSourceType.POS_ORDER",
+                    "enums.journalSourceType.TAX_PAYMENT",
+                    "enums.journalSourceType.PERIOD_CLOSE",
+                    "enums.journalSourceType.CREDIT_TRANSACTION",
+                    "enums.journalSourceType.REVENUE_RECOGNITION",
+                    "enums.journalSourceType.STOCK_MOVEMENT",
+                    "enums.journalSourceType.SALES_DELIVERY",
+                    "enums.journalSourceType.OPENING_BALANCE",
+                    "enums.journalSourceType.AP_CREDIT_NOTE",
+                    "enums.journalSourceType.AP_CREDIT_REFUND",
+                    "enums.journalSourceType.EXPENSE_REPORT",
+                    "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
+                    "enums.journalSourceType.POS_CASH_DIFFERENCE",
+                    "enums.journalSourceType.INTERCOMPANY"
+                  ]
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "hidden": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "dateFrom": {
           "type": "form_field",
           "fieldType": "date",

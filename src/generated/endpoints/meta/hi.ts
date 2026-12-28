@@ -4542,6 +4542,7 @@ const chunk0: EndpointMeta[] = [
           "search",
           "status",
           "sourceType",
+          "sourceTypes",
           "periodId",
           "dateFrom",
           "dateTo",
