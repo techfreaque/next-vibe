@@ -89,7 +89,6 @@ import {
 } from "../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../permissions/public-access";
 import { withOwnedPostedAttachments } from "../../../posted-attachment-access";
-import { storeReceivedFiles } from "../../../storage/received-files";
 import {
   isCompletedGeneratedMedia,
   isCompletedMediaToolResult,
@@ -2013,20 +2012,10 @@ export class MessagesRepository {
         }
       }
 
-      const messageId = data.id ?? crypto.randomUUID();
-      const metadata = await storeReceivedFiles(
-        await withOwnedPostedAttachments(
-          clientPostedMetadata(data.metadata),
-          data.threadId,
-          user,
-        ),
-        {
-          path: "message-post",
-          threadId: data.threadId,
-          messageId,
-          owner: user.isPublic ? { leadId: user.leadId } : { userId: user.id },
-          logger,
-        },
+      const metadata = await withOwnedPostedAttachments(
+        clientPostedMetadata(data.metadata),
+        data.threadId,
+        user,
       );
       const authorName =
         !user.isPublic &&
@@ -2034,6 +2023,7 @@ export class MessagesRepository {
           thread.rootFolderId === DefaultFolderId.SHARED)
           ? await UserRepository.getUserPublicName(user.id, logger)
           : null;
+      const messageId = data.id ?? crypto.randomUUID();
       // Stamped here, not read back via RETURNING: the id and time are known.
       const createdAt = new Date();
 
@@ -2103,8 +2093,9 @@ export class MessagesRepository {
     } catch (error) {
       logger.error("Error creating message", parseError(error));
       return fail({
-        // The error of a query holds the message itself and the SQL.
-        message: t("post.errors.server.title"),
+        message: t("post.errors.server.detail", {
+          error: parseError(error).message,
+        }),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
@@ -2576,6 +2567,7 @@ export class MessagesRemoteRepository {
     }
     const role = raw.role;
     const content = raw.content ?? "";
+    const metadata = raw.metadata ?? {};
     const updatedAt = raw.updatedAt ? new Date(raw.updatedAt) : new Date();
     // Never trust a wire authorId: a mirrored thread is the caller's own, so
     // any authored message is attributed to the authenticated user.
@@ -2686,13 +2678,6 @@ export class MessagesRemoteRepository {
             ELSE LEAST(${chatMessages.createdAt}, ${new Date(raw.createdAt)})
           END`
       : sql`${chatMessages.createdAt}`;
-    const metadata = await storeReceivedFiles(raw.metadata, {
-      path: "relay-message-created",
-      threadId: msgThreadId,
-      messageId: msgId,
-      owner: { userId: ownerId },
-      logger,
-    });
     const [updated] = await db
       .insert(chatMessages)
       .values({
@@ -2842,34 +2827,24 @@ export class MessagesRemoteRepository {
     if (!msg?.id) {
       return;
     }
-    const ownerId = await guardRemoteMessageWrite({
-      user,
-      logger,
-      event: "error",
-      threadIds: [urlPathParams.threadId],
-      messageIds: [msg.id],
-    });
-    if (!ownerId) {
+    if (
+      !(await guardRemoteMessageWrite({
+        user,
+        logger,
+        event: "error",
+        threadIds: [urlPathParams.threadId],
+        messageIds: [msg.id],
+      }))
+    ) {
       return;
     }
     const errorThreadId = urlPathParams.threadId;
-    // Without its thread a file has no place to be stored in.
-    const errorMetadata =
-      typeof errorThreadId === "string" && errorThreadId.length > 0
-        ? await storeReceivedFiles(msg.metadata, {
-            path: "relay-error",
-            threadId: errorThreadId,
-            messageId: msg.id,
-            owner: { userId: ownerId },
-            logger,
-          })
-        : { ...msg.metadata, attachments: undefined };
     await db
       .update(chatMessages)
       .set({
         content: msg.content ?? "",
         metadata: msg.metadata
-          ? sql`COALESCE(metadata, '{}'::jsonb) || jsonb_strip_nulls(${JSON.stringify(errorMetadata)}::jsonb)`
+          ? sql`COALESCE(metadata, '{}'::jsonb) || jsonb_strip_nulls(${JSON.stringify(msg.metadata)}::jsonb)`
           : sql`metadata`,
         updatedAt: new Date(),
       })
@@ -2919,14 +2894,15 @@ export class MessagesRemoteRepository {
     if (!msg?.id || !msg.content || typeof threadId !== "string") {
       return;
     }
-    const ownerId = await guardRemoteMessageWrite({
-      user,
-      logger,
-      event: "content-done",
-      threadIds: [threadId],
-      messageIds: [msg.id],
-    });
-    if (!ownerId) {
+    if (
+      !(await guardRemoteMessageWrite({
+        user,
+        logger,
+        event: "content-done",
+        threadIds: [threadId],
+        messageIds: [msg.id],
+      }))
+    ) {
       return;
     }
     const tokenMetadata = JSON.stringify({
@@ -2948,13 +2924,7 @@ export class MessagesRemoteRepository {
         role: ChatMessageRole.ASSISTANT,
         isAI: true,
         content: msg.content,
-        metadata: await storeReceivedFiles(msg.metadata, {
-          path: "relay-content-done",
-          threadId,
-          messageId: msg.id,
-          owner: { userId: ownerId },
-          logger,
-        }),
+        metadata: msg.metadata ?? {},
         createdAt: STUB_CREATED_AT,
         updatedAt: STUB_CREATED_AT,
       })
@@ -3308,14 +3278,15 @@ export class MessagesRemoteRepository {
     if (!msg?.id) {
       return;
     }
-    const ownerId = await guardRemoteMessageWrite({
-      user,
-      logger,
-      event: "tokens-updated",
-      threadIds: [threadId],
-      messageIds: [msg.id],
-    });
-    if (!ownerId) {
+    if (
+      !(await guardRemoteMessageWrite({
+        user,
+        logger,
+        event: "tokens-updated",
+        threadIds: [threadId],
+        messageIds: [msg.id],
+      }))
+    ) {
       return;
     }
     const tokenMetadata = {
@@ -3338,13 +3309,7 @@ export class MessagesRemoteRepository {
           role: ChatMessageRole.ASSISTANT,
           isAI: true,
           content: "",
-          metadata: await storeReceivedFiles(msg.metadata, {
-            path: "relay-tokens-updated",
-            threadId,
-            messageId: msg.id,
-            owner: { userId: ownerId },
-            logger,
-          }),
+          metadata: msg.metadata ?? {},
         })
         .onConflictDoUpdate({
           target: chatMessages.id,

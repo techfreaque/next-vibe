@@ -1,4 +1,4 @@
-import { describe, expect, it, jest, spyOn } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -31,7 +31,7 @@ import {
   isResendableApproval,
   type SendAttempt,
   sendRefusalFromCheck,
-  sendUntilAnswered,
+  sendWithOneResend,
 } from "./confirm-admitted-send";
 
 const send = definitions.POST.requestSchema.parse(
@@ -117,7 +117,7 @@ describe("resendable tool approval", () => {
   });
 });
 
-describe("sendUntilAnswered", () => {
+describe("sendWithOneResend", () => {
   const logger: EndpointLogger = {
     debug: () => undefined,
     info: () => undefined,
@@ -136,7 +136,7 @@ describe("sendUntilAnswered", () => {
   ): Promise<{ calls: number; result: { success: boolean } }> => {
     const attempt: { requestId?: string; lostResponseAdmitted?: boolean } = {};
     let calls = 0;
-    const result = await sendUntilAnswered({
+    const result = await sendWithOneResend({
       data,
       attempt,
       signal: new AbortController().signal,
@@ -180,72 +180,14 @@ describe("sendUntilAnswered", () => {
     },
   );
 
-  it("ends after a copy whose fate nobody can prove", async () => {
+  it("never sends a third time", async () => {
     const { calls } = await run(send, false, lost);
-    expect(calls).toBe(2);
-  });
-
-  it("keeps sending the same message until the server answers, and says so", async () => {
-    jest.useFakeTimers();
-    try {
-      const attempt: SendAttempt = {};
-      const sentIds: (string | null | undefined)[] = [];
-      let undelivered = 0;
-      const sending = sendUntilAnswered({
-        data: send,
-        attempt,
-        signal: new AbortController().signal,
-        logger,
-        isThreadPendingCreate: notPending,
-        onUndelivered: () => {
-          undelivered++;
-        },
-        sendPost: async () => {
-          sentIds.push(send.userMessageId);
-          attempt.lostResponseAdmitted = false;
-          return sentIds.length < 5 ? lost : ok;
-        },
-      });
-      for (let i = 0; i < 60; i++) {
-        jest.advanceTimersByTime(1_000);
-        for (let k = 0; k < 10; k++) {
-          await Promise.resolve();
-        }
-      }
-      expect(await sending).toEqual(ok);
-      expect(sentIds).toEqual(Array(5).fill(send.userMessageId));
-      expect(undelivered).toBe(4);
-    } finally {
-      jest.useRealTimers();
-    }
-  });
-
-  it("Stop ends the copies", async () => {
-    const stop = new AbortController();
-    const attempt: SendAttempt = {};
-    let calls = 0;
-    const result = await sendUntilAnswered({
-      data: send,
-      attempt,
-      signal: stop.signal,
-      logger,
-      isThreadPendingCreate: notPending,
-      sendPost: async () => {
-        calls++;
-        attempt.lostResponseAdmitted = false;
-        if (calls === 2) {
-          setTimeout(() => stop.abort(), 5);
-        }
-        return lost;
-      },
-    });
-    expect(result).toEqual(lost);
     expect(calls).toBe(2);
   });
 
   it("resends a stable multipart send when its successful response body was lost", async () => {
     let calls = 0;
-    const result = await sendUntilAnswered({
+    const result = await sendWithOneResend({
       data: { ...send, attachments: [new File(["attachment"], "draft.txt")] },
       attempt: { lostResponseAdmitted: false },
       signal: new AbortController().signal,
@@ -291,7 +233,7 @@ describe("sendUntilAnswered", () => {
       const controller = new AbortController();
       let calls = 0;
       try {
-        const result = sendUntilAnswered({
+        const result = sendWithOneResend({
           data: multipart
             ? { ...send, attachments: [new File(["attachment"], "draft.txt")] }
             : send,
@@ -358,7 +300,7 @@ describe("sendUntilAnswered", () => {
     const now = spyOn(Date, "now").mockReturnValue(0);
     try {
       let calls = 0;
-      const result = await sendUntilAnswered({
+      const result = await sendWithOneResend({
         data: { ...send, rootFolderId: DefaultFolderId.INCOGNITO },
         attempt: { lostResponseAdmitted: false },
         signal: new AbortController().signal,
@@ -398,7 +340,7 @@ describe("sendUntilAnswered", () => {
       });
       let calls = 0;
       try {
-        const result = await sendUntilAnswered({
+        const result = await sendWithOneResend({
           data: {
             ...send,
             rootFolderId: DefaultFolderId.INCOGNITO,
@@ -439,7 +381,7 @@ describe("sendUntilAnswered", () => {
     let calls = 0;
     setConcurrentDropRetryDelaysForTests([25]);
     try {
-      const resumed = sendUntilAnswered({
+      const resumed = sendWithOneResend({
         data,
         attempt,
         signal: controller.signal,
@@ -533,7 +475,7 @@ describe("sendUntilAnswered", () => {
           lostResponseAdmitted: false,
         };
         let calls = 0;
-        const result = await sendUntilAnswered({
+        const result = await sendWithOneResend({
           data,
           attempt,
           signal: new AbortController().signal,
@@ -628,7 +570,7 @@ describe("sendUntilAnswered", () => {
     ).toBe(false);
     const attempt: { requestId?: string; lostResponseAdmitted?: boolean } = {};
     let calls = 0;
-    const result = await sendUntilAnswered({
+    const result = await sendWithOneResend({
       data: send,
       attempt,
       signal: new AbortController().signal,
@@ -661,7 +603,7 @@ describe("sendUntilAnswered", () => {
     };
     let calls = 0;
     try {
-      const result = await sendUntilAnswered({
+      const result = await sendWithOneResend({
         data,
         attempt,
         signal: new AbortController().signal,
@@ -689,7 +631,7 @@ describe("sendUntilAnswered", () => {
     const controller = new AbortController();
     controller.abort();
     let calls = 0;
-    await sendUntilAnswered({
+    await sendWithOneResend({
       data: send,
       attempt,
       signal: controller.signal,
@@ -702,7 +644,7 @@ describe("sendUntilAnswered", () => {
     });
     expect(calls).toBe(1);
     calls = 0;
-    await sendUntilAnswered({
+    await sendWithOneResend({
       data: send,
       attempt,
       signal: new AbortController().signal,
@@ -717,7 +659,7 @@ describe("sendUntilAnswered", () => {
   });
 });
 
-describe("sendUntilAnswered lost-send report", () => {
+describe("sendWithOneResend lost-send report", () => {
   const logger: EndpointLogger = {
     debug: () => undefined,
     info: () => undefined,
@@ -745,7 +687,7 @@ describe("sendUntilAnswered lost-send report", () => {
     const signal = new AbortController().signal;
     const settlements: LostWriteSettlement[] = [];
     let calls = 0;
-    await sendUntilAnswered({
+    await sendWithOneResend({
       data,
       attempt,
       signal,
@@ -991,7 +933,7 @@ describe("refusal of a send whose answer the browser lost (prod MC8EMYt1tqiS9GYk
     const settlements: LostWriteSettlement[] = [];
     let calls = 0;
     const lost = { success: false, noHttpResponse: true } as const;
-    const result = await sendUntilAnswered({
+    const result = await sendWithOneResend({
       data: send,
       attempt,
       signal,

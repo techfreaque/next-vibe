@@ -59,8 +59,6 @@ export const translations: typeof enTranslations = {
   },
   generationProgress: {
     thinking: "Berpikir…",
-    notArrived:
-      "Pesanmu belum sampai. Koneksi tidak merespons, kami terus mencoba.",
     receiving: "Menerima respons…",
     spentSoFar: "Terpakai sejauh ini: {{cost}} kredit",
   },

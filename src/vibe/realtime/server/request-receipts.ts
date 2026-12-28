@@ -106,13 +106,6 @@ export interface RequestReceipt {
 export const EDGE_UPLOAD_RECEIPT_MESSAGE = "Edge upload receipt";
 
 const RECEIPT_TTL_MS = 30 * 60 * 1000;
-/**
- * How long an outage can be judged after it began: whether a request of the
- * page reached us, and whether our edge served others meanwhile. A phone in a
- * pocket reports an outage only when it is used again (prod ah0xWjUkCzjp7TgO
- * 12-27: 48 minutes later, when the receipts of 30 minutes were gone).
- */
-export const OUTAGE_EVIDENCE_TTL_MS = 3 * 60 * 60 * 1000;
 const MAX_LOCAL_RECEIPTS = 2000;
 const REDIS_TIMEOUT_MS = 1000;
 const KEY_PREFIX = "request-receipt:";
@@ -361,7 +354,7 @@ export async function recordRequestReceipt(
     await store.put(
       receiptKey(requestId, scope),
       JSON.stringify(receipt),
-      OUTAGE_EVIDENCE_TTL_MS,
+      RECEIPT_TTL_MS,
     );
   } catch {
     // Evidence only; never fails a request.
@@ -484,9 +477,8 @@ export async function readSendAnswer(
 }
 
 /**
- * The message whose answer its sender stopped, with the time of the Stop. The
- * run may start only after the Stop, on the other node, so it reads this once
- * it listens for itself.
+ * The message whose answer its sender stopped. The run may start only after the
+ * Stop, on the other node, so it reads this once it listens for itself.
  */
 function stoppedMessageKey(ownerKey: string, messageId: string): string {
   return `stopped-message:${ownerKey}:${messageId}`;
@@ -501,28 +493,25 @@ export async function noteStoppedMessage(
     return;
   }
   try {
-    const key = stoppedMessageKey(ownerKey, messageId);
-    // A Stop that is sent again is still the first one: what the person wrote
-    // after it is a message of its own.
-    if ((await store.get(key)) === null) {
-      await store.put(key, String(Date.now()), RECEIPT_TTL_MS);
-    }
+    await store.put(
+      stoppedMessageKey(ownerKey, messageId),
+      "1",
+      RECEIPT_TTL_MS,
+    );
   } catch {
     // The Stop still reaches a run that listens already.
   }
 }
 
-/** When the sender stopped the answer to this message, or null. */
-export async function messageStoppedAt(
+export async function wasMessageStopped(
   ownerKey: string,
   messageId: string,
   store: RequestReceiptStore = defaultStore,
-): Promise<Date | null> {
+): Promise<boolean> {
   try {
-    const at = await store.get(stoppedMessageKey(ownerKey, messageId));
-    return at === null ? null : new Date(Number(at));
+    return (await store.get(stoppedMessageKey(ownerKey, messageId))) !== null;
   } catch {
-    return null;
+    return false;
   }
 }
 

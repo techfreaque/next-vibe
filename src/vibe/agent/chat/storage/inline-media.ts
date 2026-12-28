@@ -17,7 +17,7 @@ const BARE_FILES: readonly (readonly [RegExp, string])[] = [
   [/^iVBORw0KGg/, "image/png"],
   [/^\/9j\//, "image/jpeg"],
   [/^R0lGOD/, "image/gif"],
-  [/^UklGR.{6}XRUJQ/, "image/webp"],
+  [/^UklGR.{10}V0VCU/, "image/webp"],
   [/^UklGR/, "audio/wav"],
   [/^(?:SUQz|\/\/[su][A-Za-z0-9+/])/, "audio/mpeg"],
   [/^T2dnUw/, "audio/ogg"],
@@ -28,18 +28,12 @@ const BARE_FILES: readonly (readonly [RegExp, string])[] = [
   [/^UEsDB/, "application/zip"],
 ];
 
-/** The type of a base64 file by its first bytes. */
-export function fileTypeFromStart(value: string): string | undefined {
-  const start = value.slice(0, 40);
-  return BARE_FILES.find(([pattern]) => pattern.test(start))?.[1];
-}
-
 /** The type of a string that is nothing but the base64 of a whole file. */
 export function bareFileType(value: string): string | undefined {
   if (value.length < SMALLEST_FILE) {
     return undefined;
   }
-  const type = fileTypeFromStart(value);
+  const type = BARE_FILES.find(([start]) => start.test(value.slice(0, 40)))?.[1];
   return type && /^[A-Za-z0-9+/_-]+={0,2}$/.test(value) ? type : undefined;
 }
 

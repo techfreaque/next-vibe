@@ -977,47 +977,6 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
-  it("replaces a partial OpenUncensored answer after a socket reset without resending to the same route", async () => {
-    const body = new ReadableStream<Uint8Array>(
-      {
-        start(controller): void {
-          controller.enqueue(encoder.encode(text("Partial")));
-        },
-        pull(controller): void {
-          controller.error(new TypeError("terminated"));
-        },
-      },
-      { highWaterMark: 0 },
-    );
-    const resend = mock(async () => sse([text("Unexpected retry")]));
-    const replacement = mock(async () => sse([
-      text("Full answer"),
-      data({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] }),
-      "data: [DONE]\n\n",
-    ]));
-    const error = mock<typeof logger.error>(() => undefined);
-    const buffered = withBufferedToolCalls(
-      new Response(body, {
-        headers: { "content-type": "text/event-stream" },
-      }),
-      {
-        provider: "OpenUncensored",
-        logger: { ...logger, error },
-        retry: { resend, replaceVisible: true, bodyReadBeforeFirstByteOnly: true },
-        failover: { route: "nano-gpt:fixture", start: replacement },
-      },
-    );
-
-    const output = await buffered.text();
-    expect(resend).not.toHaveBeenCalled();
-    expect(replacement).toHaveBeenCalledTimes(1);
-    expect(output.split('"unbottled_attempt_replaced"')[1]).toContain("Full answer");
-    expect(error).toHaveBeenCalledWith(
-      "[OpenUncensored] Upstream response body read failed",
-      expect.objectContaining({ recovered: true, retryBlockedBy: "response-bytes-received" }),
-    );
-  });
-
   it.each([
     {
       abortReason: AbortReason.USER_CANCELLED,

@@ -10,7 +10,6 @@ import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 
 import type { DefaultFolderId } from "../../../../core/execution-context";
-import { NEW_MESSAGE_ID } from "../../../chat/enum";
 import { useChatStore } from "../../../chat/hooks/store";
 import {
   useChatNavigationStore,
@@ -18,12 +17,6 @@ import {
 } from "../../../chat/hooks/use-chat-navigation-store";
 import { useChatInputStore } from "../hooks/input-store";
 import type { SendMessageResult } from "../hooks/send-message";
-import {
-  forgetUnsentMessage,
-  identityForSend,
-  keepUnsentMessage,
-  type SendIdentity,
-} from "../hooks/unsent-message";
 import { getDraftKey, getThreadDraftKey } from "../hooks/use-input-autosave";
 import {
   getCommittedThreadUrl,
@@ -41,7 +34,6 @@ interface UseInputHandlersProps {
     params: {
       content: string;
       threadId?: string;
-      identity?: SendIdentity;
       parentId?: string;
       toolConfirmations?: Array<{
         messageId: string;
@@ -208,27 +200,10 @@ export function useInputHandlers({
       // the composer belongs to the next message, even while this send is pending.
       const restoreDraft = composer.consumeDraft(draftKey, true);
       const submission = composer.beginSubmission(draftKey);
-      const { activeThreadId, currentRootFolderId } = original;
-      const openThreadId =
-        activeThreadId === NEW_MESSAGE_ID ? null : activeThreadId;
-      const identity = identityForSend(draftKey, input, !openThreadId);
-      keepUnsentMessage(
-        draftKey,
-        {
-          messageId: identity.messageId,
-          threadId: openThreadId ?? identity.newThreadId ?? "",
-          isNewThread: !openThreadId,
-          rootFolderId: currentRootFolderId,
-          input,
-        },
-        attachments,
-        logger,
-      );
       const result = await sendMessageRef
         .current(
           {
             content: input,
-            identity,
             attachments,
             imageSize,
             imageQuality,
@@ -243,10 +218,7 @@ export function useInputHandlers({
             }
           },
         )
-        .finally(() => {
-          submission.finish();
-          void forgetUnsentMessage(draftKey, identity.messageId, logger);
-        });
+        .finally(submission.finish);
       publishThreadUrl(result, updateUrl);
       if (result.success) {
         return;

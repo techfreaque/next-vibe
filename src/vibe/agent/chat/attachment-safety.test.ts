@@ -147,7 +147,7 @@ describe("safeAttachmentUrl", () => {
 });
 
 describe("clientPostedMetadata", () => {
-  test("keeps only validated attachments, their bytes for the storage", () => {
+  test("keeps only validated attachments without bytes", () => {
     const stored = clientPostedMetadata({
       attachments: [
         {
@@ -180,22 +180,9 @@ describe("clientPostedMetadata", () => {
           filename: "x.png",
           mimeType: "image/png",
           size: 3,
-          data: "AAAA",
         },
       ],
     });
-    const file = { id: "a", filename: "a", mimeType: "image/png", size: 3 };
-    expect(
-      clientPostedMetadata({
-        attachments: [
-          { ...file, url: "data:image/png;base64,AAAA" },
-          { ...file, url: "/files/a.png", data: "AAAA" },
-        ],
-      }).attachments,
-    ).toEqual([
-      { ...file, url: "", data: "AAAA" },
-      { ...file, url: "/files/a.png" },
-    ]);
   });
 
   test("server-owned keys alone store nothing", () => {

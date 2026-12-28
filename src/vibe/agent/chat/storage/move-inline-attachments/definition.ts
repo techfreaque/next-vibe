@@ -42,15 +42,8 @@ const { POST } = createEndpoint({
         scanned: 500,
         matched: 4,
         encodedBytes: 524288,
-        files: 4,
-        fileBytes: 393216,
-        undecodable: 0,
-        wrongType: 0,
-        changedMeanwhile: 0,
-        failed: 0,
         moved: 0,
-        walBytes: null,
-        stopped: null,
+        skipped: 0,
         nextCursor: "00000000-0000-4000-8000-000000000001",
       },
     },
@@ -59,7 +52,6 @@ const { POST } = createEndpoint({
 
 export type MoveInlineAttachmentInput = typeof POST.types.RequestOutput;
 export type MoveInlineAttachmentOutput = typeof POST.types.ResponseOutput;
-export type MoveStop = NonNullable<MoveInlineAttachmentOutput["stopped"]>;
 
 const definitions = { POST };
 export default definitions;

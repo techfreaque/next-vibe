@@ -57,50 +57,15 @@ export const moveInlineAttachmentFields = objectField(scopedTranslation, {
       label: "encodedBytes",
       schema: z.number(),
     }),
-    files: responseField(scopedTranslation, {
-      type: WidgetType.TEXT,
-      label: "files",
-      schema: z.number(),
-    }),
-    fileBytes: responseField(scopedTranslation, {
-      type: WidgetType.TEXT,
-      label: "fileBytes",
-      schema: z.number(),
-    }),
-    undecodable: responseField(scopedTranslation, {
-      type: WidgetType.TEXT,
-      label: "undecodable",
-      schema: z.number(),
-    }),
-    wrongType: responseField(scopedTranslation, {
-      type: WidgetType.TEXT,
-      label: "wrongType",
-      schema: z.number(),
-    }),
-    changedMeanwhile: responseField(scopedTranslation, {
-      type: WidgetType.TEXT,
-      label: "changedMeanwhile",
-      schema: z.number(),
-    }),
-    failed: responseField(scopedTranslation, {
-      type: WidgetType.TEXT,
-      label: "failedMessages",
-      schema: z.number(),
-    }),
     moved: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "moved",
       schema: z.number(),
     }),
-    walBytes: responseField(scopedTranslation, {
+    skipped: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
-      label: "walBytes",
-      schema: z.number().nullable(),
-    }),
-    stopped: responseField(scopedTranslation, {
-      type: WidgetType.TEXT,
-      label: "stopped",
-      schema: z.enum(["release", "cpuSteal", "otherRun"]).nullable(),
+      label: "skipped",
+      schema: z.number(),
     }),
     nextCursor: responseField(scopedTranslation, {
       type: WidgetType.TEXT,

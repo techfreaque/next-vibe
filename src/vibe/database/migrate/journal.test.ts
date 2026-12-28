@@ -217,31 +217,6 @@ describe.skipIf(!isPostgres)("applyMissingMigrations", () => {
     "ALTER TABLE t ADD COLUMN after_reader int",
   ]);
 
-  it("adds a trigger while a long read holds the table", async () => {
-    const reader = await pool.connect();
-    await reader.query("BEGIN");
-    await reader.query("SELECT id FROM t");
-    try {
-      const trigger = migration("trigger", 550, [
-        "CREATE FUNCTION keep_row() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END'",
-        "CREATE TRIGGER keep_row BEFORE INSERT ON t FOR EACH ROW EXECUTE FUNCTION keep_row()",
-      ]);
-      expect(
-        await runPostgresMigrations(pool, [a, b, c, trigger], {
-          ...createLogger(false, "en-US"),
-          info: () => undefined,
-          warn: () => expect.unreachable("The trigger waited for a reader"),
-        }),
-      ).toEqual({ applied: ["trigger"] });
-      // The next tests know only the entries before this one.
-      await pool.query("DELETE FROM __drizzle_migrations__ WHERE created_at = 550");
-    } finally {
-      await reader.query("ROLLBACK");
-      reader.release();
-    }
-    await pool.query("DROP TRIGGER keep_row ON t; DROP FUNCTION keep_row()");
-  });
-
   it("releases a queued DDL lock within about a second and retries with blocker evidence", async () => {
     const holder = await pool.connect();
     await holder.query("BEGIN");

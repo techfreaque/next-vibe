@@ -61,7 +61,7 @@ interface ThreadedSharedProps {
     content: string,
     audioInput: { file: File } | undefined,
     attachments: File[] | undefined,
-  ) => Promise<boolean>;
+  ) => Promise<void>;
   onRetryMessage?: (
     messageId: string,
     attachments: File[] | undefined,
@@ -201,19 +201,19 @@ function ThreadedMessage({
         content: string,
         audioInput: { file: File } | undefined,
         attachments: File[] | undefined,
-      ) => Promise<boolean>,
-    ): Promise<boolean> => {
+      ) => Promise<void>,
+    ) => {
       if (!onBranch) {
-        return false;
+        return;
       }
       try {
-        // Editor closed via event-handlers.ts when USER MESSAGE_CREATED arrives
-        return await onBranch(
+        await onBranch(
           messageId,
           content,
           undefined,
           editorAttachments.length > 0 ? editorAttachments : undefined,
         );
+        // Editor closed via event-handlers.ts when USER MESSAGE_CREATED arrives
       } catch (error) {
         const errorObj =
           error instanceof Error ? error : new Error(String(error));
@@ -221,7 +221,6 @@ function ThreadedMessage({
           "widget.messages.actions.handleBranchEdit.error",
           errorObj,
         );
-        return false;
       }
     },
     [logger, editorAttachments],

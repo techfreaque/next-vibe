@@ -158,58 +158,88 @@ export async function fetchAncestorBranch(
   try {
     result = await db.execute<ChatMessage>(sql`
     /* ai-ancestor-branch */
-    -- Keep large message bodies and metadata out of the recursive work table.
     WITH RECURSIVE ancestors AS (
       SELECT
-        m.id,
-        m.parent_id,
-        ${jsonbBool(sql.raw("m.metadata"), "isCompacting")} IS TRUE AND
-          ${jsonbBool(sql.raw("m.metadata"), "compactingFailed")} IS NOT TRUE AS at_summary,
-        1 AS depth,
-        ARRAY[m.id] AS visited
-      FROM ${chatMessages} m
-      WHERE m.id = ${startId}
-        AND m.thread_id = ${threadId}
+        id,
+        thread_id        AS "threadId",
+        parent_id        AS "parentId",
+        sequence_id      AS "sequenceId",
+        role,
+        content,
+        metadata,
+        model,
+        tone             AS "skill",
+        upvotes,
+        downvotes,
+        author_id        AS "authorId",
+        author_name      AS "authorName",
+        is_ai            AS "isAI",
+        error_type       AS "errorType",
+        error_message    AS "errorMessage",
+        error_code       AS "errorCode",
+        created_at       AS "createdAt",
+        updated_at       AS "updatedAt",
+        1                AS depth,
+        ARRAY[id]        AS visited
+      FROM ${chatMessages}
+      WHERE id = ${startId}
+        AND thread_id = ${threadId}
 
       UNION ALL
 
       SELECT
         m.id,
-        m.parent_id,
-        ${jsonbBool(sql.raw("m.metadata"), "isCompacting")} IS TRUE AND
-          ${jsonbBool(sql.raw("m.metadata"), "compactingFailed")} IS NOT TRUE,
-        a.depth + 1,
-        a.visited || m.id
+        m.thread_id      AS "threadId",
+        m.parent_id      AS "parentId",
+        m.sequence_id    AS "sequenceId",
+        m.role,
+        m.content,
+        m.metadata,
+        m.model,
+        m.tone           AS "skill",
+        m.upvotes,
+        m.downvotes,
+        m.author_id      AS "authorId",
+        m.author_name    AS "authorName",
+        m.is_ai          AS "isAI",
+        m.error_type     AS "errorType",
+        m.error_message  AS "errorMessage",
+        m.error_code     AS "errorCode",
+        m.created_at     AS "createdAt",
+        m.updated_at     AS "updatedAt",
+        a.depth + 1      AS depth,
+        a.visited || m.id AS visited
       FROM ${chatMessages} m
-      INNER JOIN ancestors a ON m.id = a.parent_id
+      INNER JOIN ancestors a ON m.id = a."parentId"
         AND m.thread_id = ${threadId}
       WHERE a.depth < ${boundedMaxDepth}
-        AND NOT a.at_summary
         AND NOT (m.id = ANY(a.visited))
+        AND NOT (
+          ${jsonbBool(sql.raw("a.metadata"), "isCompacting")} IS TRUE AND ${jsonbBool(sql.raw("a.metadata"), "compactingFailed")} IS NOT TRUE
+        )
     )
     SELECT
-      m.id,
-      m.thread_id   AS "threadId",
-      m.parent_id   AS "parentId",
-      m.sequence_id AS "sequenceId",
-      m.role,
-      m.content,
-      m.metadata,
-      m.model,
-      m.tone        AS "skill",
-      m.upvotes,
-      m.downvotes,
-      m.author_id   AS "authorId",
-      m.author_name AS "authorName",
-      m.is_ai       AS "isAI",
-      m.error_type  AS "errorType",
-      m.error_message AS "errorMessage",
-      m.error_code  AS "errorCode",
-      m.created_at  AS "createdAt",
-      m.updated_at  AS "updatedAt"
-    FROM (SELECT id, depth FROM ancestors ORDER BY depth DESC) a
-    INNER JOIN ${chatMessages} m ON m.id = a.id
-    ORDER BY a.depth DESC
+      id,
+      "threadId",
+      "parentId",
+      "sequenceId",
+      role,
+      content,
+      metadata,
+      model,
+      "skill",
+      upvotes,
+      downvotes,
+      "authorId",
+      "authorName",
+      "isAI",
+      "errorType",
+      "errorMessage",
+      "errorCode",
+      "createdAt",
+      "updatedAt"
+    FROM ancestors
+    ORDER BY depth DESC, "createdAt" ASC
   `);
   } catch (error) {
     // Surface threadId/startId so this is diagnosable instead of landing as

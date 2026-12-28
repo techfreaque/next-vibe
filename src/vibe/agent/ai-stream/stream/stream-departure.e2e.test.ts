@@ -16,7 +16,7 @@ describe("E2E: leave chat while a run is in progress", () => {
     150_000,
   );
   e2e.it(
-    "recovers the incognito answer when the chat is reopened in another tab",
+    "reopens an interrupted incognito thread without a spinner",
     (fixture) => leaveChatAfterSend(fixture, "incognito-close"),
     150_000,
   );

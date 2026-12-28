@@ -96,19 +96,10 @@ export function withoutAttachmentBytes(
   };
 }
 
-/** The base64 bytes an attachment carries itself instead of a link. */
-export function attachedBytes(attachment: StoredAttachment): string | undefined {
-  const url = attachment.url ?? "";
-  if (/^data:/i.test(url)) {
-    return attachment.data || url.slice(url.indexOf(",") + 1);
-  }
-  return attachment.data || undefined;
-}
-
 /**
  * Metadata a client may set when it posts a message: attachments only, each
- * validated by the tolerant metadata schema. An older app sends the bytes of
- * a file along; they stay in `data` for storeReceivedFiles. Every other key (toolCall, generatedMedia, creditCost, streamError, votes, queue state,
+ * validated by the tolerant metadata schema and stripped of bytes. Every other
+ * key (toolCall, generatedMedia, creditCost, streamError, votes, queue state,
  * variants, ...) is written by the server and never taken from a request.
  */
 export function clientPostedMetadata(
@@ -118,13 +109,5 @@ export function clientPostedMetadata(
   if (!parsed.success || !parsed.data.attachments) {
     return {};
   }
-  const files = parsed.data.attachments;
-  const { attachments } = withoutAttachmentBytes({ attachments: files });
-  return {
-    attachments: attachments?.map((attachment, index) => {
-      const file = files[index];
-      const data = file && !attachment.url ? attachedBytes(file) : undefined;
-      return data ? { ...attachment, data } : attachment;
-    }),
-  };
+  return withoutAttachmentBytes({ attachments: parsed.data.attachments });
 }

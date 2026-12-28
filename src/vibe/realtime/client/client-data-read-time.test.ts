@@ -7,7 +7,6 @@ import type {
   RealtimeMessageEvent,
   RealtimeSocket,
 } from "./event-stream-socket";
-import { collectPageSocket } from "./page-socket.test-helpers";
 
 /**
  * A page tells the hub when its data was read, so what happened between that
@@ -30,7 +29,7 @@ class FakeSocket implements RealtimeSocket {
   >();
 
   constructor(readonly url: string) {
-    collectPageSocket(FakeSocket.sockets, this);
+    FakeSocket.sockets.push(this);
   }
 
   addEventListener(type: "open" | "error", listener: () => void): void;

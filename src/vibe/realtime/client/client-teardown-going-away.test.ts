@@ -2,7 +2,6 @@ import { expect, it, jest, spyOn } from "bun:test";
 
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../logger/types";
-import { collectPageSocket } from "./page-socket.test-helpers";
 
 class GoingAwaySocket extends EventTarget {
   static readonly CONNECTING = 0;
@@ -14,7 +13,7 @@ class GoingAwaySocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    collectPageSocket(GoingAwaySocket.sockets, this);
+    GoingAwaySocket.sockets.push(this);
   }
 
   send(): void {

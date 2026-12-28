@@ -53,7 +53,6 @@ import {
   type MessageMetadata,
 } from "../db";
 import { ChatMessageRole, ChatMessageRoleDB, ThreadStatusDB } from "../enum";
-import { storeReceivedFiles } from "../storage/received-files";
 
 declare global {
   var __vibeThreadSyncEligibility:
@@ -1643,16 +1642,7 @@ export const threadsSyncProvider: SyncProvider = {
                     isAI: remoteMsg.isAI,
                     model: remoteMsg.model,
                     skill: remoteMsg.skill,
-                    metadata: await storeReceivedFiles(
-                      remoteMsg.metadata,
-                      {
-                        path: "sync-update",
-                        threadId: remoteThread.id,
-                        messageId: remoteMsg.id,
-                        owner: { userId },
-                        logger,
-                      },
-                    ),
+                    metadata: remoteMsg.metadata ?? {},
                     updatedAt: new Date(remoteMsg.updatedAt),
                   })
                   .where(
@@ -1687,7 +1677,7 @@ export const threadsSyncProvider: SyncProvider = {
                 isAI: remoteMsg.isAI,
                 model: remoteMsg.model,
                 skill: remoteMsg.skill,
-                metadata: remoteMsg.metadata,
+                metadata: remoteMsg.metadata ?? {},
                 createdAt: new Date(remoteMsg.createdAt),
                 updatedAt: new Date(remoteMsg.updatedAt),
               });
@@ -1761,17 +1751,6 @@ export const threadsSyncProvider: SyncProvider = {
         !ownedInsertThreadIds.has(row.threadId)
       ) {
         messageInsertRows.splice(i, 1);
-      }
-    }
-    for (const row of messageInsertRows) {
-      if (typeof row.id === "string") {
-        row.metadata = await storeReceivedFiles(row.metadata, {
-          path: "sync-insert",
-          threadId: row.threadId,
-          messageId: row.id,
-          owner: { userId },
-          logger,
-        });
       }
     }
 

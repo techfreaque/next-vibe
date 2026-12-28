@@ -105,7 +105,6 @@ export function canResendUnadmittedSend(
 ): boolean {
   return (
     canProveSendAdmission(data, isThreadPendingCreate) ||
-    isResendableApproval(data) ||
     isResendableIncognitoSend(data) ||
     isResendableNewThreadSend(data, isThreadPendingCreate) ||
     hasAnswerAsAiSendKey(data)
@@ -177,15 +176,13 @@ function hasCachedAdmission(
 /**
  * A send into a stored thread whose upload died on the wire and whose user
  * message the server does NOT hold (admission proof answered "not stored")
- * never started a run. Send it again with the same userMessageId until the
- * server answers: a browser keeps sending over a connection that died
- * unnoticed for a minute and more, so one more copy can get lost as well. The
+ * never started a run. Send it once more with the same userMessageId; the
  * server answers a copy of an already stored id as accepted without a second
  * run. Incognito claims the same id at admission. Wait for the page to be
  * visible and online before resending: suspended browsers interrupt both
  * uploads and text-only POSTs.
  */
-export async function sendUntilAnswered<
+export async function sendWithOneResend<
   R extends {
     success: boolean;
     noHttpResponse?: boolean;
@@ -200,7 +197,6 @@ export async function sendUntilAnswered<
   logger,
   isThreadPendingCreate,
   locale,
-  onUndelivered,
 }: {
   data: AiStreamPostRequestOutput;
   attempt: SendAttempt;
@@ -210,8 +206,6 @@ export async function sendUntilAnswered<
   isThreadPendingCreate?: (threadId: string) => boolean;
   /** Locale of the notice shown when a picked file cannot be sent. */
   locale?: CountryLanguage;
-  /** The send was lost and goes out again: the server does not have it yet. */
-  onUndelivered?: () => void;
 }): Promise<R> {
   // callApi holds the report of a send lost on the wire until this resend
   // settles (lost-write-report.ts): only a loss nothing recovered is an error.
@@ -222,7 +216,7 @@ export async function sendUntilAnswered<
     settleLostWrite(signal, outcome);
   };
   try {
-    return await resendUntilAnswered({
+    return await resendOnce({
       data,
       attempt,
       signal,
@@ -231,7 +225,6 @@ export async function sendUntilAnswered<
       isThreadPendingCreate,
       settle,
       locale,
-      onUndelivered,
     });
   } finally {
     if (!settled) {
@@ -243,31 +236,7 @@ export async function sendUntilAnswered<
   }
 }
 
-/** Pause before the second, third and every later copy of a lost send. */
-const RESEND_BACKOFF_MS = [2_000, 5_000, 10_000] as const;
-
-function pauseBeforeCopy(copy: number, signal: AbortSignal): Promise<void> {
-  const ms = RESEND_BACKOFF_MS[copy - 1] ?? 10_000;
-  if (signal.aborted) {
-    return Promise.resolve();
-  }
-  return new Promise((resolve) => {
-    const end = (): void => {
-      clearTimeout(timer);
-      signal.removeEventListener("abort", end);
-      resolve();
-    };
-    const timer = setTimeout(end, ms);
-    signal.addEventListener("abort", end, { once: true });
-  });
-}
-
-/** Read anew: sendPost writes the outcome of each copy into the attempt. */
-function wasNotAdmitted(attempt: SendAttempt): boolean {
-  return attempt.lostResponseAdmitted === false;
-}
-
-async function resendUntilAnswered<
+async function resendOnce<
   R extends {
     success: boolean;
     noHttpResponse?: boolean;
@@ -283,7 +252,6 @@ async function resendUntilAnswered<
   isThreadPendingCreate,
   settle,
   locale,
-  onUndelivered,
 }: {
   data: AiStreamPostRequestOutput;
   attempt: SendAttempt;
@@ -293,19 +261,55 @@ async function resendUntilAnswered<
   isThreadPendingCreate?: (threadId: string) => boolean;
   settle: (outcome: Parameters<typeof settleLostWrite>[1]) => void;
   locale?: CountryLanguage;
-  onUndelivered?: () => void;
 }): Promise<R> {
   const startedAt = Date.now();
-  let first = await sendPost();
-  // Every copy carries the same message id, and the server takes that id once:
-  // copies go out until it answers, the user stops, or the page is gone.
-  for (let copy = 0; ; copy++) {
-    if (
-      first.success ||
-      (!first.noHttpResponse && !first.interruptedWriteResponse) ||
-      attempt.lostResponseAdmitted !== false ||
-      signal.aborted
-    ) {
+  const first = await sendPost();
+  if (
+    first.success ||
+    (!first.noHttpResponse && !first.interruptedWriteResponse) ||
+    attempt.lostResponseAdmitted !== false ||
+    signal.aborted
+  ) {
+    return first;
+  }
+  if (hasCachedAdmission(data, logger)) {
+    attempt.lostResponseAdmitted = true;
+    settle({ recovered: true, settledBy: "send-admitted" });
+    return first;
+  }
+  if (attempt.serverRefusal) {
+    // The server answered (e.g. 402 out of credits); a copy gets the same
+    // answer. The caller shows the refusal instead of the lost connection.
+    settle({ recovered: true, settledBy: "server-answered" });
+    return first;
+  }
+  if (!canResendUnadmittedSend(data, isThreadPendingCreate)) {
+    settle({
+      recovered: false,
+      settledBy: "not-resendable",
+      evidence: {
+        sendAdmission: {
+          operation: data.operation,
+          incognito: data.rootFolderId === DefaultFolderId.INCOGNITO,
+          hasThreadId: Boolean(data.threadId),
+          hasUserMessageId: Boolean(data.userMessageId),
+          hasAnswerAsAiSendKey: hasAnswerAsAiSendKey(data),
+        },
+      },
+    });
+    return first;
+  }
+  if (typeof document !== "undefined") {
+    const retry = await waitForInterruptedWriteRetry(
+      startedAt,
+      attempt.requestId,
+      signal,
+    );
+    if (!retry || signal.aborted) {
+      settle({
+        recovered: false,
+        settledBy: signal.aborted ? "caller-aborted" : "resend-not-started",
+      });
       return first;
     }
     if (hasCachedAdmission(data, logger)) {
@@ -313,189 +317,132 @@ async function resendUntilAnswered<
       settle({ recovered: true, settledBy: "send-admitted" });
       return first;
     }
-    if (attempt.serverRefusal) {
-      // The server answered (e.g. 402 out of credits); a copy gets the same
-      // answer. The caller shows the refusal instead of the lost connection.
-      settle({ recovered: true, settledBy: "server-answered" });
-      return first;
-    }
-    if (!canResendUnadmittedSend(data, isThreadPendingCreate)) {
-      settle({
-        recovered: false,
-        settledBy: "not-resendable",
-        evidence: {
-          sendAdmission: {
-            operation: data.operation,
-            incognito: data.rootFolderId === DefaultFolderId.INCOGNITO,
-            hasThreadId: Boolean(data.threadId),
-            hasUserMessageId: Boolean(data.userMessageId),
-            hasAnswerAsAiSendKey: hasAnswerAsAiSendKey(data),
-          },
-        },
-      });
-      return first;
-    }
-    onUndelivered?.();
-    if (copy > 0) {
-      await pauseBeforeCopy(copy, signal);
-    }
-    if (typeof document !== "undefined") {
-      const retry = await waitForInterruptedWriteRetry(
-        startedAt,
-        attempt.requestId,
-        signal,
-      );
-      if (!retry || signal.aborted) {
-        settle({
-          recovered: false,
-          settledBy: signal.aborted ? "caller-aborted" : "resend-not-started",
-        });
-        return first;
-      }
-      if (hasCachedAdmission(data, logger)) {
-        attempt.lostResponseAdmitted = true;
-        settle({ recovered: true, settledBy: "send-admitted" });
-        return first;
-      }
-    }
-    const replayUntil = isResendableIncognitoSend(data)
-      ? startedAt + INCOGNITO_SEND_CLAIM_TTL_MS
-      : hasAnswerAsAiSendKey(data)
-        ? startedAt + IDEMPOTENT_RETENTION_MS
-        : Infinity;
-    if (Date.now() >= replayUntil) {
-      settle({ recovered: false, settledBy: "resend-not-started" });
-      return first;
-    }
-    // A picked file the browser cannot read whole fails the resend the same
-    // way: name it and let the user select it again instead. Files it reads
-    // whole go out again as in-memory copies (readAttachmentsForResend).
-    const resendFiles =
-      (storesUserMessage(data.operation) || hasAnswerAsAiSendKey(data)) &&
-      data.attachments?.length
-        ? await readAttachmentsForResend(data.attachments)
-        : null;
-    if (
-      resendFiles?.copies &&
-      !signal.aborted &&
-      typeof document !== "undefined"
-    ) {
-      // Reading a picked file can cross another background/freeze cycle.
-      // Recheck the page before uploading the in-memory copy.
-      const readiness = await waitForRequestRetry(startedAt, signal);
-      if (readiness.outcome !== "retry") {
-        settle({
-          recovered: false,
-          settledBy: signal.aborted ? "caller-aborted" : "resend-not-started",
-        });
-        return first;
-      }
-    }
-    if (signal.aborted || Date.now() >= replayUntil) {
+  }
+  const replayUntil = isResendableIncognitoSend(data)
+    ? startedAt + INCOGNITO_SEND_CLAIM_TTL_MS
+    : hasAnswerAsAiSendKey(data)
+      ? startedAt + IDEMPOTENT_RETENTION_MS
+      : Infinity;
+  if (Date.now() >= replayUntil) {
+    settle({ recovered: false, settledBy: "resend-not-started" });
+    return first;
+  }
+  // A picked file the browser cannot read whole fails the resend the same
+  // way: name it and let the user select it again instead. Files it reads
+  // whole go out again as in-memory copies (readAttachmentsForResend).
+  const resendFiles =
+    (storesUserMessage(data.operation) || hasAnswerAsAiSendKey(data)) &&
+    data.attachments?.length
+      ? await readAttachmentsForResend(data.attachments)
+      : null;
+  if (
+    resendFiles?.copies &&
+    !signal.aborted &&
+    typeof document !== "undefined"
+  ) {
+    // Reading a picked file can cross another background/freeze cycle.
+    // Recheck the page before uploading the in-memory copy.
+    const readiness = await waitForRequestRetry(startedAt, signal);
+    if (readiness.outcome !== "retry") {
       settle({
         recovered: false,
         settledBy: signal.aborted ? "caller-aborted" : "resend-not-started",
       });
       return first;
     }
-    if (resendFiles && hasCachedAdmission(data, logger)) {
-      attempt.lostResponseAdmitted = true;
-      settle({ recovered: true, settledBy: "send-admitted" });
-      return first;
+  }
+  if (signal.aborted || Date.now() >= replayUntil) {
+    settle({
+      recovered: false,
+      settledBy: signal.aborted ? "caller-aborted" : "resend-not-started",
+    });
+    return first;
+  }
+  if (resendFiles && hasCachedAdmission(data, logger)) {
+    attempt.lostResponseAdmitted = true;
+    settle({ recovered: true, settledBy: "send-admitted" });
+    return first;
+  }
+  const unreadable = resendFiles?.failure ?? null;
+  if (unreadable) {
+    settle({
+      recovered: false,
+      settledBy: isBackingFileGone(unreadable.errorName)
+        ? "attachment-file-gone"
+        : "attachment-unreadable",
+      evidence: {
+        unreadableAttachmentIndex: unreadable.index,
+        unreadableAttachmentBytes: unreadable.bytes,
+        unreadableAttachmentBytesRead: unreadable.bytesRead,
+        unreadableAttachmentErrorName: unreadable.errorName,
+        attachmentCount: data.attachments?.length ?? 0,
+      },
+    });
+    if (locale) {
+      const { t } = scopedTranslation.scopedT(locale);
+      toast({
+        description: t("input.attachments.unreadable"),
+        variant: "destructive",
+      });
     }
-    const unreadable = resendFiles?.failure ?? null;
-    if (unreadable) {
-      settle({
-        recovered: false,
-        settledBy: isBackingFileGone(unreadable.errorName)
-          ? "attachment-file-gone"
-          : "attachment-unreadable",
+    return first;
+  }
+  logger.info("Stream send lost on the wire, sending again once", {
+    threadId: data.threadId,
+    userMessageId: data.userMessageId,
+    firstRequestId: attempt.requestId,
+  });
+  attempt.lostResponseAdmitted = undefined;
+  if (resendFiles?.copies) {
+    // sendPost sends this same request object.
+    data.attachments = resendFiles.copies;
+  }
+  const second = await sendPost();
+  if (
+    !signal.aborted &&
+    !second.success &&
+    (second.noHttpResponse || second.interruptedWriteResponse) &&
+    hasCachedAdmission(data, logger)
+  ) {
+    // The reply can arrive after the replay's HTTP confirmation read finishes.
+    // Keep the accepted turn instead of restoring the composer for a third send.
+    attempt.lostResponseAdmitted = true;
+  }
+  const resendAnsweredByServer =
+    !signal.aborted &&
+    !second.noHttpResponse &&
+    !second.interruptedWriteResponse &&
+    (second.errorType?.errorCode ?? 500) >= 400 &&
+    (second.errorType?.errorCode ?? 500) < 500;
+  if (second.success || attempt.lostResponseAdmitted) {
+    settle({
+      recovered: true,
+      settledBy: second.success ? "resend-succeeded" : "send-admitted",
+    });
+  } else if (
+    resendAnsweredByServer ||
+    (!signal.aborted &&
+      (second.noHttpResponse || second.interruptedWriteResponse) &&
+      attempt.serverRefusal)
+  ) {
+    // The resend reached our server and received a clean 4xx refusal (prod
+    // p8jkhGbpP2IoS0Ok 12-20 04:40Z: hidden iOS upload cut, resend answered
+    // with a server refusal so lostWriteAttempts stayed 1), or a lost resend
+    // had its refusal confirmed by the message check.
+    settle({ recovered: true, settledBy: "server-answered" });
+  } else {
+    settle({
+      recovered: false,
+      settledBy: signal.aborted ? "caller-aborted" : "resend-failed",
+      ...(resendFiles?.copies && {
         evidence: {
-          unreadableAttachmentIndex: unreadable.index,
-          unreadableAttachmentBytes: unreadable.bytes,
-          unreadableAttachmentBytesRead: unreadable.bytesRead,
-          unreadableAttachmentErrorName: unreadable.errorName,
+          resendAttachmentsInMemory: resendFiles.copies.length,
           attachmentCount: data.attachments?.length ?? 0,
         },
-      });
-      if (locale) {
-        const { t } = scopedTranslation.scopedT(locale);
-        toast({
-          description: t("input.attachments.unreadable"),
-          variant: "destructive",
-        });
-      }
-      return first;
-    }
-    logger.info("Stream send lost on the wire, sending again", {
-      threadId: data.threadId,
-      userMessageId: data.userMessageId,
-      lostRequestId: attempt.requestId,
-      copy: copy + 1,
+      }),
     });
-    attempt.lostResponseAdmitted = undefined;
-    if (resendFiles?.copies) {
-      // sendPost sends this same request object.
-      data.attachments = resendFiles.copies;
-    }
-    const second = await sendPost();
-    if (
-      !signal.aborted &&
-      !second.success &&
-      (second.noHttpResponse || second.interruptedWriteResponse) &&
-      hasCachedAdmission(data, logger)
-    ) {
-      // The reply can arrive after the replay's HTTP confirmation read finishes.
-      // Keep the accepted turn instead of restoring the composer for a third send.
-      attempt.lostResponseAdmitted = true;
-    }
-    const resendAnsweredByServer =
-      !signal.aborted &&
-      !second.noHttpResponse &&
-      !second.interruptedWriteResponse &&
-      (second.errorType?.errorCode ?? 500) >= 400 &&
-      (second.errorType?.errorCode ?? 500) < 500;
-    if (
-      !signal.aborted &&
-      !second.success &&
-      (second.noHttpResponse || second.interruptedWriteResponse) &&
-      wasNotAdmitted(attempt) &&
-      !attempt.serverRefusal
-    ) {
-      // Lost again, and the server says it has no such message.
-      first = second;
-      continue;
-    }
-    if (second.success || attempt.lostResponseAdmitted) {
-      settle({
-        recovered: true,
-        settledBy: second.success ? "resend-succeeded" : "send-admitted",
-      });
-    } else if (
-      resendAnsweredByServer ||
-      (!signal.aborted &&
-        (second.noHttpResponse || second.interruptedWriteResponse) &&
-        attempt.serverRefusal)
-    ) {
-      // The resend reached our server and received a clean 4xx refusal (prod
-      // p8jkhGbpP2IoS0Ok 12-20 04:40Z: hidden iOS upload cut, resend answered
-      // with a server refusal so lostWriteAttempts stayed 1), or a lost resend
-      // had its refusal confirmed by the message check.
-      settle({ recovered: true, settledBy: "server-answered" });
-    } else {
-      settle({
-        recovered: false,
-        settledBy: signal.aborted ? "caller-aborted" : "resend-failed",
-        ...(resendFiles?.copies && {
-          evidence: {
-            resendAttachmentsInMemory: resendFiles.copies.length,
-            attachmentCount: data.attachments?.length ?? 0,
-          },
-        }),
-      });
-    }
-    return second;
   }
+  return second;
 }
 
 /**

@@ -35,6 +35,8 @@ import { replayAfterDeparture } from "./e2e-departure";
 const NEW_THREAD_PAGE = "/threads/private/new";
 const CHAT_FIXTURE =
   "e2e-vibe-agent-ai-stream-stream-sends-a-message-from-the-com";
+const INCOGNITO_FIXTURE =
+  "e2e-agent-guest-chat-default-variant-free-allowance-shown-answer-streams-cost-deducted";
 /** Same model and prompt as the recorded stream.e2e.test.ts turn. */
 const CHEAP_MODEL = ChatModelId.QWEN_3_8_FLASH;
 const PROMPT =
@@ -283,7 +285,10 @@ export async function leaveChatAfterSend(
   const { page, context } = fixture;
   const incognito =
     departure === "incognito-close" || departure === "incognito-replay-gap";
-  const account = await replayAfterDeparture(fixture, CHAT_FIXTURE);
+  const account = await replayAfterDeparture(
+    fixture,
+    incognito ? INCOGNITO_FIXTURE : CHAT_FIXTURE,
+  );
   await pickModel(account.user);
   const replayGap = Promise.withResolvers<void>();
   let loseEvents = false;
@@ -348,9 +353,7 @@ export async function leaveChatAfterSend(
     loseEvents = true;
     await replayGap.promise;
     await stop.waitFor({ state: "detached" });
-    // When the delivery mailbox has the completed reply, it can recover the
-    // bubble even though the message channel missed it.
-    expect(await answerBubbles(page)).toBeLessThanOrEqual(1);
+    expect(await answerBubbles(page)).toBe(0);
     expect(
       await page.getByText(PROMPT, { exact: true }).first().isVisible(),
     ).toBe(true);
@@ -368,8 +371,7 @@ export async function leaveChatAfterSend(
   if (departure === "navigate") {
     await page.goto(new URL(`/${defaultLocale}${NEW_THREAD_PAGE}`, url).href);
   } else {
-    // Let Chromium run the real document lifecycle before reopening the chat.
-    await page.close({ runBeforeUnload: incognito });
+    await page.close();
   }
   if (!incognito) {
     await until(
@@ -396,20 +398,19 @@ export async function leaveChatAfterSend(
     await returned.goto(url);
   }
   await returned.getByText(PROMPT, { exact: true }).first().waitFor();
-  await returned.getByText("pong", { exact: true }).first().waitFor();
-  expect(await answerBubbles(returned)).toBe(1);
-  const returnedStop = returned.getByTitle(t("actions.stopGeneration"), {
+  const stop = returned.getByTitle(t("actions.stopGeneration"), {
     exact: true,
   });
-  await returnedStop.waitFor({ state: "detached" });
+  await stop.waitFor({ state: "detached" });
   if (incognito) {
-    expect(await returned.locator('textarea[name="prompt"]').isEnabled()).toBe(
-      true,
-    );
+    expect(await answerBubbles(returned)).toBe(0);
     const persisted = await db
       .select({ id: chatThreads.id })
       .from(chatThreads)
       .where(eq(chatThreads.id, threadId));
     expect(persisted).toEqual([]);
+  } else {
+    await returned.getByText("pong", { exact: true }).first().waitFor();
+    expect(await answerBubbles(returned)).toBe(1);
   }
 }
