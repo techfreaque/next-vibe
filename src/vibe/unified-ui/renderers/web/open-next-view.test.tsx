@@ -87,6 +87,10 @@ async function openPage(search = ""): Promise<{
   errors: string[];
   next: PromiseWithResolvers<{ default: () => JSX.Element }>[];
   text: () => string;
+  /** The start page is on screen. */
+  startShown: () => boolean;
+  /** A view that opens a further one, whose code never comes. */
+  Between: () => JSX.Element;
   click: (label: string) => Promise<void>;
   settle: (change: () => void) => Promise<void>;
   close: () => Promise<void>;
@@ -170,6 +174,20 @@ async function openPage(search = ""): Promise<{
       </button>
     );
   }
+  const further = view(
+    lazyWidget(
+      () => Promise.withResolvers<{ default: () => JSX.Element }>().promise,
+    ),
+    "further",
+  ).POST;
+  function Between(): JSX.Element {
+    const { push } = useWidgetNavigation();
+    return (
+      <button type="button" onClick={(): void => push(further)}>
+        Further
+      </button>
+    );
+  }
   const start = lazyWidget(() => Promise.resolve({ default: Start }));
   await start.preload();
   const page = view(start, "start");
@@ -213,6 +231,11 @@ async function openPage(search = ""): Promise<{
     errors,
     next,
     text: () => host.textContent ?? "",
+    startShown: () =>
+      [...host.querySelectorAll("button")]
+        .find((button) => button.textContent === "Open")
+        ?.closest(".hidden") === null,
+    Between,
     settle,
     click: (label) =>
       settle(() => {
@@ -233,6 +256,23 @@ async function openPage(search = ""): Promise<{
 const NextView = (): JSX.Element => <p>Next view</p>;
 
 describe("opening the next view", () => {
+  it("keeps the first page away while a third view loads", async () => {
+    const page = await openPage();
+    try {
+      expect(page.startShown()).toBe(true);
+      await page.click("Open");
+      expect(page.startShown()).toBe(true);
+      await page.settle(() => page.next[0]?.resolve({ default: page.Between }));
+      expect(page.startShown()).toBe(false);
+
+      await page.click("Further");
+      expect(page.text()).toContain("Further");
+      expect(page.startShown()).toBe(false);
+    } finally {
+      await page.close();
+    }
+  });
+
   it("says that the view did not load and opens it on retry", async () => {
     const page = await openPage();
     try {

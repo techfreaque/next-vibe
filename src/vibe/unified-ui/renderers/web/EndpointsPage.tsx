@@ -1133,14 +1133,12 @@ function EndpointsPageBody<
   // - Disabled (read-only display mode), OR
   // - Stack is disabled, OR
   // - Stack is empty, OR
-  // - Stack has ONLY modals (base is the background for them), OR
-  // - A push/replace is pending (widget preloading — keep old view while loading)
+  // - Stack has ONLY modals (base is the background for them)
   const isBaseVisible =
     disabled ||
     _disableNavigationStack ||
     finalNavigation.stack.length === 0 ||
-    onlyModals ||
-    navigationIsPushPending;
+    onlyModals;
 
   // The base layer mounts the first time it is visible and then stays mounted
   // (hidden) to preserve its state under stacked entries. A page that opens
