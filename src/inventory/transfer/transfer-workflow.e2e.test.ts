@@ -84,11 +84,15 @@ describe("Warehouse transfer", () => {
       expect(transfer?.status).toBe(TransferStatus.DRAFT);
       const page = fixtures.page;
       await page.setViewportSize({ width: 1440, height: 900 });
+      const openTransfer = page.getByRole("button", {
+        name: `Open ${reference}`,
+        exact: true,
+      });
       await fixtures.open(list.GET, {
         query: { "arg.companyId": companyId },
-        ready: () => page.getByRole("button", { name: reference }).waitFor(),
+        ready: () => openTransfer.waitFor(),
       });
-      await page.getByRole("button", { name: reference }).click();
+      await openTransfer.click();
       await page.getByRole("heading", { name: reference }).waitFor();
       await page
         .getByText("E2E Stock case", { exact: true })
