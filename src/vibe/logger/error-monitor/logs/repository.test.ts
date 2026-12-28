@@ -381,6 +381,10 @@ it.each([
       expect(result).toMatchObject({
         success: false,
         errorType: ErrorResponseTypes.NOT_FOUND,
+        message:
+          selectorKind !== "id" && rowIdShapedCount > 0
+            ? t("patch.fields.id.description")
+            : t("patch.errors.notFound.title"),
       });
       expect(warning.mock.calls).toEqual([
         [

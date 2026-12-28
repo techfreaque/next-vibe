@@ -733,7 +733,10 @@ export class ErrorLogsRepository {
       },
     });
     return fail({
-      message: t("patch.errors.notFound.title"),
+      message:
+        selectorKind !== "id" && rowIdShapedCount > 0
+          ? t("patch.fields.id.description")
+          : t("patch.errors.notFound.title"),
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
   }
