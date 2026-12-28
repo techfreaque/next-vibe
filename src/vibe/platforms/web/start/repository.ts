@@ -15,6 +15,8 @@ import { loadavg } from "node:os";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { setTimeout as waitForTimer } from "node:timers/promises";
 
+import { allowProcessExit } from "../../../core/utils/allow-process-exit";
+
 // Also populates NEXT_PUBLIC_AGENT_* before runtime env patching.
 import { agentEnv } from "../../../agent/env";
 import { coreEnv } from "../../../core/env";
@@ -3217,10 +3219,9 @@ export class ServerStartRepository {
     ) {
       const { checkScheduledTaskSilence } =
         await import("../../../logger/error-monitor/alert/repository");
-      setInterval(
-        () => void checkScheduledTaskSilence(logger),
-        TASK_SILENCE_CHECK_MS,
-      ).unref();
+      allowProcessExit(
+        setInterval(() => void checkScheduledTaskSilence(logger), TASK_SILENCE_CHECK_MS),
+      );
     }
     const { activeLoopCount, activeRunCount } =
       await import("../../../agent/ai-stream/repository/loop/active-loops");

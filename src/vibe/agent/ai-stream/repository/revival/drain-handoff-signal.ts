@@ -1,6 +1,7 @@
 import "server-only";
 
 import { Methods } from "next-vibe/core/definition/enums";
+import { allowProcessExit } from "next-vibe/core/utils/allow-process-exit";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -61,7 +62,7 @@ export function takeBackDrainHandoff(
   logger: EndpointLogger,
   afterMs: number = TAKE_BACK_AFTER_MS,
 ): void {
-  setTimeout(() => {
+  const timer = setTimeout(() => {
     void import("next-vibe/execute-tool/revival/repository")
       .then(({ RevivalRepository }) =>
         RevivalRepository.resumeAnnouncedDrainHandoff(taskId, logger, true),
@@ -72,5 +73,6 @@ export function takeBackDrainHandoff(
           error: parseError(error).message,
         });
       });
-  }, afterMs).unref();
+  }, afterMs);
+  allowProcessExit(timer);
 }

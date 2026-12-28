@@ -18,6 +18,8 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { allowProcessExit } from "../../core/utils/allow-process-exit";
+
 import type { EndpointLogger } from "../../logger/types";
 import { realtimeEnv } from "../../realtime/server/env";
 import { requestReceiptRedisConnection } from "../../realtime/server/request-receipts";
@@ -157,6 +159,6 @@ export function startDrainReferee(logger: EndpointLogger): () => void {
         checking = false;
       });
   }, CHECK_MS);
-  timer.unref();
+  allowProcessExit(timer);
   return () => clearInterval(timer);
 }
