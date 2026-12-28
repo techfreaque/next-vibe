@@ -6,6 +6,7 @@
 /** [method, definition path] of every write whose definition sets timeoutMs: 0. */
 export const NO_DEADLINE_ROUTES: readonly (readonly [string, string])[] = [
   ["POST","leads/retention-cleanup"],
+  ["POST","leads/tracking/scrub-stored"],
   ["POST","payment/providers/nowpayments/cli"],
   ["POST","payment/providers/stripe/cli"],
   ["POST","v1/audio/speech"],

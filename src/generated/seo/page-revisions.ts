@@ -110,7 +110,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/seedance-vs-wan": "8de4785a",
   "/story/blog/seedream-5-5-uncensored": "e3b31efc",
   "/story/blog/seedream-uncensored-guide": "02a9e28b",
-  "/story/blog/sillytavern-alternatives": "8fbdec60",
+  "/story/blog/sillytavern-alternatives": "9f10fdd0",
   "/story/blog/skill-sharing-economy": "9e279ad9",
   "/story/blog/spicychat-alternatives": "aa2d0b56",
   "/story/blog/type-checker-made-ai-stop-lying": "7cf5dfaa",
