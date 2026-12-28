@@ -15,6 +15,22 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { z } from "zod";
 
+import {
+  callAgent,
+  findRunning,
+  listRunning,
+} from "../ai-stream/providers/native-agent/runtime/control";
+import { queueAgentMessage } from "../ai-stream/providers/native-agent/runtime/journal";
+import {
+  type AgentMeta,
+  readMeta,
+} from "../ai-stream/providers/native-agent/runtime/meta";
+import {
+  isValidName,
+  stateDir,
+  transcriptTail,
+} from "../ai-stream/providers/native-agent/runtime/paths";
+import { AgentError } from "../ai-stream/providers/native-agent/runtime/types";
 import { ThreadStreamingState } from "../chat/enum";
 import type { RunRequestOutput, RunResponseOutput } from "./definition";
 import { AgentStatus, CodingAgentProvider } from "./enum";
@@ -39,12 +55,7 @@ import {
   steerNativeCodingAgent,
   usesVibeCoder,
 } from "./native-compat";
-import { callAgent, findRunning, listRunning } from "./runtime/control";
-import { queueAgentMessage } from "./runtime/journal";
-import { type AgentMeta, readMeta } from "./runtime/meta";
-import { isValidName, stateDir, transcriptTail } from "./runtime/paths";
 import type { CodingAgentSayRequest } from "./say/definition";
-import { AgentError } from "./types";
 
 type AgentSummary = CodingAgentListResponse["agents"][number];
 type CodingAgentRouteContext = Parameters<typeof nativeCodingContext>[0] & {

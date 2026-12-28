@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { z } from "zod";
 
+import type { AgentMeta } from "../../ai-stream/providers/native-agent/runtime/meta";
 import {
   openNativeWorkerJournal,
   storedNativeWorkerTargets,
@@ -21,7 +22,6 @@ import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { agentEnv } from "../../env";
 import { stripThinkTags } from "../../text-to-speech/content-processing";
 import { AgentStatus } from "../enum";
-import type { AgentMeta } from "../runtime/meta";
 
 const recoveryCursor = z.object({
   runId: z.uuid(),

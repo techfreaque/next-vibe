@@ -13,15 +13,12 @@ import { delimiter, dirname, join, parse } from "node:path";
 import { after, describe, it } from "node:test";
 
 import {
-  removeTestDirs,
-  testDir,
-} from "../../../../coding-agent/tests/test-paths.fixture";
-import { AgentError } from "../../../../coding-agent/types";
-import {
   codexEnvironment,
   resolveCodexBinary,
   spawnCodexAppServer,
 } from "../codex/process";
+import { AgentError } from "../runtime/types";
+import { removeTestDirs, testDir } from "./test-paths.fixture";
 
 const WIN = process.platform === "win32";
 const NAME = WIN ? "codex.cmd" : "codex";

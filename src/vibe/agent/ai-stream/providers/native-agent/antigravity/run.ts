@@ -15,12 +15,6 @@ import { codingAgentChildEnv } from "next-vibe/tooling/check/repository/agent-gu
 import { z } from "zod";
 
 import {
-  readQuotaSnapshot,
-  saveQuotaSnapshot,
-} from "../../../../coding-agent/runtime/journal";
-import { agentDir, stateDir } from "../../../../coding-agent/runtime/paths";
-import { AgentError, type RunResult } from "../../../../coding-agent/types";
-import {
   AGY_REFUSAL_QUOTA_KEY,
   mergeAgyRefusals,
   parseAgyQuotaRefusal,
@@ -35,6 +29,9 @@ import {
 } from "../codex/protocol";
 import type { RunInput } from "../codex/run";
 import type { NativeEventSink } from "../native-events";
+import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/journal";
+import { agentDir, stateDir } from "../runtime/paths";
+import { AgentError, type RunResult } from "../runtime/types";
 import { AntigravityNativeMapper, contentText } from "./native-mapper";
 import {
   type AcpToolIdentity,

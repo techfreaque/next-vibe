@@ -46,6 +46,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
 import { ChatModelId } from "../ai-stream/models";
+import type { CodingAgentProviderValue } from "../ai-stream/providers/native-agent/runtime/types";
 import { RecordingInputArea } from "../ai-stream/stream/hooks/recording-input-area";
 import { useVoiceRecording } from "../ai-stream/stream/hooks/use-voice-recording";
 import { WidgetChatInput } from "../ai-stream/stream/widget/chat-input";
@@ -61,7 +62,6 @@ import { NO_SKILL_ID } from "../skills/constants";
 import type definition from "./definition";
 import { CodingAgentProvider } from "./enum";
 import { scopedTranslation } from "./i18n";
-import type { CodingAgentProviderValue } from "./types";
 
 interface WidgetProps {
   field: (typeof definition.POST)["fields"];

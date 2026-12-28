@@ -21,8 +21,8 @@ import {
   importSourcePolicyRows,
   readSourcePolicyRows,
   type SourcePolicyRow,
-} from "../coding-agent/runtime/journal";
-import { stateDir } from "../coding-agent/runtime/paths";
+} from "../ai-stream/providers/native-agent/runtime/journal";
+import { stateDir } from "../ai-stream/providers/native-agent/runtime/paths";
 import { agentSourcePolicies, agentUserSourceGrants } from "./db";
 import type { OverrideAction, UserSourceGrantOutput } from "./fields";
 import { scopedTranslation } from "./i18n";

@@ -9,7 +9,7 @@ import { resolveAgyBinary } from "../../ai-stream/providers/native-agent/antigra
 import { listClaudeAccounts } from "../../ai-stream/providers/native-agent/claude/accounts";
 import { resolveClaudeExecutable } from "../../ai-stream/providers/native-agent/claude/executable";
 import { resolveCodexBinary } from "../../ai-stream/providers/native-agent/codex/process";
-import { stateDir } from "../runtime/paths";
+import { stateDir } from "../../ai-stream/providers/native-agent/runtime/paths";
 import { finishCliLogin, runCli, startCliLogin } from "./cli-login";
 import type { Subscription, SubscriptionState } from "./schema";
 import type { SignInFailure } from "./sign-in";

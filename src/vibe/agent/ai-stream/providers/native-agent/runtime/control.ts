@@ -25,19 +25,19 @@ import { createInterface } from "node:readline";
 
 import { z } from "zod";
 
+import { codingAgentProviderSchema } from "../../../../coding-agent/enum";
 import {
   type JsonObject,
   jsonObjectSchema,
   jsonSchema,
-} from "../../ai-stream/providers/native-agent/codex/protocol";
-import { codingAgentProviderSchema } from "../enum";
+} from "../codex/protocol";
+import { isValidName, runningDir, runningFile } from "./paths";
 import {
   AgentError,
   agentErrorCodeSchema,
   type RunningInfo,
   runningInfoSchema,
-} from "../types";
-import { isValidName, runningDir, runningFile } from "./paths";
+} from "./types";
 
 export interface ControlHandlers {
   say(message: string): Promise<{ queued?: boolean } | void>;

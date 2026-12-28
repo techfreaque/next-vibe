@@ -5,7 +5,7 @@ import {
   codingAgentProviderSchema,
   type finishedStatusSchema,
   type sandboxSchema,
-} from "./enum";
+} from "../../../../coding-agent/enum";
 
 export type CodingAgentProviderValue = z.infer<
   typeof codingAgentProviderSchema

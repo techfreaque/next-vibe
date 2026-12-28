@@ -11,8 +11,8 @@ import {
   agentEventRowsSchema,
   AgentEventType,
   FOLLOW_PAGE_SIZE,
-} from "../follow/schema";
-import type { CodingAgentProviderValue, RunStatus } from "../types";
+} from "../../../../coding-agent/follow/schema";
+import type { CodingAgentProviderValue, RunStatus } from "./types";
 
 type JournalDatabase = BunSqlite.Database | NodeSqlite.DatabaseSync;
 type Parameter = string | number | null;

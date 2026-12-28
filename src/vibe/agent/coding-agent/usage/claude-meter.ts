@@ -2,8 +2,8 @@
 import "server-only";
 
 import { MAIN_CLAUDE_ACCOUNT } from "../../ai-stream/providers/native-agent/claude/accounts";
-import { saveQuotaSnapshot } from "../runtime/journal";
-import { stateDir } from "../runtime/paths";
+import { saveQuotaSnapshot } from "../../ai-stream/providers/native-agent/runtime/journal";
+import { stateDir } from "../../ai-stream/providers/native-agent/runtime/paths";
 import { QuotaProvider } from "./schema";
 import { parseClaudeUsage, snapshotTime } from "./snapshots";
 

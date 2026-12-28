@@ -7,9 +7,9 @@ import { after, before, test } from "node:test";
 import { spyOn } from "bun:test";
 
 import * as agyRuntime from "../../ai-stream/providers/native-agent/antigravity/run";
+import * as journal from "../../ai-stream/providers/native-agent/runtime/journal";
+import { AgentError } from "../../ai-stream/providers/native-agent/runtime/types";
 import { defaultSourcePacing } from "../../usage-policy/pacing";
-import * as journal from "../runtime/journal";
-import { AgentError } from "../types";
 import type { UsageResponse } from "../usage/definition";
 import * as quotaProbes from "../usage/probes";
 import { probeAgyQuota } from "../usage/probes";

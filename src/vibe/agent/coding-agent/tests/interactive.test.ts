@@ -6,10 +6,13 @@ import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import {
+  removeTestDirs,
+  testDir,
+} from "../../ai-stream/providers/native-agent/tests/test-paths.fixture";
 import { CodingAgentProvider } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { openInteractiveAgent } from "../interactive";
-import { removeTestDirs, testDir } from "./test-paths.fixture";
 
 const terminal = process.env.TERMINAL;
 const { t } = scopedTranslation.scopedT(defaultLocale);

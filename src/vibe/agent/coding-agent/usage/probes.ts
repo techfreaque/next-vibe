@@ -10,7 +10,7 @@ import { resolveAgyBinary } from "../../ai-stream/providers/native-agent/antigra
 import { claudeAccountEnv } from "../../ai-stream/providers/native-agent/claude/accounts";
 import { resolveClaudeExecutable } from "../../ai-stream/providers/native-agent/claude/executable";
 import { spawnCodexQuotaProbe } from "../../ai-stream/providers/native-agent/codex/process";
-import { AgentError } from "../types";
+import { AgentError } from "../../ai-stream/providers/native-agent/runtime/types";
 import type { QuotaProbeFailureReason } from "./schema";
 import {
   CODEX_QUOTA_PROBE_PREFIX,

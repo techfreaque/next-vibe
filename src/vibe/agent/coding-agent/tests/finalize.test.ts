@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 
 import { expect, it } from "bun:test";
 
-import { readMeta } from "../runtime/meta";
+import { readMeta } from "../../ai-stream/providers/native-agent/runtime/meta";
 
 const name = "finalize-fixture";
 const prompt = "First line of the saved reply\nSecond line of the saved reply";

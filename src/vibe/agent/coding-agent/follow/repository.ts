@@ -11,9 +11,9 @@ import {
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { isCliPlatform, type Platform } from "next-vibe/platforms/platforms";
 
+import { readJournal } from "../../ai-stream/providers/native-agent/runtime/journal";
+import { stateDir } from "../../ai-stream/providers/native-agent/runtime/paths";
 import type { CodingAgentT } from "../i18n";
-import { readJournal } from "../runtime/journal";
-import { stateDir } from "../runtime/paths";
 import type { FollowRequest, FollowResponse } from "./definition";
 import type { AgentEvent } from "./schema";
 

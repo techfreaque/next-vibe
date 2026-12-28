@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, test } from "node:test";
 
-import { AgentStatus, CodingAgentProvider } from "../enum";
+import {
+  AgentStatus,
+  CodingAgentProvider,
+} from "../../../../coding-agent/enum";
 import {
   readJournal,
   readSourcePolicyRows,

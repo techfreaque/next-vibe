@@ -23,6 +23,13 @@ import { runWithCreditUsageChannel } from "@/credits/usage-channel-context";
 
 import { ChatModelId } from "../../ai-stream/models";
 import { nativeProgress } from "../../ai-stream/providers/native-agent/progress";
+import * as control from "../../ai-stream/providers/native-agent/runtime/control";
+import { readJournal } from "../../ai-stream/providers/native-agent/runtime/journal";
+import { writeMeta } from "../../ai-stream/providers/native-agent/runtime/meta";
+import {
+  AgentError,
+  type RunningInfo,
+} from "../../ai-stream/providers/native-agent/runtime/types";
 import { AiStreamRepository } from "../../ai-stream/repository";
 import * as claims from "../../ai-stream/repository/core/native-chat-lifecycle/claim";
 import * as steering from "../../ai-stream/repository/core/native-chat-lifecycle/steer";
@@ -35,10 +42,6 @@ import { CodingAgentProvider, Sandbox } from "../enum";
 import { scopedTranslation } from "../i18n";
 import * as nativeCompat from "../native-compat";
 import { CodingAgentRouteRepository } from "../repository";
-import * as control from "../runtime/control";
-import { readJournal } from "../runtime/journal";
-import { writeMeta } from "../runtime/meta";
-import { AgentError, type RunningInfo } from "../types";
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const logger = createEndpointLogger(false, defaultLocale);

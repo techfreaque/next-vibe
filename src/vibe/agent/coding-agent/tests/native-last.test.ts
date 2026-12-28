@@ -15,6 +15,10 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ChatModelId } from "../../ai-stream/models";
+import {
+  type AgentMeta,
+  writeMeta,
+} from "../../ai-stream/providers/native-agent/runtime/meta";
 import { NativeRunJournal } from "../../ai-stream/providers/native-agent/supervision/journal";
 import {
   createPrivateDirectory,
@@ -26,7 +30,6 @@ import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { agentEnv } from "../../env";
 import { AgentStatus, CodingAgentProvider } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { type AgentMeta, writeMeta } from "../runtime/meta";
 
 const root = mkdtempSync(join(tmpdir(), "vibe-coding-native-last-"));
 const workspaceRoot = join(root, "workspace");

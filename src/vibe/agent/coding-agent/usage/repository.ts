@@ -19,6 +19,11 @@ import {
   usableClaudeAccounts,
 } from "../../ai-stream/providers/native-agent/claude/accounts";
 import {
+  readQuotaSnapshot,
+  saveQuotaSnapshot,
+} from "../../ai-stream/providers/native-agent/runtime/journal";
+import { stateDir } from "../../ai-stream/providers/native-agent/runtime/paths";
+import {
   defaultSourcePacing,
   evaluateSubscription,
   type PacingOverride,
@@ -32,8 +37,6 @@ import {
   withSourcePolicyLock,
 } from "../../usage-policy/repository";
 import { readWeeklySubscriptionValue } from "../../usage-policy/reservations";
-import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/journal";
-import { stateDir } from "../runtime/paths";
 import { claudeQuotaKey } from "./claude-meter";
 import type { UsageRequest, UsageResponse } from "./definition";
 import {

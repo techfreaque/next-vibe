@@ -3,17 +3,6 @@ import { after, describe, it } from "node:test";
 
 import { z } from "zod";
 
-import {
-  callAgent,
-  findRunning,
-  listRunning,
-  serveControl,
-} from "../../../../coding-agent/runtime/control";
-import {
-  removeTestDirs,
-  testDir,
-  testRoot,
-} from "../../../../coding-agent/tests/test-paths.fixture";
 import { incomingSchema, type JsonObject } from "../codex/protocol";
 import { RpcError, type RpcTransport } from "../codex/rpc";
 import {
@@ -22,6 +11,13 @@ import {
   type RunInput,
   type RunPorts,
 } from "../codex/run";
+import {
+  callAgent,
+  findRunning,
+  listRunning,
+  serveControl,
+} from "../runtime/control";
+import { removeTestDirs, testDir, testRoot } from "./test-paths.fixture";
 
 after(removeTestDirs);
 

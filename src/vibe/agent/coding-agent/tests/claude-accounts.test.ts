@@ -16,13 +16,13 @@ import {
   listClaudeAccounts,
   usableClaudeAccounts,
 } from "../../ai-stream/providers/native-agent/claude/accounts";
+import { readQuotaSnapshot } from "../../ai-stream/providers/native-agent/runtime/journal";
 import { defaultSourcePacing } from "../../usage-policy/pacing";
 import {
   finishClaudeSignIn,
   removeClaudeAccount,
   startClaudeSignIn,
 } from "../accounts/sign-in";
-import { readQuotaSnapshot } from "../runtime/journal";
 import { claudeQuotaKey, recordClaudeQuota } from "../usage/claude-meter";
 import {
   chooseClaudeAccount,

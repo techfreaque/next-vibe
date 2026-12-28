@@ -2,7 +2,7 @@ import { closeSync, existsSync, fstatSync, openSync, readSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-import { isValidAgentName } from "../constants";
+import { isValidAgentName } from "../../../../coding-agent/constants";
 
 export const isValidName = isValidAgentName;
 

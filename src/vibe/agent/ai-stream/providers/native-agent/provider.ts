@@ -15,7 +15,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { missingProjectRules } from "../../../coding-agent/project-rules";
-import type { RunResult } from "../../../coding-agent/types";
 import { pickClaudeAccount } from "../../../coding-agent/usage/repository";
 import { LocalStreamRuns } from "../../repository/core/local-stream-runs";
 import {
@@ -36,6 +35,7 @@ import { prepareClaudeNativeLaunch } from "./options/claude";
 import type { ResolvedNativeRunPolicy } from "./options/policy";
 import { NativePartsMapper } from "./parts-mapper";
 import { nativeProgress } from "./progress";
+import type { RunResult } from "./runtime/types";
 import { nativePromptTurns, type SeedAttachment } from "./seed-transcript";
 import type { NativeTurnSession } from "./session";
 import {
