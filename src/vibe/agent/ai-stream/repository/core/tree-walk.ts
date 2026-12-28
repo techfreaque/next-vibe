@@ -163,6 +163,7 @@ export async function fetchAncestorBranch(
       SELECT
         m.id,
         m.parent_id,
+        m.created_at,
         ${jsonbBool(sql.raw("m.metadata"), "isCompacting")} IS TRUE AND
           ${jsonbBool(sql.raw("m.metadata"), "compactingFailed")} IS NOT TRUE AS at_summary,
         1 AS depth,
@@ -176,6 +177,7 @@ export async function fetchAncestorBranch(
       SELECT
         m.id,
         m.parent_id,
+        m.created_at,
         ${jsonbBool(sql.raw("m.metadata"), "isCompacting")} IS TRUE AND
           ${jsonbBool(sql.raw("m.metadata"), "compactingFailed")} IS NOT TRUE,
         a.depth + 1,
@@ -207,9 +209,11 @@ export async function fetchAncestorBranch(
       m.error_code  AS "errorCode",
       m.created_at  AS "createdAt",
       m.updated_at  AS "updatedAt"
-    FROM (SELECT id, depth FROM ancestors ORDER BY depth DESC) a
+    FROM (
+      SELECT id, depth, created_at FROM ancestors ORDER BY depth DESC, created_at ASC
+    ) a
     INNER JOIN ${chatMessages} m ON m.id = a.id
-    ORDER BY a.depth DESC
+    ORDER BY a.depth DESC, a.created_at ASC
   `);
   } catch (error) {
     // Surface threadId/startId so this is diagnosable instead of landing as

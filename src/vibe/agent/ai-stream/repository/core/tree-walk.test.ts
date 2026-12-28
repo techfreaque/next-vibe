@@ -180,6 +180,47 @@ describe("tree-walk bounded recursion and projection", () => {
     }
   });
 
+  it("keeps equal-depth siblings on their own branches at the same timestamp", async () => {
+    const { fetchAncestorBranch } = await import("./tree-walk");
+    const logger = createEndpointLogger(false, defaultLocale);
+    const threadId = crypto.randomUUID();
+    const createdAt = new Date(Date.UTC(2026, 11, 1, 1, 30));
+    const original = crypto.randomUUID();
+    const summary = crypto.randomUUID();
+    const left = crypto.randomUUID();
+    const right = crypto.randomUUID();
+
+    await insertMessage({
+      id: original,
+      threadId,
+      parentId: null,
+      content: "already summarized",
+      createdAt,
+    });
+    await insertMessage({
+      id: summary,
+      threadId,
+      parentId: original,
+      content: "summary",
+      metadata: { isCompacting: true },
+      createdAt,
+    });
+    for (const id of [left, right]) {
+      await insertMessage({
+        id,
+        threadId,
+        parentId: summary,
+        content: "branch reply",
+        createdAt,
+      });
+    }
+
+    const leftBranch = await fetchAncestorBranch(threadId, left, logger);
+    const rightBranch = await fetchAncestorBranch(threadId, right, logger);
+    expect(leftBranch.map((message) => message.id)).toEqual([summary, left]);
+    expect(rightBranch.map((message) => message.id)).toEqual([summary, right]);
+  });
+
   it("terminates cleanly on a corrupt parent_id cycle in both fetchAncestorBranch and walkToLeafMessage", async () => {
     const { fetchAncestorBranch, walkToLeafMessage } =
       await import("./tree-walk");
