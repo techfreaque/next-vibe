@@ -29,27 +29,9 @@ def git_command(args):
     return "", []
 
 
-def archive_owner(root):
-    parent = Path("/proc") / str(os.getppid())
-    try:
-        if (parent / "exe").resolve().name != "bash":
-            return False
-        command = (parent / "cmdline").read_bytes().split(b"\0")
-        cwd = (parent / "cwd").resolve(strict=True)
-        script = (cwd / os.fsdecode(command[1])).resolve(strict=True)
-    except (OSError, IndexError):
-        return False
-    return script.parent == root / "scratchpad/ops-scripts/agents" and script.name in {
-        "commit-checked.sh",
-        "commit-tests-overflow.sh",
-    }
-
-
 def refusal(tool, args, root):
     if tool == "git":
         command, rest = git_command(args)
-        if command == "archive" and archive_owner(root):
-            return None
         if command in {"archive", "clone"} or (command == "worktree" and rest[:1] != ["list"]):
             return f"git {command}"
     elif tool in {"cp", "rsync"}:
@@ -73,7 +55,7 @@ def main():
     if blocked:
         sys.exit(
             f"Refused repository copy via {blocked}. Work in the shared checkout. "
-            "Use vibe check <files>, commit-checked.sh --check-only for a commit candidate, "
+            "Use vibe check <files>, "
             "vibe gen --commit for committed codegen, or the release build for an image."
         )
     path = os.pathsep.join(

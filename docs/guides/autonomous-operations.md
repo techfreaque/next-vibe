@@ -13,7 +13,7 @@ This guide is generic. Everything specific to your instance (server names and IP
 | **Owner**                            | Decides money, legal text, major visual redesigns. Answers numbered questions. Makes payments.                             | Has to babysit routine work.                                                                                                                     |
 | **Orchestrator** (main agent thread) | Writes briefs, routes work to sub-agents, decides, commits, deploys, keeps the ops log and memory files current.           | Investigates, implements or integrates itself. Even a "quick check" goes to a sub-agent, so the orchestrator's context stays free for decisions. |
 | **Sub-agents**                       | Investigate, implement, test, review, integrate, write copy. Each owns an explicit set of files.                           | Stash, checkout, reset, use worktrees, run the full test suite, stop shared dev servers.                                                         |
-| **Integrator** (a sub-agent)         | Sorts finished agent output from WIP, verifies it through the managed commit gate, returns a ready patch + commit message. | Commits or deploys.                                                                                                                              |
+| **Integrator** (a sub-agent)         | Sorts finished agent output from WIP, checks it, returns a ready patch + commit message. | Commits or deploys.                                                                                                                              |
 
 ### Brief checklist
 
@@ -107,8 +107,8 @@ Rules for timers:
 Parallel agents share one working tree full of uncommitted WIP. Whole-file staging drags other agents' hunks into a commit and breaks HEAD.
 
 1. Each agent writes `<dir>/<name>.patch` (built against HEAD, containing its full final content) and `<dir>/<name>.message` (commit message), and appends a line to `PATCHES.txt`.
-2. The integrator reviews each patch in the shared checkout and runs the scoped check on its files. Use the commit gate with `--check-only --patch=<file> "<message>"` to validate HEAD plus a patch.
-3. Submit the reviewed paths or patch through the commit gate. It generates and commits the required output with the source.
+2. The integrator reviews each patch in the shared checkout and runs the scoped check on its files. The pre-commit hook of `vibe setup` refuses keys and local files and formats the code.
+3. Commit the reviewed paths with `git commit -m "<message>" -- <paths>`, then the generated output with `vibe gen --commit`.
 4. Verify that the shared tree contains the committed change alongside any open edits and that no conflict markers remain.
 5. For browser proof, use shared Atlas with an isolated Chromium profile. Record the paths that differ from the intended commit if they affect the result.
 6. After a release round the tree holds only unapproved WIP. Dev-only design variants stay uncommitted until the owner picks one (switched by a visible dev-only toggle, not a URL flag).

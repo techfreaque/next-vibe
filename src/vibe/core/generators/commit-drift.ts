@@ -41,14 +41,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import {
-  basename,
-  dirname,
-  isAbsolute,
-  join,
-  relative,
-  resolve as resolvePath,
-} from "node:path";
+import { dirname, isAbsolute, join, resolve as resolvePath } from "node:path";
 
 import type { EndpointLogger } from "../../logger/types";
 import {
@@ -308,39 +301,6 @@ export interface DriftScan {
   files: { path: string; deleted: boolean }[];
 }
 
-/**
- * Whether one of these repo-relative paths is an input of a generator. The
- * generators name their inputs themselves; their own code counts too. A deleted
- * file is compared by name, because no generator lists it any more.
- */
-export async function feedsGenerator(
-  root: string,
-  paths: readonly string[],
-): Promise<boolean> {
-  const changed = paths.filter((path) => !/\.test\.tsx?$/.test(path));
-  if (
-    changed.some(
-      (path) =>
-        path.startsWith("src/vibe/core/generators/") ||
-        basename(path) === "generator.ts",
-    )
-  ) {
-    return true;
-  }
-  const { GENERATORS_REGISTRY } = await import("@/generated/generators/index");
-  const inputs = new Set(
-    GENERATORS_REGISTRY.filter((generator) => generator.enabled)
-      .flatMap((generator) => generator.findInputs())
-      .map((path) => relative(root, resolvePath(root, path))),
-  );
-  const names = new Set([...inputs].map((path) => basename(path)));
-  return changed.some(
-    (path) =>
-      inputs.has(path) ||
-      (!existsSync(join(root, path)) && names.has(basename(path))),
-  );
-}
-
 /** Steps 1-3: export `sha`, generate secretlessly, list the files that differ. */
 async function scanDrift(
   repoRoot: string,
@@ -350,14 +310,10 @@ async function scanDrift(
   logger: EndpointLogger,
 ): Promise<ResponseType<DriftScan>> {
   mkdirSync(exportDir, { recursive: true });
+  const gitEnv = buildGateGitEnv(process.env);
 
   logger.info(`vibe gen --commit: exporting ${sha.slice(0, 10)}`);
-  const exportError = await exportCommit(
-    repoRoot,
-    sha,
-    exportDir,
-    buildGateGitEnv(process.env),
-  );
+  const exportError = await exportCommit(repoRoot, sha, exportDir, gitEnv);
   if (exportError) {
     return failInline({
       message: exportError,
@@ -366,20 +322,6 @@ async function scanDrift(
   }
 
   symlinkSync(join(repoRoot, "node_modules"), join(exportDir, "node_modules"));
-  return await generateInExport(gitDir, sha, exportDir, logger);
-}
-
-/**
- * Steps 2 and 3 for an export of `sha` that is already there. It may hold a
- * change on top of `sha` (the commit gate); those files are listed as well.
- */
-export async function generateInExport(
-  gitDir: string,
-  sha: string,
-  exportDir: string,
-  logger: EndpointLogger,
-): Promise<ResponseType<DriftScan>> {
-  const gitEnv = buildGateGitEnv(process.env);
   // The model changelog reads Git history. Give the export its own detached
   // HEAD and refs, with read access to the source repository's objects.
   const history = await runCommand("git", ["init", "--quiet", "--template="], {

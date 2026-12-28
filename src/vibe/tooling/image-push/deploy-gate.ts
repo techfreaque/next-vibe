@@ -639,7 +639,7 @@ export async function runDeployGate(
   let gateResult: ResponseType<DeployGateResult>;
 
   try {
-    // 1. Symlink node_modules from the live repo (same strategy as headcheck.sh).
+    // 1. Symlink node_modules from the live repo.
     if (deps.lstatExists(exportNodeModules)) {
       parkIfPresent(
         exportNodeModules,
