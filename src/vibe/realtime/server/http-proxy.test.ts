@@ -757,14 +757,21 @@ it("counts a request body still uploading until it completes or the client leave
     );
     return { controller, done };
   };
+  const started = Date.now();
   const finishing = upload();
   finishing.controller.enqueue(new TextEncoder().encode('{"a":'));
   await new Promise((resolve) => setTimeout(resolve, 100));
   expect(bodyUploadCount()).toBe(before + 1);
+  expect(summarizeNativeBodyReads(started, Date.now())).toContain(
+    "pending request body read (5 bytes)",
+  );
   finishing.controller.enqueue(new TextEncoder().encode("1}"));
   finishing.controller.close();
   await finishing.done;
   expect(bodyUploadCount()).toBe(before);
+  expect(summarizeNativeBodyReads(started, Date.now())).toContain(
+    "request body read (7 bytes)",
+  );
 
   const abort = new AbortController();
   const leaving = upload(abort.signal);

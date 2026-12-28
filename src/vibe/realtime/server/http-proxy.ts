@@ -107,6 +107,11 @@ interface RecentRequest {
   /** Request body buffered in this process (bytes) and the time it took. */
   requestBodyBytes?: number;
   requestBodyReadMs?: number;
+  requestBodyRead?: {
+    startedAt: number;
+    endedAt?: number;
+    receivedBytes: number;
+  };
   responseReceiptId?: string;
   nativeFetchPhase?: "response-headers" | "response-body";
   /** Start of an outstanding read from Bun's native response stream. */
@@ -199,9 +204,9 @@ export function summarizeLargeResponses(
 }
 
 /**
- * Native body reads overlapping a timer stall, including small and chunked
- * responses that do not qualify for the large response report. The read
- * window includes upstream wait and is not a measure of CPU time.
+ * Request and response body reads overlapping a timer stall, including small
+ * bodies that do not qualify for the large response report. The read window
+ * includes waiting for the sender and is not a measure of CPU time.
  */
 export function summarizeNativeBodyReads(
   from: number,
@@ -228,6 +233,20 @@ export function summarizeNativeBodyReads(
       reads.push({
         overlapMs,
         detail: `${entry.method} ${routeClass(entry.path)} ${String(to - startedAt)}ms pending read at byte ${String(entry.bytes ?? 0)}, ${String(Math.round(overlapMs))}ms overlap${entry.nativeHeadersAt === undefined ? "" : `, read started ${String(startedAt - entry.nativeHeadersAt)}ms after headers`}`,
+      });
+    }
+  }
+  for (const entry of recentRequests) {
+    const read = entry.requestBodyRead;
+    if (!read) {
+      continue;
+    }
+    const end = read.endedAt ?? to;
+    const overlapMs = Math.min(end, to) - Math.max(read.startedAt, from);
+    if (overlapMs > 0) {
+      reads.push({
+        overlapMs,
+        detail: `${entry.method} ${routeClass(entry.path)} ${String(end - read.startedAt)}ms ${read.endedAt === undefined ? "pending request body read" : "request body read"} (${String(read.receivedBytes)} bytes), ${String(Math.round(overlapMs))}ms overlap`,
       });
     }
   }
@@ -1883,6 +1902,11 @@ async function forwardHttpRequest(
     contentType.includes("application/json");
   if (((!isIdempotent && shouldBufferBody) || isBodyRead) && req.body) {
     const bodyStartedAt = Date.now();
+    const uploadRead: NonNullable<RecentRequest["requestBodyRead"]> = {
+      startedAt: bodyStartedAt,
+      receivedBytes: 0,
+    };
+    recentEntry.requestBodyRead = uploadRead;
     let receivedBytes = 0;
     let firstChunkAt: number | undefined;
     let lastChunkAt: number | undefined;
@@ -1939,6 +1963,7 @@ async function forwardHttpRequest(
           firstChunkAt ??= now;
           lastChunkAt = now;
           receivedBytes += bytes;
+          uploadRead.receivedBytes = receivedBytes;
         },
       );
     } catch (error) {
@@ -1983,6 +2008,7 @@ async function forwardHttpRequest(
       }
       return bodyReadFailed(clientDisconnected, "stream-error", streamFailure);
     } finally {
+      uploadRead.endedAt = Date.now();
       endBodyUpload();
       resumeIdleTimeout?.();
     }
