@@ -47,10 +47,16 @@ const providerFetch = Object.assign(
       return Response.json({ status: "PROCESSING" });
     }
     if (has("provider-failed")) {
-      return Response.json({ error: "Generation failed", credits_refunded: false }, { status: 400 });
+      return Response.json(
+        { error: "Generation failed", credits_refunded: false },
+        { status: 400 },
+      );
     }
     if (has("provider-expired")) {
-      return Response.json({ error: "Media expired or deleted" }, { status: 404 });
+      return Response.json(
+        { error: "Media expired or deleted" },
+        { status: 404 },
+      );
     }
     return Response.json(
       { error: { message: "Inference not found" } },
@@ -71,6 +77,7 @@ async function seed(
     ageMinutes: number;
     providerJobId: string | null;
     status?: "running" | "saving" | "queued";
+    heartbeatAt?: Date;
   },
 ): Promise<void> {
   const [row] = await db
@@ -81,6 +88,7 @@ async function seed(
       model: values.model,
       title: `orphan ${name}`,
       status: values.status ?? "running",
+      heartbeatAt: values.heartbeatAt,
       providerJobId: values.providerJobId,
       createdAt: new Date(Date.now() - values.ageMinutes * 60_000),
     })
@@ -119,8 +127,16 @@ describe("StudioOrphanReaperRepository.reap", () => {
     owner = o.data;
     const old = STUDIO_ORPHAN_THRESHOLD_MINUTES + 60;
     const venice = VideoGenModelId.WAN_3_0_UNCENSORED;
-    await seed("ready", { model: venice, ageMinutes: old, providerJobId: job("ready") });
-    await seed("running", { model: venice, ageMinutes: old, providerJobId: job("running") });
+    await seed("ready", {
+      model: venice,
+      ageMinutes: old,
+      providerJobId: job("ready"),
+    });
+    await seed("running", {
+      model: venice,
+      ageMinutes: old,
+      providerJobId: job("running"),
+    });
     await seed("old-running", {
       model: venice,
       ageMinutes: STUDIO_ORPHAN_PROVIDER_RUNNING_CAP_MINUTES + 10,
@@ -131,10 +147,33 @@ describe("StudioOrphanReaperRepository.reap", () => {
       ageMinutes: old,
       providerJobId: job("unknown"),
     });
-    await seed("provider-failed", { model: venice, ageMinutes: old, providerJobId: job("provider-failed") });
-    await seed("provider-expired", { model: venice, ageMinutes: old, providerJobId: job("provider-expired") });
-    await seed("no-job", { model: venice, ageMinutes: old, providerJobId: null, status: "saving" });
-    await seed("young", { model: venice, ageMinutes: 20, providerJobId: job("young") });
+    await seed("provider-failed", {
+      model: venice,
+      ageMinutes: old,
+      providerJobId: job("provider-failed"),
+    });
+    await seed("provider-expired", {
+      model: venice,
+      ageMinutes: old,
+      providerJobId: job("provider-expired"),
+    });
+    await seed("no-job", {
+      model: venice,
+      ageMinutes: old,
+      providerJobId: null,
+      status: "saving",
+    });
+    await seed("still-owned", {
+      model: venice,
+      ageMinutes: old,
+      providerJobId: null,
+      heartbeatAt: new Date(),
+    });
+    await seed("young", {
+      model: venice,
+      ageMinutes: 20,
+      providerJobId: job("young"),
+    });
   });
 
   afterAll(async () => {
@@ -167,6 +206,7 @@ describe("StudioOrphanReaperRepository.reap", () => {
         expect(result.data.generationIds).toContain(ids[name]);
       }
       expect(result.data.generationIds).not.toContain(ids.young);
+      expect(result.data.generationIds).not.toContain(ids["still-owned"]);
     }
     expect((await rowOf("unknown")).status).toBe("running");
   });
@@ -206,6 +246,7 @@ describe("StudioOrphanReaperRepository.reap", () => {
     });
     expect((await rowOf("no-job")).status).toBe("failed");
     expect((await rowOf("young")).status).toBe("running");
+    expect((await rowOf("still-owned")).status).toBe("running");
   });
 
   it("polls a previously unchecked candidate ahead of old waiting jobs", async () => {

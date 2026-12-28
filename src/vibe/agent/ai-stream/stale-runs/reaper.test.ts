@@ -178,7 +178,7 @@ describe("stale-run reaper", () => {
     await seedThread(ids.stale, {
       heartbeatAt: ago(20),
       updatedAt: ago(25),
-      lastMessageAt: ago(20),
+      lastMessageAt: ago(0.2),
     });
     // Live on this or the peer node: beat a minute ago (long silent answer).
     await seedThread(ids.liveLocal, {
@@ -192,11 +192,11 @@ describe("stale-run reaper", () => {
       updatedAt: ago(12),
       lastMessageAt: ago(0.2),
     });
-    // Loop on another instance, relayed activity 5 min ago.
+    // Live relay: no relayed messages within the stale window, but its owner beats.
     await seedThread(ids.remoteLive, {
-      heartbeatAt: null,
-      updatedAt: ago(5),
-      lastMessageAt: ago(5),
+      heartbeatAt: ago(1),
+      updatedAt: ago(120),
+      lastMessageAt: ago(120),
       loopInstanceId: "test-peer",
     });
     // Loop on another instance, nothing relayed for 2 hours.

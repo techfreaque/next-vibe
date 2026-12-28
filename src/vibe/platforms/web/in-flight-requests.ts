@@ -18,6 +18,10 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import {
+  registerRunHeartbeat,
+  type RunHeartbeat,
+} from "../../core/run-liveness";
 import { readEdgeRequestId } from "../../realtime/core/proxy-timing";
 
 type HttpRequest = {
@@ -29,8 +33,9 @@ type HttpRequest = {
 type InFlightHttp = HttpRequest & {
   phase: "handler" | "response";
   startedAt: number;
-  /** Start, then every body chunk a streaming response hands to the client. */
-  lastProgressAt: number;
+  heartbeat?: RunHeartbeat;
+  /** Requests registered before a dev reload still carry their old clock. */
+  lastProgressAt?: number;
 };
 
 declare global {
@@ -87,22 +92,22 @@ function startTracking(
 ): { finish: () => void; progress: () => void } {
   const active = state();
   const key = Symbol();
+  const heartbeat = registerRunHeartbeat(key);
   const startedAt = performance.now();
   const entry: InFlightHttp = {
     ...request,
     phase,
     startedAt,
-    lastProgressAt: startedAt,
+    heartbeat,
   };
   active.set(key, entry);
-  const progress = (): void => {
-    entry.lastProgressAt = performance.now();
-  };
+  const progress = heartbeat.beat;
   let holds = 0;
   let finished = false;
   const settle = (): void => {
     if (finished && holds === 0) {
       active.delete(key);
+      heartbeat.release();
     }
   };
   const hold = (): (() => void) => {
@@ -152,10 +157,15 @@ export function oldestInFlightRequest():
   return undefined;
 }
 
+function requestIdleMs(entry: InFlightHttp, now: number): number {
+  return (
+    entry.heartbeat?.idleMs(now) ??
+    Math.round(now - (entry.lastProgressAt ?? entry.startedAt))
+  );
+}
+
 /**
- * The request that has gone longest without progress (handler start or last
- * streamed body chunk), for the deploy drain's stall check: an SSE response
- * that keeps streaming is alive however old it is.
+ * The request with the oldest owner heartbeat, for the deploy drain.
  */
 export function stalestInFlightRequest():
   | (HttpRequest & {
@@ -164,25 +174,24 @@ export function stalestInFlightRequest():
       idleMs: number;
     })
   | undefined {
+  const now = performance.now();
   let stalest: InFlightHttp | undefined;
   for (const entry of state().values()) {
-    if (!stalest || entry.lastProgressAt < stalest.lastProgressAt) {
+    if (!stalest || requestIdleMs(entry, now) > requestIdleMs(stalest, now)) {
       stalest = entry;
     }
   }
   if (!stalest) {
     return undefined;
   }
-  const { endpoint, method, requestId, phase, startedAt, lastProgressAt } =
-    stalest;
-  const now = performance.now();
+  const { endpoint, method, requestId, phase, startedAt } = stalest;
   return {
     endpoint,
     method,
     requestId,
     phase,
     ageMs: Math.round(now - startedAt),
-    idleMs: Math.round(now - lastProgressAt),
+    idleMs: requestIdleMs(stalest, now),
   };
 }
 

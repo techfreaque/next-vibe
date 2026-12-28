@@ -23,12 +23,9 @@ import "server-only";
  *                    written every second while `request` exists, one per
  *                    process: `next` (the Next.js child: AI loops) and
  *                    `server` (the vibe start process: WS hub, task runner).
- *                    Besides the counters it lists every loop and run with
- *                    `idleMs` (time since its last progress), the async
- *                    tasks with their age, and the HTTP request that has gone
- *                    longest without progress. `scripts/ha-drain-policy.py`
- *                    decides from that whether the deploy keeps waiting (all
- *                    work progressing) or fails fast (stalled work = leak).
+ *                    It reports age and owner heartbeat for AI runs, tasks
+ *                    and HTTP work. `scripts/ha-drain-policy.py` reads the
+ *                    heartbeat to decide whether the deploy keeps waiting.
  *
  * Removing `request` (undrain without a recreate) stops the reporting and
  * deletes the status files.
@@ -104,6 +101,7 @@ function writeStatus(
       pid: process.pid,
       at: new Date().toISOString(),
       counts,
+      ownerHeartbeat: true,
       wsClosed,
       activeAiWork: activeAiWork(),
       tasksDetail: RunningTaskRegistry.describeRunning(),

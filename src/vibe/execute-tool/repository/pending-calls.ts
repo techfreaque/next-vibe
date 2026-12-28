@@ -77,7 +77,7 @@ export class PendingCalls {
     threadId: string | null;
     toolMessageId: string | null;
     userId: string | null;
-    deadlineMs: number;
+    deadlineMs: number | undefined;
     onDeadline: () => Promise<void>;
     onSettled?: () => void;
   }): void {
@@ -104,27 +104,31 @@ export class PendingCalls {
       toolMessageId,
       userId,
       createdAt,
-      deadlineAt: createdAt + deadlineMs,
+      deadlineAt: deadlineMs === undefined ? undefined : createdAt + deadlineMs,
       deadlineTimer: null,
       result: null,
       waiters: [],
       tombstoneTimer: null,
       onSettled: onSettled ?? null,
     };
-    entry.deadlineTimer = setTimeout((): void => {
-      entry.deadlineTimer = null;
-      // Deadline only acts if the call is still unresolved — and only after
-      // checking the DB: another process may have completed it (cross-process
-      // /report) without this registry ever hearing about it.
-      if (entry.result === null) {
-        void PendingCalls.reconcileWithDb(entry).then((completedElsewhere) => {
-          if (!completedElsewhere && entry.result === null) {
-            return onDeadline();
-          }
-          return undefined;
-        });
-      }
-    }, deadlineMs);
+    if (deadlineMs !== undefined) {
+      entry.deadlineTimer = setTimeout((): void => {
+        entry.deadlineTimer = null;
+        // Deadline only acts if the call is still unresolved — and only after
+        // checking the DB: another process may have completed it (cross-process
+        // /report) without this registry ever hearing about it.
+        if (entry.result === null) {
+          void PendingCalls.reconcileWithDb(entry).then(
+            (completedElsewhere) => {
+              if (!completedElsewhere && entry.result === null) {
+                return onDeadline();
+              }
+              return undefined;
+            },
+          );
+        }
+      }, deadlineMs);
+    }
     PendingCalls.registry.set(callId, entry);
   }
 

@@ -67,6 +67,8 @@ export const v1MediaJobs = pgTable(
     providerJobId: text("provider_job_id"),
     errorCode: text("error_code"),
     errorMessage: text("error_message"),
+    /** Last heartbeat from the process holding this generation. */
+    heartbeatAt: timestamp("heartbeat_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     startedAt: timestamp("started_at"),
     completedAt: timestamp("completed_at"),

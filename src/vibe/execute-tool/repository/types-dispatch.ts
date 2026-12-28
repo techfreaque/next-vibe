@@ -60,7 +60,7 @@ export interface PendingCallEntry {
   toolMessageId: string | null;
   userId: string | null;
   createdAt: number;
-  deadlineAt: number;
+  deadlineAt: number | undefined;
   deadlineTimer: ReturnType<typeof setTimeout> | null;
   result: PendingCallResult | null;
   waiters: Array<(result: PendingCallResult) => void>;
@@ -79,7 +79,7 @@ export interface PendingCallInfo {
   threadId: string | null;
   toolMessageId: string | null;
   userId: string | null;
-  deadlineAt: number;
+  deadlineAt: number | undefined;
   result: PendingCallResult | null;
 }
 

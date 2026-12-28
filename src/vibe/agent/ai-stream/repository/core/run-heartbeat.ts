@@ -16,29 +16,37 @@
 import "server-only";
 
 import { inArray } from "drizzle-orm";
+import {
+  onRunHeartbeat,
+  registerRunHeartbeat,
+} from "next-vibe/core/run-liveness";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatThreads } from "../../../chat/db";
 
-/** How often a live owner stamps its claims. */
-export const RUN_HEARTBEAT_INTERVAL_MS = 60_000;
+interface OwnedRun {
+  threadId: string;
+  release: () => void;
+}
 
 declare global {
-  var __vibeRunHeartbeat:
+  var __vibeChatRunHeartbeat:
     | {
-        ownedRuns: Map<string, { threadId: string }>;
-        timer: ReturnType<typeof setInterval> | null;
+        ownedRuns: Map<string, OwnedRun>;
+        stop: (() => void) | null;
+        writing: boolean;
         logger: EndpointLogger | null;
       }
     | undefined;
 }
 
 // Claims, stream loops and finalizers can land in different Next.js bundles.
-const heartbeat = (globalThis.__vibeRunHeartbeat ??= {
-  ownedRuns: new Map<string, { threadId: string }>(),
-  timer: null,
+const heartbeat = (globalThis.__vibeChatRunHeartbeat ??= {
+  ownedRuns: new Map<string, OwnedRun>(),
+  stop: null,
+  writing: false,
   logger: null,
 });
 const { ownedRuns } = heartbeat;
@@ -49,34 +57,29 @@ export function registerOwnedRun(
   threadId: string,
   logger: EndpointLogger,
 ): void {
-  ownedRuns.set(runId, { threadId });
+  ownedRuns.get(runId)?.release();
+  ownedRuns.set(runId, {
+    threadId,
+    release: registerRunHeartbeat(runId).release,
+  });
   heartbeat.logger = logger;
-  if (heartbeat.timer === null) {
-    heartbeat.timer = setInterval(() => {
-      void beatOwnedRuns();
-    }, RUN_HEARTBEAT_INTERVAL_MS);
-    // Never keep a process (draining server, CLI run) alive just to beat.
-    unrefTimer(heartbeat.timer);
-  }
-}
-
-/**
- * Node/Bun timers are objects with unref(). Taken as a parameter so the union
- * survives (a typed const narrows to whichever setInterval overload the active
- * lib picked).
- */
-function unrefTimer(handle: number | { unref?: () => void }): void {
-  if (typeof handle === "object") {
-    handle.unref?.();
-  }
+  heartbeat.stop ??= onRunHeartbeat((at) => {
+    if (!heartbeat.writing) {
+      heartbeat.writing = true;
+      void beatOwnedRuns(at).finally(() => {
+        heartbeat.writing = false;
+      });
+    }
+  });
 }
 
 /** Stop beating for a claim (its owner released it). */
 export function releaseOwnedRun(runId: string): void {
+  ownedRuns.get(runId)?.release();
   ownedRuns.delete(runId);
-  if (ownedRuns.size === 0 && heartbeat.timer !== null) {
-    clearInterval(heartbeat.timer);
-    heartbeat.timer = null;
+  if (ownedRuns.size === 0) {
+    heartbeat.stop?.();
+    heartbeat.stop = null;
   }
 }
 
@@ -110,6 +113,7 @@ export async function beatOwnedRuns(now: Date = new Date()): Promise<number> {
     // so a persistent failure is visible before it lets the reaper fire.
     heartbeat.logger?.error("[RunHeartbeat] Heartbeat update failed", {
       runs: runIds.length,
+      threadIds: Array.from(snapshot.values(), ({ threadId }) => threadId),
       error: parseError(error).message,
     });
     return 0;

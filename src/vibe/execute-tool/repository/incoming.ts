@@ -37,6 +37,7 @@ import {
 } from "./inbound-guards";
 import { incomingCallClaims } from "./incoming-call-claims";
 import { RouteExecuteRepository } from "./index";
+import { RelayHeartbeats } from "./relay-heartbeats";
 import { resolveDispatchConnection } from "./transport/direct-context";
 
 /**
@@ -122,7 +123,9 @@ export async function handleIncomingToolRequest(
   if (!(await incomingCallClaims.claim(localUserId, callId))) {
     logger.debug(
       "[RouteExecute] handleIncomingToolRequest: duplicate delivery — skipped",
-      { callId },
+      {
+        callId,
+      },
     );
     return;
   }
@@ -132,7 +135,9 @@ export async function handleIncomingToolRequest(
   if (!taskUserCtx) {
     logger.warn(
       "[RouteExecute] handleIncomingToolRequest: failed to resolve user",
-      { localUserId },
+      {
+        localUserId,
+      },
     );
     await incomingCallClaims.release(localUserId, callId);
     return;
@@ -369,17 +374,30 @@ export async function handleIncomingToolRequest(
     logger,
     abortController,
   );
+  const stopHeartbeat =
+    roundtrip.relayHeartbeat && props.originInstanceId
+      ? RelayHeartbeats.publish(
+          callId,
+          taskUserCtx.user,
+          logger,
+          props.originInstanceId,
+        )
+      : undefined;
   void (async (): Promise<void> => {
     try {
       await relayResult(await runExecute());
     } finally {
+      stopHeartbeat?.();
       stopCancelWatch();
     }
   })().catch(async (error: Error) => {
     await incomingCallClaims.settle(localUserId, callId);
     logger.error(
       "[RouteExecute] handleIncomingToolRequest: WAIT execution failed",
-      { callId: roundtrip.callId, error: error.message },
+      {
+        callId: roundtrip.callId,
+        error: error.message,
+      },
     );
   });
 }

@@ -7,6 +7,7 @@ import {
 import { makeHeadlessContext } from "../../core/execution-context";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { ErrorResponseTypes } from "../../core/route/response.schema";
+import { beatRunOwners } from "../../core/run-liveness";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
@@ -20,6 +21,7 @@ import { CallbackMode } from "../constants";
 import { isAnswerReplaced } from "../tool-cancel";
 import { type ControlAction, ControlSignals } from "./control-signals";
 import { PendingCalls } from "./pending-calls";
+import { RelayHeartbeats } from "./relay-heartbeats";
 import { RemoteDispatch } from "./remote";
 import { ResultSignals } from "./result-signals";
 import * as remoteEvents from "./transport/events";
@@ -32,7 +34,12 @@ const user: JwtPrivatePayloadType = {
   roles: [UserPermissionRole.CUSTOMER],
 };
 
-it.each(["caller closes", "peer responds", "peer reports a cap", "channel closes after result"])(
+it.each([
+  "caller closes",
+  "peer responds",
+  "peer reports a cap",
+  "channel closes after result",
+])(
   "settles a remote AI WAIT on the first real event when %s",
   async (event) => {
     const controller = new AbortController();
@@ -133,7 +140,11 @@ it.each(["caller closes", "peer responds", "peer reports a cap", "channel closes
           status: "completed",
           output: { fixture: true },
         });
-        lost.resolve({ reason: "hub-unreachable", hubUrl: null, detail: "Fixture disconnected" });
+        lost.resolve({
+          reason: "hub-unreachable",
+          hubUrl: null,
+          detail: "Fixture disconnected",
+        });
       } else {
         reply.resolve({
           status: "failed",
@@ -147,7 +158,11 @@ it.each(["caller closes", "peer responds", "peer reports a cap", "channel closes
       const result = await dispatch;
       expect(result).toMatchObject({
         kind: "return",
-        value: { success: event === "peer responds" || event === "channel closes after result" },
+        value: {
+          success:
+            event === "peer responds" ||
+            event === "channel closes after result",
+        },
       });
       if (event === "peer reports a cap") {
         expect(result).toMatchObject({
@@ -375,7 +390,8 @@ it("counts a model naming a tool absent from a populated remote snapshot and poi
 it.each([
   ["cancel", AbortReason.USER_CANCELLED],
   ["replace", AbortReason.SUPERSEDED],
-] as const)("sends %s to the peer's run and still returns its receipt", async (action, reason) => {
+  ["owner-lost", null],
+] as const)("settles a relay after %s", async (action, reason) => {
   const stop = new AbortController();
   const emitted = Promise.withResolvers<string>();
   const reply = Promise.withResolvers<{
@@ -414,6 +430,24 @@ it.each([
       return Promise.resolve();
     },
   );
+  let heartbeat: (() => void) | undefined;
+  const subscribeHeartbeat = spyOn(
+    RelayHeartbeats,
+    "subscribe",
+  ).mockImplementation((_callId, _instanceId, _user, _logger, receive) => {
+    heartbeat = receive;
+    return {
+      ready: Promise.resolve(),
+      signal: new Promise<never>(() => undefined),
+      lost: new Promise<KeyedSignalLoss>(() => undefined),
+      cancel: mock(),
+    };
+  });
+  const performanceNow = performance.now.bind(performance);
+  let elapsed = 0;
+  const clock = spyOn(performance, "now").mockImplementation(
+    () => performanceNow() + elapsed,
+  );
   const deliver = spyOn(ControlSignals, "deliver").mockImplementation(
     () => undefined,
   );
@@ -443,6 +477,24 @@ it.each([
       instanceId: "fixture-peer",
     });
     const id = await emitted.promise;
+    await Promise.resolve();
+    expect(PendingCalls.get(id)?.deadlineAt).toBeUndefined();
+    elapsed = 25 * 60 * 60_000;
+    heartbeat?.();
+    beatRunOwners();
+    await Promise.resolve();
+    expect(PendingCalls.get(id)?.result).toBeNull();
+
+    if (reason === null) {
+      elapsed += 16 * 60_000;
+      beatRunOwners();
+      expect(await dispatch).toMatchObject({
+        kind: "return",
+        value: { success: false },
+      });
+      expect(deliver).not.toHaveBeenCalled();
+      return;
+    }
     stop.abort(new StreamAbortError(reason));
     expect(deliver.mock.calls.map((call) => call.slice(0, 2))).toEqual([
       [id, action],
@@ -459,7 +511,15 @@ it.each([
       },
     });
   } finally {
-    for (const spy of [lookup, presence, subscribe, emit, deliver]) {
+    for (const spy of [
+      lookup,
+      presence,
+      subscribe,
+      emit,
+      subscribeHeartbeat,
+      clock,
+      deliver,
+    ]) {
       spy.mockRestore();
     }
   }
@@ -468,52 +528,55 @@ it.each([
 it.each([
   ["cancel", { action: "cancel" }, false],
   ["replace", { action: "cancel", answerReplaced: true }, true],
-] as const)("aborts a received WAIT call when its remote caller sends %s", async (action, wire, replaced) => {
-  const logger = createEndpointLogger(false, defaultLocale);
-  const info = spyOn(logger, "info").mockImplementation(() => undefined);
-  const signal = Promise.withResolvers<ControlAction>();
-  const cancel = mock();
-  const subscribe = spyOn(ControlSignals, "subscribe").mockReturnValue({
-    ready: Promise.resolve(),
-    signal: signal.promise,
-    lost: Promise.withResolvers<never>().promise,
-    cancel,
-  });
-  const deliver = spyOn(ControlSignals, "deliver").mockImplementation(
-    () => undefined,
-  );
-  try {
-    const controller = new AbortController();
-    const stop = ControlSignals.abortOnCancel(
-      "call-1",
-      user,
-      logger,
-      controller,
-    );
-    expect(subscribe).toHaveBeenCalledWith("call-1", user, logger);
-
-    // The bridge hands the peer's event to the route, which re-publishes it
-    // on this instance's bus for the running call's subscription.
-    ControlSignals.relayFromPeer({
-      payload: { callId: "call-1", ...wire },
-      user,
-      logger,
+] as const)(
+  "aborts a received WAIT call when its remote caller sends %s",
+  async (action, wire, replaced) => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const signal = Promise.withResolvers<ControlAction>();
+    const cancel = mock();
+    const subscribe = spyOn(ControlSignals, "subscribe").mockReturnValue({
+      ready: Promise.resolve(),
+      signal: signal.promise,
+      lost: Promise.withResolvers<never>().promise,
+      cancel,
     });
-    expect(deliver).toHaveBeenCalledWith("call-1", action, user, logger);
+    const deliver = spyOn(ControlSignals, "deliver").mockImplementation(
+      () => undefined,
+    );
+    try {
+      const controller = new AbortController();
+      const stop = ControlSignals.abortOnCancel(
+        "call-1",
+        user,
+        logger,
+        controller,
+      );
+      expect(subscribe).toHaveBeenCalledWith("call-1", user, logger);
 
-    signal.resolve(action);
-    await signal.promise;
-    await Promise.resolve();
-    expect(controller.signal.aborted).toBe(true);
-    expect(isAnswerReplaced(controller.signal)).toBe(replaced);
-    stop();
-    expect(cancel).toHaveBeenCalledTimes(1);
-  } finally {
-    info.mockRestore();
-    subscribe.mockRestore();
-    deliver.mockRestore();
-  }
-});
+      // The bridge hands the peer's event to the route, which re-publishes it
+      // on this instance's bus for the running call's subscription.
+      ControlSignals.relayFromPeer({
+        payload: { callId: "call-1", ...wire },
+        user,
+        logger,
+      });
+      expect(deliver).toHaveBeenCalledWith("call-1", action, user, logger);
+
+      signal.resolve(action);
+      await signal.promise;
+      await Promise.resolve();
+      expect(controller.signal.aborted).toBe(true);
+      expect(isAnswerReplaced(controller.signal)).toBe(replaced);
+      stop();
+      expect(cancel).toHaveBeenCalledTimes(1);
+    } finally {
+      info.mockRestore();
+      subscribe.mockRestore();
+      deliver.mockRestore();
+    }
+  },
+);
 
 it("leaves a received call running on detach or wakeUp", async () => {
   const logger = createEndpointLogger(false, defaultLocale);

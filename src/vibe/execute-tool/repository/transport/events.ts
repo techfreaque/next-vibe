@@ -29,6 +29,7 @@ export async function emitToolRequest(params: {
   callerSkillId: string | null;
   callerFavoriteId: string | null;
   callerFileWord: ToolExecutionContext["callerFileWord"];
+  relayHeartbeat?: true;
   /**
    * The dispatching execution's fixture thread id — forwarded on the wire so
    * the receiver records/replays the relayed execution's external calls
@@ -77,6 +78,7 @@ export async function emitToolRequest(params: {
         ? { confirmed: true }
         : {}),
       ...(threadId ? { toolExecutionContext: threadId } : {}),
+      ...(params.relayHeartbeat ? { relayHeartbeat: true } : {}),
     },
   });
 }

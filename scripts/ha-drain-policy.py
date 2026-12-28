@@ -18,23 +18,9 @@ Verdicts:
     ceiling   everything still progresses, but the node has drained for
               --max-wait seconds: the safety net. The deploy fails loudly.
 
-Progress signals per item (from the status files):
-    AI loops  idleMs = time since the last stream part or phase change. A loop
-              that awaits a dispatched tool call (pendingTools) streams
-              nothing by design; it is reported as waiting on that tool and
-              is bounded only by the ceiling. Where available, toolProgress
-              distinguishes the tool's phase and time since observed work.
-    AI runs   judged through the loop with the same id when one is active
-              (the run wraps the loop), otherwise by their own idleMs.
-    HTTP      the request that went longest without progress (start or last
-              streamed body chunk).
-    tasks     async tool tasks and cron attempts carry no progress signal:
-              judged by their age.
-HTTP, tasks and counters without detail are judged only while no AI loop or
-run on the node is alive: they often wait on that AI work (a headless run's
-request, a loop's async tool task). Once the AI work is gone, they are judged.
-Status files of an image without idleMs fall back to min(age, drain elapsed),
-i.e. the old fixed-timeout behaviour.
+Current renderers report the owner's heartbeat as idleMs for AI, HTTP and
+tasks. A healthy owner can await a quiet provider or peer indefinitely. Older
+renderers retain their previous policy during a rolling release.
 
 --soft (the AI soft drain, `ha-node-drain.sh soft-drain`): the node still
 serves everything except new AI runs, which its edge sends to the peer. Only
@@ -71,13 +57,14 @@ def _seconds(ms):
 class Item:
     """One piece of busy work and how long it has gone without progress."""
 
-    def __init__(self, label, idle, age=None, ai=False, tool_wait=None, extra=""):
+    def __init__(self, label, idle, age=None, ai=False, tool_wait=None, extra="", heartbeat=False):
         self.label = label
         self.idle = idle
         self.age = age
         self.ai = ai
         self.tool_wait = tool_wait
         self.extra = extra
+        self.heartbeat = heartbeat
 
     def describe(self):
         parts = []
@@ -115,6 +102,7 @@ def _items(status, elapsed):
     counts = status.get("counts") or {}
     work = status.get("activeAiWork") or {}
     items = []
+    heartbeat_status = status.get("ownerHeartbeat") is True
 
     def legacy_idle(entry):
         age = _seconds(entry.get("ageMs"))
@@ -151,6 +139,7 @@ def _items(status, elapsed):
             idle if idle is not None else legacy_idle(loop),
             _seconds(loop.get("ageMs")),
             ai=True,
+            heartbeat=heartbeat_status and idle is not None,
             tool_wait=list(loop.get("pendingTools") or []) or None,
             extra="phase=%s%s%s%s"
             % (
@@ -174,14 +163,14 @@ def _items(status, elapsed):
             run.get("phase"),
             owner_suffix(run, loop_raw),
         )
-        if loop is not None:
+        if loop is not None and not heartbeat_status:
             # The run wraps this loop: its liveness is the loop's.
             items.append(Item(label, loop.idle, _seconds(run.get("ageMs")), ai=True,
                               tool_wait=loop.tool_wait, extra=extra + " via-loop"))
             continue
         idle = _seconds(run.get("idleMs"))
         aborted_for = _seconds(run.get("abortedForMs"))
-        if aborted_for is not None and run.get("phase") == "executing":
+        if not heartbeat_status and aborted_for is not None and run.get("phase") == "executing":
             # Told to stop: it unwinds, or the app releases it as an orphan
             # within a minute (active-loops ORPHAN_RUN_AFTER_ABORT_MS). Its
             # clock starts at the stop, not at its last progress.
@@ -190,13 +179,16 @@ def _items(status, elapsed):
         if run.get("where"):
             extra += " where=" + ",".join(str(phase) for phase in run.get("where"))
         items.append(Item(label, idle if idle is not None else legacy_idle(run),
-                          _seconds(run.get("ageMs")), ai=True, extra=extra))
+                          _seconds(run.get("ageMs")), ai=True, extra=extra,
+                          heartbeat=heartbeat_status and idle is not None))
 
     tasks = status.get("tasksDetail")
     if isinstance(tasks, list):
         for task in tasks:
             age = _seconds(task.get("ageMs")) or 0.0
-            items.append(Item("%s.task=%s" % (role, task.get("id")), age, age,
+            idle = _seconds(task.get("idleMs")) if heartbeat_status else None
+            items.append(Item("%s.task=%s" % (role, task.get("id")),
+                              age if idle is None else idle, age, heartbeat=idle is not None,
                               extra="label=" + str(task.get("label", "?")).replace(" ", "_")))
 
     http_count = counts.get("http", 0)
@@ -205,11 +197,13 @@ def _items(status, elapsed):
         oldest = status.get("oldestHttpRequest") or {}
         source = stalest or oldest
         idle = _seconds(stalest.get("idleMs"))
+        has_heartbeat = heartbeat_status and idle is not None
         if idle is None:
             age = _seconds(oldest.get("ageMs"))
             idle = min(age, elapsed) if age is not None else elapsed
         items.append(Item(
             "%s.http=%d" % (role, http_count), idle, _seconds(source.get("ageMs")),
+            heartbeat=has_heartbeat,
             extra="stalest=%s_%s_%s_req=%s" % (source.get("method", "?"), source.get("endpoint", "?"),
                                                source.get("phase", "?"), source.get("requestId")),
         ))
@@ -261,10 +255,10 @@ def decide(statuses, elapsed, stall, max_wait):
     ]
 
     def is_stalled(item):
-        return item.idle >= stall and not item.tool_wait
+        return item.idle >= stall and (item.heartbeat or not item.tool_wait)
 
     ai_alive = any(item.ai and not is_stalled(item) for item in items)
-    stalled = [item for item in items if is_stalled(item) and (item.ai or not ai_alive)]
+    stalled = [item for item in items if is_stalled(item) and (item.heartbeat or item.ai or not ai_alive)]
     items.sort(key=lambda item: -item.idle)
     summary = " ".join(item.describe() for item in items) or "busy=%d (no detail)" % busy
     if orphans:
@@ -298,7 +292,7 @@ def decide_soft(statuses, elapsed, stall, max_wait):
         return ("idle", 0, ws, hub_drained, "no AI work from before the soft drain")
     items.sort(key=lambda item: -item.idle)
     summary = " ".join(item.describe() for item in items)
-    stalled = [item for item in items if item.idle >= stall and not item.tool_wait]
+    stalled = [item for item in items if item.idle >= stall and (item.heartbeat or not item.tool_wait)]
     if stalled:
         ids = " ".join(item.label for item in stalled)
         return ("stalled", len(items), ws, hub_drained,

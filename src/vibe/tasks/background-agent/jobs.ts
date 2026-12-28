@@ -3,10 +3,11 @@ import "server-only";
 import { spawn } from "node:child_process";
 
 import { and, asc, eq, lt, or } from "drizzle-orm";
-import { RUN_HEARTBEAT_INTERVAL_MS } from "next-vibe/agent/ai-stream/repository/core/run-heartbeat";
+import { trackActiveRun } from "next-vibe/agent/ai-stream/repository/loop/active-loops";
 import { ownedBackgroundThread } from "next-vibe/agent/ai-stream/run/scheduling/ownership";
 import { STALE_RUN_LOCAL_THRESHOLD_MINUTES } from "next-vibe/agent/ai-stream/stale-runs/constants";
 import { chatThreads } from "next-vibe/agent/chat/db";
+import { persistRunHeartbeat } from "next-vibe/core/run-liveness";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -14,13 +15,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CronTaskStatus } from "../enum";
 import { BACKGROUND_AGENT_JOB } from "./constants";
 import { backgroundAgentDeliveries, backgroundAgentJobs } from "./db";
-
-/** Let the process exit while this timer is pending (Node timers only). */
-function allowProcessExit(timer: number | NodeJS.Timeout): void {
-  if (typeof timer !== "number") {
-    timer.unref();
-  }
-}
 
 type Job = typeof backgroundAgentJobs.$inferSelect;
 type JobStatus = typeof CronTaskStatus.COMPLETED | typeof CronTaskStatus.FAILED;
@@ -167,29 +161,35 @@ export async function runNextBackgroundJob(
     return false;
   }
 
-  const beat = setInterval(() => {
-    void db
-      .update(backgroundAgentJobs)
-      .set({ heartbeatAt: new Date() })
-      .where(
-        and(
-          eq(backgroundAgentJobs.id, job.id),
-          eq(backgroundAgentJobs.claimId, claimId),
-        ),
-      )
-      .catch((error: Error) => {
-        logger.error("[Background Agent] Job heartbeat failed", {
-          executionId: job.id,
-          error: parseError(error).message,
-        });
+  const stopHeartbeat = persistRunHeartbeat(
+    async (at) => {
+      await db
+        .update(backgroundAgentJobs)
+        .set({ heartbeatAt: at })
+        .where(
+          and(
+            eq(backgroundAgentJobs.id, job.id),
+            eq(backgroundAgentJobs.claimId, claimId),
+          ),
+        );
+    },
+    (error) => {
+      logger.error("[Background Agent] Job heartbeat failed", {
+        executionId: job.id,
+        error: parseError(error).message,
       });
-  }, RUN_HEARTBEAT_INTERVAL_MS);
-  allowProcessExit(beat);
+    },
+  );
   try {
-    const status = await execute(job.kind);
-    await finishBackgroundJob(job.id, claimId, status);
+    await trackActiveRun(
+      { id: claimId, kind: "headless", threadId: job.threadId },
+      async () => {
+        const status = await execute(job.kind);
+        await finishBackgroundJob(job.id, claimId, status);
+      },
+    );
   } finally {
-    clearInterval(beat);
+    stopHeartbeat();
   }
   return true;
 }

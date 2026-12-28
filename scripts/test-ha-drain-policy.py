@@ -45,6 +45,25 @@ def decide(next_status, server_status=SERVER_IDLE, elapsed=60):
 
 
 class DecideTest(unittest.TestCase):
+    def test_owner_heartbeat_drives_all_run_kinds(self):
+        for idle, expected in ((10, "wait"), (STALL + 1, "stalled")):
+            with self.subTest(idle=idle):
+                next_status = status(
+                    "next", {"loops": 1, "runs": 2, "http": 1},
+                    ownerHeartbeat=True,
+                    loops=[loop("chat", 1900, idle, pendingTools=["tool"])],
+                    runs=[run("relay", 1900, idle), run("media", 1900, idle, kind="media")],
+                    http={"ageMs": 1900000, "idleMs": idle * 1000, "endpoint": "/v1/chat/completions"},
+                )
+                server_status = status(
+                    "server", {"tasks": 1}, ownerHeartbeat=True,
+                    tasks=[{"id": "cron", "ageMs": 1900000, "idleMs": idle * 1000}],
+                )
+                verdict, _, _, _, summary = decide(next_status, server_status, elapsed=1900)
+                self.assertEqual(verdict, expected)
+                for label in ("next.loop=chat", "next.run=relay", "next.run=media", "next.http=1", "server.task=cron"):
+                    self.assertIn(label, summary)
+
     def test_idle_node(self):
         verdict, busy, ws, hub, _ = decide(status("next", {"loops": 0, "runs": 0, "tasks": 0, "http": 0}))
         self.assertEqual((verdict, busy, ws, hub), ("idle", 0, 4, False))

@@ -5,17 +5,18 @@
  * chat uses (it bills only on success). Clients poll GET .../{id} and download
  * GET .../{id}/content. The row is the only state, so any node can answer a
  * poll. A job whose process died (deploy, crash) is reported failed once it
- * is older than V1_MEDIA_JOB_STALE_MS; it was never charged.
+ * has missed owner heartbeats for V1_MEDIA_JOB_STALE_MS; it was never charged.
  */
 
 import "server-only";
 
-import { and, eq, inArray, lt } from "drizzle-orm";
+import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { trackActiveRun } from "next-vibe/agent/ai-stream/repository/loop/active-loops";
 import {
   ErrorResponseTypes,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import { persistRunHeartbeat } from "next-vibe/core/run-liveness";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -52,7 +53,7 @@ export async function createMediaJob(
 ): Promise<V1MediaJob | null> {
   const [job] = await db
     .insert(v1MediaJobs)
-    .values({ ...values, status: "queued" })
+    .values({ ...values, status: "queued", heartbeatAt: new Date() })
     .returning();
   return job ?? null;
 }
@@ -101,11 +102,38 @@ export function startMediaJob(
       .where(eq(v1MediaJobs.id, job.id));
   };
   const run = async (): Promise<void> => {
+    let stopHeartbeat: (() => void) | undefined;
     try {
-      await db
+      const now = new Date();
+      const [claimed] = await db
         .update(v1MediaJobs)
-        .set({ status: "in_progress", startedAt: new Date() })
-        .where(eq(v1MediaJobs.id, job.id));
+        .set({ status: "in_progress", startedAt: now, heartbeatAt: now })
+        .where(
+          and(eq(v1MediaJobs.id, job.id), eq(v1MediaJobs.status, "queued")),
+        )
+        .returning({ id: v1MediaJobs.id });
+      if (!claimed) {
+        return;
+      }
+      stopHeartbeat = persistRunHeartbeat(
+        async (at) => {
+          await db
+            .update(v1MediaJobs)
+            .set({ heartbeatAt: at })
+            .where(
+              and(
+                eq(v1MediaJobs.id, job.id),
+                eq(v1MediaJobs.status, "in_progress"),
+              ),
+            );
+        },
+        (error) => {
+          logger.error("[v1/media-jobs] Owner heartbeat failed", {
+            jobId: job.id,
+            error: parseError(error).message,
+          });
+        },
+      );
       const result = await runWithApiKeyUsageChannel(job.apiKeyId, () =>
         generate(onProviderJobId),
       );
@@ -177,6 +205,8 @@ export function startMediaJob(
           message: parseError(markError).message,
         });
       });
+    } finally {
+      stopHeartbeat?.();
     }
   };
   void trackActiveRun({ id: job.id, kind: "media" }, run).catch(
@@ -216,7 +246,7 @@ export async function findMediaJob(
   const staleBefore = new Date(Date.now() - V1_MEDIA_JOB_STALE_MS);
   if (
     (job.status === "queued" || job.status === "in_progress") &&
-    job.createdAt < staleBefore
+    (job.heartbeatAt ?? job.createdAt) < staleBefore
   ) {
     const [closed] = await db
       .update(v1MediaJobs)
@@ -230,7 +260,10 @@ export async function findMediaJob(
         and(
           eq(v1MediaJobs.id, job.id),
           inArray(v1MediaJobs.status, ["queued", "in_progress"]),
-          lt(v1MediaJobs.createdAt, staleBefore),
+          lt(
+            sql`coalesce(${v1MediaJobs.heartbeatAt}, ${v1MediaJobs.createdAt})`,
+            staleBefore,
+          ),
         ),
       )
       .returning();

@@ -24,6 +24,10 @@ import type { WidgetData } from "next-vibe/core/utils/json";
  * (bounded) rather than hard-killing it, which is what gives this drain time
  * to run.
  */
+import {
+  registerRunHeartbeat,
+  type RunHeartbeat,
+} from "../../../../core/run-liveness";
 
 export type ActiveLoopPhase =
   | "preparing"
@@ -47,15 +51,9 @@ interface ActiveWork<Phase> {
   leadId?: string;
   startedAt: number;
   phase: Phase;
-  /**
-   * performance.now() of the last real progress: registration, every
-   * setPhase call and every progress report of any entry with the same id
-   * (see noteProgress). The loop calls setPhase("streaming") after EVERY provider
-   * stream part (tokens, reasoning, tool input), so for a streaming loop this
-   * is the time of its last part. The deploy drain keeps waiting while it is
-   * recent and treats work silent for longer than its stall limit as a leak.
-   */
-  lastProgressAt: number;
+  /** The optional fields support active entries made by the previous dev bundle. */
+  heartbeat?: RunHeartbeat;
+  lastProgressAt?: number;
 }
 
 interface ActiveLoop extends ActiveWork<ActiveLoopPhase> {
@@ -133,7 +131,7 @@ export interface ActiveAiWork {
     leadId?: string;
     phase: ActiveLoopPhase;
     ageMs: number;
-    /** Milliseconds since the loop's last progress (see lastProgressAt). */
+    /** Milliseconds since the loop owner's last heartbeat. */
     idleMs: number;
     creditHoldIds?: readonly string[];
     pendingTools?: readonly string[];
@@ -151,7 +149,7 @@ export interface ActiveAiWork {
     kind: ActiveRun["kind"];
     phase: ActiveRunPhase;
     ageMs: number;
-    /** Milliseconds since the run's last progress (phase change or report). */
+    /** Milliseconds since the run owner's last heartbeat. */
     idleMs: number;
     /** Milliseconds since its abort signal fired, when it did. */
     abortedForMs?: number;
@@ -228,11 +226,12 @@ export async function trackActiveLoop<Result>(
   execute: (setPhase: (phase: ActiveLoopPhase) => void) => Promise<Result>,
 ): Promise<Result> {
   const startedAt = performance.now();
+  const heartbeat = registerRunHeartbeat(loop.id);
   const entry: ActiveLoop = {
     ...loop,
     phase: "preparing",
     startedAt,
-    lastProgressAt: startedAt,
+    heartbeat,
   };
   activeLoops.add(entry);
   // Propagate owner identity onto the enclosing run (if already registered) so
@@ -247,10 +246,11 @@ export async function trackActiveLoop<Result>(
   try {
     return await execute((phase) => {
       entry.phase = phase;
-      noteProgress(entry.id);
+      heartbeat.beat();
     });
   } finally {
     activeLoops.delete(entry);
+    heartbeat.release();
   }
 }
 
@@ -267,21 +267,6 @@ export function activeLoopCount(): number {
  * turn is still settling.
  */
 const activeRuns = loopState().runs;
-
-/**
- * One clock per piece of work. A turn is registered as its loop, as its run
- * and as the accepted answer that outlives its request, all under the run's
- * id. Whatever part of it moves, the whole turn is alive: a summary written in
- * mid-turn reported on the run only, and the drain read the loop's clock.
- */
-function noteProgress(id: string): void {
-  const now = performance.now();
-  for (const entry of [...activeLoops, ...activeRuns]) {
-    if (entry.id === id) {
-      entry.lastProgressAt = now;
-    }
-  }
-}
 
 /** Run detached or awaited AI work with identical accounting on every exit. */
 export async function trackActiveRun(
@@ -314,26 +299,29 @@ export async function trackActiveRun(
 ): Promise<void> {
   const { onOrphan, orphanAfterAbortMs, ...tracked } = run;
   const startedAt = performance.now();
+  const heartbeat = registerRunHeartbeat(run.id);
   const entry: ActiveRun = {
     ...tracked,
     phase: "executing",
     startedAt,
-    lastProgressAt: startedAt,
+    heartbeat,
   };
   activeRuns.add(entry);
-  const work = execute(
-    (phase) => {
-      entry.phase = phase;
-      noteProgress(entry.id);
-    },
-    () => noteProgress(entry.id),
-  );
+  const work = new Promise<void>((resolve) => {
+    resolve(
+      execute((phase) => {
+        entry.phase = phase;
+        heartbeat.beat();
+      }, heartbeat.beat),
+    );
+  });
   const { signal } = entry;
   if (!signal) {
     try {
       await work;
     } finally {
       activeRuns.delete(entry);
+      heartbeat.release();
     }
     return;
   }
@@ -372,6 +360,7 @@ export async function trackActiveRun(
       signal.removeEventListener("abort", onAbort);
     }
     activeRuns.delete(entry);
+    heartbeat.release();
   }
   if (outcome === "done") {
     return;
@@ -463,6 +452,7 @@ export function activeAiWork(): ActiveAiWork {
         leadId,
         phase,
         startedAt,
+        heartbeat,
         lastProgressAt,
         creditHoldIds,
         pendingTools,
@@ -482,7 +472,9 @@ export function activeAiWork(): ActiveAiWork {
           ...(leadId ? { leadId } : {}),
           phase,
           ageMs: Math.round(now - startedAt),
-          idleMs: Math.round(now - lastProgressAt),
+          idleMs:
+            heartbeat?.idleMs(now) ??
+            Math.round(now - (lastProgressAt ?? startedAt)),
           ...(holds?.length ? { creditHoldIds: [...holds] } : {}),
           ...(tools?.length
             ? { pendingTools: tools.map(({ label }) => label) }
@@ -501,6 +493,7 @@ export function activeAiWork(): ActiveAiWork {
         kind,
         phase,
         startedAt,
+        heartbeat,
         lastProgressAt,
         abortedAt,
         where,
@@ -514,7 +507,9 @@ export function activeAiWork(): ActiveAiWork {
           kind,
           phase,
           ageMs: Math.round(now - startedAt),
-          idleMs: Math.round(now - lastProgressAt),
+          idleMs:
+            heartbeat?.idleMs(now) ??
+            Math.round(now - (lastProgressAt ?? startedAt)),
           ...(abortedAt === undefined
             ? {}
             : { abortedForMs: Math.round(now - abortedAt) }),

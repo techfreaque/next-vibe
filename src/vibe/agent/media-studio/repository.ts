@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -8,6 +8,7 @@ import {
   fail,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import { persistRunHeartbeat } from "next-vibe/core/run-liveness";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, trackPendingDbWork } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -65,6 +66,11 @@ interface StudioRunParams<T extends MediaOutput> {
   generate: (callbacks: StudioRunCallbacks) => Promise<ResponseType<T>>;
 }
 
+interface StudioRunOwner {
+  id: string;
+  created: boolean;
+}
+
 export class MediaStudioRepository {
   /** Only Studio submissions opt in. Chat, incognito and API calls retain their own storage rules. */
   static async run<T extends MediaOutput>(
@@ -108,11 +114,42 @@ export class MediaStudioRepository {
     // The browser is let go once the provider job is slow; the run itself goes
     // on, saves its result to the history and bills once, on delivery.
     const endHold = holdInFlightRequest();
-    const settled = MediaStudioRepository.runSaved({
-      ...params,
-      generate,
-    }).finally(() => {
+    const owner: StudioRunOwner = { id: crypto.randomUUID(), created: false };
+    const stopHeartbeat = persistRunHeartbeat(
+      async (at) => {
+        if (!owner.created) {
+          return;
+        }
+        await db
+          .update(studioGenerations)
+          .set({ heartbeatAt: at })
+          .where(
+            and(
+              eq(studioGenerations.id, owner.id),
+              inArray(studioGenerations.status, [
+                "queued",
+                "running",
+                "saving",
+              ]),
+            ),
+          );
+      },
+      (error) => {
+        logger.error("[MediaStudio] Owner heartbeat failed", {
+          id: owner.id,
+          error: parseError(error).message,
+        });
+      },
+    );
+    const settled = MediaStudioRepository.runSaved(
+      {
+        ...params,
+        generate,
+      },
+      owner,
+    ).finally(() => {
       stop();
+      stopHeartbeat();
       endHold();
     });
     const result = await Promise.race([settled, released.promise]);
@@ -133,21 +170,21 @@ export class MediaStudioRepository {
 
   private static async runSaved<T extends MediaOutput>(
     params: StudioRunParams<T>,
+    owner: StudioRunOwner,
   ): Promise<ResponseType<T>> {
     const { user, kind, model, title, settings, locale, logger } = params;
     const { toolExecutionContext } = params;
     const { requestId } = toolExecutionContext;
     const { t } = scopedTranslation.scopedT(locale);
-    const id = crypto.randomUUID();
+    const { id } = owner;
     type Row = Partial<typeof studioGenerations.$inferInsert>;
     // The row is written once the run gets past its checks (first progress
     // or the final result): a refusal (no credits, no consent) never shows
     // up as a card, and nothing has to be deleted again.
-    let created = false;
     let recordedProviderJobId: string | undefined;
     let pendingReceiptWrite = Promise.resolve();
     const save = async (values: Row): Promise<void> => {
-      if (created) {
+      if (owner.created) {
         await db
           .update(studioGenerations)
           .set(values)
@@ -161,13 +198,14 @@ export class MediaStudioRepository {
         title: title.trim().slice(0, 160),
         settings,
         status: "running",
+        heartbeatAt: new Date(),
         providerJobId: recordedProviderJobId ?? null,
         clientRequestId: requestId ?? null,
         userId: user.isPublic ? null : user.id,
         leadId: user.isPublic ? user.leadId : null,
         ...values,
       });
-      created = true;
+      owner.created = true;
     };
     const notifyHistory = (): void => {
       for (const historyKind of [kind, undefined]) {
@@ -177,7 +215,7 @@ export class MediaStudioRepository {
       }
     };
     const progress: StudioProgress = async (status) => {
-      const firstProgress = !created;
+      const firstProgress = !owner.created;
       try {
         await save({ status });
         if (firstProgress) {
@@ -196,7 +234,7 @@ export class MediaStudioRepository {
         return;
       }
       recordedProviderJobId = trimmed;
-      if (created) {
+      if (owner.created) {
         pendingReceiptWrite = pendingReceiptWrite
           .then(() => save({ providerJobId: trimmed }))
           .catch((error: Error) => {
@@ -232,7 +270,7 @@ export class MediaStudioRepository {
           ErrorResponseTypes.PAYMENT_REQUIRED.errorCode ||
         result.errorType.errorCode === ErrorResponseTypes.FORBIDDEN.errorCode;
     if (refused) {
-      if (created) {
+      if (owner.created) {
         await db
           .delete(studioGenerations)
           .where(eq(studioGenerations.id, id))

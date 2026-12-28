@@ -1,13 +1,9 @@
 /**
  * Stale-run reaper thresholds.
  *
- * LOCAL: a locally looped run whose owner stopped heartbeating for this long is
- * dead. Owners beat every minute (run-heartbeat.ts), so 10 minutes is ten
- * missed beats. A long-running loop keeps beating while it makes progress.
- *
- * REMOTE: a thread whose loop runs on another instance (loop_instance_id set)
- * has no heartbeat here; liveness is relayed activity (thread + messages).
- * Relayed work has a longer window to account for delivery delays.
+ * The owner renews its claim every minute, including while awaiting an answer
+ * from a peer. Keep the existing longer window for remote threads so a
+ * rolling release also covers older peers that only relay message activity.
  */
 export const STALE_RUN_LOCAL_THRESHOLD_MINUTES = 10;
 export const STALE_RUN_REMOTE_THRESHOLD_MINUTES = 30;

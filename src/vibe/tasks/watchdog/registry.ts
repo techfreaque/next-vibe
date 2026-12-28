@@ -17,6 +17,10 @@ import "server-only";
 import { and, eq, or } from "drizzle-orm";
 
 import { defaultLocale } from "../../core/i18n/core/config";
+import {
+  registerRunHeartbeat,
+  type RunHeartbeat,
+} from "../../core/run-liveness";
 import { db } from "../../database";
 import { watchForAccessRevocation } from "../../identity/auth/account-access";
 import { users } from "../../identity/user/db";
@@ -38,6 +42,8 @@ interface RunningTaskEntry {
   /** Wall clock (ms) the run was registered */
   startedAt: number;
   stopAccessWatch: () => void;
+  /** A task registered before a dev reload may still use the old shape. */
+  heartbeat?: RunHeartbeat;
 }
 
 declare global {
@@ -94,7 +100,9 @@ export class RunningTaskRegistry {
     controller: AbortController,
     label: string,
   ): void {
-    entries().get(taskId)?.stopAccessWatch();
+    const previous = entries().get(taskId);
+    previous?.stopAccessWatch();
+    previous?.heartbeat?.release();
     const stopAccessWatch = watchForAccessRevocation(
       async () => {
         const [revoked] = await db
@@ -121,6 +129,7 @@ export class RunningTaskRegistry {
       label,
       startedAt: Date.now(),
       stopAccessWatch,
+      heartbeat: registerRunHeartbeat(),
     });
   }
 
@@ -138,6 +147,7 @@ export class RunningTaskRegistry {
     }
     entries().delete(taskId);
     entry.stopAccessWatch();
+    entry.heartbeat?.release();
     pushFinished({
       label: entry.label,
       startedAt: entry.startedAt,
@@ -202,15 +212,21 @@ export class RunningTaskRegistry {
   }
 
   /**
-   * The runs this process holds, oldest first (deploy drain status). Runs
-   * record no progress, so the drain can only judge them by age.
+   * The runs this process holds, oldest first (deploy drain status).
    */
-  static describeRunning(): { id: string; label: string; ageMs: number }[] {
+  static describeRunning(): {
+    id: string;
+    label: string;
+    ageMs: number;
+    idleMs: number;
+  }[] {
     const now = Date.now();
+    const tick = performance.now();
     return Array.from(entries(), ([id, entry]) => ({
       id,
       label: entry.label,
       ageMs: now - entry.startedAt,
+      idleMs: entry.heartbeat?.idleMs(tick) ?? now - entry.startedAt,
     })).toSorted((a, b) => b.ageMs - a.ageMs);
   }
 

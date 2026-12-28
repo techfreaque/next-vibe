@@ -34,8 +34,15 @@ import {
   trackActiveLoop,
   trackActiveRun,
 } from "../../agent/ai-stream/repository/loop/active-loops";
+import { beatRunOwners } from "../../core/run-liveness";
+import { RunningTaskRegistry } from "../../tasks/watchdog/registry";
 import { beginBodyUpload, endBodyUpload } from "./body-uploads";
 import { isWebSocketDrainActive, startDrainWatcher } from "./drain";
+import {
+  stalestInFlightRequest,
+  trackInFlightRequest,
+  trackStreamingResponse,
+} from "./in-flight-requests";
 
 const dirs: string[] = [];
 const stops: Array<() => void> = [];
@@ -464,4 +471,85 @@ describe("drain start hold", () => {
       jest.useRealTimers();
     }
   });
+});
+
+it("keeps all owners alive past the drain limit while a local provider is quiet", async () => {
+  const request = {
+    endpoint: "v1/chat/completions",
+    method: "POST",
+    requestId: null,
+  };
+  const providerCalled = Promise.withResolvers<void>();
+  const completeBody = Promise.withResolvers<void>();
+  const provider = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch() {
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          async start(controller) {
+            controller.enqueue(
+              new TextEncoder().encode("provider connected. "),
+            );
+            providerCalled.resolve();
+            await completeBody.promise;
+            controller.enqueue(new TextEncoder().encode("provider answer"));
+            controller.close();
+          },
+        }),
+      );
+    },
+  });
+  const task = new AbortController();
+  const handler = trackInFlightRequest(request);
+  RunningTaskRegistry.register("slow-provider-cron", task, "slow-provider");
+  const pending = Promise.withResolvers<void>();
+  const local = trackActiveLoop(
+    { id: "slow-provider-chat", abort: () => undefined },
+    () => pending.promise,
+  );
+  const relay = trackActiveRun(
+    { id: "slow-provider-relay", kind: "interactive" },
+    () => pending.promise,
+  );
+  const media = trackActiveRun(
+    { id: "slow-provider-media", kind: "media" },
+    () => pending.promise,
+  );
+  const clock = spyOn(performance, "now");
+  try {
+    const response = trackStreamingResponse(await fetch(provider.url), request);
+    const body = response.text();
+    await providerCalled.promise;
+    const afterLimit = performance.now() + 16 * 60_000;
+    clock.mockReturnValue(afterLimit);
+    beatRunOwners();
+    const snapshot = activeAiWork();
+    const taskSnapshot = RunningTaskRegistry.describeRunning().find(
+      ({ id }) => id === "slow-provider-cron",
+    );
+
+    expect(stalestInFlightRequest()?.idleMs).toBe(0);
+    expect(
+      snapshot.loops.find(({ id }) => id === "slow-provider-chat")?.idleMs,
+    ).toBe(0);
+    expect(
+      snapshot.runs.find(({ id }) => id === "slow-provider-relay")?.idleMs,
+    ).toBe(0);
+    expect(
+      snapshot.runs.find(({ id }) => id === "slow-provider-media")?.idleMs,
+    ).toBe(0);
+    expect(taskSnapshot?.idleMs).toBe(0);
+
+    completeBody.resolve();
+    expect(await body).toBe("provider connected. provider answer");
+  } finally {
+    clock.mockRestore();
+    completeBody.resolve();
+    pending.resolve();
+    handler();
+    RunningTaskRegistry.unregister("slow-provider-cron", task);
+    await Promise.all([local, relay, media]);
+    provider.stop(true);
+  }
 });

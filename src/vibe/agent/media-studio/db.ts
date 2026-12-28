@@ -25,6 +25,8 @@ export const studioGenerations = pgTable(
     kind: text("kind", { enum: CREATE_KINDS }).notNull(),
     model: text("model").notNull(),
     title: text("title").notNull(),
+    /** Last heartbeat from the process holding this generation. */
+    heartbeatAt: timestamp("heartbeat_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     status: text("status", {
       enum: ["queued", "running", "saving", "completed", "failed"],

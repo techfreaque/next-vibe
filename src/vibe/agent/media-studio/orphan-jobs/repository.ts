@@ -44,6 +44,7 @@ type Outcome = "recovered" | "waiting" | "failed";
 async function markFailed(
   row: StudioGenerationRow,
   ageMinutes: number,
+  stale: ReturnType<typeof lt>,
   attempts: RecoverAttempt[],
   logger: EndpointLogger,
 ): Promise<boolean> {
@@ -55,6 +56,7 @@ async function markFailed(
       and(
         eq(studioGenerations.id, row.id),
         inArray(studioGenerations.status, [...OPEN_STATUSES]),
+        stale,
       ),
     )
     .returning({ id: studioGenerations.id });
@@ -95,6 +97,10 @@ export class StudioOrphanReaperRepository {
     const lastPollCutoff = new Date(
       now.getTime() - STUDIO_ORPHAN_SWEEP_INTERVAL_MINUTES * 60_000,
     );
+    const stale = lt(
+      sql`coalesce(${studioGenerations.heartbeatAt}, ${studioGenerations.createdAt})`,
+      new Date(now.getTime() - data.thresholdMinutes * 60_000),
+    );
     const pollDue = or(
       isNull(studioGenerations.recoveryCheckedAt),
       lte(studioGenerations.recoveryCheckedAt, lastPollCutoff),
@@ -106,10 +112,7 @@ export class StudioOrphanReaperRepository {
         .where(
           and(
             inArray(studioGenerations.status, [...OPEN_STATUSES]),
-            lt(
-              studioGenerations.createdAt,
-              new Date(now.getTime() - data.thresholdMinutes * 60_000),
-            ),
+            stale,
             pollDue,
           ),
         )
@@ -147,6 +150,7 @@ export class StudioOrphanReaperRepository {
                 eq(studioGenerations.id, row.id),
                 eq(studioGenerations.providerJobId, row.providerJobId),
                 inArray(studioGenerations.status, [...OPEN_STATUSES]),
+                stale,
                 pollDue,
               ),
             )
@@ -191,7 +195,7 @@ export class StudioOrphanReaperRepository {
             continue;
           }
         }
-        if (await markFailed(row, ageMinutes, attempts, logger)) {
+        if (await markFailed(row, ageMinutes, stale, attempts, logger)) {
           counts.failed += 1;
           settled.push(row.id);
         }

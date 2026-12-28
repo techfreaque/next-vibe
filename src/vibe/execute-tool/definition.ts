@@ -230,7 +230,13 @@ const { POST } = createEndpoint({
         // record/replay in the caller's folder and continue the same ordinal
         // sequence. A plain thread id — absence is the switch (no env flag).
         toolExecutionContext: z.string().optional(),
+        relayHeartbeat: z.literal(true).optional(),
       }),
+    },
+    "relay-heartbeat": {
+      remoteEvent: true as const,
+      clientDelivery: false as const,
+      payloadType: z.object({ callId: z.string() }),
     },
     "tool-execute-result": {
       remoteEvent: true as const,

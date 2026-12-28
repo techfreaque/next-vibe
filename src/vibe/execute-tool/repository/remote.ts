@@ -31,6 +31,10 @@ import {
   type ResponseType,
   success,
 } from "../../core/route/response.schema";
+import {
+  onRunHeartbeat,
+  RUN_HEARTBEAT_EXPIRY_MS,
+} from "../../core/run-liveness";
 import type { WidgetData } from "../../core/utils/json";
 import { db } from "../../database";
 import {
@@ -40,7 +44,10 @@ import {
 } from "../../platforms/ai/chat-arguments";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
 import type { KeyedSignalLoss } from "../../realtime/server/keyed-signal";
-import { PeerPresenceRepository } from "../../remote-connection/peer-presence";
+import {
+  type PeerPresence,
+  PeerPresenceRepository,
+} from "../../remote-connection/peer-presence";
 import type { RemoteConnInfo } from "../../remote-connection/types";
 import { CronTaskStatus } from "../../tasks/enum";
 import {
@@ -53,6 +60,7 @@ import { TaskCompletion } from "./completion";
 import { ControlSignals } from "./control-signals";
 import { ExecuteToolGuards } from "./guards";
 import { PendingCalls } from "./pending-calls";
+import { RelayHeartbeats } from "./relay-heartbeats";
 import { validateRemoteCliInput } from "./remote-cli-validate";
 import { recordRemoteDispatchReceipt } from "./remote-dispatch-timing";
 import { logRemotePeerLost } from "./remote-peer-lost";
@@ -643,6 +651,12 @@ export class RemoteDispatch {
     const isBlockingMode =
       callbackMode === CallbackMode.WAIT ||
       callbackMode === CallbackMode.END_LOOP;
+    const { peerStopSignal: peerStop } = toolExecutionContext;
+    // A relayed turn holds its result channel until its response, a stop or
+    // real transport loss. The normal tool deadline would discard the result
+    // of a healthy turn and let the remote owner keep running.
+    const waitsForRelay =
+      isBlockingMode && !isBounded && peerStop !== undefined;
     const isDirectHttpBlockingAi =
       platform === Platform.AI &&
       isBlockingMode &&
@@ -897,7 +911,7 @@ export class RemoteDispatch {
       threadId: null, // WAIT/END_LOOP do not park the thread.
       toolMessageId: effectiveToolMessageId ?? null,
       userId: user.id,
-      deadlineMs: pendingDeadlineMs,
+      deadlineMs: waitsForRelay ? undefined : pendingDeadlineMs,
       onDeadline,
       onSettled: releaseConnectorRef,
     });
@@ -928,7 +942,6 @@ export class RemoteDispatch {
     const resultSub = ResultSignals.subscribe(callId, user, logger);
 
     const callerSignal = toolExecutionContext.abortSignal;
-    const peerStop = toolExecutionContext.peerStopSignal;
     const callerAborted = Promise.withResolvers<"caller-aborted">();
     // Once the request may have left, a caller abort (user stop) also stops
     // the peer's execution, in the same tick: a relayed AI turn otherwise
@@ -985,23 +998,34 @@ export class RemoteDispatch {
     const unboundedInlineMs = isCliPlatform(platform)
       ? RemoteDispatch.CLI_MAX_INLINE_MS
       : RemoteDispatch.NO_TIMEOUT_INLINE_MS;
-    const inlineTimeoutMs =
-      definedTimeoutMs === 0
+    const inlineTimeoutMs = waitsForRelay
+      ? 0
+      : definedTimeoutMs === 0
         ? unboundedInlineMs
         : (definedTimeoutMs ?? RemoteDispatch.DEFAULT_INLINE_TIMEOUT_MS);
     let readyTimer: ReturnType<typeof setTimeout> | undefined;
     let inlineTimer: ReturnType<typeof setTimeout> | undefined;
+    let stopPresenceWatch: (() => void) | undefined;
     let raced:
       | PendingCallResult
       | null
       | { loss: KeyedSignalLoss }
+      | { relayOwnerLost: true; peerPresence?: PeerPresence }
       | "caller-aborted";
     let waitStartedAt: number | undefined;
+    let waitSettled = false;
+    let lastPeerBeat: number | undefined;
+    const peerBeats = waitsForRelay
+      ? RelayHeartbeats.subscribe(callId, instanceId, user, logger, () => {
+          lastPeerBeat = performance.now();
+        })
+      : undefined;
     try {
       // Do not dispatch a job if its result cannot reach this process.
       const preflightLoss = await Promise.race([
-        resultSub.ready.then(() => null),
+        Promise.all([resultSub.ready, peerBeats?.ready]).then(() => null),
         resultSub.lost,
+        ...(peerBeats ? [peerBeats.lost] : []),
         callerAborted.promise,
         new Promise<null>((resolve) => {
           readyTimer = setTimeout(
@@ -1047,6 +1071,7 @@ export class RemoteDispatch {
           callerSkillId: toolExecutionContext.skillId ?? null,
           callerFavoriteId: toolExecutionContext.favoriteId ?? null,
           callerFileWord: fileWord,
+          ...(waitsForRelay ? { relayHeartbeat: true } : {}),
           toolExecutionContext,
           locale,
           logger,
@@ -1059,23 +1084,73 @@ export class RemoteDispatch {
       }
 
       waitStartedAt = performance.now();
-      const timeoutSignal = new Promise<null>((resolve) => {
-        inlineTimer = setTimeout(() => resolve(null), inlineTimeoutMs);
-      });
+      const timeoutSignals =
+        inlineTimeoutMs === 0
+          ? []
+          : [
+              new Promise<null>((resolve) => {
+                inlineTimer = setTimeout(() => resolve(null), inlineTimeoutMs);
+              }),
+            ];
+      const offline = Promise.withResolvers<{
+        relayOwnerLost: true;
+        peerPresence?: PeerPresence;
+      }>();
+      if (waitsForRelay) {
+        let checking = false;
+        stopPresenceWatch = onRunHeartbeat(() => {
+          // A legacy peer never negotiated this heartbeat. Only expire an
+          // owner that announced itself and subsequently stopped beating.
+          if (
+            lastPeerBeat !== undefined &&
+            performance.now() - lastPeerBeat >= RUN_HEARTBEAT_EXPIRY_MS
+          ) {
+            offline.resolve({ relayOwnerLost: true });
+            return;
+          }
+          if (checking || connInfo.transportMode !== "reverse-ws") {
+            return;
+          }
+          checking = true;
+          void PeerPresenceRepository.resolve({
+            userId: user.id,
+            transportMode: connInfo.transportMode,
+            remoteUserId: connInfo.remoteUserId,
+            logger,
+          })
+            .then((peerPresence) => {
+              if (peerPresence.state === "offline") {
+                offline.resolve({ relayOwnerLost: true, peerPresence });
+              }
+              return undefined;
+            })
+            .finally(() => {
+              checking = false;
+            });
+        });
+      }
       const resultSignal: Promise<PendingCallResult> = resultSub.signal.then(
         (result) => ({
           status: result.status,
           output: result.output,
         }),
       );
-      const lostSignal = resultSub.lost.then((loss) => ({ loss }));
+      const lostSignals = [
+        resultSub.lost,
+        ...(peerBeats ? [peerBeats.lost] : []),
+      ];
       raced = await Promise.race([
         resultSignal,
-        timeoutSignal,
-        lostSignal,
+        ...timeoutSignals,
+        offline.promise,
+        ...lostSignals.map((signal) => signal.then((loss) => ({ loss }))),
         callerAborted.promise,
       ]);
-      if (raced === null || (raced !== "caller-aborted" && "loss" in raced)) {
+      if (
+        raced === null ||
+        (raced !== "caller-aborted" &&
+          ("loss" in raced || "relayOwnerLost" in raced))
+      ) {
         // The channel can disappear while a peer result is already committed
         // on a sibling process. Recover that result before declaring failure
         // or turning the inline call into a parked continuation.
@@ -1089,13 +1164,20 @@ export class RemoteDispatch {
           raced = reconciled.result;
         }
       }
+      waitSettled = true;
     } finally {
+      if (!waitSettled) {
+        PendingCalls.discard(callId);
+      }
       clearTimeout(readyTimer);
       clearTimeout(inlineTimer);
+      stopPresenceWatch?.();
       callerSignal.removeEventListener("abort", onCallerAbort);
       peerStop?.removeEventListener("abort", stopPeer);
       resultSub.cancel();
+      peerBeats?.cancel();
     }
+    const settledResult = raced;
     const waitMs =
       waitStartedAt === undefined
         ? null
@@ -1104,7 +1186,7 @@ export class RemoteDispatch {
     // whether the peer can still deliver one. Its socket gone (closed, or
     // silent past the heartbeat deadline) means the request leg is dead.
     const presenceAfterWait =
-      raced === null
+      settledResult === null
         ? await PeerPresenceRepository.resolve({
             userId: user.id,
             transportMode: connInfo.transportMode,
@@ -1112,48 +1194,68 @@ export class RemoteDispatch {
             logger,
           })
         : null;
-    const peerLost = presenceAfterWait?.state === "offline";
+    const lostRelayOwner =
+      settledResult !== null &&
+      settledResult !== "caller-aborted" &&
+      "relayOwnerLost" in settledResult;
+    const lostPresence = lostRelayOwner
+      ? settledResult.peerPresence
+      : presenceAfterWait?.state === "offline"
+        ? presenceAfterWait
+        : undefined;
     if (waitMs !== null) {
       // Whose time a long tool step was: the peer's answer, its silence past
       // the inline wait, or a lost result channel (turn-timing.ts).
       recordRemoteDispatchReceipt(toolExecutionContext.callerToolCallId, {
         instanceId,
         outcome:
-          raced === "caller-aborted"
+          settledResult === "caller-aborted"
             ? "cancelled"
-            : raced === null
-              ? peerLost
-                ? "peer-lost"
-                : "wait-upgraded"
-              : "loss" in raced
-                ? "result-channel-lost"
-                : raced.status === "failed"
-                  ? "failed"
-                  : "result",
+            : lostPresence || lostRelayOwner
+              ? "peer-lost"
+              : settledResult === null
+                ? "wait-upgraded"
+                : "loss" in settledResult
+                  ? "result-channel-lost"
+                  : settledResult.status === "failed"
+                    ? "failed"
+                    : "result",
         requestTransport: connInfo.transportMode,
         resultTransport: connInfo.remoteTransportMode,
         inlineTimeoutMs,
         waitMs,
       });
     }
-    if (raced === null && peerLost && presenceAfterWait) {
+    if (lostRelayOwner || lostPresence) {
       // Same settle as every other lost remote call: an error row with the
       // peer and transports, and the caller gets the failure now. The stream
       // is live and blocked right here, so the failure IS the revival.
       PendingCalls.discard(callId);
-      logRemotePeerLost(logger, {
-        stage: "inline-wait",
-        instanceId,
-        toolName,
-        callId,
-        runId: toolExecutionContext.streamRunId ?? null,
-        callbackMode,
-        requestTransport: connInfo.transportMode,
-        resultTransport: connInfo.remoteTransportMode,
-        peerPresence: presenceAfterWait,
-        waitedMs: waitMs,
-        revived: true,
-      });
+      if (lostPresence) {
+        logRemotePeerLost(logger, {
+          stage: "inline-wait",
+          instanceId,
+          toolName,
+          callId,
+          runId: toolExecutionContext.streamRunId ?? null,
+          callbackMode,
+          requestTransport: connInfo.transportMode,
+          resultTransport: connInfo.remoteTransportMode,
+          peerPresence: lostPresence,
+          waitedMs: waitMs,
+          revived: true,
+        });
+      } else {
+        logger.error("[RouteExecute] Remote relay owner stopped heartbeating", {
+          callId,
+          instanceId,
+          toolName,
+          lastHeartbeatAgeMs:
+            lastPeerBeat === undefined
+              ? null
+              : Math.round(performance.now() - lastPeerBeat),
+        });
+      }
       return {
         kind: "return",
         value: fail({
@@ -1165,15 +1267,15 @@ export class RemoteDispatch {
         }),
       };
     }
-    if (raced === "caller-aborted") {
+    if (settledResult === "caller-aborted") {
       return stopCancelledWait("awaiting-result");
     }
-    if (raced !== null && "loss" in raced) {
+    if (settledResult !== null && "loss" in settledResult) {
       PendingCalls.discard(callId);
       return {
         kind: "return",
         value: RemoteDispatch.resultChannelLostFail({
-          loss: raced.loss,
+          loss: settledResult.loss,
           toolName,
           instanceId,
           callId,
@@ -1183,7 +1285,10 @@ export class RemoteDispatch {
         }),
       };
     }
-    const inlineResult: PendingCallResult | null = raced;
+    const inlineResult =
+      settledResult !== null && "status" in settledResult
+        ? settledResult
+        : null;
 
     if (!inlineResult) {
       // WAIT → wakeUp auto-upgrade: the tool is still running on the remote.

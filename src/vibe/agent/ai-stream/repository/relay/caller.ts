@@ -46,8 +46,8 @@ import {
   chatThreads,
 } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
-import { ThreadsRepository } from "../../../chat/threads/repository";
 import { openingTitle } from "../../../chat/threads/rename/opening-title";
+import { ThreadsRepository } from "../../../chat/threads/repository";
 import type { SyncedFolderRow } from "../../../chat/threads/sync-provider";
 import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
@@ -72,8 +72,8 @@ import {
 } from "../../system-prompt/builder";
 import { withUserWords } from "../compacting/user-words";
 import { controlAbort } from "../core/constants";
-import { registerOwnedRun } from "../core/run-heartbeat";
 import { stoppedBeforeListening } from "../core/early-stop";
+import { registerOwnedRun } from "../core/run-heartbeat";
 import { StreamControl } from "../core/stream-control";
 import { emitSetupError } from "../errors/errors";
 import { createUserMessageWithAttachments } from "../intake/messages";
@@ -838,6 +838,7 @@ export async function runRelayBranch(
     params.onAccepted?.({
       threadId: localThreadId,
       messageId: accepted.messageId,
+      runId,
     });
   }
   const relayResult = await answer;

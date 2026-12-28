@@ -5,7 +5,15 @@
  */
 
 import { and, eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { defaultLocale } from "../../../../core/i18n/core/config";
@@ -32,6 +40,7 @@ import type {
   KeyedSignalSubscription,
 } from "../../../../realtime/server/keyed-signal";
 import { AcceptSignals } from "../../../../execute-tool/repository/accept-signals";
+import { beatOwnedRuns } from "../core/run-heartbeat";
 import { StreamControl } from "../core/stream-control";
 import {
   type AcceptedTurn,
@@ -283,11 +292,21 @@ describe("a turn another instance answers", () => {
   it("an acceptance ends the request and the replaced answer before the result", async () => {
     const turn = await start();
     const messageId = accept(turn.peer);
-    expect(await turn.accepted).toEqual({ threadId, messageId });
+    const accepted = await turn.accepted;
+    expect(accepted).toMatchObject({ threadId, messageId });
     expect(turn.stopped()).toBe(true);
     const held = await thread();
     expect(held?.state).toBe(ThreadStreamingState.STREAMING);
     expect(held?.runId).not.toBe(runningRunId);
+    expect(accepted.runId).toBe(held?.runId);
+
+    const latestHeartbeat = new Date(Date.now() + 16 * 60_000);
+    await beatOwnedRuns(latestHeartbeat);
+    const [lease] = await db
+      .select({ at: chatThreads.streamingHeartbeatAt })
+      .from(chatThreads)
+      .where(eq(chatThreads.id, threadId));
+    expect(lease?.at).toEqual(latestHeartbeat);
 
     turn.peer.answer(
       success({ success: true, messageId, responseThreadId: threadId }),

@@ -6,16 +6,9 @@
  * recreate, OOM, crash) nothing ever clears the claim: the thread spins
  * forever and new messages queue behind a run that no longer exists.
  *
- * Staleness (both HA nodes share the DB, so "dead" must be proven from data):
- *   - Local loop (loop_instance_id NULL): the owner stamps
- *     streaming_heartbeat_at every minute (run-heartbeat.ts). No beat for
- *     localThresholdMinutes = dead, on whichever node it ran. Rows claimed
- *     before heartbeats existed fall back to updated_at.
- *   - Remote loop (loop_instance_id set): no heartbeat here; the thread and its
- *     messages are updated by relayed events. Nothing for
- *     remoteThresholdMinutes = dead.
- *   - Either way, any non-queued message written inside the window vetoes the
- *     reap (belt and braces for a node still running pre-heartbeat code).
+ * The owning process renews the claim's heartbeat, including the caller of
+ * a relayed turn. Only legacy rows without a heartbeat use activity as a
+ * fallback while both versions can be serving during a rolling release.
  *
  * Reaping a thread: compare-and-set the claim to a reaper run id (still stale,
  * same observed claim) so concurrent reapers and a revived owner never both
@@ -276,32 +269,24 @@ export class StaleRunReaperRepository {
 
   /**
    * The staleness predicate, shared by the candidate scan and the claim CAS so
-   * a run that beat (or wrote) in between is never taken over.
+   * a claim renewed in between is never taken over.
    */
   private static stalePredicate(cutoffs: StaleCutoffs): SQL | undefined {
-    const localStale = and(
-      isNull(chatThreads.loopInstanceId),
+    const expired = (cutoff: Date): SQL | undefined =>
       or(
-        lt(chatThreads.streamingHeartbeatAt, cutoffs.local),
+        lt(chatThreads.streamingHeartbeatAt, cutoff),
         and(
           isNull(chatThreads.streamingHeartbeatAt),
-          lt(chatThreads.updatedAt, cutoffs.local),
+          lt(chatThreads.updatedAt, cutoff),
+          StaleRunReaperRepository.noRecentMessage(cutoff),
         ),
-      ),
-      StaleRunReaperRepository.noRecentMessage(cutoffs.local),
-    );
-    const remoteStale = and(
-      isNotNull(chatThreads.loopInstanceId),
-      lt(chatThreads.updatedAt, cutoffs.remote),
-      or(
-        isNull(chatThreads.streamingHeartbeatAt),
-        lt(chatThreads.streamingHeartbeatAt, cutoffs.remote),
-      ),
-      StaleRunReaperRepository.noRecentMessage(cutoffs.remote),
-    );
+      );
     return and(
       inArray(chatThreads.streamingState, REAPABLE_STATES),
-      or(localStale, remoteStale),
+      or(
+        and(isNull(chatThreads.loopInstanceId), expired(cutoffs.local)),
+        and(isNotNull(chatThreads.loopInstanceId), expired(cutoffs.remote)),
+      ),
     );
   }
 
