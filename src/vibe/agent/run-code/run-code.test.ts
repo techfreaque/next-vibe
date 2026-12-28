@@ -456,6 +456,14 @@ print("system", os.waitstatus_to_exitcode(os.system("ls")))
       logger,
     );
     expect(!outcome.ok && outcome.kind).toBe("wall-limit");
+    if (!outcome.ok) {
+      expect(outcome.runnerPhase).toBe("code");
+      const { files, packages, code, collect } = outcome.cpuAtPhaseStartMs ?? {};
+      expect(files).toBeGreaterThanOrEqual(0);
+      expect(packages).toBeGreaterThanOrEqual(files ?? Infinity);
+      expect(code).toBeGreaterThanOrEqual(packages ?? Infinity);
+      expect(collect).toBeUndefined();
+    }
     expect(Date.now() - started).toBeLessThan(20_000);
   }, 60_000);
 

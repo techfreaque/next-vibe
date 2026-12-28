@@ -30,6 +30,7 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
     wallMs,
     runnerPhase: "code",
     loadedPackages: ["pandas"],
+    cpuAtPhaseStartMs: { files: 9, packages: 20, code: 350 },
     timing: { assetsMs: 21, slotWaitMs: 120, bootMs: 300 },
   });
   const currentToolMessageId = "fixture-python-tool";
@@ -85,6 +86,19 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
       "[RunCode] Run stopped",
       expect.objectContaining({
         kind: "wall-limit",
+        occurrenceEvidence: {
+          kind: "wall-limit",
+          cpuSeconds: 1.5,
+          peakMemoryMb: 14,
+          wallMs,
+          inputFiles: 0,
+          inputBytes: 0,
+          runnerPhase: "code",
+          cpuAtFilesStartMs: 9,
+          cpuAtPackagesStartMs: 20,
+          cpuAtCodeStartMs: 350,
+          cpuAtCollectionStartMs: null,
+        },
         refusalDetail: expect.objectContaining({
           toolMessageTag: createHash("sha256")
             .update(currentToolMessageId)

@@ -319,6 +319,14 @@ export class RunCodeRepository {
         inputFiles: plan.files.length,
         inputBytes: plan.totalBytes,
       };
+      const occurrenceEvidence = {
+        ...resources,
+        runnerPhase: outcome.runnerPhase ?? null,
+        cpuAtFilesStartMs: outcome.cpuAtPhaseStartMs?.files ?? null,
+        cpuAtPackagesStartMs: outcome.cpuAtPhaseStartMs?.packages ?? null,
+        cpuAtCodeStartMs: outcome.cpuAtPhaseStartMs?.code ?? null,
+        cpuAtCollectionStartMs: outcome.cpuAtPhaseStartMs?.collect ?? null,
+      };
       const budgets = {
         platform,
         incognito,
@@ -336,6 +344,7 @@ export class RunCodeRepository {
         toolMessageTag,
         // Structure only, never code or file names (stop-evidence.ts).
         runnerPhase: outcome.runnerPhase ?? null,
+        cpuAtPhaseStartMs: outcome.cpuAtPhaseStartMs ?? {},
         loadedPackages: outcome.loadedPackages ?? [],
         inputExtensions: inputExtensionCounts(
           plan.files.map((file) => file.path),
@@ -343,7 +352,11 @@ export class RunCodeRepository {
         imports: importEvidence(code),
         idleCalls: idleCallEvidence(code),
       };
-      log(`${LOG_TAG} Run stopped`, { ...resources, refusalDetail: budgets });
+      log(`${LOG_TAG} Run stopped`, {
+        ...resources,
+        occurrenceEvidence,
+        refusalDetail: budgets,
+      });
       // A program stopped at its own limit ran that long by itself: the
       // slow-turn report counts it as the model's work, like a finished run.
       if (

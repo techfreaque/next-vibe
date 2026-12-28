@@ -190,7 +190,8 @@ await globals().pop("__run_code_exec")(globals().pop("__run_code_source"), globa
 /** Where a run is, so a run the parent stops at a limit names its phase. */
 interface PhaseMessage {
   type: "phase";
-  phase: "packages" | "code";
+  phase: Exclude<RunnerPhase, "boot">;
+  cpuMs: number;
   /** Pyodide packages loaded for the imports (names from its index). */
   packages: string[];
 }
@@ -354,6 +355,18 @@ type RunnerPhase = "boot" | "files" | "packages" | "code" | "collect";
 let runnerPhase: RunnerPhase = "boot";
 let rejectEscapedProgramExit: ((error: Error) => void) | undefined;
 
+function enterPhase(
+  phase: PhaseMessage["phase"],
+  packages: string[] = [],
+): void {
+  if (phase === runnerPhase) {
+    return;
+  }
+  runnerPhase = phase;
+  const { user, system } = process.cpuUsage();
+  send({ type: "phase", phase, packages, cpuMs: (user + system) / 1000 });
+}
+
 /** Emscripten's EOPNOTSUPP: Python raises OSError "Not supported". */
 const ERRNO_NOT_SUPPORTED = 138;
 /** What a POSIX shell returns for a command it cannot find. */
@@ -389,7 +402,7 @@ async function run(
   originals: Map<string, MountedFile>,
 ): Promise<RunResult> {
   const startedAt = performance.now();
-  runnerPhase = "files";
+  enterPhase("files");
   const fs = runtime.FS;
   const stdout = createStream(request.maxStreamChars);
   const stderr = createStream(request.maxStreamChars);
@@ -420,8 +433,7 @@ async function run(
   const packages: string[] = [];
   let error: string | null = null;
   try {
-    runnerPhase = "packages";
-    send({ type: "phase", phase: "packages", packages: [] });
+    enterPhase("packages");
     const loaded = await runtime.loadPackagesFromImports(request.code, {
       messageCallback: () => undefined,
       errorCallback: (message) => stderr.push(message),
@@ -435,8 +447,7 @@ async function run(
     if (fixedClockMs !== undefined) {
       Date.now = (): number => fixedClockMs;
     }
-    runnerPhase = "code";
-    send({ type: "phase", phase: "code", packages });
+    enterPhase("code", packages);
     runtime.runPython(PREAMBLE);
     runtime.globals.set("__run_code_source", request.code);
     const escapedProgramExit = Promise.withResolvers<never>();
@@ -451,7 +462,7 @@ async function run(
   } finally {
     rejectEscapedProgramExit = undefined;
   }
-  runnerPhase = "collect";
+  enterPhase("collect", packages);
 
   // Changed or new files under the writable roots go back to the caller.
   // Stream each file as bounded base64 chunks so the parent never JSON.parses
@@ -612,7 +623,7 @@ async function readRunRequest(
     }
     const message = parseParentMessage(line);
     if (message.type === "input-file-chunk") {
-      runnerPhase = "files";
+      enterPhase("files");
       const decoded = Buffer.from(message.data, "base64");
       const existing = pending.get(message.path);
       if (message.done) {

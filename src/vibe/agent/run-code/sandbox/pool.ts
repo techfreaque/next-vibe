@@ -65,9 +65,12 @@ const readyMessageSchema = z.object({
 /** Progress line: the phase the run entered and the packages it loaded. */
 const phaseMessageSchema = z.object({
   type: z.literal("phase"),
-  phase: z.enum(["packages", "code"]),
+  phase: z.enum(["files", "packages", "code", "collect"]),
   packages: z.array(z.string()).max(200),
+  cpuMs: z.number().nonnegative().optional(),
 });
+
+type SandboxRunPhase = z.infer<typeof phaseMessageSchema>["phase"];
 
 /** Streamed output file chunk emitted before the final result frame. */
 const outputFileChunkSchema = z.object({
@@ -164,7 +167,9 @@ type SandboxExecutionOutcome =
       peakMemoryMb: number;
       wallMs: number;
       /** Last phase the runner reported; null before the first one. */
-      runnerPhase?: "packages" | "code" | null;
+      runnerPhase?: SandboxRunPhase | null;
+      /** CPU checkpoints since dispatch, measured inside the runner. */
+      cpuAtPhaseStartMs?: Partial<Record<SandboxRunPhase, number>>;
       /** Pyodide packages loaded before the stop (empty while loading). */
       loadedPackages?: string[];
     };
@@ -637,7 +642,8 @@ function executeOnce(
   const baselineCpu = baseline?.cpuSeconds ?? 0;
   let cpuSeconds = 0;
   let peakMemoryMb = baseline?.rssMb ?? 0;
-  let runnerPhase: "packages" | "code" | null = null;
+  let runnerPhase: SandboxRunPhase | null = null;
+  const cpuAtPhaseStartMs: Partial<Record<SandboxRunPhase, number>> = {};
   let loadedPackages: string[] = [];
 
   return new Promise<SandboxExecutionOutcome>((resolve) => {
@@ -667,6 +673,7 @@ function executeOnce(
         peakMemoryMb: Math.round(peakMemoryMb),
         wallMs: Date.now() - startedAt,
         runnerPhase,
+        cpuAtPhaseStartMs,
         loadedPackages,
       });
     };
@@ -740,6 +747,12 @@ function executeOnce(
         if (phase.success) {
           runnerPhase = phase.data.phase;
           loadedPackages = phase.data.packages;
+          if (baseline && phase.data.cpuMs !== undefined) {
+            cpuAtPhaseStartMs[runnerPhase] = Math.max(
+              0,
+              Math.round(phase.data.cpuMs - baselineCpu * 1000),
+            );
+          }
           continue;
         }
         // Output file chunks stream before the final result frame.
