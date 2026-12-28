@@ -71,6 +71,9 @@ export async function updateNetworkFeeds(
             logger.error("IP network feed was invalid", {
               source: id,
               rows,
+              minimumRows: source.min,
+              receivedCharacters: content.length,
+              retainedSnapshotAt: old?.updatedAt.toISOString() ?? null,
             });
             return;
           }

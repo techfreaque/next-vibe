@@ -46,6 +46,32 @@ describe("offline IP network classification", () => {
     expect(classifyIpNetwork(table, [feed], "2001:db8::c").kind).toBe("hosting");
   });
 
+  it("keeps measured proxy exits when a source row has no exit IP", () => {
+    const source = networkFeedSources[2];
+    const measured = Array.from({ length: source.min }, (_, index) => ({
+      exit_ip: `203.0.113.${index + 1}`,
+    }));
+    const unmeasured = { host: "198.51.100.1", exit_ip: null };
+    const prefixes = networkFeedPrefixes(
+      source,
+      JSON.stringify([...measured, unmeasured]),
+    );
+    expect(prefixes).toEqual(measured.map(({ exit_ip }) => exit_ip));
+    const feed = makeNetworkFeed(source, prefixes);
+    expect(feed).not.toBeNull();
+    if (feed) {
+      expect(classifyIpNetwork(null, [feed], measured[0]?.exit_ip).kind).toBe("proxy");
+      expect(classifyIpNetwork(null, [feed], unmeasured.host).kind).toBe("unknown");
+    }
+    expect(
+      makeNetworkFeed(
+        source,
+        networkFeedPrefixes(source, JSON.stringify([...measured.slice(1), unmeasured])),
+      ),
+    ).toBeNull();
+    expect(networkFeedPrefixes(source, JSON.stringify([{ exit_ip: 1 }]))).toEqual([]);
+  });
+
   it("rejects malformed or incomplete lists and filters AWS to EC2", () => {
     expect(parseNetworkRanges(["172.16.0.0/0"])).toBeNull();
     expect(parseNetworkRanges(["2001:db8::1/64"])).toBeNull();

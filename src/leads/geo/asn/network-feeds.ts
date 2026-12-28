@@ -28,7 +28,7 @@ const oracleSchema = z.object({
     }),
   ),
 });
-const proxySchema = z.array(z.object({ exit_ip: z.string() }));
+const proxySchema = z.array(z.object({ exit_ip: z.string().nullable() }));
 
 /** Ordered by specificity of the evidence. Cloudflare's geofeed covers
  * shared egress including WARP and Gateway, so it cannot identify WARP alone. */
@@ -159,7 +159,8 @@ export function networkFeedPrefixes(
         proxySchema
           .safeParse(JSON.parse(raw))
           .data?.map(({ exit_ip }) => exit_ip)
-          .filter((ip) => parseIp(ip) !== null) ?? []
+          .filter((ip): ip is string => ip !== null && parseIp(ip) !== null) ??
+        []
       );
     default:
       return raw
