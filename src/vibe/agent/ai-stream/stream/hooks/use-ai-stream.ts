@@ -42,6 +42,7 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { waitForRequestRetry } from "next-vibe/unified-ui/hooks/call-api";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useCallback, useMemo } from "react";
@@ -58,6 +59,7 @@ import messagesDefinitions from "../../../chat/threads/[threadId]/messages/defin
 import {
   addErrorMessageToChat,
   discardOptimisticTurn,
+  getCachedMessages,
   removeAllOptimistic,
 } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
 import { isUncensoredContent } from "../../../models/uncensored-consent/constants";
@@ -78,9 +80,10 @@ import {
   followAdmittedSend,
   isResendableApproval,
   type SendAttempt,
-  sendWithOneResend,
+  sendUntilAnswered,
 } from "./confirm-admitted-send";
 import { useAIStreamStore } from "./store";
+import { watchUnconfirmedSend } from "./unconfirmed-send";
 import {
   fitIncognitoMessageHistoryToBodyLimit,
   getStreamBodyLimitFailure,
@@ -181,12 +184,15 @@ export function isStreamTransportAlreadyReported(
  * jQbvbk8S_xl76JAP / 7mQjHuOLKyynwx73), aborting the upload frees the shared
  * HTTP/2 connection so `POST /cancel` is not queued behind the upload for tens
  * of seconds. Small JSON POSTs keep waiting for `postAtCancel.accepted` so the
- * follow-up resend cancel handles any server-side registration race.
+ * follow-up resend cancel handles any server-side registration race. A send
+ * that does not get through (dead line) goes out again and again: Stop ends
+ * that and gives the text back.
  */
 export function shouldAbortInFlightStreamPost(params: {
   hasMultipartUpload: boolean;
+  undelivered?: boolean;
 }): boolean {
-  return params.hasMultipartUpload;
+  return params.hasMultipartUpload || params.undelivered === true;
 }
 
 export const CANCEL_STREAM_FINISHED_SAFETY_MS = 15_000;
@@ -224,6 +230,8 @@ export interface ExecuteCancelStreamParams {
   isAborting: (threadId: string) => boolean;
   isPending: (threadId: string) => boolean;
   isIncognito: (threadId: string) => boolean;
+  /** The thread's message did not get through yet (dead line). */
+  isUndelivered?: (threadId: string) => boolean;
   stopAudio: () => void;
   getOnline?: () => boolean;
   getVisibility?: () => string;
@@ -281,6 +289,7 @@ export async function executeCancelStream({
   isAborting,
   isPending,
   isIncognito,
+  isUndelivered = (): boolean => false,
   stopAudio,
   getOnline = isOnline,
   getVisibility = getVisibilityState,
@@ -300,6 +309,7 @@ export async function executeCancelStream({
     postAtCancel &&
     shouldAbortInFlightStreamPost({
       hasMultipartUpload: postAtCancel.hasMultipartUpload,
+      undelivered: isUndelivered(threadId),
     })
   ) {
     postAtCancel.cancelledByUser = true;
@@ -605,6 +615,52 @@ export async function executeCancelStream({
   }
 }
 
+const CANCEL_COPY_PAUSE_MS = 2_000;
+
+/**
+ * A Stop lost on a dead line goes out again while the thread still shows it as
+ * stopping: stream-finished ends that, and so does the server's answer. The
+ * server answers a second cancel without doing anything twice.
+ */
+export async function cancelUntilAnswered<
+  R extends { success: boolean; noHttpResponse?: boolean },
+>(
+  send: () => Promise<R>,
+  isStillStopping: () => boolean,
+  pageCanSend = async (): Promise<boolean> =>
+    (await waitForRequestRetry(Date.now())).outcome === "retry",
+): Promise<R> {
+  let result = await send();
+  while (!result.success && result.noHttpResponse && isStillStopping()) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, CANCEL_COPY_PAUSE_MS);
+    });
+    if (!isStillStopping() || !(await pageCanSend()) || !isStillStopping()) {
+      return result;
+    }
+    result = await send();
+  }
+  return result;
+}
+
+/** Stops the server has not answered yet, by thread. */
+const unansweredStops = new Map<string, Promise<void>>();
+
+function trackStop<R>(threadId: string, answer: Promise<R>): Promise<R> {
+  const settled = answer.then(
+    () => undefined,
+    () => undefined,
+  );
+  unansweredStops.set(threadId, settled);
+  void settled.then(() => {
+    if (unansweredStops.get(threadId) === settled) {
+      unansweredStops.delete(threadId);
+    }
+    return undefined;
+  });
+  return answer;
+}
+
 /** The thread's messages channel a mounted view listens on, if any. */
 function listeningThreadChannel(
   threadId: string,
@@ -879,13 +935,41 @@ export function useAIStream(): UseAIStreamReturn {
             return attempt.lostResponseAdmitted;
           },
         });
-      const post = sendWithOneResend({
+      const sentMessageId = requestData.userMessageId ?? null;
+      const sayNotArrived = (): void => {
+        if (threadId) {
+          useAIStreamStore
+            .getState()
+            .updateSend(threadId, sentMessageId, { notArrived: true });
+        }
+      };
+      if (threadId) {
+        useAIStreamStore.getState().beginSend(
+          threadId,
+          sentMessageId,
+          getCachedMessages(threadId, data.rootFolderId, logger).filter(
+            (row) =>
+              sentMessageId !== null &&
+              (row.id === sentMessageId ||
+                (row.parentId === sentMessageId && row.metadata?.isOptimistic)),
+          ),
+        );
+      }
+      const endWatch = watchUnconfirmedSend(sayNotArrived);
+      // The Stop goes first: the server must know that this message was written
+      // after it, or it counts as one of those the person stopped.
+      const earlierStop = threadId ? unansweredStops.get(threadId) : undefined;
+      const post = sendUntilAnswered({
         data: requestData,
         attempt,
         signal: abortController.signal,
-        sendPost,
+        sendPost: async () => {
+          await earlierStop;
+          return sendPost();
+        },
         logger,
         locale,
+        onUndelivered: sayNotArrived,
       });
       const postStarted = post.then(
         (response) => response.success,
@@ -903,7 +987,14 @@ export function useAIStream(): UseAIStreamReturn {
       if (threadId) {
         streamPostsInFlight.set(threadId, inFlight);
       }
+      const meanwhile = { answerFinished: false };
       const received = await post.finally(() => {
+        endWatch();
+        if (threadId) {
+          meanwhile.answerFinished =
+            useAIStreamStore.getState().endSend(threadId, sentMessageId)
+              ?.sawFinish === true;
+        }
         if (streamPostsInFlight.get(threadId) === inFlight) {
           streamPostsInFlight.delete(threadId);
         }
@@ -1197,6 +1288,12 @@ export function useAIStream(): UseAIStreamReturn {
       logger.debug("Stream triggered successfully (fire-and-forget)", {
         threadId,
       });
+      if (meanwhile.answerFinished && threadId) {
+        // That can have been this message's own answer, its events lost with
+        // the line: read the thread instead of waiting for them.
+        storeSetPending(threadId, false);
+        followAdmittedSend(threadId, data.rootFolderId, logger);
+      }
       return true;
     },
     [logger, t, streamMutation, locale, storeSetPending, holdForConsent, user],
@@ -1219,13 +1316,23 @@ export function useAIStream(): UseAIStreamReturn {
         threadId,
         logger,
         postAtCancel: streamPostsInFlight.get(threadId) ?? null,
-        sendCancel: (params) => cancelMutation.mutateAsync(params),
+        sendCancel: (params) =>
+          trackStop(
+            threadId,
+            cancelUntilAnswered(
+              () => cancelMutation.mutateAsync(params),
+              () => useAIStreamStore.getState().isAborting(threadId),
+            ),
+          ),
         setAborting: storeSetAborting,
         clearThread: storeClearThread,
         isAborting: (id) => useAIStreamStore.getState().isAborting(id),
         isPending: (id) => useAIStreamStore.getState().isPending(id),
         isIncognito: (id) =>
           useAIStreamStore.getState().incognitoStreams.has(id),
+        isUndelivered: (id) =>
+          useAIStreamStore.getState().unconfirmedSends.get(id)?.notArrived ===
+          true,
         stopAudio: () => getAudioQueue(logger).stop(),
         hasThreadListener: (id) => {
           // Same channel the messages view subscribes and the emitter uses.

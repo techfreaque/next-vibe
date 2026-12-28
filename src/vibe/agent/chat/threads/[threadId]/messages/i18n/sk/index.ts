@@ -60,6 +60,8 @@ export const translations: typeof enTranslations = {
   },
   generationProgress: {
     thinking: "Premýšľa…",
+    notArrived:
+      "Tvoja správa ešte nedorazila. Spojenie neodpovedá, skúšame to ďalej.",
     receiving: "Prichádza odpoveď…",
     spentSoFar: "Doteraz spotrebované: {{cost}} kreditov",
   },

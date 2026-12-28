@@ -44,6 +44,8 @@ export interface CreateMessageParams {
   content: string;
   parentMessageId: string | null; // Caller must determine correct parent based on operation
   threadId: string;
+  /** Set by a caller that keeps the message until the server has it. */
+  userMessageId?: string;
   audioInput?: { file: File };
   attachments?: File[];
   operation: "send" | "retry" | "edit";
@@ -149,7 +151,9 @@ export async function createAndSendUserMessage(
     // We're just confirming existing tool calls
     const hasToolConfirmations =
       params.toolConfirmations && params.toolConfirmations.length > 0;
-    const newMessageId = hasToolConfirmations ? null : crypto.randomUUID();
+    const newMessageId = hasToolConfirmations
+      ? null
+      : (params.userMessageId ?? crypto.randomUUID());
 
     // Build message history (incognito only - server fetches from DB for server threads)
     // Use provided messageHistory if available (e.g., pre-filtered from send operation)

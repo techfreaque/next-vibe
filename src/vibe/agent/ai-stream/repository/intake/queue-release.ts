@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, lte, sql } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 
 import { chatMessages, type MessageMetadata } from "../../../chat/db";
@@ -13,6 +13,8 @@ export async function releaseQueuedRows(
   threadId: string,
   reason: "turn-ended" | "replied-under",
   now: Date,
+  /** The Stop: what the person wrote after it goes on waiting. */
+  stoppedAt?: Date | null,
 ): Promise<
   Array<{
     id: string;
@@ -35,6 +37,7 @@ export async function releaseQueuedRows(
         eq(chatMessages.threadId, threadId),
         eq(chatMessages.role, ChatMessageRole.USER),
         sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
+        stoppedAt ? lte(chatMessages.createdAt, stoppedAt) : undefined,
         reason === "replied-under"
           ? // A message queued below this one waits too: it is no reply that
             // moved the conversation on.

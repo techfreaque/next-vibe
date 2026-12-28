@@ -21,7 +21,11 @@ import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import definitions from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
-import { stoppedBeforeListening, stopMessage } from "../core/early-stop";
+import {
+  stoppedBeforeListening,
+  stopMessage,
+  turnStoppedAt,
+} from "../core/early-stop";
 import { releaseOwnedRun } from "../core/run-heartbeat";
 import { AiStreamRepository } from "../index";
 import { processNextQueuedMessage } from "./queue";
@@ -273,6 +277,23 @@ describe("a Stop that comes before the run listens", () => {
         claim,
       }),
     ).toBeNull();
+  }, 60_000);
+
+  it("keeps the time of the first Stop when the page sends it again", async () => {
+    const user = await resolveTestAdminUser();
+    const messageId = crypto.randomUUID();
+    const runId = crypto.randomUUID();
+    expect(await turnStoppedAt(user, [messageId, runId, null])).toBeNull();
+    const before = Date.now();
+    await stopMessage(user, messageId);
+    const first = await turnStoppedAt(user, [messageId, runId]);
+    expect(first?.getTime()).toBeGreaterThanOrEqual(before);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    await stopMessage(user, messageId);
+    await stopMessage(user, runId);
+    expect(await turnStoppedAt(user, [runId, messageId])).toEqual(first);
   }, 60_000);
 
   it("sees a thread that was stopped or taken over in the meantime", async () => {

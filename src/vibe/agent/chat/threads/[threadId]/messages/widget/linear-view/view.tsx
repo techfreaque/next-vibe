@@ -62,7 +62,7 @@ export interface LinearMessageViewProps {
         content: string,
         audioInput: { file: File } | undefined,
         attachments: File[] | undefined,
-      ) => Promise<void>)
+      ) => Promise<boolean>)
     | null;
   onStartEdit: ((messageId: string) => void) | null;
   onStartRetry: ((messageId: string) => void) | null;

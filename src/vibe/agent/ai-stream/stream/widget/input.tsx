@@ -116,6 +116,7 @@ import {
   getChatAttachmentRefusalMessage,
 } from "../hooks/upload-limit";
 import { useAIStream } from "../hooks/use-ai-stream";
+import { useRestoreUnsentMessages } from "../hooks/unsent-message";
 import { getDraftKey } from "../hooks/use-input-autosave";
 import { useVoiceRecording } from "../hooks/use-voice-recording";
 import { useVoiceRuntimeState } from "../hooks/voice-mode/store";
@@ -194,6 +195,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   useLayoutEffect(() => {
     openDraft(draftKey, logger);
   }, [draftKey, logger, openDraft]);
+  useRestoreUnsentMessages({ draftKey, user, locale, logger });
 
   const [attachmentRefusal, setAttachmentRefusal] = useState<{
     draftKey: string;

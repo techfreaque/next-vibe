@@ -2338,3 +2338,13 @@ function getIndexedDbBackend(): LargeStoreBackend | null {
  * localStorage only where IndexedDB does not exist. Same API as `storage`.
  */
 export const largeStorage: Storage = createLargeStorage(getIndexedDbBackend);
+
+/**
+ * Locks shared by the tabs of this browser. The browser frees a tab's locks
+ * when the tab is gone, however it ends.
+ */
+export function getTabLocks(): LockManager | null {
+  return typeof navigator !== "undefined" && "locks" in navigator
+    ? navigator.locks
+    : null;
+}

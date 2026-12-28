@@ -149,6 +149,7 @@ import {
   IncognitoTurnDeliveryCollector,
   NO_DELIVERY_STORE,
 } from "./core/incognito-delivery";
+import { turnStoppedAt } from "./core/early-stop";
 import { ProviderFactory } from "./core/infra";
 import { LocalStreamRuns } from "./core/local-stream-runs";
 import { resolveModelSkill } from "./core/modality-resolver";
@@ -3764,19 +3765,26 @@ export class AiStreamRepository {
         if (queued === "release") {
           QueueRegistry.clear(threadResultThreadId);
           const { releaseQueuedMessages } = await import("./intake/queue");
+          const stoppedAt = await turnStoppedAt(user, [
+            data.userMessageId,
+            toolExecutionContext.streamRunId,
+          ]);
           await releaseQueuedMessages({
             threadId: threadResultThreadId,
             logger,
             user,
             rootFolderId: data.rootFolderId,
             reason: "turn-ended",
+            stoppedAt,
           }).catch((err: Error) => {
             logger.error("[Queue] Failed to release queued messages", {
               error: err.message,
               threadId: threadResultThreadId,
             });
           });
-        } else if (queued === "start-next") {
+        }
+        // After a Stop too: what still waits was written after it.
+        if (queued !== "keep") {
           setPhase("queued-message");
           const { processNextQueuedMessage } = await import("./intake/queue");
           await processNextQueuedMessage(

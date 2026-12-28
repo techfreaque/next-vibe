@@ -41,7 +41,7 @@ export interface UseMessageEditorOptions {
     content: string,
     audioInput: { file: File } | undefined,
     attachments: File[] | undefined,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   onCancel: () => void;
   logger: EndpointLogger;
   locale: CountryLanguage;
@@ -182,7 +182,12 @@ export function useMessageEditor({
       if (!sent) {
         return;
       }
-      await onBranch(message.id, trimmedContent, undefined, sent.files);
+      if (
+        !(await onBranch(message.id, trimmedContent, undefined, sent.files))
+      ) {
+        // Not sent: the text and files stay in the editor and its draft.
+        return;
+      }
       // Clear draft after successful branch
       await clearDraft(draftKey, logger);
       setAttachments([]);

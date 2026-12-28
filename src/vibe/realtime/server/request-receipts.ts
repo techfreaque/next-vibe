@@ -484,8 +484,9 @@ export async function readSendAnswer(
 }
 
 /**
- * The message whose answer its sender stopped. The run may start only after the
- * Stop, on the other node, so it reads this once it listens for itself.
+ * The message whose answer its sender stopped, with the time of the Stop. The
+ * run may start only after the Stop, on the other node, so it reads this once
+ * it listens for itself.
  */
 function stoppedMessageKey(ownerKey: string, messageId: string): string {
   return `stopped-message:${ownerKey}:${messageId}`;
@@ -500,25 +501,28 @@ export async function noteStoppedMessage(
     return;
   }
   try {
-    await store.put(
-      stoppedMessageKey(ownerKey, messageId),
-      "1",
-      RECEIPT_TTL_MS,
-    );
+    const key = stoppedMessageKey(ownerKey, messageId);
+    // A Stop that is sent again is still the first one: what the person wrote
+    // after it is a message of its own.
+    if ((await store.get(key)) === null) {
+      await store.put(key, String(Date.now()), RECEIPT_TTL_MS);
+    }
   } catch {
     // The Stop still reaches a run that listens already.
   }
 }
 
-export async function wasMessageStopped(
+/** When the sender stopped the answer to this message, or null. */
+export async function messageStoppedAt(
   ownerKey: string,
   messageId: string,
   store: RequestReceiptStore = defaultStore,
-): Promise<boolean> {
+): Promise<Date | null> {
   try {
-    return (await store.get(stoppedMessageKey(ownerKey, messageId))) !== null;
+    const at = await store.get(stoppedMessageKey(ownerKey, messageId));
+    return at === null ? null : new Date(Number(at));
   } catch {
-    return false;
+    return null;
   }
 }
 

@@ -7,7 +7,7 @@ import type { LoggerMetadata } from "../../logger/types";
  * A chat send whose upload died on the wire (mobile tab hidden mid-upload,
  * Android 20 MB upload cut after 932 s, prod lwG-7Hk1lo3i5Cti / p8jkhGbpP2IoS0Ok
  * / MC8EMYt1tqiS9GYk 2026-12-17) is sent again once when the page is visible
- * and online (sendWithOneResend, confirm-admitted-send.ts). callApi reported
+ * and online (sendUntilAnswered, confirm-admitted-send.ts). callApi reported
  * the first loss as an error row before that resend ran, so a send the resend
  * delivered still left an error. Now the caller arms a hold on the send's
  * AbortSignal (shared by both attempts) and settles it once the resend ended:
