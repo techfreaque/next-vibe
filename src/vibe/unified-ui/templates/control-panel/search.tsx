@@ -162,64 +162,65 @@ export function ControlPanelSearch({
       <PopoverAnchor asChild>
         <Div
           className={cn(
-            "flex min-h-9 min-w-0 flex-row flex-wrap items-center gap-1 rounded-md border bg-background focus-within:border-primary/60 focus-within:ring-1 focus-within:ring-primary/30 @max-lg/cp:min-h-11",
-            compact ? "w-fit" : "ps-2",
+            "flex min-h-9 min-w-0 flex-row items-stretch rounded-md border bg-background focus-within:border-primary/60 focus-within:ring-1 focus-within:ring-primary/30 @max-lg/cp:min-h-11",
+            compact && "w-fit",
           )}
           data-control-panel-search=""
         >
           {!compact && (
-            <Search
-              className="size-4 shrink-0 text-muted-foreground"
-              aria-hidden="true"
-            />
-          )}
-          {facets.map((facet) => {
-            const Icon = facetIcons[facet.kind];
-            return (
-              <Span
-                key={facet.id}
-                className="inline-flex h-6 max-w-full min-w-0 flex-row items-center gap-1 rounded bg-muted ps-1.5 text-xs font-medium text-foreground"
-              >
-                <Icon
-                  className="size-3 shrink-0 text-primary"
-                  aria-hidden="true"
+            // Chips wrap in here; the panel button keeps its place beside them.
+            <Div className="flex min-w-0 flex-1 flex-row flex-wrap items-center gap-1 ps-2">
+              <Search
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              {facets.map((facet) => {
+                const Icon = facetIcons[facet.kind];
+                return (
+                  <Span
+                    key={facet.id}
+                    className="inline-flex h-6 max-w-full min-w-0 flex-row items-center gap-1 rounded bg-muted ps-1.5 text-xs font-medium text-foreground"
+                  >
+                    <Icon
+                      className="size-3 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <Span className="min-w-0 truncate">{facet.label}</Span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="unset"
+                      className="size-6 shrink-0 rounded p-0 hover:bg-foreground/10"
+                      aria-label={t("removeFacet", { label: facet.label })}
+                      onClick={facet.onRemove}
+                    >
+                      <X className="size-3" aria-hidden="true" />
+                    </Button>
+                  </Span>
+                );
+              })}
+              {searchable ? (
+                <Input
+                  id={inputId}
+                  type="text"
+                  value={value}
+                  disabled={disabled}
+                  placeholder={placeholder ?? t("search")}
+                  aria-label={t("searchLabel")}
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={200}
+                  className="h-8 min-w-24 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                  onChangeText={onValueChange}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      onSubmit();
+                    }
+                  }}
                 />
-                <Span className="min-w-0 truncate">{facet.label}</Span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="unset"
-                  className="size-6 shrink-0 rounded p-0 hover:bg-foreground/10"
-                  aria-label={t("removeFacet", { label: facet.label })}
-                  onClick={facet.onRemove}
-                >
-                  <X className="size-3" aria-hidden="true" />
-                </Button>
-              </Span>
-            );
-          })}
-          {searchable ? (
-            <Input
-              id={inputId}
-              type="text"
-              value={value}
-              disabled={disabled}
-              placeholder={placeholder ?? t("search")}
-              aria-label={t("searchLabel")}
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={200}
-              className="h-8 min-w-24 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-              onChangeText={onValueChange}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  onSubmit();
-                }
-              }}
-            />
-          ) : compact ? null : (
-            <Span className="min-w-0 flex-1" />
+              ) : null}
+            </Div>
           )}
           {hasPanel && (
             <PopoverTrigger asChild>
@@ -228,7 +229,7 @@ export function ControlPanelSearch({
                 variant="ghost"
                 size="unset"
                 className={cn(
-                  "h-8 shrink-0 @max-lg/cp:h-11",
+                  "h-auto min-h-8 shrink-0 @max-lg/cp:min-h-11",
                   compact
                     ? "gap-1.5 rounded-md px-3 text-sm"
                     : "w-9 rounded-none rounded-e-md border-s p-0 @max-lg/cp:w-11",

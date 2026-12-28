@@ -459,6 +459,11 @@ export function DefinitionWorkspace({
     (key) => lastSegment(key) === "search" || lastSegment(key) === "query",
   );
   const filterKeys = controlKeys.filter((key) => key !== searchKey);
+  // Filters only a link sets: no control for them, but a chip to remove them.
+  const linkedKeys = (view.filters ?? []).filter((key) => {
+    const field = fieldAt(key);
+    return field && isRequestField(field) && !controlKeys.includes(key);
+  });
   const saveKeys = (view.savable ?? []).filter((key) => formFields.has(key));
   const apply = (patch?: ResourceRecord): void => {
     setCursorHistory([]);
@@ -500,7 +505,7 @@ export function DefinitionWorkspace({
   );
 
   const summarize = (key: string, value: WidgetData): string => {
-    const options = readOptions(formFields.get(key));
+    const options = readOptions(fieldAt(key));
     const one = (item: WidgetData): string => {
       const option = options.find((candidate) => candidate.value === item);
       if (option) {
@@ -528,7 +533,7 @@ export function DefinitionWorkspace({
       : one(value);
   };
   const fieldTitle = (key: string): string => {
-    const label = readLabels(formFields.get(key));
+    const label = readLabels(fieldAt(key));
     return label ? ownerT(label) : lastSegment(key);
   };
   const groupTitle = readLabels(groupField)
@@ -602,7 +607,7 @@ export function DefinitionWorkspace({
       label: presetLabel(preset),
       onRemove: () => apply(clearPreset(preset)),
     })),
-    ...filterKeys.flatMap((key): SearchFacet[] => {
+    ...[...filterKeys, ...linkedKeys].flatMap((key): SearchFacet[] => {
       const value = readResourceField(read.request, key);
       // A filter still at its schema default ("all roles", "active") is the
       // plain list, not a choice the user made: no chip for it.

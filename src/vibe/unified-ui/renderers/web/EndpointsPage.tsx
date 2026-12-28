@@ -520,7 +520,9 @@ function EndpointsPageBody<
     );
     const specialRequest = extractAllFields(activeEndpoint.fields).some(
       ([key, field]) => {
+        // A filter the view names is shown as a chip on the shared list.
         if (
+          view.filters?.includes(key) ||
           !("includeInCacheKey" in field) ||
           field.includeInCacheKey !== true ||
           !readFieldVisibility(field).hidden

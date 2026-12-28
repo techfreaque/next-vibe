@@ -76,7 +76,7 @@ export const translations = {
     beyond_90: "Beyond 90 Days",
   },
   kinds: {
-    AR_INVOICE: "AR Invoice",
+    AR_INVOICE: "Invoice to customer",
     RECURRING_INVOICE: "Recurring Invoice",
     AP_BILL: "Supplier Bill",
     TAX_VAT_ESTIMATE: "Est. Net VAT",

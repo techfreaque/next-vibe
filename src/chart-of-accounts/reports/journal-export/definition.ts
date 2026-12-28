@@ -102,6 +102,13 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.enum(JournalSourceTypeDB).optional(),
       }),
+      sourceTypes: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "headerSource",
+        hidden: true,
+        schema: z.array(z.enum(JournalSourceTypeDB)).optional(),
+      }),
       search: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
