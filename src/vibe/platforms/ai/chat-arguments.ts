@@ -588,6 +588,38 @@ const savedChatSchema = z.object({
 });
 
 /**
+ * An empty annotation beside an actual, declared argument adds no instruction
+ * (DeepSeek sent aspectRatio_note: "" beside aspectRatio, prod efLshwn8).
+ * Keep nonblank notes, declared fields, and other unknown keys for validation.
+ */
+export function withoutBlankFieldAnnotations(
+  knownFields: () => readonly string[],
+  input: WidgetData,
+): WidgetData {
+  if (!isFields(input)) {
+    return input;
+  }
+  const suffix = /_(?:note|comment)$/;
+  let known: readonly string[] | undefined;
+  const removed = Object.entries(input).flatMap(([key, value]) => {
+    if (typeof value !== "string" || value.trim() !== "" || !suffix.test(key)) {
+      return [];
+    }
+    const field = key.replace(suffix, "");
+    if (!Object.hasOwn(input, field) || input[field] === undefined) {
+      return [];
+    }
+    known ??= knownFields();
+    return known.includes(field) && !known.includes(key) ? [key] : [];
+  });
+  return removed.length === 0
+    ? input
+    : Object.fromEntries(
+        Object.entries(input).filter(([key]) => !removed.includes(key)),
+      );
+}
+
+/**
  * A field the tool does not have, sent empty, says nothing: glm-5.3 looked a
  * tool up with an empty `input` next to its name, kimi-k3 closed an edit with
  * a stray `"replace>": null` (prod 63yZ97QX, 60jeNC5m, kgIhoHIb, nmGe8XGs).

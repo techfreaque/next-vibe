@@ -163,6 +163,7 @@ import {
   resolveChatMedia,
   withChatFolder,
   withoutAbsentFiles,
+  withoutBlankFieldAnnotations,
   withoutEmptyUnknownFields,
 } from "./chat-arguments";
 import { namedToolLine, toolsNamedInPrompt } from "./prompt-named-tools";
@@ -1690,14 +1691,18 @@ async function completeTargetInput(
           }),
         }
       : normalized;
+  const knownFields = (): string[] => Object.keys(schema().properties ?? {});
   return resolveChatMedia(
     name,
     await withChatFolder(
       () => schema().required ?? [],
-      withoutEmptyUnknownFields(() => {
-        const { properties } = schema();
-        return properties && Object.keys(properties);
-      }, childInput),
+      withoutEmptyUnknownFields(
+        () => {
+          const { properties } = schema();
+          return properties && Object.keys(properties);
+        },
+        withoutBlankFieldAnnotations(knownFields, childInput),
+      ),
     ),
     chatMediaLister(context),
   );
@@ -2163,7 +2168,10 @@ export async function modelTargetIssues(
       ),
     );
   }
-  modelInput = normalizeToolRequestData(modelInput, schema);
+  modelInput = withoutBlankFieldAnnotations(
+    () => Object.keys(schema.shape),
+    normalizeToolRequestData(modelInput, schema),
+  );
   const historyTool = endpoint.aliases?.find(
     (alias) =>
       alias === THREAD_MESSAGES_ALIAS ||

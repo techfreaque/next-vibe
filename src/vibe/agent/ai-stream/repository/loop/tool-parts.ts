@@ -563,7 +563,13 @@ async function logValidationFailure(
       referenceFormat,
       aspectRatioFormat,
       unknownFieldCount: targetFields?.unrecognizedFieldCount,
-      unknownFields: targetFields?.unrecognizedFields,
+      // The evidence ring keeps primitives. Retain the scrubbed field names
+      // and value shapes so distinct mistakes sharing a fingerprint stay visible.
+      unknownFields: targetFields
+        ? Object.entries(targetFields.unrecognizedFields)
+            .map(([field, shape]) => `${field}=${shape}`)
+            .join(", ") || undefined
+        : undefined,
       fetchUrlProblem,
       searchScope,
       callbackModeSent,
