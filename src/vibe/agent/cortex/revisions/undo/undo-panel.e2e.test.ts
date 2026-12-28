@@ -66,7 +66,7 @@ describe("E2E: getting files back on the Cortex page", () => {
       const place = (name: string): Locator =>
         page.getByRole("treeitem", { name });
       await place("Trash").click();
-      await button(t("widget.restore")).click();
+      await button(`${t("widget.restore")}: Travel`).click();
       await until("the file is back", () => holds("120 euros"));
       // The list follows by itself.
       await page.getByText(t("widget.trashEmptyTitle")).waitFor();
