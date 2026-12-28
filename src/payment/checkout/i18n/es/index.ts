@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
       description: "Datos que devuelve la sesión de pago",
     },
     errors: {
+      planUnknown:
+        "No pudimos leer tu plan actual, así que no abrimos ningún pago. No se te ha cobrado nada. Inténtalo de nuevo en un momento.",
       alreadySubscribed: {
         detail: "Ya tienes una suscripción activa (usuario {{userId}})",
         title: "Ya tienes una suscripción",
@@ -234,7 +236,8 @@ export const translations: typeof enTranslations = {
     purchaseDeclinedCrypto:
       "Este pedido no se puede pagar con tarjeta. Si aparece la opción al pagar, puedes usar criptomonedas. También puedes contactar con soporte desde tu cuenta.",
     upiLabel: "UPI",
-    upiDescription: "Un solo pago por {{days}} días. No se renueva solo. Pagas en rupias al tipo de cambio de Whop.",
+    upiDescription:
+      "Un solo pago por {{days}} días. No se renueva solo. Pagas en rupias al tipo de cambio de Whop.",
     upiUnavailable:
       "UPI solo funciona en India y con planes mensuales. Elige otra forma de pago.",
     cardRenewsDescription:
@@ -296,11 +299,13 @@ export const translations: typeof enTranslations = {
         "Los datos de la tarjeta no pasaron. Revisa el número, la fecha de caducidad y el CVC.",
       other: "El pago fue rechazado.",
       verificationFailed: "La verificación con tu banco quedó sin completar.",
-      verificationExpired: "El plazo para verificar el pago con tu banco venció.",
+      verificationExpired:
+        "El plazo para verificar el pago con tu banco venció.",
       reviewVoided: "Nuestro control de seguridad frenó este pago.",
     },
     resumeCheckout: "Volver al pago",
-    resumeCheckoutHint: "Conservamos tu selección. En la página de pago verás los métodos disponibles.",
+    resumeCheckoutHint:
+      "Conservamos tu selección. En la página de pago verás los métodos disponibles.",
     retryCard: "Reintentar con tarjeta",
     retryCardHint: "Otra tarjeta funciona en la misma página.",
     payCrypto: "Pagar con cripto",

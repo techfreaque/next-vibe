@@ -69,6 +69,7 @@ import {
 } from "@/products/repository-client";
 import { useSubscription } from "@/subscription/hooks";
 import { getPlanOfferState } from "@/subscription/plan-offers";
+import { PlanUnknownNotice } from "@/subscription/plan-unknown-notice";
 
 import type definition from "./definition";
 
@@ -309,7 +310,10 @@ export function CreditsPurchaseContainer({
           </Div>
 
           {/* Packs top up a live plan; without one, point to the plans. */}
-          {offerState.mode === "plans" && !subscriptionLoading ? (
+          {offerState.mode === "unknown" &&
+          subscriptionRead.response?.success === false ? (
+            <PlanUnknownNotice locale={locale} user={user} logger={logger} />
+          ) : offerState.mode === "plans" && !subscriptionLoading ? (
             <Div
               data-testid="pack-plan-required"
               className="flex flex-col gap-3 rounded-lg border border-dashed border-border px-4 py-3.5"

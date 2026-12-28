@@ -97,8 +97,21 @@ export class SubscriptionCheckoutRepository {
         locale,
       );
 
+      // An unread plan may be a running one: no second checkout on a guess.
+      if (!existingSubscription.success) {
+        logger.error("Checkout refused: the current plan could not be read", {
+          userId: user.id,
+          provider: data.provider,
+          reason: existingSubscription.message,
+        });
+        return fail({
+          message: t("post.errors.planUnknown"),
+          errorType: existingSubscription.errorType,
+        });
+      }
+
       let paysAgain = false;
-      if (existingSubscription.success && existingSubscription.data) {
+      if (existingSubscription.data) {
         const { SubscriptionStatus } = await import("../../subscription/enum");
         // A plan paid once can be paid again shortly before it ends.
         paysAgain =
@@ -106,7 +119,8 @@ export class SubscriptionCheckoutRepository {
           existingSubscription.data.canPayAgain === true &&
           existingSubscription.data.plan === data.planId;
         if (
-          existingSubscription.data.status === SubscriptionStatus.ACTIVE &&
+          (existingSubscription.data.status === SubscriptionStatus.ACTIVE ||
+            existingSubscription.data.status === SubscriptionStatus.TRIALING) &&
           !paysAgain
         ) {
           logger.warn("User already has active subscription", {
@@ -125,9 +139,7 @@ export class SubscriptionCheckoutRepository {
               existingSubscription.data.provider === data.provider,
           });
           return fail({
-            message: t("post.errors.alreadySubscribed.detail", {
-              userId: user.id,
-            }),
+            message: t("post.errors.alreadySubscribed.description"),
             errorType: ErrorResponseTypes.BAD_REQUEST,
           });
         }

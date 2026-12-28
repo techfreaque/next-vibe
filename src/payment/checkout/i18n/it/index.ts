@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
       description: "Dati restituiti dalla sessione di pagamento",
     },
     errors: {
+      planUnknown:
+        "Non siamo riusciti a leggere il tuo piano attuale, quindi non abbiamo aperto nessun pagamento. Non ti è stato addebitato nulla. Riprova tra poco.",
       alreadySubscribed: {
         detail: "Hai già un abbonamento attivo (utente {{userId}})",
         title: "Abbonamento già attivo",
@@ -299,13 +301,16 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "I dati della carta non sono passati. Controlla numero, scadenza e CVC.",
       other: "Il pagamento è stato rifiutato.",
-      verificationFailed: "La verifica con la tua banca non è stata completata.",
-      verificationExpired: "Il tempo per completare la verifica con la tua banca è scaduto.",
+      verificationFailed:
+        "La verifica con la tua banca non è stata completata.",
+      verificationExpired:
+        "Il tempo per completare la verifica con la tua banca è scaduto.",
       reviewVoided:
         "Il nostro controllo di sicurezza ha fermato questo pagamento.",
     },
     resumeCheckout: "Torna al pagamento",
-    resumeCheckoutHint: "La tua scelta viene mantenuta. Nella pagina di pagamento trovi i metodi disponibili.",
+    resumeCheckoutHint:
+      "La tua scelta viene mantenuta. Nella pagina di pagamento trovi i metodi disponibili.",
     retryCard: "Riprova con la carta",
     retryCardHint: "Un'altra carta funziona sulla stessa pagina.",
     payCrypto: "Paga in cripto",

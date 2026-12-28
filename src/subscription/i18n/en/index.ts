@@ -764,6 +764,11 @@ export const translations = {
       "Indian cards: international online payments are often switched off by default. Turn them on in your bank app (card controls), then try again.",
     other: "Still failing? Try another card or pay with crypto.",
   },
+  planUnknown: {
+    title: "Your plan can't be loaded right now",
+    body: "Your plan hasn't changed. Buying is paused until we can read it.",
+    retry: "Try again",
+  },
   noSubscription: {
     title: "No active plan",
     description:

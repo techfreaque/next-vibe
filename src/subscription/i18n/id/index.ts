@@ -772,6 +772,11 @@ export const translations: typeof enTranslations = {
       "Untuk kartu terbitan India, pembayaran online internasional sering dinonaktifkan secara bawaan. Aktifkan di pengaturan kartu pada aplikasi bank, lalu coba lagi.",
     other: "Masih gagal? Coba kartu lain atau bayar dengan kripto.",
   },
+  planUnknown: {
+    title: "Paket Anda belum bisa dimuat",
+    body: "Paket Anda tidak berubah. Anda bisa membeli lagi begitu paket termuat.",
+    retry: "Coba lagi",
+  },
   noSubscription: {
     title: "Tidak ada paket aktif",
     description:

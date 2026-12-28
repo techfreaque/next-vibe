@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
       description: "Údaje výsledku vytvorenia platobnej relácie",
     },
     errors: {
+      planUnknown:
+        "Nepodarilo sa nám prečítať váš aktuálny plán, preto sme platbu neotvorili. Nič sme nestrhli. Skúste to o chvíľu znova.",
       alreadySubscribed: {
         detail: "Už máš aktívne predplatné (používateľ {{userId}}).",
         title: "Už máš predplatné",
@@ -234,7 +236,8 @@ export const translations: typeof enTranslations = {
     purchaseDeclinedCrypto:
       "Tento nákup sa nedá zaplatiť kartou. Ak sa pri platbe ponúkne možnosť zaplatiť kryptomenou, môžeš ju využiť. Podporu môžeš kontaktovať cez svoj účet.",
     upiLabel: "UPI",
-    upiDescription: "Zaplatíš raz za {{days}} dní. Samo sa to neobnoví. Platíš v rupiách podľa kurzu Whop.",
+    upiDescription:
+      "Zaplatíš raz za {{days}} dní. Samo sa to neobnoví. Platíš v rupiách podľa kurzu Whop.",
     upiUnavailable:
       "UPI funguje iba v Indii a pri mesačných plánoch. Vyber si iný spôsob platby.",
     cardRenewsDescription:
@@ -299,7 +302,8 @@ export const translations: typeof enTranslations = {
       reviewVoided: "Naša bezpečnostná kontrola túto platbu zastavila.",
     },
     resumeCheckout: "Späť k platbe",
-    resumeCheckoutHint: "Tvoj výber zostane uložený. Dostupné spôsoby platby uvidíš pri platbe.",
+    resumeCheckoutHint:
+      "Tvoj výber zostane uložený. Dostupné spôsoby platby uvidíš pri platbe.",
     retryCard: "Skúsiť znova kartou",
     retryCardHint: "Iná karta funguje na tej istej stránke.",
     payCrypto: "Zaplatiť kryptom",

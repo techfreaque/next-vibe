@@ -780,6 +780,11 @@ export const translations: typeof enTranslations = {
     other:
       "Klappt es weiter nicht? Nimm eine andere Karte oder zahl mit Krypto.",
   },
+  planUnknown: {
+    title: "Dein Abo lässt sich gerade nicht laden",
+    body: "An deinem Abo hat sich nichts geändert. Kaufen kannst du wieder, sobald es geladen ist.",
+    retry: "Nochmal versuchen",
+  },
   noSubscription: {
     title: "Kein aktives Abo",
     description:

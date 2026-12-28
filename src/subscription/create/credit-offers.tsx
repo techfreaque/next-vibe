@@ -65,6 +65,7 @@ import {
   getPlanOfferState,
   getUpgradeTier,
 } from "../plan-offers";
+import { PlanUnknownNotice } from "../plan-unknown-notice";
 import updateDefinitions from "../update/definition";
 import { refreshAfterTierChange } from "../update/refresh";
 import subscriptionCreateDefinitions from "./definition";
@@ -120,8 +121,18 @@ export function CreditOffers({
   if (!resolvedUser || resolvedUser.isPublic) {
     return null;
   }
+  if (subscriptionRead?.response?.success === false) {
+    return (
+      <PlanUnknownNotice
+        locale={locale}
+        user={user}
+        logger={logger}
+        className={className}
+      />
+    );
+  }
   // Until the plan is known, showing either set would flip under the finger.
-  if (subscriptionRead?.isLoading && !subscriptionRead.data) {
+  if (!subscriptionRead?.data) {
     return (
       <Div
         data-testid="credit-offers-loading"

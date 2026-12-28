@@ -94,6 +94,7 @@ import {
 } from "../enum";
 import { useSubscription } from "../hooks";
 import { getPlanOfferState } from "../plan-offers";
+import { PlanUnknownNotice } from "../plan-unknown-notice";
 import type definition from "./definition";
 import { type PlanInterval, PlanPicker } from "./plan-picker";
 import { PlanProviderDialog } from "./plan-provider-dialog";
@@ -247,7 +248,10 @@ export function SubscriptionCreateContainer(): JSX.Element {
           upiAvailable: fresh.data.upiAvailable === true,
         });
       }
-      if (fresh.data.status === SubscriptionStatus.ACTIVE) {
+      if (
+        fresh.data.status === SubscriptionStatus.ACTIVE ||
+        fresh.data.status === SubscriptionStatus.TRIALING
+      ) {
         // Recovered: the cached read was stale and showed a subscribe button
         // to an already-subscribed user.
         logger.warn("Subscribe clicked with stale subscription cache", {
@@ -939,7 +943,11 @@ export function SubscriptionCreateContainer(): JSX.Element {
         </>
       )}
 
-      {isAuthenticated && isLoadingSubscription ? (
+      {offerState.mode === "unknown" &&
+      subscriptionEndpoint.read?.response?.success === false ? (
+        <PlanUnknownNotice locale={locale} user={user} logger={logger} />
+      ) : isAuthenticated &&
+        (isLoadingSubscription || offerState.mode === "unknown") ? (
         <Div className="flex flex-col gap-3">
           <Skeleton className="h-6 w-48 rounded-md" />
           <Div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

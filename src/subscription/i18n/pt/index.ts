@@ -777,6 +777,11 @@ export const translations: typeof enTranslations = {
     other:
       "O pagamento ainda não passou? Tente outro cartão ou pague com cripto.",
   },
+  planUnknown: {
+    title: "Não foi possível carregar seu plano agora",
+    body: "Seu plano não mudou. Você poderá comprar assim que ele carregar.",
+    retry: "Tentar de novo",
+  },
   noSubscription: {
     title: "Nenhum plano ativo",
     description:

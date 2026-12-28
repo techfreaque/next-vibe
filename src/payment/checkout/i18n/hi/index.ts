@@ -114,6 +114,8 @@ export const translations: typeof enTranslations = {
       description: "चेकआउट सेशन का रिस्पॉन्स डेटा",
     },
     errors: {
+      planUnknown:
+        "हम आपका मौजूदा प्लान नहीं पढ़ पाए, इसलिए पेमेंट नहीं खोला। कोई पैसा नहीं कटा। थोड़ी देर में फिर से कोशिश करें।",
       alreadySubscribed: {
         detail: "आपके पास पहले से एक एक्टिव सब्सक्रिप्शन है (यूज़र {{userId}})",
         title: "पहले से सब्सक्राइब्ड",
@@ -224,7 +226,8 @@ export const translations: typeof enTranslations = {
     purchaseDeclinedCrypto:
       "इस खरीदारी के लिए कार्ड से भुगतान उपलब्ध नहीं है। भुगतान के समय क्रिप्टो का विकल्प दिखे तो उसे चुनें। मदद के लिए आप अपने खाते से सहायता टीम से संपर्क कर सकते हैं।",
     upiLabel: "UPI",
-    upiDescription: "{{days}} दिनों के लिए एक बार पेमेंट। अपने आप रिन्यू नहीं होता। पेमेंट रुपये में, Whop के एक्सचेंज रेट पर।",
+    upiDescription:
+      "{{days}} दिनों के लिए एक बार पेमेंट। अपने आप रिन्यू नहीं होता। पेमेंट रुपये में, Whop के एक्सचेंज रेट पर।",
     upiUnavailable:
       "UPI सिर्फ़ भारत में और मासिक प्लान के लिए चलता है। पेमेंट का दूसरा तरीका चुनें।",
     cardRenewsDescription:

@@ -119,6 +119,8 @@ export const translations = {
       description: "Checkout session response data",
     },
     errors: {
+      planUnknown:
+        "We couldn't read your current plan, so we didn't open a payment. Nothing was charged. Please try again in a moment.",
       alreadySubscribed: {
         detail: "You already have an active subscription (user {{userId}})",
         title: "Already subscribed",
@@ -232,7 +234,8 @@ export const translations = {
     purchaseDeclinedCrypto:
       "Card payment isn’t available for this purchase. Choose crypto if it’s offered at checkout, or contact support from your account for help.",
     upiLabel: "UPI",
-    upiDescription: "Paid once for {{days}} days. It doesn't renew by itself. You pay in rupees at Whop's exchange rate.",
+    upiDescription:
+      "Paid once for {{days}} days. It doesn't renew by itself. You pay in rupees at Whop's exchange rate.",
     upiUnavailable:
       "UPI only works in India and for monthly plans. Pick another way to pay.",
     cardRenewsDescription:
@@ -295,7 +298,8 @@ export const translations = {
       reviewVoided: "Our security check stopped this payment.",
     },
     resumeCheckout: "Back to checkout",
-    resumeCheckoutHint: "Your selection is kept. See available payment methods at checkout.",
+    resumeCheckoutHint:
+      "Your selection is kept. See available payment methods at checkout.",
     retryCard: "Try again by card",
     retryCardHint: "Another card works on the same page.",
     payCrypto: "Pay with crypto",

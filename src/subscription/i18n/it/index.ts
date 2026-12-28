@@ -778,6 +778,11 @@ export const translations: typeof enTranslations = {
       "Carte indiane: i pagamenti online internazionali sono spesso disattivati di default. Attivali nell'app della banca (controlli della carta) e riprova.",
     other: "Non funziona ancora? Prova un'altra carta o paga in crypto.",
   },
+  planUnknown: {
+    title: "In questo momento il tuo piano non si carica",
+    body: "Il tuo piano non è cambiato. Potrai acquistare appena sarà caricato.",
+    retry: "Riprova",
+  },
   noSubscription: {
     title: "Nessun piano attivo",
     description:

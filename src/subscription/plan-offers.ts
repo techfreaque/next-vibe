@@ -32,6 +32,8 @@ export const COMPACT_TIER_COUNT = 2;
 export type OfferMode =
   /** Not signed in: account first, plans shown for orientation only. */
   | "guest"
+  /** The plan is not read yet, or reading it failed: sell nothing. */
+  | "unknown"
   /** Signed in without a live plan: pick a plan. Packs are locked. */
   | "plans"
   /** Live plan: top up with packs, or move to another tier. */
@@ -189,7 +191,8 @@ export function getPlanOfferState(params: {
   }
   if (!subscription || !isLivePlan(subscription, now)) {
     return {
-      mode: "plans",
+      // An unread plan is not "no plan": a member would be sold a second one.
+      mode: subscription ? "plans" : "unknown",
       currentTier: null,
       currentInterval: null,
       canSwitchTier: false,

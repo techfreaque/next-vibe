@@ -771,6 +771,11 @@ export const translations: typeof enTranslations = {
       "Tarjetas indias: los pagos internacionales en línea suelen venir desactivados. Actívalos en la app de tu banco (control de tarjeta) y vuelve a intentarlo.",
     other: "¿Sigue fallando? Prueba otra tarjeta o paga con cripto.",
   },
+  planUnknown: {
+    title: "Ahora mismo no podemos cargar tu plan",
+    body: "Tu plan no ha cambiado. Podrás comprar en cuanto se cargue.",
+    retry: "Intentar de nuevo",
+  },
   noSubscription: {
     title: "Sin plan activo",
     description:

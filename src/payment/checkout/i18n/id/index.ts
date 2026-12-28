@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
       description: "Data respons sesi pembayaran",
     },
     errors: {
+      planUnknown:
+        "Kami tidak bisa membaca paket Anda saat ini, jadi pembayaran tidak dibuka. Tidak ada yang ditagih. Coba lagi sebentar lagi.",
       alreadySubscribed: {
         detail: "Anda sudah memiliki langganan aktif (pengguna {{userId}})",
         title: "Sudah berlangganan",
@@ -297,11 +299,13 @@ export const translations: typeof enTranslations = {
         "Detail kartu tidak diterima. Periksa nomor kartu, tanggal kedaluwarsa, dan CVC.",
       other: "Pembayaran ditolak.",
       verificationFailed: "Verifikasi pembayaran di bank Anda belum selesai.",
-      verificationExpired: "Waktu untuk memverifikasi pembayaran di bank Anda telah habis.",
+      verificationExpired:
+        "Waktu untuk memverifikasi pembayaran di bank Anda telah habis.",
       reviewVoided: "Pemeriksaan keamanan kami menghentikan pembayaran ini.",
     },
     resumeCheckout: "Kembali ke pembayaran",
-    resumeCheckoutHint: "Pilihan Anda tetap tersimpan. Lihat metode yang tersedia di halaman pembayaran.",
+    resumeCheckoutHint:
+      "Pilihan Anda tetap tersimpan. Lihat metode yang tersedia di halaman pembayaran.",
     retryCard: "Coba lagi dengan kartu",
     retryCardHint: "Anda bisa memakai kartu lain di halaman yang sama.",
     payCrypto: "Bayar dengan kripto",

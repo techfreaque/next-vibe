@@ -782,6 +782,11 @@ export const translations: typeof enTranslations = {
       "Cartes indiennes : les paiements internationaux en ligne sont souvent désactivés par défaut. Activez-les dans l'application de votre banque (gestion de la carte), puis réessayez.",
     other: "Toujours bloqué ? Essayez une autre carte ou payez en crypto.",
   },
+  planUnknown: {
+    title: "Votre abonnement ne se charge pas pour le moment",
+    body: "Votre abonnement n'a pas changé. Les achats reprennent dès qu'il est chargé.",
+    retry: "Réessayer",
+  },
   noSubscription: {
     title: "Aucun abonnement actif",
     description:

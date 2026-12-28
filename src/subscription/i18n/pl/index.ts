@@ -772,6 +772,11 @@ export const translations: typeof enTranslations = {
       "Karty z Indii: płatności międzynarodowe online są często domyślnie wyłączone. Włącz je w aplikacji banku (ustawienia karty) i spróbuj ponownie.",
     other: "Dalej nie działa? Użyj innej karty albo zapłać kryptowalutą.",
   },
+  planUnknown: {
+    title: "Nie możemy teraz wczytać Twojego planu",
+    body: "W Twoim planie nic się nie zmieniło. Kupisz, gdy tylko się wczyta.",
+    retry: "Spróbuj ponownie",
+  },
   noSubscription: {
     title: "Brak aktywnego planu",
     description:

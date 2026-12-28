@@ -101,8 +101,17 @@ describe("getPlanOfferState", () => {
     expect(state.mode).toBe("plans");
     expect(state.currentTier).toBeNull();
     expect(
-      getPlanOfferState({ isPublic: false, subscription: undefined }).mode,
+      getPlanOfferState({
+        isPublic: false,
+        subscription: { hasSubscription: false },
+      }).mode,
     ).toBe("plans");
+  });
+
+  it("sells nothing while the plan is not known", () => {
+    const state = getPlanOfferState({ isPublic: false, subscription: undefined });
+    expect(state.mode).toBe("unknown");
+    expect(state.canSwitchTier).toBe(false);
   });
 
   it("subscribers top up and know their tier", () => {
@@ -317,7 +326,10 @@ describe("tier changes", () => {
   });
 
   it("opens the picker on the step up, or the recommended tier", () => {
-    const plans = getPlanOfferState({ isPublic: false, subscription: undefined });
+    const plans = getPlanOfferState({
+      isPublic: false,
+      subscription: { hasSubscription: false },
+    });
     expect(getDefaultPickedTier(tiers, plans.currentTier)).toBe(RECOMMENDED_TIER);
     const onPlus = getPlanOfferState({
       isPublic: false,

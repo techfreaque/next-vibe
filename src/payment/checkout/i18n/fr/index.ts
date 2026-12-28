@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
       description: "Données de la session de paiement",
     },
     errors: {
+      planUnknown:
+        "Nous n'avons pas pu lire votre abonnement actuel, aucun paiement n'a donc été ouvert. Rien n'a été débité. Réessayez dans un instant.",
       alreadySubscribed: {
         detail: "Vous avez déjà un abonnement actif (utilisateur {{userId}})",
         title: "Déjà abonné",
@@ -300,12 +302,15 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Les données de la carte n'ont pas été acceptées. Vérifiez le numéro, la date d'expiration et le CVC.",
       other: "Le paiement a été refusé.",
-      verificationFailed: "La vérification auprès de votre banque n’a pas abouti.",
-      verificationExpired: "Le délai de vérification auprès de votre banque a expiré.",
+      verificationFailed:
+        "La vérification auprès de votre banque n’a pas abouti.",
+      verificationExpired:
+        "Le délai de vérification auprès de votre banque a expiré.",
       reviewVoided: "Notre contrôle de sécurité a bloqué ce paiement.",
     },
     resumeCheckout: "Retour au paiement",
-    resumeCheckoutHint: "Votre sélection est conservée. Les moyens de paiement disponibles s’affichent à l’étape du paiement.",
+    resumeCheckoutHint:
+      "Votre sélection est conservée. Les moyens de paiement disponibles s’affichent à l’étape du paiement.",
     retryCard: "Réessayer par carte",
     retryCardHint: "Une autre carte fonctionne sur la même page.",
     payCrypto: "Payer en crypto",

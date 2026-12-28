@@ -50,6 +50,7 @@ import {
 } from "@/products/repository-client";
 import { useSubscription } from "@/subscription/hooks";
 import { getPlanOfferState } from "@/subscription/plan-offers";
+import { PlanUnknownNotice } from "@/subscription/plan-unknown-notice";
 import { VerifyEmailCreditsPrompt } from "@/user/public/verify-email/credits-prompt";
 
 import { InitialCreditBalanceContext } from "./balance-context";
@@ -163,6 +164,11 @@ export function CreditsTabHeaderContent({
     subscription: currentSubscription,
   });
   const hasPlan = offerState.mode === "topUp";
+  // Reading the plan failed (while it still loads nothing is said).
+  const planUnknown =
+    showBalance &&
+    isAuthenticated &&
+    subscriptionEndpoint.read?.response?.success === false;
 
   const endpoint = useEndpoint(
     creditsDefinition,
@@ -419,18 +425,20 @@ export function CreditsTabHeaderContent({
                       count: totalFormatted,
                     })}
               </Span>
-              <Span className="text-sm text-muted-foreground">
-                {activeTab === "buy"
-                  ? hasPlan
-                    ? t("get.balance.lowBalance.hint", {
-                        packCredits: packProduct.credits,
-                        packPrice: pricing.packPrice,
-                      })
-                    : t("get.balance.lowBalance.hintPlans")
-                  : hasPlan
-                    ? t("get.balance.lowBalance.offersHint")
-                    : t("get.balance.lowBalance.offersHintPlans")}
-              </Span>
+              {offerState.mode !== "unknown" && (
+                <Span className="text-sm text-muted-foreground">
+                  {activeTab === "buy"
+                    ? hasPlan
+                      ? t("get.balance.lowBalance.hint", {
+                          packCredits: packProduct.credits,
+                          packPrice: pricing.packPrice,
+                        })
+                      : t("get.balance.lowBalance.hintPlans")
+                    : hasPlan
+                      ? t("get.balance.lowBalance.offersHint")
+                      : t("get.balance.lowBalance.offersHintPlans")}
+                </Span>
+              )}
             </Div>
             {/* One tap to card checkout; the buy tab below already has it all. */}
             {activeTab !== "buy" && (
@@ -563,6 +571,17 @@ export function CreditsTabHeaderContent({
           </Div>
         )}
       </Div>
+
+      {/* The buy tab and the low-balance offers say it themselves. */}
+      {planUnknown && activeTab !== "buy" && (isAdmin || !isLowBalance) && (
+        <Div className="px-5 pb-5 sm:px-6">
+          <PlanUnknownNotice
+            locale={locale}
+            user={widgetUser}
+            logger={logger}
+          />
+        </Div>
+      )}
 
       {/* Subscription status card */}
       {currentSubscription?.hasSubscription && (

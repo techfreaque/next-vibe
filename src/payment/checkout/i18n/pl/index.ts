@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
       description: "Dane odpowiedzi sesji płatności",
     },
     errors: {
+      planUnknown:
+        "Nie udało się odczytać Twojego planu, więc nie otworzyliśmy płatności. Nic nie zostało pobrane. Spróbuj ponownie za chwilę.",
       alreadySubscribed: {
         detail: "Masz już aktywną subskrypcję (użytkownik {{userId}})",
         title: "Już subskrybowany",
@@ -234,7 +236,8 @@ export const translations: typeof enTranslations = {
     purchaseDeclinedCrypto:
       "Za ten zakup nie można zapłacić kartą. Jeśli przy płatności pojawi się opcja kryptowaluty, możesz z niej skorzystać. W razie potrzeby skontaktuj się z nami przez swoje konto.",
     upiLabel: "UPI",
-    upiDescription: "Płacisz raz za {{days}} dni. Nic nie odnawia się samo. Płacisz w rupiach po kursie Whop.",
+    upiDescription:
+      "Płacisz raz za {{days}} dni. Nic nie odnawia się samo. Płacisz w rupiach po kursie Whop.",
     upiUnavailable:
       "UPI działa tylko w Indiach i tylko dla planów miesięcznych. Wybierz inny sposób płatności.",
     cardRenewsDescription:
@@ -296,12 +299,15 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Dane karty nie przeszły. Sprawdź numer, datę ważności i CVC.",
       other: "Płatność została odrzucona.",
-      verificationFailed: "Weryfikacja płatności w Twoim banku nie została ukończona.",
-      verificationExpired: "Czas na weryfikację płatności w Twoim banku upłynął.",
+      verificationFailed:
+        "Weryfikacja płatności w Twoim banku nie została ukończona.",
+      verificationExpired:
+        "Czas na weryfikację płatności w Twoim banku upłynął.",
       reviewVoided: "Nasza kontrola bezpieczeństwa zatrzymała tę płatność.",
     },
     resumeCheckout: "Wróć do płatności",
-    resumeCheckoutHint: "Twój wybór zostanie zachowany. Dostępne metody zobaczysz na stronie płatności.",
+    resumeCheckoutHint:
+      "Twój wybór zostanie zachowany. Dostępne metody zobaczysz na stronie płatności.",
     retryCard: "Spróbuj ponownie kartą",
     retryCardHint: "Inna karta działa na tej samej stronie.",
     payCrypto: "Zapłać krypto",

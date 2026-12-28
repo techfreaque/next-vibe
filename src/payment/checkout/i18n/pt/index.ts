@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
       description: "Dados retornados pela sessão de pagamento",
     },
     errors: {
+      planUnknown:
+        "Não conseguimos ler seu plano atual, por isso não abrimos nenhum pagamento. Nada foi cobrado. Tente de novo em instantes.",
       alreadySubscribed: {
         detail: "Você já tem uma assinatura ativa (usuário {{userId}})",
         title: "Assinatura já ativa",
@@ -234,7 +236,8 @@ export const translations: typeof enTranslations = {
     purchaseDeclinedCrypto:
       "O pagamento com cartão não está disponível para esta compra. Se a opção aparecer na hora de pagar, use criptomoedas. Você também pode entrar em contato com o suporte pela sua conta.",
     upiLabel: "UPI",
-    upiDescription: "Pague uma vez por {{days}} dias. Não renova sozinho. Você paga em rúpias, pela cotação da Whop.",
+    upiDescription:
+      "Pague uma vez por {{days}} dias. Não renova sozinho. Você paga em rúpias, pela cotação da Whop.",
     upiUnavailable:
       "O UPI só funciona na Índia e em planos mensais. Escolha outra forma de pagamento.",
     cardRenewsDescription:
@@ -298,12 +301,15 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Não foi possível validar os dados do cartão. Confira o número, a validade e o CVC.",
       other: "O pagamento foi recusado.",
-      verificationFailed: "A verificação do pagamento no seu banco não foi concluída.",
-      verificationExpired: "O prazo para verificar o pagamento no seu banco terminou.",
+      verificationFailed:
+        "A verificação do pagamento no seu banco não foi concluída.",
+      verificationExpired:
+        "O prazo para verificar o pagamento no seu banco terminou.",
       reviewVoided: "Nossa verificação de segurança barrou este pagamento.",
     },
     resumeCheckout: "Voltar ao pagamento",
-    resumeCheckoutHint: "Sua escolha será mantida. Veja as formas disponíveis na página de pagamento.",
+    resumeCheckoutHint:
+      "Sua escolha será mantida. Veja as formas disponíveis na página de pagamento.",
     retryCard: "Tentar de novo com cartão",
     retryCardHint: "Você pode usar outro cartão na mesma página.",
     payCrypto: "Pagar com criptomoedas",

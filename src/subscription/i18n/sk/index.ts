@@ -772,6 +772,11 @@ export const translations: typeof enTranslations = {
       "Indické karty: medzinárodné online platby sú často predvolene vypnuté. Zapni ich v aplikácii banky (nastavenia karty) a skús to znova.",
     other: "Stále to nejde? Skús inú kartu alebo zaplať kryptom.",
   },
+  planUnknown: {
+    title: "Váš plán sa teraz nedá načítať",
+    body: "Vo vašom pláne sa nič nezmenilo. Nakupovať môžete hneď, ako sa načíta.",
+    retry: "Skúsiť znova",
+  },
   noSubscription: {
     title: "Žiadny aktívny plán",
     description:
