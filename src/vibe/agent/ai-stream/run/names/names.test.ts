@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
@@ -8,6 +9,7 @@ import { users, userRoles } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { chatThreads } from "../../../chat/db";
+import { findStandardFolder } from "../../../chat/folders/standard";
 import { createE2EUser } from "../../../chat/testing/e2e-seed";
 import { ChatModelId } from "../../models";
 import { openNamedThread, readNamedThread } from "./repository";
@@ -51,6 +53,12 @@ it("resumes a single named thread under concurrent first use, scopes names by ow
   ]);
   expect(first.thread.id).toBe(repeated.thread.id);
   expect([first.isNew, repeated.isNew].sort()).toEqual([false, true]);
+  const folder = await findStandardFolder(user.id, "subagents");
+  expect(folder).toMatchObject({ pinned: true });
+  expect(first.thread).toMatchObject({
+    rootFolderId: DefaultFolderId.BACKGROUND,
+    folderId: folder?.id,
+  });
   const switched = await openNamedThread({
     ...opts,
     model: ChatModelId.NATIVE_CLAUDE_HAIKU,
@@ -77,7 +85,6 @@ it("resumes a single named thread under concurrent first use, scopes names by ow
     model: ChatModelId.NATIVE_CLAUDE_HAIKU,
   });
   expect(fresh.thread.id).not.toBe(first.thread.id);
-  expect(first.thread.folderId).not.toBeNull();
   expect(fresh.thread.folderId).toBe(first.thread.folderId);
   expect(await readNamedThread(user.id, opts.name)).toMatchObject({
     id: fresh.thread.id,
