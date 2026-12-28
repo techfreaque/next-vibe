@@ -199,6 +199,7 @@ export const translations: typeof enTranslations = {
     blockquote: "Citazione",
     code: "Codice",
     horizontalRule: "Separatore",
+    more: "Altri formati",
   },
   details: {
     show: "Mostra",
@@ -236,13 +237,16 @@ export const translations: typeof enTranslations = {
     loading: "Caricamento dei tuoi file",
     onItsOwn: "Modificato dalla tua IA",
     toCheck: "Domande per te",
-    guardedShort: "Non può modificare",
+    guardedShort: "Protetto",
     title: "Quello che la tua IA sa di te",
     lead: "Ne tiene conto quando serve alla chat. Se qualcosa è sbagliato, aprilo e correggilo.",
-    add: "Aggiungi qualcosa",
+    add: "Aggiungi un ricordo",
+    fullEditor: "Apri nell’editor completo",
     nothingTitle: "La tua IA non ti conosce ancora",
     nothingText:
       "Annota le cose importanti mentre chatti. Oppure raccontale subito qualcosa.",
+    nothingLater:
+      "Regole, file protetti e ultime modifiche compariranno qui appena ce ne saranno.",
     more: "Altre memorie",
     all: "Mostra tutto ({{count}})",
     topicEmpty: "Ancora nessuna nota",
@@ -254,8 +258,9 @@ export const translations: typeof enTranslations = {
       "Ancora nessuna. Di’ in una chat cosa la tua IA deve fare sempre, o mai.",
     chars: "{{chars}} caratteri",
     cut: "Troppo lunga, abbreviata",
-    guarded: "Cosa non può cambiare da sola",
-    guardedText: "La tua IA può leggerlo, ma non modificarlo senza di te.",
+    guarded: "Protetto dalla tua IA",
+    guardedText:
+      "Può leggerlo. Modificarlo non può, oppure prima te lo chiede.",
     guardedEmpty:
       "Niente è protetto. Puoi proteggere qualsiasi file o cartella.",
     changes: "Cosa è cambiato di recente",
@@ -265,7 +270,7 @@ export const translations: typeof enTranslations = {
     questions: "{{count}} domande per te",
     question: "1 domanda per te",
     report: "Leggi tutto il resoconto",
-    undoNight: "Annulla questa notte",
+    undoNight: "Annulla tutto ciò che è di questa notte",
     correct: "Correggi: {{name}}",
     firstRule: "Scrivi una prima regola",
   },

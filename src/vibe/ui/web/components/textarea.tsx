@@ -102,6 +102,7 @@ export type TextareaProps = {
   name?: string;
   id?: string;
   title?: string;
+  "aria-label"?: string;
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
   maxLength?: number;
@@ -156,6 +157,7 @@ const TextareaInner = (
     required,
     rows,
     title,
+    "aria-label": label,
     "aria-describedby": describedBy,
     "aria-invalid": invalid,
     value,
@@ -306,6 +308,7 @@ const TextareaInner = (
       required={required}
       rows={rows}
       title={title}
+      aria-label={label}
       aria-describedby={describedBy}
       aria-invalid={invalid}
       value={value}

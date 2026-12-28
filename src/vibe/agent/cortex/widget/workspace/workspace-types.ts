@@ -27,6 +27,12 @@ export type FolderState =
       protectionMode?: CortexListResponseOutput["protectionMode"];
     };
 
+export type SaveState =
+  | { status: "idle" }
+  | { status: "saving" }
+  | { status: "saved" }
+  | { status: "error"; message: string };
+
 /** An open file. `draft` holds unsaved text; undefined = clean. */
 export interface OpenFile {
   path: string;

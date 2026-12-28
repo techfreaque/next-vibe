@@ -195,6 +195,7 @@ export const translations: typeof enTranslations = {
     blockquote: "Citát",
     code: "Kód",
     horizontalRule: "Oddeľovač",
+    more: "Ďalšie formáty",
   },
   details: {
     show: "Zobraziť",
@@ -232,13 +233,16 @@ export const translations: typeof enTranslations = {
     loading: "Načítavajú sa vaše súbory",
     onItsOwn: "Zmenila vaša AI",
     toCheck: "Otázky pre vás",
-    guardedShort: "Nemôže meniť",
+    guardedShort: "Chránené",
     title: "Čo vaša AI vie o vás",
     lead: "Siahne po tom, keď sa to hodí k chatu. Ak niečo nesedí, otvorte to a opravte.",
-    add: "Pridať niečo",
+    add: "Pridať spomienku",
+    fullEditor: "Otvoriť v plnom editore",
     nothingTitle: "Vaša AI vás ešte nepozná",
     nothingText:
       "Zapisuje si dôležité veci, kým chatujete. Alebo jej hneď niečo povedzte.",
+    nothingLater:
+      "Pravidlá, chránené súbory a posledné zmeny sa tu objavia, hneď ako nejaké budú.",
     more: "Ďalšie spomienky",
     all: "Zobraziť všetko ({{count}})",
     topicEmpty: "Zatiaľ bez poznámok",
@@ -250,8 +254,9 @@ export const translations: typeof enTranslations = {
       "Zatiaľ žiadne. Povedzte v chate, čo má vaša AI robiť vždy alebo nikdy.",
     chars: "Znaky: {{chars}}",
     cut: "Príliš dlhé, skrátené",
-    guarded: "Čo nesmie meniť sama",
-    guardedText: "Vaša AI to môže čítať, ale bez vás to nezmení.",
+    guarded: "Chránené pred vašou AI",
+    guardedText:
+      "Čítať to môže. Zmeniť to nemôže vôbec, alebo sa vás najprv opýta.",
     guardedEmpty:
       "Nič nie je chránené. Chrániť môžete každý súbor aj priečinok.",
     changes: "Čo sa naposledy zmenilo",
@@ -261,7 +266,7 @@ export const translations: typeof enTranslations = {
     questions: "Otázky pre vás: {{count}}",
     question: "1 otázka pre vás",
     report: "Prečítať celú správu",
-    undoNight: "Vrátiť späť túto noc",
+    undoNight: "Vrátiť späť všetko z tejto noci",
     correct: "Opraviť: {{name}}",
     firstRule: "Napísať prvé pravidlo",
   },

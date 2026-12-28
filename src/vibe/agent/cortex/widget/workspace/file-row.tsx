@@ -7,10 +7,15 @@ import { Div } from "next-vibe/ui/components/div";
 import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { EntryBadges } from "./entry-badges";
 import { Origin } from "./origin";
+
+/** The pencil of a note, where the keyboard goes back to. */
+export function correctId(path: string): string {
+  return `correct:${path}`;
+}
 
 /** One note: its name, what it says, and who wrote it. */
 export function FileRow({
@@ -20,6 +25,7 @@ export function FileRow({
   locale,
   onOpen,
   onEdit,
+  editor,
 }: {
   file: Partial<CortexOverviewFile> & Pick<CortexOverviewFile, "path">;
   /** Real name where the list knows it. */
@@ -28,66 +34,103 @@ export function FileRow({
   quiet?: boolean;
   locale: CountryLanguage;
   onOpen: (path: string) => void;
-  /** Opens it ready to be corrected. */
+  /** Its text becomes a field. */
   onEdit?: (path: string) => void;
+  /** Takes the place of what the note says, while it is corrected. */
+  editor?: ReactNode;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const shown = name ?? file.title ?? readableFileName(file.path, locale);
-  const row = (
-    <Button
-      type="button"
-      variant="ghost"
-      size="unset"
-      title={file.path}
-      onClick={() => onOpen(file.path)}
-      className="-mx-2 min-w-0 flex-1 flex-col items-stretch gap-0.5 whitespace-normal rounded-md px-2 py-2 text-left font-normal"
-    >
-      <Span className="flex flex-wrap items-baseline gap-x-3">
-        <Span className="flex min-w-0 items-baseline gap-2">
-          <Span
-            className={cn(
-              "[overflow-wrap:anywhere]",
-              quiet ? "text-foreground/80" : "font-medium",
-            )}
-          >
-            {shown}
-          </Span>
-          <EntryBadges
-            pinned={file.pinned === true}
-            protectionMode={file.protectionMode}
-            locale={locale}
-          />
-        </Span>
-        <Origin
-          lastChange={file.lastChange}
-          updatedAt={file.updatedAt}
-          locale={locale}
-          className="text-xs text-muted-foreground"
-        />
+  const label = (
+    <Span className="flex min-w-0 items-baseline gap-2">
+      <Span
+        className={cn(
+          "[overflow-wrap:anywhere]",
+          quiet ? "text-foreground/80" : "font-medium",
+        )}
+      >
+        {shown}
       </Span>
-      {file.excerpt && !quiet ? (
-        <Span className="line-clamp-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
-          {file.excerpt}
-        </Span>
-      ) : null}
-    </Button>
+      <EntryBadges
+        pinned={file.pinned === true}
+        protectionMode={file.protectionMode}
+        locale={locale}
+      />
+    </Span>
   );
-  return onEdit ? (
-    <Div className="flex max-w-3xl items-start gap-3">
-      {row}
+  const origin = (
+    <Origin
+      lastChange={file.lastChange}
+      updatedAt={file.updatedAt}
+      locale={locale}
+      className="text-xs text-muted-foreground"
+    />
+  );
+  const excerpt =
+    file.excerpt && !quiet ? (
+      <Span className="line-clamp-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+        {file.excerpt}
+      </Span>
+    ) : null;
+  if (!onEdit) {
+    return (
       <Button
         type="button"
         variant="ghost"
         size="unset"
-        aria-label={t("start.correct", { name: shown })}
-        title={t("start.correct", { name: shown })}
-        onClick={() => onEdit(file.path)}
-        className="mt-0.5 h-9 w-9 shrink-0 text-muted-foreground"
+        title={file.path}
+        onClick={() => onOpen(file.path)}
+        className="-mx-2 min-w-0 flex-1 flex-col items-stretch gap-0.5 whitespace-normal rounded-md px-2 py-2 text-left font-normal"
       >
-        <Pencil className="h-4 w-4" />
+        <Span className="flex flex-wrap items-baseline gap-x-3">
+          {label}
+          {origin}
+        </Span>
+        {excerpt}
       </Button>
+    );
+  }
+  return (
+    <Div
+      className={cn(
+        "relative -mx-2 flex max-w-3xl flex-col gap-0.5 rounded-md px-2 py-2",
+        !editor && "hover:bg-accent",
+      )}
+    >
+      <Div className="flex items-start gap-2">
+        <Div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="unset"
+            title={file.path}
+            onClick={() => onOpen(file.path)}
+            className={cn(
+              "min-w-0 whitespace-normal text-left font-normal hover:bg-transparent",
+              // The whole row opens the note. The pencil lies on top of it.
+              !editor && "after:absolute after:inset-0 after:rounded-md",
+            )}
+          >
+            {label}
+          </Button>
+          {origin}
+        </Div>
+        {editor ? null : (
+          <Button
+            id={correctId(file.path)}
+            type="button"
+            variant="ghost"
+            size="unset"
+            aria-label={t("start.correct", { name: shown })}
+            title={t("start.correct", { name: shown })}
+            onClick={() => onEdit(file.path)}
+            className="relative z-10 -my-1.5 h-9 w-9 shrink-0 text-muted-foreground"
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+        )}
+      </Div>
+      {editor ?? excerpt}
     </Div>
-  ) : (
-    row
   );
 }

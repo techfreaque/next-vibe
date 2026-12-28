@@ -37,6 +37,7 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { type JSX, type ReactNode, useId } from "react";
 
+import { CorrectInPlace, type Correction } from "./correct-in-place";
 import { EntryBadges } from "./entry-badges";
 import { EntryIcon } from "./entry-icon";
 import { FileRow } from "./file-row";
@@ -65,6 +66,7 @@ export function StartView({
   onOpen,
   onNewFile,
   onEdit,
+  correction,
   onFirstRule,
 }: {
   locale: CountryLanguage;
@@ -73,8 +75,10 @@ export function StartView({
   onOpen: (place: Place) => void;
   /** Ask for a name and make a file in this folder. */
   onNewFile: (folder: string) => void;
-  /** Open a file ready to be corrected. */
+  /** Correct a note right here. */
   onEdit: (path: string) => void;
+  /** The note that is being corrected. */
+  correction: Correction | null;
   /** Make this file a rule for every chat, and write it. */
   onFirstRule: (path: string) => void;
 }): JSX.Element {
@@ -100,7 +104,7 @@ export function StartView({
   const known = data?.topics.reduce((sum, { total }) => sum + total, 0) ?? 0;
   const number = new Intl.NumberFormat(stableIntlLocale(locale));
 
-  // The receipt stands on top: without waiting for it everything would jump.
+  // Without waiting for the receipt the sections below it would jump.
   if (!data || !dream?.response) {
     return response?.success === false ? (
       <EmptyBlock title={t("folder.failed")} message={response.message} />
@@ -124,16 +128,18 @@ export function StartView({
     );
   }
 
-  // The receipt above already tells what the last night changed.
+  // The receipt already tells what the last night changed.
   const latest = changes?.data?.changes.filter(
     ({ changeId }) => changeId !== lastRun?.run.changeId,
   );
-  // The nights have their own place, and the last one stands on top.
+  // The nights have their own place.
   const documents = data.recent.filter(({ path }) => !isRunFile(path));
   const carried = rules?.data?.rules ?? [];
   const carriedChars = carried.reduce((sum, { chars }) => sum + chars, 0);
   const openFile = (path: string): void => onOpen({ view: "file", path });
   const report = lastRun && reportOf(lastRun.run);
+  /** Empty sections would hide the one thing to do first. */
+  const isNew = known === 0;
 
   return (
     <Div className="@container h-full overflow-y-auto">
@@ -147,7 +153,7 @@ export function StartView({
               {t("start.lead")}
             </P>
           </Div>
-          {known === 0 ? null : (
+          {isNew ? null : (
             <Button
               type="button"
               variant="outline"
@@ -162,14 +168,9 @@ export function StartView({
           )}
         </Div>
 
-        {known === 0 ? null : (
+        {isNew ? null : (
           // In one column the way to what stands further down.
           <Div className="-mt-3 flex flex-wrap gap-2 @4xl:hidden">
-            <Jump
-              section={`${sections}known`}
-              label={cortexFolderName(MEMORIES_PREFIX, locale)}
-              count={number.format(known)}
-            />
             <Jump
               section={`${sections}rules`}
               label={t("start.rules")}
@@ -194,6 +195,119 @@ export function StartView({
         )}
 
         <Div className="grid grid-cols-1 gap-x-12 gap-y-8 @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Div className="flex min-w-0 flex-col gap-8">
+            {isNew ? (
+              <Div className="rounded-lg border">
+                <EmptyBlock
+                  icon={<Brain className="h-8 w-8" />}
+                  title={t("start.nothingTitle")}
+                  message={t("start.nothingText")}
+                  action={{
+                    label: t("start.add"),
+                    onClick: () => onNewFile(MEMORIES_PREFIX),
+                  }}
+                  className="pb-2"
+                />
+                <P className="m-0 px-6 pb-8 text-center text-xs text-muted-foreground">
+                  {t("start.nothingLater")}
+                </P>
+              </Div>
+            ) : (
+              <Div className="flex flex-col gap-6">
+                {data.topics.map((topic) =>
+                  topic.total === 0 && topic.path === MEMORIES_PREFIX ? null : (
+                    <Section
+                      key={topic.path}
+                      title={
+                        topic.path === MEMORIES_PREFIX
+                          ? t("start.more")
+                          : cortexFolderName(topic.path, locale)
+                      }
+                      action={
+                        topic.total > topic.files.length
+                          ? {
+                              label: t("start.all", {
+                                count: number.format(topic.total),
+                              }),
+                              run: () =>
+                                onOpen({ view: "folder", path: topic.path }),
+                            }
+                          : undefined
+                      }
+                    >
+                      {topic.total === 0 ? (
+                        <Quiet>{t("start.topicEmpty")}</Quiet>
+                      ) : (
+                        topic.files.map((file) => (
+                          <FileRow
+                            key={file.path}
+                            file={file}
+                            locale={locale}
+                            onOpen={openFile}
+                            onEdit={onEdit}
+                            editor={
+                              correction?.file.path === file.path ? (
+                                <CorrectInPlace
+                                  correction={correction}
+                                  name={
+                                    file.title ??
+                                    readableFileName(file.path, locale)
+                                  }
+                                  locale={locale}
+                                  user={user}
+                                  logger={logger}
+                                />
+                              ) : undefined
+                            }
+                          />
+                        ))
+                      )}
+                    </Section>
+                  ),
+                )}
+              </Div>
+            )}
+            {isNew && data.documents === 0 ? null : (
+              <Section
+                title={t("start.documents")}
+                action={
+                  data.documents > 0
+                    ? {
+                        label: t("start.all", {
+                          count: number.format(data.documents),
+                        }),
+                        run: () =>
+                          onOpen({ view: "folder", path: DOCUMENTS_PREFIX }),
+                      }
+                    : {
+                        label: t("create.file"),
+                        run: () => onNewFile(DOCUMENTS_PREFIX),
+                      }
+                }
+              >
+                {documents.length === 0 ? (
+                  <Quiet>{t("start.documentsEmpty")}</Quiet>
+                ) : (
+                  documents.map((file) => (
+                    <LineButton
+                      key={file.path}
+                      path={file.path}
+                      label={file.title ?? readableFileName(file.path, locale)}
+                      end={
+                        <Origin
+                          lastChange={undefined}
+                          updatedAt={file.updatedAt}
+                          locale={locale}
+                        />
+                      }
+                      onClick={() => openFile(file.path)}
+                    />
+                  ))
+                )}
+              </Section>
+            )}
+          </Div>
+
           <Div className="flex min-w-0 flex-col gap-8">
             {lastRun ? (
               <Section
@@ -232,198 +346,110 @@ export function StartView({
                 </Div>
               </Section>
             ) : null}
-            {known === 0 ? (
-              <Div className="rounded-lg border">
-                <EmptyBlock
-                  icon={<Brain className="h-8 w-8" />}
-                  title={t("start.nothingTitle")}
-                  message={t("start.nothingText")}
-                  action={{
-                    label: t("start.add"),
-                    onClick: () => onNewFile(MEMORIES_PREFIX),
-                  }}
-                />
-              </Div>
-            ) : (
-              <Div
-                id={`${sections}known`}
-                className="flex scroll-mt-4 flex-col gap-6"
+            {isNew && carried.length === 0 ? null : (
+              <Section
+                id={`${sections}rules`}
+                title={t("start.rules")}
+                hint={
+                  carried.length > 0
+                    ? t("start.rulesSize", {
+                        chars: number.format(carriedChars),
+                        limit: number.format(PINNED_RULES_TOTAL_CHARS),
+                      })
+                    : undefined
+                }
               >
-                {data.topics.map((topic) =>
-                  topic.total === 0 && topic.path === MEMORIES_PREFIX ? null : (
-                    <Section
-                      key={topic.path}
-                      title={
-                        topic.path === MEMORIES_PREFIX
-                          ? t("start.more")
-                          : cortexFolderName(topic.path, locale)
+                {carried.length > 0 ? (
+                  <Quiet>{t("start.rulesText")}</Quiet>
+                ) : null}
+                {carried.length === 0 ? (
+                  <>
+                    <Quiet>{t("start.rulesEmpty")}</Quiet>
+                    {data.paths.some(({ path }) => path === PREFERENCES) ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-1 self-start"
+                        onClick={() => onFirstRule(PREFERENCES)}
+                      >
+                        <Pencil className="h-4 w-4" />
+                        {t("start.firstRule")}
+                      </Button>
+                    ) : null}
+                  </>
+                ) : (
+                  carried.map((rule) => (
+                    <LineButton
+                      key={rule.path}
+                      path={rule.path}
+                      label={nameOf(rule.path)}
+                      end={
+                        rule.fits
+                          ? t("start.chars", {
+                              chars: number.format(rule.chars),
+                            })
+                          : t("start.cut")
                       }
-                      action={
-                        topic.total > topic.files.length
-                          ? {
-                              label: t("start.all", {
-                                count: number.format(topic.total),
-                              }),
-                              run: () =>
-                                onOpen({ view: "folder", path: topic.path }),
-                            }
-                          : undefined
-                      }
-                    >
-                      {topic.total === 0 ? (
-                        <Quiet>{t("start.topicEmpty")}</Quiet>
-                      ) : (
-                        topic.files.map((file) => (
-                          <FileRow
-                            key={file.path}
-                            file={file}
-                            locale={locale}
-                            onOpen={openFile}
-                            onEdit={onEdit}
-                          />
-                        ))
-                      )}
-                    </Section>
-                  ),
+                      warn={!rule.fits}
+                      onClick={() => openFile(rule.path)}
+                    />
+                  ))
                 )}
-              </Div>
+              </Section>
             )}
-            <Section
-              title={t("start.documents")}
-              action={
-                data.documents > 0
-                  ? {
-                      label: t("start.all", {
-                        count: number.format(data.documents),
-                      }),
-                      run: () =>
-                        onOpen({ view: "folder", path: DOCUMENTS_PREFIX }),
-                    }
-                  : {
-                      label: t("create.file"),
-                      run: () => onNewFile(DOCUMENTS_PREFIX),
-                    }
-              }
-            >
-              {documents.length === 0 ? (
-                <Quiet>{t("start.documentsEmpty")}</Quiet>
-              ) : (
-                documents.map((file) => (
-                  <LineButton
-                    key={file.path}
-                    path={file.path}
-                    label={file.title ?? readableFileName(file.path, locale)}
-                    end={
-                      <Origin
-                        lastChange={undefined}
-                        updatedAt={file.updatedAt}
-                        locale={locale}
-                      />
-                    }
-                    onClick={() => openFile(file.path)}
-                  />
-                ))
-              )}
-            </Section>
-          </Div>
 
-          <Div className="flex min-w-0 flex-col gap-8">
-            <Section
-              id={`${sections}rules`}
-              title={t("start.rules")}
-              hint={
-                carried.length > 0
-                  ? t("start.rulesSize", {
-                      chars: number.format(carriedChars),
-                      limit: number.format(PINNED_RULES_TOTAL_CHARS),
-                    })
-                  : undefined
-              }
-            >
-              {carried.length > 0 ? (
-                <Quiet>{t("start.rulesText")}</Quiet>
-              ) : null}
-              {carried.length === 0 ? (
-                <>
-                  <Quiet>{t("start.rulesEmpty")}</Quiet>
-                  {data.paths.some(({ path }) => path === PREFERENCES) ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="mt-1 self-start"
-                      onClick={() => onFirstRule(PREFERENCES)}
-                    >
-                      <Pencil className="h-4 w-4" />
-                      {t("start.firstRule")}
-                    </Button>
-                  ) : null}
-                </>
-              ) : (
-                carried.map((rule) => (
-                  <LineButton
-                    key={rule.path}
-                    path={rule.path}
-                    label={nameOf(rule.path)}
-                    end={
-                      rule.fits
-                        ? t("start.chars", { chars: number.format(rule.chars) })
-                        : t("start.cut")
-                    }
-                    warn={!rule.fits}
-                    onClick={() => openFile(rule.path)}
-                  />
-                ))
-              )}
-            </Section>
+            {isNew && data.guarded.length === 0 ? null : (
+              <Section id={`${sections}guarded`} title={t("start.guarded")}>
+                {data.guarded.length > 0 ? (
+                  <Quiet>{t("start.guardedText")}</Quiet>
+                ) : null}
+                {data.guarded.length === 0 ? (
+                  <Quiet>{t("start.guardedEmpty")}</Quiet>
+                ) : (
+                  data.guarded.map(({ path, isFolder, protectionMode }) => (
+                    <LineButton
+                      key={path}
+                      path={path}
+                      isFolder={isFolder}
+                      label={
+                        isFolder ? cortexFolderName(path, locale) : nameOf(path)
+                      }
+                      end={
+                        <EntryBadges
+                          pinned={false}
+                          protectionMode={protectionMode}
+                          locale={locale}
+                        />
+                      }
+                      onClick={() =>
+                        onOpen({ view: isFolder ? "folder" : "file", path })
+                      }
+                    />
+                  ))
+                )}
+              </Section>
+            )}
 
-            <Section id={`${sections}guarded`} title={t("start.guarded")}>
-              {data.guarded.length > 0 ? (
-                <Quiet>{t("start.guardedText")}</Quiet>
-              ) : null}
-              {data.guarded.length === 0 ? (
-                <Quiet>{t("start.guardedEmpty")}</Quiet>
-              ) : (
-                data.guarded.map(({ path, isFolder, protectionMode }) => (
-                  <LineButton
-                    key={path}
-                    path={path}
-                    isFolder={isFolder}
-                    label={
-                      isFolder ? cortexFolderName(path, locale) : nameOf(path)
-                    }
-                    end={
-                      <EntryBadges
-                        pinned={false}
-                        protectionMode={protectionMode}
-                        locale={locale}
-                      />
-                    }
-                    onClick={() =>
-                      onOpen({ view: isFolder ? "folder" : "file", path })
-                    }
-                  />
-                ))
-              )}
-            </Section>
-
-            <Section
-              title={t("start.changes")}
-              action={
-                (changes?.data?.changes.length ?? 0) > 0
-                  ? {
-                      label: t("start.allChanges"),
-                      run: () => onOpen({ view: "changes" }),
-                    }
-                  : undefined
-              }
-            >
-              {latest?.length === 0 ? (
-                <Quiet>{tr("widget.noChangesMessage")}</Quiet>
-              ) : (
-                <ChangeList changes={latest ?? []} limit={SHOWN_CHANGES} />
-              )}
-            </Section>
+            {isNew && latest?.length === 0 ? null : (
+              <Section
+                title={t("start.changes")}
+                action={
+                  (changes?.data?.changes.length ?? 0) > 0
+                    ? {
+                        label: t("start.allChanges"),
+                        run: () => onOpen({ view: "changes" }),
+                      }
+                    : undefined
+                }
+              >
+                {latest?.length === 0 ? (
+                  <Quiet>{tr("widget.noChangesMessage")}</Quiet>
+                ) : (
+                  <ChangeList changes={latest ?? []} limit={SHOWN_CHANGES} />
+                )}
+              </Section>
+            )}
           </Div>
         </Div>
       </Div>

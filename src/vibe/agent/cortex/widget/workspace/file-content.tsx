@@ -7,7 +7,10 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Markdown } from "next-vibe/ui/components/markdown";
-import { MarkdownEditor } from "next-vibe/ui/components/markdown-editor";
+import {
+  MarkdownEditor,
+  type ToolbarAction,
+} from "next-vibe/ui/components/markdown-editor";
 import { Pre } from "next-vibe/ui/components/pre";
 import {
   Table,
@@ -155,6 +158,24 @@ export function FileText({
   );
 }
 
+/** What a note needs. The rest is one press away. */
+const BASICS: ToolbarAction[] = [
+  "heading2",
+  "bold",
+  "italic",
+  "bulletList",
+  "link",
+];
+const REST: ToolbarAction[] = [
+  "heading1",
+  "heading3",
+  "strike",
+  "orderedList",
+  "blockquote",
+  "code",
+  "horizontalRule",
+];
+
 /** The same file to write in: with a toolbar where nothing can get lost, as text otherwise. */
 export function FileEditor({
   path,
@@ -196,8 +217,10 @@ export function FileEditor({
           onChange(`${header}${next.replace(/\n+$/, "")}${lastLine}`)
         }
         placeholder={t("file.placeholder")}
-        minRows={10}
+        minRows={3}
         page={{ top: below }}
+        toolbar={BASICS}
+        more={{ actions: REST, label: t("toolbar.more") }}
         label={`${t("file.text")}: ${title}`}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- the person pressed "Edit"
         autoFocus={focus}
@@ -237,7 +260,7 @@ export function FileEditor({
       <Textarea
         ref={field}
         value={withHeader ? content : body}
-        minRows={14}
+        minRows={6}
         maxRows={100_000}
         aria-label={`${t("file.text")}: ${title}`}
         placeholder={t("file.placeholder")}

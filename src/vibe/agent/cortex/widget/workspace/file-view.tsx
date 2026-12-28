@@ -72,14 +72,9 @@ import {
   folderOf,
   type OpenFile,
   type Place,
+  type SaveState,
   similarPaths,
 } from "./workspace-types";
-
-export type SaveState =
-  | { status: "idle" }
-  | { status: "saving" }
-  | { status: "saved" }
-  | { status: "error"; message: string };
 
 /** More does not fit into a heading of three lines. */
 const LONG_NAME = 110;

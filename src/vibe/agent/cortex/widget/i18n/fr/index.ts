@@ -200,6 +200,7 @@ export const translations: typeof enTranslations = {
     blockquote: "Citation",
     code: "Code",
     horizontalRule: "Séparateur",
+    more: "Plus de mise en forme",
   },
   details: {
     show: "Afficher",
@@ -238,13 +239,16 @@ export const translations: typeof enTranslations = {
     loading: "Chargement de vos fichiers",
     onItsOwn: "Modifié par votre IA",
     toCheck: "Questions pour vous",
-    guardedShort: "Elle ne peut pas modifier",
+    guardedShort: "Protégé",
     title: "Ce que votre IA sait de vous",
     lead: "Elle s’en sert quand le chat s’y prête. Si quelque chose est faux, ouvrez-le et corrigez-le.",
-    add: "Ajouter quelque chose",
+    add: "Ajouter un souvenir",
+    fullEditor: "Ouvrir dans l’éditeur complet",
     nothingTitle: "Votre IA ne vous connaît pas encore",
     nothingText:
       "Elle note l’essentiel au fil de vos chats. Ou racontez-lui quelque chose tout de suite.",
+    nothingLater:
+      "Les règles, les fichiers protégés et les derniers changements apparaîtront ici dès qu’il y en aura.",
     more: "Autres mémoires",
     all: "Tout afficher ({{count}})",
     topicEmpty: "Rien de noté pour l’instant",
@@ -256,8 +260,9 @@ export const translations: typeof enTranslations = {
       "Aucune pour l’instant. Dites dans un chat ce que votre IA doit toujours faire, ou jamais.",
     chars: "{{chars}} caractères",
     cut: "Trop longue, abrégée",
-    guarded: "Ce qu’elle ne peut pas changer seule",
-    guardedText: "Votre IA peut lire ceci, mais pas le modifier sans vous.",
+    guarded: "Protégé de votre IA",
+    guardedText:
+      "Elle peut lire ceci. Elle ne peut pas le modifier, ou vous demande d’abord.",
     guardedEmpty:
       "Rien n’est protégé. Vous pouvez protéger n’importe quel fichier ou dossier.",
     changes: "Ce qui a changé récemment",
@@ -267,7 +272,7 @@ export const translations: typeof enTranslations = {
     questions: "{{count}} questions pour vous",
     question: "1 question pour vous",
     report: "Lire le rapport complet",
-    undoNight: "Annuler cette nuit",
+    undoNight: "Annuler tout ce qui date de cette nuit",
     correct: "Corriger : {{name}}",
     firstRule: "Écrire une première règle",
   },

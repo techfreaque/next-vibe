@@ -1,20 +1,23 @@
 /**
- * E2E: naming a file with the keyboard only. The name field opens out of a
+ * E2E: correcting a memory where it stands, and naming a file with the
+ * keyboard only. The name field opens out of a
  * menu that hands the focus back when it closes, so the first letters were
  * lost while both asked for the focus.
  */
 
 import { describe, expect } from "bun:test";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import { until } from "../../../ai-stream/testing/e2e-chat";
 import { createE2ECreditUser } from "../../../ai-stream/testing/e2e-credit-user";
 import { getNode } from "../../repository";
+import writeEndpoints from "../../write/definition";
 import { scopedTranslation } from "../i18n";
 
 const { t } = scopedTranslation.scopedT("en-US");
 
-describe("E2E: naming files in the Cortex workspace", () => {
+describe("E2E: the Cortex workspace", () => {
   const e2e = useE2E("cortex/workspace");
 
   e2e.it(
@@ -54,6 +57,43 @@ describe("E2E: naming files in the Cortex workspace", () => {
             owner.user.id,
             "/documents/inbox/Packing-list-Graz.md",
           )) !== null,
+      );
+    },
+  );
+
+  e2e.it(
+    "corrects a memory on the overview and keeps the header of the file",
+    async ({ page, gotoReady, loginAs, cleanup }) => {
+      const owner = await createE2ECreditUser("cortex-correct", 0);
+      cleanup(owner.remove);
+      const path = "/memories/identity/tea.md";
+      const file = (text: string): string =>
+        `---\npriority: 3\n---\n\n${text}\n`;
+      const saved = await sendTestRequest({
+        endpoint: writeEndpoints.POST,
+        data: { path, content: file("Drinks black tea."), createParents: true },
+        user: owner.user,
+        toolExecutionContext: undefined,
+      });
+      expect(saved.success, saved.message).toBe(true);
+      await loginAs(owner.user);
+      const pencil = page.getByRole("button", {
+        name: t("start.correct", { name: "Tea" }),
+      });
+      await gotoReady("/cortex", () => pencil.waitFor());
+      await pencil.click();
+      const field = page.getByRole("textbox", { name: "Tea" });
+      await field.and(page.locator(":focus")).waitFor();
+      expect(await field.inputValue()).toBe("Drinks black tea.");
+      await field.fill("Drinks green tea.");
+      await page.keyboard.press("ControlOrMeta+s");
+      // The keyboard goes on where it was.
+      await pencil.and(page.locator(":focus")).waitFor();
+      await until(
+        "the note says the new sentence",
+        async () =>
+          (await getNode(owner.user.id, path))?.content ===
+          file("Drinks green tea."),
       );
     },
   );

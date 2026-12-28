@@ -85,7 +85,8 @@ import {
   typedFolderName,
 } from "./entry-name";
 import { MoveDialog, NameDialog } from "./file-dialogs";
-import { FileView, type SaveState } from "./file-view";
+import { correctId } from "./file-row";
+import { FileView } from "./file-view";
 import { FolderView } from "./folder-view";
 import { PlaceTitle } from "./place-title";
 import { realHref } from "./real-href";
@@ -106,6 +107,7 @@ import {
   type Place,
   readWorkspaceSession,
   ROOT_PATH,
+  type SaveState,
   type Sorting,
   WORKSPACE_SESSION_KEY,
   writeWorkspaceSession,
@@ -262,6 +264,11 @@ function Workspace({
   const [saves, setSaves] = useState<Record<string, SaveState>>({});
   /** The file that was opened to be corrected. */
   const [toEdit, setToEdit] = useState<string | null>(null);
+  /** The note corrected on the overview, and whether it has a tab of its own. */
+  const [correcting, setCorrecting] = useState<{
+    path: string;
+    hadTab: boolean;
+  } | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
   const dragged = useRef<CortexEntry[]>([]);
   const picker = useRef<InputRefObject | null>(null);
@@ -429,12 +436,15 @@ function Workspace({
   const tabs = files.filter((file) =>
     narrow
       ? // A phone goes back to a list. Only text that waits needs a reminder.
-        isDirty(file) && file.path !== placePath
-      : isDirty(file) ||
-        file.path === placePath ||
-        !isOwnCortexPath(file.path) ||
-        !existing ||
-        existing.has(file.path),
+        isDirty(file) &&
+        file.path !== placePath &&
+        file.path !== correcting?.path
+      : (correcting?.path !== file.path || correcting.hadTab) &&
+        (isDirty(file) ||
+          file.path === placePath ||
+          !isOwnCortexPath(file.path) ||
+          !existing ||
+          existing.has(file.path)),
   );
   const unsaved = useMemo(
     () => new Set(files.filter(isDirty).map(({ path }) => path)),
@@ -447,6 +457,7 @@ function Workspace({
   };
   const go = (next: Place, how: "read" | "edit" = "read"): void => {
     setToEdit(how === "edit" ? pathOf(next) : null);
+    setCorrecting(null);
     setExpanded((open) => ({ ...open, ...openedBy(next) }));
     onPlace(
       next.view === "folder" && next.path === ROOT_PATH
@@ -481,20 +492,24 @@ function Workspace({
     draft: string | undefined,
     base?: string,
   ): void => {
+    const written = {
+      path,
+      draft,
+      base: draft === undefined ? undefined : base,
+    };
     change((open) =>
-      open.map((file) =>
-        file.path === path
-          ? { path, draft, base: draft === undefined ? undefined : base }
-          : file,
-      ),
+      open.some((file) => file.path === path)
+        ? open.map((file) => (file.path === path ? written : file))
+        : [...open, written],
     );
     setSaves((now) => ({ ...now, [path]: IDLE }));
   };
 
-  const save = async (path: string): Promise<void> => {
+  /** Says whether the file now holds what was written. */
+  const save = async (path: string): Promise<boolean> => {
     const file = files.find((open) => open.path === path);
     if (file?.draft === undefined || saves[path]?.status === "saving") {
-      return;
+      return false;
     }
     const { draft, base } = file;
     const say = (state: SaveState): void =>
@@ -511,13 +526,13 @@ function Workspace({
     );
     if (!stored.success) {
       say({ status: "error", message: stored.message });
-      return;
+      return false;
     }
     if (base !== undefined && stored.data.content !== base) {
       // Changed in the meantime: the file view shows it and asks.
       await actions.refresh();
       say(IDLE);
-      return;
+      return false;
     }
     const result = await apiClient.mutate(
       writeDefinitions.POST,
@@ -529,7 +544,7 @@ function Workspace({
     );
     if (!result.success) {
       say({ status: "error", message: result.message });
-      return;
+      return false;
     }
     await actions.refresh();
     // Keep what was typed while the save ran.
@@ -543,6 +558,28 @@ function Workspace({
       ),
     );
     say({ status: "saved" });
+    return true;
+  };
+
+  const correct = (path: string): void =>
+    setCorrecting({ path, hadTab: files.some((file) => file.path === path) });
+  const endCorrection = ({
+    path,
+    hadTab,
+  }: NonNullable<typeof correcting>): void => {
+    if (hadTab) {
+      setDraft(path, undefined);
+    } else {
+      forget((open) => open === path);
+    }
+    setCorrecting(null);
+    requestAnimationFrame(() => getElementById(correctId(path))?.focus());
+  };
+  const saveCorrection = async (): Promise<void> => {
+    if (correcting && (await save(correcting.path))) {
+      endCorrection(correcting);
+      toast({ title: t("file.saved") });
+    }
   };
 
   const forget = (gone: (path: string) => boolean): void =>
@@ -706,6 +743,8 @@ function Workspace({
     latest.current.save = (): void => {
       if (place.view === "file") {
         void save(place.path);
+      } else if (place.view === "start") {
+        void saveCorrection();
       }
     };
   });
@@ -775,7 +814,25 @@ function Workspace({
             logger={logger}
             onOpen={openPlace}
             onNewFile={(folder) => setQuestion({ kind: "newFile", folder })}
-            onEdit={openToEdit}
+            onEdit={correct}
+            correction={
+              correcting
+                ? {
+                    file: files.find(
+                      ({ path }) => path === correcting.path,
+                    ) ?? {
+                      path: correcting.path,
+                      draft: undefined,
+                      base: undefined,
+                    },
+                    save: saves[correcting.path] ?? IDLE,
+                    onDraft: setDraft,
+                    onSave: () => void saveCorrection(),
+                    onCancel: () => endCorrection(correcting),
+                    onFull: () => openToEdit(correcting.path),
+                  }
+                : null
+            }
             onFirstRule={(path) =>
               void actions.setPinned(path, true).then(() => openToEdit(path))
             }

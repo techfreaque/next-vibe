@@ -198,6 +198,7 @@ export const translations: typeof enTranslations = {
     blockquote: "Kutipan",
     code: "Kode",
     horizontalRule: "Garis pemisah",
+    more: "Format lainnya",
   },
   details: {
     show: "Tampilkan",
@@ -235,13 +236,16 @@ export const translations: typeof enTranslations = {
     loading: "Memuat file Anda",
     onItsOwn: "Diubah oleh AI Anda",
     toCheck: "Pertanyaan untuk Anda",
-    guardedShort: "Tidak boleh diubah AI",
+    guardedShort: "Dilindungi",
     title: "Apa yang AI Anda ketahui tentang Anda",
     lead: "Ini dipakai saat cocok dengan obrolan. Kalau ada yang salah, buka dan perbaiki.",
-    add: "Tambahkan sesuatu",
+    add: "Tambah memori",
+    fullEditor: "Buka di editor lengkap",
     nothingTitle: "AI Anda belum mengenal Anda",
     nothingText:
       "Hal penting dicatat selama Anda mengobrol. Atau ceritakan sesuatu sekarang.",
+    nothingLater:
+      "Aturan, file yang dilindungi, dan perubahan terakhir muncul di sini begitu ada.",
     more: "Memori lainnya",
     all: "Tampilkan semua ({{count}})",
     topicEmpty: "Belum ada catatan",
@@ -253,9 +257,9 @@ export const translations: typeof enTranslations = {
       "Belum ada. Katakan di chat apa yang harus selalu, atau tidak pernah, dilakukan AI Anda.",
     chars: "{{chars}} karakter",
     cut: "Terlalu panjang, dipersingkat",
-    guarded: "Yang tidak boleh diubah sendiri oleh AI",
+    guarded: "Dilindungi dari AI Anda",
     guardedText:
-      "AI Anda boleh membacanya, tetapi tidak mengubahnya tanpa Anda.",
+      "AI boleh membacanya. Mengubahnya tidak bisa sama sekali, atau AI bertanya dulu kepada Anda.",
     guardedEmpty:
       "Tidak ada yang dilindungi. Anda bisa melindungi file atau folder apa pun.",
     changes: "Yang berubah belakangan ini",
@@ -265,7 +269,7 @@ export const translations: typeof enTranslations = {
     questions: "{{count}} pertanyaan untuk Anda",
     question: "1 pertanyaan untuk Anda",
     report: "Baca laporan lengkap",
-    undoNight: "Urungkan malam ini",
+    undoNight: "Urungkan semua dari malam ini",
     correct: "Perbaiki: {{name}}",
     firstRule: "Tulis aturan pertama",
   },

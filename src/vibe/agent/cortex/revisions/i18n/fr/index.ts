@@ -278,7 +278,7 @@ export const translations: typeof enTranslations = {
     fileGone: "Ce fichier n'existe plus. Restaurer une version le recrée.",
     current: "Actuelle",
     byAi: "Modifié par l'IA",
-    byUser: "Modifié par toi",
+    byUser: "Modifié par vous",
     byBackground: "Modifié par votre IA de sa propre initiative",
     earlierChanges: "Modifications antérieures de ce fichier : {{count}}",
     bySync: "Synchronisé depuis un autre appareil",

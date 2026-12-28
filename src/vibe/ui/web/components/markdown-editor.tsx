@@ -24,6 +24,7 @@ import { Link as LinkIcon } from "next-vibe/ui/components/icons/Link";
 import { List } from "next-vibe/ui/components/icons/List";
 import { ListOrdered } from "next-vibe/ui/components/icons/ListOrdered";
 import { Minus } from "next-vibe/ui/components/icons/Minus";
+import { MoreHorizontal } from "next-vibe/ui/components/icons/MoreHorizontal";
 import { Quote } from "next-vibe/ui/components/icons/Quote";
 import { Strikethrough } from "next-vibe/ui/components/icons/Strikethrough";
 import { type IconComponent } from "next-vibe/ui/lib/helper";
@@ -158,6 +159,8 @@ export type MarkdownEditorProps = {
   minRows?: number;
   /** Which toolbar buttons to show */
   toolbar?: ToolbarAction[];
+  /** Buttons that stand behind one more button, and its name */
+  more?: { actions: ToolbarAction[]; label: string };
   /** Toolbar button tooltip labels – keyed by action name */
   toolbarLabels?: Partial<Record<ToolbarAction | "linkPrompt", string>>;
   /** Name of the text field for screen readers */
@@ -175,7 +178,8 @@ export function MarkdownEditor({
   disabled = false,
   autoFocus = false,
   minRows = 4,
-  toolbar = DEFAULT_TOOLBAR,
+  toolbar: always = DEFAULT_TOOLBAR,
+  more,
   toolbarLabels,
   label,
   page,
@@ -189,6 +193,9 @@ export function MarkdownEditor({
   const latest = useRef(value);
   /** Button the Tab key leads to. */
   const [reached, setReached] = useState(0);
+  const [showsMore, setShowsMore] = useState(false);
+  const toolbar = more && showsMore ? [...always, ...more.actions] : always;
+  const stops = toolbar.length + (more ? 1 : 0);
 
   const editor = useEditor({
     extensions: [
@@ -344,7 +351,7 @@ export function MarkdownEditor({
             return;
           }
           event.preventDefault();
-          const next = (reached + step + toolbar.length) % toolbar.length;
+          const next = (reached + step + stops) % stops;
           setReached(next);
           event.currentTarget.querySelectorAll("button")[next]?.focus();
         }}
@@ -366,6 +373,26 @@ export function MarkdownEditor({
             disabled={disabled}
           />
         ))}
+        {more ? (
+          <button
+            type="button"
+            // The cursor stays in the text.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              setShowsMore(!showsMore);
+              setReached(0);
+            }}
+            onFocus={() => setReached(toolbar.length)}
+            tabIndex={reached === toolbar.length ? 0 : -1}
+            disabled={disabled}
+            title={more.label}
+            aria-label={more.label}
+            aria-expanded={showsMore}
+            className="inline-flex items-center justify-center rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </button>
+        ) : null}
       </div>
 
       {/* ── Editor area ── */}

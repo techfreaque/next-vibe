@@ -201,6 +201,7 @@ export const translations: typeof enTranslations = {
     blockquote: "Zitat",
     code: "Code",
     horizontalRule: "Trennlinie",
+    more: "Weitere Formate",
   },
   details: {
     show: "Anzeigen",
@@ -238,13 +239,16 @@ export const translations: typeof enTranslations = {
     loading: "Deine Dateien werden geladen",
     onItsOwn: "Von deiner KI geändert",
     toCheck: "Fragen an dich",
-    guardedShort: "Darf sie nicht ändern",
+    guardedShort: "Geschützt",
     title: "Was deine KI über dich weiß",
     lead: "Darauf greift sie zurück, wenn es zum Chat passt. Stimmt etwas nicht, öffne es und korrigiere es.",
-    add: "Etwas ergänzen",
+    add: "Erinnerung hinzufügen",
+    fullEditor: "Im großen Editor öffnen",
     nothingTitle: "Deine KI kennt dich noch nicht",
     nothingText:
       "Sie merkt sich Wichtiges, während du chattest. Oder erzähl ihr gleich etwas.",
+    nothingLater:
+      "Regeln, geschützte Dateien und letzte Änderungen erscheinen hier, sobald es welche gibt.",
     more: "Weitere Erinnerungen",
     all: "Alle {{count}} zeigen",
     topicEmpty: "Noch nichts notiert",
@@ -256,8 +260,9 @@ export const translations: typeof enTranslations = {
       "Noch keine. Sag in einem Chat, was deine KI immer oder nie tun soll.",
     chars: "{{chars}} Zeichen",
     cut: "Zu lang, gekürzt",
-    guarded: "Was sie nicht allein ändern darf",
-    guardedText: "Lesen darf deine KI das, ändern nicht ohne dich.",
+    guarded: "Vor deiner KI geschützt",
+    guardedText:
+      "Lesen darf sie das. Ändern kann sie es gar nicht, oder sie fragt dich vorher.",
     guardedEmpty:
       "Nichts ist geschützt. Du kannst jede Datei und jeden Ordner schützen.",
     changes: "Was sich zuletzt geändert hat",
@@ -267,7 +272,7 @@ export const translations: typeof enTranslations = {
     questions: "{{count}} Fragen an dich",
     question: "1 Frage an dich",
     report: "Ganzen Bericht lesen",
-    undoNight: "Diese Nacht rückgängig machen",
+    undoNight: "Alles aus dieser Nacht rückgängig machen",
     correct: "Korrigieren: {{name}}",
     firstRule: "Erste Regel schreiben",
   },
