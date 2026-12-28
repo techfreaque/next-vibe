@@ -134,7 +134,6 @@ export enum ImageVisionModelId {
   GLM_5_4_UNCENSORED = "glm-5.4-uncensored",
   GLM_5_4_OBLITERATUS = "glm-5.4-obliteratus",
   MUSE_GLIMMER_1_5_ABLITERATED = "muse-glimmer-1.5-abliterated",
-  GLM_5_4_UNCENSORED_PROMO = "glm-5.4-uncensored-promo",
   CYBERSEEK_1214 = "cyberseek-1214",
   MISTRAL_5_NANO_ABLITERATED = "mistral-5-nano-abliterated",
   GLM_5_4_ABLITERATED = "glm-5.4-abliterated",

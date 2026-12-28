@@ -19171,10 +19171,6 @@
               "label": "models.names.MUSE_GLIMMER_1_5_ABLITERATED"
             },
             {
-              "value": "glm-5.4-uncensored-promo",
-              "label": "models.names.GLM_5_4_UNCENSORED_PROMO"
-            },
-            {
               "value": "cyberseek-1214",
               "label": "models.names.CYBERSEEK_1214"
             },
