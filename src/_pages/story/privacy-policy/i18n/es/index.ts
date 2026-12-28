@@ -293,6 +293,8 @@ export const translations: typeof enTranslations = {
         leads:
           "Registros de visitantes sin cuenta (identificador del navegador, datos de medición de visitas, idioma y datos facilitados si usaste el formulario de contacto): todavía no hay un plazo de supresión automática. Escríbenos por correo electrónico si quieres que los borremos.",
         logs: "Registros de errores, que pueden contener el ID de tu cuenta: 180 días. Si eliminas tu cuenta, tu ID en ellos se sustituye por un seudónimo aleatorio.",
+        fetchReceipts:
+          "Avisos de uso indebido en la consulta de páginas: Para investigar los avisos de nuestros proveedores de acceso a páginas, guardamos únicamente el identificador de solicitud del proveedor, la hora de la consulta y el identificador de cuenta o visitante asociado. Borramos el registro automáticamente al cabo de 30 días.",
         billing:
           "Nuestros proveedores de pago y nuestra contabilidad conservan las facturas y los justificantes de pago durante el plazo que exige la normativa fiscal y mercantil. Nosotros los guardamos 8 años. Tras eliminar la cuenta, sustituimos su identificador por una referencia seudónima en nuestros registros.",
         idCheck:

@@ -291,6 +291,8 @@ export const translations: typeof enTranslations = {
         leads:
           "Záznamy o návštevníkoch bez účtu (identifikátor prehliadača, údaje o meraní návštev, jazyk a údaje z kontaktného formulára, ak ste ho použili): lehota na automatické vymazanie zatiaľ nie je stanovená. Ak ich chcete vymazať, napíšte nám e-mail.",
         logs: "Záznamy o chybách, ktoré môžu obsahovať ID vášho účtu: 180 dní. Keď odstránite účet, vaše ID v nich nahradíme náhodným pseudonymom.",
+        fetchReceipts:
+          "Hlásenia o zneužití pri načítavaní webových stránok: Aby sme preverili hlásenia od poskytovateľov služby načítavania stránok, uchovávame iba identifikátor požiadavky od poskytovateľa, čas požiadavky a identifikátor príslušného účtu alebo návštevníka. Po 30 dňoch tento záznam automaticky vymažeme.",
         billing:
           "Naši poskytovatelia platobných služieb aj naše účtovníctvo uchovávajú faktúry a platobné doklady počas doby určenej daňovými a obchodnými predpismi. U nás je to 8 rokov. Po odstránení účtu nahradíme jeho identifikátor v dokladoch pseudonymným označením.",
         idCheck:

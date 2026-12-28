@@ -290,6 +290,8 @@ export const translations = {
         leads:
           "Visitor records for people without an account (browser ID, language, visit measurement data and any details you sent through the contact form): these records have no automatic deletion period yet. Email us to request deletion.",
         logs: "Error logs, which can contain your account ID: 180 days. When you delete your account, your ID in them is replaced by a random pseudonym.",
+        fetchReceipts:
+          "Reports about web fetching: To investigate abuse reports from our page fetch providers, we keep only the provider’s request ID, the time of the request and the associated account or visitor ID. We delete this record automatically after 30 days.",
         billing:
           "Our payment providers and our accounting records retain invoices and payment records for the period required by tax and commercial law. We keep them for 8 years. After account deletion, the records in our system carry a pseudonymous reference in place of the account ID.",
         idCheck:

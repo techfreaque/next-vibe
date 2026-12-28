@@ -290,6 +290,8 @@ export const translations: typeof enTranslations = {
         leads:
           "Registros de visitantes sem conta (ID do navegador, idioma, dados de entrada da medição de visitas e, se você usou o formulário de contato, as informações enviadas): ainda não há um prazo fixo de exclusão para esses registros. Você pode pedir a exclusão pelo formulário de contato no navegador em questão ou nos informar o endereço de e-mail com que entrou em contato antes.",
         logs: "Logs de erro, que podem conter o ID da sua conta: 180 dias. Quando você exclui sua conta, seu ID neles é substituído por um pseudônimo aleatório.",
+        fetchReceipts:
+          "Denúncias de abuso na consulta a páginas da web: Para investigar denúncias dos nossos provedores de acesso a páginas, guardamos apenas o ID da solicitação do provedor, a data e o horário da solicitação e o ID da conta ou do visitante associado. Excluímos esse registro automaticamente após 30 dias.",
         billing:
           "Nossos provedores de pagamento e nossa contabilidade guardam faturas e comprovantes de pagamento pelo prazo previsto nas normas tributárias e comerciais. Nós os guardamos por 8 anos. Quando a conta é excluída, uma referência pseudonimizada substitui seu identificador nos nossos registros.",
         idCheck:

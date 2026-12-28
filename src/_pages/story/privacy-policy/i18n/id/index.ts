@@ -290,6 +290,8 @@ export const translations: typeof enTranslations = {
         leads:
           "Catatan pengunjung untuk orang tanpa akun (ID browser, bahasa, data kedatangan dari pengukuran kunjungan, dan, jika Anda menggunakan formulir kontak, detail yang Anda kirim): belum ada batas waktu penghapusan yang tetap untuk catatan ini. Anda dapat meminta penghapusan melalui formulir kontak di browser yang bersangkutan atau dengan menyebutkan alamat email yang sebelumnya Anda gunakan untuk menghubungi kami.",
         logs: "Log kesalahan, yang dapat berisi ID akun Anda: 180 hari. Saat Anda menghapus akun, ID Anda di dalamnya diganti dengan pseudonim acak.",
+        fetchReceipts:
+          "Laporan penyalahgunaan saat mengambil halaman web: Untuk memeriksa laporan dari penyedia layanan pengambilan halaman, kami hanya menyimpan ID permintaan penyedia, waktu permintaan, dan ID akun atau pengunjung yang terkait. Catatan ini dihapus secara otomatis setelah 30 hari.",
         billing:
           "Penyedia pembayaran dan bagian pembukuan kami menyimpan faktur dan bukti pembayaran selama jangka waktu yang diatur dalam hukum pajak dan perdagangan. Kami menyimpannya selama 8 tahun. Setelah akun dihapus, kode pseudonim menggantikan ID akun dalam catatan kami.",
         idCheck:
