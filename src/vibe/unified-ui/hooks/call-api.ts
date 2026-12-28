@@ -1,3 +1,5 @@
+"use client";
+
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { CREDIT_USAGE_NATIVE_HEADER } from "next-vibe/platforms/platforms";

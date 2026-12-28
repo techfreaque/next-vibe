@@ -1,3 +1,5 @@
+"use client";
+
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { EndpointLogger } from "next-vibe/logger/types";
 

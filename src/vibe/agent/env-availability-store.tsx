@@ -30,29 +30,18 @@ import {
   useContext,
   useLayoutEffect,
 } from "react";
-import { createStore, type StoreApi } from "zustand";
-
 import type { AgentEnvAvailability } from "./env-availability";
-
-interface AgentAvailabilityState {
-  /** Null only before the provider's first render — never observed by readers. */
-  availability: AgentEnvAvailability | null;
-}
+import { agentAvailabilityStore } from "./env-availability-state";
 
 declare global {
   var __vibeAgentAvailabilityContext:
     | Context<AgentEnvAvailability | null>
-    | undefined;
-  var __vibeAgentAvailabilityStore:
-    | StoreApi<AgentAvailabilityState>
     | undefined;
 }
 
 // HMR and lazy SSR chunks can evaluate this module separately from the root.
 const AvailabilityContext = (globalThis.__vibeAgentAvailabilityContext ??=
   createContext<AgentEnvAvailability | null>(null));
-const store = (globalThis.__vibeAgentAvailabilityStore ??=
-  createStore<AgentAvailabilityState>(() => ({ availability: null })));
 
 /**
  * Seeds the store with the value its surface computed. The root layout passes
@@ -69,12 +58,12 @@ export function AgentAvailabilityProvider({
   availability: AgentEnvAvailability;
   children: ReactNode;
 }): JSX.Element {
-  if (store.getState().availability === null) {
-    store.setState({ availability });
+  if (agentAvailabilityStore.getState().availability === null) {
+    agentAvailabilityStore.setState({ availability });
   }
   useLayoutEffect(() => {
-    if (store.getState().availability !== availability) {
-      store.setState({ availability });
+    if (agentAvailabilityStore.getState().availability !== availability) {
+      agentAvailabilityStore.setState({ availability });
     }
   }, [availability]);
   return (
@@ -99,16 +88,4 @@ export function useProviderAvailability(): AgentEnvAvailability {
 /** The same, or null where no provider is mounted (previews, story pages). */
 export function useKnownProviderAvailability(): AgentEnvAvailability | null {
   return useContext(AvailabilityContext);
-}
-
-/** Availability outside React — client route handlers, event handlers. */
-export function getClientAvailability(): AgentEnvAvailability {
-  const { availability } = store.getState();
-  if (!availability) {
-    // oxlint-disable-next-line restricted/restricted-syntax
-    throw new Error(
-      "getClientAvailability called before AgentAvailabilityProvider rendered",
-    );
-  }
-  return availability;
 }

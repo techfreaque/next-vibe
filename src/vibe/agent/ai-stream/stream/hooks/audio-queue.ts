@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Audio Queue Manager
  * Manages playback of audio chunks in sequence to prevent overlap.

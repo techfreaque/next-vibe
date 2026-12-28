@@ -19,7 +19,7 @@ import {
   pickedChatModelId,
 } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../env-availability";
-import { getClientAvailability } from "../../env-availability-store";
+import { getClientAvailability } from "../../env-availability-state";
 import {
   sttLanguageSchema,
   ttsLanguageSchema,

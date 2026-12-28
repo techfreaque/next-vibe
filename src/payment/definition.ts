@@ -13,6 +13,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import {
   customWidgetObject,
   objectField,
@@ -30,7 +31,10 @@ import {
   PaymentStatus,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { PaymentInfoWidget } from "./payment-info-widget";
+
+const PaymentInfoWidget = lazyWidget(() =>
+  import("./payment-info-widget").then((module) => ({ default: module.PaymentInfoWidget })),
+);
 
 /**
  * GET endpoint for retrieving payment information

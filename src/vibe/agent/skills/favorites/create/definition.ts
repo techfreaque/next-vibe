@@ -36,7 +36,7 @@ import {
   videoVisionModelSelectionSchema,
 } from "../../../ai-stream/vision-models";
 import { parseSkillId } from "../../../chat/slugify";
-import { getClientAvailability } from "../../../env-availability-store";
+import { getClientAvailability } from "../../../env-availability-state";
 import { imageGenModelSelectionSchema } from "../../../image-generation/models";
 import { musicGenModelSelectionSchema } from "../../../music-generation/models";
 import { sttModelSelectionSchema } from "../../../speech-to-text/models";

@@ -56,6 +56,15 @@ export class ClientBundleRepository {
         `[CLIENT-BUNDLE] ${result.rootCount} client roots, ${result.moduleCount} modules, ${result.violations.length} violation(s)`,
       );
       const items = result.violations.map((violation): ClientBundleIssue => {
+        if (violation.clientReference) {
+          return {
+            file: violation.importer,
+            line: violation.line,
+            rule: "client-bundle/no-client-value-on-server",
+            severity: "error",
+            message: `"${violation.clientReference}" from "${violation.specifier}" is used as a value on the server. Render a client component to do the work inside the client boundary. Import trace: ${violation.trace.join(" -> ")}.`,
+          };
+        }
         if (isNodeOnlySpecifier(violation.serverOnlyModule)) {
           return {
             file: violation.importer,

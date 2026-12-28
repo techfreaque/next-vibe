@@ -205,3 +205,42 @@ describe("findClientServerOnlyViolations", () => {
     expect(importers(await violations(["src/feature"]))).toEqual([]);
   });
 });
+
+describe("Next server to client references", () => {
+  it("reports client value use through a server layout and permits client rendering", async () => {
+    write(
+      "src/rsc/client.tsx",
+      `"use client";
+export const Context = { Provider: () => null };
+export const Component = () => null;
+export const getValue = () => 1;`,
+    );
+    write(
+      "src/rsc/plan.tsx",
+      `import { createElement as element } from "react";
+import { Context, Component, getValue as readValue } from "./client";
+import * as Client from "./client";
+type ComponentType = typeof Component;
+export function Plan(): ComponentType {
+  readValue();
+  return <Context.Provider>{element(Component)}<Component /><Client.Component /></Context.Provider>;
+}`,
+    );
+    write(
+      "src/_pages/subscription/layout.tsx",
+      `export { Plan as default } from "../../rsc/plan";`,
+    );
+
+    const found = (await violations(["src/_pages/subscription/layout.tsx"]))
+      .filter(({ clientReference }) => clientReference);
+    expect(found.map(({ clientReference }) => clientReference)).toEqual([
+      "readValue",
+      "Context",
+    ]);
+    expect(found[1]?.trace).toEqual([
+      "src/_pages/subscription/layout.tsx",
+      "src/rsc/plan.tsx",
+      "src/rsc/client.tsx",
+    ]);
+  });
+});

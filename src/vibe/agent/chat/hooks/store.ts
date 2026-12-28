@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Central Chat Store
  * Zustand store for managing all chat state
