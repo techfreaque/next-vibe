@@ -38,6 +38,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef, useState } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
@@ -461,9 +462,10 @@ export function CompanyPaymentSettingsWidget({
               fieldName="stripeAccountLabel"
               field={field.children.stripeAccountLabel}
             />
-            <EntityPickerFieldWidget
+            <AccountFieldWidget
               fieldName="stripeClearingAccountId"
               field={field.children.stripeClearingAccountId}
+              prefer={["ASSET"]}
             />
             <BooleanFieldWidget
               fieldName="autoBookStripePayments"

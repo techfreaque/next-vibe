@@ -6,11 +6,12 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
+
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 
 import { VendorCreditActionPage } from "../../../action-page";
 import { VendorCreditStatus } from "../../../enum";
@@ -49,10 +50,11 @@ export function VendorCreditLineAddWidget({
             fieldName="description"
             field={withValue(field.children.description, undefined, null)}
           />
-          <EntityPickerFieldWidget
+          <AccountFieldWidget
             fieldName="accountId"
             field={field.children.accountId}
-            listData={{ companyId: note.companyId }}
+            prefer={["EXPENSE"]}
+            companyId={note.companyId}
           />
           <NumberFieldWidget
             fieldName="quantity"

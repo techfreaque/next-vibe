@@ -154,7 +154,6 @@ describe("E2E: accountant manages customer credit limits, instalment plans, and 
       await page
         .locator('[data-field="customerName"] input')
         .fill("E2E Synthetic Buyer");
-      await page.locator('[data-field="currency"] input').fill("EUR");
       await page.locator('[data-field="creditLimit"] input').fill("800.00");
 
       const saveLimitRes = page.waitForResponse(

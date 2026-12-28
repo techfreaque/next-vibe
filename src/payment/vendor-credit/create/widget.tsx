@@ -31,6 +31,7 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useMemo } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import billGetDefinition from "@/payment/bill/[billId]/get/definition";
 import { BillStatus } from "@/payment/enum";
 
@@ -271,10 +272,10 @@ export function VendorCreditCreateWidget({
       ) : null}
 
       <AdminFormSection title={t("create.widget.free")}>
-        <EntityPickerFieldWidget
+        <AccountFieldWidget
           fieldName="accountId"
           field={field.children.accountId}
-          listData={companyList}
+          prefer={["EXPENSE"]}
         />
         {freeLines.map((line, index) => (
           <Div

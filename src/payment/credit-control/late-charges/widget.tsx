@@ -21,6 +21,14 @@ import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
+import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -42,18 +50,20 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { DecimalTextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/decimal-text-widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect } from "react";
+import { type JSX, useEffect, useMemo } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
@@ -439,7 +449,7 @@ export function LateChargesGetWidget(): JSX.Element {
                     id: draft.id,
                     cells: {
                       invoiceNumber: draft.invoiceNumber,
-                      asOfDate: `${formatDocDate(draft.asOfDate, locale)} (${draft.daysOverdue}d)`,
+                      asOfDate: `${formatDocDate(draft.asOfDate, locale)} (${t("lateCharges.daysOverdueLabel", { days: draft.daysOverdue })})`,
                       regime: t(`lateChargeRegime.${draft.regime}`),
                       principal: formatMoney(
                         draft.principalAmount,
@@ -475,7 +485,7 @@ export function LateChargesGetWidget(): JSX.Element {
                       <ListItem
                         key={draft.id}
                         title={`${draft.invoiceNumber} · ${formatMoney(draft.totalChargeAmount, draft.currency, locale)}`}
-                        subtitle={`${t(`lateChargeRegime.${draft.regime}`)} · ${draft.daysOverdue}d`}
+                        subtitle={`${t(`lateChargeRegime.${draft.regime}`)} · ${t("lateCharges.daysOverdueLabel", { days: draft.daysOverdue })}`}
                         meta={t(`lateChargeStatus.${draft.status}`)}
                       />
                     ))}
@@ -501,9 +511,40 @@ export function LateChargesPostWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
   const toolCompanyId = useToolCompanyId();
+  const companyId = form?.watch("companyId") ?? toolCompanyId;
 
   const action = form?.watch("action") ?? "calculate_draft";
+  const chosenInvoiceId = form?.watch("invoiceId");
+  const chosenDraftId = form?.watch("draftId");
+  const overview = useEndpoint(
+    definition,
+    useMemo(
+      () => ({
+        read: {
+          initialState: { companyId },
+          queryOptions: { enabled: interactive && Boolean(companyId) },
+        },
+      }),
+      [companyId, interactive],
+    ),
+    logger,
+    user,
+  ).read;
+  const overviewData = overview?.response?.success
+    ? overview.response.data
+    : undefined;
+  const overdue = overviewData?.overdueInvoices ?? [];
+  const drafts = (overviewData?.drafts ?? []).filter(
+    (draft) =>
+      draft.status === "DRAFT" ||
+      (draft.status === "APPROVED" && action === "waive_draft"),
+  );
+  const currency = overdue.find(
+    (entry) => entry.invoiceId === chosenInvoiceId,
+  )?.currency;
   const regime = form?.watch("regime") ?? "STATUTORY_B2B_DRAFT";
 
   useEffect(() => {
@@ -526,6 +567,12 @@ export function LateChargesPostWidget({
       {t("common.back")}
     </Button>
   ) : undefined;
+
+  const noteField = (
+    <Div className="@md:col-span-2">
+      <TextareaFieldWidget fieldName="note" field={field.children.note} />
+    </Div>
+  );
 
   return (
     <AdminForm
@@ -597,64 +644,111 @@ export function LateChargesPostWidget({
         </Div>
       )}
 
-      <AdminFormSection title={t("fields.action")} columns={2}>
-        {!toolCompanyId && (
-          <EntityPickerFieldWidget
-            fieldName="companyId"
-            field={field.children.companyId}
-          />
-        )}
-        <SelectFieldWidget fieldName="action" field={field.children.action} />
-      </AdminFormSection>
+      {(!navigation.canGoBack || !toolCompanyId) && (
+        <AdminFormSection title={t("fields.action")} columns={2}>
+          {!toolCompanyId && (
+            <EntityPickerFieldWidget
+              fieldName="companyId"
+              field={field.children.companyId}
+            />
+          )}
+          <SelectFieldWidget fieldName="action" field={field.children.action} />
+        </AdminFormSection>
+      )}
 
       {action === "calculate_draft" ? (
         <AdminFormSection
           title={t("lateCharges.calculationSection")}
           columns={2}
         >
-          <EntityPickerFieldWidget
-            fieldName="invoiceId"
-            field={field.children.invoiceId}
-          />
+          <Div className="flex flex-col gap-1">
+            <Span className="text-sm font-medium">{t("fields.invoiceId")}</Span>
+            <Select
+              value={chosenInvoiceId ?? ""}
+              onValueChange={(value) =>
+                form.setValue("invoiceId", value, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            >
+              <SelectTrigger aria-label={t("fields.invoiceId")}>
+                <SelectValue placeholder={t("lateCharges.chooseInvoice")} />
+              </SelectTrigger>
+              <SelectContent>
+                {overdue.map((entry) => (
+                  <SelectItem key={entry.invoiceId} value={entry.invoiceId}>
+                    {`${entry.invoiceNumber} · ${formatMoney(entry.openAmount, entry.currency, locale)} · ${t("lateCharges.daysOverdueLabel", { days: entry.daysOverdue })}`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Div>
           <TextFieldWidget
             fieldName="asOfDate"
             field={field.children.asOfDate}
           />
           <SelectFieldWidget fieldName="regime" field={field.children.regime} />
-          <TextFieldWidget
+          <DecimalTextFieldWidget
             fieldName="annualInterestRatePercent"
+            presentation="quantity"
+            suffix="%"
             field={field.children.annualInterestRatePercent}
           />
           <NumberFieldWidget
             fieldName="dayCountBasis"
             field={field.children.dayCountBasis}
           />
-          <TextFieldWidget
+          <DecimalTextFieldWidget
             fieldName="flatRecoveryAmount"
+            suffix={currency}
             field={field.children.flatRecoveryAmount}
           />
           {regime === "CONTRACTUAL_PERCENT" && (
-            <TextFieldWidget
+            <DecimalTextFieldWidget
               fieldName="contractualPenaltyPercent"
+              presentation="quantity"
+              suffix="%"
               field={field.children.contractualPenaltyPercent}
             />
           )}
           {regime === "CONTRACTUAL_FIXED" && (
-            <TextFieldWidget
+            <DecimalTextFieldWidget
               fieldName="contractualPenaltyFixed"
+              suffix={currency}
               field={field.children.contractualPenaltyFixed}
             />
           )}
+          {noteField}
         </AdminFormSection>
       ) : (
         <AdminFormSection title={t("fields.draftId")} columns={1}>
-          <TextFieldWidget fieldName="draftId" field={field.children.draftId} />
+          <Div className="flex flex-col gap-1">
+            <Span className="text-sm font-medium">{t("fields.draftId")}</Span>
+            <Select
+              value={chosenDraftId ?? ""}
+              onValueChange={(value) =>
+                form.setValue("draftId", value, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            >
+              <SelectTrigger aria-label={t("fields.draftId")}>
+                <SelectValue placeholder={t("lateCharges.chooseDraft")} />
+              </SelectTrigger>
+              <SelectContent>
+                {drafts.map((draft) => (
+                  <SelectItem key={draft.id} value={draft.id}>
+                    {`${draft.invoiceNumber} · ${formatDocDate(draft.asOfDate, locale)} · ${formatMoney(draft.totalChargeAmount, draft.currency, locale)}`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Div>
+          {noteField}
         </AdminFormSection>
       )}
-
-      <AdminFormSection title={t("fields.note")} columns={1}>
-        <TextareaFieldWidget fieldName="note" field={field.children.note} />
-      </AdminFormSection>
     </AdminForm>
   );
 }

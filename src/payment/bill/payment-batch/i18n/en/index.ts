@@ -66,34 +66,32 @@ export const translations = {
       title: "Unsaved changes",
       description: "You have unsaved changes.",
     },
-    emptyItems: "Select at least one approved bill to prepare a payment batch.",
+    emptyItems: "Choose at least one bill.",
     duplicateBillInRequest:
       "Bill {{billId}} is listed more than once in this batch.",
     billNotFound: "Bill {{billId}} was not found in this company.",
     billNotApproved:
       "Bill {{billNumber}} has status {{status}} and must be APPROVED before inclusion in a payment batch.",
-    mixedCurrencies:
-      "All bills in a payment batch must share a single currency (found {{first}} and {{other}}).",
-    billZeroOpenAmount:
-      "Bill {{billNumber}} has no remaining open balance to pay.",
+    mixedCurrencies: "Pay {{first}} and {{other}} bills in separate runs.",
+    billZeroOpenAmount: "Bill {{billNumber}} is already paid in full.",
     amountExceedsOpen:
       "Requested amount {{requested}} for bill {{billNumber}} exceeds its open balance of {{open}}.",
     billInActiveBatch:
-      "Bill {{billNumber}} is already included in active payment batch {{batchNumber}}.",
+      "Bill {{billNumber}} is already in payment run {{batchNumber}}.",
     missingDebtorIban:
-      "Provide a debtor IBAN or configure company bank details first.",
+      "We do not know which account to pay from. Enter your IBAN here, or save it once in the payment settings.",
     invalidDebtorIban:
-      "Debtor IBAN {{iban}} is invalid (failed ISO 13616 Mod-97 check).",
+      "Your IBAN {{iban}} is not valid. Please check it for a typo.",
     invalidDebtorBic: "Debtor BIC {{bic}} is invalid.",
-    missingCreditorIban: "Provide a creditor IBAN for bill {{billNumber}}.",
+    missingCreditorIban: "Enter the supplier's IBAN for bill {{billNumber}}.",
     invalidCreditorIban:
-      "Creditor IBAN {{iban}} for bill {{billNumber}} is invalid (failed ISO 13616 Mod-97 check).",
+      "The supplier's IBAN {{iban}} on bill {{billNumber}} is not valid. Please check it for a typo.",
     invalidCreditorBic:
       "Creditor BIC {{bic}} for bill {{billNumber}} is invalid.",
     selfApprovalForbidden:
-      "Maker-checker violation: the user who prepared this batch cannot approve or reject it. Another company admin must review it.",
+      "You created this run, so someone else in the company has to approve it.",
     staleRevision:
-      "This payment batch was modified by another request (expected revision {{expected}}, current revision {{current}}). Reload and try again.",
+      "Someone changed this run in the meantime (version {{expected}}, now {{current}}). Load the page again.",
     invalidStatusTransition:
       "Action {{action}} is not allowed while batch status is {{status}}.",
     billChangedSincePrep:
@@ -101,15 +99,14 @@ export const translations = {
     exportRequiresApproved:
       "Payment batch must be approved before exporting (current status: {{status}}).",
     sepaRequiresEur:
-      "SEPA pain.001.001.03 export requires EUR currency (batch currency is {{currency}}). Use CSV or JSON export instead.",
-    invalidExecutionDate:
-      "Enter a valid requested execution date (YYYY-MM-DD).",
+      "The bank file (SEPA) only works for euros. For {{currency}}, choose CSV or JSON.",
+    invalidExecutionDate: "Choose the day the bank should send the money.",
   },
   list: {
-    title: "Payment batches",
-    titleShort: "Payment batches",
+    title: "Payment runs",
+    titleShort: "Payment runs",
     description:
-      "Prepare, approve, and export supplier mass payment batches before bank upload.",
+      "Pay several supplier bills with one bank file. A second person approves it first.",
     success: {
       title: "Payment batches loaded",
       description: "Payment batches retrieved successfully.",
@@ -153,12 +150,12 @@ export const translations = {
     },
     widget: {
       allStatuses: "All",
-      prepareBatch: "Prepare payment batch",
-      emptyTitle: "No payment batches yet",
+      prepareBatch: "New payment run",
+      emptyTitle: "No payment runs yet",
       emptyMessage:
-        "Prepare a payment batch from approved supplier bills to run maker-checker approval and export a bank file.",
+        "Choose the approved bills you want to pay and get one file for your bank.",
       itemsCount: "{{count}} bills",
-      executionDate: "Executes {{date}}",
+      executionDate: "Pays on {{date}}",
       pageInfo: "Page {{page}} of {{total}}",
       previous: "Previous",
       next: "Next",
@@ -166,14 +163,13 @@ export const translations = {
     },
   },
   create: {
-    title: "Prepare payment batch",
-    titleShort: "Prepare batch",
+    title: "New payment run",
+    titleShort: "New payment run",
     description:
-      "Group approved supplier bills into a single-currency payment batch for maker-checker approval.",
+      "Choose the bills to pay together. A second person approves the run before you get the bank file.",
     success: {
-      title: "Payment batch prepared",
-      description:
-        "Batch prepared for review. AP bill balances and GL entries are unchanged.",
+      title: "Payment run saved",
+      description: "Nothing is paid yet. Next, another person approves it.",
     },
     fields: {
       companyId: {
@@ -181,24 +177,24 @@ export const translations = {
         description: "Company paying the selected supplier bills",
       },
       requestedExecutionDate: {
-        label: "Requested execution date",
-        description: "Target bank execution date (YYYY-MM-DD)",
+        label: "Pay on",
+        description: "The day the bank should send the money.",
         placeholder: "2026-12-10",
       },
       debtorName: {
-        label: "Debtor name",
+        label: "Account holder",
         description: "Account holder name (defaults to company bank profile)",
-        placeholder: "Acme GmbH",
+        placeholder: "From your company details",
       },
       debtorIban: {
-        label: "Debtor IBAN",
+        label: "Your IBAN",
         description: "Paying bank account IBAN (validated with Mod-97)",
-        placeholder: "DE89370400440532013000",
+        placeholder: "From your company details",
       },
       debtorBic: {
-        label: "Debtor BIC",
+        label: "Your BIC",
         description: "Optional paying bank SWIFT/BIC code",
-        placeholder: "COBADEFFXXX",
+        placeholder: "From your company details",
       },
       billIds: {
         label: "Approved bill IDs",
@@ -217,11 +213,13 @@ export const translations = {
       },
       saveAsDraft: {
         label: "Save as draft",
-        description: "Save in DRAFT status instead of submitting for approval",
+        description:
+          "Keep it for yourself for now, without asking for approval.",
       },
       dryRun: {
-        label: "Dry run preview",
-        description: "Validate all bills and IBANs without saving a batch",
+        label: "Only check, do not save",
+        description:
+          "Tells you whether all bills and account numbers are fine.",
       },
     },
     response: {
@@ -237,30 +235,31 @@ export const translations = {
     },
     widget: {
       back: "Back",
-      debtorSection: "Debtor account & schedule",
-      billsSection: "Select approved supplier bills",
-      selectCompanyFirst:
-        "Select a company first to load approved supplier bills.",
-      noApprovedBills: "No approved supplier bills found for this company.",
+      debtorSection: "Pay from another account",
+      billsSection: "Which bills do you want to pay?",
+      selectCompanyFirst: "Choose a company to see its approved bills.",
+      noApprovedBills:
+        "No approved bills to pay. Approve a supplier bill first.",
       selectBill: "Include",
-      creditorIban: "Creditor IBAN",
-      creditorBic: "Creditor BIC (optional)",
-      remittanceInfo: "Remittance info",
+      creditorIban: "Supplier's IBAN",
+      creditorBic: "Supplier's BIC",
+      remittanceInfo: "Payment reference",
       amount: "Payment amount",
-      summaryTitle: "Batch summary",
-      selectedCount: "Selected bills",
-      controlSum: "Control sum",
+      summaryTitle: "Total",
+      selectedCount: "Bills",
+      controlSum: "To pay",
       currencyLabel: "Batch currency",
-      submitButton: "Prepare batch for approval",
-      dryRunTitle: "Dry-run validation passed",
+      submitButton: "Create payment run",
+      dryRunTitle: "Everything is fine",
       dryRunMessage:
-        "{{count}} bills validated totaling {{total}}. No batch was saved.",
+        "Bills: {{count}}, total {{total}}. Nothing is saved yet. Create the payment run below.",
       idempotentReplay: "Returned existing batch for this idempotency key.",
-      viewBatch: "Open payment batch",
+      viewBatch: "Open payment run",
       prepareAnother: "Prepare another batch",
       billTotalLabel: "Bill total: {{amount}}",
       noGlMutationNotice:
         "Preparing a payment batch never alters AP bill balances or general ledger entries.",
+      savedAccount: "Saved with the supplier",
     },
   },
   get: {
@@ -330,10 +329,10 @@ export const translations = {
     },
   },
   approve: {
-    title: "Review payment batch",
-    titleShort: "Approve batch",
+    title: "Approve or reject a payment run",
+    titleShort: "Approve",
     description:
-      "Maker-checker approval for a prepared payment batch. Requires a different company admin than the preparer.",
+      "Someone other than the person who created the run has to approve it.",
     success: {
       title: "Payment batch updated",
       description: "Batch approval decision recorded.",
@@ -348,7 +347,7 @@ export const translations = {
         description: "Approve, reject, or cancel this payment batch",
       },
       expectedRevision: {
-        label: "Expected revision",
+        label: "Version",
         description: "Optimistic concurrency revision number",
       },
       note: {
@@ -369,13 +368,13 @@ export const translations = {
     },
     widget: {
       back: "Back",
-      submitApprove: "Approve payment batch",
-      submitReject: "Reject payment batch",
-      submitCancel: "Cancel payment batch",
+      submitApprove: "Approve",
+      submitReject: "Reject",
+      submitCancel: "Cancel payment run",
       makerCheckerNotice:
-        "Approval re-verifies that every bill is still approved with sufficient open balance and records your user ID as checker.",
+        "Before approving, we check again that every bill is still open and approved.",
       selfApprovalBlocked:
-        "You prepared this batch. Maker-checker rules prevent self-approval; ask another company admin to review it.",
+        "You created this run, so someone else in the company has to approve it.",
       batchSummary: "{{batchNumber}} · {{count}} bills · {{total}}",
       viewBatch: "Back to batch",
       exportNow: "Export payment file",
@@ -384,8 +383,7 @@ export const translations = {
   export: {
     title: "Export payment file",
     titleShort: "Export file",
-    description:
-      "Generate an ISO 20022 SEPA pain.001.001.03 XML (EUR) or structured CSV/JSON payment file for an approved batch.",
+    description: "Get the file you upload in your online banking.",
     success: {
       title: "Payment file generated",
       description: "Payment instruction file generated and digest recorded.",

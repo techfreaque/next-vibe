@@ -25,6 +25,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -134,17 +135,15 @@ export function PaymentBatchCreateWidget({
     billNumber: string | null,
     patch: Partial<BillSelectionDraft>,
   ): void => {
-    setDrafts((prev) => {
-      const current = prev[billId] ?? {
-        selected: scopedBillIds?.includes(billId) ?? false,
-        creditorIban: "",
-        creditorBic: "",
-        remittanceInfo: billNumber ? `Bill ${billNumber}` : "",
-      };
-      const updated = { ...prev, [billId]: { ...current, ...patch } };
-      syncFormItems(updated);
-      return updated;
-    });
+    const current = drafts[billId] ?? {
+      selected: scopedBillIds?.includes(billId) ?? false,
+      creditorIban: "",
+      creditorBic: "",
+      remittanceInfo: billNumber ?? "",
+    };
+    const updated = { ...drafts, [billId]: { ...current, ...patch } };
+    setDrafts(updated);
+    syncFormItems(updated);
   };
 
   const selectedBills = approvedBills.filter(
@@ -167,6 +166,14 @@ export function PaymentBatchCreateWidget({
     );
   }, [approvedBills, form, interactive, scopedBillIds]);
 
+  // The check is done: the next click saves the run.
+  const checked = Boolean(interactive && data?.dryRunResult);
+  useEffect(() => {
+    if (checked) {
+      form.setValue("dryRun", false);
+    }
+  }, [checked, form]);
+
   const openBatchDetail = (batchId: string): void => {
     void (async (): Promise<void> => {
       const def = await import("../[batchId]/get/definition");
@@ -187,7 +194,7 @@ export function PaymentBatchCreateWidget({
     </Button>
   ) : undefined;
 
-  if (data) {
+  if (data && (!data.dryRunResult || !interactive)) {
     return (
       <WidgetShell layout="page">
         <WidgetHeader
@@ -245,50 +252,23 @@ export function PaymentBatchCreateWidget({
         backButton={backButton}
       />
 
-      <P className="text-xs text-muted-foreground">
-        {t("create.widget.noGlMutationNotice")}
-      </P>
-
       <FormAlertWidget field={{}} />
 
-      <SectionGroup title={t("create.widget.debtorSection")}>
-        <Div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
-          <EntityPickerFieldWidget
-            fieldName="companyId"
-            field={field.children.companyId}
-          />
-          <TextFieldWidget
-            fieldName="requestedExecutionDate"
-            field={field.children.requestedExecutionDate}
-          />
-          <TextFieldWidget
-            fieldName="debtorName"
-            field={field.children.debtorName}
-          />
-          <TextFieldWidget
-            fieldName="debtorIban"
-            field={field.children.debtorIban}
-          />
-          <TextFieldWidget
-            fieldName="debtorBic"
-            field={field.children.debtorBic}
-          />
-          <TextFieldWidget
-            fieldName="idempotencyKey"
-            field={field.children.idempotencyKey}
-          />
-        </Div>
-        <Div className="mt-3 flex flex-wrap gap-4">
-          <BooleanFieldWidget
-            fieldName="dryRun"
-            field={field.children.dryRun}
-          />
-          <BooleanFieldWidget
-            fieldName="saveAsDraft"
-            field={field.children.saveAsDraft}
-          />
-        </Div>
-      </SectionGroup>
+      {data?.dryRunResult && (
+        <ResultBanner
+          variant="info"
+          title={t("create.widget.dryRunTitle")}
+          message={t("create.widget.dryRunMessage", {
+            count: data.itemCount,
+            total: formatMoney(data.controlSum, data.currency, locale),
+          })}
+        />
+      )}
+
+      <EntityPickerFieldWidget
+        fieldName="companyId"
+        field={field.children.companyId}
+      />
 
       <SectionGroup title={t("create.widget.billsSection")}>
         {!companyId ? (
@@ -306,9 +286,7 @@ export function PaymentBatchCreateWidget({
                 selected: scopedBillIds?.includes(bill.id) ?? false,
                 creditorIban: "",
                 creditorBic: "",
-                remittanceInfo: bill.billNumber
-                  ? `Bill ${bill.billNumber}`
-                  : "",
+                remittanceInfo: bill.billNumber ?? "",
               };
               const checkboxId = `batch-bill-${bill.id}`;
               return (
@@ -321,9 +299,9 @@ export function PaymentBatchCreateWidget({
                       <Checkbox
                         id={checkboxId}
                         checked={entry.selected}
-                        onCheckedChange={(checked) =>
+                        onCheckedChange={(selected) =>
                           updateBillDraft(bill.id, bill.billNumber, {
-                            selected: checked,
+                            selected,
                           })
                         }
                       />
@@ -332,7 +310,11 @@ export function PaymentBatchCreateWidget({
                       </Label>
                     </Div>
                     <Span className="text-sm font-semibold">
-                      {formatMoney(bill.billTotal, bill.currency, locale)}
+                      {formatMoney(
+                        bill.openAmount ?? bill.billTotal,
+                        bill.currency,
+                        locale,
+                      )}
                     </Span>
                   </Div>
                   {entry.selected && (
@@ -343,7 +325,7 @@ export function PaymentBatchCreateWidget({
                         </Label>
                         <Input
                           value={entry.creditorIban}
-                          placeholder="SK3112000000198742637541"
+                          placeholder={t("create.widget.savedAccount")}
                           onChange={(e) =>
                             updateBillDraft(bill.id, bill.billNumber, {
                               creditorIban: e.target.value,
@@ -357,7 +339,7 @@ export function PaymentBatchCreateWidget({
                         </Label>
                         <Input
                           value={entry.creditorBic}
-                          placeholder="GIBASKBX"
+                          placeholder={t("create.widget.savedAccount")}
                           onChange={(e) =>
                             updateBillDraft(bill.id, bill.billNumber, {
                               creditorBic: e.target.value,
@@ -408,6 +390,39 @@ export function PaymentBatchCreateWidget({
           </Div>
         </SectionGroup>
       )}
+
+      <Div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
+        <TextFieldWidget
+          fieldName="requestedExecutionDate"
+          field={field.children.requestedExecutionDate}
+        />
+      </Div>
+
+      <AdminFormMore
+        title={t("create.widget.debtorSection")}
+        expanded={form.formState.isSubmitted}
+      >
+        <TextFieldWidget
+          fieldName="debtorName"
+          field={field.children.debtorName}
+        />
+        <TextFieldWidget
+          fieldName="debtorIban"
+          field={field.children.debtorIban}
+        />
+        <TextFieldWidget
+          fieldName="debtorBic"
+          field={field.children.debtorBic}
+        />
+      </AdminFormMore>
+
+      <Div className="flex flex-wrap gap-4">
+        <BooleanFieldWidget
+          fieldName="saveAsDraft"
+          field={field.children.saveAsDraft}
+        />
+        <BooleanFieldWidget fieldName="dryRun" field={field.children.dryRun} />
+      </Div>
 
       {interactive && (
         <Div className="flex justify-end">

@@ -41,6 +41,7 @@ import type { JSX } from "react";
 import { useMemo } from "react";
 import { useState } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import productLookupEndpoint from "@/pos/product-lookup/definition";
 
 import detailDefinition from "../../[billId]/get/definition";
@@ -433,14 +434,11 @@ export function BillLineAddWidget({
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent className="grid grid-cols-1 gap-3 px-4 pb-4 @md:grid-cols-2">
-          <EntityPickerFieldWidget
+          <AccountFieldWidget
             fieldName="expenseAccountId"
             field={withValue(field.children.expenseAccountId, undefined, null)}
-            listData={
-              detail?.companyId
-                ? { companyId: detail.companyId, postableOnly: true }
-                : undefined
-            }
+            prefer={["EXPENSE"]}
+            companyId={detail?.companyId}
           />
           <EntityPickerFieldWidget
             fieldName="dimensionId"

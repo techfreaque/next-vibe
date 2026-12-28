@@ -11,16 +11,16 @@ export const translations = {
   enums: {
     offsetStatus: {
       DRAFT: "Draft",
-      POSTED: "Posted",
-      REVERSED: "Reversed",
+      POSTED: "Booked",
+      REVERSED: "Undone",
     },
     offsetSide: {
       RECEIVABLE: "Receivable (AR)",
       PAYABLE: "Payable (AP)",
     },
     postAction: {
-      POST: "Post offset to GL",
-      REVERSE: "Reverse posted offset",
+      POST: "Book it",
+      REVERSE: "Undo it",
     },
   },
   errors: {
@@ -64,9 +64,8 @@ export const translations = {
       description: "Save or discard your changes before leaving.",
     },
     unbalancedAllocations:
-      "Total receivable allocations must equal total payable allocations and be greater than zero.",
-    emptyAllocations:
-      "Select at least one open receivable invoice and one open payable bill.",
+      "Both sides must be equal and above zero. Change the amounts or let us suggest them.",
+    emptyAllocations: "Enter an amount for at least one invoice and one bill.",
     duplicateDocument:
       "Each invoice or supplier bill may appear only once per mutual offset.",
     invalidAllocationAmount:
@@ -74,7 +73,7 @@ export const translations = {
     mixedCurrency:
       "All allocated invoices and bills must match the mutual offset currency.",
     overAllocation:
-      "Allocated amount exceeds the current live open balance of {{documentNumber}}.",
+      "The amount is higher than what is still unpaid on {{documentNumber}}.",
     invalidCurrency: "Currency must be a 3-letter uppercase ISO code.",
     invalidDate: "Offset date must be a valid YYYY-MM-DD calendar date.",
     invalidReversalDate:
@@ -100,10 +99,10 @@ export const translations = {
       "A settlement journal entry is matched to a bank statement line and cannot be reversed.",
   },
   list: {
-    title: "Mutual AR/AP Offsetting",
-    titleShort: "AR/AP Offsetting",
+    title: "Offset invoices against bills",
+    titleShort: "Offsetting",
     description:
-      "Preview eligible bilateral balances, create balanced AR/AP offset drafts, post them to the general ledger, and review draft netting notices.",
+      "When a customer is also your supplier, settle both sides against each other and pay only the rest.",
     success: {
       title: "Mutual offsets loaded",
       description: "Eligible counterparties and mutual offsets retrieved.",
@@ -165,43 +164,42 @@ export const translations = {
       maxOffsettableCents: "Max offsettable (cents)",
     },
     widget: {
-      createOffset: "Create Offset",
-      allStatuses: "All statuses",
-      eligibleHeading: "Eligible Bilateral Counterparties",
+      createOffset: "New offset",
+      allStatuses: "All",
+      eligibleHeading: "You owe each other",
       eligibleSubtitle:
-        "Counterparties with both open customer invoices (AR) and approved supplier bills (AP) in the same currency.",
-      noEligibleTitle: "No eligible bilateral balances",
+        "They have unpaid invoices from you and you have unpaid bills from them, in the same currency.",
+      noEligibleTitle: "Nothing to offset",
       noEligibleMessage:
-        "Counterparties appear here once they have both open AR invoices and open AP bills in the same currency.",
-      openReceivables: "Open AR",
-      openPayables: "Open AP",
-      maxOffsettable: "Max offsettable",
-      documentsSummary: "{{arCount}} AR · {{apCount}} AP",
-      createFromCounterparty: "Create offset",
-      offsetsHeading: "Mutual Offsets",
-      emptyTitle: "No mutual offsets yet",
-      emptyMessage:
-        "Create a balanced mutual offset from an eligible counterparty or enter allocations manually.",
-      postAction: "Post to GL",
-      reverseAction: "Reverse",
-      viewNotice: "Notice",
-      hideNotice: "Hide notice",
-      downloadNotice: "Download notice (.md)",
-      allocationsCount: "{{count}} allocations",
-      offsetDateLabel: "Date: {{date}}",
-      noticeTitle: "Draft Bilateral Netting Notice",
+        "A business appears here once it owes you an invoice and you owe it a bill in the same currency.",
+      openReceivables: "They owe you",
+      openPayables: "You owe them",
+      maxOffsettable: "Can be offset",
+      documentsSummary: "Invoices: {{arCount}}, bills: {{apCount}}",
+      createFromCounterparty: "Offset",
+      offsetsHeading: "Your offsets",
+      emptyTitle: "No offsets yet",
+      emptyMessage: "Choose a business above to create the first one.",
+      postAction: "Book",
+      reverseAction: "Undo",
+      viewNotice: "Show letter",
+      hideNotice: "Hide letter",
+      downloadNotice: "Download letter",
+      allocationsCount: "Invoices and bills: {{count}}",
+      offsetDateLabel: "{{date}}",
+      noticeTitle: "Draft letter to the other business",
       pageInfo: "Page {{page}} of {{total}}",
       previous: "Previous",
       next: "Next",
     },
   },
   create: {
-    title: "Create Mutual AR/AP Offset",
-    titleShort: "Create Offset",
+    title: "New offset",
+    titleShort: "New offset",
     description:
-      "Create a balanced draft mutual offset between open customer invoices and open supplier bills for the same counterparty and currency.",
+      "Choose which invoices and bills cancel each other out. Nothing is booked until you confirm the draft.",
     success: {
-      title: "Mutual offset draft created",
+      title: "Draft saved",
       description: "Balanced mutual offset draft saved and ready to post.",
     },
     fields: {
@@ -210,12 +208,12 @@ export const translations = {
         description: "Company creating the mutual offset.",
       },
       counterpartyName: {
-        label: "Counterparty name",
+        label: "Name in the letter",
         description: "Legal or display name of the bilateral counterparty.",
         placeholder: "Danube Partner s.r.o.",
       },
       counterpartyTaxId: {
-        label: "Counterparty Tax / VAT ID",
+        label: "Their VAT number",
         description: "Optional VAT or tax registration identifier.",
         placeholder: "SK2020123456",
       },
@@ -226,9 +224,8 @@ export const translations = {
         placeholder: "EUR",
       },
       offsetDate: {
-        label: "Offset date",
-        description:
-          "Effective accounting date of the bilateral offset (YYYY-MM-DD).",
+        label: "Date",
+        description: "The offset is booked on this day.",
         placeholder: "2026-12-07",
       },
       arAccountId: {
@@ -240,7 +237,7 @@ export const translations = {
         description: "Optional active Accounts Payable control account ID.",
       },
       writtenNoticeReference: {
-        label: "Written notice reference",
+        label: "Agreement or letter number",
         description:
           "Optional contract, agreement, or statutory notice reference.",
         placeholder: "NET-2026-01",
@@ -274,43 +271,44 @@ export const translations = {
     },
     widget: {
       back: "Back",
-      selectCandidate: "Select eligible counterparty",
+      selectCandidate: "Who do you offset with?",
       selectCandidateHint:
         "Pick a bilateral counterparty to auto-fill open AR invoices and AP bills.",
-      receivablesSection: "Receivable Invoices (AR)",
-      payablesSection: "Payable Bills (AP)",
-      openLabel: "Open: {{amount}}",
+      receivablesSection: "They owe you",
+      payablesSection: "You owe them",
+      openLabel: "Unpaid: {{amount}}",
       allocateLabel: "Offset amount",
-      arTotalLabel: "Total AR allocated",
-      apTotalLabel: "Total AP allocated",
+      arTotalLabel: "From your invoices",
+      apTotalLabel: "From their bills",
       differenceLabel: "Difference",
-      balancedBadge: "Balanced",
-      unbalancedBadge: "Unbalanced",
-      autoBalance: "Auto-balance",
-      submitDraft: "Create Offset Draft",
-      postNow: "Post to GL now",
+      balancedBadge: "Both sides match",
+      unbalancedBadge: "Both sides must be equal",
+      autoBalance: "Suggest amounts",
+      submitDraft: "Save draft",
+      postNow: "Book now",
       backToList: "View all offsets",
       noOpenDocs:
         "Select a company with eligible open AR invoices and AP bills to populate allocations.",
+      more: "Letter and notes",
     },
   },
   post: {
-    title: "Post or Reverse Mutual Offset",
-    titleShort: "Post / Reverse Offset",
+    title: "Book or undo an offset",
+    titleShort: "Book or undo",
     description:
-      "Post a draft mutual offset atomically to the general ledger or reverse a previously posted mutual offset.",
+      "Booking marks the chosen amounts on both sides as paid. Undoing opens them again.",
     success: {
-      title: "Mutual offset updated",
+      title: "Done",
       description:
         "General ledger postings and AR/AP open balances updated atomically.",
     },
     fields: {
       offsetId: {
-        label: "Mutual offset",
+        label: "Offset",
         description: "ID of the mutual offset to post or reverse.",
       },
       action: {
-        label: "Action",
+        label: "What do you want to do?",
         description:
           "Choose POST to post a draft or REVERSE to reverse a posted offset.",
       },
@@ -321,15 +319,14 @@ export const translations = {
         placeholder: "post-offset-001",
       },
       reversalDate: {
-        label: "Reversal date",
-        description:
-          "Optional YYYY-MM-DD date for reversal entries (defaults to offset date or today).",
-        placeholder: "2026-12-08",
+        label: "Undo on",
+        description: "Empty: the day of the offset.",
+        placeholder: "Day of the offset",
       },
       reversalReason: {
-        label: "Reversal reason",
+        label: "Why?",
         description: "Optional memo recorded on reversing journal entries.",
-        placeholder: "Counterparty disputed allocation",
+        placeholder: "e.g. Wrong invoice chosen",
       },
     },
     response: {
@@ -346,11 +343,11 @@ export const translations = {
     },
     widget: {
       back: "Back",
-      submitPost: "Post Mutual Offset to GL",
-      submitReverse: "Reverse Mutual Offset",
+      submitPost: "Book offset",
+      submitReverse: "Undo offset",
       glNotice:
         "Posting creates balanced settlement journal entries reducing AR Control and AP Control equally with zero clearing residue, and updates live open balances immediately.",
-      viewList: "Back to Mutual Offsets",
+      viewList: "All offsets",
       postedSummary: "{{offsetNumber}} · {{status}} · {{total}}",
     },
   },

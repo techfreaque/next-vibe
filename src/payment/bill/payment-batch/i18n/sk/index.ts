@@ -68,35 +68,32 @@ export const translations: typeof enTranslations = {
       title: "Neuložené zmeny",
       description: "Máte neuložené zmeny.",
     },
-    emptyItems:
-      "Vyberte aspoň jednu schválenú faktúru na prípravu platobného balíka.",
+    emptyItems: "Vyberte aspoň jednu faktúru.",
     duplicateBillInRequest:
       "Faktúra {{billId}} je v tomto balíku uvedená viackrát.",
     billNotFound: "Faktúra {{billId}} sa v tejto spoločnosti nenašla.",
     billNotApproved:
       "Faktúra {{billNumber}} má stav {{status}} a pred zaradením do platobného balíka musí byť v stave APPROVED.",
     mixedCurrencies:
-      "Všetky faktúry v platobnom balíku musia mať rovnakú menu (nájdené {{first}} a {{other}}).",
-    billZeroOpenAmount:
-      "Faktúra {{billNumber}} nemá žiadny neuhradený zostatok.",
+      "Faktúry v {{first}} a {{other}} uhraďte v samostatných dávkach.",
+    billZeroOpenAmount: "Faktúra {{billNumber}} je už celá uhradená.",
     amountExceedsOpen:
       "Požadovaná suma {{requested}} pre faktúru {{billNumber}} prekračuje jej otvorený zostatok {{open}}.",
-    billInActiveBatch:
-      "Faktúra {{billNumber}} je už zaradená v aktívnom platobnom balíku {{batchNumber}}.",
+    billInActiveBatch: "Faktúra {{billNumber}} je už v dávke {{batchNumber}}.",
     missingDebtorIban:
-      "Zadajte IBAN platiteľa alebo najprv nastavte bankové údaje spoločnosti.",
+      "Nevieme, z ktorého účtu platiť. Zadajte svoj IBAN tu alebo ho raz uložte v nastaveniach platieb.",
     invalidDebtorIban:
-      "IBAN platiteľa {{iban}} je neplatný (zlyhala kontrola ISO 13616 Mod-97).",
+      "Váš IBAN {{iban}} nie je platný. Skontrolujte preklepy.",
     invalidDebtorBic: "BIC platiteľa {{bic}} je neplatný.",
-    missingCreditorIban: "Zadajte IBAN príjemcu pre faktúru {{billNumber}}.",
+    missingCreditorIban: "Zadajte IBAN dodávateľa pre faktúru {{billNumber}}.",
     invalidCreditorIban:
-      "IBAN príjemcu {{iban}} pre faktúru {{billNumber}} je neplatný (zlyhala kontrola ISO 13616 Mod-97).",
+      "IBAN dodávateľa {{iban}} pri faktúre {{billNumber}} nie je platný. Skontrolujte preklepy.",
     invalidCreditorBic:
       "BIC príjemcu {{bic}} pre faktúru {{billNumber}} je neplatný.",
     selfApprovalForbidden:
-      "Porušenie princípu štyroch očí: používateľ, ktorý balík pripravil, ho nemôže schváliť ani zamietnuť. Musí ho skontrolovať iný správca spoločnosti.",
+      "Túto dávku ste vytvorili vy, preto ju musí schváliť niekto iný z firmy.",
     staleRevision:
-      "Tento platobný balík bol medzitým zmenený inou požiadavkou (očakávaná revízia {{expected}}, aktuálna revízia {{current}}). Obnovte dáta a skúste znova.",
+      "Niekto medzitým dávku zmenil (verzia {{expected}}, teraz {{current}}). Načítajte stránku znova.",
     invalidStatusTransition:
       "Akcia {{action}} nie je povolená pri stave balíka {{status}}.",
     billChangedSincePrep:
@@ -104,15 +101,14 @@ export const translations: typeof enTranslations = {
     exportRequiresApproved:
       "Platobný balík musí byť pred exportom schválený (aktuálny stav: {{status}}).",
     sepaRequiresEur:
-      "Export SEPA pain.001.001.03 vyžaduje menu EUR (mena balíka je {{currency}}). Použite export CSV alebo JSON.",
-    invalidExecutionDate:
-      "Zadajte platný dátum splatnosti/vykonania (RRRR-MM-DD).",
+      "Bankový súbor (SEPA) funguje len pre eurá. Pre {{currency}} zvoľte CSV alebo JSON.",
+    invalidExecutionDate: "Vyberte deň, keď má banka odoslať peniaze.",
   },
   list: {
-    title: "Platobné balíky",
-    titleShort: "Platobné balíky",
+    title: "Platobné dávky",
+    titleShort: "Platobné dávky",
     description:
-      "Pripravujte, schvaľujte a exportujte hromadné platobné príkazy dodávateľom pred nahratím do banky.",
+      "Zaplaťte viac dodávateľských faktúr jedným bankovým súborom. Najprv ho schváli druhá osoba.",
     success: {
       title: "Platobné balíky načítané",
       description: "Platobné balíky boli úspešne načítané.",
@@ -156,12 +152,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       allStatuses: "Všetky",
-      prepareBatch: "Pripraviť platobný balík",
-      emptyTitle: "Zatiaľ žiadne platobné balíky",
+      prepareBatch: "Nová platobná dávka",
+      emptyTitle: "Zatiaľ žiadne platobné dávky",
       emptyMessage:
-        "Pripravte platobný balík zo schválených dodávateľských faktúr pre schválenie princípom štyroch očí a export bankového súboru.",
+        "Vyberte schválené faktúry na úhradu a získajte jeden súbor pre banku.",
       itemsCount: "{{count}} faktúr",
-      executionDate: "Vykonanie {{date}}",
+      executionDate: "Úhrada {{date}}",
       pageInfo: "Strana {{page}} z {{total}}",
       previous: "Predchádzajúca",
       next: "Ďalšia",
@@ -169,14 +165,13 @@ export const translations: typeof enTranslations = {
     },
   },
   create: {
-    title: "Pripraviť platobný balík",
-    titleShort: "Pripraviť balík",
+    title: "Nová platobná dávka",
+    titleShort: "Nová platobná dávka",
     description:
-      "Zoskupte schválené dodávateľské faktúry v jednej mene do platobného balíka na schválenie princípom štyroch očí.",
+      "Vyberte faktúry na spoločnú úhradu. Dávku schváli druhá osoba a potom získate súbor pre banku.",
     success: {
-      title: "Platobný balík pripravený",
-      description:
-        "Balík bol pripravený na kontrolu. Zostatky záväzkov ani účtovné zápisy sa nezmenili.",
+      title: "Dávka uložená",
+      description: "Zatiaľ sa nič neuhradilo. Teraz dávku schváli druhá osoba.",
     },
     fields: {
       companyId: {
@@ -184,24 +179,24 @@ export const translations: typeof enTranslations = {
         description: "Spoločnosť uhrádzajúca vybrané dodávateľské faktúry",
       },
       requestedExecutionDate: {
-        label: "Požadovaný dátum vykonania",
-        description: "Cieľový dátum vykonania v banke (RRRR-MM-DD)",
+        label: "Uhradiť dňa",
+        description: "Deň, keď má banka odoslať peniaze.",
         placeholder: "2026-12-10",
       },
       debtorName: {
-        label: "Názov platiteľa",
+        label: "Majiteľ účtu",
         description: "Majiteľ účtu (predvolene bankový profil spoločnosti)",
-        placeholder: "Acme s.r.o.",
+        placeholder: "Z údajov vašej firmy",
       },
       debtorIban: {
-        label: "IBAN platiteľa",
+        label: "Váš IBAN",
         description: "IBAN platobného účtu (overený Mod-97)",
-        placeholder: "SK3112000000198742637541",
+        placeholder: "Z údajov vašej firmy",
       },
       debtorBic: {
-        label: "BIC platiteľa",
+        label: "Váš BIC",
         description: "Voliteľný SWIFT/BIC kód platobnej banky",
-        placeholder: "GIBASKBX",
+        placeholder: "Z údajov vašej firmy",
       },
       billIds: {
         label: "ID schválených faktúr",
@@ -220,12 +215,12 @@ export const translations: typeof enTranslations = {
         placeholder: "batch-2026-12-run-1",
       },
       saveAsDraft: {
-        label: "Uložiť ako koncept",
-        description: "Uložiť v stave KONCEPT namiesto odoslania na schválenie",
+        label: "Uložiť ako návrh",
+        description: "Zatiaľ len pre vás, bez žiadosti o schválenie.",
       },
       dryRun: {
-        label: "Skúšobný náhľad",
-        description: "Overiť všetky faktúry a IBANy bez uloženia balíka",
+        label: "Len skontrolovať, neukladať",
+        description: "Ukáže, či sú všetky faktúry a čísla účtov správne.",
       },
     },
     response: {
@@ -241,32 +236,32 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Späť",
-      debtorSection: "Účet platiteľa a dátum",
-      billsSection: "Vybrať schválené dodávateľské faktúry",
-      selectCompanyFirst:
-        "Najprv vyberte spoločnosť na načítanie schválených dodávateľských faktúr.",
+      debtorSection: "Uhradiť z iného účtu",
+      billsSection: "Ktoré faktúry chcete uhradiť?",
+      selectCompanyFirst: "Vyberte firmu a zobrazia sa jej schválené faktúry.",
       noApprovedBills:
-        "Pre túto spoločnosť sa nenašli žiadne schválené dodávateľské faktúry.",
+        "Žiadne schválené faktúry. Najprv schváľte dodávateľskú faktúru.",
       selectBill: "Zaradiť",
-      creditorIban: "IBAN príjemcu",
-      creditorBic: "BIC príjemcu (voliteľný)",
-      remittanceInfo: "Informácia pre príjemcu",
+      creditorIban: "IBAN dodávateľa",
+      creditorBic: "BIC dodávateľa",
+      remittanceInfo: "Správa pre prijímateľa",
       amount: "Suma platby",
-      summaryTitle: "Súhrn balíka",
-      selectedCount: "Vybrané faktúry",
-      controlSum: "Kontrolný súčet",
+      summaryTitle: "Spolu",
+      selectedCount: "Faktúry",
+      controlSum: "Na úhradu",
       currencyLabel: "Mena balíka",
-      submitButton: "Pripraviť balík na schválenie",
-      dryRunTitle: "Skúšobná validácia úspešná",
+      submitButton: "Vytvoriť dávku",
+      dryRunTitle: "Všetko je v poriadku",
       dryRunMessage:
-        "Overených {{count}} faktúr v celkovej sume {{total}}. Žiadny balík nebol uložený.",
+        "Faktúry: {{count}}, spolu {{total}}. Zatiaľ sa nič neuložilo. Vytvorte dávku nižšie.",
       idempotentReplay:
         "Bol vrátený existujúci balík pre tento kľúč idempotencie.",
-      viewBatch: "Otvoriť platobný balík",
+      viewBatch: "Otvoriť dávku",
       prepareAnother: "Pripraviť ďalší balík",
       billTotalLabel: "Celkom faktúra: {{amount}}",
       noGlMutationNotice:
         "Príprava platobného balíka nikdy nemení zostatky dodávateľských faktúr ani zápisy v hlavnej knihe.",
+      savedAccount: "Uložené pri dodávateľovi",
     },
   },
   get: {
@@ -336,10 +331,9 @@ export const translations: typeof enTranslations = {
     },
   },
   approve: {
-    title: "Kontrola platobného balíka",
-    titleShort: "Schváliť balík",
-    description:
-      "Schválenie štyrmi očami pre pripravený platobný balík. Vyžaduje iného správcu spoločnosti ako autora.",
+    title: "Schváliť alebo zamietnuť dávku",
+    titleShort: "Schváliť",
+    description: "Dávku musí schváliť niekto iný ako jej autor.",
     success: {
       title: "Platobný balík aktualizovaný",
       description: "Rozhodnutie o schválení bolo zaznamenané.",
@@ -354,7 +348,7 @@ export const translations: typeof enTranslations = {
         description: "Schváliť, zamietnuť alebo zrušiť tento platobný balík",
       },
       expectedRevision: {
-        label: "Očakávaná revízia",
+        label: "Verzia",
         description: "Číslo revízie pre optimistickú kontrolu súbehu",
       },
       note: {
@@ -375,13 +369,13 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Späť",
-      submitApprove: "Schváliť platobný balík",
-      submitReject: "Zamietnuť platobný balík",
-      submitCancel: "Zrušiť platobný balík",
+      submitApprove: "Schváliť",
+      submitReject: "Zamietnuť",
+      submitCancel: "Zrušiť dávku",
       makerCheckerNotice:
-        "Schválenie znova overí, že každá faktúra je stále schválená s dostatočným otvoreným zostatkom, a zapíše vaše ID ako checkera.",
+        "Pred schválením sa znova overí, či je každá faktúra stále neuhradená a schválená.",
       selfApprovalBlocked:
-        "Tento balík ste pripravili vy. Pravidlá štyroch očí zakazujú vlastné schválenie; požiadajte o kontrolu iného správcu spoločnosti.",
+        "Túto dávku ste vytvorili vy, preto ju musí schváliť niekto iný z firmy.",
       batchSummary: "{{batchNumber}} · {{count}} faktúr · {{total}}",
       viewBatch: "Späť na balík",
       exportNow: "Exportovať platobný súbor",
@@ -390,8 +384,7 @@ export const translations: typeof enTranslations = {
   export: {
     title: "Exportovať platobný súbor",
     titleShort: "Exportovať súbor",
-    description:
-      "Vygenerujte ISO 20022 SEPA pain.001.001.03 XML (EUR) alebo štruktúrovaný CSV/JSON prehľad pre schválený balík.",
+    description: "Získajte súbor, ktorý nahráte do internetbankingu.",
     success: {
       title: "Platobný súbor vygenerovaný",
       description: "Platobný súbor bol vygenerovaný a odtlačok bol uložený.",

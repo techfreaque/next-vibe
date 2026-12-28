@@ -13,16 +13,16 @@ export const translations: typeof enTranslations = {
   enums: {
     offsetStatus: {
       DRAFT: "Brouillon",
-      POSTED: "Comptabilisé",
-      REVERSED: "Contrepassé",
+      POSTED: "Comptabilisée",
+      REVERSED: "Annulée",
     },
     offsetSide: {
       RECEIVABLE: "Créance (AR)",
       PAYABLE: "Dette (AP)",
     },
     postAction: {
-      POST: "Comptabiliser la compensation",
-      REVERSE: "Contrepasser la compensation",
+      POST: "Comptabiliser",
+      REVERSE: "Annuler",
     },
   },
   errors: {
@@ -65,17 +65,16 @@ export const translations: typeof enTranslations = {
       description: "Enregistrez ou ignorez vos modifications avant de quitter.",
     },
     unbalancedAllocations:
-      "Le total des créances affectées doit égaler le total des dettes affectées et être strictement positif.",
+      "Les deux côtés doivent être égaux et supérieurs à zéro. Modifiez les montants ou utilisez la proposition.",
     emptyAllocations:
-      "Sélectionnez au moins une facture client ouverte et une facture fournisseur approuvée.",
+      "Saisissez un montant pour au moins une facture de chaque côté.",
     duplicateDocument:
       "Chaque document ne peut apparaître qu'une seule fois par compensation.",
     invalidAllocationAmount:
       "Chaque montant affecté doit être un entier positif en centimes.",
     mixedCurrency:
       "Tous les documents sélectionnés doivent avoir la même devise que la compensation.",
-    overAllocation:
-      "Le montant affecté dépasse le solde ouvert actuel de {{documentNumber}}.",
+    overAllocation: "Le montant dépasse le restant dû de {{documentNumber}}.",
     invalidCurrency: "La devise doit être un code ISO de 3 lettres majuscules.",
     invalidDate: "La date de compensation doit être au format AAAA-MM-JJ.",
     invalidReversalDate:
@@ -102,10 +101,10 @@ export const translations: typeof enTranslations = {
       "Une écriture de règlement est rapprochée d'un relevé bancaire et ne peut pas être contrepassée.",
   },
   list: {
-    title: "Compensation mutuelle AR/AP",
-    titleShort: "Compensation AR/AP",
+    title: "Compenser factures clients et fournisseurs",
+    titleShort: "Compensation",
     description:
-      "Consultez les soldes bilatéraux éligibles, créez des brouillons équilibrés, comptabilisez au grand livre et générez les avis de compensation.",
+      "Quand un client est aussi votre fournisseur, compensez les deux côtés et ne payez que la différence.",
     success: {
       title: "Compensations chargées",
       description: "Contreparties éligibles et compensations récupérées.",
@@ -166,43 +165,43 @@ export const translations: typeof enTranslations = {
       maxOffsettableCents: "Max compensable (centimes)",
     },
     widget: {
-      createOffset: "Créer une compensation",
-      allStatuses: "Tous les statuts",
-      eligibleHeading: "Contreparties bilatérales éligibles",
+      createOffset: "Nouvelle compensation",
+      allStatuses: "Toutes",
+      eligibleHeading: "Vous vous devez mutuellement",
       eligibleSubtitle:
-        "Contreparties disposant de factures clients ouvertes (AR) et factures fournisseurs approuvées (AP) dans la même devise.",
-      noEligibleTitle: "Aucun solde bilatéral éligible",
+        "Des factures qu'ils ne vous ont pas réglées et d'autres que vous leur devez, dans la même devise.",
+      noEligibleTitle: "Rien à compenser",
       noEligibleMessage:
-        "Les contreparties apparaissent ici lorsqu'elles ont à la fois des créances et des dettes ouvertes dans la même devise.",
-      openReceivables: "AR ouvert",
-      openPayables: "AP ouvert",
-      maxOffsettable: "Max compensable",
-      documentsSummary: "{{arCount}} AR · {{apCount}} AP",
-      createFromCounterparty: "Créer compensation",
-      offsetsHeading: "Compensations mutuelles",
-      emptyTitle: "Aucune compensation",
+        "Une entreprise apparaît ici dès qu'elle vous doit une facture et que vous lui en devez une dans la même devise.",
+      openReceivables: "On vous doit",
+      openPayables: "Vous devez",
+      maxOffsettable: "Compensable",
+      documentsSummary: "Factures émises : {{arCount}}, reçues : {{apCount}}",
+      createFromCounterparty: "Compenser",
+      offsetsHeading: "Vos compensations",
+      emptyTitle: "Aucune compensation pour l'instant",
       emptyMessage:
-        "Créez une compensation équilibrée depuis une contrepartie éligible ou saisissez les affectations.",
+        "Choisissez une entreprise ci-dessus pour créer la première.",
       postAction: "Comptabiliser",
-      reverseAction: "Contrepasser",
-      viewNotice: "Avis",
-      hideNotice: "Masquer l'avis",
-      downloadNotice: "Télécharger l'avis (.md)",
-      allocationsCount: "{{count}} affectations",
-      offsetDateLabel: "Date : {{date}}",
-      noticeTitle: "Projet d'avis de compensation bilatérale",
+      reverseAction: "Annuler",
+      viewNotice: "Voir la lettre",
+      hideNotice: "Masquer la lettre",
+      downloadNotice: "Télécharger la lettre",
+      allocationsCount: "Factures : {{count}}",
+      offsetDateLabel: "{{date}}",
+      noticeTitle: "Projet de lettre à l'autre entreprise",
       pageInfo: "Page {{page}} sur {{total}}",
       previous: "Précédent",
       next: "Suivant",
     },
   },
   create: {
-    title: "Créer une compensation AR/AP",
-    titleShort: "Créer compensation",
+    title: "Nouvelle compensation",
+    titleShort: "Nouvelle compensation",
     description:
-      "Crée un brouillon équilibré entre factures clients et fournisseurs ouvertes d'une même contrepartie.",
+      "Choisissez les factures qui se compensent. Rien n'est comptabilisé avant la validation du brouillon.",
     success: {
-      title: "Brouillon de compensation créé",
+      title: "Brouillon enregistré",
       description: "Le brouillon équilibré a été enregistré.",
     },
     fields: {
@@ -211,12 +210,12 @@ export const translations: typeof enTranslations = {
         description: "Entreprise créant la compensation.",
       },
       counterpartyName: {
-        label: "Nom de la contrepartie",
+        label: "Nom dans la lettre",
         description: "Raison sociale de la contrepartie.",
         placeholder: "Danube Partner SAS",
       },
       counterpartyTaxId: {
-        label: "N° TVA / fiscal",
+        label: "Son numéro de TVA",
         description: "Identifiant fiscal ou TVA optionnel.",
         placeholder: "FR12345678901",
       },
@@ -226,8 +225,8 @@ export const translations: typeof enTranslations = {
         placeholder: "EUR",
       },
       offsetDate: {
-        label: "Date de compensation",
-        description: "Date comptable effective (AAAA-MM-JJ).",
+        label: "Date",
+        description: "La compensation est comptabilisée à cette date.",
         placeholder: "2026-12-07",
       },
       arAccountId: {
@@ -239,7 +238,7 @@ export const translations: typeof enTranslations = {
         description: "ID optionnel du compte dettes fournisseurs.",
       },
       writtenNoticeReference: {
-        label: "Référence de l'avis écrit",
+        label: "Numéro d'accord ou de lettre",
         description: "Référence contractuelle ou légale optionnelle.",
         placeholder: "NET-2026-01",
       },
@@ -273,43 +272,44 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Retour",
-      selectCandidate: "Choisir une contrepartie éligible",
+      selectCandidate: "Avec qui compensez-vous ?",
       selectCandidateHint:
         "Sélectionnez une contrepartie pour préremplir les factures AR et AP ouvertes.",
-      receivablesSection: "Factures clients (AR)",
-      payablesSection: "Factures fournisseurs (AP)",
-      openLabel: "Ouvert : {{amount}}",
+      receivablesSection: "On vous doit",
+      payablesSection: "Vous devez",
+      openLabel: "Restant dû : {{amount}}",
       allocateLabel: "Montant compensé",
-      arTotalLabel: "Total AR",
-      apTotalLabel: "Total AP",
+      arTotalLabel: "Sur vos factures émises",
+      apTotalLabel: "Sur leurs factures",
       differenceLabel: "Écart",
-      balancedBadge: "Équilibré",
-      unbalancedBadge: "Déséquilibré",
-      autoBalance: "Équilibrer automatiquement",
+      balancedBadge: "Les deux côtés sont égaux",
+      unbalancedBadge: "Les deux côtés doivent être égaux",
+      autoBalance: "Proposer les montants",
       submitDraft: "Enregistrer le brouillon",
       postNow: "Comptabiliser maintenant",
       backToList: "Voir toutes les compensations",
       noOpenDocs:
         "Sélectionnez une entreprise ayant des factures AR et AP ouvertes.",
+      more: "Lettre et notes",
     },
   },
   post: {
-    title: "Comptabiliser ou contrepasser",
-    titleShort: "Comptabiliser / Contrepasser",
+    title: "Comptabiliser ou annuler une compensation",
+    titleShort: "Comptabiliser ou annuler",
     description:
-      "Comptabilise atomiquement un brouillon au grand livre ou contrepasser une compensation comptabilisée.",
+      "La comptabilisation solde les montants choisis des deux côtés. L'annulation les rouvre.",
     success: {
-      title: "Compensation mise à jour",
+      title: "C'est fait",
       description:
         "Les écritures du grand livre et les soldes ouverts ont été mis à jour.",
     },
     fields: {
       offsetId: {
-        label: "Compensation mutuelle",
+        label: "Compensation",
         description: "ID de la compensation à traiter.",
       },
       action: {
-        label: "Action",
+        label: "Que voulez-vous faire ?",
         description: "POST pour comptabiliser ou REVERSE pour contrepasser.",
       },
       idempotencyKey: {
@@ -318,15 +318,14 @@ export const translations: typeof enTranslations = {
         placeholder: "post-offset-001",
       },
       reversalDate: {
-        label: "Date de contrepassation",
-        description:
-          "Date optionnelle AAAA-MM-JJ pour les écritures de contrepassation.",
-        placeholder: "2026-12-08",
+        label: "Annuler à la date du",
+        description: "Vide : le jour de la compensation.",
+        placeholder: "Jour de la compensation",
       },
       reversalReason: {
-        label: "Motif de contrepassation",
+        label: "Motif",
         description: "Mémo optionnel enregistré sur la contrepassation.",
-        placeholder: "Affectation contestée par la contrepartie",
+        placeholder: "ex. : mauvaise facture choisie",
       },
     },
     response: {
@@ -343,11 +342,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Retour",
-      submitPost: "Comptabiliser la compensation",
-      submitReverse: "Contrepasser la compensation",
+      submitPost: "Comptabiliser",
+      submitReverse: "Annuler la compensation",
       glNotice:
         "La comptabilisation crée des écritures équilibrées réduisant également AR et AP avec un solde de compensation nul.",
-      viewList: "Retour aux compensations",
+      viewList: "Toutes les compensations",
       postedSummary: "{{offsetNumber}} · {{status}} · {{total}}",
     },
   },

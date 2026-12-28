@@ -14,15 +14,15 @@ export const translations: typeof enTranslations = {
     offsetStatus: {
       DRAFT: "Szkic",
       POSTED: "Zaksięgowana",
-      REVERSED: "Wycofana",
+      REVERSED: "Cofnięta",
     },
     offsetSide: {
       RECEIVABLE: "Należność (AR)",
       PAYABLE: "Zobowiązanie (AP)",
     },
     postAction: {
-      POST: "Zaksięguj kompensatę w KG",
-      REVERSE: "Wycofaj zaksięgowaną kompensatę",
+      POST: "Zaksięguj",
+      REVERSE: "Cofnij",
     },
   },
   errors: {
@@ -64,16 +64,16 @@ export const translations: typeof enTranslations = {
       description: "Zapisz lub odrzuć zmiany przed opuszczeniem strony.",
     },
     unbalancedAllocations:
-      "Suma alokacji należności musi być równa sumie alokacji zobowiązań i większa od zera.",
+      "Obie strony muszą być równe i większe od zera. Zmień kwoty lub skorzystaj z propozycji.",
     emptyAllocations:
-      "Wybierz co najmniej jedną otwartą fakturę sprzedaży i jedną zatwierdzoną fakturę zakupu.",
+      "Podaj kwotę przy co najmniej jednej fakturze z każdej strony.",
     duplicateDocument: "Każdy dokument może wystąpić w kompensacie tylko raz.",
     invalidAllocationAmount:
       "Każda alokowana kwota musi być dodatnią liczbą całkowitą w groszach/centach.",
     mixedCurrency:
       "Wszystkie wybrane dokumenty muszą mieć tę samą walutę co kompensata.",
     overAllocation:
-      "Alokowana kwota przekracza bieżące otwarte saldo dokumentu {{documentNumber}}.",
+      "Kwota przekracza to, co pozostało do zapłaty na {{documentNumber}}.",
     invalidCurrency: "Waluta musi być 3-literowym kodem ISO wielkimi literami.",
     invalidDate: "Data kompensaty musi być poprawną datą RRRR-MM-DD.",
     invalidReversalDate:
@@ -99,10 +99,10 @@ export const translations: typeof enTranslations = {
       "Zapis rozliczenia jest powiązany z wyciągiem bankowym i nie może zostać wycofany.",
   },
   list: {
-    title: "Wzajemna kompensata AR/AP",
-    titleShort: "Kompensata AR/AP",
+    title: "Kompensata faktur sprzedaży i zakupu",
+    titleShort: "Kompensaty",
     description:
-      "Przeglądaj kwalifikujące się salda dwustronne, twórz zbilansowane szkice kompensat, księguj je w KG i pobieraj oświadczenia.",
+      "Gdy klient jest też dostawcą, rozlicz obie strony ze sobą i zapłać tylko różnicę.",
     success: {
       title: "Kompensaty załadowane",
       description: "Pobrano kwalifikujących się kontrahentów i kompensaty.",
@@ -163,43 +163,42 @@ export const translations: typeof enTranslations = {
       maxOffsettableCents: "Maks. do kompensaty (centy)",
     },
     widget: {
-      createOffset: "Utwórz kompensatę",
-      allStatuses: "Wszystkie statusy",
-      eligibleHeading: "Kwalifikujący się kontrahenci",
+      createOffset: "Nowa kompensata",
+      allStatuses: "Wszystkie",
+      eligibleHeading: "Macie wobec siebie należności",
       eligibleSubtitle:
-        "Kontrahenci z otwartymi fakturami sprzedaży (AR) i zatwierdzonymi fakturami zakupu (AP) w tej samej walucie.",
-      noEligibleTitle: "Brak kwalifikujących się sald",
+        "Niezapłacone faktury od Ciebie i niezapłacone faktury dla Ciebie, w tej samej walucie.",
+      noEligibleTitle: "Nie ma czego kompensować",
       noEligibleMessage:
-        "Kontrahenci pojawią się tutaj, gdy będą mieć otwarte należności i zobowiązania w tej samej walucie.",
-      openReceivables: "Otwarte AR",
-      openPayables: "Otwarte AP",
-      maxOffsettable: "Maks. kompensata",
-      documentsSummary: "{{arCount}} AR · {{apCount}} AP",
-      createFromCounterparty: "Utwórz kompensatę",
-      offsetsHeading: "Kompensaty wzajemne",
+        "Firma pojawi się tutaj, gdy ma u Ciebie niezapłaconą fakturę, a Ty u niej, w tej samej walucie.",
+      openReceivables: "Należy się Tobie",
+      openPayables: "Do zapłaty",
+      maxOffsettable: "Do kompensaty",
+      documentsSummary: "Sprzedaż: {{arCount}}, zakup: {{apCount}}",
+      createFromCounterparty: "Kompensuj",
+      offsetsHeading: "Twoje kompensaty",
       emptyTitle: "Brak kompensat",
-      emptyMessage:
-        "Utwórz zbilansowaną kompensatę z kwalifikującego się kontrahenta lub wprowadź alokacje ręcznie.",
+      emptyMessage: "Wybierz firmę powyżej, aby utworzyć pierwszą.",
       postAction: "Zaksięguj",
-      reverseAction: "Wycofaj",
-      viewNotice: "Oświadczenie",
-      hideNotice: "Ukryj oświadczenie",
-      downloadNotice: "Pobierz oświadczenie (.md)",
-      allocationsCount: "{{count}} pozycji",
-      offsetDateLabel: "Data: {{date}}",
-      noticeTitle: "Projekt oświadczenia o kompensacie",
+      reverseAction: "Cofnij",
+      viewNotice: "Pokaż pismo",
+      hideNotice: "Ukryj pismo",
+      downloadNotice: "Pobierz pismo",
+      allocationsCount: "Faktury: {{count}}",
+      offsetDateLabel: "{{date}}",
+      noticeTitle: "Projekt pisma do drugiej firmy",
       pageInfo: "Strona {{page}} z {{total}}",
       previous: "Poprzednia",
       next: "Następna",
     },
   },
   create: {
-    title: "Utwórz kompensatę wzajemną AR/AP",
-    titleShort: "Utwórz kompensatę",
+    title: "Nowa kompensata",
+    titleShort: "Nowa kompensata",
     description:
-      "Tworzy zbilansowany szkic kompensaty między otwartymi fakturami sprzedaży i zakupu tego samego kontrahenta.",
+      "Wybierz faktury, które się znoszą. Nic nie zostanie zaksięgowane, dopóki nie zatwierdzisz szkicu.",
     success: {
-      title: "Utworzono szkic kompensaty",
+      title: "Szkic zapisany",
       description: "Zbilansowany szkic kompensaty został zapisany.",
     },
     fields: {
@@ -208,12 +207,12 @@ export const translations: typeof enTranslations = {
         description: "Firma tworząca kompensatę.",
       },
       counterpartyName: {
-        label: "Nazwa kontrahenta",
+        label: "Nazwa w piśmie",
         description: "Nazwa kontrahenta dwustronnego.",
         placeholder: "Danube Partner Sp. z o.o.",
       },
       counterpartyTaxId: {
-        label: "NIP / VAT kontrahenta",
+        label: "Ich NIP / VAT UE",
         description: "Opcjonalny identyfikator podatkowy.",
         placeholder: "PL1234567890",
       },
@@ -224,8 +223,8 @@ export const translations: typeof enTranslations = {
         placeholder: "EUR",
       },
       offsetDate: {
-        label: "Data kompensaty",
-        description: "Data księgowa kompensaty (RRRR-MM-DD).",
+        label: "Data",
+        description: "Kompensata zostanie zaksięgowana z tą datą.",
         placeholder: "2026-12-07",
       },
       arAccountId: {
@@ -237,7 +236,7 @@ export const translations: typeof enTranslations = {
         description: "Opcjonalne ID aktywnego konta zobowiązań.",
       },
       writtenNoticeReference: {
-        label: "Numer oświadczenia",
+        label: "Numer umowy lub pisma",
         description: "Opcjonalny numer porozumienia lub oświadczenia.",
         placeholder: "NET-2026-01",
       },
@@ -270,41 +269,42 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Wstecz",
-      selectCandidate: "Wybierz kontrahenta",
+      selectCandidate: "Z kim kompensujesz?",
       selectCandidateHint:
         "Wybierz kontrahenta, aby wczytać otwarte faktury AR i AP.",
-      receivablesSection: "Faktury sprzedaży (AR)",
-      payablesSection: "Faktury zakupu (AP)",
-      openLabel: "Otwarte: {{amount}}",
+      receivablesSection: "Należy się Tobie",
+      payablesSection: "Do zapłaty",
+      openLabel: "Do zapłaty: {{amount}}",
       allocateLabel: "Kwota kompensaty",
-      arTotalLabel: "Suma AR",
-      apTotalLabel: "Suma AP",
+      arTotalLabel: "Z Twoich faktur",
+      apTotalLabel: "Z ich faktur",
       differenceLabel: "Różnica",
-      balancedBadge: "Zbilansowane",
-      unbalancedBadge: "Niezbilansowane",
-      autoBalance: "Zbilansuj automatycznie",
-      submitDraft: "Zapisz szkic kompensaty",
+      balancedBadge: "Obie strony się zgadzają",
+      unbalancedBadge: "Obie strony muszą być równe",
+      autoBalance: "Zaproponuj kwoty",
+      submitDraft: "Zapisz szkic",
       postNow: "Zaksięguj teraz",
       backToList: "Wszystkie kompensaty",
       noOpenDocs: "Wybierz firmę z otwartymi fakturami AR i AP.",
+      more: "Pismo i notatki",
     },
   },
   post: {
-    title: "Zaksięguj lub wycofaj kompensatę",
-    titleShort: "Zaksięguj / Wycofaj",
+    title: "Zaksięguj lub cofnij kompensatę",
+    titleShort: "Zaksięguj lub cofnij",
     description:
-      "Księguje szkic kompensaty atomowo w KG lub wycofuje zaksięgowaną kompensatę.",
+      "Zaksięgowanie oznacza wybrane kwoty po obu stronach jako zapłacone. Cofnięcie otwiera je ponownie.",
     success: {
-      title: "Kompensata zaktualizowana",
+      title: "Gotowe",
       description: "Zapisy KG i otwarte salda AR/AP zostały zaktualizowane.",
     },
     fields: {
       offsetId: {
-        label: "Kompensata wzajemna",
+        label: "Kompensata",
         description: "ID kompensaty do zaksięgowania lub wycofania.",
       },
       action: {
-        label: "Akcja",
+        label: "Co chcesz zrobić?",
         description: "POST aby zaksięgować szkic lub REVERSE aby wycofać.",
       },
       idempotencyKey: {
@@ -313,14 +313,14 @@ export const translations: typeof enTranslations = {
         placeholder: "post-offset-001",
       },
       reversalDate: {
-        label: "Data wycofania",
-        description: "Opcjonalna data RRRR-MM-DD dla zapisów wycofujących.",
-        placeholder: "2026-12-08",
+        label: "Cofnij z datą",
+        description: "Puste: dzień kompensaty.",
+        placeholder: "Dzień kompensaty",
       },
       reversalReason: {
-        label: "Powód wycofania",
+        label: "Powód",
         description: "Opcjonalny opis na zapisach wycofujących.",
-        placeholder: "Kontrahent zakwestionował rozliczenie",
+        placeholder: "np. wybrano złą fakturę",
       },
     },
     response: {
@@ -337,11 +337,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Wstecz",
-      submitPost: "Zaksięguj kompensatę w KG",
-      submitReverse: "Wycofaj kompensatę",
+      submitPost: "Zaksięguj",
+      submitReverse: "Cofnij kompensatę",
       glNotice:
         "Księgowanie tworzy zbilansowane zapisy zmniejszające należności i zobowiązania o identyczną kwotę przy zerowym saldzie konta rozliczeniowego.",
-      viewList: "Powrót do kompensat",
+      viewList: "Wszystkie kompensaty",
       postedSummary: "{{offsetNumber}} · {{status}} · {{total}}",
     },
   },

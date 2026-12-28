@@ -14,15 +14,15 @@ export const translations: typeof enTranslations = {
     offsetStatus: {
       DRAFT: "Koncept",
       POSTED: "Zaúčtovaný",
-      REVERSED: "Stornovaný",
+      REVERSED: "Vrátený",
     },
     offsetSide: {
       RECEIVABLE: "Pohľadávka (AR)",
       PAYABLE: "Záväzok (AP)",
     },
     postAction: {
-      POST: "Zaúčtovať zápočet do hlavnej knihy",
-      REVERSE: "Stornovať zaúčtovaný zápočet",
+      POST: "Zaúčtovať",
+      REVERSE: "Vrátiť späť",
     },
   },
   errors: {
@@ -64,17 +64,15 @@ export const translations: typeof enTranslations = {
       description: "Pred odchodom uložte alebo zahodte zmeny.",
     },
     unbalancedAllocations:
-      "Súčet započítaných pohľadávok sa musí rovnať súčtu započítaných záväzkov a byť väčší ako nula.",
-    emptyAllocations:
-      "Vyberte aspoň jednu otvorenú odberateľskú faktúru a jednu schválenú dodávateľskú faktúru.",
+      "Obe strany musia byť rovnaké a väčšie ako nula. Zmeňte sumy alebo použite návrh.",
+    emptyAllocations: "Zadajte sumu aspoň pri jednej faktúre na každej strane.",
     duplicateDocument:
       "Každá faktúra môže byť vo vzájomnom zápočte uvedená iba raz.",
     invalidAllocationAmount:
       "Každá započítaná suma musí byť kladné celé číslo v centoch.",
     mixedCurrency:
       "Všetky vybrané pohľadávky a záväzky musia mať rovnakú menu ako zápočet.",
-    overAllocation:
-      "Započítaná suma presahuje aktuálny otvorený zostatok dokladu {{documentNumber}}.",
+    overAllocation: "Suma je vyššia než neuhradený zvyšok {{documentNumber}}.",
     invalidCurrency: "Mena musí byť 3-písmenový veľký ISO kód.",
     invalidDate: "Dátum zápočtu musí byť platný dátum vo formáte RRRR-MM-DD.",
     invalidReversalDate:
@@ -100,10 +98,10 @@ export const translations: typeof enTranslations = {
       "Účtovný zápis vyrovnania je spárovaný s bankovým výpisom a nemožno ho stornovať.",
   },
   list: {
-    title: "Vzájomný zápočet pohľadávok a záväzkov",
-    titleShort: "Zápočet AR/AP",
+    title: "Vzájomný zápočet faktúr",
+    titleShort: "Zápočty",
     description:
-      "Prehľad otvorených bilaterálnych zostatkov, tvorba vyrovnaných návrhov zápočtu, atomické zaúčtovanie do hlavnej knihy a návrhy oznámení o zápočte.",
+      "Ak je zákazník aj vašim dodávateľom, započítajte obe strany a zaplaťte len rozdiel.",
     success: {
       title: "Vzájomné zápočty načítané",
       description: "Vhodní obchodní partneri a zápočty boli načítané.",
@@ -164,43 +162,42 @@ export const translations: typeof enTranslations = {
       maxOffsettableCents: "Max. započítateľné (centy)",
     },
     widget: {
-      createOffset: "Vytvoriť zápočet",
-      allStatuses: "Všetky stavy",
-      eligibleHeading: "Vhodní bilaterálni partneri",
+      createOffset: "Nový zápočet",
+      allStatuses: "Všetky",
+      eligibleHeading: "Dlhujete si navzájom",
       eligibleSubtitle:
-        "Partneri s otvorenými odberateľskými faktúrami (AR) aj schválenými dodávateľskými faktúrami (AP) v rovnakej mene.",
-      noEligibleTitle: "Žiadne vhodné bilaterálne zostatky",
+        "Neuhradené faktúry od vás a neuhradené faktúry pre vás v rovnakej mene.",
+      noEligibleTitle: "Nie je čo započítať",
       noEligibleMessage:
-        "Partneri sa zobrazia, keď budú mať otvorené pohľadávky aj záväzky v rovnakej mene.",
-      openReceivables: "Otvorené AR",
-      openPayables: "Otvorené AP",
-      maxOffsettable: "Max. zápočet",
-      documentsSummary: "{{arCount}} AR · {{apCount}} AP",
-      createFromCounterparty: "Vytvoriť zápočet",
-      offsetsHeading: "Vzájomné zápočty",
+        "Firma sa tu zobrazí, keď vám dlhuje faktúru a vy dlhujete faktúru jej v rovnakej mene.",
+      openReceivables: "Dlhujú vám",
+      openPayables: "Dlhujete im",
+      maxOffsettable: "Možno započítať",
+      documentsSummary: "Vydané: {{arCount}}, prijaté: {{apCount}}",
+      createFromCounterparty: "Započítať",
+      offsetsHeading: "Vaše zápočty",
       emptyTitle: "Zatiaľ žiadne zápočty",
-      emptyMessage:
-        "Vytvorte vyrovnaný zápočet z vhodného partnera alebo zadajte alokácie ručne.",
+      emptyMessage: "Vyberte firmu vyššie a vytvorte prvý.",
       postAction: "Zaúčtovať",
-      reverseAction: "Stornovať",
-      viewNotice: "Oznámenie",
-      hideNotice: "Skryť oznámenie",
-      downloadNotice: "Stiahnuť oznámenie (.md)",
-      allocationsCount: "{{count}} položiek",
-      offsetDateLabel: "Dátum: {{date}}",
-      noticeTitle: "Návrh oznámenia o vzájomnom zápočte",
+      reverseAction: "Vrátiť späť",
+      viewNotice: "Zobraziť list",
+      hideNotice: "Skryť list",
+      downloadNotice: "Stiahnuť list",
+      allocationsCount: "Faktúry: {{count}}",
+      offsetDateLabel: "{{date}}",
+      noticeTitle: "Návrh listu druhej firme",
       pageInfo: "Strana {{page}} z {{total}}",
       previous: "Predchádzajúca",
       next: "Ďalšia",
     },
   },
   create: {
-    title: "Vytvoriť vzájomný zápočet AR/AP",
-    titleShort: "Vytvoriť zápočet",
+    title: "Nový zápočet",
+    titleShort: "Nový zápočet",
     description:
-      "Vytvorí vyrovnaný koncept vzájomného zápočtu medzi otvorenými pohľadávkami a záväzkami toho istého partnera.",
+      "Vyberte faktúry, ktoré sa navzájom vyrovnajú. Kým návrh nepotvrdíte, nič sa nezaúčtuje.",
     success: {
-      title: "Koncept zápočtu vytvorený",
+      title: "Návrh uložený",
       description:
         "Vyrovnaný koncept vzájomného zápočtu je uložený a pripravený na zaúčtovanie.",
     },
@@ -210,12 +207,12 @@ export const translations: typeof enTranslations = {
         description: "Spoločnosť vytvárajúca vzájomný zápočet.",
       },
       counterpartyName: {
-        label: "Názov partnera",
+        label: "Názov v liste",
         description: "Obchodný názov protistrany.",
         placeholder: "Danube Partner s.r.o.",
       },
       counterpartyTaxId: {
-        label: "IČ DPH / DIČ partnera",
+        label: "Ich IČ DPH",
         description: "Voliteľné daňové alebo DPH identifikačné číslo.",
         placeholder: "SK2020123456",
       },
@@ -225,8 +222,8 @@ export const translations: typeof enTranslations = {
         placeholder: "EUR",
       },
       offsetDate: {
-        label: "Dátum zápočtu",
-        description: "Účinný dátum zápočtu (RRRR-MM-DD).",
+        label: "Dátum",
+        description: "Zápočet sa zaúčtuje k tomuto dňu.",
         placeholder: "2026-12-07",
       },
       arAccountId: {
@@ -238,7 +235,7 @@ export const translations: typeof enTranslations = {
         description: "Voliteľné ID aktívneho účtu záväzkov.",
       },
       writtenNoticeReference: {
-        label: "Referencia písomného oznámenia",
+        label: "Číslo dohody alebo listu",
         description: "Voliteľné číslo zmluvy alebo dohody o zápočte.",
         placeholder: "NET-2026-01",
       },
@@ -271,42 +268,43 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Späť",
-      selectCandidate: "Vybrať vhodného partnera",
+      selectCandidate: "S kým započítavate?",
       selectCandidateHint:
         "Vyberte obchodného partnera na predvyplnenie otvorených pohľadávok a záväzkov.",
-      receivablesSection: "Pohľadávky (Odberateľské faktúry)",
-      payablesSection: "Záväzky (Dodávateľské faktúry)",
-      openLabel: "Otvorené: {{amount}}",
+      receivablesSection: "Dlhujú vám",
+      payablesSection: "Dlhujete im",
+      openLabel: "Neuhradené: {{amount}}",
       allocateLabel: "Suma zápočtu",
-      arTotalLabel: "Spolu AR",
-      apTotalLabel: "Spolu AP",
+      arTotalLabel: "Z vašich faktúr",
+      apTotalLabel: "Z ich faktúr",
       differenceLabel: "Rozdiel",
-      balancedBadge: "Vyrovnané",
-      unbalancedBadge: "Nevyrovnané",
-      autoBalance: "Automaticky vyrovnať",
-      submitDraft: "Vytvoriť koncept zápočtu",
+      balancedBadge: "Obe strany sedia",
+      unbalancedBadge: "Obe strany musia byť rovnaké",
+      autoBalance: "Navrhnúť sumy",
+      submitDraft: "Uložiť návrh",
       postNow: "Zaúčtovať teraz",
       backToList: "Zobraziť všetky zápočty",
       noOpenDocs: "Vyberte spoločnosť s otvorenými pohľadávkami a záväzkami.",
+      more: "List a poznámky",
     },
   },
   post: {
-    title: "Zaúčtovať alebo stornovať zápočet",
-    titleShort: "Zaúčtovať / Stornovať",
+    title: "Zaúčtovať alebo vrátiť zápočet",
+    titleShort: "Zaúčtovať alebo vrátiť",
     description:
-      "Atomicky zaúčtuje koncept vzájomného zápočtu do hlavnej knihy alebo stornuje zaúčtovaný zápočet.",
+      "Zaúčtovaním sa vybrané sumy na oboch stranách označia ako uhradené. Vrátením sa znova otvoria.",
     success: {
-      title: "Vzájomný zápočet aktualizovaný",
+      title: "Hotovo",
       description:
         "Zápisy v hlavnej knihe a otvorené zostatky AR/AP boli atomicky aktualizované.",
     },
     fields: {
       offsetId: {
-        label: "Vzájomný zápočet",
+        label: "Zápočet",
         description: "ID vzájomného zápočtu na zaúčtovanie alebo stornovanie.",
       },
       action: {
-        label: "Akcia",
+        label: "Čo chcete urobiť?",
         description:
           "Vyberte POST na zaúčtovanie alebo REVERSE na stornovanie.",
       },
@@ -316,14 +314,14 @@ export const translations: typeof enTranslations = {
         placeholder: "post-offset-001",
       },
       reversalDate: {
-        label: "Dátum storna",
-        description: "Voliteľný dátum storna vo formáte RRRR-MM-DD.",
-        placeholder: "2026-12-08",
+        label: "Vrátiť k dátumu",
+        description: "Prázdne: deň zápočtu.",
+        placeholder: "Deň zápočtu",
       },
       reversalReason: {
-        label: "Dôvod storna",
+        label: "Dôvod",
         description: "Voliteľná poznámka zaznamenaná na storno zápisoch.",
-        placeholder: "Protistrana namietala alokáciu",
+        placeholder: "napr. vybraná nesprávna faktúra",
       },
     },
     response: {
@@ -340,11 +338,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Späť",
-      submitPost: "Zaúčtovať zápočet do hlavnej knihy",
-      submitReverse: "Stornovať zápočet",
+      submitPost: "Zaúčtovať zápočet",
+      submitReverse: "Vrátiť zápočet",
       glNotice:
         "Zaúčtovanie vytvorí vyrovnané zápisy znižujúce pohľadávky aj záväzky o rovnakú sumu s nulovým zostatkom zúčtovacieho účtu.",
-      viewList: "Späť na vzájomné zápočty",
+      viewList: "Všetky zápočty",
       postedSummary: "{{offsetNumber}} · {{status}} · {{total}}",
     },
   },

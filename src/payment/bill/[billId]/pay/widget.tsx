@@ -55,6 +55,7 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { utcDayFromPickerDate } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
@@ -63,6 +64,7 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { type JSX, useEffect, useRef, useState } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import accountsDefinition from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
 import { DocumentField } from "@/finance/document-form";
@@ -374,14 +376,9 @@ export function BillPayWidget({
                 </Select>
               </DocumentField>
             ) : (
-              <EntityPickerFieldWidget
+              <AccountFieldWidget
                 fieldName="accountNodeId"
                 field={withValue(field.children.accountNodeId, undefined, null)}
-                listData={{
-                  companyId: bill.companyId,
-                  postableOnly: true,
-                  subtypes: [AccountSubtype.BANK, AccountSubtype.CASH],
-                }}
               />
             )}
             <DateFieldWidget
@@ -406,7 +403,7 @@ export function BillPayWidget({
                 <Span className="col-span-full text-sm text-muted-foreground">
                   {t("post.widget.fxHint")}
                 </Span>
-                <TextFieldWidget
+                <CurrencySelectFieldWidget
                   fieldName="paymentCurrency"
                   field={withValue(
                     field.children.paymentCurrency,
@@ -466,14 +463,14 @@ export function BillPayWidget({
                 )}
               </AdminFormSection>
               <AdminFormSection title={t("post.widget.difference")} columns={2}>
-                <EntityPickerFieldWidget
+                <AccountFieldWidget
                   fieldName="writeOffAccountId"
                   field={withValue(
                     field.children.writeOffAccountId,
                     undefined,
                     null,
                   )}
-                  listData={{ companyId: bill.companyId, postableOnly: true }}
+                  companyId={bill.companyId}
                 />
                 <TextFieldWidget
                   fieldName="writeOffReason"

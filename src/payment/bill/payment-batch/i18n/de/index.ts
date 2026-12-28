@@ -71,8 +71,7 @@ export const translations: typeof enTranslations = {
       title: "Ungespeicherte Änderungen",
       description: "Sie haben ungespeicherte Änderungen.",
     },
-    emptyItems:
-      "Wählen Sie mindestens eine freigegebene Rechnung für den Zahlungsstapel aus.",
+    emptyItems: "Wählen Sie mindestens eine Rechnung aus.",
     duplicateBillInRequest:
       "Rechnung {{billId}} ist in diesem Stapel mehrfach aufgeführt.",
     billNotFound:
@@ -80,28 +79,28 @@ export const translations: typeof enTranslations = {
     billNotApproved:
       "Rechnung {{billNumber}} hat den Status {{status}} und muss vor der Aufnahme in einen Zahlungsstapel freigegeben sein.",
     mixedCurrencies:
-      "Alle Rechnungen in einem Zahlungsstapel müssen dieselbe Währung haben (gefunden: {{first}} und {{other}}).",
+      "Bezahlen Sie Rechnungen in {{first}} und {{other}} in getrennten Läufen.",
     billZeroOpenAmount:
-      "Rechnung {{billNumber}} hat keinen offenen Restbetrag mehr.",
+      "Rechnung {{billNumber}} ist schon vollständig bezahlt.",
     amountExceedsOpen:
       "Der angeforderte Betrag {{requested}} für Rechnung {{billNumber}} übersteigt den offenen Betrag von {{open}}.",
     billInActiveBatch:
-      "Rechnung {{billNumber}} ist bereits im aktiven Zahlungsstapel {{batchNumber}} enthalten.",
+      "Rechnung {{billNumber}} ist schon im Zahlungslauf {{batchNumber}}.",
     missingDebtorIban:
-      "Geben Sie eine Auftraggeber-IBAN an oder hinterlegen Sie zunächst die Bankdaten des Unternehmens.",
+      "Wir wissen nicht, von welchem Konto bezahlt werden soll. Geben Sie Ihre IBAN hier ein oder hinterlegen Sie sie einmal in den Zahlungseinstellungen.",
     invalidDebtorIban:
-      "Auftraggeber-IBAN {{iban}} ist ungültig (ISO 13616 Mod-97-Prüfung fehlgeschlagen).",
+      "Ihre IBAN {{iban}} ist ungültig. Prüfen Sie sie auf Tippfehler.",
     invalidDebtorBic: "Auftraggeber-BIC {{bic}} ist ungültig.",
     missingCreditorIban:
-      "Geben Sie eine Empfänger-IBAN für Rechnung {{billNumber}} an.",
+      "Geben Sie die IBAN des Lieferanten für Rechnung {{billNumber}} ein.",
     invalidCreditorIban:
-      "Empfänger-IBAN {{iban}} für Rechnung {{billNumber}} ist ungültig (ISO 13616 Mod-97-Prüfung fehlgeschlagen).",
+      "Die IBAN {{iban}} des Lieferanten bei Rechnung {{billNumber}} ist ungültig. Prüfen Sie sie auf Tippfehler.",
     invalidCreditorBic:
       "Empfänger-BIC {{bic}} für Rechnung {{billNumber}} ist ungültig.",
     selfApprovalForbidden:
-      "Vier-Augen-Verstoß: Der Ersteller dieses Stapels darf ihn nicht selbst freigeben oder ablehnen. Ein anderer Unternehmens-Admin muss prüfen.",
+      "Sie haben diesen Lauf erstellt. Jemand anderes im Unternehmen muss ihn freigeben.",
     staleRevision:
-      "Dieser Zahlungsstapel wurde durch eine andere Anfrage geändert (erwartete Revision {{expected}}, aktuelle Revision {{current}}). Bitte neu laden.",
+      "Jemand hat diesen Lauf inzwischen geändert (Version {{expected}}, jetzt {{current}}). Laden Sie die Seite neu.",
     invalidStatusTransition:
       "Aktion {{action}} ist im Stapelstatus {{status}} nicht zulässig.",
     billChangedSincePrep:
@@ -109,15 +108,15 @@ export const translations: typeof enTranslations = {
     exportRequiresApproved:
       "Der Zahlungsstapel muss vor dem Export freigegeben sein (aktueller Status: {{status}}).",
     sepaRequiresEur:
-      "SEPA pain.001.001.03 erfordert die Währung EUR (Stapelwährung ist {{currency}}). Verwenden Sie stattdessen den CSV- oder JSON-Export.",
+      "Die Bankdatei (SEPA) gibt es nur für Euro. Wählen Sie für {{currency}} CSV oder JSON.",
     invalidExecutionDate:
-      "Geben Sie ein gültiges Ausführungsdatum ein (JJJJ-MM-TT).",
+      "Wählen Sie den Tag, an dem die Bank überweisen soll.",
   },
   list: {
-    title: "Zahlungsstapel",
-    titleShort: "Zahlungsstapel",
+    title: "Zahlungsläufe",
+    titleShort: "Zahlungsläufe",
     description:
-      "Lieferanten-Sammelzahlungen vor dem Bank-Upload vorbereiten, im Vier-Augen-Prinzip freigeben und exportieren.",
+      "Mehrere Lieferantenrechnungen mit einer Bankdatei bezahlen. Vorher gibt eine zweite Person sie frei.",
     success: {
       title: "Zahlungsstapel geladen",
       description: "Zahlungsstapel erfolgreich abgerufen.",
@@ -161,12 +160,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       allStatuses: "Alle",
-      prepareBatch: "Zahlungsstapel vorbereiten",
-      emptyTitle: "Noch keine Zahlungsstapel",
+      prepareBatch: "Neuer Zahlungslauf",
+      emptyTitle: "Noch keine Zahlungsläufe",
       emptyMessage:
-        "Bereiten Sie einen Zahlungsstapel aus freigegebenen Lieferantenrechnungen vor, um ihn im Vier-Augen-Prinzip freizugeben und eine Bankdatei zu exportieren.",
+        "Wählen Sie freigegebene Rechnungen aus und erhalten Sie eine Datei für Ihre Bank.",
       itemsCount: "{{count}} Rechnungen",
-      executionDate: "Ausführung {{date}}",
+      executionDate: "Zahlung am {{date}}",
       pageInfo: "Seite {{page}} von {{total}}",
       previous: "Zurück",
       next: "Weiter",
@@ -174,14 +173,14 @@ export const translations: typeof enTranslations = {
     },
   },
   create: {
-    title: "Zahlungsstapel vorbereiten",
-    titleShort: "Stapel vorbereiten",
+    title: "Neuer Zahlungslauf",
+    titleShort: "Neuer Zahlungslauf",
     description:
-      "Freigegebene Lieferantenrechnungen einer Währung zu einem Zahlungsstapel für das Vier-Augen-Prinzip bündeln.",
+      "Wählen Sie die Rechnungen, die Sie zusammen bezahlen. Eine zweite Person gibt den Lauf frei, dann erhalten Sie die Bankdatei.",
     success: {
-      title: "Zahlungsstapel vorbereitet",
+      title: "Zahlungslauf gespeichert",
       description:
-        "Stapel zur Prüfung bereitgestellt. Offene Posten und Hauptbuch bleiben unverändert.",
+        "Noch ist nichts bezahlt. Als Nächstes gibt eine zweite Person den Lauf frei.",
     },
     fields: {
       companyId: {
@@ -190,24 +189,24 @@ export const translations: typeof enTranslations = {
           "Unternehmen, das die ausgewählten Lieferantenrechnungen bezahlt",
       },
       requestedExecutionDate: {
-        label: "Gewünschtes Ausführungsdatum",
-        description: "Ziel-Ausführungsdatum der Bank (JJJJ-MM-TT)",
+        label: "Bezahlen am",
+        description: "An diesem Tag soll die Bank überweisen.",
         placeholder: "2026-12-10",
       },
       debtorName: {
-        label: "Auftraggebername",
+        label: "Kontoinhaber",
         description: "Kontoinhaber (Standard: Bankprofil des Unternehmens)",
-        placeholder: "Muster GmbH",
+        placeholder: "Aus Ihren Unternehmensdaten",
       },
       debtorIban: {
-        label: "Auftraggeber-IBAN",
+        label: "Ihre IBAN",
         description: "Zahlendes Bankkonto (Mod-97-geprüft)",
-        placeholder: "DE89370400440532013000",
+        placeholder: "Aus Ihren Unternehmensdaten",
       },
       debtorBic: {
-        label: "Auftraggeber-BIC",
+        label: "Ihr BIC",
         description: "Optionaler SWIFT/BIC-Code der zahlenden Bank",
-        placeholder: "COBADEFFXXX",
+        placeholder: "Aus Ihren Unternehmensdaten",
       },
       billIds: {
         label: "Freigegebene Rechnungs-IDs",
@@ -227,12 +226,11 @@ export const translations: typeof enTranslations = {
       },
       saveAsDraft: {
         label: "Als Entwurf speichern",
-        description:
-          "Im Status ENTWURF speichern statt zur Freigabe vorzulegen",
+        description: "Vorerst nur für Sie, ohne Freigabe anzufordern.",
       },
       dryRun: {
-        label: "Testlauf-Vorschau",
-        description: "Alle Rechnungen und IBANs ohne Speicherung prüfen",
+        label: "Nur prüfen, nicht speichern",
+        description: "Zeigt, ob alle Rechnungen und Kontonummern stimmen.",
       },
     },
     response: {
@@ -248,32 +246,33 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Zurück",
-      debtorSection: "Auftraggeberkonto & Termin",
-      billsSection: "Freigegebene Lieferantenrechnungen auswählen",
+      debtorSection: "Von einem anderen Konto bezahlen",
+      billsSection: "Welche Rechnungen möchten Sie bezahlen?",
       selectCompanyFirst:
-        "Wählen Sie zuerst ein Unternehmen aus, um freigegebene Rechnungen zu laden.",
+        "Wählen Sie ein Unternehmen, um dessen freigegebene Rechnungen zu sehen.",
       noApprovedBills:
-        "Keine freigegebenen Lieferantenrechnungen für dieses Unternehmen gefunden.",
+        "Keine freigegebenen Rechnungen. Geben Sie zuerst eine Lieferantenrechnung frei.",
       selectBill: "Aufnehmen",
-      creditorIban: "Empfänger-IBAN",
-      creditorBic: "Empfänger-BIC (optional)",
+      creditorIban: "IBAN des Lieferanten",
+      creditorBic: "BIC des Lieferanten",
       remittanceInfo: "Verwendungszweck",
       amount: "Zahlbetrag",
-      summaryTitle: "Stapelübersicht",
-      selectedCount: "Ausgewählte Rechnungen",
-      controlSum: "Kontrollsumme",
+      summaryTitle: "Summe",
+      selectedCount: "Rechnungen",
+      controlSum: "Zu zahlen",
       currencyLabel: "Stapelwährung",
-      submitButton: "Stapel zur Freigabe vorbereiten",
-      dryRunTitle: "Testlauf-Prüfung bestanden",
+      submitButton: "Zahlungslauf erstellen",
+      dryRunTitle: "Alles in Ordnung",
       dryRunMessage:
-        "{{count}} Rechnungen über insgesamt {{total}} validiert. Es wurde kein Stapel gespeichert.",
+        "Rechnungen: {{count}}, zusammen {{total}}. Noch ist nichts gespeichert. Erstellen Sie den Zahlungslauf unten.",
       idempotentReplay:
         "Bestehender Stapel für diesen Idempotenzschlüssel zurückgegeben.",
-      viewBatch: "Zahlungsstapel öffnen",
+      viewBatch: "Zahlungslauf öffnen",
       prepareAnother: "Weiteren Stapel vorbereiten",
       billTotalLabel: "Rechnungssumme: {{amount}}",
       noGlMutationNotice:
         "Die Vorbereitung eines Zahlungsstapels verändert weder Kreditorensalden noch Hauptbuchbuchungen.",
+      savedAccount: "Beim Lieferanten hinterlegt",
     },
   },
   get: {
@@ -343,10 +342,10 @@ export const translations: typeof enTranslations = {
     },
   },
   approve: {
-    title: "Zahlungsstapel prüfen",
-    titleShort: "Stapel freigeben",
+    title: "Zahlungslauf freigeben oder ablehnen",
+    titleShort: "Freigeben",
     description:
-      "Vier-Augen-Freigabe für einen vorbereiteten Zahlungsstapel. Erfordert einen anderen Unternehmens-Admin als den Ersteller.",
+      "Freigeben muss jemand anderes als die Person, die den Lauf erstellt hat.",
     success: {
       title: "Zahlungsstapel aktualisiert",
       description: "Freigabeentscheidung gespeichert.",
@@ -361,7 +360,7 @@ export const translations: typeof enTranslations = {
         description: "Zahlungsstapel freigeben, ablehnen oder stornieren",
       },
       expectedRevision: {
-        label: "Erwartete Revision",
+        label: "Version",
         description: "Revisionsnummer für optimistische Sperre",
       },
       note: {
@@ -381,13 +380,13 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Zurück",
-      submitApprove: "Zahlungsstapel freigeben",
-      submitReject: "Zahlungsstapel ablehnen",
-      submitCancel: "Zahlungsstapel stornieren",
+      submitApprove: "Freigeben",
+      submitReject: "Ablehnen",
+      submitCancel: "Zahlungslauf abbrechen",
       makerCheckerNotice:
-        "Bei der Freigabe wird erneut geprüft, ob alle Rechnungen noch freigegeben sind und ausreichend offen stehen, und Ihre Benutzer-ID als Prüfer protokolliert.",
+        "Vor der Freigabe wird nochmals geprüft, ob jede Rechnung offen und freigegeben ist.",
       selfApprovalBlocked:
-        "Sie haben diesen Stapel vorbereitet. Das Vier-Augen-Prinzip verhindert eine Selbstfreigabe; bitten Sie einen anderen Unternehmens-Admin um Prüfung.",
+        "Sie haben diesen Lauf erstellt. Jemand anderes im Unternehmen muss ihn freigeben.",
       batchSummary: "{{batchNumber}} · {{count}} Rechnungen · {{total}}",
       viewBatch: "Zurück zum Stapel",
       exportNow: "Zahlungsdatei exportieren",
@@ -396,8 +395,7 @@ export const translations: typeof enTranslations = {
   export: {
     title: "Zahlungsdatei exportieren",
     titleShort: "Datei exportieren",
-    description:
-      "ISO 20022 SEPA pain.001.001.03 XML (EUR) oder strukturierte CSV/JSON-Zahlungsdatei für einen freigegebenen Stapel erzeugen.",
+    description: "Holen Sie die Datei, die Sie im Online-Banking hochladen.",
     success: {
       title: "Zahlungsdatei erstellt",
       description: "Zahlungsdatei generiert und Prüfsumme protokolliert.",

@@ -39,6 +39,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useRef, useState } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
 import { DocumentVatPicker } from "@/finance/document-vat-picker";
 import {
@@ -486,18 +487,11 @@ export function InvoiceLineAddWidget({
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent className="grid grid-cols-1 gap-3 px-4 pb-4 @md:grid-cols-2">
-          <EntityPickerFieldWidget
+          <AccountFieldWidget
             fieldName="revenueAccountId"
             field={withValue(field.children.revenueAccountId, undefined, null)}
-            listData={
-              detail?.companyId
-                ? {
-                    companyId: detail.companyId,
-                    postableOnly: true,
-                    subtypes: REVENUE_PICKER_SUBTYPES,
-                  }
-                : undefined
-            }
+            companyId={detail?.companyId}
+            subtypes={REVENUE_PICKER_SUBTYPES}
           />
           <EntityPickerFieldWidget
             fieldName="dimensionId"

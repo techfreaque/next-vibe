@@ -38,8 +38,10 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { DecimalTextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/decimal-text-widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -495,14 +497,16 @@ export function CreditLimitsPostWidget({
         <ResultBanner variant="success" title={t("limits.saveSuccess")} />
       )}
 
-      <AdminFormSection title={t("fields.action")} columns={2}>
+      <AdminFormSection title={t(`limitActions.${action}`)} columns={2}>
         {!toolCompanyId && (
           <EntityPickerFieldWidget
             fieldName="companyId"
             field={field.children.companyId}
           />
         )}
-        <SelectFieldWidget fieldName="action" field={field.children.action} />
+        {!navigation.canGoBack && (
+          <SelectFieldWidget fieldName="action" field={field.children.action} />
+        )}
         <TextFieldWidget
           fieldName="customerEmail"
           field={field.children.customerEmail}
@@ -516,16 +520,18 @@ export function CreditLimitsPostWidget({
               fieldName="customerName"
               field={field.children.customerName}
             />
-            <TextFieldWidget
+            <CurrencySelectFieldWidget
               fieldName="currency"
               field={field.children.currency}
             />
-            <TextFieldWidget
+            <DecimalTextFieldWidget
               fieldName="creditLimit"
+              suffix={form?.watch("currency")}
               field={field.children.creditLimit}
             />
             <NumberFieldWidget
               fieldName="warningThresholdPercent"
+              presentation="quantity"
               field={field.children.warningThresholdPercent}
             />
           </AdminFormSection>

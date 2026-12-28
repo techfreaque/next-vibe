@@ -1,11 +1,17 @@
 "use client";
 
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "next-vibe/ui/components/alert";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Building } from "next-vibe/ui/components/icons/Building";
 import { Calendar } from "next-vibe/ui/components/icons/Calendar";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { Info } from "next-vibe/ui/components/icons/Info";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
@@ -14,6 +20,13 @@ import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
@@ -35,12 +48,14 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { DecimalTextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/decimal-text-widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -51,6 +66,7 @@ import { type JSX, useEffect, useMemo } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
+import invoiceDefinition from "@/payment/invoice/[invoiceId]/get/definition";
 
 import { buildInstalmentSchedule, parseMoneyToCents } from "../calculator";
 import type { InstalmentItemStatus, InstalmentPlanStatus } from "../enum";
@@ -87,6 +103,11 @@ function itemStatusVariant(
   return ITEM_STATUS_VARIANTS[status];
 }
 
+/** What is still missing on one instalment. */
+function openPart(item: { amount: string; paidAmount: string }): string {
+  return (Number(item.amount) - Number(item.paidAmount)).toFixed(2);
+}
+
 export function InstalmentPlansGetWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
@@ -94,14 +115,10 @@ export function InstalmentPlansGetWidget(): JSX.Element {
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
   const navigation = useWidgetNavigation();
-  const logger = useWidgetLogger();
-  const user = useWidgetUser();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const toolCompanyId = useToolCompanyId();
   const companyId = form?.watch("companyId") ?? toolCompanyId;
-
-  const quickMutate = useApiMutation(definition.POST, logger, user);
 
   useEffect(() => {
     if (!interactive || !form || !toolCompanyId) {
@@ -184,37 +201,25 @@ export function InstalmentPlansGetWidget(): JSX.Element {
     });
   };
 
-  const markDefaultedNow = (planId: string): void => {
+  /** Ends a plan: shown once more with room for a note before it is saved. */
+  const openEndPlan = (
+    planId: string,
+    action: "mark_defaulted" | "cancel_plan",
+  ): void => {
     if (!companyId) {
       return;
     }
-    quickMutate.mutate({
-      requestData: {
+    navigation.push(definition.POST, {
+      data: {
         companyId,
-        action: "mark_defaulted",
+        action,
         planId,
         instalmentCount: 3,
         cadence: "MONTHLY",
         intervalDays: 30,
         instalmentIndex: null,
       },
-    });
-  };
-
-  const cancelPlanNow = (planId: string): void => {
-    if (!companyId) {
-      return;
-    }
-    quickMutate.mutate({
-      requestData: {
-        companyId,
-        action: "cancel_plan",
-        planId,
-        instalmentCount: 3,
-        cadence: "MONTHLY",
-        intervalDays: 30,
-        instalmentIndex: null,
-      },
+      popNavigationOnSuccess: 1,
     });
   };
 
@@ -417,8 +422,9 @@ export function InstalmentPlansGetWidget(): JSX.Element {
                                   type="button"
                                   size="sm"
                                   variant="outline"
-                                  disabled={quickMutate.isPending}
-                                  onClick={() => markDefaultedNow(plan.id)}
+                                  onClick={() =>
+                                    openEndPlan(plan.id, "mark_defaulted")
+                                  }
                                 >
                                   {t("instalments.markDefaultedAction")}
                                 </Button>
@@ -427,8 +433,9 @@ export function InstalmentPlansGetWidget(): JSX.Element {
                                 type="button"
                                 size="sm"
                                 variant="ghost"
-                                disabled={quickMutate.isPending}
-                                onClick={() => cancelPlanNow(plan.id)}
+                                onClick={() =>
+                                  openEndPlan(plan.id, "cancel_plan")
+                                }
                               >
                                 {t("instalments.cancelAction")}
                               </Button>
@@ -473,7 +480,7 @@ export function InstalmentPlansGetWidget(): JSX.Element {
                                 openRecordPayment(
                                   plan.id,
                                   inst.index,
-                                  inst.amount,
+                                  openPart(inst),
                                 )
                               }
                             >
@@ -543,7 +550,10 @@ export function InstalmentPlansPostWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
   const toolCompanyId = useToolCompanyId();
+  const companyId = form?.watch("companyId") ?? toolCompanyId;
 
   const action = form?.watch("action") ?? "create_plan";
   const totalAgreedRaw = form?.watch("totalAgreedAmount");
@@ -560,6 +570,101 @@ export function InstalmentPlansPostWidget({
       form.setValue("companyId", toolCompanyId, { shouldDirty: false });
     }
   }, [form, interactive, toolCompanyId]);
+
+  const chosenInvoiceId = form?.watch("invoiceId");
+  const plansRead = useEndpoint(
+    definition,
+    useMemo(
+      () => ({
+        read: {
+          initialState: { companyId },
+          queryOptions: { enabled: interactive && Boolean(companyId) },
+        },
+      }),
+      [companyId, interactive],
+    ),
+    logger,
+    user,
+  ).read;
+  const plans = (
+    plansRead?.response?.success ? plansRead.response.data.items : []
+  ).filter(
+    (plan) =>
+      plan.status === "ACTIVE" ||
+      (plan.status === "DEFAULTED" && action !== "record_payment"),
+  );
+  const planId = form?.watch("planId");
+  const plan = plans.find((entry) => entry.id === planId);
+  const instalmentIndex = form?.watch("instalmentIndex");
+  const openItems = (plan?.instalments ?? []).filter(
+    (item) => item.status !== "PAID",
+  );
+
+  const invoice = useApiQuery({
+    endpoint: invoiceDefinition.GET,
+    urlPathParams: { invoiceId: chosenInvoiceId ?? "" },
+    options: { enabled: interactive && Boolean(chosenInvoiceId) },
+    logger,
+    user,
+  }).data;
+  const invoiceOpen = invoice?.amountDue;
+  const currency =
+    (action === "create_plan" ? invoice?.currency : plan?.currency) ??
+    undefined;
+
+  // The plan covers what is still open until the person enters less.
+  useEffect(() => {
+    if (action !== "create_plan" || typeof invoiceOpen !== "number") {
+      return;
+    }
+    if (!form.getValues("totalAgreedAmount")) {
+      form.setValue("totalAgreedAmount", invoiceOpen.toFixed(2));
+    }
+  }, [action, form, invoiceOpen]);
+
+  const openInvoicePayment = (invoiceId: string): void => {
+    void import("@/payment/invoice/[invoiceId]/record-payment/definition").then(
+      (m) => navigation.push(m.default.POST, { urlPathParams: { invoiceId } }),
+    );
+  };
+
+  const choosePlan = (next: (typeof plans)[number] | undefined): void => {
+    form.setValue("planId", next?.id, { shouldDirty: true });
+    if (action === "renegotiate_plan") {
+      form.setValue("totalAgreedAmount", next?.totalRemainingAmount);
+      return;
+    }
+    chooseItem(next?.instalments.find((item) => item.status !== "PAID"));
+  };
+  const chooseItem = (item: (typeof openItems)[number] | undefined): void => {
+    form.setValue("instalmentIndex", item?.index ?? null, {
+      shouldDirty: true,
+    });
+    form.setValue("paymentAmount", item ? openPart(item) : undefined);
+  };
+
+  const planPicker = (
+    <Div className="flex flex-col gap-1">
+      <Span className="text-sm font-medium">{t("fields.planId")}</Span>
+      <Select
+        value={plan?.id ?? ""}
+        onValueChange={(value) =>
+          choosePlan(plans.find((entry) => entry.id === value))
+        }
+      >
+        <SelectTrigger aria-label={t("fields.planId")}>
+          <SelectValue placeholder={t("instalments.choosePlan")} />
+        </SelectTrigger>
+        <SelectContent>
+          {plans.map((entry) => (
+            <SelectItem key={entry.id} value={entry.id}>
+              {`${entry.invoiceNumber} · ${entry.planNumber} · ${formatMoney(entry.totalRemainingAmount, entry.currency, locale)}`}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Div>
+  );
 
   const previewSchedule = useMemo(() => {
     if (action !== "create_plan" && action !== "renegotiate_plan") {
@@ -600,6 +705,12 @@ export function InstalmentPlansPostWidget({
     </Button>
   ) : undefined;
 
+  const noteField = (
+    <Div className="@md:col-span-2">
+      <TextareaFieldWidget fieldName="note" field={field.children.note} />
+    </Div>
+  );
+
   return (
     <AdminForm
       title={t("instalments.saveTitle")}
@@ -619,24 +730,51 @@ export function InstalmentPlansPostWidget({
         />
       )}
 
-      <AdminFormSection title={t("fields.action")} columns={2}>
-        {!toolCompanyId && (
-          <EntityPickerFieldWidget
-            fieldName="companyId"
-            field={field.children.companyId}
-          />
-        )}
-        <SelectFieldWidget fieldName="action" field={field.children.action} />
-      </AdminFormSection>
+      {(!navigation.canGoBack || !toolCompanyId) && (
+        <AdminFormSection title={t("fields.action")} columns={2}>
+          {!toolCompanyId && (
+            <EntityPickerFieldWidget
+              fieldName="companyId"
+              field={field.children.companyId}
+            />
+          )}
+          <SelectFieldWidget fieldName="action" field={field.children.action} />
+        </AdminFormSection>
+      )}
+
+      {interactive && action === "record_payment" && plan && (
+        <Alert icon={Info}>
+          <AlertTitle>{t("instalments.bookTitle")}</AlertTitle>
+          <AlertDescription>
+            <Div className="flex flex-wrap items-center justify-between gap-3">
+              <Span>
+                {t("instalments.bookHint", { invoice: plan.invoiceNumber })}
+              </Span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => openInvoicePayment(plan.invoiceId)}
+              >
+                {t("instalments.bookAction")}
+              </Button>
+            </Div>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {action === "create_plan" && (
-        <AdminFormSection title={t("instalments.scheduleSection")} columns={2}>
+        <AdminFormSection
+          title={t("instalmentActions.create_plan")}
+          columns={2}
+        >
           <EntityPickerFieldWidget
             fieldName="invoiceId"
             field={field.children.invoiceId}
           />
-          <TextFieldWidget
+          <DecimalTextFieldWidget
             fieldName="totalAgreedAmount"
+            suffix={currency}
             field={field.children.totalAgreedAmount}
           />
           <NumberFieldWidget
@@ -657,6 +795,7 @@ export function InstalmentPlansPostWidget({
               field={field.children.intervalDays}
             />
           )}
+          {noteField}
         </AdminFormSection>
       )}
 
@@ -665,16 +804,38 @@ export function InstalmentPlansPostWidget({
           title={t("instalments.recordPaymentAction")}
           columns={2}
         >
-          <TextFieldWidget fieldName="planId" field={field.children.planId} />
-          <NumberFieldWidget
-            fieldName="instalmentIndex"
-            field={field.children.instalmentIndex}
-          />
-          <TextFieldWidget
+          {planPicker}
+          <Div className="flex flex-col gap-1">
+            <Span className="text-sm font-medium">
+              {t("instalments.whichInstalment")}
+            </Span>
+            <Select
+              value={instalmentIndex ? String(instalmentIndex) : ""}
+              onValueChange={(value) =>
+                chooseItem(
+                  openItems.find((item) => String(item.index) === value),
+                )
+              }
+            >
+              <SelectTrigger aria-label={t("instalments.whichInstalment")}>
+                <SelectValue placeholder={t("instalments.oldestFirst")} />
+              </SelectTrigger>
+              <SelectContent>
+                {openItems.map((item) => (
+                  <SelectItem key={item.index} value={String(item.index)}>
+                    {`${t("instalments.instalmentNumber", { index: item.index })} · ${formatDocDate(item.dueDate, locale)} · ${formatMoney(openPart(item), plan?.currency ?? "", locale)}`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Div>
+          <DecimalTextFieldWidget
             fieldName="paymentAmount"
+            suffix={currency}
             field={field.children.paymentAmount}
           />
           <TextFieldWidget fieldName="paidAt" field={field.children.paidAt} />
+          {noteField}
         </AdminFormSection>
       )}
 
@@ -683,9 +844,10 @@ export function InstalmentPlansPostWidget({
           title={t("instalments.renegotiateAction")}
           columns={2}
         >
-          <TextFieldWidget fieldName="planId" field={field.children.planId} />
-          <TextFieldWidget
+          {planPicker}
+          <DecimalTextFieldWidget
             fieldName="totalAgreedAmount"
+            suffix={currency}
             field={field.children.totalAgreedAmount}
           />
           <NumberFieldWidget
@@ -706,18 +868,16 @@ export function InstalmentPlansPostWidget({
               field={field.children.intervalDays}
             />
           )}
+          {noteField}
         </AdminFormSection>
       )}
 
       {(action === "mark_defaulted" || action === "cancel_plan") && (
-        <AdminFormSection title={t("fields.planId")} columns={1}>
-          <TextFieldWidget fieldName="planId" field={field.children.planId} />
+        <AdminFormSection title={t(`instalmentActions.${action}`)} columns={1}>
+          {planPicker}
+          {noteField}
         </AdminFormSection>
       )}
-
-      <AdminFormSection title={t("fields.note")} columns={1}>
-        <TextareaFieldWidget fieldName="note" field={field.children.note} />
-      </AdminFormSection>
 
       {previewSchedule && previewSchedule.length > 0 && (
         <SectionGroup title={t("instalments.previewSection")}>
@@ -733,7 +893,7 @@ export function InstalmentPlansPostWidget({
               cells: {
                 index: t("instalments.instalmentNumber", { index: item.index }),
                 dueDate: formatDocDate(item.dueDate, locale),
-                amount: item.amount,
+                amount: formatMoney(item.amount, currency ?? "", locale),
               },
             }))}
             compact={
@@ -745,7 +905,7 @@ export function InstalmentPlansPostWidget({
                       index: item.index,
                     })}
                     subtitle={formatDocDate(item.dueDate, locale)}
-                    meta={item.amount}
+                    meta={formatMoney(item.amount, currency ?? "", locale)}
                   />
                 ))}
               </Div>

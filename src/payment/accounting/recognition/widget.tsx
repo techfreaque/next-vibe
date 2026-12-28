@@ -18,6 +18,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
+
 import type definition from "./definition";
 
 export function RevenueRecognitionWidget({
@@ -46,9 +48,10 @@ export function RevenueRecognitionWidget({
           fieldName="effectiveFrom"
           field={children.effectiveFrom}
         />
-        <EntityPickerFieldWidget
+        <AccountFieldWidget
           fieldName="revenueAccountId"
           field={children.revenueAccountId}
+          prefer={["REVENUE"]}
         />
       </Div>
       <BooleanFieldWidget

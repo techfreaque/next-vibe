@@ -13,16 +13,16 @@ export const translations: typeof enTranslations = {
   enums: {
     offsetStatus: {
       DRAFT: "Draf",
-      POSTED: "Diposting",
-      REVERSED: "Dibalik",
+      POSTED: "Dibukukan",
+      REVERSED: "Dibatalkan",
     },
     offsetSide: {
       RECEIVABLE: "Piutang (AR)",
       PAYABLE: "Utang (AP)",
     },
     postAction: {
-      POST: "Posting kompensasi ke buku besar",
-      REVERSE: "Balik kompensasi yang diposting",
+      POST: "Bukukan",
+      REVERSE: "Batalkan",
     },
   },
   errors: {
@@ -63,9 +63,9 @@ export const translations: typeof enTranslations = {
       description: "Simpan atau batalkan perubahan sebelum keluar.",
     },
     unbalancedAllocations:
-      "Total alokasi piutang harus sama dengan total alokasi utang dan lebih besar dari nol.",
+      "Kedua sisi harus sama dan lebih dari nol. Ubah jumlahnya atau pakai saran.",
     emptyAllocations:
-      "Pilih minimal satu faktur pelanggan terbuka dan satu tagihan pemasok yang disetujui.",
+      "Isi jumlah untuk setidaknya satu faktur dan satu tagihan.",
     duplicateDocument:
       "Setiap dokumen hanya boleh muncul sekali dalam satu kompensasi.",
     invalidAllocationAmount:
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
     mixedCurrency:
       "Semua dokumen yang dipilih harus memiliki mata uang yang sama dengan kompensasi.",
     overAllocation:
-      "Jumlah alokasi melebihi saldo terbuka saat ini untuk {{documentNumber}}.",
+      "Jumlahnya melebihi sisa yang belum dibayar pada {{documentNumber}}.",
     invalidCurrency: "Mata uang harus berupa kode ISO 3 huruf kapital.",
     invalidDate: "Tanggal kompensasi harus dalam format YYYY-MM-DD yang valid.",
     invalidReversalDate:
@@ -97,10 +97,10 @@ export const translations: typeof enTranslations = {
       "Jurnal penyelesaian sudah dicocokkan dengan mutasi bank dan tidak dapat dibalik.",
   },
   list: {
-    title: "Kompensasi Saling Hapus AR/AP",
-    titleShort: "Kompensasi AR/AP",
+    title: "Saling hapus faktur dan tagihan",
+    titleShort: "Saling hapus",
     description:
-      "Tinjau saldo bilateral yang memenuhi syarat, buat draf kompensasi seimbang, posting ke buku besar, dan unduh draf pemberitahuan.",
+      "Jika pelanggan juga pemasok Anda, perhitungkan kedua sisi dan bayar selisihnya saja.",
     success: {
       title: "Kompensasi dimuat",
       description: "Mitra yang memenuhi syarat dan daftar kompensasi dimuat.",
@@ -161,43 +161,42 @@ export const translations: typeof enTranslations = {
       maxOffsettableCents: "Maks. dapat dikompensasi (sen)",
     },
     widget: {
-      createOffset: "Buat Kompensasi",
-      allStatuses: "Semua status",
-      eligibleHeading: "Mitra Bilateral yang Memenuhi Syarat",
+      createOffset: "Saling hapus baru",
+      allStatuses: "Semua",
+      eligibleHeading: "Saling berutang",
       eligibleSubtitle:
-        "Mitra dengan faktur pelanggan terbuka (AR) dan tagihan pemasok disetujui (AP) dalam mata uang yang sama.",
-      noEligibleTitle: "Tidak ada saldo bilateral yang memenuhi syarat",
+        "Mereka belum membayar faktur Anda dan Anda belum membayar tagihan mereka, dalam mata uang yang sama.",
+      noEligibleTitle: "Tidak ada yang bisa saling dihapus",
       noEligibleMessage:
-        "Mitra muncul di sini saat memiliki faktur AR dan tagihan AP terbuka dalam mata uang yang sama.",
-      openReceivables: "AR Terbuka",
-      openPayables: "AP Terbuka",
-      maxOffsettable: "Maks. kompensasi",
-      documentsSummary: "{{arCount}} AR · {{apCount}} AP",
-      createFromCounterparty: "Buat kompensasi",
-      offsetsHeading: "Kompensasi Saling Hapus",
-      emptyTitle: "Belum ada kompensasi",
-      emptyMessage:
-        "Buat kompensasi seimbang dari mitra yang memenuhi syarat atau masukkan alokasi manual.",
-      postAction: "Posting ke GL",
-      reverseAction: "Balikkan",
-      viewNotice: "Pemberitahuan",
-      hideNotice: "Sembunyikan",
-      downloadNotice: "Unduh pemberitahuan (.md)",
-      allocationsCount: "{{count}} alokasi",
-      offsetDateLabel: "Tanggal: {{date}}",
-      noticeTitle: "Draf Pemberitahuan Netting Bilateral",
+        "Perusahaan muncul di sini jika ia berutang faktur kepada Anda dan Anda berutang tagihan kepadanya dalam mata uang yang sama.",
+      openReceivables: "Piutang Anda",
+      openPayables: "Utang Anda",
+      maxOffsettable: "Bisa saling dihapus",
+      documentsSummary: "Faktur: {{arCount}}, tagihan: {{apCount}}",
+      createFromCounterparty: "Saling hapus",
+      offsetsHeading: "Saling hapus Anda",
+      emptyTitle: "Belum ada saling hapus",
+      emptyMessage: "Pilih perusahaan di atas untuk membuat yang pertama.",
+      postAction: "Bukukan",
+      reverseAction: "Batalkan",
+      viewNotice: "Lihat surat",
+      hideNotice: "Sembunyikan surat",
+      downloadNotice: "Unduh surat",
+      allocationsCount: "Faktur dan tagihan: {{count}}",
+      offsetDateLabel: "{{date}}",
+      noticeTitle: "Draf surat untuk perusahaan lain",
       pageInfo: "Halaman {{page}} dari {{total}}",
       previous: "Sebelumnya",
       next: "Berikutnya",
     },
   },
   create: {
-    title: "Buat Kompensasi AR/AP",
-    titleShort: "Buat Kompensasi",
+    title: "Saling hapus baru",
+    titleShort: "Saling hapus baru",
     description:
-      "Buat draf kompensasi seimbang antara faktur pelanggan terbuka dan tagihan pemasok untuk mitra dan mata uang yang sama.",
+      "Pilih faktur dan tagihan yang saling menghapus. Tidak ada yang dibukukan sebelum Anda mengonfirmasi draf.",
     success: {
-      title: "Draf kompensasi dibuat",
+      title: "Draf disimpan",
       description: "Draf kompensasi seimbang disimpan dan siap diposting.",
     },
     fields: {
@@ -206,12 +205,12 @@ export const translations: typeof enTranslations = {
         description: "Perusahaan pembuat kompensasi.",
       },
       counterpartyName: {
-        label: "Nama mitra",
+        label: "Nama di surat",
         description: "Nama resmi atau tampilan mitra bilateral.",
         placeholder: "Danube Partner s.r.o.",
       },
       counterpartyTaxId: {
-        label: "ID Pajak / VAT mitra",
+        label: "Nomor pajak mereka",
         description: "Nomor identitas pajak opsional.",
         placeholder: "SK2020123456",
       },
@@ -221,8 +220,8 @@ export const translations: typeof enTranslations = {
         placeholder: "EUR",
       },
       offsetDate: {
-        label: "Tanggal kompensasi",
-        description: "Tanggal akuntansi efektif (YYYY-MM-DD).",
+        label: "Tanggal",
+        description: "Saling hapus dibukukan pada tanggal ini.",
         placeholder: "2026-12-07",
       },
       arAccountId: {
@@ -234,7 +233,7 @@ export const translations: typeof enTranslations = {
         description: "ID akun kontrol utang opsional.",
       },
       writtenNoticeReference: {
-        label: "Referensi pemberitahuan tertulis",
+        label: "Nomor perjanjian atau surat",
         description: "Referensi kontrak atau perjanjian opsional.",
         placeholder: "NET-2026-01",
       },
@@ -267,42 +266,43 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Kembali",
-      selectCandidate: "Pilih mitra yang memenuhi syarat",
+      selectCandidate: "Saling hapus dengan siapa?",
       selectCandidateHint:
         "Pilih mitra untuk mengisi otomatis faktur AR dan tagihan AP terbuka.",
-      receivablesSection: "Faktur Piutang (AR)",
-      payablesSection: "Tagihan Utang (AP)",
-      openLabel: "Terbuka: {{amount}}",
+      receivablesSection: "Piutang Anda",
+      payablesSection: "Utang Anda",
+      openLabel: "Belum dibayar: {{amount}}",
       allocateLabel: "Jumlah kompensasi",
-      arTotalLabel: "Total AR",
-      apTotalLabel: "Total AP",
+      arTotalLabel: "Dari faktur Anda",
+      apTotalLabel: "Dari tagihan mereka",
       differenceLabel: "Selisih",
-      balancedBadge: "Seimbang",
-      unbalancedBadge: "Tidak seimbang",
-      autoBalance: "Seimbangkan otomatis",
-      submitDraft: "Simpan Draf Kompensasi",
-      postNow: "Posting ke GL sekarang",
+      balancedBadge: "Kedua sisi sama",
+      unbalancedBadge: "Kedua sisi harus sama",
+      autoBalance: "Sarankan jumlah",
+      submitDraft: "Simpan draf",
+      postNow: "Bukukan sekarang",
       backToList: "Lihat semua kompensasi",
       noOpenDocs: "Pilih perusahaan dengan faktur AR dan tagihan AP terbuka.",
+      more: "Surat dan catatan",
     },
   },
   post: {
-    title: "Posting atau Balikkan Kompensasi",
-    titleShort: "Posting / Balikkan",
+    title: "Bukukan atau batalkan saling hapus",
+    titleShort: "Bukukan atau batalkan",
     description:
-      "Posting draf kompensasi secara atomik ke buku besar atau balikkan kompensasi yang sudah diposting.",
+      "Pembukuan menandai jumlah di kedua sisi sebagai lunas. Pembatalan membukanya kembali.",
     success: {
-      title: "Kompensasi diperbarui",
+      title: "Selesai",
       description:
         "Jurnal buku besar dan saldo terbuka AR/AP diperbarui secara atomik.",
     },
     fields: {
       offsetId: {
-        label: "Kompensasi saling hapus",
+        label: "Saling hapus",
         description: "ID kompensasi yang akan diproses.",
       },
       action: {
-        label: "Tindakan",
+        label: "Apa yang ingin Anda lakukan?",
         description: "Pilih POST untuk posting atau REVERSE untuk pembalikan.",
       },
       idempotencyKey: {
@@ -311,14 +311,14 @@ export const translations: typeof enTranslations = {
         placeholder: "post-offset-001",
       },
       reversalDate: {
-        label: "Tanggal pembalikan",
-        description: "Tanggal opsional YYYY-MM-DD untuk jurnal pembalikan.",
-        placeholder: "2026-12-08",
+        label: "Batalkan per tanggal",
+        description: "Kosong: tanggal saling hapus.",
+        placeholder: "Tanggal saling hapus",
       },
       reversalReason: {
-        label: "Alasan pembalikan",
+        label: "Alasan",
         description: "Memo opsional pada jurnal pembalikan.",
-        placeholder: "Mitra keberatan dengan alokasi",
+        placeholder: "mis. faktur yang dipilih salah",
       },
     },
     response: {
@@ -335,11 +335,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Kembali",
-      submitPost: "Posting Kompensasi ke GL",
-      submitReverse: "Balikkan Kompensasi",
+      submitPost: "Bukukan",
+      submitReverse: "Batalkan saling hapus",
       glNotice:
         "Posting membuat jurnal seimbang yang mengurangi kontrol AR dan AP secara setara dengan saldo kliring nol.",
-      viewList: "Kembali ke Daftar Kompensasi",
+      viewList: "Semua saling hapus",
       postedSummary: "{{offsetNumber}} · {{status}} · {{total}}",
     },
   },

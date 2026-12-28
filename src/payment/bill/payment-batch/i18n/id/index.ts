@@ -69,35 +69,32 @@ export const translations: typeof enTranslations = {
       title: "Perubahan belum disimpan",
       description: "Anda memiliki perubahan yang belum disimpan.",
     },
-    emptyItems:
-      "Pilih minimal satu tagihan yang disetujui untuk menyiapkan batch pembayaran.",
+    emptyItems: "Pilih setidaknya satu tagihan.",
     duplicateBillInRequest:
       "Tagihan {{billId}} tercantum lebih dari sekali dalam batch ini.",
     billNotFound: "Tagihan {{billId}} tidak ditemukan di perusahaan ini.",
     billNotApproved:
       "Tagihan {{billNumber}} berstatus {{status}} dan harus berstatus APPROVED sebelum dimasukkan ke batch pembayaran.",
     mixedCurrencies:
-      "Semua tagihan dalam batch pembayaran harus menggunakan satu mata uang (ditemukan {{first}} dan {{other}}).",
-    billZeroOpenAmount:
-      "Tagihan {{billNumber}} tidak memiliki sisa saldo terbuka untuk dibayar.",
+      "Bayar tagihan {{first}} dan {{other}} dalam batch terpisah.",
+    billZeroOpenAmount: "Tagihan {{billNumber}} sudah lunas.",
     amountExceedsOpen:
       "Jumlah yang diminta {{requested}} untuk tagihan {{billNumber}} melebihi saldo terbuka sebesar {{open}}.",
     billInActiveBatch:
-      "Tagihan {{billNumber}} sudah termasuk dalam batch pembayaran aktif {{batchNumber}}.",
+      "Tagihan {{billNumber}} sudah ada di batch {{batchNumber}}.",
     missingDebtorIban:
-      "Masukkan IBAN pengirim atau konfigurasi detail bank perusahaan terlebih dahulu.",
-    invalidDebtorIban:
-      "IBAN pengirim {{iban}} tidak valid (gagal pemeriksaan ISO 13616 Mod-97).",
+      "Kami belum tahu rekening mana yang dipakai. Isi IBAN Anda di sini atau simpan sekali di pengaturan pembayaran.",
+    invalidDebtorIban: "IBAN Anda {{iban}} tidak valid. Periksa salah ketik.",
     invalidDebtorBic: "BIC pengirim {{bic}} tidak valid.",
-    missingCreditorIban: "Masukkan IBAN penerima untuk tagihan {{billNumber}}.",
+    missingCreditorIban: "Isi IBAN pemasok untuk tagihan {{billNumber}}.",
     invalidCreditorIban:
-      "IBAN penerima {{iban}} untuk tagihan {{billNumber}} tidak valid (gagal pemeriksaan ISO 13616 Mod-97).",
+      "IBAN pemasok {{iban}} pada tagihan {{billNumber}} tidak valid. Periksa salah ketik.",
     invalidCreditorBic:
       "BIC penerima {{bic}} untuk tagihan {{billNumber}} tidak valid.",
     selfApprovalForbidden:
-      "Pelanggaran maker-checker: pengguna yang menyiapkan batch ini tidak dapat menyetujui atau menolaknya. Admin perusahaan lain harus meninjau.",
+      "Anda yang membuat batch ini, jadi orang lain di perusahaan harus menyetujuinya.",
     staleRevision:
-      "Batch pembayaran ini telah diubah oleh permintaan lain (revisi diharapkan {{expected}}, revisi saat ini {{current}}). Muat ulang lalu coba lagi.",
+      "Seseorang mengubah batch ini (versi {{expected}}, sekarang {{current}}). Muat ulang halaman.",
     invalidStatusTransition:
       "Tindakan {{action}} tidak diizinkan saat status batch adalah {{status}}.",
     billChangedSincePrep:
@@ -105,14 +102,14 @@ export const translations: typeof enTranslations = {
     exportRequiresApproved:
       "Batch pembayaran harus disetujui sebelum diekspor (status saat ini: {{status}}).",
     sepaRequiresEur:
-      "Ekspor SEPA pain.001.001.03 memerlukan mata uang EUR (mata uang batch adalah {{currency}}). Gunakan ekspor CSV atau JSON.",
-    invalidExecutionDate: "Masukkan tanggal eksekusi yang valid (TTTT-BB-HH).",
+      "File bank (SEPA) hanya untuk euro. Untuk {{currency}}, pilih CSV atau JSON.",
+    invalidExecutionDate: "Pilih hari bank mengirimkan uangnya.",
   },
   list: {
     title: "Batch pembayaran",
     titleShort: "Batch pembayaran",
     description:
-      "Siapkan, setujui, dan ekspor batch pembayaran massal pemasok sebelum diunggah ke bank.",
+      "Bayar beberapa tagihan pemasok dengan satu file bank. Orang kedua menyetujuinya lebih dulu.",
     success: {
       title: "Batch pembayaran dimuat",
       description: "Batch pembayaran berhasil diambil.",
@@ -156,12 +153,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       allStatuses: "Semua",
-      prepareBatch: "Siapkan batch pembayaran",
+      prepareBatch: "Batch pembayaran baru",
       emptyTitle: "Belum ada batch pembayaran",
       emptyMessage:
-        "Siapkan batch pembayaran dari tagihan pemasok yang disetujui untuk persetujuan maker-checker dan ekspor file bank.",
+        "Pilih tagihan yang sudah disetujui dan dapatkan satu file untuk bank Anda.",
       itemsCount: "{{count}} tagihan",
-      executionDate: "Eksekusi {{date}}",
+      executionDate: "Dibayar {{date}}",
       pageInfo: "Halaman {{page}} dari {{total}}",
       previous: "Sebelumnya",
       next: "Berikutnya",
@@ -169,14 +166,14 @@ export const translations: typeof enTranslations = {
     },
   },
   create: {
-    title: "Siapkan batch pembayaran",
-    titleShort: "Siapkan batch",
+    title: "Batch pembayaran baru",
+    titleShort: "Batch pembayaran baru",
     description:
-      "Kelompokkan tagihan pemasok yang disetujui dalam satu mata uang untuk persetujuan maker-checker.",
+      "Pilih tagihan yang dibayar bersamaan. Orang kedua menyetujuinya sebelum file bank tersedia.",
     success: {
-      title: "Batch pembayaran disiapkan",
+      title: "Batch disimpan",
       description:
-        "Batch siap ditinjau. Saldo tagihan AP dan jurnal buku besar tetap tidak berubah.",
+        "Belum ada yang dibayar. Selanjutnya orang lain menyetujuinya.",
     },
     fields: {
       companyId: {
@@ -184,24 +181,24 @@ export const translations: typeof enTranslations = {
         description: "Perusahaan yang membayar tagihan pemasok terpilih",
       },
       requestedExecutionDate: {
-        label: "Tanggal eksekusi yang diminta",
-        description: "Tanggal target eksekusi bank (TTTT-BB-HH)",
+        label: "Bayar pada",
+        description: "Hari bank mengirimkan uangnya.",
         placeholder: "2026-12-10",
       },
       debtorName: {
-        label: "Nama pengirim",
+        label: "Pemilik rekening",
         description: "Nama pemilik rekening (default profil bank perusahaan)",
-        placeholder: "Acme GmbH",
+        placeholder: "Dari data perusahaan Anda",
       },
       debtorIban: {
-        label: "IBAN pengirim",
+        label: "IBAN Anda",
         description: "IBAN rekening pembayar (divalidasi Mod-97)",
-        placeholder: "DE89370400440532013000",
+        placeholder: "Dari data perusahaan Anda",
       },
       debtorBic: {
-        label: "BIC pengirim",
+        label: "BIC Anda",
         description: "Kode SWIFT/BIC opsional bank pembayar",
-        placeholder: "COBADEFFXXX",
+        placeholder: "Dari data perusahaan Anda",
       },
       billIds: {
         label: "ID tagihan disetujui",
@@ -221,12 +218,12 @@ export const translations: typeof enTranslations = {
       },
       saveAsDraft: {
         label: "Simpan sebagai draf",
-        description:
-          "Simpan dengan status DRAF alih-alih mengajukan persetujuan",
+        description: "Simpan dulu untuk Anda, tanpa meminta persetujuan.",
       },
       dryRun: {
-        label: "Pratinjau uji coba",
-        description: "Validasi semua tagihan dan IBAN tanpa menyimpan batch",
+        label: "Hanya periksa, jangan simpan",
+        description:
+          "Memberi tahu apakah semua tagihan dan nomor rekening benar.",
       },
     },
     response: {
@@ -242,32 +239,33 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Kembali",
-      debtorSection: "Rekening pengirim & jadwal",
-      billsSection: "Pilih tagihan pemasok yang disetujui",
+      debtorSection: "Bayar dari rekening lain",
+      billsSection: "Tagihan mana yang ingin Anda bayar?",
       selectCompanyFirst:
-        "Pilih perusahaan terlebih dahulu untuk memuat tagihan pemasok yang disetujui.",
+        "Pilih perusahaan untuk melihat tagihan yang disetujui.",
       noApprovedBills:
-        "Tidak ada tagihan pemasok disetujui untuk perusahaan ini.",
+        "Tidak ada tagihan yang disetujui. Setujui tagihan pemasok dulu.",
       selectBill: "Sertakan",
-      creditorIban: "IBAN penerima",
-      creditorBic: "BIC penerima (opsional)",
-      remittanceInfo: "Info pengiriman",
+      creditorIban: "IBAN pemasok",
+      creditorBic: "BIC pemasok",
+      remittanceInfo: "Berita transfer",
       amount: "Jumlah pembayaran",
-      summaryTitle: "Ringkasan batch",
-      selectedCount: "Tagihan terpilih",
-      controlSum: "Jumlah kontrol",
+      summaryTitle: "Total",
+      selectedCount: "Tagihan",
+      controlSum: "Yang dibayar",
       currencyLabel: "Mata uang batch",
-      submitButton: "Siapkan batch untuk persetujuan",
-      dryRunTitle: "Validasi uji coba berhasil",
+      submitButton: "Buat batch pembayaran",
+      dryRunTitle: "Semuanya benar",
       dryRunMessage:
-        "{{count}} tagihan divalidasi dengan total {{total}}. Tidak ada batch yang disimpan.",
+        "Tagihan: {{count}}, total {{total}}. Belum ada yang disimpan. Buat batch di bawah.",
       idempotentReplay:
         "Mengembalikan batch yang sudah ada untuk kunci idempotensi ini.",
-      viewBatch: "Buka batch pembayaran",
+      viewBatch: "Buka batch",
       prepareAnother: "Siapkan batch lain",
       billTotalLabel: "Total tagihan: {{amount}}",
       noGlMutationNotice:
         "Menyiapkan batch pembayaran tidak pernah mengubah saldo tagihan AP atau jurnal buku besar.",
+      savedAccount: "Tersimpan di data pemasok",
     },
   },
   get: {
@@ -337,10 +335,9 @@ export const translations: typeof enTranslations = {
     },
   },
   approve: {
-    title: "Tinjau batch pembayaran",
-    titleShort: "Setujui batch",
-    description:
-      "Persetujuan maker-checker untuk batch pembayaran. Memerlukan admin perusahaan berbeda dari penyusun.",
+    title: "Setujui atau tolak batch",
+    titleShort: "Setujui",
+    description: "Harus disetujui oleh orang selain pembuatnya.",
     success: {
       title: "Batch pembayaran diperbarui",
       description: "Keputusan persetujuan batch dicatat.",
@@ -355,7 +352,7 @@ export const translations: typeof enTranslations = {
         description: "Setujui, tolak, atau batalkan batch pembayaran ini",
       },
       expectedRevision: {
-        label: "Revisi diharapkan",
+        label: "Versi",
         description: "Nomor revisi untuk kontrol konkurensi",
       },
       note: {
@@ -376,13 +373,13 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Kembali",
-      submitApprove: "Setujui batch pembayaran",
-      submitReject: "Tolak batch pembayaran",
-      submitCancel: "Batalkan batch pembayaran",
+      submitApprove: "Setujui",
+      submitReject: "Tolak",
+      submitCancel: "Batalkan batch",
       makerCheckerNotice:
-        "Persetujuan memverifikasi ulang bahwa setiap tagihan masih disetujui dengan saldo terbuka cukup dan mencatat ID pengguna Anda sebagai checker.",
+        "Sebelum disetujui, setiap tagihan diperiksa lagi apakah masih terbuka dan disetujui.",
       selfApprovalBlocked:
-        "Anda menyiapkan batch ini. Aturan maker-checker melarang persetujuan sendiri; minta admin perusahaan lain meninjaunya.",
+        "Anda yang membuat batch ini, jadi orang lain di perusahaan harus menyetujuinya.",
       batchSummary: "{{batchNumber}} · {{count}} tagihan · {{total}}",
       viewBatch: "Kembali ke batch",
       exportNow: "Ekspor file pembayaran",
@@ -391,8 +388,7 @@ export const translations: typeof enTranslations = {
   export: {
     title: "Ekspor file pembayaran",
     titleShort: "Ekspor file",
-    description:
-      "Hasilkan XML ISO 20022 SEPA pain.001.001.03 (EUR) atau file pembayaran CSV/JSON terstruktur untuk batch yang disetujui.",
+    description: "Dapatkan file untuk diunggah di perbankan online Anda.",
     success: {
       title: "File pembayaran dibuat",
       description: "File instruksi pembayaran dihasilkan dan digest dicatat.",

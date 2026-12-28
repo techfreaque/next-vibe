@@ -69,36 +69,33 @@ export const translations: typeof enTranslations = {
       title: "Niezapisane zmiany",
       description: "Masz niezapisane zmiany.",
     },
-    emptyItems:
-      "Wybierz co najmniej jedną zatwierdzoną fakturę, aby przygotować paczkę przelewów.",
+    emptyItems: "Wybierz co najmniej jedną fakturę.",
     duplicateBillInRequest:
       "Faktura {{billId}} występuje w tej paczce więcej niż raz.",
     billNotFound: "Faktura {{billId}} nie została znaleziona w tej firmie.",
     billNotApproved:
       "Faktura {{billNumber}} ma status {{status}} i musi mieć status APPROVED przed dodaniem do paczki przelewów.",
     mixedCurrencies:
-      "Wszystkie faktury w paczce muszą mieć jedną walutę (znaleziono {{first}} oraz {{other}}).",
-    billZeroOpenAmount:
-      "Faktura {{billNumber}} nie ma pozostałej kwoty do zapłaty.",
+      "Faktury w {{first}} i {{other}} zapłać w osobnych paczkach.",
+    billZeroOpenAmount: "Faktura {{billNumber}} jest już w całości zapłacona.",
     amountExceedsOpen:
       "Żądana kwota {{requested}} dla faktury {{billNumber}} przekracza otwarte saldo {{open}}.",
     billInActiveBatch:
-      "Faktura {{billNumber}} znajduje się już w aktywnej paczce przelewów {{batchNumber}}.",
+      "Faktura {{billNumber}} jest już w paczce {{batchNumber}}.",
     missingDebtorIban:
-      "Podaj numer IBAN nadawcy lub skonfiguruj najpierw dane bankowe firmy.",
+      "Nie wiemy, z którego konta zapłacić. Wpisz tutaj swój IBAN albo zapisz go raz w ustawieniach płatności.",
     invalidDebtorIban:
-      "Numer IBAN nadawcy {{iban}} jest nieprawidłowy (błąd sumy kontrolnej ISO 13616 Mod-97).",
+      "Twój IBAN {{iban}} jest nieprawidłowy. Sprawdź, czy nie ma literówki.",
     invalidDebtorBic: "Kod BIC nadawcy {{bic}} jest nieprawidłowy.",
-    missingCreditorIban:
-      "Podaj numer IBAN odbiorcy dla faktury {{billNumber}}.",
+    missingCreditorIban: "Podaj IBAN dostawcy dla faktury {{billNumber}}.",
     invalidCreditorIban:
-      "Numer IBAN odbiorcy {{iban}} dla faktury {{billNumber}} jest nieprawidłowy (błąd sumy kontrolnej ISO 13616 Mod-97).",
+      "IBAN dostawcy {{iban}} przy fakturze {{billNumber}} jest nieprawidłowy. Sprawdź, czy nie ma literówki.",
     invalidCreditorBic:
       "Kod BIC odbiorcy {{bic}} dla faktury {{billNumber}} jest nieprawidłowy.",
     selfApprovalForbidden:
-      "Naruszenie zasady czterech oczu: osoba przygotowująca paczkę nie może jej zatwierdzić ani odrzucić. Musi ją zweryfikować inny administrator firmy.",
+      "To Ty utworzyłeś tę paczkę, więc musi ją zatwierdzić ktoś inny z firmy.",
     staleRevision:
-      "Ta paczka przelewów została zmieniona przez inne żądanie (oczekiwana rewizja {{expected}}, bieżąca rewizja {{current}}). Odśwież i spróbuj ponownie.",
+      "Ktoś w międzyczasie zmienił paczkę (wersja {{expected}}, teraz {{current}}). Odśwież stronę.",
     invalidStatusTransition:
       "Akcja {{action}} jest niedozwolona przy statusie paczki {{status}}.",
     billChangedSincePrep:
@@ -106,14 +103,14 @@ export const translations: typeof enTranslations = {
     exportRequiresApproved:
       "Paczka przelewów musi zostać zatwierdzona przed eksportem (bieżący status: {{status}}).",
     sepaRequiresEur:
-      "Eksport SEPA pain.001.001.03 wymaga waluty EUR (waluta paczki to {{currency}}). Użyj eksportu CSV lub JSON.",
-    invalidExecutionDate: "Podaj prawidłową datę realizacji (RRRR-MM-DD).",
+      "Plik bankowy (SEPA) działa tylko dla euro. Dla {{currency}} wybierz CSV lub JSON.",
+    invalidExecutionDate: "Wybierz dzień, w którym bank ma wysłać pieniądze.",
   },
   list: {
     title: "Paczki przelewów",
     titleShort: "Paczki przelewów",
     description:
-      "Przygotowuj, zatwierdzaj i eksportuj zbiorcze przelewy do dostawców przed wgraniem do banku.",
+      "Zapłać kilka faktur dostawców jednym plikiem bankowym. Najpierw zatwierdza go druga osoba.",
     success: {
       title: "Załadowano paczki przelewów",
       description: "Pobrano listę paczek przelewów.",
@@ -157,12 +154,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       allStatuses: "Wszystkie",
-      prepareBatch: "Przygotuj paczkę przelewów",
+      prepareBatch: "Nowa paczka przelewów",
       emptyTitle: "Brak paczek przelewów",
       emptyMessage:
-        "Przygotuj paczkę przelewów z zatwierdzonych faktur dostawców, aby uruchomić akceptację czterech oczu i wyeksportować plik bankowy.",
+        "Wybierz zatwierdzone faktury do zapłaty i pobierz jeden plik dla banku.",
       itemsCount: "{{count}} faktur",
-      executionDate: "Realizacja {{date}}",
+      executionDate: "Płatność {{date}}",
       pageInfo: "Strona {{page}} z {{total}}",
       previous: "Poprzednia",
       next: "Następna",
@@ -170,14 +167,14 @@ export const translations: typeof enTranslations = {
     },
   },
   create: {
-    title: "Przygotuj paczkę przelewów",
-    titleShort: "Przygotuj paczkę",
+    title: "Nowa paczka przelewów",
+    titleShort: "Nowa paczka przelewów",
     description:
-      "Zgrupuj zatwierdzone faktury dostawców w jednej walucie do akceptacji w trybie czterech oczu.",
+      "Wybierz faktury do wspólnej zapłaty. Druga osoba zatwierdza paczkę, potem otrzymasz plik dla banku.",
     success: {
-      title: "Przygotowano paczkę przelewów",
+      title: "Paczka zapisana",
       description:
-        "Paczka gotowa do przeglądu. Salda faktur AP i zapisy księgi głównej pozostają bez zmian.",
+        "Nic jeszcze nie zapłacono. Teraz paczkę zatwierdza druga osoba.",
     },
     fields: {
       companyId: {
@@ -185,24 +182,24 @@ export const translations: typeof enTranslations = {
         description: "Firma opłacająca wybrane faktury dostawców",
       },
       requestedExecutionDate: {
-        label: "Żądana data realizacji",
-        description: "Docelowa data realizacji w banku (RRRR-MM-DD)",
+        label: "Zapłać dnia",
+        description: "Dzień, w którym bank ma wysłać pieniądze.",
         placeholder: "2026-12-10",
       },
       debtorName: {
-        label: "Nazwa nadawcy",
+        label: "Właściciel konta",
         description: "Posiadacz rachunku (domyślnie profil bankowy firmy)",
-        placeholder: "Acme Sp. z o.o.",
+        placeholder: "Z danych Twojej firmy",
       },
       debtorIban: {
-        label: "IBAN nadawcy",
+        label: "Twój IBAN",
         description: "IBAN rachunku płatnika (weryfikacja Mod-97)",
-        placeholder: "DE89370400440532013000",
+        placeholder: "Z danych Twojej firmy",
       },
       debtorBic: {
-        label: "BIC nadawcy",
+        label: "Twój BIC",
         description: "Opcjonalny kod SWIFT/BIC banku płatnika",
-        placeholder: "COBADEFFXXX",
+        placeholder: "Z danych Twojej firmy",
       },
       billIds: {
         label: "ID zatwierdzonych faktur",
@@ -222,13 +219,11 @@ export const translations: typeof enTranslations = {
       },
       saveAsDraft: {
         label: "Zapisz jako szkic",
-        description:
-          "Zapisz w statusie SZKIC zamiast przekazywać do zatwierdzenia",
+        description: "Na razie tylko dla Ciebie, bez prośby o zatwierdzenie.",
       },
       dryRun: {
-        label: "Podgląd próbny",
-        description:
-          "Zweryfikuj wszystkie faktury i numery IBAN bez zapisywania paczki",
+        label: "Tylko sprawdź, nie zapisuj",
+        description: "Pokaże, czy wszystkie faktury i numery kont są poprawne.",
       },
     },
     response: {
@@ -244,32 +239,32 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Wstecz",
-      debtorSection: "Rachunek nadawcy i termin",
-      billsSection: "Wybierz zatwierdzone faktury dostawców",
-      selectCompanyFirst:
-        "Wybierz najpierw firmę, aby wczytać zatwierdzone faktury dostawców.",
+      debtorSection: "Zapłać z innego konta",
+      billsSection: "Które faktury chcesz zapłacić?",
+      selectCompanyFirst: "Wybierz firmę, aby zobaczyć zatwierdzone faktury.",
       noApprovedBills:
-        "Nie znaleziono zatwierdzonych faktur dostawców dla tej firmy.",
+        "Brak zatwierdzonych faktur. Najpierw zatwierdź fakturę dostawcy.",
       selectBill: "Uwzględnij",
-      creditorIban: "IBAN odbiorcy",
-      creditorBic: "BIC odbiorcy (opcjonalnie)",
+      creditorIban: "IBAN dostawcy",
+      creditorBic: "BIC dostawcy",
       remittanceInfo: "Tytuł przelewu",
       amount: "Kwota płatności",
-      summaryTitle: "Podsumowanie paczki",
-      selectedCount: "Wybrane faktury",
-      controlSum: "Suma kontrolna",
+      summaryTitle: "Suma",
+      selectedCount: "Faktury",
+      controlSum: "Do zapłaty",
       currencyLabel: "Waluta paczki",
-      submitButton: "Przygotuj paczkę do zatwierdzenia",
-      dryRunTitle: "Walidacja próbna zakończona sukcesem",
+      submitButton: "Utwórz paczkę",
+      dryRunTitle: "Wszystko się zgadza",
       dryRunMessage:
-        "Zweryfikowano {{count}} faktur na łączną kwotę {{total}}. Paczka nie została zapisana.",
+        "Faktury: {{count}}, razem {{total}}. Nic jeszcze nie zapisano. Utwórz paczkę poniżej.",
       idempotentReplay:
         "Zwrócono istniejącą paczkę dla tego klucza idempotentności.",
-      viewBatch: "Otwórz paczkę przelewów",
+      viewBatch: "Otwórz paczkę",
       prepareAnother: "Przygotuj kolejną paczkę",
       billTotalLabel: "Kwota faktury: {{amount}}",
       noGlMutationNotice:
         "Przygotowanie paczki przelewów nigdy nie zmienia sald faktur AP ani zapisów w księdze głównej.",
+      savedAccount: "Zapisany u dostawcy",
     },
   },
   get: {
@@ -339,10 +334,9 @@ export const translations: typeof enTranslations = {
     },
   },
   approve: {
-    title: "Weryfikacja paczki przelewów",
-    titleShort: "Zatwierdź paczkę",
-    description:
-      "Akceptacja czterech oczu dla przygotowanej paczki przelewów. Wymaga innego administratora niż autor.",
+    title: "Zatwierdź lub odrzuć paczkę",
+    titleShort: "Zatwierdź",
+    description: "Zatwierdzić musi ktoś inny niż autor paczki.",
     success: {
       title: "Zaktualizowano paczkę przelewów",
       description: "Zapisano decyzję o zatwierdzeniu paczki.",
@@ -357,7 +351,7 @@ export const translations: typeof enTranslations = {
         description: "Zatwierdź, odrzuć lub anuluj tę paczkę przelewów",
       },
       expectedRevision: {
-        label: "Oczekiwana rewizja",
+        label: "Wersja",
         description: "Numer rewizji do optymistycznej kontroli współbieżności",
       },
       note: {
@@ -377,13 +371,13 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Wstecz",
-      submitApprove: "Zatwierdź paczkę przelewów",
-      submitReject: "Odrzuć paczkę przelewów",
-      submitCancel: "Anuluj paczkę przelewów",
+      submitApprove: "Zatwierdź",
+      submitReject: "Odrzuć",
+      submitCancel: "Anuluj paczkę",
       makerCheckerNotice:
-        "Zatwierdzenie ponownie sprawdza, czy każda faktura jest nadal zatwierdzona z wystarczającym saldem otwartym i zapisuje Twoje ID jako checkera.",
+        "Przed zatwierdzeniem ponownie sprawdzamy, czy każda faktura jest nadal otwarta i zatwierdzona.",
       selfApprovalBlocked:
-        "Przygotowałeś tę paczkę. Zasady maker-checker wykluczają samozatwierdzenie; poproś innego administratora firmy o weryfikację.",
+        "To Ty utworzyłeś tę paczkę, więc musi ją zatwierdzić ktoś inny z firmy.",
       batchSummary: "{{batchNumber}} · {{count}} faktur · {{total}}",
       viewBatch: "Powrót do paczki",
       exportNow: "Eksportuj plik płatności",
@@ -392,8 +386,7 @@ export const translations: typeof enTranslations = {
   export: {
     title: "Eksportuj plik płatności",
     titleShort: "Eksportuj plik",
-    description:
-      "Wygeneruj plik XML ISO 20022 SEPA pain.001.001.03 (EUR) lub ustrukturyzowane zestawienie CSV/JSON dla zatwierdzonej paczki.",
+    description: "Pobierz plik do wgrania w bankowości internetowej.",
     success: {
       title: "Wygenerowano plik płatności",
       description:

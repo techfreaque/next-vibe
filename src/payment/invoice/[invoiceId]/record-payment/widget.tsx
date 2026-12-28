@@ -46,10 +46,10 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { utcDayFromPickerDate } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -58,6 +58,7 @@ import { type JSX, useEffect, useMemo, useRef } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import accountsDefinition from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
 import { InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
@@ -455,7 +456,7 @@ export function InvoiceRecordPaymentWidget({
             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
           </CollapsibleTrigger>
           <CollapsibleContent className="grid grid-cols-1 gap-3 px-4 pb-4 @md:grid-cols-2">
-            <TextFieldWidget
+            <CurrencySelectFieldWidget
               fieldName="paymentCurrency"
               field={withValue(field.children.paymentCurrency, undefined, null)}
             />
@@ -524,10 +525,10 @@ export function InvoiceRecordPaymentWidget({
               />
             </Div>
           )}
-          <EntityPickerFieldWidget
+          <AccountFieldWidget
             fieldName="writeOffAccountId"
             field={withValue(field.children.writeOffAccountId, undefined, null)}
-            listData={{ companyId, postableOnly: true }}
+            companyId={companyId}
           />
           <TextFieldWidget
             fieldName="writeOffReason"

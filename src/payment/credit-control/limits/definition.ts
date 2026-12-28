@@ -143,7 +143,7 @@ const { GET } = createEndpoint({
       }),
       currency: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.CURRENCY_SELECT,
         label: "fields.currency" as const,
         includeInCacheKey: true,
         schema: z
@@ -294,7 +294,7 @@ const { POST } = createEndpoint({
       }),
       currency: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.CURRENCY_SELECT,
         label: "fields.currency" as const,
         schema: z.string().trim().max(10).default("EUR"),
       }),

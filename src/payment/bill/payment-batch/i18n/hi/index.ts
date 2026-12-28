@@ -68,30 +68,28 @@ export const translations: typeof enTranslations = {
       title: "असहेजे गए परिवर्तन",
       description: "आपके पास असहेजे गए परिवर्तन हैं।",
     },
-    emptyItems: "भुगतान बैच तैयार करने के लिए कम से कम एक स्वीकृत बिल चुनें।",
+    emptyItems: "कम से कम एक बिल चुनें।",
     duplicateBillInRequest: "बिल {{billId}} इस बैच में एक से अधिक बार सूचीबद्ध है।",
     billNotFound: "बिल {{billId}} इस कंपनी में नहीं मिला।",
     billNotApproved:
       "बिल {{billNumber}} की स्थिति {{status}} है और भुगतान बैच में शामिल करने से पहले इसका स्वीकृत (APPROVED) होना आवश्यक है।",
-    mixedCurrencies:
-      "भुगतान बैच के सभी बिल एक ही मुद्रा में होने चाहिए ({{first}} और {{other}} मिले)।",
-    billZeroOpenAmount: "बिल {{billNumber}} में भुगतान के लिए कोई शेष राशि नहीं है।",
+    mixedCurrencies: "{{first}} और {{other}} के बिल अलग-अलग रन में चुकाएँ।",
+    billZeroOpenAmount: "बिल {{billNumber}} पहले ही पूरा चुकाया जा चुका है।",
     amountExceedsOpen:
       "बिल {{billNumber}} के लिए अनुरोधित राशि {{requested}} इसके शेष {{open}} से अधिक है।",
-    billInActiveBatch:
-      "बिल {{billNumber}} पहले से सक्रिय भुगतान बैच {{batchNumber}} में शामिल है।",
-    missingDebtorIban: "देनदार IBAN दर्ज करें या पहले कंपनी का बैंक विवरण कॉन्फ़िगर करें।",
-    invalidDebtorIban:
-      "देनदार IBAN {{iban}} अमान्य है (ISO 13616 Mod-97 जांच विफल)।",
+    billInActiveBatch: "बिल {{billNumber}} पहले से पेमेंट रन {{batchNumber}} में है।",
+    missingDebtorIban:
+      "हमें नहीं पता कि किस खाते से भुगतान करना है। अपना IBAN यहाँ भरें या भुगतान सेटिंग में एक बार सहेज लें।",
+    invalidDebtorIban: "आपका IBAN {{iban}} सही नहीं है। कृपया टाइपिंग की गलती जाँचें।",
     invalidDebtorBic: "देनदार BIC {{bic}} अमान्य है।",
-    missingCreditorIban: "बिल {{billNumber}} के लिए लेनदार IBAN प्रदान करें।",
+    missingCreditorIban: "बिल {{billNumber}} के लिए सप्लायर का IBAN भरें।",
     invalidCreditorIban:
-      "बिल {{billNumber}} का लेनदार IBAN {{iban}} अमान्य है (ISO 13616 Mod-97 जांच विफल)।",
+      "बिल {{billNumber}} में सप्लायर का IBAN {{iban}} सही नहीं है। कृपया जाँचें।",
     invalidCreditorBic: "बिल {{billNumber}} का लेनदार BIC {{bic}} अमान्य है।",
     selfApprovalForbidden:
-      "मेकर-चेकर उल्लंघन: जिस उपयोगकर्ता ने यह बैच तैयार किया है वह इसे स्वीकृत या अस्वीकार नहीं कर सकता। किसी अन्य कंपनी एडमिन को समीक्षा करनी होगी।",
+      "यह रन आपने बनाया है, इसलिए कंपनी के किसी और व्यक्ति को मंज़ूरी देनी होगी।",
     staleRevision:
-      "यह भुगतान बैच किसी अन्य अनुरोध द्वारा संशोधित किया गया है (अपेक्षित संस्करण {{expected}}, वर्तमान संस्करण {{current}})। रीलोड करके पुनः प्रयास करें।",
+      "इस बीच किसी ने रन बदल दिया (संस्करण {{expected}}, अब {{current}})। पेज फिर से लोड करें।",
     invalidStatusTransition:
       "बैच स्थिति {{status}} होने पर क्रिया {{action}} की अनुमति नहीं है।",
     billChangedSincePrep:
@@ -99,14 +97,14 @@ export const translations: typeof enTranslations = {
     exportRequiresApproved:
       "निर्यात से पहले भुगतान बैच स्वीकृत होना चाहिए (वर्तमान स्थिति: {{status}})।",
     sepaRequiresEur:
-      "SEPA pain.001.001.03 निर्यात के लिए EUR मुद्रा आवश्यक है (बैच मुद्रा {{currency}} है)। इसके बजाय CSV या JSON निर्यात का उपयोग करें।",
-    invalidExecutionDate: "मान्य निष्पादन तिथि दर्ज करें (YYYY-MM-DD)।",
+      "बैंक फ़ाइल (SEPA) सिर्फ़ यूरो के लिए है। {{currency}} के लिए CSV या JSON चुनें।",
+    invalidExecutionDate: "वह दिन चुनें जब बैंक को पैसा भेजना है।",
   },
   list: {
-    title: "भुगतान बैच",
-    titleShort: "भुगतान बैच",
+    title: "पेमेंट रन",
+    titleShort: "पेमेंट रन",
     description:
-      "बैंक अपलोड से पहले आपूर्तिकर्ता सामूहिक भुगतान बैच तैयार, स्वीकृत और निर्यात करें।",
+      "कई सप्लायर बिल एक ही बैंक फ़ाइल से चुकाएँ। पहले कोई दूसरा व्यक्ति मंज़ूरी देता है।",
     success: {
       title: "भुगतान बैच लोड हुए",
       description: "भुगतान बैच सफलतापूर्वक प्राप्त किए गए।",
@@ -150,12 +148,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       allStatuses: "सभी",
-      prepareBatch: "भुगतान बैच तैयार करें",
-      emptyTitle: "अभी कोई भुगतान बैच नहीं",
-      emptyMessage:
-        "मेकर-चेकर स्वीकृति चलाने और बैंक फ़ाइल निर्यात करने के लिए स्वीकृत आपूर्तिकर्ता बिलों से भुगतान बैच तैयार करें।",
+      prepareBatch: "नया पेमेंट रन",
+      emptyTitle: "अभी कोई पेमेंट रन नहीं",
+      emptyMessage: "मंज़ूर किए गए बिल चुनें और अपने बैंक के लिए एक फ़ाइल पाएँ।",
       itemsCount: "{{count}} बिल",
-      executionDate: "निष्पादन {{date}}",
+      executionDate: "भुगतान {{date}} को",
       pageInfo: "पृष्ठ {{page}} / {{total}}",
       previous: "पिछला",
       next: "अगला",
@@ -163,14 +160,13 @@ export const translations: typeof enTranslations = {
     },
   },
   create: {
-    title: "भुगतान बैच तैयार करें",
-    titleShort: "बैच तैयार करें",
+    title: "नया पेमेंट रन",
+    titleShort: "नया पेमेंट रन",
     description:
-      "मेकर-चेकर स्वीकृति के लिए एकल-मुद्रा भुगतान बैच में स्वीकृत आपूर्तिकर्ता बिल समूहित करें।",
+      "वे बिल चुनें जिन्हें साथ में चुकाना है। बैंक फ़ाइल मिलने से पहले कोई दूसरा व्यक्ति मंज़ूरी देता है।",
     success: {
-      title: "भुगतान बैच तैयार",
-      description:
-        "समीक्षा के लिए बैच तैयार किया गया। AP बिल शेष और बहीखाता प्रविष्टियां अपरिवर्तित हैं।",
+      title: "पेमेंट रन सहेजा गया",
+      description: "अभी कुछ चुकाया नहीं गया है। अब कोई दूसरा व्यक्ति इसे मंज़ूर करेगा।",
     },
     fields: {
       companyId: {
@@ -178,24 +174,24 @@ export const translations: typeof enTranslations = {
         description: "चयनित बिलों का भुगतान करने वाली कंपनी",
       },
       requestedExecutionDate: {
-        label: "अनुरोधित निष्पादन तिथि",
-        description: "लक्षित बैंक निष्पादन तिथि (YYYY-MM-DD)",
+        label: "भुगतान की तारीख",
+        description: "जिस दिन बैंक को पैसा भेजना है।",
         placeholder: "2026-12-10",
       },
       debtorName: {
-        label: "देनदार का नाम",
+        label: "खाताधारक",
         description: "खाताधारक का नाम (डिफ़ॉल्ट: कंपनी बैंक प्रोफ़ाइल)",
-        placeholder: "Acme GmbH",
+        placeholder: "आपकी कंपनी की जानकारी से",
       },
       debtorIban: {
-        label: "देनदार IBAN",
+        label: "आपका IBAN",
         description: "भुगतान करने वाला बैंक खाता IBAN (Mod-97 सत्यापित)",
-        placeholder: "DE89370400440532013000",
+        placeholder: "आपकी कंपनी की जानकारी से",
       },
       debtorBic: {
-        label: "देनदार BIC",
+        label: "आपका BIC",
         description: "वैकल्पिक SWIFT/BIC कोड",
-        placeholder: "COBADEFFXXX",
+        placeholder: "आपकी कंपनी की जानकारी से",
       },
       billIds: {
         label: "स्वीकृत बिल ID",
@@ -211,12 +207,12 @@ export const translations: typeof enTranslations = {
         placeholder: "batch-2026-12-run-1",
       },
       saveAsDraft: {
-        label: "ड्राफ्ट के रूप में सहेजें",
-        description: "स्वीकृति के लिए भेजने के बजाय ड्राफ्ट स्थिति में सहेजें",
+        label: "ड्राफ़्ट के रूप में सहेजें",
+        description: "फ़िलहाल अपने पास रखें, मंज़ूरी माँगे बिना।",
       },
       dryRun: {
-        label: "पूर्वावलोकन परीक्षण",
-        description: "बिना सहेजे सभी बिल और IBAN सत्यापित करें",
+        label: "सिर्फ़ जाँचें, सहेजें नहीं",
+        description: "बताता है कि सभी बिल और खाता नंबर सही हैं या नहीं।",
       },
     },
     response: {
@@ -232,29 +228,30 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "वापस",
-      debtorSection: "देनदार खाता और समय-सारणी",
-      billsSection: "स्वीकृत आपूर्तिकर्ता बिल चुनें",
-      selectCompanyFirst: "स्वीकृत बिल लोड करने के लिए पहले कंपनी चुनें।",
-      noApprovedBills: "इस कंपनी के लिए कोई स्वीकृत बिल नहीं मिला।",
+      debtorSection: "किसी दूसरे खाते से भुगतान करें",
+      billsSection: "आप कौन से बिल चुकाना चाहते हैं?",
+      selectCompanyFirst: "मंज़ूर बिल देखने के लिए कंपनी चुनें।",
+      noApprovedBills: "चुकाने के लिए कोई मंज़ूर बिल नहीं। पहले कोई सप्लायर बिल मंज़ूर करें।",
       selectBill: "शामिल करें",
-      creditorIban: "लेनदार IBAN",
-      creditorBic: "लेनदार BIC (वैकल्पिक)",
-      remittanceInfo: "भुगतान विवरण",
+      creditorIban: "सप्लायर का IBAN",
+      creditorBic: "सप्लायर का BIC",
+      remittanceInfo: "भुगतान संदर्भ",
       amount: "भुगतान राशि",
-      summaryTitle: "बैच सारांश",
-      selectedCount: "चयनित बिल",
-      controlSum: "नियंत्रण योग",
+      summaryTitle: "कुल",
+      selectedCount: "बिल",
+      controlSum: "चुकाना है",
       currencyLabel: "बैच मुद्रा",
-      submitButton: "स्वीकृति के लिए बैच तैयार करें",
-      dryRunTitle: "पूर्वावलोकन सत्यापन सफल",
+      submitButton: "पेमेंट रन बनाएँ",
+      dryRunTitle: "सब ठीक है",
       dryRunMessage:
-        "कुल {{total}} के {{count}} बिल सत्यापित हुए। कोई बैच सहेजा नहीं गया।",
+        "बिल: {{count}}, कुल {{total}}। अभी कुछ सहेजा नहीं गया। नीचे से पेमेंट रन बनाएँ।",
       idempotentReplay: "इस आइडेंपोटेंसी कुंजी के लिए मौजूदा बैच लौटाया गया।",
-      viewBatch: "भुगतान बैच खोलें",
+      viewBatch: "पेमेंट रन खोलें",
       prepareAnother: "एक और बैच तैयार करें",
       billTotalLabel: "बिल कुल: {{amount}}",
       noGlMutationNotice:
         "भुगतान बैच तैयार करने से AP बिल शेष या बहीखाता प्रविष्टियां कभी नहीं बदलतीं।",
+      savedAccount: "सप्लायर के साथ सहेजा हुआ",
     },
   },
   get: {
@@ -323,10 +320,9 @@ export const translations: typeof enTranslations = {
     },
   },
   approve: {
-    title: "भुगतान बैच की समीक्षा करें",
-    titleShort: "बैच स्वीकृत करें",
-    description:
-      "तैयार भुगतान बैच के लिए मेकर-चेकर स्वीकृति। तैयारकर्ता से भिन्न कंपनी एडमिन आवश्यक है।",
+    title: "पेमेंट रन मंज़ूर या नामंज़ूर करें",
+    titleShort: "मंज़ूरी",
+    description: "रन बनाने वाले के अलावा किसी और को इसे मंज़ूर करना होगा।",
     success: {
       title: "भुगतान बैच अपडेट किया गया",
       description: "बैच स्वीकृति निर्णय दर्ज किया गया।",
@@ -341,7 +337,7 @@ export const translations: typeof enTranslations = {
         description: "इस भुगतान बैच को स्वीकृत, अस्वीकार या रद्द करें",
       },
       expectedRevision: {
-        label: "अपेक्षित संस्करण",
+        label: "संस्करण",
         description: "संस्करण नियंत्रण संख्या",
       },
       note: {
@@ -361,13 +357,13 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "वापस",
-      submitApprove: "भुगतान बैच स्वीकृत करें",
-      submitReject: "भुगतान बैच अस्वीकार करें",
-      submitCancel: "भुगतान बैच रद्द करें",
+      submitApprove: "मंज़ूर करें",
+      submitReject: "नामंज़ूर करें",
+      submitCancel: "पेमेंट रन रद्द करें",
       makerCheckerNotice:
-        "स्वीकृति पुनः सत्यापित करती है कि प्रत्येक बिल अभी भी पर्याप्त शेष राशि के साथ स्वीकृत है और आपकी उपयोगकर्ता ID को चेकर के रूप में दर्ज करती है।",
+        "मंज़ूरी से पहले फिर जाँचा जाता है कि हर बिल बकाया और मंज़ूर है।",
       selfApprovalBlocked:
-        "आपने यह बैच तैयार किया है। मेकर-चेकर नियम स्व-स्वीकृति को रोकते हैं; किसी अन्य कंपनी एडमिन से समीक्षा करने को कहें।",
+        "यह रन आपने बनाया है, इसलिए कंपनी के किसी और व्यक्ति को मंज़ूरी देनी होगी।",
       batchSummary: "{{batchNumber}} · {{count}} बिल · {{total}}",
       viewBatch: "बैच पर वापस जाएं",
       exportNow: "भुगतान फ़ाइल निर्यात करें",
@@ -376,8 +372,7 @@ export const translations: typeof enTranslations = {
   export: {
     title: "भुगतान फ़ाइल निर्यात करें",
     titleShort: "फ़ाइल निर्यात",
-    description:
-      "स्वीकृत बैच के लिए ISO 20022 SEPA pain.001.001.03 XML (EUR) या संरचित CSV/JSON भुगतान फ़ाइल बनाएं।",
+    description: "वह फ़ाइल पाएँ जिसे आप ऑनलाइन बैंकिंग में अपलोड करते हैं।",
     success: {
       title: "भुगतान फ़ाइल तैयार",
       description: "भुगतान निर्देश फ़ाइल बनाई गई और डाइजेस्ट दर्ज किया गया।",

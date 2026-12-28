@@ -13,16 +13,16 @@ export const translations: typeof enTranslations = {
   enums: {
     offsetStatus: {
       DRAFT: "Rascunho",
-      POSTED: "Lançada",
-      REVERSED: "Estornada",
+      POSTED: "Contabilizada",
+      REVERSED: "Desfeita",
     },
     offsetSide: {
       RECEIVABLE: "A receber (AR)",
       PAYABLE: "A pagar (AP)",
     },
     postAction: {
-      POST: "Lançar compensação no razão",
-      REVERSE: "Estornar compensação lançada",
+      POST: "Contabilizar",
+      REVERSE: "Desfazer",
     },
   },
   errors: {
@@ -64,9 +64,8 @@ export const translations: typeof enTranslations = {
       description: "Guarde ou descarte as alterações antes de sair.",
     },
     unbalancedAllocations:
-      "A soma das alocações a receber deve igualar a soma das alocações a pagar e ser superior a zero.",
-    emptyAllocations:
-      "Selecione pelo menos uma fatura de cliente em aberto e uma fatura de fornecedor aprovada.",
+      "Os dois lados devem ser iguais e maiores que zero. Altere os valores ou use a sugestão.",
+    emptyAllocations: "Informe um valor em pelo menos uma fatura de cada lado.",
     duplicateDocument:
       "Cada documento só pode constar uma vez por compensação.",
     invalidAllocationAmount:
@@ -74,7 +73,7 @@ export const translations: typeof enTranslations = {
     mixedCurrency:
       "Todos os documentos devem ter a mesma moeda que a compensação.",
     overAllocation:
-      "O valor alocado excede o saldo em aberto atual de {{documentNumber}}.",
+      "O valor é maior que o saldo em aberto de {{documentNumber}}.",
     invalidCurrency: "A moeda deve ser um código ISO de 3 letras maiúsculas.",
     invalidDate: "A data deve estar no formato válido AAAA-MM-DD.",
     invalidReversalDate:
@@ -100,10 +99,10 @@ export const translations: typeof enTranslations = {
       "Um lançamento de liquidação está conciliado com um extrato bancário e não pode ser estornado.",
   },
   list: {
-    title: "Compensação mútua AR/AP",
-    titleShort: "Compensação AR/AP",
+    title: "Compensar faturas a receber e a pagar",
+    titleShort: "Compensação",
     description:
-      "Visualize saldos bilaterais elegíveis, crie rascunhos equilibrados, lance no razão geral e reveja minutas de aviso.",
+      "Se um cliente também é seu fornecedor, compense os dois lados e pague só a diferença.",
     success: {
       title: "Compensações carregadas",
       description: "Contrapartes elegíveis e compensações obtidas.",
@@ -164,43 +163,42 @@ export const translations: typeof enTranslations = {
       maxOffsettableCents: "Máx. compensável (cêntimos)",
     },
     widget: {
-      createOffset: "Criar compensação",
-      allStatuses: "Todos os estados",
-      eligibleHeading: "Contrapartes bilaterais elegíveis",
+      createOffset: "Nova compensação",
+      allStatuses: "Todas",
+      eligibleHeading: "Um deve ao outro",
       eligibleSubtitle:
-        "Contrapartes com faturas de clientes em aberto (AR) e faturas de fornecedores aprovadas (AP) na mesma moeda.",
-      noEligibleTitle: "Sem saldos bilaterais elegíveis",
+        "Faturas suas ainda não recebidas e faturas deles ainda não pagas, na mesma moeda.",
+      noEligibleTitle: "Nada a compensar",
       noEligibleMessage:
-        "As contrapartes surgem aqui quando têm faturas AR e AP abertas na mesma moeda.",
-      openReceivables: "AR aberto",
-      openPayables: "AP aberto",
-      maxOffsettable: "Máx. compensável",
-      documentsSummary: "{{arCount}} AR · {{apCount}} AP",
-      createFromCounterparty: "Criar compensação",
-      offsetsHeading: "Compensações mútuas",
-      emptyTitle: "Sem compensações",
-      emptyMessage:
-        "Crie uma compensação equilibrada a partir de uma contraparte elegível ou introduza as alocações.",
-      postAction: "Lançar",
-      reverseAction: "Estornar",
-      viewNotice: "Aviso",
-      hideNotice: "Ocultar aviso",
-      downloadNotice: "Descarregar aviso (.md)",
-      allocationsCount: "{{count}} alocações",
-      offsetDateLabel: "Data: {{date}}",
-      noticeTitle: "Minuta de aviso de compensação bilateral",
+        "Uma empresa aparece aqui quando ela lhe deve uma fatura e você deve outra a ela na mesma moeda.",
+      openReceivables: "Devem a você",
+      openPayables: "Você deve",
+      maxOffsettable: "Pode ser compensado",
+      documentsSummary: "Emitidas: {{arCount}}, recebidas: {{apCount}}",
+      createFromCounterparty: "Compensar",
+      offsetsHeading: "Suas compensações",
+      emptyTitle: "Ainda não há compensações",
+      emptyMessage: "Escolha uma empresa acima para criar a primeira.",
+      postAction: "Contabilizar",
+      reverseAction: "Desfazer",
+      viewNotice: "Ver carta",
+      hideNotice: "Ocultar carta",
+      downloadNotice: "Baixar carta",
+      allocationsCount: "Faturas: {{count}}",
+      offsetDateLabel: "{{date}}",
+      noticeTitle: "Rascunho da carta para a outra empresa",
       pageInfo: "Página {{page}} de {{total}}",
       previous: "Anterior",
       next: "Seguinte",
     },
   },
   create: {
-    title: "Criar compensação AR/AP",
-    titleShort: "Criar compensação",
+    title: "Nova compensação",
+    titleShort: "Nova compensação",
     description:
-      "Cria um rascunho equilibrado entre faturas a receber e a pagar em aberto da mesma contraparte.",
+      "Escolha quais faturas se compensam. Nada é contabilizado até você confirmar o rascunho.",
     success: {
-      title: "Rascunho de compensação criado",
+      title: "Rascunho salvo",
       description: "Rascunho equilibrado guardado e pronto a lançar.",
     },
     fields: {
@@ -209,12 +207,12 @@ export const translations: typeof enTranslations = {
         description: "Empresa que cria a compensação.",
       },
       counterpartyName: {
-        label: "Nome da contraparte",
+        label: "Nome na carta",
         description: "Designação da contraparte.",
         placeholder: "Danube Partner Lda.",
       },
       counterpartyTaxId: {
-        label: "NIF / IVA da contraparte",
+        label: "Número fiscal deles",
         description: "Identificador fiscal opcional.",
         placeholder: "PT123456789",
       },
@@ -224,8 +222,8 @@ export const translations: typeof enTranslations = {
         placeholder: "EUR",
       },
       offsetDate: {
-        label: "Data da compensação",
-        description: "Data contabilística efetiva (AAAA-MM-DD).",
+        label: "Data",
+        description: "A compensação é contabilizada nesta data.",
         placeholder: "2026-12-07",
       },
       arAccountId: {
@@ -237,7 +235,7 @@ export const translations: typeof enTranslations = {
         description: "ID opcional da conta a pagar.",
       },
       writtenNoticeReference: {
-        label: "Referência do aviso escrito",
+        label: "Número do acordo ou da carta",
         description: "Referência opcional de contrato ou acordo.",
         placeholder: "NET-2026-01",
       },
@@ -270,42 +268,43 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Voltar",
-      selectCandidate: "Selecionar contraparte elegível",
+      selectCandidate: "Com quem você compensa?",
       selectCandidateHint:
         "Escolha uma contraparte para preencher faturas AR e AP abertas.",
-      receivablesSection: "Faturas a receber (AR)",
-      payablesSection: "Faturas a pagar (AP)",
-      openLabel: "Aberto: {{amount}}",
+      receivablesSection: "Devem a você",
+      payablesSection: "Você deve",
+      openLabel: "Em aberto: {{amount}}",
       allocateLabel: "Valor a compensar",
-      arTotalLabel: "Total AR",
-      apTotalLabel: "Total AP",
+      arTotalLabel: "Das suas faturas emitidas",
+      apTotalLabel: "Das faturas deles",
       differenceLabel: "Diferença",
-      balancedBadge: "Equilibrado",
-      unbalancedBadge: "Desequilibrado",
-      autoBalance: "Equilibrar automaticamente",
-      submitDraft: "Guardar rascunho",
-      postNow: "Lançar agora",
+      balancedBadge: "Os dois lados batem",
+      unbalancedBadge: "Os dois lados devem ser iguais",
+      autoBalance: "Sugerir valores",
+      submitDraft: "Salvar rascunho",
+      postNow: "Contabilizar agora",
       backToList: "Ver todas as compensações",
       noOpenDocs: "Selecione uma empresa com faturas AR e AP em aberto.",
+      more: "Carta e notas",
     },
   },
   post: {
-    title: "Lançar ou estornar compensação",
-    titleShort: "Lançar / Estornar",
+    title: "Contabilizar ou desfazer uma compensação",
+    titleShort: "Contabilizar ou desfazer",
     description:
-      "Lança atomicamente um rascunho no razão geral ou estorna uma compensação lançada.",
+      "Ao contabilizar, os valores escolhidos ficam pagos nos dois lados. Ao desfazer, voltam a ficar em aberto.",
     success: {
-      title: "Compensação atualizada",
+      title: "Pronto",
       description:
         "Lançamentos contabilísticos e saldos em aberto atualizados.",
     },
     fields: {
       offsetId: {
-        label: "Compensação mútua",
+        label: "Compensação",
         description: "ID da compensação a processar.",
       },
       action: {
-        label: "Ação",
+        label: "O que você quer fazer?",
         description: "POST para lançar ou REVERSE para estornar.",
       },
       idempotencyKey: {
@@ -314,14 +313,14 @@ export const translations: typeof enTranslations = {
         placeholder: "post-offset-001",
       },
       reversalDate: {
-        label: "Data de estorno",
-        description: "Data opcional AAAA-MM-DD para o estorno.",
-        placeholder: "2026-12-08",
+        label: "Desfazer na data",
+        description: "Em branco: o dia da compensação.",
+        placeholder: "Dia da compensação",
       },
       reversalReason: {
-        label: "Motivo do estorno",
+        label: "Motivo",
         description: "Nota opcional registada no estorno.",
-        placeholder: "Contraparte contestou a alocação",
+        placeholder: "ex.: fatura errada escolhida",
       },
     },
     response: {
@@ -338,11 +337,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Voltar",
-      submitPost: "Lançar compensação no razão",
-      submitReverse: "Estornar compensação",
+      submitPost: "Contabilizar",
+      submitReverse: "Desfazer compensação",
       glNotice:
         "O lançamento cria movimentos equilibrados que reduzem AR e AP igualmente com saldo zero na conta de compensação.",
-      viewList: "Voltar às compensações",
+      viewList: "Todas as compensações",
       postedSummary: "{{offsetNumber}} · {{status}} · {{total}}",
     },
   },

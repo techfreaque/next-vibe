@@ -14,15 +14,15 @@ export const translations: typeof enTranslations = {
     offsetStatus: {
       DRAFT: "Entwurf",
       POSTED: "Gebucht",
-      REVERSED: "Storniert",
+      REVERSED: "Rückgängig gemacht",
     },
     offsetSide: {
       RECEIVABLE: "Forderung (AR)",
       PAYABLE: "Verbindlichkeit (AP)",
     },
     postAction: {
-      POST: "Aufrechnung im Hauptbuch buchen",
-      REVERSE: "Gebuchte Aufrechnung stornieren",
+      POST: "Buchen",
+      REVERSE: "Rückgängig machen",
     },
   },
   errors: {
@@ -68,9 +68,9 @@ export const translations: typeof enTranslations = {
         "Speichern oder verwerfen Sie Ihre Änderungen vor dem Verlassen.",
     },
     unbalancedAllocations:
-      "Die Summe der Forderungszuordnungen muss der Summe der Verbindlichkeitszuordnungen entsprechen und größer als null sein.",
+      "Beide Seiten müssen gleich hoch und größer als null sein. Ändern Sie die Beträge oder lassen Sie sie vorschlagen.",
     emptyAllocations:
-      "Wählen Sie mindestens eine offene Ausgangsrechnung und eine offene Eingangsrechnung.",
+      "Geben Sie bei mindestens einer Rechnung auf jeder Seite einen Betrag ein.",
     duplicateDocument:
       "Jede Rechnung darf pro Aufrechnung nur einmal enthalten sein.",
     invalidAllocationAmount:
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     mixedCurrency:
       "Alle zugeordneten Belege müssen dieselbe Währung wie die Aufrechnung haben.",
     overAllocation:
-      "Der zugeordnete Betrag übersteigt den aktuellen offenen Saldo von {{documentNumber}}.",
+      "Der Betrag ist höher als der offene Rest von {{documentNumber}}.",
     invalidCurrency:
       "Die Währung muss ein dreistelliger ISO-Großbuchstabencode sein.",
     invalidDate:
@@ -106,10 +106,10 @@ export const translations: typeof enTranslations = {
       "Eine Ausgleichsbuchung ist mit einer Bankauszugszeile verknüpft und kann nicht storniert werden.",
   },
   list: {
-    title: "Gegenseitige AR/AP-Aufrechnung",
-    titleShort: "AR/AP-Aufrechnung",
+    title: "Rechnungen gegeneinander aufrechnen",
+    titleShort: "Aufrechnung",
     description:
-      "Offene bilaterale Salden prüfen, ausgeglichene Aufrechnungsentwürfe erstellen, ins Hauptbuch buchen und Entwürfe von Aufrechnungserklärungen einsehen.",
+      "Ist ein Kunde auch Ihr Lieferant, rechnen Sie beide Seiten gegeneinander auf und zahlen nur den Rest.",
     success: {
       title: "Aufrechnungen geladen",
       description:
@@ -172,43 +172,43 @@ export const translations: typeof enTranslations = {
       maxOffsettableCents: "Maximal aufrechenbar (Cent)",
     },
     widget: {
-      createOffset: "Aufrechnung erstellen",
-      allStatuses: "Alle Status",
-      eligibleHeading: "Geeignete bilaterale Geschäftspartner",
+      createOffset: "Neue Aufrechnung",
+      allStatuses: "Alle",
+      eligibleHeading: "Beide schulden sich etwas",
       eligibleSubtitle:
-        "Geschäftspartner mit offenen Ausgangsrechnungen (AR) und freigegebenen Eingangsrechnungen (AP) in derselben Währung.",
-      noEligibleTitle: "Keine aufrechenbaren bilateralen Salden",
+        "Offene Rechnungen von Ihnen und offene Rechnungen an Sie, in derselben Währung.",
+      noEligibleTitle: "Nichts aufzurechnen",
       noEligibleMessage:
-        "Geschäftspartner erscheinen hier, sobald offene Forderungen und offene Verbindlichkeiten in derselben Währung bestehen.",
-      openReceivables: "Offene AR",
-      openPayables: "Offene AP",
-      maxOffsettable: "Max. aufrechenbar",
-      documentsSummary: "{{arCount}} AR · {{apCount}} AP",
-      createFromCounterparty: "Aufrechnung anlegen",
-      offsetsHeading: "Gegenseitige Aufrechnungen",
+        "Eine Firma erscheint hier, sobald sie Ihnen eine Rechnung schuldet und Sie ihr auch eine, in derselben Währung.",
+      openReceivables: "Schuldet Ihnen",
+      openPayables: "Sie schulden",
+      maxOffsettable: "Aufrechenbar",
+      documentsSummary:
+        "Ausgangsrechnungen: {{arCount}}, Eingangsrechnungen: {{apCount}}",
+      createFromCounterparty: "Aufrechnen",
+      offsetsHeading: "Ihre Aufrechnungen",
       emptyTitle: "Noch keine Aufrechnungen",
-      emptyMessage:
-        "Erstellen Sie eine ausgeglichene Aufrechnung aus einem geeigneten Geschäftspartner oder geben Sie Zuordnungen manuell ein.",
-      postAction: "Im Hauptbuch buchen",
-      reverseAction: "Stornieren",
-      viewNotice: "Erklärung",
-      hideNotice: "Erklärung ausblenden",
-      downloadNotice: "Erklärung herunterladen (.md)",
-      allocationsCount: "{{count}} Zuordnungen",
-      offsetDateLabel: "Datum: {{date}}",
-      noticeTitle: "Entwurf der bilateralen Aufrechnungserklärung",
+      emptyMessage: "Wählen Sie oben eine Firma aus, um die erste anzulegen.",
+      postAction: "Buchen",
+      reverseAction: "Rückgängig machen",
+      viewNotice: "Schreiben ansehen",
+      hideNotice: "Schreiben ausblenden",
+      downloadNotice: "Schreiben herunterladen",
+      allocationsCount: "Rechnungen: {{count}}",
+      offsetDateLabel: "{{date}}",
+      noticeTitle: "Entwurf des Schreibens an die andere Firma",
       pageInfo: "Seite {{page}} von {{total}}",
       previous: "Zurück",
       next: "Weiter",
     },
   },
   create: {
-    title: "Gegenseitige AR/AP-Aufrechnung erstellen",
-    titleShort: "Aufrechnung erstellen",
+    title: "Neue Aufrechnung",
+    titleShort: "Neue Aufrechnung",
     description:
-      "Erstellt einen ausgeglichenen Aufrechnungsentwurf zwischen offenen Ausgangsrechnungen und Eingangsrechnungen desselben Geschäftspartners.",
+      "Wählen Sie, welche Rechnungen sich gegenseitig ausgleichen. Gebucht wird erst, wenn Sie den Entwurf bestätigen.",
     success: {
-      title: "Aufrechnungsentwurf erstellt",
+      title: "Entwurf gespeichert",
       description:
         "Ausgeglichener Entwurf wurde gespeichert und ist buchungsbereit.",
     },
@@ -218,12 +218,12 @@ export const translations: typeof enTranslations = {
         description: "Unternehmen, das die Aufrechnung erstellt.",
       },
       counterpartyName: {
-        label: "Geschäftspartner",
+        label: "Name im Schreiben",
         description: "Rechtlicher oder Anzeigename des Geschäftspartners.",
         placeholder: "Danube Partner GmbH",
       },
       counterpartyTaxId: {
-        label: "USt-IdNr. / Steuernummer",
+        label: "Deren USt-IdNr.",
         description: "Optionale Umsatzsteuer- oder Steuernummer.",
         placeholder: "DE123456789",
       },
@@ -234,8 +234,8 @@ export const translations: typeof enTranslations = {
         placeholder: "EUR",
       },
       offsetDate: {
-        label: "Aufrechnungsdatum",
-        description: "Wirksames Buchungsdatum der Aufrechnung (JJJJ-MM-TT).",
+        label: "Datum",
+        description: "An diesem Tag wird die Aufrechnung gebucht.",
         placeholder: "2026-12-07",
       },
       arAccountId: {
@@ -247,7 +247,7 @@ export const translations: typeof enTranslations = {
         description: "Optionale ID des aktiven Verbindlichkeitskontos.",
       },
       writtenNoticeReference: {
-        label: "Referenz der Aufrechnungserklärung",
+        label: "Nummer der Vereinbarung oder des Schreibens",
         description:
           "Optionale Vertrags-, Vereinbarungs- oder Erklärungsreferenz.",
         placeholder: "NET-2026-01",
@@ -284,43 +284,44 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Zurück",
-      selectCandidate: "Geeigneten Geschäftspartner wählen",
+      selectCandidate: "Mit wem rechnen Sie auf?",
       selectCandidateHint:
         "Wählen Sie einen Geschäftspartner, um offene Forderungen und Verbindlichkeiten zu laden.",
-      receivablesSection: "Ausgangsrechnungen (AR)",
-      payablesSection: "Eingangsrechnungen (AP)",
+      receivablesSection: "Schuldet Ihnen",
+      payablesSection: "Sie schulden",
       openLabel: "Offen: {{amount}}",
       allocateLabel: "Aufrechnungsbetrag",
-      arTotalLabel: "Summe AR zugeordnet",
-      apTotalLabel: "Summe AP zugeordnet",
+      arTotalLabel: "Aus Ihren Rechnungen",
+      apTotalLabel: "Aus deren Rechnungen",
       differenceLabel: "Differenz",
-      balancedBadge: "Ausgeglichen",
-      unbalancedBadge: "Unausgeglichen",
-      autoBalance: "Automatisch ausgleichen",
-      submitDraft: "Aufrechnungsentwurf speichern",
-      postNow: "Jetzt im Hauptbuch buchen",
+      balancedBadge: "Beide Seiten gleich",
+      unbalancedBadge: "Beide Seiten müssen gleich sein",
+      autoBalance: "Beträge vorschlagen",
+      submitDraft: "Entwurf speichern",
+      postNow: "Jetzt buchen",
       backToList: "Alle Aufrechnungen anzeigen",
       noOpenDocs:
         "Wählen Sie ein Unternehmen mit offenen Ausgangs- und Eingangsrechnungen.",
+      more: "Schreiben und Notizen",
     },
   },
   post: {
-    title: "Aufrechnung buchen oder stornieren",
-    titleShort: "Buchen / Stornieren",
+    title: "Aufrechnung buchen oder rückgängig machen",
+    titleShort: "Buchen oder rückgängig",
     description:
-      "Bucht einen Aufrechnungsentwurf atomar im Hauptbuch oder storniert eine gebuchte Aufrechnung.",
+      "Beim Buchen gelten die gewählten Beträge auf beiden Seiten als bezahlt. Rückgängig machen öffnet sie wieder.",
     success: {
-      title: "Aufrechnung aktualisiert",
+      title: "Erledigt",
       description:
         "Hauptbuchbuchungen und offene AR/AP-Salden wurden atomar aktualisiert.",
     },
     fields: {
       offsetId: {
-        label: "Gegenseitige Aufrechnung",
+        label: "Aufrechnung",
         description: "ID der zu buchenden oder zu stornierenden Aufrechnung.",
       },
       action: {
-        label: "Aktion",
+        label: "Was möchten Sie tun?",
         description:
           "POST zum Buchen eines Entwurfs oder REVERSE zum Stornieren.",
       },
@@ -331,15 +332,14 @@ export const translations: typeof enTranslations = {
         placeholder: "post-offset-001",
       },
       reversalDate: {
-        label: "Stornodatum",
-        description:
-          "Optionales Datum im Format JJJJ-MM-TT für Stornobuchungen.",
-        placeholder: "2026-12-08",
+        label: "Rückgängig zum",
+        description: "Leer: der Tag der Aufrechnung.",
+        placeholder: "Tag der Aufrechnung",
       },
       reversalReason: {
-        label: "Stornogrund",
+        label: "Grund",
         description: "Optionale Begründung für die Stornobuchung.",
-        placeholder: "Geschäftspartner hat Zuordnung beanstandet",
+        placeholder: "z. B. falsche Rechnung gewählt",
       },
     },
     response: {
@@ -356,11 +356,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Zurück",
-      submitPost: "Aufrechnung im Hauptbuch buchen",
-      submitReverse: "Aufrechnung stornieren",
+      submitPost: "Aufrechnung buchen",
+      submitReverse: "Aufrechnung rückgängig machen",
       glNotice:
         "Die Buchung erstellt ausgeglichene Ausgleichsbuchungen mit identischer Reduktion von Forderungen und Verbindlichkeiten ohne Verrechnungssaldo.",
-      viewList: "Zurück zu den Aufrechnungen",
+      viewList: "Alle Aufrechnungen",
       postedSummary: "{{offsetNumber}} · {{status}} · {{total}}",
     },
   },

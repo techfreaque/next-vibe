@@ -926,7 +926,7 @@ describe("draft late-payment interest & contractual penalty engine (DB integrati
     expect(statutory.data.appliedFlatRecoveryAmount).toBe("40.00");
     expect(statutory.data.contractualPenaltyAmount).toBe("0.00");
     expect(statutory.data.totalChargeAmount).toBe("49.16");
-    expect(statutory.data.disclaimer).toContain("accountant or legal adviser");
+    expect(statutory.data.disclaimer).toContain("accountant or lawyer");
 
     // Contractual percent draft on partially paid invoice (live open principal = 200.00 EUR, 26 days overdue)
     const contractual = await CreditControlLateChargesRepository.mutateDraft(

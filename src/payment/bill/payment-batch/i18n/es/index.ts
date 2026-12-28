@@ -68,36 +68,35 @@ export const translations: typeof enTranslations = {
       title: "Cambios sin guardar",
       description: "Tiene cambios sin guardar.",
     },
-    emptyItems:
-      "Seleccione al menos una factura aprobada para preparar un lote de pagos.",
+    emptyItems: "Elija al menos una factura.",
     duplicateBillInRequest:
       "La factura {{billId}} aparece más de una vez en este lote.",
     billNotFound: "No se encontró la factura {{billId}} en esta empresa.",
     billNotApproved:
       "La factura {{billNumber}} tiene estado {{status}} y debe estar APROBADA antes de incluirse en un lote de pagos.",
     mixedCurrencies:
-      "Todas las facturas de un lote de pagos deben compartir una única moneda (se encontraron {{first}} y {{other}}).",
+      "Pague las facturas en {{first}} y {{other}} en remesas distintas.",
     billZeroOpenAmount:
-      "La factura {{billNumber}} no tiene saldo pendiente por pagar.",
+      "La factura {{billNumber}} ya está pagada por completo.",
     amountExceedsOpen:
       "El importe solicitado {{requested}} para la factura {{billNumber}} supera su saldo pendiente de {{open}}.",
     billInActiveBatch:
-      "La factura {{billNumber}} ya está incluida en el lote de pagos activo {{batchNumber}}.",
+      "La factura {{billNumber}} ya está en la remesa {{batchNumber}}.",
     missingDebtorIban:
-      "Indique un IBAN del ordenante o configure primero los datos bancarios de la empresa.",
+      "No sabemos desde qué cuenta pagar. Indique aquí su IBAN o guárdelo una vez en los ajustes de pago.",
     invalidDebtorIban:
-      "El IBAN del ordenante {{iban}} no es válido (falló la comprobación ISO 13616 Mod-97).",
+      "Su IBAN {{iban}} no es válido. Compruebe si hay un error.",
     invalidDebtorBic: "El BIC del ordenante {{bic}} no es válido.",
     missingCreditorIban:
-      "Indique un IBAN del beneficiario para la factura {{billNumber}}.",
+      "Indique el IBAN del proveedor para la factura {{billNumber}}.",
     invalidCreditorIban:
-      "El IBAN del beneficiario {{iban}} para la factura {{billNumber}} no es válido (falló la comprobación ISO 13616 Mod-97).",
+      "El IBAN {{iban}} del proveedor en la factura {{billNumber}} no es válido. Compruebe si hay un error.",
     invalidCreditorBic:
       "El BIC del beneficiario {{bic}} para la factura {{billNumber}} no es válido.",
     selfApprovalForbidden:
-      "Infracción de segregación de funciones: el usuario que preparó este lote no puede aprobarlo ni rechazarlo. Otro administrador de la empresa debe revisarlo.",
+      "Usted creó esta remesa, así que debe aprobarla otra persona de la empresa.",
     staleRevision:
-      "Este lote de pagos fue modificado por otra solicitud (revisión esperada {{expected}}, revisión actual {{current}}). Recargue e inténtelo de nuevo.",
+      "Alguien ha cambiado la remesa mientras tanto (versión {{expected}}, ahora {{current}}). Vuelva a cargar la página.",
     invalidStatusTransition:
       "La acción {{action}} no está permitida mientras el estado del lote es {{status}}.",
     billChangedSincePrep:
@@ -105,15 +104,14 @@ export const translations: typeof enTranslations = {
     exportRequiresApproved:
       "El lote de pagos debe aprobarse antes de exportar (estado actual: {{status}}).",
     sepaRequiresEur:
-      "La exportación SEPA pain.001.001.03 requiere moneda EUR (la moneda del lote es {{currency}}). Use la exportación CSV o JSON.",
-    invalidExecutionDate:
-      "Introduzca una fecha de ejecución solicitada válida (AAAA-MM-DD).",
+      "El archivo bancario (SEPA) solo funciona en euros. Para {{currency}}, elija CSV o JSON.",
+    invalidExecutionDate: "Elija el día en que el banco debe enviar el dinero.",
   },
   list: {
-    title: "Lotes de pagos",
-    titleShort: "Lotes de pagos",
+    title: "Remesas",
+    titleShort: "Remesas",
     description:
-      "Prepare, apruebe y exporte lotes de pagos masivos a proveedores antes de cargarlos en el banco.",
+      "Pague varias facturas de proveedores con un solo archivo bancario. Antes lo aprueba otra persona.",
     success: {
       title: "Lotes de pagos cargados",
       description: "Lotes de pagos recuperados correctamente.",
@@ -157,12 +155,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       allStatuses: "Todos",
-      prepareBatch: "Preparar lote de pagos",
-      emptyTitle: "Aún no hay lotes de pagos",
+      prepareBatch: "Nueva remesa",
+      emptyTitle: "Aún no hay remesas",
       emptyMessage:
-        "Prepare un lote de pagos a partir de facturas de proveedores aprobadas para aprobarlo por doble control y exportar un archivo bancario.",
+        "Elija las facturas aprobadas que quiere pagar y obtenga un archivo para su banco.",
       itemsCount: "{{count}} facturas",
-      executionDate: "Ejecución {{date}}",
+      executionDate: "Se paga el {{date}}",
       pageInfo: "Página {{page}} de {{total}}",
       previous: "Anterior",
       next: "Siguiente",
@@ -170,14 +168,14 @@ export const translations: typeof enTranslations = {
     },
   },
   create: {
-    title: "Preparar lote de pagos",
-    titleShort: "Preparar lote",
+    title: "Nueva remesa",
+    titleShort: "Nueva remesa",
     description:
-      "Agrupe facturas de proveedores aprobadas de una sola moneda en un lote de pagos para aprobación por doble control.",
+      "Elija las facturas que quiere pagar juntas. Otra persona aprueba la remesa antes de obtener el archivo bancario.",
     success: {
-      title: "Lote de pagos preparado",
+      title: "Remesa guardada",
       description:
-        "Lote preparado para revisión. Los saldos de facturas y los asientos contables permanecen sin cambios.",
+        "Todavía no se ha pagado nada. Ahora debe aprobarla otra persona.",
     },
     fields: {
       companyId: {
@@ -186,26 +184,26 @@ export const translations: typeof enTranslations = {
           "Empresa que paga las facturas de proveedores seleccionadas",
       },
       requestedExecutionDate: {
-        label: "Fecha de ejecución solicitada",
-        description: "Fecha objetivo de ejecución bancaria (AAAA-MM-DD)",
+        label: "Pagar el",
+        description: "El día en que el banco debe enviar el dinero.",
         placeholder: "2026-12-10",
       },
       debtorName: {
-        label: "Nombre del ordenante",
+        label: "Titular de la cuenta",
         description:
           "Titular de la cuenta (por defecto el perfil bancario de la empresa)",
-        placeholder: "Acme S.L.",
+        placeholder: "De los datos de su empresa",
       },
       debtorIban: {
-        label: "IBAN del ordenante",
+        label: "Su IBAN",
         description:
           "IBAN de la cuenta bancaria pagadora (validado con Mod-97)",
-        placeholder: "DE89370400440532013000",
+        placeholder: "De los datos de su empresa",
       },
       debtorBic: {
-        label: "BIC del ordenante",
+        label: "Su BIC",
         description: "Código SWIFT/BIC opcional del banco pagador",
-        placeholder: "COBADEFFXXX",
+        placeholder: "De los datos de su empresa",
       },
       billIds: {
         label: "IDs de facturas aprobadas",
@@ -225,12 +223,11 @@ export const translations: typeof enTranslations = {
       },
       saveAsDraft: {
         label: "Guardar como borrador",
-        description:
-          "Guardar en estado BORRADOR en lugar de enviarlo a aprobación",
+        description: "De momento solo para usted, sin pedir aprobación.",
       },
       dryRun: {
-        label: "Simulación previa",
-        description: "Validar todas las facturas e IBAN sin guardar un lote",
+        label: "Solo comprobar, sin guardar",
+        description: "Indica si todas las facturas y cuentas son correctas.",
       },
     },
     response: {
@@ -246,32 +243,32 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Volver",
-      debtorSection: "Cuenta ordenante y fecha",
-      billsSection: "Seleccionar facturas de proveedores aprobadas",
-      selectCompanyFirst:
-        "Seleccione primero una empresa para cargar las facturas aprobadas.",
+      debtorSection: "Pagar desde otra cuenta",
+      billsSection: "¿Qué facturas quiere pagar?",
+      selectCompanyFirst: "Elija una empresa para ver sus facturas aprobadas.",
       noApprovedBills:
-        "No se encontraron facturas de proveedores aprobadas para esta empresa.",
+        "No hay facturas aprobadas por pagar. Apruebe primero una factura de proveedor.",
       selectBill: "Incluir",
-      creditorIban: "IBAN del beneficiario",
-      creditorBic: "BIC del beneficiario (opcional)",
-      remittanceInfo: "Concepto de pago",
+      creditorIban: "IBAN del proveedor",
+      creditorBic: "BIC del proveedor",
+      remittanceInfo: "Concepto",
       amount: "Importe a pagar",
-      summaryTitle: "Resumen del lote",
-      selectedCount: "Facturas seleccionadas",
-      controlSum: "Suma de control",
+      summaryTitle: "Total",
+      selectedCount: "Facturas",
+      controlSum: "A pagar",
       currencyLabel: "Moneda del lote",
-      submitButton: "Preparar lote para aprobación",
-      dryRunTitle: "Validación de simulación superada",
+      submitButton: "Crear remesa",
+      dryRunTitle: "Todo correcto",
       dryRunMessage:
-        "{{count}} facturas validadas por un total de {{total}}. No se guardó ningún lote.",
+        "Facturas: {{count}}, total {{total}}. Aún no se ha guardado nada. Cree la remesa abajo.",
       idempotentReplay:
         "Se devolvió el lote existente para esta clave de idempotencia.",
-      viewBatch: "Abrir lote de pagos",
+      viewBatch: "Abrir remesa",
       prepareAnother: "Preparar otro lote",
       billTotalLabel: "Total factura: {{amount}}",
       noGlMutationNotice:
         "Preparar un lote de pagos nunca modifica los saldos de facturas ni los asientos del libro mayor.",
+      savedAccount: "Guardado con el proveedor",
     },
   },
   get: {
@@ -341,10 +338,9 @@ export const translations: typeof enTranslations = {
     },
   },
   approve: {
-    title: "Revisar lote de pagos",
-    titleShort: "Aprobar lote",
-    description:
-      "Aprobación por doble control para un lote preparado. Requiere un administrador diferente al preparador.",
+    title: "Aprobar o rechazar una remesa",
+    titleShort: "Aprobar",
+    description: "Debe aprobarla alguien distinto de quien creó la remesa.",
     success: {
       title: "Lote de pagos actualizado",
       description: "Decisión de aprobación registrada.",
@@ -359,7 +355,7 @@ export const translations: typeof enTranslations = {
         description: "Aprobar, rechazar o cancelar este lote de pagos",
       },
       expectedRevision: {
-        label: "Revisión esperada",
+        label: "Versión",
         description: "Número de revisión para control de concurrencia",
       },
       note: {
@@ -379,13 +375,13 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Volver",
-      submitApprove: "Aprobar lote de pagos",
-      submitReject: "Rechazar lote de pagos",
-      submitCancel: "Cancelar lote de pagos",
+      submitApprove: "Aprobar",
+      submitReject: "Rechazar",
+      submitCancel: "Cancelar remesa",
       makerCheckerNotice:
-        "La aprobación vuelve a verificar que cada factura sigue aprobada con saldo pendiente suficiente y registra su usuario como aprobador.",
+        "Antes de aprobar se comprueba de nuevo que cada factura siga pendiente y aprobada.",
       selfApprovalBlocked:
-        "Tú preparaste este lote. Las reglas de doble control impiden la autoaprobación; pídele a otro administrador de la empresa que lo revise.",
+        "Usted creó esta remesa, así que debe aprobarla otra persona de la empresa.",
       batchSummary: "{{batchNumber}} · {{count}} facturas · {{total}}",
       viewBatch: "Volver al lote",
       exportNow: "Exportar archivo de pago",
@@ -394,8 +390,7 @@ export const translations: typeof enTranslations = {
   export: {
     title: "Exportar archivo de pago",
     titleShort: "Exportar archivo",
-    description:
-      "Genere un XML ISO 20022 SEPA pain.001.001.03 (EUR) o un archivo estructurado CSV/JSON para un lote aprobado.",
+    description: "Obtenga el archivo que sube a su banca en línea.",
     success: {
       title: "Archivo de pago generado",
       description: "Archivo de instrucciones generado y huella registrada.",

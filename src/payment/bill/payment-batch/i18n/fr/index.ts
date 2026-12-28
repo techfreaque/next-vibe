@@ -70,8 +70,7 @@ export const translations: typeof enTranslations = {
       title: "Modifications non enregistrées",
       description: "Vous avez des modifications non enregistrées.",
     },
-    emptyItems:
-      "Sélectionnez au moins une facture approuvée pour préparer un lot de paiement.",
+    emptyItems: "Choisissez au moins une facture.",
     duplicateBillInRequest:
       "La facture {{billId}} apparaît plus d'une fois dans ce lot.",
     billNotFound:
@@ -79,28 +78,27 @@ export const translations: typeof enTranslations = {
     billNotApproved:
       "La facture {{billNumber}} a le statut {{status}} et doit être APPROUVÉE avant d'être incluse dans un lot de paiement.",
     mixedCurrencies:
-      "Toutes les factures d'un lot de paiement doivent partager la même devise ({{first}} et {{other}} trouvées).",
-    billZeroOpenAmount:
-      "La facture {{billNumber}} n'a plus de solde ouvert à payer.",
+      "Payez les factures en {{first}} et en {{other}} dans des lots séparés.",
+    billZeroOpenAmount: "La facture {{billNumber}} est déjà entièrement payée.",
     amountExceedsOpen:
       "Le montant demandé {{requested}} pour la facture {{billNumber}} dépasse son solde ouvert de {{open}}.",
     billInActiveBatch:
-      "La facture {{billNumber}} est déjà incluse dans le lot de paiement actif {{batchNumber}}.",
+      "La facture {{billNumber}} est déjà dans le lot {{batchNumber}}.",
     missingDebtorIban:
-      "Fournissez un IBAN débiteur ou configurez d'abord les coordonnées bancaires de l'entreprise.",
+      "Nous ne savons pas depuis quel compte payer. Saisissez votre IBAN ici ou enregistrez-le une fois dans les réglages de paiement.",
     invalidDebtorIban:
-      "L'IBAN débiteur {{iban}} est invalide (échec du contrôle ISO 13616 Mod-97).",
+      "Votre IBAN {{iban}} n'est pas valide. Vérifiez la saisie.",
     invalidDebtorBic: "Le BIC débiteur {{bic}} est invalide.",
     missingCreditorIban:
-      "Fournissez un IBAN créancier pour la facture {{billNumber}}.",
+      "Saisissez l'IBAN du fournisseur pour la facture {{billNumber}}.",
     invalidCreditorIban:
-      "L'IBAN créancier {{iban}} pour la facture {{billNumber}} est invalide (échec du contrôle ISO 13616 Mod-97).",
+      "L'IBAN {{iban}} du fournisseur pour la facture {{billNumber}} n'est pas valide. Vérifiez la saisie.",
     invalidCreditorBic:
       "Le BIC créancier {{bic}} pour la facture {{billNumber}} est invalide.",
     selfApprovalForbidden:
-      "Violation du principe quatre yeux : l'utilisateur ayant préparé ce lot ne peut ni l'approuver ni le rejeter. Un autre administrateur de l'entreprise doit le vérifier.",
+      "Vous avez créé ce lot : une autre personne de l'entreprise doit l'approuver.",
     staleRevision:
-      "Ce lot de paiement a été modifié par une autre requête (révision attendue {{expected}}, révision actuelle {{current}}). Rechargez et réessayez.",
+      "Quelqu'un a modifié ce lot entre-temps (version {{expected}}, maintenant {{current}}). Rechargez la page.",
     invalidStatusTransition:
       "L'action {{action}} n'est pas autorisée lorsque le statut du lot est {{status}}.",
     billChangedSincePrep:
@@ -108,15 +106,15 @@ export const translations: typeof enTranslations = {
     exportRequiresApproved:
       "Le lot de paiement doit être approuvé avant l'exportation (statut actuel : {{status}}).",
     sepaRequiresEur:
-      "L'export SEPA pain.001.001.03 nécessite la devise EUR (devise du lot : {{currency}}). Utilisez l'export CSV ou JSON.",
+      "Le fichier bancaire (SEPA) n'existe qu'en euros. Pour {{currency}}, choisissez CSV ou JSON.",
     invalidExecutionDate:
-      "Saisissez une date d'exécution demandée valide (AAAA-MM-JJ).",
+      "Choisissez le jour où la banque doit envoyer l'argent.",
   },
   list: {
     title: "Lots de paiement",
     titleShort: "Lots de paiement",
     description:
-      "Préparez, approuvez et exportez les lots de virements fournisseurs avant dépôt bancaire.",
+      "Payez plusieurs factures fournisseurs avec un seul fichier bancaire. Une deuxième personne l'approuve d'abord.",
     success: {
       title: "Lots de paiement chargés",
       description: "Lots de paiement récupérés avec succès.",
@@ -160,12 +158,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       allStatuses: "Tous",
-      prepareBatch: "Préparer un lot de paiement",
+      prepareBatch: "Nouveau lot de paiement",
       emptyTitle: "Aucun lot de paiement",
       emptyMessage:
-        "Préparez un lot à partir de factures fournisseurs approuvées pour appliquer la validation à quatre yeux et exporter un fichier bancaire.",
+        "Choisissez les factures approuvées à payer et obtenez un fichier pour votre banque.",
       itemsCount: "{{count}} factures",
-      executionDate: "Exécution {{date}}",
+      executionDate: "Paiement le {{date}}",
       pageInfo: "Page {{page}} sur {{total}}",
       previous: "Précédent",
       next: "Suivant",
@@ -173,14 +171,14 @@ export const translations: typeof enTranslations = {
     },
   },
   create: {
-    title: "Préparer un lot de paiement",
-    titleShort: "Préparer un lot",
+    title: "Nouveau lot de paiement",
+    titleShort: "Nouveau lot de paiement",
     description:
-      "Regroupez des factures fournisseurs approuvées d'une même devise pour approbation à quatre yeux.",
+      "Choisissez les factures à payer ensemble. Une deuxième personne approuve le lot avant le fichier bancaire.",
     success: {
-      title: "Lot de paiement préparé",
+      title: "Lot enregistré",
       description:
-        "Lot préparé pour vérification. Les soldes fournisseurs et le grand livre restent inchangés.",
+        "Rien n'est encore payé. Une autre personne doit maintenant l'approuver.",
     },
     fields: {
       companyId: {
@@ -188,25 +186,25 @@ export const translations: typeof enTranslations = {
         description: "Entreprise réglant les factures sélectionnées",
       },
       requestedExecutionDate: {
-        label: "Date d'exécution souhaitée",
-        description: "Date cible d'exécution bancaire (AAAA-MM-JJ)",
+        label: "Payer le",
+        description: "Le jour où la banque doit envoyer l'argent.",
         placeholder: "2026-12-10",
       },
       debtorName: {
-        label: "Nom du débiteur",
+        label: "Titulaire du compte",
         description:
           "Titulaire du compte (par défaut le profil bancaire de l'entreprise)",
-        placeholder: "Acme SAS",
+        placeholder: "Selon les données de votre entreprise",
       },
       debtorIban: {
-        label: "IBAN débiteur",
+        label: "Votre IBAN",
         description: "IBAN du compte payeur (validé Mod-97)",
-        placeholder: "DE89370400440532013000",
+        placeholder: "Selon les données de votre entreprise",
       },
       debtorBic: {
-        label: "BIC débiteur",
+        label: "Votre BIC",
         description: "Code SWIFT/BIC facultatif de la banque émettrice",
-        placeholder: "COBADEFFXXX",
+        placeholder: "Selon les données de votre entreprise",
       },
       billIds: {
         label: "IDs de factures approuvées",
@@ -225,13 +223,13 @@ export const translations: typeof enTranslations = {
         placeholder: "batch-2026-12-run-1",
       },
       saveAsDraft: {
-        label: "Enregistrer en brouillon",
-        description:
-          "Enregistrer au statut BROUILLON au lieu de soumettre à approbation",
+        label: "Enregistrer comme brouillon",
+        description: "Pour vous seulement, sans demander d'approbation.",
       },
       dryRun: {
-        label: "Simulation",
-        description: "Valider toutes les factures et IBAN sans enregistrer",
+        label: "Vérifier seulement, sans enregistrer",
+        description:
+          "Indique si toutes les factures et tous les comptes sont corrects.",
       },
     },
     response: {
@@ -247,31 +245,32 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Retour",
-      debtorSection: "Compte débiteur et échéance",
-      billsSection: "Sélectionner les factures fournisseurs approuvées",
+      debtorSection: "Payer depuis un autre compte",
+      billsSection: "Quelles factures voulez-vous payer ?",
       selectCompanyFirst:
-        "Sélectionnez d'abord une entreprise pour charger les factures approuvées.",
+        "Choisissez une entreprise pour voir ses factures approuvées.",
       noApprovedBills:
-        "Aucune facture fournisseur approuvée trouvée pour cette entreprise.",
+        "Aucune facture approuvée à payer. Approuvez d'abord une facture fournisseur.",
       selectBill: "Inclure",
-      creditorIban: "IBAN créancier",
-      creditorBic: "BIC créancier (facultatif)",
-      remittanceInfo: "Motif du virement",
+      creditorIban: "IBAN du fournisseur",
+      creditorBic: "BIC du fournisseur",
+      remittanceInfo: "Référence du paiement",
       amount: "Montant à payer",
-      summaryTitle: "Résumé du lot",
-      selectedCount: "Factures sélectionnées",
-      controlSum: "Somme de contrôle",
+      summaryTitle: "Total",
+      selectedCount: "Factures",
+      controlSum: "À payer",
       currencyLabel: "Devise du lot",
-      submitButton: "Préparer le lot pour approbation",
-      dryRunTitle: "Validation de simulation réussie",
+      submitButton: "Créer le lot",
+      dryRunTitle: "Tout est correct",
       dryRunMessage:
-        "{{count}} factures validées pour un total de {{total}}. Aucun lot enregistré.",
+        "Factures : {{count}}, total {{total}}. Rien n'est encore enregistré. Créez le lot ci-dessous.",
       idempotentReplay: "Lot existant renvoyé pour cette clé d'idempotence.",
-      viewBatch: "Ouvrir le lot de paiement",
+      viewBatch: "Ouvrir le lot",
       prepareAnother: "Préparer un autre lot",
       billTotalLabel: "Total facture : {{amount}}",
       noGlMutationNotice:
         "La préparation d'un lot de paiement ne modifie jamais les soldes fournisseurs ni le grand livre.",
+      savedAccount: "Enregistré chez le fournisseur",
     },
   },
   get: {
@@ -341,10 +340,10 @@ export const translations: typeof enTranslations = {
     },
   },
   approve: {
-    title: "Vérifier le lot de paiement",
-    titleShort: "Approuver le lot",
+    title: "Approuver ou refuser un lot",
+    titleShort: "Approuver",
     description:
-      "Validation à quatre yeux d'un lot préparé. Nécessite un administrateur différent du préparateur.",
+      "Le lot doit être approuvé par une autre personne que son auteur.",
     success: {
       title: "Lot de paiement mis à jour",
       description: "Décision d'approbation enregistrée.",
@@ -359,7 +358,7 @@ export const translations: typeof enTranslations = {
         description: "Approuver, rejeter ou annuler ce lot de paiement",
       },
       expectedRevision: {
-        label: "Révision attendue",
+        label: "Version",
         description: "Numéro de révision pour le contrôle de concurrence",
       },
       note: {
@@ -379,13 +378,13 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Retour",
-      submitApprove: "Approuver le lot de paiement",
-      submitReject: "Rejeter le lot de paiement",
-      submitCancel: "Annuler le lot de paiement",
+      submitApprove: "Approuver",
+      submitReject: "Refuser",
+      submitCancel: "Annuler le lot",
       makerCheckerNotice:
-        "L'approbation vérifie à nouveau que chaque facture reste approuvée avec un solde ouvert suffisant et enregistre votre identifiant comme vérificateur.",
+        "Avant l'approbation, chaque facture est revérifiée : toujours due et approuvée.",
       selfApprovalBlocked:
-        "Vous avez préparé ce lot. Le contrôle à quatre yeux interdit l'auto-approbation ; demandez à un autre administrateur de l'entreprise de le vérifier.",
+        "Vous avez créé ce lot : une autre personne de l'entreprise doit l'approuver.",
       batchSummary: "{{batchNumber}} · {{count}} factures · {{total}}",
       viewBatch: "Retour au lot",
       exportNow: "Exporter le fichier de paiement",
@@ -394,8 +393,7 @@ export const translations: typeof enTranslations = {
   export: {
     title: "Exporter le fichier de paiement",
     titleShort: "Exporter le fichier",
-    description:
-      "Générez un XML ISO 20022 SEPA pain.001.001.03 (EUR) ou un récapitulatif CSV/JSON pour un lot approuvé.",
+    description: "Obtenez le fichier à importer dans votre banque en ligne.",
     success: {
       title: "Fichier de paiement généré",
       description: "Fichier d'instructions généré et empreinte enregistrée.",

@@ -6,15 +6,17 @@ import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import { Pre } from "next-vibe/ui/components/pre";
-import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { Markdown } from "next-vibe/ui/components/markdown";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -223,11 +225,7 @@ export function MutualOffsetListWidget({
                   <ListItem
                     key={candidate.key}
                     title={candidate.counterpartyName}
-                    subtitle={
-                      candidate.counterpartyTaxId
-                        ? `${candidate.counterpartyTaxId} · ${candidate.currency}`
-                        : candidate.currency
-                    }
+                    subtitle={candidate.counterpartyTaxId ?? undefined}
                     meta={
                       <>
                         <Span>
@@ -276,17 +274,10 @@ export function MutualOffsetListWidget({
                 {data.offsets.map((offset) => {
                   const isNoticeOpen = expandedNoticeId === offset.id;
                   return (
-                    <Div
-                      key={offset.id}
-                      className="flex flex-col gap-2 rounded-lg border p-3"
-                    >
+                    <Div key={offset.id} className="flex flex-col gap-2">
                       <ListItem
                         title={`${offset.offsetNumber} · ${offset.counterpartyName}`}
-                        subtitle={
-                          offset.writtenNoticeReference
-                            ? `${offset.writtenNoticeReference} · ${offset.currency}`
-                            : offset.currency
-                        }
+                        subtitle={offset.writtenNoticeReference ?? undefined}
                         badges={
                           <StatusPill
                             status={offset.status}
@@ -305,7 +296,7 @@ export function MutualOffsetListWidget({
                             </Span>
                             <Span>
                               {t("list.widget.offsetDateLabel", {
-                                date: offset.offsetDate,
+                                date: formatDocDate(offset.offsetDate, locale),
                               })}
                             </Span>
                             <Span>
@@ -361,7 +352,7 @@ export function MutualOffsetListWidget({
                       />
 
                       {isNoticeOpen && (
-                        <Div className="flex flex-col gap-2 border-t pt-3">
+                        <Div className="flex flex-col gap-2 rounded-lg border p-3">
                           <Div className="flex flex-wrap items-center justify-between gap-2">
                             <P className="text-sm font-medium">
                               {t("list.widget.noticeTitle")}
@@ -377,14 +368,12 @@ export function MutualOffsetListWidget({
                               variant="outline"
                             />
                           </Div>
-                          <ResultBanner
-                            variant="info"
-                            title={t("list.widget.noticeTitle")}
-                            message={offset.noticeDisclaimer}
-                          />
-                          <Pre className="max-h-72 overflow-auto rounded-md bg-muted p-3 text-xs">
-                            {offset.noticeMarkdown}
-                          </Pre>
+                          <P className="text-xs text-muted-foreground">
+                            {offset.noticeDisclaimer}
+                          </P>
+                          <Div className="max-h-96 overflow-auto rounded-md border p-4 text-sm">
+                            <Markdown content={offset.noticeMarkdown} />
+                          </Div>
                         </Div>
                       )}
                     </Div>

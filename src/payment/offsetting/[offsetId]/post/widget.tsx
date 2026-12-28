@@ -4,7 +4,6 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { P } from "next-vibe/ui/components/typography";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -16,9 +15,9 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
@@ -118,11 +117,6 @@ export function MutualOffsetPostWidget({
 
           <SelectFieldWidget fieldName="action" field={field.children.action} />
 
-          <TextFieldWidget
-            fieldName="idempotencyKey"
-            field={field.children.idempotencyKey}
-          />
-
           {action === "REVERSE" && (
             <>
               <TextFieldWidget
@@ -135,10 +129,6 @@ export function MutualOffsetPostWidget({
               />
             </>
           )}
-
-          <P className="text-xs text-muted-foreground">
-            {t("post.widget.glNotice")}
-          </P>
         </Div>
       )}
     </AdminForm>
