@@ -36,6 +36,7 @@ mkdir -p .tmp
 fixture_root=$(mktemp -d "$root/.tmp/ci-app-replays-XXXXXX")
 atlas_root="$fixture_root/atlas"
 hermes_root="$fixture_root/hermes"
+test_tmp="$fixture_root/test-tmp"
 atlas_pid=
 hermes_pid=
 atlas_redis=
@@ -45,6 +46,7 @@ cleanup() {
     if [[ -n "$pid" ]]; then kill -TERM "$pid" 2>/dev/null || true; fi
   done
   wait || true
+  if [[ -d "$test_tmp" ]]; then find "$test_tmp" -depth -delete; fi
   for redis in "$atlas_redis" "$hermes_redis"; do
     if [[ -n "$redis" ]]; then docker stop "$redis" >/dev/null || true; fi
   done
@@ -101,6 +103,9 @@ cd "$atlas_root"
 export NEXT_PUBLIC_APP_URL="$VIBE_TEST_ATLAS_URL"
 export NEXT_PUBLIC_PROJECT_URL="$VIBE_TEST_ATLAS_URL"
 export E2E_BASE_URL="$VIBE_TEST_ATLAS_URL"
+
+mkdir "$test_tmp"
+export TMPDIR="$test_tmp"
 
 failed=0
 bun test --isolate --timeout=20000 ./src/vibe/agent/ai-stream/cancel/cancel.e2e.test.ts || failed=1

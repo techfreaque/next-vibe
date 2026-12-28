@@ -18,6 +18,7 @@ import { Glob } from "bun";
 import { Client } from "pg";
 
 import { assertTestEnvironment } from "../production-guard.mjs";
+import { createTestTempDirectory } from "../test-temp-directory";
 import { buildTestDatabaseSnapshot } from "../testing-suite/test-database";
 import { EXCLUDED_NAMES, EXCLUDED_TESTS } from "./excluded-tests";
 
@@ -75,6 +76,7 @@ async function runTests(
   if (testFiles.length === 0) {
     return 0;
   }
+  using scratch = createTestTempDirectory();
   const run = Bun.spawn(
     [
       process.execPath,
@@ -85,7 +87,11 @@ async function runTests(
       ...args,
       ...testFiles.map((file) => `./${file}`),
     ],
-    { env, stdout: "inherit", stderr: "pipe" },
+    {
+      env: { ...env, TMPDIR: scratch.path },
+      stdout: "inherit",
+      stderr: "pipe",
+    },
   );
 
   // Bun reports on stderr. Collect what failed: the summary at the end saves the
