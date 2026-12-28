@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 
-import { and, eq, gte, inArray } from "drizzle-orm";
+import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -19,6 +19,7 @@ import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   it,
@@ -264,6 +265,15 @@ afterAll(async () => {
 });
 
 describe("PublicCapRepository", () => {
+  // One fixed clock for every case: 12:59:30 UTC of today, the last release
+  // step of a midday hour. The hourly stage then neither refuses early in an
+  // hour (released in steps, constants.ts SLOT_RELEASE_STEPS) nor sits at the
+  // day's end, whatever minute the file runs in. Only the cases about time
+  // set their own clock; the clock is reset after each case.
+  beforeEach(() => {
+    setSystemTime(new Date(new Date().setUTCHours(12, 59, 30, 0)));
+  });
+
   afterEach(() => {
     setSystemTime();
   });
@@ -1344,10 +1354,9 @@ describe("PublicCapRepository", () => {
       .select({ kind: publicCapEvents.kind })
       .from(publicCapEvents)
       .where(
-        and(
-          eq(publicCapEvents.leadId, id),
-          gte(publicCapEvents.createdAt, slotStart),
-        ),
+        // The lead id is unique to this test. The event time is the database's
+        // real clock, not the test's fixed one, so it is not compared to the slot.
+        eq(publicCapEvents.leadId, id),
       );
     expect(event?.kind).toBe("slot-step-full");
 
@@ -1395,9 +1404,15 @@ describe("PublicCapRepository", () => {
         .select({ kind: publicCapEvents.kind })
         .from(publicCapEvents)
         .where(
+          // Unique lead id. Only what the gate wrote now: the seeded refusal
+          // is excluded by id (the gate stamps events with the database's real
+          // clock, not the test's fixed one).
           and(
             eq(publicCapEvents.leadId, refusedBefore),
-            gte(publicCapEvents.createdAt, slotStart),
+            notInArray(
+              publicCapEvents.id,
+              inserted.map((row) => row.id),
+            ),
           ),
         );
       expect(waits.map((row) => row.kind)).toEqual(["slot-reopen-wait"]);
