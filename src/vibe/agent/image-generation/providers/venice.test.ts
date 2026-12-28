@@ -18,6 +18,9 @@ import { toolCancelledError } from "next-vibe/execute-tool/tool-cancel";
 import sharp from "sharp";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { roundPrice } from "@/credits/precision";
+import { PAID_NET_CASH_PER_CREDIT_USD } from "@/products/constants";
+import { formatCreditPrice } from "@/products/credit-money";
 
 import { deliverStreamCancel } from "../../ai-stream/cancel/cancel-signal";
 import {
@@ -30,6 +33,10 @@ import * as providerCostRecorder from "../../ai-stream/provider-costs/recorder";
 import * as fetchCache from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
 import * as availability from "../../env-availability";
+import {
+  ApiProvider,
+  getProviderFundingFactor,
+} from "../../models/models";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import * as mediaGeneration from "../../shared/media-generation";
 import { ImageQuality, ImageSize } from "../enum";
@@ -683,11 +690,17 @@ it.each([
       Platform.NEXT_API,
     );
 
+    // A refused edit is charged at what it costs us; the price ramp moves the
+    // cash a credit brings in.
+    const editPrice = roundPrice(
+      (0.04 * getProviderFundingFactor(ApiProvider.VENICE_AI)) /
+        PAID_NET_CASH_PER_CREDIT_USD,
+    );
     expect(dispatch).toHaveBeenCalledTimes(edit ? 1 : 2);
     expect(absorbed).not.toHaveBeenCalled();
     if (scenario === "edit 422") {
       expect(settle).toHaveBeenCalledTimes(1);
-      expect(settle.mock.calls[0]?.[1]).toBe(4.52);
+      expect(settle.mock.calls[0]?.[1]).toBe(editPrice);
       expect(settle.mock.calls[0]?.[7]).toBe(0.04);
       expect(settle.mock.calls[0]?.[11]).toBe(true);
     } else {
@@ -715,11 +728,11 @@ it.each([
         isErrorResponse: true,
         data: {
           imageUrl: "",
-          creditCost: edit ? 4.52 : 0,
+          creditCost: edit ? editPrice : 0,
           refusal: {
             kind: "contentPolicy",
             message: expect.stringContaining(
-              edit ? "4,52 Credits abgebucht" : "keine Credits abgebucht",
+              edit ? `${formatCreditPrice(editPrice, locale)} Credits abgebucht` : "keine Credits abgebucht",
             ),
           },
         },
