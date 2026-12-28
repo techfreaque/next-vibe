@@ -24,12 +24,13 @@ import type { BrowserContext, Locator, Page, Request, Route } from "playwright";
 import { expect } from "vitest";
 import { z } from "zod";
 
+import { API_ROUTE_INDEX } from "@/generated/routes/api-route-index";
+
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import { FieldDataType, Methods } from "../../../core/definition/enums";
 import { isReadInBody } from "../../../core/definition/private-read";
 import type { ResponseType } from "../../../core/route/response.schema";
 import type { WidgetData } from "../../../core/utils/json";
-import { API_ROUTE_INDEX } from "@/generated/routes/api-route-index";
 import { getTranslatorFromEndpoint } from "../../../unified-ui/_shared/field-helpers";
 import { E2E_LOCALE, E2E_RESPONSE_TIMEOUT_MS } from "./config";
 import { recordField, recordOutcome } from "./coverage";
@@ -622,9 +623,9 @@ export class EndpointForm<TEndpoint extends CreateApiEndpointAny> {
    * next network call, or rendered client-side field errors.
    */
   async submit(
-    options: { assertRequestBody?: boolean } = {},
+    options: { assertRequestBody?: boolean; confirm?: boolean } = {},
   ): Promise<E2ESubmitResult<TEndpoint>> {
-    const { assertRequestBody = true } = options;
+    const { assertRequestBody = true, confirm = false } = options;
     const callIndex = this.recorder.calls.length;
     const callP = this.recorder
       .waitFor(callIndex)
@@ -638,7 +639,16 @@ export class EndpointForm<TEndpoint extends CreateApiEndpointAny> {
 
     const submitButton = await this.clickableSubmit();
     if (submitButton) {
+      const actionLabel = confirm
+        ? (await submitButton.innerText()).trim()
+        : "";
       await submitButton.click();
+      if (confirm) {
+        await this.page
+          .getByRole("alertdialog")
+          .getByRole("button", { name: actionLabel, exact: true })
+          .click();
+      }
     }
 
     // Native constraint validation blocks synchronously on click — no submit

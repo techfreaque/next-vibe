@@ -167,7 +167,7 @@ describe("E2E: thread [threadId]", () => {
 
     const form = await open(threadEndpoints.DELETE, { query: { threadId } });
     await form.fill({ rootFolderId: DefaultFolderId.PRIVATE });
-    const result = await form.submit();
+    const result = await form.submit({ confirm: true });
     expect(result.sent).toBe(true);
     if (!result.sent) return;
     expect(result.response.success, JSON.stringify(result.response)).toBe(true);
@@ -184,7 +184,7 @@ describe("E2E: thread [threadId]", () => {
 
     const form = await open(threadEndpoints.DELETE, { query: { threadId } });
     await form.fill({ rootFolderId: DefaultFolderId.PRIVATE });
-    const result = await form.submit();
+    const result = await form.submit({ confirm: true });
     expect(result.sent).toBe(true);
     if (!result.sent) return;
     expect(result.response.success).toBe(false);
