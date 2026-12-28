@@ -5,7 +5,7 @@ import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
 import { Theater } from "next-vibe/ui/components/icons/Theater";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
-import { ExternalLink } from "next-vibe/ui/components/link";
+import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import {
   Table,
@@ -370,7 +370,17 @@ export function TanstackPage({
         <ArticleSection
           id="us"
           title={t("us.title", stats)}
-          intro={t("us.models", stats)}
+          intro={
+            <>
+              {t("us.models", stats)}{" "}
+              <Link
+                className={LINK_CLASS}
+                href={`/${locale}/user/settings#chat`}
+              >
+                {t("us.consentSettings")}
+              </Link>
+            </>
+          }
         >
           <ArticleP>{t("us.skills")}</ArticleP>
           <ArticleP>{t("us.example", stats)}</ArticleP>

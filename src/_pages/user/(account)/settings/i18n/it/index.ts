@@ -7,10 +7,4 @@ export const translations: typeof enTranslations = {
     back: "Indietro",
     referral: "Programma inviti",
   },
-  unauthenticated: {
-    title: "Accedi per vedere le tue impostazioni",
-    subtitle: "Profilo, piano e sicurezza sono disponibili dopo l'accesso.",
-    logIn: "Accedi",
-    signUp: "Crea account",
-  },
 };

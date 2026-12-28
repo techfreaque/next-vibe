@@ -160,13 +160,9 @@ export const translations: typeof enTranslations = {
       "Treść zgody się zmieniła. Potwierdź ponownie, aby dalej korzystać z modeli bez cenzury.",
     withdraw: "Wycofaj zgodę",
     withdrawing: "Wycofywanie…",
-    unlock: "Odblokuj modele bez cenzury",
     guestNote:
       "Zapisane w tej przeglądarce. Po rejestracji przejdzie na Twoje konto.",
     loading: "Wczytywanie zgody…",
     back: "Wstecz",
-    menuLabel: "Modele bez cenzury",
-    menuOn: "Wł.",
-    menuOff: "Wył.",
   },
 };

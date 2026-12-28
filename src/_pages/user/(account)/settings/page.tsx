@@ -24,7 +24,6 @@ interface SettingsPageProps {
 
 export interface SettingsPageData {
   locale: CountryLanguage;
-  isAuthenticated: boolean;
   user: JwtPayloadType;
   platform: Platform;
 }
@@ -53,25 +52,16 @@ export async function tanstackLoader({
     { platform: Platform.NEXT_PAGE, locale },
     logger,
   );
-  const isAuthenticated = !user.isPublic && !!user.id;
 
-  return { locale, isAuthenticated, user, platform: Platform.NEXT_PAGE };
+  return { locale, user, platform: Platform.NEXT_PAGE };
 }
 
 export function TanstackPage({
   locale,
-  isAuthenticated,
   user,
   platform,
 }: SettingsPageData): JSX.Element {
-  return (
-    <SettingsPageClient
-      locale={locale}
-      isAuthenticated={isAuthenticated}
-      user={user}
-      platform={platform}
-    />
-  );
+  return <SettingsPageClient locale={locale} user={user} platform={platform} />;
 }
 
 export default async function SettingsPage({

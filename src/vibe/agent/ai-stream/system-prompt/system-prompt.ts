@@ -1023,6 +1023,8 @@ export const autonomyStatusFragment: SystemPromptFragment = {
       return null;
     }
 
+    const chatSettingsLink = `[Chat settings](/${params.locale}/user/settings#chat)`;
+
     if (dreamerEnabled && autopilotEnabled) {
       return `## Background Agents
 
@@ -1036,13 +1038,13 @@ Both run in the background folder. Check their threads for session logs.`;
       return `## Background Agents
 
 **Dreamer:** active - Thea reorganizes your cortex on a schedule.
-**Autopilot:** not enabled - the AI could pick up your stalled projects and advance tasks automatically while you're away. Enable it in chat settings.`;
+**Autopilot:** not enabled - the AI could pick up your stalled projects and advance tasks automatically while you're away. Enable it under **Background automation** in ${chatSettingsLink}.`;
     }
 
     if (autopilotEnabled) {
       return `## Background Agents
 
-**Dreamer:** not enabled - Thea could reorganize your cortex nightly, consolidating scattered memories and keeping context fresh. Enable it in chat settings.
+**Dreamer:** not enabled - Thea could reorganize your cortex nightly, consolidating scattered memories and keeping context fresh. Enable it under **Background automation** in ${chatSettingsLink}.
 **Autopilot:** active - Hermes works your queue while you're away.`;
     }
 
@@ -1053,6 +1055,6 @@ Neither **Dreamer** nor **Autopilot** is enabled.
 - **Dreamer** runs on a schedule (e.g. nightly) to reorganize the cortex - consolidate scattered memories, update life areas, and spot gaps. Think of it as your AI keeping the filing system clean while you sleep.
 - **Autopilot** runs on a schedule (e.g. weekday mornings) to advance stalled projects, clear your task queue, and execute real output on your goals.
 
-Both can be enabled in **chat settings** (the gear icon in the model selector). They run in the background folder and create session logs so you can review what they did.`;
+Both can be enabled under **Background automation** in ${chatSettingsLink}. They run in the background folder and create session logs so you can review what they did.`;
   },
 };

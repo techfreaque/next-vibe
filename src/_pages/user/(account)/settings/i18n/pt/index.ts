@@ -7,10 +7,4 @@ export const translations: typeof enTranslations = {
     back: "Voltar",
     referral: "Programa de indicação",
   },
-  unauthenticated: {
-    title: "Entre para ver suas configurações",
-    subtitle: "Perfil, plano e segurança ficam atrás do seu login.",
-    logIn: "Entrar",
-    signUp: "Criar conta",
-  },
 };

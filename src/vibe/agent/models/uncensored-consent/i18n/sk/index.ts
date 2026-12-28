@@ -159,13 +159,9 @@ export const translations: typeof enTranslations = {
       "Od vášho potvrdenia sa znenie súhlasu zmenilo. Ak chcete ďalej používať modely bez cenzúry, potvrďte ho znova.",
     withdraw: "Odvolanie súhlasu",
     withdrawing: "Odstraňujem...",
-    unlock: "Odomknúť necenzorované modely",
     guestNote:
       "Uložené pre tento prehliadač. Zaregistrujte sa a presunie sa na vaše konto.",
     loading: "Načítavam súhlas...",
     back: "Späť",
-    menuLabel: "Necenzurované modely",
-    menuOn: "Na",
-    menuOff: "Vypnuté",
   },
 };

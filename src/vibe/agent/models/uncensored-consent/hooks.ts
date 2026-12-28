@@ -2,7 +2,7 @@
 
 /**
  * Uncensored-model consent: client state used outside this endpoint's own
- * widget (chat composer gate, chat settings menu, API keys page).
+ * widget (chat composer gate, chat settings, API keys page).
  */
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";

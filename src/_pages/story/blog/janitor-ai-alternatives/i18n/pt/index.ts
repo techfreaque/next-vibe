@@ -41,7 +41,8 @@ export const translations: typeof enTranslations = {
     price: "A partir de {{subPrice}}/mês",
     title: "{{appName}} para cenas que você quer escrever do seu jeito",
     models:
-      "Nós operamos o {{appName}}. O catálogo lista {{modelCount}} modelos de chat, incluindo {{uncensored}} opções sem censura. Antes de usar um modelo sem censura, visitantes e titulares de conta precisam confirmar pessoalmente que têm 18 anos ou mais e aceitar respostas sem censura. O consentimento pode ser retirado nas configurações.",
+      "Nós operamos o {{appName}}. O catálogo lista {{modelCount}} modelos de chat, incluindo {{uncensored}} opções sem censura. Antes de usar um modelo sem censura, visitantes e titulares de conta precisam confirmar pessoalmente que têm 18 anos ou mais e aceitar respostas sem censura.",
+    consentSettings: "Gerencie o consentimento nas configurações do chat",
     example: "Um dos modelos sem censura disponíveis é o {{ownModel}}.",
     skills:
       "A habilidade Roleplay pede ao modelo que fique no personagem e deixe as ações do seu personagem com você. Thea e Hermes são habilidades de companhia integradas para uma conversa contínua. Se você só quer navegar por um elenco pronto, o diretório de personagens do Janitor é um ponto de partida mais fácil.",

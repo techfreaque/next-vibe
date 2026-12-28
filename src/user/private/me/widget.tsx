@@ -12,6 +12,9 @@ import { scopedTranslation as chatSettingsScopedTranslation } from "next-vibe/ag
 import chatImportDef from "next-vibe/agent/chat/threads/import/definition";
 import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
+import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
+import { scopedTranslation as consentScopedTranslation } from "next-vibe/agent/models/uncensored-consent/i18n";
+import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-consent/widget/consent-dialog";
 import { TurnCreditLimitInput } from "next-vibe/agent/shared/turn-credit-limit-input";
 import skillsDef from "next-vibe/agent/skills/definition";
 import { SkillSourceFilter } from "next-vibe/agent/skills/enum";
@@ -60,6 +63,7 @@ import { Palette } from "next-vibe/ui/components/icons/Palette";
 import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { Search } from "next-vibe/ui/components/icons/Search";
 import { Shield } from "next-vibe/ui/components/icons/Shield";
+import { ShieldOff } from "next-vibe/ui/components/icons/ShieldOff";
 import { SiDiscord } from "next-vibe/ui/components/icons/SiDiscord";
 import { SiGithub } from "next-vibe/ui/components/icons/SiGithub";
 import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
@@ -81,6 +85,7 @@ import {
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { Switch } from "next-vibe/ui/components/switch";
 import { useThemeToggle } from "next-vibe/ui/components/theme-provider";
 import { H2, H3, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -287,19 +292,26 @@ function HubControlRow({
   title,
   subtitle,
   control,
+  compact,
 }: {
   icon: ReactNode;
   title: string;
   subtitle?: string;
   control: ReactNode;
+  compact?: boolean;
 }): JSX.Element {
   return (
     <Div className="flex min-h-14 w-full flex-wrap items-center justify-start gap-x-3.5 gap-y-2 px-4 py-3 text-left">
       <Span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted/70 text-muted-foreground">
         {icon}
       </Span>
-      <Div className="min-w-[10rem] flex-1">
-        <Span className="block truncate text-sm font-medium text-foreground">
+      <Div className={cn("flex-1", compact ? "min-w-0" : "min-w-[10rem]")}>
+        <Span
+          className={cn(
+            "block text-sm font-medium text-foreground",
+            !compact && "truncate",
+          )}
+        >
           {title}
         </Span>
         {subtitle && (
@@ -308,7 +320,9 @@ function HubControlRow({
           </Span>
         )}
       </Div>
-      <Div className="ml-auto max-sm:pl-[3.1rem]">{control}</Div>
+      <Div className={cn("ml-auto", !compact && "max-sm:pl-[3.1rem]")}>
+        {control}
+      </Div>
     </Div>
   );
 }
@@ -418,10 +432,7 @@ function ThemeSegmented(): JSX.Element {
 }
 
 /**
- * Appearance group: theme + language. Web-only — scoped into its own component
- * so the theme/locale hooks never run on headless platforms. Language opens the
- * shared locale picker (modal on desktop, bottom sheet on phone), the same
- * control as the navbar and the chat menu.
+ * Appearance uses the shared theme and language controls on visual platforms.
  */
 function AppearanceSection(): JSX.Element {
   const t = useWidgetTranslation<typeof meDefinition.POST>();
@@ -463,18 +474,121 @@ function AppearanceSection(): JSX.Element {
   );
 }
 
-/**
- * Chat preferences group: web-search provider (inline, instant) + a row into the
- * full background-automation panel. Both read/write through useChatSettings — the
- * same DB-backed endpoint the in-chat settings use — so the two stay in sync.
- */
+function UncensoredModelsRow(): JSX.Element {
+  const locale = useWidgetLocale();
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const { t } = consentScopedTranslation.scopedT(locale);
+  const consent = useUncensoredConsent(user, logger);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const dismiss = (): void => {
+    setDialogOpen(false);
+    setError(null);
+  };
+
+  return (
+    <Div className="flex flex-col">
+      <HubControlRow
+        compact
+        icon={<ShieldOff className="h-4 w-4" />}
+        title={t("widget.title")}
+        subtitle={t(
+          consent.consented === null
+            ? "widget.loading"
+            : consent.consented
+              ? "widget.onBody"
+              : consent.isOutdated
+                ? "widget.outdatedBody"
+                : "widget.offBody",
+        )}
+        control={
+          <Switch
+            aria-label={t("widget.title")}
+            checked={consent.consented === true}
+            disabled={consent.consented === null || consent.isSaving}
+            onCheckedChange={(checked): void => {
+              setError(null);
+              if (checked) {
+                setDialogOpen(true);
+              } else {
+                void consent.withdraw().then((result) => {
+                  if (!result.success) {
+                    setError(result.message);
+                  }
+                  return undefined;
+                });
+              }
+            }}
+          />
+        }
+      />
+      {!dialogOpen && (error || consent.statusError) && (
+        <Div className="mx-4 mb-3 flex flex-wrap items-center gap-2">
+          <P role="alert" className="m-0 text-sm text-destructive">
+            {error ?? consent.statusError}
+          </P>
+          {consent.statusError && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={consent.refresh}
+            >
+              {t("publicRules.retry")}
+            </Button>
+          )}
+        </Div>
+      )}
+      <UncensoredConsentDialog
+        open={dialogOpen}
+        locale={locale}
+        modelName={null}
+        isSaving={consent.isSaving}
+        error={error}
+        onDismiss={dismiss}
+        onPickAnother={dismiss}
+        cancelLabel={t("tool.cancel")}
+        onAgree={(): void => {
+          setError(null);
+          void consent.agree().then((result) => {
+            if (result.success) {
+              dismiss();
+            } else {
+              setError(result.message);
+            }
+            return undefined;
+          });
+        }}
+      />
+    </Div>
+  );
+}
+
+function ChatPrefsSection(): JSX.Element {
+  const user = useWidgetUser();
+  const t = useWidgetTranslation<typeof meDefinition.POST>();
+
+  return (
+    <Div id="chat" className="scroll-mt-20">
+      <HubSection
+        title={t("widget.chatPrefs.title")}
+        subtitle={t("widget.chatPrefs.sectionHint")}
+      >
+        <UncensoredModelsRow />
+        {!user.isPublic && <AccountChatPrefs />}
+      </HubSection>
+    </Div>
+  );
+}
+
 const CODING_AGENT_OPTIONS = [
   { value: "claude-code", label: "post.codingAgent.options.claudeCode" },
   { value: "open-code", label: "post.codingAgent.options.openCode" },
   { value: "next-vibe-coder", label: "post.codingAgent.options.nextVibeCoder" },
 ] as const;
 
-function ChatPrefsSection(): JSX.Element {
+function AccountChatPrefs(): JSX.Element {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
@@ -514,172 +628,163 @@ function ChatPrefsSection(): JSX.Element {
     (settings?.autopilotEnabled ?? false);
 
   return (
-    <Div id="chat" className="scroll-mt-20">
-      <HubSection
-        title={t("widget.chatPrefs.title")}
-        subtitle={t("widget.chatPrefs.sectionHint")}
-      >
+    <>
+      <HubControlRow
+        icon={<Search className="h-4 w-4" />}
+        title={t("widget.chatPrefs.searchProvider")}
+        subtitle={t("widget.chatPrefs.searchProviderHint")}
+        control={
+          <Select
+            name="searchProvider"
+            value={settings?.searchProvider ?? SearchProvider.AUTO}
+            onValueChange={handleSearchProvider}
+          >
+            <SelectTrigger className="h-8 min-w-48 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SearchProviderOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {tSearch(opt.label)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        }
+      />
+      {settings && (
         <HubControlRow
-          icon={<Search className="h-4 w-4" />}
-          title={t("widget.chatPrefs.searchProvider")}
-          subtitle={t("widget.chatPrefs.searchProviderHint")}
+          icon={<Bot className="h-4 w-4" />}
+          title={tChat("post.turnStepLimit.label")}
+          subtitle={tChat("post.turnStepLimit.description")}
+          control={
+            <Div className="flex items-center gap-2">
+              <Input
+                type="text"
+                name="turnStepLimit"
+                keyboardType="numeric"
+                value={stepLimitDraft ?? settings.turnStepLimit.toString()}
+                aria-label={tChat("post.turnStepLimit.label")}
+                aria-invalid={!stepLimit.success}
+                className="h-8 w-20 text-sm"
+                onChangeText={setStepLimitDraft}
+              />
+              <Button
+                type="button"
+                size="sm"
+                disabled={
+                  !stepLimit.success ||
+                  stepLimit.data === settings.turnStepLimit
+                }
+                onClick={(): void => {
+                  if (stepLimit.success) {
+                    setStepLimitDraft(null);
+                    void updateSettings({ turnStepLimit: stepLimit.data });
+                  }
+                }}
+              >
+                {tChat("post.turnStepLimit.save")}
+              </Button>
+            </Div>
+          }
+        />
+      )}
+      {settings && (
+        <HubControlRow
+          icon={<Coins className="h-4 w-4" />}
+          title={tChat("post.turnCreditLimit.label")}
+          subtitle={tChat("post.turnCreditLimit.description")}
+          control={
+            <TurnCreditLimitInput
+              locale={locale}
+              value={settings.turnCreditLimit}
+              compact
+              onSave={(turnCreditLimit): void => {
+                void updateSettings({ turnCreditLimit });
+              }}
+            />
+          }
+        />
+      )}
+      {settings && (
+        <HubControlRow
+          icon={<Brain className="h-4 w-4" />}
+          title={tChat("post.detailsDisplay.label")}
+          subtitle={tChat("post.detailsDisplay.description")}
           control={
             <Select
-              name="searchProvider"
-              value={settings?.searchProvider ?? SearchProvider.AUTO}
-              onValueChange={handleSearchProvider}
+              name="detailsDisplay"
+              value={normalizeDetailsDisplay(settings.detailsDisplay)}
+              onValueChange={handleDetailsDisplay}
             >
-              <SelectTrigger className="h-8 min-w-48 text-sm">
+              <SelectTrigger
+                className="h-8 min-w-48 text-sm"
+                aria-label={tChat("post.detailsDisplay.label")}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {SearchProviderOptions.map((opt) => (
+                {DetailsDisplaySelectableOptions.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
-                    {tSearch(opt.label)}
+                    {tChat(opt.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           }
         />
-        {!user.isPublic && settings && (
-          <HubControlRow
-            icon={<Bot className="h-4 w-4" />}
-            title={tChat("post.turnStepLimit.label")}
-            subtitle={tChat("post.turnStepLimit.description")}
-            control={
-              <Div className="flex items-center gap-2">
-                <Input
-                  type="text"
-                  name="turnStepLimit"
-                  keyboardType="numeric"
-                  value={stepLimitDraft ?? settings.turnStepLimit.toString()}
-                  aria-label={tChat("post.turnStepLimit.label")}
-                  aria-invalid={!stepLimit.success}
-                  className="h-8 w-20 text-sm"
-                  onChangeText={setStepLimitDraft}
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={
-                    !stepLimit.success ||
-                    stepLimit.data === settings.turnStepLimit
-                  }
-                  onClick={(): void => {
-                    if (stepLimit.success) {
-                      setStepLimitDraft(null);
-                      void updateSettings({ turnStepLimit: stepLimit.data });
-                    }
-                  }}
-                >
-                  {tChat("post.turnStepLimit.save")}
-                </Button>
-              </Div>
-            }
-          />
-        )}
-        {!user.isPublic && settings && (
-          <HubControlRow
-            icon={<Coins className="h-4 w-4" />}
-            title={tChat("post.turnCreditLimit.label")}
-            subtitle={tChat("post.turnCreditLimit.description")}
-            control={
-              <TurnCreditLimitInput
-                locale={locale}
-                value={settings.turnCreditLimit}
-                compact
-                onSave={(turnCreditLimit): void => {
-                  void updateSettings({ turnCreditLimit });
-                }}
-              />
-            }
-          />
-        )}
-        {settings && (
-          <HubControlRow
-            icon={<Brain className="h-4 w-4" />}
-            title={tChat("post.detailsDisplay.label")}
-            subtitle={tChat("post.detailsDisplay.description")}
-            control={
-              <Select
-                name="detailsDisplay"
-                value={normalizeDetailsDisplay(settings.detailsDisplay)}
-                onValueChange={handleDetailsDisplay}
-              >
-                <SelectTrigger
-                  className="h-8 min-w-48 text-sm"
-                  aria-label={tChat("post.detailsDisplay.label")}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {DetailsDisplaySelectableOptions.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {tChat(opt.label)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            }
-          />
-        )}
-        {isAdmin && settings && (
-          <HubControlRow
-            icon={<Monitor className="h-4 w-4" />}
-            title={tChat("post.codingAgent.label")}
-            subtitle={tChat("post.codingAgent.description")}
-            control={
-              <Select
-                name="codingAgent"
-                value={settings.codingAgent ?? "claude-code"}
-                onValueChange={(value): void => {
-                  const opt = CODING_AGENT_OPTIONS.find(
-                    (o) => o.value === value,
-                  );
-                  if (opt) {
-                    void updateSettings({ codingAgent: opt.value });
-                  }
-                }}
-              >
-                <SelectTrigger className="h-8 min-w-48 text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CODING_AGENT_OPTIONS.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {tChat(opt.label)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            }
-          />
-        )}
-        {!user.isPublic && (
-          <HubRow
-            icon={<Sparkles className="h-4 w-4" />}
-            title={t("widget.chatPrefs.automation")}
-            subtitle={t("widget.chatPrefs.automationHint")}
-            badge={
-              <StatusPill
-                status={
-                  automationOn
-                    ? t("widget.chatPrefs.on")
-                    : t("widget.chatPrefs.off")
+      )}
+      {isAdmin && settings && (
+        <HubControlRow
+          icon={<Monitor className="h-4 w-4" />}
+          title={tChat("post.codingAgent.label")}
+          subtitle={tChat("post.codingAgent.description")}
+          control={
+            <Select
+              name="codingAgent"
+              value={settings.codingAgent ?? "claude-code"}
+              onValueChange={(value): void => {
+                const opt = CODING_AGENT_OPTIONS.find((o) => o.value === value);
+                if (opt) {
+                  void updateSettings({ codingAgent: opt.value });
                 }
-                variant={automationOn ? "success" : "warning"}
-              />
+              }}
+            >
+              <SelectTrigger className="h-8 min-w-48 text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CODING_AGENT_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {tChat(opt.label)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
+        />
+      )}
+      <HubRow
+        icon={<Sparkles className="h-4 w-4" />}
+        title={t("widget.chatPrefs.automation")}
+        subtitle={t("widget.chatPrefs.automationHint")}
+        badge={
+          <StatusPill
+            status={
+              automationOn
+                ? t("widget.chatPrefs.on")
+                : t("widget.chatPrefs.off")
             }
-            onClick={(): void => {
-              navigate(chatSettingsDef.GET, {
-                data: { section: "automation" },
-              });
-            }}
+            variant={automationOn ? "success" : "warning"}
           />
-        )}
-      </HubSection>
-    </Div>
+        }
+        onClick={(): void => {
+          navigate(chatSettingsDef.GET, {
+            data: { section: "automation" },
+          });
+        }}
+      />
+    </>
   );
 }
 
@@ -1079,7 +1184,23 @@ function EditorSection({
   );
 }
 
-export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
+export function MeUpdateWidget(props: MeUpdateWidgetProps): JSX.Element {
+  const user = useWidgetUser();
+  const platform = useWidgetPlatform();
+
+  if (user.isPublic && isVisualPlatform(platform)) {
+    return (
+      <WidgetShell className="flex flex-col gap-7">
+        <AppearanceSection />
+        <ChatPrefsSection />
+      </WidgetShell>
+    );
+  }
+
+  return <AccountSettingsWidget {...props} />;
+}
+
+function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
   const children = field.children;
   const locale = useWidgetLocale();
   const user = useWidgetUser();

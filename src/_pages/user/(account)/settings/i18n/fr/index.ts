@@ -7,10 +7,4 @@ export const translations: typeof enTranslations = {
     back: "Retour",
     referral: "Programme de parrainage",
   },
-  unauthenticated: {
-    title: "Connectez-vous pour voir vos paramètres",
-    subtitle: "Profil, formule et sécurité sont accessibles après connexion.",
-    logIn: "Se connecter",
-    signUp: "Créer un compte",
-  },
 };

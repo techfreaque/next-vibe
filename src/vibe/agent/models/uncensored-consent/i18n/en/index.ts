@@ -155,12 +155,8 @@ export const translations = {
       "The consent text changed since you confirmed. Confirm again to keep using uncensored models.",
     withdraw: "Withdraw consent",
     withdrawing: "Withdrawing…",
-    unlock: "Unlock uncensored models",
     guestNote: "Saved for this browser. Sign up and it moves to your account.",
     loading: "Loading consent…",
     back: "Back",
-    menuLabel: "Uncensored models",
-    menuOn: "On",
-    menuOff: "Off",
   },
 };

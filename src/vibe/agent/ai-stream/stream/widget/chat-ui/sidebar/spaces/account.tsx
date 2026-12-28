@@ -152,15 +152,13 @@ function useDestinations({
   const newsletter = useNewsletterPromo(user).state === "none";
   return {
     account: [
-      ...(user.isPublic
-        ? []
-        : [
-            {
-              path: "user/settings",
-              label: t("components.navigation.settings"),
-              icon: Settings,
-            },
-          ]),
+      {
+        path: "user/settings",
+        label: t(
+          user.isPublic ? "common.settings" : "components.navigation.settings",
+        ),
+        icon: Settings,
+      },
       {
         path: "subscription/overview",
         label: t("components.navigation.subscription"),
