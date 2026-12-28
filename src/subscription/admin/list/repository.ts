@@ -46,6 +46,7 @@ import {
   scheduledTerms,
 } from "@/subscription/recurring-revenue";
 
+import { effectiveSubscriptionStatus } from "../effective-status";
 import {
   exactPrepaidInvoice,
   isImmediatelyEnded,
@@ -137,6 +138,7 @@ export class SubscriptionAdminListRepository {
    * Convert status filter values to DB conditions
    */
   private static convertStatusFilters(
+    effectiveStatus: SQL<typeof SubscriptionStatusValue>,
     statuses:
       | (typeof SubscriptionStatusAdminFilter)[keyof typeof SubscriptionStatusAdminFilter][]
       | undefined,
@@ -147,7 +149,7 @@ export class SubscriptionAdminListRepository {
         (status): status is typeof SubscriptionStatusValue => status !== null,
       );
     return mappedStatuses?.length
-      ? inArray(subscriptions.status, mappedStatuses)
+      ? inArray(effectiveStatus, mappedStatuses)
       : null;
   }
 
@@ -208,9 +210,12 @@ export class SubscriptionAdminListRepository {
               ? sql`${subscriptions.canceledAt} >= now() - interval '7 days'`
               : undefined;
 
+      const now = new Date();
+      const effectiveStatus = effectiveSubscriptionStatus(now);
       // Status filter (kept apart: the status counts ignore it)
       const statusCondition =
         SubscriptionAdminListRepository.convertStatusFilters(
+          effectiveStatus,
           searchFilters?.status,
         );
 
@@ -268,11 +273,11 @@ export class SubscriptionAdminListRepository {
           .leftJoin(users, eq(subscriptions.userId, users.id))
           .where(whereClause),
         db
-          .select({ status: subscriptions.status, count: count() })
+          .select({ status: effectiveStatus, count: count() })
           .from(subscriptions)
           .leftJoin(users, eq(subscriptions.userId, users.id))
           .where(and(baseClause, planCondition))
-          .groupBy(subscriptions.status)
+          .groupBy(sql`1`)
           .orderBy(desc(count())),
         db
           .select({
@@ -290,10 +295,9 @@ export class SubscriptionAdminListRepository {
       const pageCount = Math.ceil(totalCount / limit);
 
       // Summary over the same filters (status ignored): what is coming up
-      const now = new Date();
       const [summaryRows, recurring] = await Promise.all([
         db
-          .select({ id: subscriptions.id, status: subscriptions.status })
+          .select({ id: subscriptions.id, status: effectiveStatus })
           .from(subscriptions)
           .leftJoin(users, eq(subscriptions.userId, users.id))
           .where(and(baseClause, planCondition)),
@@ -347,7 +351,7 @@ export class SubscriptionAdminListRepository {
       let orderColumn;
       switch (sortBy) {
         case SubscriptionSortField.STATUS:
-          orderColumn = subscriptions.status;
+          orderColumn = effectiveStatus;
           break;
         case SubscriptionSortField.INTERVAL:
           orderColumn = subscriptions.billingInterval;
@@ -374,7 +378,7 @@ export class SubscriptionAdminListRepository {
           userName: users.privateName,
           planId: SubscriptionAdminListRepository.planId,
           billingInterval: subscriptions.billingInterval,
-          status: subscriptions.status,
+          status: effectiveStatus,
           createdAt: subscriptions.createdAt,
           currentPeriodEnd: subscriptions.currentPeriodEnd,
           paymentFailedAt: subscriptions.paymentFailedAt,

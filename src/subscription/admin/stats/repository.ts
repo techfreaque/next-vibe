@@ -38,6 +38,7 @@ import {
 } from "@/subscription/recurring-revenue";
 import { usdAmountSql } from "@/users/money-sql";
 
+import { effectiveSubscriptionStatus } from "../effective-status";
 import type {
   SubscriptionStatsRequestOutput,
   SubscriptionStatsResponseOutput,
@@ -232,11 +233,12 @@ export class SubscriptionAdminStatsRepository {
     const activeCount = current.length;
     const churn = recurring.churn(dateRange.from, cutoff);
     const churnRate = churn.base ? churn.left / churn.base : 0;
+    const effectiveStatus = effectiveSubscriptionStatus(now);
     const [subCounts] = await db
       .select({
-        pastDueCount: sql<number>`count(*) filter (where ${subscriptions.status} = ${SubscriptionStatus.PAST_DUE})::int`,
-        trialingCount: sql<number>`count(*) filter (where ${subscriptions.status} = ${SubscriptionStatus.TRIALING})::int`,
-        canceledCount: sql<number>`count(*) filter (where ${subscriptions.status} = ${SubscriptionStatus.CANCELED})::int`,
+        pastDueCount: sql<number>`count(*) filter (where ${effectiveStatus} = ${SubscriptionStatus.PAST_DUE})::int`,
+        trialingCount: sql<number>`count(*) filter (where ${effectiveStatus} = ${SubscriptionStatus.TRIALING})::int`,
+        canceledCount: sql<number>`count(*) filter (where ${effectiveStatus} = ${SubscriptionStatus.CANCELED})::int`,
       })
       .from(subscriptions);
     const trialingCount = subCounts?.trialingCount ?? 0;
@@ -251,7 +253,7 @@ export class SubscriptionAdminStatsRepository {
       })
       .from(subscriptions)
       .where(
-        sql`${subscriptions.status} IN (${SubscriptionStatus.ACTIVE}, ${SubscriptionStatus.TRIALING}, ${SubscriptionStatus.PAST_DUE})`,
+        sql`${effectiveStatus} IN (${SubscriptionStatus.ACTIVE}, ${SubscriptionStatus.TRIALING}, ${SubscriptionStatus.PAST_DUE})`,
       );
 
     const monthlyCount = intervalResult?.monthlyCount ?? 0;
