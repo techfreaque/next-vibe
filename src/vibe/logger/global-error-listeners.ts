@@ -128,7 +128,11 @@ import {
 } from "./hydration-mismatch-evidence";
 import { navigationDataEvidence } from "./navigation-data";
 import { OperationalOutcome } from "./operational-outcomes";
-import { NAVIGATION_LEAD_MS, pageLifecycle } from "./page-lifecycle";
+import {
+  NAVIGATION_LEAD_MS,
+  pageLifecycle,
+  REFUSED_IN_BROWSER_MS,
+} from "./page-lifecycle";
 import { recoverableComponentStack } from "./react-recoverable-error";
 import {
   installReactReentryEvidence,
@@ -2327,9 +2331,6 @@ export function isHiddenAbortedEdgeImage(details: {
     details.nearbyAssetHttpErrors === 0
   );
 }
-
-/** Any server, also one that refuses, needs a round trip to answer. */
-const REFUSED_IN_BROWSER_MS = 10;
 
 /** The browser ended the retry at once, without a request of its own. */
 export function chunkRetryRefused(

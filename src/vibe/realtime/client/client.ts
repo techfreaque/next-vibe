@@ -57,6 +57,7 @@ import {
   type LifecycleReason,
   type LifecycleWindow,
   pageLifecycle,
+  REFUSED_IN_BROWSER_MS,
   WAKE_SETTLE_MS,
 } from "../../logger/page-lifecycle";
 import { navigationTimingEvidence } from "../../logger/resource-diagnostics";
@@ -1792,9 +1793,6 @@ function streamEndedWithPageRequests(drop: DropInfo): boolean {
  */
 const BROWSER_CUT_STREAM =
   /^(?:event-stream-(?:network|read-failed):(?:TypeError|AbortError)|long-poll-network:before-headers)$/;
-
-/** Any server, also one that refuses, needs a round trip to answer. */
-const REFUSED_IN_BROWSER_MS = 5;
 
 /**
  * Every retry since the drop was cut by the browser as well. WebKit refuses

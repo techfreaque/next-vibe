@@ -121,6 +121,79 @@ describe("a lost read that was held", () => {
     expect(rows).toEqual([row]);
   });
 
+  // The answer had begun when the browser cut it. Then it refused the retry
+  // itself: a navigation had started (prod YwB-86gPSe9f09dh). A retry that
+  // took time was on the network, so that line is the failure.
+  it.each([
+    [0, 5_000, `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`],
+    [0, 11_000, failed],
+    [300, 5_000, failed],
+  ])(
+    "cut in its answer, retry lost after %i ms, page left %i ms later",
+    async (retryMs, afterMs, row) => {
+      let calls = 0;
+      const fetchAnswer = (): Promise<Response> => {
+        calls += 1;
+        if (calls === 1) {
+          const body = new ReadableStream({
+            start: (stream) => stream.error(new TypeError("Load failed")),
+          });
+          return Promise.resolve(
+            new Response(body, {
+              headers: { "content-type": "application/json" },
+            }),
+          );
+        }
+        jest.setSystemTime(Date.now() + retryMs);
+        return Promise.reject(new TypeError("Load failed"));
+      };
+      Object.defineProperty(globalThis, "fetch", {
+        configurable: true,
+        writable: true,
+        value: fetchAnswer,
+      });
+      expect(await read()).toBe(false);
+      expect(calls).toBe(2);
+      leavePage(afterMs);
+      expect(rows).toEqual([row]);
+    },
+  );
+
+  // Prod ripN_7Xp7DuiXG9M: lost in a hidden tab, read again on the return.
+  it.each([
+    [200, `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`],
+    [1_500, failed],
+  ])(
+    "lost while hidden, its retry on return lost %i ms before the page left",
+    async (afterMs, row) => {
+      const show = (visibilityState: string): void => {
+        Object.assign(document, { visibilityState });
+        page.dispatchEvent(new Event("visibilitychange"));
+      };
+      show("hidden");
+      let settled = false;
+      const pending = read().finally(() => {
+        settled = true;
+      });
+      const pass = async (steps: number): Promise<void> => {
+        for (let step = 0; step < steps && !settled; step++) {
+          jest.advanceTimersByTime(50);
+          for (let turn = 0; turn < 50; turn++) {
+            await Promise.resolve();
+          }
+        }
+      };
+      await pass(100);
+      expect(settled).toBe(false);
+      show("visible");
+      await pass(400);
+      expect(settled).toBe(true);
+      expect(await pending).toBe(false);
+      leavePage(afterMs);
+      expect(rows).toEqual([row]);
+    },
+  );
+
   it("is no failure when its view closed before the retry was due", async () => {
     // Right after the network came back a read waits before it is retried.
     page.dispatchEvent(new Event("online"));

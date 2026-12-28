@@ -109,6 +109,7 @@ import { markPageBusy } from "../../logger/page-busy";
 import {
   type LifecycleCause,
   pageLifecycle,
+  REFUSED_IN_BROWSER_MS,
 } from "../../logger/page-lifecycle";
 import {
   documentLeadTimingEvidence,
@@ -630,6 +631,8 @@ interface CallDiagnostics {
     pendingProgress?: Record<string, LoggerMetadata>;
     failureProgress?: Record<string, LoggerMetadata>;
     transportAttempt?: Record<string, LoggerMetadata>;
+    /** When the retry was lost before any answer (undefined: it was not). */
+    lost?: { startedAt: number; failedAt: number };
   };
   hiddenRecovery?: {
     recovered: boolean | null;
@@ -751,11 +754,47 @@ function concurrentTransportDrops(
  * sibling proves the teardown. Only one that fell outside the lifecycle's
  * teardown window is evidence of a network fault before the page left.
  */
-function droppedBeforeTeardown(siblingDrops: readonly number[]): boolean {
+function droppedBeforeTeardown(
+  siblingDrops: readonly number[],
+  cancelledByBrowser = false,
+): boolean {
   return siblingDrops.some(
     (at) =>
-      pageLifecycle().lifecycleCause({ startedAt: at, failedAt: at })
-        ?.reason !== "teardown",
+      pageLifecycle().lifecycleCause({
+        startedAt: at,
+        failedAt: at,
+        cancelledByBrowser,
+      })?.reason !== "teardown",
+  );
+}
+
+/**
+ * The answer was arriving when the browser cut it, and then it refused the
+ * retry without sending it: a navigation had started and waits for the next
+ * document (prod YwB-86gPSe9f09dh, qlZzd4DTKy_hU3gl: two answers cut in the
+ * same millisecond, both retries refused after 4 and 5 ms, page gone 2 s later).
+ */
+function navigationCutRead(diag: CallDiagnostics): boolean {
+  const retry = diag.retryOutcome;
+  return (
+    diag.phase === "response-body" &&
+    retry?.outcome === "failed" &&
+    retry.lost !== undefined &&
+    retry.lost.failedAt - retry.lost.startedAt < REFUSED_IN_BROWSER_MS
+  );
+}
+
+/**
+ * Lost in a hidden tab, and the retry on the visitor's return was cut by the
+ * page leaving: nobody saw this read fail (prod ripN_7Xp7DuiXG9M: back for
+ * 3 s, our server logged that the client left before the answer).
+ */
+function retryCutByUnload(diag: CallDiagnostics): boolean {
+  const lost = diag.retryOutcome?.lost;
+  return (
+    diag.hiddenRecovery !== undefined &&
+    lost !== undefined &&
+    pageLifecycle().lifecycleCause(lost)?.reason === "teardown"
   );
 }
 
@@ -2037,19 +2076,21 @@ function reportApiFailure(
       // The browser cuts reads up to a second before pagehide, so the loss
       // could not be told from a dead line until the page really left (prod
       // uaFJD3Dx_KpOGALA 12-28 12:20: lost together with the next view's data).
+      const navigationCut = navigationCutRead(diag);
       if (
         settlement.reason === "page-left" &&
-        !droppedBeforeTeardown(diag.siblingDrops ?? []) &&
-        isReadTornDownByPageUnload({
-          isIdempotentRead: true,
-          isBrowserNetworkLoss: true,
-          abortedReadBody: false,
-          cause: readFailureLifecycle({
-            diag,
-            failedAt: diag.failedAt ?? diag.startedAt,
-            abortedReadBody: false,
-          }),
-        })
+        (retryCutByUnload(diag) ||
+          (!droppedBeforeTeardown(diag.siblingDrops ?? [], navigationCut) &&
+            isReadTornDownByPageUnload({
+              isIdempotentRead: true,
+              isBrowserNetworkLoss: true,
+              abortedReadBody: false,
+              cause: readFailureLifecycle({
+                diag,
+                failedAt: diag.failedAt ?? diag.startedAt,
+                abortedReadBody: navigationCut,
+              }),
+            })))
       ) {
         logger.info(OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE, settled);
         onTransportFailureReported?.(diag.requestId);
@@ -2469,6 +2510,17 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
           },
         }),
         transportAttempt: diag.transportAttempt,
+        ...(diag.failedAt !== undefined &&
+        diag.phase === "fetch" &&
+        diag.thrown !== undefined &&
+        isBrowserNetworkLossMessage(diag.thrown.message)
+          ? {
+              lost: {
+                startedAt: diag.fetchStartedAt ?? diag.startedAt,
+                failedAt: diag.failedAt,
+              },
+            }
+          : {}),
       };
       if (previous.waitedForVisibleMs !== undefined) {
         previous.diag.hiddenRecovery = {

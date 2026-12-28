@@ -56,6 +56,12 @@ export const TEARDOWN_LEAD_MS = 1_000;
  */
 export const NAVIGATION_LEAD_MS = 10_000;
 /**
+ * A request that failed faster than this never left the browser: any server,
+ * also one that refuses, needs a round trip. Browsers refuse every request of
+ * a page that way from the start of a navigation until its pagehide.
+ */
+export const REFUSED_IN_BROWSER_MS = 10;
+/**
  * Record a nearby wake when an ongoing operation spanned the suspension.
  * Operations started after resume have their own transport evidence.
  */
