@@ -3,14 +3,12 @@ export const translations = {
     title: "Best Uncensored LLM for Coding, Fiction or Chat?",
     description:
       "Compare GLM, DeepSeek and other uncensored LLMs by task. Check the context window and price per message before you test a model in your browser.",
-    category: "Model Guide",
     imageAlt: "The best uncensored LLMs, ranked by job",
     keywords:
       "best uncensored LLM, best uncensored LLM 2026, best uncensored model, best abliterated models, best abliterated model, uncensored LLM 2026, GLM uncensored vs DeepSeek uncensored, GLM 5.3 uncensored, DeepSeek V4.1 Flash uncensored, best uncensored model for roleplay, best uncensored model for coding, uncensored LLM ranking, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Guide",
     readTime: "8 min read",
     title: "The best uncensored LLMs for each job in 2026",
     subtitle:

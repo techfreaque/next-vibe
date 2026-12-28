@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Welches unzensierte LLM passt zu Code oder Roman?",
     description:
       "Vergleiche GLM, DeepSeek und weitere unzensierte LLMs nach Aufgabe. Prüfe Kontextfenster und Kosten pro Nachricht vor dem ersten Test im Browser.",
-    category: "Modell-Guide",
     imageAlt: "Die besten unzensierten LLMs, sortiert nach Aufgabe",
     keywords:
       "bestes unzensiertes LLM, bestes unzensiertes LLM 2026, bestes unzensiertes Modell, beste abliterierte Modelle, bestes abliteriertes Modell, bestes unzensiertes KI-Modell, beste unzensierte KI, unzensiertes LLM 2026, GLM uncensored vs DeepSeek uncensored, GLM 5.3 uncensored, DeepSeek V4.1 Flash uncensored, bestes unzensiertes Modell für Rollenspiel, bestes unzensiertes Modell zum Programmieren, unzensierte LLM Rangliste, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modell-Guide",
     readTime: "8 Min. Lesezeit",
     title: "Die besten unzensierten LLMs 2026 nach Einsatzgebiet",
     subtitle:

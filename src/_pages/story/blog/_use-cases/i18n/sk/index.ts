@@ -3,7 +3,6 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   common: {
     back: "Späť na blog",
-    category: "Praktický návod",
     readTime: "3 min čítania",
     modelsTitle: "Modely na vyskúšanie ({{count}})",
     price: {
@@ -163,8 +162,7 @@ export const translations: typeof enTranslations = {
       check:
         "Skontroluj plynulosť pohybu, stabilitu postavy a svetlo v celom klipe. Ak {{model}} prompt zamietne, nič neplatíš a ten istý záber spustíš v {{wan30Uncensored}}.",
       question: "Dokáže Wan 3.0 vytvárať NSFW alebo necenzurované videá?",
-      answer:
-        "{{wanAnswer}} {{videoTiers}}",
+      answer: "{{wanAnswer}} {{videoTiers}}",
     },
     nsfwLlm: {
       title: "Najlepší NSFW LLM (2026): modely bez cenzúry online",

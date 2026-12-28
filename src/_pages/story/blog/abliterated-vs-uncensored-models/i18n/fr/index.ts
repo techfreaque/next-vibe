@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Ablitéré vs sans censure : modèles IA expliqués & essai",
     description:
       "Un modèle ablitéré retire le refus directement dans ses poids. Comparez abliteration et fine-tuning sans censure, puis testez avec {{guestCredits}} crédits gratuits.",
-    category: "Guide des modèles",
     imageAlt: "Les trois types de modèles d'IA non censurés, expliqués",
     keywords:
       "modèles ablitérés, LLM ablitéré, abliterated LLM, ablitération LLM, les modèles ablitérés sont-ils sûrs, modèle ablitéré, ablitéré vs non censuré, qu'est-ce qu'un modèle ablitéré, ablitération expliquée, modèles d'IA non censurés, IA non censurée, fine-tune non censuré, IA sans censure, abliterated vs uncensored, uncensored AI models, GLM 5.3 Uncensored, DeepSeek V4.1 Flash Uncensored, Kimi K3.1 Pro Uncensored, UncensoredLM, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide des modèles",
     readTime: "8 min de lecture",
     title:
       "Modèles IA ablitérés vs sans censure : ce qui change dans les poids",

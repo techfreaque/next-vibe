@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "बेस्ट अनसेंसर्ड AI 2026: चैट और इमेज के लिए टॉप मॉडल",
     description:
       "हर काम के लिए बेस्ट अनसेंसर्ड AI: चैट, कोडिंग, रोलप्ले, इमेज और वीडियो। लाइव कैटलॉग से चुने मॉडल, असली कीमतों के साथ। फ़्री आज़माएँ, बिना अकाउंट।",
-    category: "अनसेंसर्ड AI",
     imageAlt: "सबसे अच्छे अनसेंसर्ड AI मॉडल, हर काम के लिए एक",
     keywords:
       "बेस्ट अनसेंसर्ड AI, सबसे अच्छा अनसेंसर्ड AI, बेस्ट अनसेंसर्ड AI 2026, टॉप अनसेंसर्ड AI, बेस्ट अनसेंसर्ड AI चैट, बेस्ट अनसेंसर्ड इमेज जेनरेटर, best uncensored AI, best uncensored AI model, uncensored AI tools, best NSFW AI, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "अनसेंसर्ड AI",
     readTime: "7 मिनट में पढ़ें",
     title: "सबसे अच्छा अनसेंसर्ड AI, आप जो बनाते हैं उसके हिसाब से",
     subtitle:

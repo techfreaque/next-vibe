@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "अनसेंसर्ड AI रोलप्ले: बिना इनकार, ब्राउज़र में फ्री आज़माएँ",
     description:
       "बिना किसी इनकार के ब्राउज़र में अनसेंसर्ड AI रोलप्ले। अनसेंसर्ड मॉडलों की मेमोरी, किरदार की आवाज़ और कीमत एक साथ देखें। बिना अकाउंट शुरू करें।",
-    category: "गाइड",
     imageAlt: "{{appName}}: अनसेंसर्ड AI रोलप्ले",
     keywords:
       "बिना फ़िल्टर AI रोलप्ले, Character AI विकल्प, बिना फ़िल्टर Character AI, अनसेंसर्ड AI रोलप्ले, बिना फ़िल्टर AI चैट, NSFW AI रोलप्ले, डार्क रोलप्ले AI, AI roleplay without filter, Character AI alternative, uncensored AI roleplay, AI character chat uncensored, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "गाइड",
     readTime: "8 मिनट पढ़ें",
     title: "अनसेंसर्ड AI रोलप्ले। कहानी वहीं जाती है जहाँ आप ले जाएँ।",
     subtitle:

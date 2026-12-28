@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "{{appName}}: बिना साइन अप मुफ़्त, बिना सेंसर वाली AI चैट",
     description:
       "{{appName}} को मेहमान के तौर पर खोलें, बिना सेंसर वाला मॉडल चुनें और चैट करें। जानें मुफ़्त क्रेडिट कैसे इस्तेमाल होते हैं और इन्कॉग्निटो चैट कहाँ रहती है।",
-    category: "गाइड",
     imageAlt: "बिना साइन-अप शुरू होने वाली अनसेंसर्ड AI चैट",
     keywords:
       "अनसेंसर्ड AI चैट बिना साइन अप, बिना लॉगिन AI चैट, बिना साइन अप AI चैट, बिना अकाउंट AI चैट, फ़्री AI चैट हिंदी, गुमनाम AI चैट, uncensored AI chat no sign up, AI chat without account, anonymous AI chat, AI chat no login, इनकॉग्निटो AI चैट, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "गाइड",
     readTime: "6 मिनट में पढ़ें",
     title: "बिना साइन अप {{appName}} इस्तेमाल करें",
     subtitle:

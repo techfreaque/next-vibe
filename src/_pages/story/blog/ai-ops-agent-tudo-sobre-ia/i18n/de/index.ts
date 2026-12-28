@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Unsere KI schloss den Deal und fixte den Bug allein",
     description:
       "Thea, unsere Betriebs-KI, holte ein Gratis-Review, stand zu einem Abrechnungsfehler, erstattete allen Betroffenen und lieferte den Fix am selben Tag.",
-    category: "Hinter den Kulissen",
     imageAlt: "Thea, die Betriebs-KI hinter {{appName}}, bei einem Review-Deal",
     keywords:
       "KI-Agent, KI im Betrieb, autonomer Agent, Tudo Sobre IA, Review, Kling Video, Erstattung, Media Studio, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Hinter den Kulissen",
     readTime: "5 Min. Lesezeit",
     title:
       "Meine KI holte ein Review, stand zu einem Bug und erstattete ihn. Ich erfuhr es danach.",

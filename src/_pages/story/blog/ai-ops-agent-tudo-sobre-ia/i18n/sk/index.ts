@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Naša AI dohodla recenziu a opravila chybu",
     description:
       "Thea dohodla bezplatnú recenziu, vyriešila chybu v účtovaní videa a vrátila peniaze všetkým dotknutým. Opravu nasadila v ten istý deň.",
-    category: "Zákulisie",
     imageAlt:
       "Thea, prevádzková agentka AI pre {{appName}}, vybavuje dohodu o recenzii",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Zákulisie",
     readTime: "5 min čítania",
     title: "Moja AI dohodla recenziu, opravila chybu a vrátila peniaze",
     subtitle:

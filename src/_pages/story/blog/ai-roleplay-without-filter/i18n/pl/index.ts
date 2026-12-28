@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Roleplay AI bez cenzury: zero odmów, wypróbuj za darmo",
     description:
       "Graj w roleplay AI bez cenzury i bez odmów w przeglądarce. Porównaj modele bez cenzury: pamięć, głos postaci i cena. Bez konta.",
-    category: "Poradnik",
     imageAlt: "{{appName}}: roleplay AI bez cenzury",
     keywords:
       "roleplay AI bez cenzury, roleplay AI bez filtra, alternatywa dla Character AI, Character AI bez filtra, czat AI bez cenzury, AI bez cenzury, roleplay AI NSFW, czat z postacią AI, mroczny roleplay AI, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Poradnik",
     readTime: "8 min czytania",
     title:
       "Roleplay AI bez cenzury. Historia idzie tam, gdzie ją poprowadzisz.",

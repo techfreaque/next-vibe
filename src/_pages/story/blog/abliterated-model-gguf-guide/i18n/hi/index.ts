@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Abliterated GGUF मॉडल (2026): Q4_K_M, VRAM और साइज गाइड",
     description:
       "Ollama और LM Studio के लिए सही GGUF क्वांट (Q4_K_M बनाम Q8_0) चुनें: VRAM अनुमान, मॉडल कार्ड जांच, या बिना GPU के ब्राउज़र में अनसेंसर्ड मॉडल चलाएँ।",
-    category: "लोकल गाइड",
     imageAlt: "Abliterated GGUF क्वांटाइज़ेशन का साइज़ निकालना",
     keywords:
       "best local uncensored llm, best abliterated models, abliterated gguf, GGUF क्वांटाइज़ेशन, Q4_K_M vs Q8_0, GGUF फ़ाइल साइज़, GGUF VRAM, मॉडल कार्ड, heretic gguf, hf download gguf, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "लोकल गाइड",
     readTime: "9 मिनट में पढ़ें",
     title: "Abliterated GGUF मॉडल। पहले क्वांट चुनें, फिर डाउनलोड करें।",
     subtitle:

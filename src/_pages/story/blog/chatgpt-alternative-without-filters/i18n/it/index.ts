@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternativa a ChatGPT senza censura: chat gratis (2026)",
     description:
       "Cerchi un'IA come ChatGPT senza censura? Usa GPT ufficiale accanto a modelli abliterati e senza censura nella stessa chat, con crediti gratuiti ogni mese.",
-    category: "Guida",
     imageAlt: "{{appName}}: alternative a ChatGPT senza restrizioni",
     keywords:
       "alternativa a ChatGPT senza censura, alternative a ChatGPT senza censura, alternativa chat GPT senza censura, alternativa a ChatGPT senza restrizioni, alternativa a ChatGPT, alternativa a ChatGPT senza filtri, ChatGPT senza restrizioni, chat IA senza censura, IA senza censura, UncensoredLM, IA senza censura per la politica, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Guida",
     readTime: "7 min di lettura",
     title:
       "Alternativa a ChatGPT senza censura: modelli che rispondono dove GPT rifiuta",

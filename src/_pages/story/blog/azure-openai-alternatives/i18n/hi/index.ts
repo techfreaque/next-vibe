@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "अनसेंसर्ड Azure OpenAI विकल्प: API की तुलना | {{appName}}",
     description:
       "Azure डिफ़ॉल्ट रूप से हर मॉडल फ़िल्टर करता है और फ़िल्टर बंद होने पर भी इरॉटिक, रोमांटिक चैटबॉट रोकता है। {{appName}}, Venice और abliterated API की तुलना।",
-    category: "डेवलपर गाइड",
     imageAlt: "Azure OpenAI के अनसेंसर्ड विकल्प, तुलना",
     keywords:
       "अनसेंसर्ड Azure OpenAI विकल्प, Azure OpenAI alternative, Azure OpenAI content filter off, बिना कंटेंट फ़िल्टर Azure OpenAI, Azure modified content filtering, Azure abuse monitoring opt out, Azure OpenAI NSFW, बिना कंटेंट फ़िल्टर LLM API, अनसेंसर्ड LLM API, abliterated model API, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "डेवलपर गाइड",
     readTime: "10 मिनट का पढ़ना",
     title: "Azure OpenAI के अनसेंसर्ड विकल्प",
     subtitle:

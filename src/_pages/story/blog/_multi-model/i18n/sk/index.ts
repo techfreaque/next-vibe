@@ -3,7 +3,6 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   common: {
     back: "Späť na blog",
-    category: "Porovnanie",
     readTime: "Čítanie na 7 minút",
     switching: "Prečo ľudia hľadajú alternatívy",
     criteria: "Čo porovnať pred prechodom",

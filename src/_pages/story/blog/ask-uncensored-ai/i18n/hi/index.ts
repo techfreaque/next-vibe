@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "अनसेंसर्ड AI से कुछ भी पूछें: सीधे जवाब, फ्री ऑनलाइन",
     description:
       "अनसेंसर्ड AI से कोई भी सवाल पूछें और बिना प्रवचन सीधा जवाब पाएँ। तथ्य, राजनीति या कहानी के लिए सही मॉडल चुनें और फ्री गेस्ट क्रेडिट से तुरंत शुरू करें।",
-    category: "अनसेंसर्ड AI",
     imageAlt: "अनसेंसर्ड AI मॉडल से सीधा सवाल पूछते हुए",
     keywords:
       "अनसेंसर्ड AI से पूछें, अनसेंसर्ड AI सवाल, ask uncensored AI, uncensored ask AI, ask AI uncensored, uncensored AI ask anything, बिना सेंसर AI जवाब, हर सवाल का जवाब देने वाला AI, uncensored AI questions, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "अनसेंसर्ड AI",
     readTime: "7 मिनट में पढ़ें",
     title: "अनसेंसर्ड AI से कुछ भी पूछें: जवाब मिलेगा, प्रवचन नहीं",
     subtitle:

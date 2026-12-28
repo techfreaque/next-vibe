@@ -3,14 +3,12 @@ export const translations = {
     title: "Abliterated vs Uncensored AI Models: Meaning & Examples",
     description:
       "Abliterated models have refusals edited out of their weights. Compare abliteration vs uncensored fine-tunes and try online with {{guestCredits}} free credits.",
-    category: "Model Guide",
     imageAlt: "Three kinds of uncensored AI model, explained",
     keywords:
       "abliterated LLM, abliteration LLM, abliterated models, abliterated AI models, are abliterated models safe, abliterated vs uncensored, what is an abliterated model, abliteration explained, uncensored AI models, uncensored fine-tune, GLM 5.3 Uncensored, DeepSeek V4.1 Flash Uncensored, Kimi K3.1 Pro Uncensored, UncensoredLM, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Guide",
     readTime: "8 min read",
     title: "Abliterated vs uncensored AI models: what changes in the weights?",
     subtitle:

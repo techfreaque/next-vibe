@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI bez ograniczeń (2026): darmowy czat bez cenzury",
     description:
       "AI bez ograniczeń istnieje: modele bez cenzury i abliterowane odpowiadają tam, gdzie ChatGPT odmawia. Zobacz, co się zmienia i zacznij za darmo bez konta.",
-    category: "AI bez cenzury",
     imageAlt: "Czat AI bez ograniczeń tematycznych",
     keywords:
       "AI bez ograniczeń, sztuczna inteligencja bez ograniczeń, AI bez limitów, nieograniczona AI, aplikacja AI bez ograniczeń, AI bez cenzury, alternatywa dla ChatGPT bez ograniczeń, AI z najmniejszymi ograniczeniami, AI with no restrictions, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "AI bez cenzury",
     readTime: "7 min czytania",
     title: "AI bez ograniczeń: które modele naprawdę odpowiadają",
     subtitle:

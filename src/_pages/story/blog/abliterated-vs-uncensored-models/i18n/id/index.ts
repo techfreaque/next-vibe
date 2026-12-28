@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Abliterated vs Tanpa Sensor: Arti, Contoh & Uji Online",
     description:
       "Model abliterated menghapus penolakan langsung dari bobotnya. Bandingkan abliteration vs fine-tune tanpa sensor dan coba dengan {{guestCredits}} kredit gratis.",
-    category: "Panduan model",
     imageAlt: "Tiga jenis model AI tanpa sensor, dijelaskan",
     keywords:
       "model abliterated, abliteration LLM, AI abliterated, apakah model abliterated aman, abliterated vs tanpa sensor, apa itu model abliterated, abliteration dijelaskan, LLM abliterated, model AI tanpa sensor, fine-tune tanpa sensor, GLM 5.3 Uncensored, DeepSeek V4.1 Flash Uncensored, Kimi K3.1 Pro Uncensored, UncensoredLM, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Panduan model",
     readTime: "8 menit baca",
     title:
       "Model AI abliterated vs tanpa sensor: apa yang berubah di bobotnya?",

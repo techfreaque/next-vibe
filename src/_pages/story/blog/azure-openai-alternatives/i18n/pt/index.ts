@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternativas sem censura ao Azure OpenAI | {{appName}}",
     description:
       "O Azure filtra todo modelo e veta chatbots eróticos e românticos mesmo com filtro desligado. Compare {{appName}}, OpenRouter, Venice e APIs abliteradas.",
-    category: "Guia para devs",
     imageAlt: "Alternativas sem censura ao Azure OpenAI, comparadas",
     keywords:
       "alternativa ao Azure OpenAI sem censura, alternativa ao Azure OpenAI, desativar filtro de conteúdo do Azure OpenAI, Azure OpenAI sem censura de conteúdo, filtragem de conteúdo modificada do Azure, sair do monitoramento de abuso do Azure, Azure OpenAI NSFW, API de LLM sem censura, API de modelo abliterado, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia para devs",
     readTime: "10 min de leitura",
     title: "Alternativas sem censura ao Azure OpenAI",
     subtitle:

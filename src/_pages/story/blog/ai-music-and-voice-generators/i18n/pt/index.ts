@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Gerador de música IA, vozes e transcrição | {{appName}}",
     description:
       "{{musicCount}} modelos de música com IA, {{voiceCount}} vozes de texto para fala, {{sttCount}} de transcrição. Alternativas ao Suno com preço real por clipe e minuto. Créditos grátis.",
-    category: "Comparação de modelos",
     imageAlt:
       "{{appName}}: modelos de música, voz e transcrição com IA comparados",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Comparação de modelos",
     readTime: "11 min de leitura",
     title: "Músicas, beats, vozes, transcrições. Uma conta só.",
     subtitle:

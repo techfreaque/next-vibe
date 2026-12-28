@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Najlepsza AI bez cenzury 2026: do czatu i obrazów",
     description:
       "Najlepsza AI bez cenzury do każdego zadania: czat, kod, roleplay, obrazy i wideo. Wybór z katalogu na żywo, z realnymi cenami. Za darmo, bez konta.",
-    category: "AI bez cenzury",
     imageAlt: "Najlepsze modele AI bez cenzury, jeden wybór na zadanie",
     keywords:
       "najlepsza AI bez cenzury, najlepsza AI bez cenzury 2026, najlepsza nieocenzurowana AI, najlepszy czat AI bez cenzury, najlepszy generator obrazów bez cenzury, najlepszy model AI bez cenzury, narzędzia AI bez cenzury, najlepsza AI NSFW, best uncensored AI, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "AI bez cenzury",
     readTime: "7 min czytania",
     title: "Najlepsza AI bez cenzury do tego, co robisz",
     subtitle:

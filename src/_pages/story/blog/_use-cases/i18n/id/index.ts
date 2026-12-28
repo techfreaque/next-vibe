@@ -3,7 +3,6 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   common: {
     back: "Kembali ke Blog",
-    category: "Panduan praktik",
     readTime: "3 menit baca",
     modelsTitle: "Model untuk dicoba ({{count}})",
     price: {
@@ -165,8 +164,7 @@ export const translations: typeof enTranslations = {
       check:
         "Periksa kelancaran gerak, konsistensi subjek, dan pencahayaan sepanjang klip. Jika {{model}} menolak prompt, Anda tidak membayar apa pun dan bisa menjalankan adegan yang sama di {{wan30Uncensored}}.",
       question: "Apakah Wan 3.0 tanpa sensor untuk video NSFW atau eksplisit?",
-      answer:
-        "{{wanAnswer}} {{videoTiers}}",
+      answer: "{{wanAnswer}} {{videoTiers}}",
     },
     nsfwLlm: {
       title: "LLM NSFW Terbaik (2026): Model Tanpa Sensor Online",

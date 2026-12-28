@@ -3,7 +3,6 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   common: {
     back: "Voltar ao blog",
-    category: "Guia prático",
     readTime: "3 min de leitura",
     modelsTitle: "Modelos para testar ({{count}})",
     price: {
@@ -166,8 +165,7 @@ export const translations: typeof enTranslations = {
       check:
         "Confira fluidez do movimento, estabilidade do sujeito e iluminação do início ao fim. Se o {{model}} recusar um prompt, você não paga nada e roda a mesma cena no {{wan30Uncensored}}.",
       question: "O Wan 3.0 cria vídeos NSFW ou explícitos sem censura?",
-      answer:
-        "{{wanAnswer}} {{videoTiers}}",
+      answer: "{{wanAnswer}} {{videoTiers}}",
     },
     nsfwLlm: {
       title: "Melhor LLM NSFW (2026): modelos sem censura no chat",

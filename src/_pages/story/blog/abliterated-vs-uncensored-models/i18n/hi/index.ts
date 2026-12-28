@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "एब्लिटरेटेड बनाम अनसेंसर्ड AI मॉडल: अर्थ, उदाहरण व टेस्ट",
     description:
       "एब्लिटरेटेड मॉडल के वेट्स से इनकार की दिशा हटाई जाती है। एब्लिटेरेशन बनाम अनसेंसर्ड फाइन-ट्यून की तुलना करें और {{guestCredits}} फ्री क्रेडिट से ऑनलाइन आज़माएँ।",
-    category: "मॉडल गाइड",
     imageAlt: "तीन तरह के अनसेंसर्ड AI मॉडल, आसान भाषा में",
     keywords:
       "abliteration LLM, abliterated models, are abliterated models safe, abliterated मॉडल सेफ़ हैं, abliterated vs अनसेंसर्ड मॉडल, abliterated vs uncensored, abliterated मॉडल क्या है, what is an abliterated model, abliteration explained, abliterated LLM, अनसेंसर्ड AI मॉडल, uncensored AI models, uncensored fine-tune, GLM 5.3 Uncensored, DeepSeek V4.1 Flash Uncensored, Kimi K3.1 Pro Uncensored, UncensoredLM, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "8 मिनट पढ़ें",
     title: "एब्लिटरेटेड बनाम अनसेंसर्ड AI मॉडल: वेट्स में क्या बदलता है?",
     subtitle:

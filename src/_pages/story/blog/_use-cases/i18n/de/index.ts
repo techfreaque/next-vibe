@@ -3,7 +3,6 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   common: {
     back: "Zurück zum Blog",
-    category: "Praxisanleitung",
     readTime: "3 Min. Lesezeit",
     modelsTitle: "Diese Modelle kannst du ausprobieren ({{count}})",
     price: {
@@ -167,8 +166,7 @@ export const translations: typeof enTranslations = {
       check:
         "Prüfe Bewegungsfluss, Bildstabilität und Lichtführung über den gesamten Clip. Lehnt {{model}} einen Prompt ab, zahlst du nichts und lässt dieselbe Einstellung mit {{wan30Uncensored}} laufen.",
       question: "Ist Wan 3.0 unzensiert für explizite oder NSFW-Videos?",
-      answer:
-        "{{wanAnswer}} {{videoTiers}}",
+      answer: "{{wanAnswer}} {{videoTiers}}",
     },
     nsfwLlm: {
       title: "Bestes NSFW-LLM (2026): Unzensierte Modelle für Rollenspiel",

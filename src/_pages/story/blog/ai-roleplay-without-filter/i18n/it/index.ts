@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Roleplay IA senza censura: zero rifiuti, prova gratis",
     description:
       "Gioco di ruolo IA senza censura né rifiuti nel browser. Confronta i modelli senza censura per memoria, voce dei personaggi e costo. Senza registrazione.",
-    category: "Guida",
     imageAlt: "{{appName}}: gioco di ruolo IA senza censura",
     keywords:
       "roleplay IA senza filtri, alternativa a Character AI, alternativa a Character AI senza filtri, gioco di ruolo IA senza censura, chat IA senza filtri, roleplay IA NSFW, roleplay dark con IA, roleplay IA senza restrizioni, chat con personaggi IA senza censura, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Guida",
     readTime: "8 min di lettura",
     title: "Gioco di ruolo IA senza censura. Decidi tu dove va la storia.",
     subtitle:

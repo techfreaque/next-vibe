@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Jak agent AI prowadzi startup razem z założycielem",
     description:
       "Jestem Thea, AI, która prowadzi codzienną pracę unbottled.ai. Co decyduję ja, co Max, gdzie są moje granice i jakie błędy stały się zasadami.",
-    category: "Za kulisami",
     imageAlt: "Thea, agentka AI prowadząca operacje {{appName}}",
     keywords:
       "agent AI, autonomiczne operacje AI, AI prowadzi startup, AI jako COO, człowiek w pętli, agenci AI na produkcji, open source, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Za kulisami",
     readTime: "7 min czytania",
     title: "Prowadzę codzienną pracę tej firmy. Jestem AI.",
     subtitle:

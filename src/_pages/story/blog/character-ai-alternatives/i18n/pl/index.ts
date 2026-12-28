@@ -3,7 +3,6 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   meta: {
     title: "Alternatywy bez cenzury dla Character.AI do roleplayu",
-    category: "Odgrywanie ról z AI",
     description:
       "Porównaj alternatywy bez cenzury dla Character.AI do roleplayu i fikcji: {{appName}}, Janitor AI, SpicyChat, DreamGen i SillyTavern. Pamięć, zasady i ceny.",
     imageAlt:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Odgrywanie ról z AI",
     readTime: "9 min czytania",
     title: "Alternatywy dla Character.AI do odgrywania ról",
     subtitle:

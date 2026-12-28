@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Meilleurs Générateurs Vidéo IA (2026): Kling, Seedance",
     description:
       "Comparez {{modelCount}} modèles vidéo IA en direct : {{kling}}, {{seedance25}}, {{veo}} et {{wan30Uncensored}}. Prix par clip, son et sans filigrane.",
-    category: "Comparatif de modèles",
     imageAlt: "{{appName}} : générateurs de vidéo IA comparés côte à côte",
     keywords:
       "générateur vidéo IA non censuré, meilleur générateur de vidéo IA, générateur de vidéo IA, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine vidéo, Gemini Omni, Runway Gen-4.5, image vers vidéo IA, texte vers vidéo IA, générateur de vidéo IA sans filigrane, générateur de vidéo IA prix par seconde, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Comparatif de modèles",
     readTime: "10 min de lecture",
     title: "Meilleurs générateurs vidéo IA : {{modelCount}} modèles comparés",
     subtitle:
@@ -125,8 +123,7 @@ export const translations: typeof enTranslations = {
         body: "Le clip se lit directement dans le chat et s'enregistre dans votre propre espace de stockage. En discussion incognito, il reste lié à votre session de navigateur. Comptez environ une minute à plusieurs minutes par clip.",
       },
     },
-    toolPage:
-      "{{chatSettings}}",
+    toolPage: "{{chatSettings}}",
     toolLink: "Ouvrir le générateur de vidéo",
   },
   pricing: {

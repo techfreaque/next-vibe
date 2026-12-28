@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatíva pre ChatGPT bez cenzúry: chat zadarmo (2026)",
     description:
       "Hľadáš AI ako ChatGPT bez cenzúry? Použi oficiálny GPT vedľa abliterovaných a necenzurovaných modelov v jednom vlákne s mesačnými kreditmi zadarmo.",
-    category: "Príručka",
     imageAlt: "{{appName}}: alternatívy k ChatGPT bez obmedzení",
     keywords:
       "alternatíva k ChatGPT bez cenzúry, alternatívy k ChatGPT bez cenzúry, necenzurovaná alternatíva k ChatGPT, alternatíva k ChatGPT bez obmedzení, alternatíva k ChatGPT, ChatGPT bez filtrov, ChatGPT bez obmedzení, AI čet bez cenzúry, AI bez cenzúry, UncensoredLM, AI bez cenzúry pre politiku, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Príručka",
     readTime: "Čítanie na 7 minút",
     title:
       "Alternatíva k ChatGPT bez cenzúry: modely, ktoré odpovedia, keď GPT odmietne",

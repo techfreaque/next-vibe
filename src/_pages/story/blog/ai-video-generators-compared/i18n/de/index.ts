@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Beste KI-Videogeneratoren (2026): Kling, Seedance, Veo",
     description:
       "Vergleiche {{modelCount}} Live-KI-Videomodelle: {{kling}}, {{seedance25}}, {{veo}} & {{wan30Uncensored}}. Echte Clip-Preise, Ton & ohne Wasserzeichen.",
-    category: "Modellvergleich",
     imageAlt: "{{appName}}: KI-Videogeneratoren im direkten Vergleich",
     keywords:
       "unzensierter KI-Videogenerator, bester KI-Videogenerator, KI Video Generator, KI-Video erstellen, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine Video, Gemini Omni, Runway Gen-4.5, Bild zu Video KI, Text zu Video KI, KI-Video ohne Wasserzeichen, KI-Video Preis pro Sekunde, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modellvergleich",
     readTime: "10 Min. Lesezeit",
     title: "Beste KI-Videogeneratoren im Test: {{modelCount}} Live-Modelle",
     subtitle:
@@ -125,8 +123,7 @@ export const translations: typeof enTranslations = {
         body: "Der Clip läuft direkt im Chat und landet in deinem eigenen Speicher. Inkognito-Chats binden ihn an deine Browser-Sitzung. Rechne mit etwa einer Minute bis zu mehreren Minuten pro Clip.",
       },
     },
-    toolPage:
-      "{{chatSettings}}",
+    toolPage: "{{chatSettings}}",
     toolLink: "Videogenerator öffnen",
   },
   pricing: {

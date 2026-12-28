@@ -3,14 +3,12 @@ export const translations = {
     title: "{{appName}}: Free Uncensored AI Chat Without Sign-Up",
     description:
       "Open {{appName}} as a guest, pick an uncensored model and start chatting. See how free credits work and where incognito chats are stored.",
-    category: "Guide",
     imageAlt: "Uncensored AI chat that starts without a sign-up form",
     keywords:
       "uncensored AI chat no sign up, AI chat no sign up, AI chat without account, anonymous AI chat, AI chat no login, private AI chat, free AI chat without registration, incognito AI chat, AI chatbot no email, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Guide",
     readTime: "6 min read",
     title: "Use {{appName}} without signing up",
     subtitle:

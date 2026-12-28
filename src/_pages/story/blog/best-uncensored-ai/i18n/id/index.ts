@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI Tanpa Sensor Terbaik 2026: Pilihan untuk Chat & Gambar",
     description:
       "AI tanpa sensor terbaik untuk tiap tugas: chat, coding, roleplay, gambar dan video. Dipilih dari katalog live dengan harga nyata. Coba gratis, tanpa akun.",
-    category: "AI tanpa sensor",
     imageAlt: "Model AI tanpa sensor terbaik, satu pilihan per tugas",
     keywords:
       "AI tanpa sensor terbaik, AI tanpa sensor terbaik 2026, top AI tanpa sensor, chat AI tanpa sensor terbaik, generator gambar tanpa sensor terbaik, model AI tanpa sensor terbaik, tool AI tanpa sensor, AI NSFW terbaik, best uncensored AI, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "AI tanpa sensor",
     readTime: "7 menit baca",
     title: "AI tanpa sensor terbaik, dipilih sesuai apa yang Anda buat",
     subtitle:

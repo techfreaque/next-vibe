@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "{{appName}} : chat IA sans censure, gratuit et sans compte",
     description:
       "Ouvrez {{appName}} en invité et choisissez un modèle sans censure. Découvrez comment utiliser les crédits gratuits et où l’historique incognito est stocké.",
-    category: "Guide",
     imageAlt:
       "Un chat IA non censuré qui démarre sans formulaire d'inscription",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide",
     readTime: "6 min de lecture",
     title: "Utiliser {{appName}} sans créer de compte",
     subtitle:

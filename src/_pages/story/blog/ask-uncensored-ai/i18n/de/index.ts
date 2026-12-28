@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Unzensierte KI fragen: Direkte Antworten gratis online",
     description:
       "Frag unzensierte KI alles und erhalte klare Antworten ohne Belehrung. Welches Modell für Fakten, Politik oder Fiktion passt, direkt mit Gratis-Credits starten.",
-    category: "Unzensierte KI",
     imageAlt: "Ein unzensiertes KI-Modell bekommt eine direkte Frage",
     keywords:
       "unzensierte KI fragen, KI ohne Zensur fragen, unzensierte KI, KI die alles beantwortet, unzensierte KI Antworten, unzensierte KI Fragen, ask uncensored AI, uncensored AI, KI ohne Einschränkungen, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Unzensierte KI",
     readTime: "7 Min. Lesezeit",
     title: "Unzensierte KI fragen: Antwort statt Belehrung",
     subtitle:

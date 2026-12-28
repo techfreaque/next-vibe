@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Spýtaj sa AI bez cenzúry: priame odpovede zadarmo",
     description:
       "Opýtaj sa AI bez cenzúry čokoľvek a získaj priamu odpoveď bez kázania. Vyber správny model na fakty, politiku či fikciu a začni zadarmo bez registrácie.",
-    category: "AI bez cenzúry",
     imageAlt: "Priama otázka pre AI model bez cenzúry",
     keywords:
       "opýtaj sa AI bez cenzúry, AI bez cenzúry otázky, necenzurovaná AI, AI odpovie na všetko, AI bez cenzúry odpovede, AI ktorá odpovie na každú otázku, ask uncensored AI, uncensored AI, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "AI bez cenzúry",
     readTime: "7 min čítania",
     title: "Opýtaj sa AI bez cenzúry na čokoľvek. Odpoveď, nie kázeň.",
     subtitle:

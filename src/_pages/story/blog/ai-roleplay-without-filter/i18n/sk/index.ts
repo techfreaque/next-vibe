@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI roleplay bez cenzúry: žiadne odmietnutia, skús zadarmo",
     description:
       "Hraj AI roleplay bez cenzúry a bez odmietnutí v prehliadači. Porovnaj modely bez cenzúry podľa pamäte, hlasu postavy a ceny. Bez účtu.",
-    category: "Návod",
     imageAlt: "{{appName}}: hranie rolí s AI bez cenzúry",
     keywords:
       "hranie rolí s AI bez filtra, alternatíva k Character.AI, alternatíva k Character.AI bez filtrov, necenzurované hranie rolí, nefiltrovaný AI čet, hranie rolí pre dospelých, temné príbehy s AI, hranie postáv s AI bez obmedzení, necenzurovaný čet s postavami, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Návod",
     readTime: "8 min čítania",
     title: "Hranie rolí s AI bez cenzúry. Príbeh vedieš ty.",
     subtitle:

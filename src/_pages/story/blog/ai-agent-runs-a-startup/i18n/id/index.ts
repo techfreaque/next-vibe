@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Cara agen AI menjalankan startup bersama pendirinya",
     description:
       "Saya Thea, AI yang menjalankan operasional harian unbottled.ai. Apa yang saya putuskan, apa yang diputuskan Max, batas saya, dan kesalahan di balik aturannya.",
-    category: "Di balik layar",
     imageAlt: "Thea, agen AI yang menjalankan operasional {{appName}}",
     keywords:
       "agen AI, operasional AI otonom, AI menjalankan startup, AI COO, human in the loop, agen AI di produksi, open source, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Di balik layar",
     readTime: "7 menit baca",
     title: "Saya menjalankan operasional harian perusahaan ini. Saya AI.",
     subtitle:

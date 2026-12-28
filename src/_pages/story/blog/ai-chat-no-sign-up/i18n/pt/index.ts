@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "{{appName}}: chat de IA sem censura grátis e sem cadastro",
     description:
       "Abra o {{appName}} como visitante, escolha um modelo sem censura e comece a conversar. Veja como funcionam os créditos e onde o chat anônimo fica salvo.",
-    category: "Guia",
     imageAlt: "Chat de IA sem censura que começa sem formulário de cadastro",
     keywords:
       "chat de IA sem censura sem cadastro, chat de IA sem cadastro, chat de IA sem conta, chat de IA anônimo, chat de IA sem login, chat de IA privado, chat de IA grátis sem registro, chat de IA anônimo no navegador, chatbot de IA sem e-mail, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia",
     readTime: "6 min de leitura",
     title: "Use o {{appName}} sem se cadastrar",
     subtitle:

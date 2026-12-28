@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Najlepšia AI bez cenzúry 2026: čet, obrázky aj video",
     description:
       "Najlepšia AI bez cenzúry na každú úlohu: čet, kód, roleplay, obrázky aj video. Výber zo živého katalógu s reálnymi cenami. Vyskúšaj zadarmo, bez účtu.",
-    category: "AI bez cenzúry",
     imageAlt: "Najlepšie AI modely bez cenzúry, jeden na každú úlohu",
     keywords:
       "najlepšia AI bez cenzúry, najlepšia AI bez cenzúry 2026, top AI bez cenzúry, najlepší AI čet bez cenzúry, najlepší generátor obrázkov bez cenzúry, najlepší AI model bez cenzúry, AI nástroje bez cenzúry, najlepšia NSFW AI, best uncensored AI, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "AI bez cenzúry",
     readTime: "7 min čítania",
     title: "Najlepšia AI bez cenzúry podľa toho, čo tvoríš",
     subtitle:

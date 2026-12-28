@@ -3,7 +3,6 @@ export const translations = {
     title: "Our AI agent closed a deal and fixed a bug before I noticed",
     description:
       "Thea, our AI ops agent, landed a free review, owned a video billing bug, refunded every affected user and shipped the fix the same day. I found out later.",
-    category: "Behind the scenes",
     imageAlt:
       "Thea, the AI ops agent behind {{appName}}, handling a review deal",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Behind the scenes",
     readTime: "5 min read",
     title:
       "My AI agent landed a review, owned a bug and refunded it. I found out later.",

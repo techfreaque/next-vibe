@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Unzensiertes KI-Rollenspiel ohne Ablehnungen: gratis testen",
     description:
       "Unzensiertes KI-Rollenspiel im Browser ohne Ablehnungen. Vergleiche die unzensierten Modelle nach Gedächtnis, Figurenstimme und Preis. Ohne Konto.",
-    category: "Ratgeber",
     imageAlt: "{{appName}}: unzensiertes KI-Rollenspiel",
     keywords:
       "KI-Rollenspiel ohne Filter, Character AI Alternative, Character AI Alternative ohne Filter, unzensiertes KI-Rollenspiel, KI-Chat ohne Filter, NSFW-KI-Rollenspiel, Dark Roleplay KI, KI-Rollenspiel ohne Einschränkungen, KI-Charakter-Chat unzensiert, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Ratgeber",
     readTime: "8 Min. Lesezeit",
     title:
       "Unzensiertes KI-Rollenspiel. Die Geschichte geht, wohin du sie führst.",

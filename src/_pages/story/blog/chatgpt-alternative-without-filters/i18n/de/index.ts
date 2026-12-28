@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Unzensierte ChatGPT-Alternative: Gratis im Browser (2026)",
     description:
       "Eine unzensierte KI wie ChatGPT ohne Ablehnungen: Offizielles GPT direkt neben abliterierten und unzensierten Modellen in einem Chat, gratis im Browser.",
-    category: "Ratgeber",
     imageAlt: "{{appName}}: ChatGPT-Alternativen ohne Zensur",
     keywords:
       "ChatGPT Alternative ohne Zensur, unzensierte ChatGPT Alternative, unzensierte ChatGPT Alternativen, unzensierte ChatGPT-Alternative, ChatGPT Alternative ohne Einschränkungen, ChatGPT-Alternative, ChatGPT Alternative ohne Filter, ChatGPT ohne Einschränkungen, ChatGPT ohne Zensur, unzensierter KI-Chat, unzensierte KI, UncensoredLM, unzensierte KI für Politik, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Ratgeber",
     readTime: "7 Min. Lesezeit",
     title:
       "ChatGPT-Alternative ohne Zensur: Modelle, die antworten, wo GPT abblockt",

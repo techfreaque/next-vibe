@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "{{appName}}: chat de IA sin censura gratis y sin registro",
     description:
       "Entra en {{appName}} como invitado y elige un modelo sin censura. Descubre cómo funcionan los créditos y dónde se guarda el historial de incógnito.",
-    category: "Guía",
     imageAlt:
       "Un chat de IA sin censura que empieza sin formulario de registro",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía",
     readTime: "6 min de lectura",
     title: "Usa {{appName}} sin registrarte",
     subtitle:

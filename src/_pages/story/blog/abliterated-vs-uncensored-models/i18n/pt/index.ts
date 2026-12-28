@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Abliterado vs sem censura: modelos de IA explicados",
     description:
       "Um modelo abliterado remove a recusa direto dos pesos. Compare abliteração com fine-tunes sem censura e teste online com {{guestCredits}} créditos grátis.",
-    category: "Guia de modelos",
     imageAlt: "Os três tipos de modelo de IA sem censura, explicados",
     keywords:
       "modelos abliterados, IA abliterada, abliterated LLM, abliteração LLM, modelos abliterados são seguros, abliterado vs sem censura, o que é um modelo abliterado, abliteração explicada, LLM abliterado, modelos de IA sem censura, fine-tune sem censura, GLM 5.3 Uncensored, DeepSeek V4.1 Flash Uncensored, Kimi K3.1 Pro Uncensored, UncensoredLM, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia de modelos",
     readTime: "8 min de leitura",
     title: "Modelos de IA abliterados vs sem censura: o que muda nos pesos?",
     subtitle:

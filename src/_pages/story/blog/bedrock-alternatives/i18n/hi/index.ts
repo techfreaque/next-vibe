@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "अनसेंसर्ड AWS Bedrock विकल्प: APIs की तुलना | {{appName}}",
     description:
       "Bedrock Guardrails वैकल्पिक हैं, पर मॉडल का मना करना और AWS पॉलिसी रहती है। Abliterated weights के लिए Custom Model Import बनाम {{appName}} और Venice।",
-    category: "डेवलपर गाइड",
     imageAlt: "AWS Bedrock के अनसेंसर्ड विकल्प, तुलना के साथ",
     keywords:
       "अनसेंसर्ड AWS Bedrock विकल्प, Bedrock alternative, Bedrock without guardrails, Bedrock Custom Model Import abliterated, Bedrock uncensored model, Claude on Bedrock alternative, Bedrock Converse API alternative, Anthropic Messages API, uncensored LLM API, abliterated model API, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "डेवलपर गाइड",
     readTime: "8 मिनट में पढ़ें",
     title: "अनसेंसर्ड AWS Bedrock विकल्प",
     subtitle:

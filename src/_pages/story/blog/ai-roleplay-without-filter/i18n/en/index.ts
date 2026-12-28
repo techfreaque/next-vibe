@@ -3,14 +3,12 @@ export const translations = {
     title: "Uncensored AI Roleplay: Zero Refusals, Try Free Online",
     description:
       "Run uncensored AI roleplay in your browser with zero refusals. Compare the uncensored models on memory, character voice and price. No sign-up.",
-    category: "Guide",
     imageAlt: "{{appName}}: uncensored AI roleplay",
     keywords:
       "AI roleplay without filter, Character AI alternative, Character AI alternative without filter, uncensored AI roleplay, unfiltered AI chat, NSFW AI roleplay, dark roleplay AI, AI roleplay no restrictions, AI character chat uncensored, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Guide",
     readTime: "8 min read",
     title: "Uncensored AI roleplay. The story goes where you take it.",
     subtitle:

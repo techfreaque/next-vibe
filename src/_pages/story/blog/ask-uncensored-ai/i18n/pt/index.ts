@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Pergunte à IA sem censura: respostas diretas grátis",
     description:
       "Pergunte qualquer coisa a uma IA sem censura e receba respostas diretas sem sermão. Escolha o modelo certo para fatos, política ou ficção com créditos grátis.",
-    category: "IA sem censura",
     imageAlt: "Uma pergunta direta para um modelo de IA sem censura",
     keywords:
       "perguntar IA sem censura, IA sem censura perguntas, IA que responde tudo, IA sem censura responde qualquer coisa, ask uncensored AI, uncensored AI ask anything, chat IA sem censura, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "IA sem censura",
     readTime: "7 min de leitura",
     title: "Pergunte qualquer coisa à IA sem censura: resposta, não sermão",
     subtitle:

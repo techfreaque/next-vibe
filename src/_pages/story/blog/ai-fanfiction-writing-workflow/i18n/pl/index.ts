@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Fanfik z AI: od biblii opowieści do poprawek | {{appName}}",
     description:
       "Fanfik z AI, który trzyma się kanonu: biblia opowieści czytana przy każdej odpowiedzi, kontrola ciągłości po rozdziale i runda poprawek. Gotowe prompty.",
-    category: "Przewodnik pisarski",
     imageAlt:
       "Biblia opowieści, kontrola ciągłości i poprawki w fanfiku pisanym z AI",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Przewodnik pisarski",
     readTime: "9 min czytania",
     title: "Fanfik z AI, który trzyma się kanonu: biblia, kontrola, poprawki",
     subtitle:

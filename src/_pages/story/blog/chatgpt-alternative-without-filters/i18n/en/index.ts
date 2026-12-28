@@ -3,14 +3,12 @@ export const translations = {
     title: "Uncensored ChatGPT Alternative: Free Online Chat (2026)",
     description:
       "Looking for an uncensored AI like ChatGPT? Run official GPT alongside abliterated and uncensored models in one browser thread with free monthly credits.",
-    category: "Guide",
     imageAlt: "{{appName}}: ChatGPT alternatives without restrictions",
     keywords:
       "uncensored ChatGPT alternative, uncensored ChatGPT alternatives, uncensored chat GPT alternative, ChatGPT alternative with no restrictions, ChatGPT alternative, ChatGPT alternative without filters, ChatGPT without restrictions, uncensored AI chat, uncensored AI, UncensoredLM, uncensored AI for politics, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Guide",
     readTime: "7 min read",
     title:
       "Uncensored ChatGPT alternative: models that answer what GPT refuses",

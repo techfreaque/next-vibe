@@ -3,7 +3,6 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   meta: {
     title: "Alternatif Character.AI tanpa sensor untuk roleplay (2026)",
-    category: "Roleplay AI",
     description:
       "Bandingkan alternatif Character.AI tanpa sensor untuk roleplay dan fiksi: {{appName}}, Janitor AI, SpicyChat, DreamGen, SillyTavern. Memori, aturan, harga.",
     imageAlt: "Alternatif Character.AI untuk roleplay dan teman AI",
@@ -12,7 +11,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Roleplay AI",
     readTime: "9 menit baca",
     title: "Alternatif Character.AI untuk roleplay",
     subtitle:

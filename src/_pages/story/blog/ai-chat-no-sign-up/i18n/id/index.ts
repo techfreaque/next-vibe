@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "{{appName}}: chat AI tanpa sensor, gratis tanpa daftar",
     description:
       "Buka {{appName}} sebagai tamu, pilih model tanpa sensor, lalu mulai chat. Pelajari cara kerja kredit gratis dan tempat riwayat incognito disimpan.",
-    category: "Panduan",
     imageAlt:
       "Chat AI tanpa sensor yang langsung dimulai tanpa formulir pendaftaran",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan",
     readTime: "6 menit baca",
     title: "Pakai {{appName}} tanpa mendaftar",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Modèles GGUF Ablitérés (2026): Q4_K_M, VRAM & Taille",
     description:
       "Choisissez la quantification GGUF (Q4_K_M ou Q8_0) pour Ollama et LM Studio : calculez la VRAM, vérifiez la fiche ou testez des modèles sans censure sans GPU.",
-    category: "Guide local",
     imageAlt: "Estimer la taille des quantifications GGUF d'un modèle ablitéré",
     keywords:
       "meilleur llm local non censuré, meilleurs modèles ablitérés, gguf ablitéré, quantification gguf, Q4_K_M ou Q8_0, taille fichier gguf, vram gguf, fiche modèle, heretic gguf, hf download gguf, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide local",
     readTime: "9 min de lecture",
     title:
       "Modèles ablitérés en GGUF. La quantification d'abord, le téléchargement ensuite.",

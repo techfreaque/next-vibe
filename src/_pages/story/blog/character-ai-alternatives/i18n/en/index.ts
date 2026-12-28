@@ -1,7 +1,6 @@
 export const translations = {
   meta: {
     title: "Uncensored Character.AI Alternatives for Roleplay (2026)",
-    category: "AI roleplay",
     description:
       "Compare uncensored Character.AI alternatives for roleplay and fiction: {{appName}}, Janitor AI, SpicyChat, DreamGen and SillyTavern. Memory, rules and prices.",
     imageAlt: "Character.AI alternatives for roleplay and AI companions",
@@ -10,7 +9,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to blog",
-    category: "AI roleplay",
     readTime: "9 min read",
     title: "Character.AI alternatives for roleplay",
     subtitle:

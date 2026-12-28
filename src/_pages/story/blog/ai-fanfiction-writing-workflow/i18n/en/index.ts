@@ -3,7 +3,6 @@ export const translations = {
     title: "AI Fanfiction Workflow: Bible to Revision | {{appName}}",
     description:
       "Write AI fanfic that stays in canon: a story bible the model reads every turn, a continuity check per chapter and a revision pass you control. Prompts included.",
-    category: "Writing Guide",
     imageAlt:
       "A story bible, a continuity check and a revision pass for AI fanfiction",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Writing Guide",
     readTime: "9 min read",
     title: "AI fanfiction that stays in canon: bible, check, revise",
     subtitle:

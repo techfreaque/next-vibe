@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Roleplay AI Tanpa Sensor: Tanpa Penolakan, Coba Gratis",
     description:
       "Mainkan roleplay AI tanpa sensor dan tanpa penolakan di browser. Bandingkan memori, suara karakter, dan harga model tanpa sensor.",
-    category: "Panduan",
     imageAlt: "{{appName}}: roleplay AI tanpa sensor",
     keywords:
       "AI roleplay without filter, roleplay AI tanpa sensor, alternatif Character AI, Character AI alternative, alternatif Character AI tanpa sensor, uncensored AI roleplay, chat AI tanpa sensor, roleplay AI NSFW, roleplay gelap AI, roleplay AI tanpa batasan, chat karakter AI tanpa sensor, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan",
     readTime: "8 menit baca",
     title: "Roleplay AI tanpa sensor. Cerita mengikuti arah Anda.",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Jeu de rôle IA sans censure : zéro refus, essai gratuit",
     description:
       "Jeu de rôle IA sans censure ni refus dans le navigateur. Comparez les modèles sans censure : mémoire, voix des personnages, prix. Sans compte.",
-    category: "Guide",
     imageAlt: "{{appName}} : jeu de rôle IA sans censure",
     keywords:
       "jeu de rôle IA sans filtre, roleplay IA sans filtre, alternative à Character AI, Character AI sans filtre, roleplay IA non censuré, chat IA sans filtre, roleplay IA NSFW, IA sans censure, chat avec personnage IA, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide",
     readTime: "8 min de lecture",
     title: "Jeu de rôle IA sans censure. L'histoire va où vous la menez.",
     subtitle:

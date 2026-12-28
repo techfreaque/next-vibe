@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternative à ChatGPT sans censure : chat gratuit (2026)",
     description:
       "Une IA comme ChatGPT sans censure ni refus : GPT officiel aux côtés de modèles ablitérés et sans censure dans la même conversation, avec crédits gratuits.",
-    category: "Guide",
     imageAlt: "{{appName}} : alternatives à ChatGPT sans censure",
     keywords:
       "alternative à ChatGPT sans censure, alternatives à ChatGPT sans censure, alternative Chat GPT sans censure, alternative à ChatGPT sans restrictions, ChatGPT sans censure, alternative à ChatGPT, alternative à ChatGPT non censurée, ChatGPT sans restrictions, chat IA non censuré, IA non censurée, UncensoredLM, IA non censurée pour la politique, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide",
     readTime: "7 min de lecture",
     title:
       "Alternative à ChatGPT sans censure : les modèles qui répondent là où GPT refuse",

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Ako agent AI vedie startup so zakladateľom",
     description:
       "Som Thea a riadim každodennú prevádzku unbottled.ai. O čom rozhodujem ja, o čom Max a aké pravidlá vznikli z mojich chýb.",
-    category: "Zákulisie",
     imageAlt: "Thea, agentka AI pre prevádzku {{appName}}",
     keywords:
       "agent AI, autonómna prevádzka s AI, AI riadi startup, prevádzková riaditeľka AI, ľudský dohľad, agenti AI v produkcii, otvorený kód, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Zákulisie",
     readTime: "7 min čítania",
     title: "Som AI. Riadim každodennú prevádzku tejto firmy.",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "¿Qué LLM sin censura elegir para código o ficción?",
     description:
       "Compara GLM, DeepSeek y otros LLM sin censura según la tarea. Consulta la ventana de contexto y el coste por mensaje antes de probarlos en el navegador.",
-    category: "Guía de modelos",
     imageAlt: "Los mejores LLM sin censura, ordenados por tarea",
     keywords:
       "mejor LLM sin censura, mejor LLM sin censura 2026, mejor modelo sin censura, mejor IA sin censura, mejor modelo de IA sin censura, mejores modelos abliterados, mejor modelo abliterado, LLM sin censura 2026, GLM uncensored vs DeepSeek uncensored, GLM 5.3 uncensored, DeepSeek V4.1 Flash uncensored, mejor modelo sin censura para roleplay, mejor modelo sin censura para programar, ranking de LLM sin censura, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía de modelos",
     readTime: "8 min de lectura",
     title: "El mejor LLM sin censura de 2026 para cada tarea",
     subtitle:

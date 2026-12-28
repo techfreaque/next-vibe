@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AWS Bedrock bez cenzúry: alternatívy | {{appName}}",
     description:
       "Bedrock Guardrails sú voliteľné, odmietnutia modelov a zásady AWS však ostávajú. Custom Model Import pre abliterované váhy oproti {{appName}} a Venice.",
-    category: "Pre vývojárov",
     imageAlt: "Alternatívy k AWS Bedrock bez cenzúry, porovnanie",
     keywords:
       "alternatíva k AWS Bedrock bez cenzúry, alternatíva k Bedrock, Bedrock bez guardrails, Bedrock Custom Model Import abliterovaný, Bedrock model bez cenzúry, Claude na Bedrock alternatíva, Bedrock Converse API alternatíva, Anthropic Messages API, LLM API bez cenzúry, API pre abliterované modely, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Pre vývojárov",
     readTime: "8 min čítania",
     title: "Alternatívy k AWS Bedrock bez cenzúry",
     subtitle:

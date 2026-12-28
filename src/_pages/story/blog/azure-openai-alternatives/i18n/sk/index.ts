@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Azure OpenAI bez cenzúry: alternatívy | {{appName}}",
     description:
       "Azure predvolene filtruje každý model a zakazuje erotických chatbotov aj po vypnutí filtrov. Porovnaj {{appName}}, Venice a abliterované API.",
-    category: "Pre vývojárov",
     imageAlt: "Alternatívy k Azure OpenAI bez cenzúry, porovnanie",
     keywords:
       "alternatíva k Azure OpenAI bez cenzúry, alternatíva k Azure OpenAI, Azure OpenAI vypnutie filtra obsahu, Azure OpenAI bez filtra obsahu, Azure modified content filtering, Azure abuse monitoring opt out, Azure OpenAI NSFW, LLM API bez filtra obsahu, LLM API bez cenzúry, API pre abliterované modely, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Pre vývojárov",
     readTime: "10 min čítania",
     title: "Alternatívy k Azure OpenAI bez cenzúry",
     subtitle:

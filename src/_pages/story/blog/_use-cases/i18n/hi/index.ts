@@ -3,7 +3,6 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   common: {
     back: "ब्लॉग पर वापस",
-    category: "उपयोग गाइड",
     readTime: "3 मिनट पढ़ें",
     modelsTitle: "आज़माने के लिए मॉडल ({{count}})",
     price: {
@@ -161,8 +160,7 @@ export const translations: typeof enTranslations = {
       check:
         "पूरी क्लिप में मोशन की सहजता, विषय की स्थिरता और रोशनी जाँचें। अगर {{model}} कोई प्रॉम्प्ट रिजेक्ट करे, तो कुछ नहीं कटता और वही शॉट {{wan30Uncensored}} पर चला सकते हैं।",
       question: "क्या Wan 3.0 स्पष्ट या NSFW वीडियो के लिए अनसेंसर्ड है?",
-      answer:
-        "{{wanAnswer}} {{videoTiers}}",
+      answer: "{{wanAnswer}} {{videoTiers}}",
     },
     nsfwLlm: {
       title: "बेस्ट NSFW LLM (2026): वयस्क चैट के अनसेंसर्ड मॉडल",

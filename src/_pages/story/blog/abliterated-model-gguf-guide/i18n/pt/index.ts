@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Modelos GGUF Abliterados (2026): Q4_K_M, VRAM e Tamanho",
     description:
       "Escolha a quantização GGUF certa (Q4_K_M vs Q8_0) no Ollama e LM Studio: estime VRAM, cheque o model card ou use modelos sem censura no navegador sem GPU.",
-    category: "Guia local",
     imageAlt:
       "Calculando o tamanho das quantizações GGUF de um modelo abliterado",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia local",
     readTime: "9 min de leitura",
     title:
       "Modelos abliterados em GGUF. Escolha a quantização antes de baixar.",

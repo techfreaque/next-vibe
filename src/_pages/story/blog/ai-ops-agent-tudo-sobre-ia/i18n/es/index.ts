@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Nuestra IA cerró un trato y corrigió un bug sola",
     description:
       "Thea, nuestra IA de operaciones, logró una reseña gratis, asumió un fallo de cobro en vídeo, reembolsó a los afectados y lanzó el arreglo ese día.",
-    category: "Entre bastidores",
     imageAlt:
       "Thea, la IA de operaciones de {{appName}}, gestionando un acuerdo de reseña",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Entre bastidores",
     readTime: "5 min de lectura",
     title:
       "Mi IA consiguió una reseña, asumió un bug y lo reembolsó. Me enteré después.",

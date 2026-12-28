@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Rol con IA sin censura: cero rechazos, gratis online",
     description:
       "Juega rol con IA sin censura ni rechazos en tu navegador. Compara los modelos sin censura en memoria, voz del personaje y precio. Sin registro.",
-    category: "Guía",
     imageAlt: "{{appName}}: rol con IA sin censura",
     keywords:
       "rol con IA sin filtro, alternativa a Character AI, alternativa a Character AI sin filtro, rol con IA sin censura, chat de IA sin filtrar, rol con IA NSFW, rol oscuro con IA, IA sin restricciones, chat con personajes de IA sin censura, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía",
     readTime: "8 min de lectura",
     title: "Rol con IA sin censura. Tú decides adónde va la historia.",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Abliterowane vs bez cenzury: modele AI, przykłady i test",
     description:
       "Model abliterowany ma usunięty kierunek odmowy z wag. Porównaj abliterację z dostrajaniem bez cenzury i przetestuj online z {{guestCredits}} darmowymi kredytami.",
-    category: "Przewodnik po modelach",
     imageAlt: "Trzy rodzaje modeli AI bez cenzury, wyjaśnione",
     keywords:
       "abliterowany LLM, modele abliterowane, abliterated LLM, abliteracja LLM, czy modele abliterowane są bezpieczne, model abliterowany, co to jest model abliterowany, abliteracja, abliterowany a bez cenzury, modele AI bez cenzury, AI bez cenzury, fine-tune bez cenzury, abliterated vs uncensored, uncensored AI models, GLM 5.3 Uncensored, DeepSeek V4.1 Flash Uncensored, Kimi K3.1 Pro Uncensored, UncensoredLM, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Przewodnik po modelach",
     readTime: "8 min czytania",
     title: "Modele AI abliterowane vs bez cenzury: co zmienia się w wagach?",
     subtitle:
