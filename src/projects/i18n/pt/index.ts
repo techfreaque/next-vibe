@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       placeholder: "O que entra no escopo e o que fica de fora",
     },
     createDimension: {
-      label: "Usar como centro de custo",
+      label: "Mostrar receitas e custos deste projeto nos relatórios",
       description:
         "Abre um centro de custo do projeto na contabilidade, para ver receitas e custos por projeto.",
     },
@@ -283,6 +283,7 @@ export const translations: typeof enTranslations = {
       description: "Tarefa em que as horas foram gastas, se houver.",
     },
     entryEmployee: {
+      empty: "Eu",
       description:
         "Quem trabalhou. Vazio significa você. Donos e administradores podem apontar horas para qualquer pessoa.",
     },
@@ -701,6 +702,8 @@ export const translations: typeof enTranslations = {
     employeeAndProject: "Colaborador e projeto",
     sectionProject: "Projeto",
     sectionBilling: "Cobrança",
+    notInvoicedYet: "Faltam aqui {{amount}} ainda não faturados.",
+    sectionMore: "Mais detalhes",
     sectionPlanning: "Planejamento",
     sectionInvoices: "Faturas",
     sectionInvoice: "Fatura",

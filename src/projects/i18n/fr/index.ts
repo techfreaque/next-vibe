@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Ce qui est inclus, ce qui ne l'est pas",
     },
     createDimension: {
-      label: "Suivre en comptabilité analytique",
+      label: "Suivre les revenus et les coûts de ce projet",
       description:
         "Crée un axe analytique projet correspondant en comptabilité, pour suivre le chiffre d'affaires et les coûts par projet.",
     },
@@ -286,6 +286,7 @@ export const translations: typeof enTranslations = {
         "Tâche sur laquelle les heures ont été passées, le cas échéant.",
     },
     entryEmployee: {
+      empty: "Moi",
       description:
         "Qui a travaillé. Vide signifie vous. Les propriétaires et administrateurs peuvent saisir pour n'importe qui.",
     },
@@ -711,6 +712,8 @@ export const translations: typeof enTranslations = {
     employeeAndProject: "Collaborateur et projet",
     sectionProject: "Projet",
     sectionBilling: "Facturation",
+    notInvoicedYet: "{{amount}} ne sont pas encore facturés et manquent ici.",
+    sectionMore: "Plus de détails",
     sectionPlanning: "Planification",
     sectionInvoices: "Factures",
     sectionInvoice: "Facture",

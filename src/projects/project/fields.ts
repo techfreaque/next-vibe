@@ -79,7 +79,7 @@ export const projectEditableFields = {
     description: "fields.hourlyRate.description" as const,
     placeholder: "fields.hourlyRate.placeholder" as const,
     columns: 4,
-    schema: z.coerce.number().min(0).max(1_000_000).optional(),
+    schema: z.coerce.number().min(0).max(1_000_000).nullable().optional(),
   }),
   currency: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -97,7 +97,7 @@ export const projectEditableFields = {
     description: "fields.fixedPrice.description" as const,
     placeholder: "fields.fixedPrice.placeholder" as const,
     columns: 4,
-    schema: z.coerce.number().min(0).max(100_000_000).optional(),
+    schema: z.coerce.number().min(0).max(100_000_000).nullable().optional(),
   }),
   budgetHours: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -106,7 +106,7 @@ export const projectEditableFields = {
     description: "fields.budgetHours.description" as const,
     placeholder: "fields.budgetHours.placeholder" as const,
     columns: 4,
-    schema: z.coerce.number().min(0).max(1_000_000).optional(),
+    schema: z.coerce.number().min(0).max(1_000_000).nullable().optional(),
   }),
   startDate: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -114,7 +114,7 @@ export const projectEditableFields = {
     label: "fields.startDate.label" as const,
     description: "fields.startDate.description" as const,
     columns: 4,
-    schema: projectsDateSchema.optional(),
+    schema: projectsDateSchema.nullable().optional(),
   }),
   endDate: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -122,7 +122,7 @@ export const projectEditableFields = {
     label: "fields.endDate.label" as const,
     description: "fields.endDate.description" as const,
     columns: 4,
-    schema: projectsDateSchema.optional(),
+    schema: projectsDateSchema.nullable().optional(),
   }),
   description: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,

@@ -161,7 +161,7 @@ export const translations = {
       placeholder: "What is in scope, what is not",
     },
     createDimension: {
-      label: "Report as cost dimension",
+      label: "Report income and costs for this project",
       description:
         "Opens a matching project dimension in accounting, so revenue and costs can be reported per project.",
     },
@@ -280,6 +280,7 @@ export const translations = {
       description: "Task the hours were spent on, if any.",
     },
     entryEmployee: {
+      empty: "Me",
       description:
         "Who worked. Empty means you. Owners and admins can log for anyone.",
     },
@@ -693,6 +694,8 @@ export const translations = {
     employeeAndProject: "Employee and project",
     sectionProject: "Project",
     sectionBilling: "Billing",
+    notInvoicedYet: "{{amount}} is not invoiced yet and is missing here.",
+    sectionMore: "More details",
     sectionPlanning: "Planning",
     sectionInvoices: "Invoices",
     sectionInvoice: "Invoice",

@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Apa yang termasuk dan tidak termasuk dalam lingkup kerja",
     },
     createDimension: {
-      label: "Laporkan sebagai dimensi biaya",
+      label: "Laporkan pendapatan dan biaya proyek ini",
       description:
         "Membuat dimensi proyek yang sesuai di akuntansi, agar pendapatan dan biaya bisa dilaporkan per proyek.",
     },
@@ -285,6 +285,7 @@ export const translations: typeof enTranslations = {
       description: "Tugas tempat jam kerja dihabiskan, jika ada.",
     },
     entryEmployee: {
+      empty: "Saya sendiri",
       description:
         "Siapa yang bekerja. Kosong berarti Anda. Pemilik dan admin bisa mencatat untuk siapa saja.",
     },
@@ -704,6 +705,8 @@ export const translations: typeof enTranslations = {
     employeeAndProject: "Karyawan dan proyek",
     sectionProject: "Proyek",
     sectionBilling: "Penagihan",
+    notInvoicedYet: "{{amount}} belum ditagihkan, jadi belum dihitung di sini.",
+    sectionMore: "Detail lainnya",
     sectionPlanning: "Perencanaan",
     sectionInvoices: "Faktur",
     sectionInvoice: "Faktur",

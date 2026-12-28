@@ -1033,6 +1033,7 @@ export function DefinitionWorkspace({
       title: name ?? panelT("untitled"),
       summary: referenceField ? undefined : detail,
       reference: referenceField && referenceLabel !== name ? referenceLabel : undefined,
+      referenceColumn: referenceField,
       untitled: name === undefined,
       groupKey: group ? JSON.stringify(groupValue) : undefined,
       badge: group ? renderValue(group.field, groupField, row) : undefined,

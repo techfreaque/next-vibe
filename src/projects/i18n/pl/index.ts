@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Co wchodzi w zakres, a co nie",
     },
     createDimension: {
-      label: "Wyodrębnij jako miejsce powstawania kosztów",
+      label: "Pokazuj przychody i koszty tego projektu w raportach",
       description:
         "Tworzy w księgowości odpowiedni wymiar projektu, aby przychody i koszty można było raportować dla każdego projektu osobno.",
     },
@@ -284,6 +284,7 @@ export const translations: typeof enTranslations = {
       description: "Zadanie, nad którym przepracowano godziny, jeśli dotyczy.",
     },
     entryEmployee: {
+      empty: "Ja",
       description:
         "Kto pracował. Puste pole oznacza Ciebie. Właściciele i administratorzy mogą rejestrować czas za każdego.",
     },
@@ -703,6 +704,8 @@ export const translations: typeof enTranslations = {
     employeeAndProject: "Pracownik i projekt",
     sectionProject: "Projekt",
     sectionBilling: "Rozliczenie",
+    notInvoicedYet: "Brakuje tu {{amount}}, których jeszcze nie zafakturowano.",
+    sectionMore: "Więcej danych",
     sectionPlanning: "Planowanie",
     sectionInvoices: "Faktury",
     sectionInvoice: "Faktura",

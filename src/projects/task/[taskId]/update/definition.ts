@@ -51,6 +51,15 @@ const { PATCH } = createEndpoint({
   allowedRoles: projectsAllowedRoles,
   ui: { kind: "action", recordOf: "project-task", scope: "company" },
 
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshProjectViews } = await import("../../../shared/refresh");
+        await refreshProjectViews(logger);
+      },
+    },
+  },
+
   fields: customWidgetObject({
     render: TaskUpdateWidgetLazy,
     usage: { request: "data&urlPathParams", response: true },

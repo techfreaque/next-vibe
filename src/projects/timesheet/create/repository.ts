@@ -90,7 +90,7 @@ export class TimesheetCreateRepository {
           tx,
           member,
           project.data.id,
-          data.hourlyRate !== undefined,
+          typeof data.hourlyRate === "number",
           locale,
         );
         if (!rate.success) {

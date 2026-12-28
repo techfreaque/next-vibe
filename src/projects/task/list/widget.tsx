@@ -349,7 +349,7 @@ export function TaskCollectionControls({
     );
   };
   const createAction =
-    interactive && data?.canWrite && (firstProject || taskProject) ? (
+    interactive && data?.canWrite ? (
       <ControlPanelNewButton
         locale={locale}
         label={firstProject ? t("widget.newProject") : t("widget.newTask")}

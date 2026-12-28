@@ -475,9 +475,7 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
               label: t("response.loggedHours"),
               value:
                 data.plannedHours === null
-                  ? data.loggedHours > 0
-                    ? hours(data.loggedHours)
-                    : null
+                  ? hours(data.loggedHours)
                   : t("widget.hoursOfBudget", {
                       logged: hours(data.loggedHours),
                       budget: hours(data.plannedHours),

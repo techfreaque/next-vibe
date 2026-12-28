@@ -9,7 +9,7 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { FormField } from "next-vibe/ui/components/form/form";
 import { NumberInput } from "next-vibe/ui/components/number-input";
-import type { JSX } from "react";
+import { type JSX, useContext } from "react";
 import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
@@ -25,6 +25,7 @@ import {
 } from "../../../_shared/use-widget-context";
 import { scopedTranslation as unifiedInterfaceScopedTranslation } from "../../../hooks/i18n";
 import { getTheme } from "../_shared/constants";
+import { CompactFieldHelpContext } from "../_shared/description-style";
 import { FieldFrame } from "../_shared/field-frame";
 import {
   FieldValue,
@@ -74,7 +75,7 @@ export function NumberFieldWidget<
 >({
   field,
   fieldName,
-  presentation,
+  presentation: chosenPresentation,
   currency,
 }: ReactFormFieldProps<
   TEndpoint,
@@ -94,6 +95,10 @@ export function NumberFieldWidget<
   const { t: widgetT } = unifiedInterfaceScopedTranslation.scopedT(locale);
   const { t: fieldT } = fieldTranslation.scopedT(locale);
 
+  // Business forms type their numbers; the +/- stepper is for settings.
+  const inAdminForm = useContext(CompactFieldHelpContext) === "informative";
+  const presentation =
+    chosenPresentation ?? (inAdminForm ? "quantity" : undefined);
   const theme = getTheme(field.theme);
 
   const label = field.label ? tField(field.label) : undefined;

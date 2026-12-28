@@ -44,6 +44,15 @@ const { POST } = createEndpoint({
   allowedRoles: projectsAllowedRoles,
   ui: { kind: "action", recordOf: "project", scope: "company" },
 
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshProjectViews } = await import("../../shared/refresh");
+        await refreshProjectViews(logger);
+      },
+    },
+  },
+
   fields: customWidgetObject({
     render: ProjectCreateWidgetLazy,
     usage: { request: "data", response: true },

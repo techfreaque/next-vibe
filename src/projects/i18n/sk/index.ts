@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Čo je v rozsahu a čo nie",
     },
     createDimension: {
-      label: "Sledovať ako nákladové stredisko",
+      label: "Sledovať výnosy a náklady tohto projektu",
       description:
         "Založí v účtovníctve zodpovedajúcu analytickú dimenziu projektu, aby sa výnosy a náklady dali vyhodnocovať za každý projekt.",
     },
@@ -283,6 +283,7 @@ export const translations: typeof enTranslations = {
       description: "Úloha, na ktorej sa hodiny odpracovali, ak nejaká je.",
     },
     entryEmployee: {
+      empty: "Ja",
       description:
         "Kto pracoval. Prázdne pole znamená vy. Vlastníci a administrátori môžu vykazovať za kohokoľvek.",
     },
@@ -702,6 +703,8 @@ export const translations: typeof enTranslations = {
     employeeAndProject: "Zamestnanec a projekt",
     sectionProject: "Projekt",
     sectionBilling: "Fakturácia",
+    notInvoicedYet: "Chýba tu {{amount}}, ktoré ešte nie sú vyfakturované.",
+    sectionMore: "Ďalšie údaje",
     sectionPlanning: "Plánovanie",
     sectionInvoices: "Faktúry",
     sectionInvoice: "Faktúra",

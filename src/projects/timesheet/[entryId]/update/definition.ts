@@ -51,6 +51,15 @@ const { PATCH } = createEndpoint({
   allowedRoles: projectsAllowedRoles,
   ui: { kind: "action", recordOf: "timesheet-entry", scope: "company" },
 
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshProjectViews } = await import("../../../shared/refresh");
+        await refreshProjectViews(logger);
+      },
+    },
+  },
+
   fields: customWidgetObject({
     render: TimesheetUpdateWidgetLazy,
     usage: { request: "data&urlPathParams", response: true },

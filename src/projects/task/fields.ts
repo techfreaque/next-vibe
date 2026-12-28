@@ -100,7 +100,7 @@ export const taskEditableFields = {
     label: "fields.deadline.label" as const,
     description: "fields.deadline.description" as const,
     columns: 4,
-    schema: projectsDateSchema.optional(),
+    schema: projectsDateSchema.nullable().optional(),
   }),
   plannedHours: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -109,7 +109,7 @@ export const taskEditableFields = {
     description: "fields.plannedHours.description" as const,
     placeholder: "fields.plannedHours.placeholder" as const,
     columns: 4,
-    schema: z.coerce.number().min(0).max(100_000).optional(),
+    schema: z.coerce.number().min(0).max(100_000).nullable().optional(),
   }),
 };
 

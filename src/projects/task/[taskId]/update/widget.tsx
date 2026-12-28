@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
@@ -13,23 +12,14 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { MarkdownTextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/markdown-textarea-field/widget";
-import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
-import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
-import { TextArrayFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-array-field/widget";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import { pickerDay, ProjectsBackButton } from "../../../shared/widget-parts";
 import { formatTaskLink } from "../../links";
+import { TaskFormFields } from "../../task-form-fields";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 
@@ -118,46 +108,16 @@ export function TaskUpdateWidget({
         />
       }
     >
-      <AdminFormSection title={t("widget.sectionTask")} columns={2}>
-        <TextFieldWidget
-          fieldName="title"
-          field={withValue(c.title, undefined, null)}
-        />
-        <SelectFieldWidget fieldName="status" field={c.status} />
-        <EntityPickerFieldWidget
-          fieldName="assigneeEmployeeId"
-          field={withValue(c.assigneeEmployeeId, undefined, null)}
-        />
-        <EntityPickerFieldWidget
-          fieldName="parentId"
-          field={withValue(c.parentId, undefined, null)}
-        />
-        <SelectFieldWidget fieldName="priority" field={c.priority} />
-        <DateFieldWidget
-          fieldName="deadline"
-          field={withValue(c.deadline, undefined, null)}
-        />
-        <NumberFieldWidget
-          fieldName="plannedHours"
-          field={withValue(c.plannedHours, undefined, null)}
-        />
-        <TextFieldWidget
-          fieldName="assigneeLabel"
-          field={withValue(c.assigneeLabel, undefined, null)}
-        />
-        <Div className="@lg:col-span-2">
-          <TagsFieldWidget fieldName="tags" field={c.tags} />
-        </Div>
-        <Div className="@lg:col-span-2">
-          <MarkdownTextareaFieldWidget
-            fieldName="description"
-            field={withValue(c.description, undefined, null)}
-          />
-        </Div>
-        <Div className="@lg:col-span-2">
-          <TextArrayFieldWidget fieldName="links" field={c.links} />
-        </Div>
-      </AdminFormSection>
+      <TextFieldWidget
+        fieldName="title"
+        field={withValue(c.title, undefined, null)}
+      />
+      <TaskFormFields
+        fields={c}
+        projectId={saved?.projectId}
+        companyId={saved?.companyId}
+        saved={saved}
+      />
     </AdminForm>
   );
 }

@@ -56,7 +56,7 @@ export const timesheetRateField = requestField(scopedTranslation, {
   description: "fields.entryRate.description" as const,
   placeholder: "fields.entryRate.placeholder" as const,
   columns: 4,
-  schema: z.coerce.number().min(0).max(1_000_000).optional(),
+  schema: z.coerce.number().min(0).max(1_000_000).nullable().optional(),
 });
 
 /** Saved entry returned by create and update. */

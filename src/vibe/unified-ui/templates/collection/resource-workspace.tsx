@@ -100,6 +100,8 @@ export interface ResourceRowView {
   title: string;
   summary?: string;
   reference?: string;
+  /** The column the reference comes from: shown once, not again as a fact. */
+  referenceColumn?: string;
   /** The record has no name of its own: the title is a muted placeholder. */
   untitled?: boolean;
   /** Stable key of the row's group value; the kanban column it belongs to. */
@@ -323,13 +325,29 @@ export function ResourceRecordCard({
   const { t } = scopedTranslation.scopedT(locale);
   const shown = columns.filter(
     ({ id }) =>
-      id !== titleColumn && id !== groupColumn && !row.empty?.includes(id),
+      id !== titleColumn &&
+      id !== groupColumn &&
+      id !== row.referenceColumn &&
+      !row.empty?.includes(id),
   );
   const tags = shown.filter(({ tag }) => tag);
   const facts = shown.filter(({ tag }) => !tag);
   const visibleTags = showAllFields ? tags : tags.slice(0, 4);
   const visibleFacts = showAllFields ? facts : facts.slice(0, 3);
   const draggable = useContext(KanbanDragContext);
+  // A lone menu sits beside the title; a button needs its own line, or it
+  // squeezes the title.
+  const hasActionButton = row.actions?.some(
+    (action) => action.placement === "button" && !action.destructive,
+  );
+  const actions = row.actions && row.actions.length > 0 && (
+    <ResourceRowActions
+      actions={row.actions}
+      name={row.title}
+      locale={locale}
+      compact
+    />
+  );
   return (
     <Div
       className={cn(
@@ -369,13 +387,15 @@ export function ResourceRecordCard({
             row={row}
             locale={locale}
             className={cn(
-              "text-sm",
-              showAllFields &&
-                "overflow-visible wrap-anywhere whitespace-normal",
+              "text-sm wrap-anywhere whitespace-normal",
+              showAllFields ? "overflow-visible" : "line-clamp-2",
             )}
           />
           {row.badge && (
             <Div className={cn("shrink-0", cellContent)}>{row.badge}</Div>
+          )}
+          {!hasActionButton && (
+            <Div className="-me-1 -mt-1 shrink-0 print:hidden">{actions}</Div>
           )}
         </Div>
         {(row.reference ?? row.summary) && (
@@ -409,14 +429,9 @@ export function ResourceRecordCard({
             </Span>
           </Div>
         ))}
-        {row.actions && row.actions.length > 0 && (
-          <Div className="-mb-1 flex min-w-0 flex-row justify-end pt-1 print:hidden">
-            <ResourceRowActions
-              actions={row.actions}
-              name={row.title}
-              locale={locale}
-              compact
-            />
+        {hasActionButton && (
+          <Div className="flex min-w-0 flex-row justify-end pt-1 print:hidden">
+            {actions}
           </Div>
         )}
       </Div>

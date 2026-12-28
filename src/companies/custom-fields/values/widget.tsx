@@ -9,7 +9,6 @@ import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -21,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "next-vibe/ui/components/select";
+import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import {
   useWidgetEndpointMutations,
@@ -168,23 +168,19 @@ export function CustomFieldValuesWidget(): JSX.Element | null {
     );
   };
 
+  // Most records have none: one line, not an empty card.
   if (data.fields.length === 0) {
     return (
-      <SectionGroup title={t("values.heading")}>
-        <EmptyBlock
-          size="compact"
-          title={t("values.noFields")}
-          action={
-            interactive && data.canManage
-              ? {
-                  label: t("values.manage"),
-                  variant: "outline",
-                  onClick: manage,
-                }
-              : undefined
-          }
-        />
-      </SectionGroup>
+      <Div className="flex min-w-0 flex-row flex-wrap items-center gap-x-3 gap-y-1">
+        <Span className="text-sm text-muted-foreground">
+          {t("values.noFields")}
+        </Span>
+        {interactive && data.canManage && (
+          <Button type="button" variant="link" size="sm" onClick={manage}>
+            {t("values.manage")}
+          </Button>
+        )}
+      </Div>
     );
   }
 

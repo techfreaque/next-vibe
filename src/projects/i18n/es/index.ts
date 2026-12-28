@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Qué entra en el alcance y qué no",
     },
     createDimension: {
-      label: "Crear centro de coste",
+      label: "Ver ingresos y costes de este proyecto en los informes",
       description:
         "Abre una dimensión analítica para el proyecto en contabilidad, para ver ingresos y costes por proyecto.",
     },
@@ -284,6 +284,7 @@ export const translations: typeof enTranslations = {
       description: "Tarea a la que se dedicaron las horas, si la hay.",
     },
     entryEmployee: {
+      empty: "Yo",
       description:
         "Quién trabajó. Si se deja vacío, usted. Los propietarios y administradores pueden registrar horas de cualquiera.",
     },
@@ -706,6 +707,8 @@ export const translations: typeof enTranslations = {
     employeeAndProject: "Empleado y proyecto",
     sectionProject: "Proyecto",
     sectionBilling: "Facturación",
+    notInvoicedYet: "Faltan aquí {{amount}} que aún no se han facturado.",
+    sectionMore: "Más datos",
     sectionPlanning: "Planificación",
     sectionInvoices: "Facturas",
     sectionInvoice: "Factura",

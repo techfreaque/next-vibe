@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       placeholder: "क्या काम में शामिल है, क्या नहीं",
     },
     createDimension: {
-      label: "कॉस्ट डाइमेंशन के रूप में रिपोर्ट करें",
+      label: "इस प्रोजेक्ट की कमाई और खर्च अलग से दिखाएं",
       description:
         "अकाउंटिंग में इसी नाम का प्रोजेक्ट डाइमेंशन खोलता है, ताकि हर प्रोजेक्ट की कमाई और खर्च अलग से देखे जा सकें।",
     },
@@ -279,6 +279,7 @@ export const translations: typeof enTranslations = {
       description: "घंटे किस टास्क पर लगे, अगर कोई है।",
     },
     entryEmployee: {
+      empty: "मैं खुद",
       description:
         "काम किसने किया। खाली छोड़ने पर आप। ओनर और एडमिन किसी के भी घंटे दर्ज कर सकते हैं।",
     },
@@ -691,6 +692,8 @@ export const translations: typeof enTranslations = {
     employeeAndProject: "कर्मचारी और प्रोजेक्ट",
     sectionProject: "प्रोजेक्ट",
     sectionBilling: "बिलिंग",
+    notInvoicedYet: "{{amount}} का बिल अभी नहीं बना है, इसलिए यहां शामिल नहीं है।",
+    sectionMore: "और जानकारी",
     sectionPlanning: "प्लानिंग",
     sectionInvoices: "इनवॉइस",
     sectionInvoice: "इनवॉइस",

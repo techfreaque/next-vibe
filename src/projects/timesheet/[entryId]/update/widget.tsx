@@ -75,6 +75,7 @@ export function TimesheetUpdateWidget({
         />
         <NumberFieldWidget
           fieldName="hours"
+          presentation="quantity"
           field={withValue(c.hours, undefined, null)}
         />
         <EntityPickerFieldWidget
@@ -93,6 +94,7 @@ export function TimesheetUpdateWidget({
         </Div>
         <NumberFieldWidget
           fieldName="hourlyRate"
+          presentation="money"
           field={withValue(c.hourlyRate, undefined, null)}
         />
       </AdminFormSection>

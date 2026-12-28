@@ -50,6 +50,15 @@ const { POST } = createEndpoint({
   allowedRoles: projectsAllowedRoles,
   ui: { kind: "action", recordOf: "timesheet-entry", scope: "company" },
 
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshProjectViews } = await import("../../shared/refresh");
+        await refreshProjectViews(logger);
+      },
+    },
+  },
+
   fields: customWidgetObject({
     render: TimesheetCreateWidgetLazy,
     usage: { request: "data", response: true },
@@ -71,6 +80,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.employeeId.label" as const,
         description: "fields.entryEmployee.description" as const,
+        emptyLabel: "fields.entryEmployee.empty" as const,
         columns: 6,
         schema: z.uuid().optional(),
         listEndpoint: async (): Promise<CreateApiEndpointAny> =>

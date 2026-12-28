@@ -1,31 +1,23 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { MarkdownTextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/markdown-textarea-field/widget";
-import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
-import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
-import { TextArrayFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-array-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect } from "react";
 
-import { ProjectTaskStatus } from "../../enum";
+import { ProjectTaskStatus, TaskPriority } from "../../enum";
 import { ProjectsBackButton } from "../../shared/widget-parts";
+import { TaskFormFields } from "../task-form-fields";
 import type definition from "./definition";
 
 export function TaskCreateWidget({
@@ -36,9 +28,28 @@ export function TaskCreateWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
+  const form = useWidgetForm<typeof definition.POST>();
+  const projectId = form.watch("projectId");
   const c = field.children;
 
+  // Show the choices an untouched task is saved with.
+  useEffect(() => {
+    if (form.getValues("status") === undefined) {
+      form.setValue("status", ProjectTaskStatus.TODO, { shouldDirty: false });
+    }
+    if (form.getValues("priority") === undefined) {
+      form.setValue("priority", TaskPriority.NORMAL, { shouldDirty: false });
+    }
+  }, [form]);
+
   if (data !== undefined) {
+    const openTask = (): void => {
+      void import("../[taskId]/get/definition").then((def) =>
+        navigation.push(def.default.GET, {
+          urlPathParams: { taskId: data.task.id },
+        }),
+      );
+    };
     const openTasks = (): void => {
       void import("../list/definition").then((def) =>
         navigation.push(def.default.GET, {
@@ -51,7 +62,12 @@ export function TaskCreateWidget({
         title={data.task.title}
         backButton={<ProjectsBackButton />}
         primaryAction={
-          <Button type="button" onClick={openTasks}>
+          <Button type="button" onClick={openTask}>
+            {t("widget.openTask")}
+          </Button>
+        }
+        secondaryActions={
+          <Button type="button" variant="outline" onClick={openTasks}>
             {t("widget.openTasks")}
           </Button>
         }
@@ -76,55 +92,12 @@ export function TaskCreateWidget({
         />
       }
     >
-      <AdminFormSection title={t("widget.sectionTask")} columns={2}>
-        <TextFieldWidget
-          fieldName="title"
-          field={withValue(c.title, undefined, null)}
-        />
-        <EntityPickerFieldWidget fieldName="projectId" field={c.projectId} />
-        <EntityPickerFieldWidget
-          fieldName="assigneeEmployeeId"
-          field={withValue(c.assigneeEmployeeId, undefined, null)}
-        />
-        <EntityPickerFieldWidget
-          fieldName="parentId"
-          field={withValue(c.parentId, undefined, null)}
-        />
-        <SelectFieldWidget
-          fieldName="status"
-          field={{
-            ...c.status,
-            options: c.status.options.filter(
-              ({ value }) => value !== ProjectTaskStatus.WAITING_DEPLOY,
-            ),
-          }}
-        />
-        <SelectFieldWidget fieldName="priority" field={c.priority} />
-        <DateFieldWidget
-          fieldName="deadline"
-          field={withValue(c.deadline, undefined, null)}
-        />
-        <NumberFieldWidget
-          fieldName="plannedHours"
-          field={withValue(c.plannedHours, undefined, null)}
-        />
-        <TextFieldWidget
-          fieldName="assigneeLabel"
-          field={withValue(c.assigneeLabel, undefined, null)}
-        />
-        <Div className="@lg:col-span-2">
-          <TagsFieldWidget fieldName="tags" field={c.tags} />
-        </Div>
-        <Div className="@lg:col-span-2">
-          <MarkdownTextareaFieldWidget
-            fieldName="description"
-            field={withValue(c.description, undefined, null)}
-          />
-        </Div>
-        <Div className="@lg:col-span-2">
-          <TextArrayFieldWidget fieldName="links" field={c.links} />
-        </Div>
-      </AdminFormSection>
+      <TextFieldWidget
+        fieldName="title"
+        field={withValue(c.title, undefined, null)}
+      />
+      <EntityPickerFieldWidget fieldName="projectId" field={c.projectId} />
+      <TaskFormFields fields={c} projectId={projectId} />
     </AdminForm>
   );
 }

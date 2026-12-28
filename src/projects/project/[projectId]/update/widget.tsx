@@ -14,21 +14,14 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
-import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import { pickerDay, ProjectsBackButton } from "../../../shared/widget-parts";
+import { ProjectFormFields } from "../../project-form-fields";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 
@@ -125,60 +118,22 @@ export function ProjectUpdateWidget({
         />
       }
     >
-      <AdminFormSection title={t("widget.sectionProject")} columns={2}>
+      <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
         <TextFieldWidget
           fieldName="name"
           field={withValue(c.name, undefined, null)}
-        />
-        <SelectFieldWidget fieldName="status" field={c.status} />
-        <EntityPickerFieldWidget
-          fieldName="partnerId"
-          field={withValue(c.partnerId, undefined, null)}
-        />
-        <EntityPickerFieldWidget
-          fieldName="managerEmployeeId"
-          field={withValue(c.managerEmployeeId, undefined, null)}
         />
         <TextFieldWidget
           fieldName="code"
           field={withValue(c.code, undefined, null)}
         />
-      </AdminFormSection>
-      <AdminFormSection title={t("widget.sectionBilling")} columns={2}>
-        <SelectFieldWidget fieldName="billingMode" field={c.billingMode} />
-        <CurrencySelectFieldWidget
-          fieldName="currency"
-          field={withValue(c.currency, undefined, null)}
-        />
-        <NumberFieldWidget
-          fieldName="hourlyRate"
-          field={withValue(c.hourlyRate, undefined, null)}
-        />
-        <NumberFieldWidget
-          fieldName="fixedPrice"
-          field={withValue(c.fixedPrice, undefined, null)}
-        />
-        <NumberFieldWidget
-          fieldName="budgetHours"
-          field={withValue(c.budgetHours, undefined, null)}
-        />
-      </AdminFormSection>
-      <AdminFormSection title={t("widget.sectionPlanning")} columns={2}>
-        <DateFieldWidget
-          fieldName="startDate"
-          field={withValue(c.startDate, undefined, null)}
-        />
-        <DateFieldWidget
-          fieldName="endDate"
-          field={withValue(c.endDate, undefined, null)}
-        />
-        <Div className="@lg:col-span-2">
-          <TextareaFieldWidget
-            fieldName="description"
-            field={withValue(c.description, undefined, null)}
-          />
-        </Div>
-      </AdminFormSection>
+        <SelectFieldWidget fieldName="status" field={c.status} />
+      </Div>
+      <ProjectFormFields
+        fields={c}
+        companyId={saved?.companyId}
+        saved={saved}
+      />
     </AdminForm>
   );
 }

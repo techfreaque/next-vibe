@@ -115,6 +115,7 @@ describe("project profitability", () => {
     const sent = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: invoiceSend.POST,
+      data: {},
       urlPathParams: { invoiceId },
       user: owner,
     });

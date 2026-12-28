@@ -5,22 +5,25 @@ import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useMemo } from "react";
 
+import { ProjectBillingMode } from "../../enum";
+import projectDefinition from "../../project/[projectId]/get/definition";
 import { ProjectsBackButton, useHoursLabel } from "../../shared/widget-parts";
 import type definition from "./definition";
 
@@ -33,7 +36,46 @@ export function TimesheetCreateWidget({
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
   const hours = useHoursLabel();
+  const form = useWidgetForm<typeof definition.POST>();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const projectId = form.watch("projectId");
   const c = field.children;
+
+  const projectOptions = useMemo(
+    () => ({
+      read: {
+        urlPathParams: { projectId: projectId ?? "" },
+        queryOptions: { enabled: Boolean(projectId) },
+      },
+    }),
+    [projectId],
+  );
+  const project = useEndpoint(projectDefinition, projectOptions, logger, user)
+    .read?.data;
+  const billingMode = project?.billingMode;
+
+  // Show what an untouched entry is saved with: today, and billable unless
+  // the project is not billed at all.
+  useEffect(() => {
+    if (form.getValues("entryDate") === undefined) {
+      const now = new Date();
+      form.setValue(
+        "entryDate",
+        new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+        { shouldDirty: false },
+      );
+    }
+  }, [form]);
+  useEffect(() => {
+    if (billingMode && !form.getFieldState("billable").isDirty) {
+      form.setValue(
+        "billable",
+        billingMode !== ProjectBillingMode.NON_BILLABLE,
+        { shouldDirty: false },
+      );
+    }
+  }, [billingMode, form]);
 
   if (data !== undefined) {
     const openTimesheets = (): void => {
@@ -77,35 +119,43 @@ export function TimesheetCreateWidget({
         />
       }
     >
-      <AdminFormSection title={t("widget.sectionTime")} columns={2}>
+      <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
         <EntityPickerFieldWidget fieldName="projectId" field={c.projectId} />
         <EntityPickerFieldWidget
           fieldName="taskId"
           field={withValue(c.taskId, undefined, null)}
+          listData={projectId ? { projectId } : undefined}
+        />
+        <NumberFieldWidget
+          fieldName="hours"
+          presentation="quantity"
+          field={c.hours}
         />
         <DateFieldWidget
           fieldName="entryDate"
           field={withValue(c.entryDate, undefined, null)}
         />
-        <NumberFieldWidget fieldName="hours" field={c.hours} />
         <Div className="@lg:col-span-2">
           <TextFieldWidget fieldName="description" field={c.description} />
         </Div>
-      </AdminFormSection>
-      <AdminFormSection title={t("widget.sectionBilling")} columns={2}>
         <EntityPickerFieldWidget
           fieldName="employeeId"
           field={withValue(c.employeeId, undefined, null)}
         />
-        <BooleanFieldWidget
-          fieldName="billable"
-          field={withValue(c.billable, undefined, null)}
-        />
         <NumberFieldWidget
           fieldName="hourlyRate"
+          presentation="money"
+          currency={project?.currency}
           field={withValue(c.hourlyRate, undefined, null)}
         />
-      </AdminFormSection>
+        {/* The project decides the default, so it shows once one is picked. */}
+        {billingMode && (
+          <BooleanFieldWidget
+            fieldName="billable"
+            field={withValue(c.billable, undefined, null)}
+          />
+        )}
+      </Div>
     </AdminForm>
   );
 }

@@ -1,7 +1,10 @@
 "use client";
 
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { KpiGrid } from "next-vibe/ui/components/analytics";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
@@ -131,6 +134,12 @@ export function ProjectGetWidget(): JSX.Element {
           : { key: "log", label: t("widget.logTime"), onClick: logTime }
       }
       secondaryActions={[
+        ...(canBill
+          ? [{ key: "log", label: t("widget.logTime"), onClick: logTime }]
+          : []),
+        ...(data.canWrite
+          ? [{ key: "edit", label: t("widget.edit"), onClick: edit }]
+          : []),
         { key: "tasks", label: t("widget.tasks"), onClick: tasks },
         {
           key: "timesheets",
@@ -139,65 +148,64 @@ export function ProjectGetWidget(): JSX.Element {
         },
       ]}
       moreActions={
-        data.canWrite
+        data.canWrite &&
+        (data.status === ProjectStatus.ACTIVE ||
+          data.status === ProjectStatus.ON_HOLD)
           ? [
-              { key: "edit", label: t("widget.edit"), onClick: edit },
-              ...(data.status === ProjectStatus.ACTIVE ||
-              data.status === ProjectStatus.ON_HOLD
-                ? [
-                    {
-                      key: "archive",
-                      label: t("widget.closeProject"),
-                      onClick: archive,
-                      destructive: true,
-                    },
-                  ]
-                : []),
+              {
+                key: "archive",
+                label: t("widget.closeProject"),
+                onClick: archive,
+                destructive: true,
+              },
             ]
           : undefined
       }
-      facts={[
-        {
-          key: "tasks",
-          label: t("response.tasksOpen"),
-          value: t("widget.openOfTotal", {
+    >
+      <KpiGrid columns={billable ? 4 : 2}>
+        <MetricCard
+          label={t("response.tasksOpen")}
+          value={t("widget.openOfTotal", {
             open: String(data.tasksOpen),
             total: String(data.tasksTotal),
-          }),
-        },
-        {
-          key: "hours",
-          label: t("response.hoursLogged"),
-          value:
+          })}
+          onClick={tasks}
+        />
+        <MetricCard
+          label={t("response.hoursLogged")}
+          value={hours(data.hoursLogged)}
+          description={
             data.budgetHours === null
-              ? hours(data.hoursLogged)
+              ? undefined
               : t("widget.hoursOfBudget", {
                   logged: hours(data.hoursLogged),
                   budget: hours(data.budgetHours),
-                }),
-        },
-        ...(billable
-          ? [
-              {
-                key: "toInvoice",
-                label: t("response.toInvoiceAmount"),
-                value: t("widget.amountForHours", {
-                  amount: money(data.toInvoiceAmount),
-                  hours: hours(data.toInvoiceHours),
-                }),
-              },
-              {
-                key: "invoiced",
-                label: t("response.invoicedAmount"),
-                value: money(data.invoicedAmount),
-              },
-            ]
-          : []),
-      ]}
-    >
+                })
+          }
+          onClick={timesheets}
+        />
+        {billable ? (
+          <MetricCard
+            label={t("response.toInvoiceAmount")}
+            value={money(data.toInvoiceAmount)}
+            description={hours(data.toInvoiceHours)}
+          />
+        ) : null}
+        {billable ? (
+          <MetricCard
+            label={t("response.invoicedAmount")}
+            value={money(data.invoicedAmount)}
+          />
+        ) : null}
+      </KpiGrid>
       <Div className="grid min-w-0 items-start gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Div className="flex min-w-0 flex-col gap-4">
           <SectionGroup title={t("widget.sectionProject")}>
+            {data.description ? (
+              <Span className="block pb-3 text-sm whitespace-pre-line">
+                {data.description}
+              </Span>
+            ) : null}
             <DetailGrid columns={2}>
               <DetailField
                 label={t("fields.partnerId.label")}
@@ -244,11 +252,6 @@ export function ProjectGetWidget(): JSX.Element {
                 value={hours(data.invoicedHours)}
               />
             </DetailGrid>
-            {data.description ? (
-              <Span className="text-sm whitespace-pre-line">
-                {data.description}
-              </Span>
-            ) : null}
           </SectionGroup>
           <SectionGroup title={t("widget.sectionInvoices")}>
             {data.invoices.length === 0 ? (
@@ -281,15 +284,20 @@ export function ProjectGetWidget(): JSX.Element {
                 compact={
                   <Div className="divide-y rounded-sm border">
                     {data.invoices.map((row) => (
-                      <Div
+                      <Button
                         key={row.invoiceId}
-                        className="flex justify-between gap-3 px-3 py-2 text-sm"
+                        type="button"
+                        variant="ghost"
+                        className="h-auto w-full justify-between gap-3 rounded-none px-3 py-2 text-sm font-normal"
+                        onClick={() => openInvoice(row.invoiceId)}
                       >
-                        <Span>{row.number}</Span>
+                        <Span>
+                          {[row.number, payment(row.status)].join(" · ")}
+                        </Span>
                         <Span className="tabular-nums text-muted-foreground">
                           {hours(row.hours)}
                         </Span>
-                      </Div>
+                      </Button>
                     ))}
                   </Div>
                 }
@@ -324,6 +332,13 @@ export function ProjectGetWidget(): JSX.Element {
                   locale,
                 )}
               />
+              {billable && data.toInvoiceAmount > 0 ? (
+                <Span className="text-sm text-muted-foreground">
+                  {t("widget.notInvoicedYet", {
+                    amount: money(data.toInvoiceAmount),
+                  })}
+                </Span>
+              ) : null}
               {data.profitability.costUnknownHours > 0 ? (
                 <DetailField
                   label={t("response.costUnknownHours")}

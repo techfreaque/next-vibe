@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Was zum Umfang gehört und was nicht",
     },
     createDimension: {
-      label: "Als Kostenträger führen",
+      label: "Erlöse und Kosten je Projekt auswerten",
       description:
         "Legt in der Buchhaltung einen passenden Kostenträger an, damit Erlöse und Kosten je Projekt ausgewertet werden können.",
     },
@@ -286,6 +286,7 @@ export const translations: typeof enTranslations = {
         "Aufgabe, für die die Stunden angefallen sind, falls vorhanden.",
     },
     entryEmployee: {
+      empty: "Ich selbst",
       description:
         "Wer gearbeitet hat. Leer bedeutet Sie selbst. Inhaber und Administratoren können für alle erfassen.",
     },
@@ -715,6 +716,8 @@ export const translations: typeof enTranslations = {
     employeeAndProject: "Mitarbeiter und Projekt",
     sectionProject: "Projekt",
     sectionBilling: "Abrechnung",
+    notInvoicedYet: "{{amount}} sind noch nicht abgerechnet und fehlen hier.",
+    sectionMore: "Weitere Angaben",
     sectionPlanning: "Planung",
     sectionInvoices: "Rechnungen",
     sectionInvoice: "Rechnung",
