@@ -485,6 +485,7 @@ function keepStatuslessPage(
   if (
     result.ok ||
     result.blockedByPolicy ||
+    robotsForbidsRead(result.directStandIn?.evidence) ||
     !kept.page ||
     (result.solutionVerified === true && result.targetStatusCode !== undefined)
   ) {
@@ -2289,6 +2290,8 @@ class FetchUrlService {
       ...requestAttempts,
     ];
     const browserCancel = new AbortController();
+    const requestCancel = new AbortController();
+    const premiumCancel = new AbortController();
     const startedAt = performance.now();
     const browserRun = this.timedScrappeyAttempt(
       url,
@@ -2332,6 +2335,33 @@ class FetchUrlService {
               ? { lane: "direct" as const, standIn }
               : neverSettles(),
           );
+    // A verified robots refusal can arrive before either vendor answers or
+    // while a fallback is running. It settles the target policy for all lanes.
+    const robotsWin: Promise<{ lane: "robots"; standIn: DirectLaneResult }> =
+      earlyDirect === undefined
+        ? neverSettles()
+        : earlyDirect.then((standIn) =>
+            robotsForbidsRead(standIn.evidence)
+              ? { lane: "robots" as const, standIn }
+              : neverSettles(),
+          );
+    const robotsWon = (
+      standIn: DirectLaneResult,
+      priorFailure?: Extract<FetchResult<ScrappeyResponse>, { ok: false }>,
+    ): FetchResult<ScrappeyResponse> => {
+      browserCancel.abort();
+      requestCancel.abort();
+      premiumCancel.abort();
+      return {
+        ...(priorFailure ?? {
+          ok: false,
+          error: "Direct fetch could not read the page",
+          failureStage: "direct-fetch",
+        }),
+        scraperAttempts: ordered(),
+        directStandIn: standIn,
+      };
+    };
     const directWon = async (
       standIn: DirectLaneResult,
     ): Promise<FetchResult<ScrappeyResponse>> => {
@@ -2341,24 +2371,32 @@ class FetchUrlService {
         ? { ...browser, scraperAttempts: ordered() }
         : { ...browser, scraperAttempts: ordered(), directStandIn: standIn };
     };
-    const early = await Promise.race([browserRun, quiet, directWin]);
+    const early = await Promise.race([browserRun, quiet, directWin, robotsWin]);
     clearTimeout(quietTimer);
     if (typeof early === "object" && "lane" in early) {
-      return directWon(early.standIn);
+      return early.lane === "robots"
+        ? robotsWon(early.standIn)
+        : directWon(early.standIn);
     }
     if (early !== "quiet") {
       if (early.ok || !shouldRetryScrapeMode(early)) {
         return { ...early, scraperAttempts: ordered() };
       }
-      const fallback = await this.timedScrappeyAttempt(
-        url,
-        "request",
-        fetchImpl,
-        allowTargetErrorHtml,
-        requestAttempts,
-        kept,
-      );
-      return { ...fallback, scraperAttempts: ordered() };
+      const fallback = await Promise.race([
+        this.timedScrappeyAttempt(
+          url,
+          "request",
+          fetchImpl,
+          allowTargetErrorHtml,
+          requestAttempts,
+          kept,
+          requestCancel.signal,
+        ),
+        robotsWin,
+      ]);
+      return "lane" in fallback
+        ? robotsWon(fallback.standIn, early)
+        : { ...fallback, scraperAttempts: ordered() };
     }
 
     // Our own fetch already met the site's anti-bot challenge: the default
@@ -2366,7 +2404,6 @@ class FetchUrlService {
     // at once instead of after that certain refusal (prod 01WZYSiY_a6BbeGc
     // 2026-12-27: 7.7 s and a second failed call before each recovery).
     const challenged = challengeSeen.current;
-    const requestCancel = new AbortController();
     const hedgeStartedAtMs = Math.round(performance.now() - startedAt);
     const requestRun = this.timedScrappeyAttempt(
       url,
@@ -2383,7 +2420,11 @@ class FetchUrlService {
       browserRun.then((result) => ({ lane: "browser" as const, result })),
       requestRun.then((result) => ({ lane: "request" as const, result })),
       directWin,
+      robotsWin,
     ]);
+    if (first.lane === "robots") {
+      return robotsWon(first.standIn);
+    }
     if (first.lane === "direct") {
       requestCancel.abort();
       return directWon(first.standIn);
@@ -2413,7 +2454,6 @@ class FetchUrlService {
     // premium pool (balance delta of 4 live calls 2026-12-19: 0.4), a
     // browser call 1.0, failed calls nothing; the fixed fetch price
     // (FEATURE_COSTS.FETCH_URL_CONTENT) is set from the browser price.
-    const premiumCancel = new AbortController();
     const premiumRun =
       !challenged &&
       first.lane === "request" &&
@@ -2434,7 +2474,11 @@ class FetchUrlService {
       const next = await Promise.race([
         browserRun.then(() => "browser" as const),
         premiumRun.then(() => "premium" as const),
+        robotsWin,
       ]);
+      if (typeof next === "object") {
+        return robotsWon(next.standIn, first.result);
+      }
       const premium = next === "premium" ? await premiumRun : undefined;
       if (premium && this.premiumAnswered(premium)) {
         browserCancel.abort();
@@ -2452,7 +2496,10 @@ class FetchUrlService {
           }
           return { ...browser, scraperAttempts: ordered() };
         }
-        const late = await premiumRun;
+        const late = await Promise.race([premiumRun, robotsWin]);
+        if ("lane" in late) {
+          return robotsWon(late.standIn, first.result);
+        }
         if (this.premiumAnswered(late)) {
           return { ...late, scraperAttempts: ordered() };
         }
@@ -2501,10 +2548,15 @@ class FetchUrlService {
         }
       }
     }
+    const other = await Promise.race([
+      first.lane === "browser" ? requestRun : browserRun,
+      robotsWin,
+    ]);
+    if ("lane" in other) {
+      return robotsWon(other.standIn, first.result);
+    }
     const [browser, request] =
-      first.lane === "browser"
-        ? [first.result, await requestRun]
-        : [await browserRun, first.result];
+      first.lane === "browser" ? [first.result, other] : [other, first.result];
     if (browser.blockedByPolicy || request.blockedByPolicy) {
       return this.policyBlocked();
     }
