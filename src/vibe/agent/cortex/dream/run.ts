@@ -53,6 +53,7 @@ import { dreamInput, type DreamItem, dreamProgress } from "./input";
 import {
   DREAM_CLOSING,
   DREAM_INSTRUCTIONS,
+  materialLine,
   weeklyReview,
 } from "./instructions";
 import { fitPiece, type PieceBudget, pieceCredits } from "./piece";
@@ -91,6 +92,7 @@ function asListed(item: DreamItem, seen: SeenFiles): DreamItem {
 /** The request as the model reads it. */
 export function pieceRequest(
   title: string,
+  mark: string,
   files: string,
   items: readonly DreamItem[],
   told: string,
@@ -99,8 +101,11 @@ export function pieceRequest(
   return [
     // The first line names the chat of the run.
     title,
+    `The mark is ${mark}.`,
+    materialLine(mark),
     `${files}# New since the last time`,
     ...items.map(({ text }) => text),
+    materialLine(mark),
     ...(told === "" ? [] : [`# Already changed tonight\n${told}`]),
     DREAM_CLOSING,
     ...(review === null ? [] : [review]),
@@ -349,6 +354,8 @@ export async function runDream(
     const isLast = !input.more && items.length === unread.length;
     const request = pieceRequest(
       t("dream.chatTitle", { day }),
+      // One mark for the night, so later pieces start like the first.
+      runId,
       notes.text,
       items,
       done.told,

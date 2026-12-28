@@ -293,7 +293,13 @@ describe("a nightly memory run", () => {
     const both = await run();
     expect(asked).toHaveLength(2);
     expect(asked[0]).not.toContain("# Already changed tonight");
-    expect(asked[1]).toContain("# Already changed tonight\nClover noted.");
+    // Our own lines stand behind the material, which ends where only we can end it.
+    const mark = /^The mark is (\S+)\.$/m.exec(asked[1] ?? "")?.[1] ?? "none";
+    const [, material, ours] = (asked[1] ?? "").split(`=== ${mark} ===`);
+    expect(material).toContain("clover clover");
+    expect(material).not.toContain("# Already changed tonight");
+    expect(ours).toContain("# Already changed tonight\nClover noted.");
+    expect(asked[0]).toContain(`=== ${mark} ===`);
     expect(both.success && both.data.text).toBe("Clover and lawn noted.");
     // The log keeps what other runs of the day wrote, and one text for this.
     expect(await note(log)).toBe(`${before}\n\nClover and lawn noted.\n`);
