@@ -565,6 +565,8 @@ describe("a nightly memory run", () => {
         content: "The page says pears need lime. Shall I note a pear tree?",
       })
       .returning({ id: chatMessages.id });
+    // Messages of the same millisecond are read in the order of their ids.
+    await Bun.sleep(2);
     await db.insert(chatMessages).values({
       threadId,
       parentId: question?.id ?? null,
@@ -632,6 +634,7 @@ describe("a nightly memory run", () => {
             resultPath,
             excerpt: "",
             score: 1,
+            match: "words",
             updatedAt: new Date(),
           })),
           total: paths.length,

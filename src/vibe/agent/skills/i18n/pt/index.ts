@@ -1307,6 +1307,7 @@ export const translations: typeof enTranslations = {
         3: "Pelo que você viu ontem à noite, no que eu deveria focar hoje?",
       },
       variants: {
+        night: "Para toda noite",
         openSmart: "Aberto e inteligente",
         brilliant: "Brilhante",
         uncensored: "Sem censura",

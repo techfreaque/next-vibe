@@ -1281,6 +1281,7 @@ export const translations: typeof enTranslations = {
         3: "In base a stanotte, su cosa dovrei concentrarmi oggi?",
       },
       variants: {
+        night: "Per ogni notte",
         openSmart: "Aperto e intelligente",
         brilliant: "Brillante",
         uncensored: "Senza censura",

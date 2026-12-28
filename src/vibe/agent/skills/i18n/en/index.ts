@@ -1259,6 +1259,7 @@ export const translations = {
         3: "What should I focus on today based on last night?",
       },
       variants: {
+        night: "Every Night",
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",

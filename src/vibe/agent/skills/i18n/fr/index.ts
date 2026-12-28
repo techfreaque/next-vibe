@@ -1290,6 +1290,7 @@ export const translations: typeof enTranslations = {
         3: "Sur quoi dois-je me concentrer aujourd'hui, d'après cette nuit ?",
       },
       variants: {
+        night: "Pour chaque nuit",
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",

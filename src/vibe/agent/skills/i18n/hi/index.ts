@@ -1243,6 +1243,7 @@ export const translations: typeof enTranslations = {
         3: "कल रात के आधार पर आज मुझे किस पर फ़ोकस करना चाहिए?",
       },
       variants: {
+        night: "हर रात के लिए",
         openSmart: "ओपन और स्मार्ट",
         brilliant: "बेहतरीन",
         uncensored: "अनसेंसर्ड",

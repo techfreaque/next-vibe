@@ -1258,6 +1258,7 @@ export const translations: typeof enTranslations = {
         3: "Na czym powinienem się skupić dziś na podstawie ostatniej nocy?",
       },
       variants: {
+        night: "Na każdą noc",
         openSmart: "Otwarty i Sprytny",
         brilliant: "Brilliant",
         uncensored: "Bez cenzury",

@@ -1289,6 +1289,7 @@ export const translations: typeof enTranslations = {
         3: "Na čo sa mám dnes zamerať podľa výsledkov nočnej práce?",
       },
       variants: {
+        night: "Na každú noc",
         openSmart: "Otvorený a inteligentný",
         brilliant: "Pokročilý",
         uncensored: "Bez cenzúry",

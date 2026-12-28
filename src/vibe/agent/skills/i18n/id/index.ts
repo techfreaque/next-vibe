@@ -1310,6 +1310,7 @@ export const translations: typeof enTranslations = {
         3: "Dari hasil tadi malam, apa yang perlu saya prioritaskan hari ini?",
       },
       variants: {
+        night: "Untuk tiap malam",
         openSmart: "Terbuka dan cerdas",
         brilliant: "Cemerlang",
         uncensored: "Tanpa sensor",
