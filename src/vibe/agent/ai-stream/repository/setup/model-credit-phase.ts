@@ -63,6 +63,7 @@ import {
 } from "../core/credit-validator-handler";
 import { modelDownMessage } from "../core/route-refusal-failover";
 import type { ModelCreditStage } from "../core/turn-timing";
+import { historyHoldsPicture } from "./history-picture";
 
 /**
  * Prompt tokens of the thread's latest answer: the context the next turn
@@ -275,8 +276,22 @@ export async function runModelCreditPhase(params: {
   // An image attachment needs a route that takes images: a text-only route
   // of the same model (compute.cheap drops image parts) is passed over for
   // this turn, never the model itself.
+  // A picture earlier in the conversation counts the same: the model the
+  // person picked keeps its abilities on every turn. Looked up only for a
+  // model that has both kinds of route.
+  const hasRoute = (skip: (option: ChatModelOption) => boolean): boolean =>
+    !skip(getChatModelForUser(data.model, user, availability, skip));
   const needsImageInput =
-    data.attachments?.some((file) => file.type.startsWith("image/")) ?? false;
+    (data.attachments?.some((file) => file.type.startsWith("image/")) ??
+      false) ||
+    (hasRoute(routeLacksImageInput) &&
+      hasRoute((option) => !routeLacksImageInput(option)) &&
+      (await historyHoldsPicture({
+        messageHistory: data.messageHistory,
+        threadId: data.threadId,
+        parentMessageId: data.parentMessageId,
+        logger,
+      })));
   const skipsImageRoute = (option: ChatModelOption): boolean =>
     needsImageInput && routeLacksImageInput(option);
   const primaryRoute = getChatModelForUser(
