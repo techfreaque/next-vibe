@@ -2787,7 +2787,10 @@ describe("model tool arguments", () => {
       user,
     });
     expect(tools.systemPrompt).toContain(
-      `The selected image model (${ImageGenModelId.CHROMA}) accepts text only. For a reference-image edit, ask the user to approve a compatible model before calling generate_image.`,
+      `The selected image model (${ImageGenModelId.CHROMA}) accepts text only.`,
+    );
+    expect(tools.systemPrompt).toContain(
+      "Ask the person to pick one before calling generate_image",
     );
     expect(tools.systemPrompt).not.toContain("to edit that image");
     const discoveryTools = await loadTools({
@@ -2846,7 +2849,9 @@ describe("model tool arguments", () => {
       expect(result).toMatchObject({ success: false });
       if (result && !result.success) {
         expect(result.error.message).toContain(ImageGenModelId.CHROMA);
-        expect(result.error.message).toContain("approve");
+        expect(result.error.message).toContain(
+          "does not accept a reference image",
+        );
       }
     }
     expect(
@@ -2901,9 +2906,17 @@ describe("model tool arguments", () => {
         videoGenModelSelection: DEFAULT_VIDEO_GEN_MODEL_SELECTION,
       },
     };
+    const editor = imageModels.getImageGenModelById(ImageGenModelId.QWEN_EDIT);
+    if (!editor) {
+      expect.unreachable("The Qwen editor must be in the image model catalog");
+      return;
+    }
     const select = spyOn(imageModels, "getBestImageGenModel").mockReturnValue(
       imageModels.getImageGenModelById(ImageGenModelId.CHROMA) ?? null,
     );
+    const options = spyOn(imageModels, "filterImageGenModels").mockReturnValue([
+      editor,
+    ]);
     try {
       const tools = await loadTools({
         requestedTools: [IMAGE_GEN_ALIAS],
@@ -2936,9 +2949,11 @@ describe("model tool arguments", () => {
       ] as const) {
         const checked = await schema.validate?.(args);
         expect(checked?.success).toBe(false);
-        expect(checked?.success === false && checked.error.message).toContain(
-          "approve",
-        );
+        const message = checked?.success === false ? checked.error.message : "";
+        expect(message).toContain("Choose which model to use for your image");
+        expect(message).toContain(editor.name);
+        expect(message).toContain(editor.id);
+        expect(message).toMatch(/[\d.,]+ credits at default settings/);
       }
       const checked = await nativeSchema.validate?.(overLimit);
       expect(checked?.success).toBe(false);
@@ -2952,6 +2967,7 @@ describe("model tool arguments", () => {
         }),
       ).toMatchObject({ success: true });
     } finally {
+      options.mockRestore();
       select.mockRestore();
     }
   });

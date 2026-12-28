@@ -171,7 +171,12 @@ export const translations: typeof enTranslations = {
       unsupportedAspectRatio:
         "Le modèle {{model}} ne prend pas en charge le format {{aspectRatio}}. Formats pris en charge : {{supported}}",
       modelNoReferenceImage:
-        "{{model}} n’accepte pas les images de référence. Pour utiliser votre image, choisissez l’un de ces modèles et confirmez le changement : {{models}}.",
+        "{{model}} n’accepte pas les images de référence. Choisissez le modèle à utiliser avec votre image: {{models}}.",
+      noImageReferenceModel:
+        "{{model}} n’accepte pas les images de référence. Aucun modèle disponible ici ne peut utiliser une image de référence.",
+      referenceEditPrice: "{{credits}} crédits avec les réglages par défaut",
+      referenceEditEstimate:
+        "environ {{credits}} crédits, selon les tokens utilisés",
       generationFailed: "Échec de la génération d'image",
       generationFailedWithReason: "Échec de la génération d'image : {{error}}",
       contentRejected:

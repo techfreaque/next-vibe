@@ -38,6 +38,8 @@ import { getEnvAvailability } from "../../env-availability";
 import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../image-audio-video/constants";
 import { IMAGE_CONCAT_ALIAS } from "../../image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../image-crop/constants";
+import { IMAGE_EDIT_MODEL_CHOICE_GUIDANCE } from "../../image-generation/constants";
+import { filterImageGenModels } from "../../image-generation/models";
 import { UPSCALE_IMAGE_ALIAS } from "../../image-upscale/constants";
 import type { MediaModelSource } from "../../media-studio/defaults/apply";
 import { getAvailableChatModelCount } from "../../models/all-models";
@@ -53,10 +55,6 @@ import { VIDEO_CONCAT_ALIAS } from "../../video-concat/constants";
 import { VIDEO_FRAME_ALIAS } from "../../video-frame/constants";
 import { VIDEO_TRIM_ALIAS } from "../../video-trim/constants";
 import { FEATURED_MODELS } from "../models";
-import {
-  cheapestImageEditModel,
-  imageEditOffer,
-} from "../repository/context/media-models-note";
 import { promptToolFilter } from "./tool-availability";
 import type {
   MediaCapabilitiesParams,
@@ -237,18 +235,16 @@ async function buildImageReferenceDetail(
   if (!reference || reference.accepted) {
     return "";
   }
-  const editModel = cheapestImageEditModel(
+  const intro = `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image.`;
+  const available = filterImageGenModels(
+    null,
     params.user,
     await getEnvAvailability(),
   );
-  const intro = `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image.`;
-  if (!editModel) {
-    return `${intro} No image model available here can edit an existing picture: say so when asked for an edit, and offer a new picture from words instead.`;
+  if (!available.some((model) => model.inputs.includes("image"))) {
+    return `${intro} No image model available here can edit an existing picture.`;
   }
-  const choice = params.headless
-    ? `an image-capable model (${reference.referenceModels.join(", ")})`
-    : imageEditOffer(editModel);
-  return `${intro} A model that can edit: ${choice}. Before any edit follow the note on the media models set now, at the end of the chat: it says whether to ask, to call with that ID, or to stop. Without such a note, ask first. For another edit model, look up its own price with the models tool (modelType=image).`;
+  return `${intro} For an edit, look up compatible image models and their prices with the models tool (modelType=image). ${IMAGE_EDIT_MODEL_CHOICE_GUIDANCE}`;
 }
 
 /**

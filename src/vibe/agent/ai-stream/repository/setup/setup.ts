@@ -1726,8 +1726,6 @@ async function prepareAiStream(
           picked: pickedMediaModels,
           someoneToAsk: hasSomeoneToAsk(toolExecutionContext),
           mayCall: mayCallTool,
-          user,
-          availability,
         })
       : "",
   );

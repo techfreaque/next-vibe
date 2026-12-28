@@ -868,6 +868,18 @@ export class TurnTiming {
     };
   }
 
+  compactionChoiceWait(): () => void {
+    const end = this.phase("compactionChoiceWait");
+    const preparing = this.nextStepPreparation;
+    const endStep = preparing
+      ? this.stepPreparationPhase(preparing.index, "compactionChoiceWait")
+      : undefined;
+    return (): void => {
+      endStep?.();
+      end();
+    };
+  }
+
   async timeAccessStage<T>(
     stage: AccessStage,
     work: () => PromiseLike<T>,
@@ -2015,6 +2027,11 @@ export class TurnTiming {
       }
     };
     for (const [phase, ms] of Object.entries(timing.phases)) {
+      // The hub waits for an attended chat's choice before dispatching any
+      // summary request. Keep that duration in the turn evidence.
+      if (phase === "compactionChoiceWait") {
+        continue;
+      }
       if (phase === "compaction") {
         considerCompaction(phase, ms, this.initialCompactionProviders);
         continue;
@@ -2085,9 +2102,10 @@ export class TurnTiming {
     const unsent = timing.unsentStepPreparation;
     if (unsent) {
       const compactionMs = unsent.preparationBreakdown?.compaction ?? 0;
+      const choiceWaitMs = unsent.preparationBreakdown?.compactionChoiceWait ?? 0;
       considerCompaction(
         "step-compaction",
-        compactionMs,
+        compactionMs - choiceWaitMs,
         this.stepCompactionProviders.get(unsent.index) ?? [],
         unsent.index,
         false,
@@ -2233,9 +2251,10 @@ export class TurnTiming {
         );
       }
       const compactionMs = step.preparationBreakdown?.compaction ?? 0;
+      const choiceWaitMs = step.preparationBreakdown?.compactionChoiceWait ?? 0;
       considerCompaction(
         "step-compaction",
-        compactionMs,
+        compactionMs - choiceWaitMs,
         this.stepCompactionProviders.get(step.index) ?? [],
         step.index,
       );

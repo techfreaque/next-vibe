@@ -168,7 +168,12 @@ export const translations: typeof enTranslations = {
       unsupportedAspectRatio:
         "Model {{model}} nie obsługuje proporcji {{aspectRatio}}. Obsługiwane proporcje: {{supported}}",
       modelNoReferenceImage:
-        "{{model}} nie przyjmuje obrazów referencyjnych. Aby użyć swojego obrazu, wybierz jeden z tych modeli i potwierdź zmianę: {{models}}.",
+        "{{model}} nie przyjmuje obrazów referencyjnych. Wybierz model, którego chcesz użyć ze swoim obrazem: {{models}}.",
+      noImageReferenceModel:
+        "{{model}} nie przyjmuje obrazów referencyjnych. Żaden dostępny tutaj model nie może ich użyć.",
+      referenceEditPrice: "{{credits}} kred. przy ustawieniach domyślnych",
+      referenceEditEstimate:
+        "około {{credits}} kred., zależnie od liczby użytych tokenów",
       generationFailed: "Generowanie obrazu nie powiodło się",
       generationFailedWithReason:
         "Generowanie obrazu nie powiodło się: {{error}}",

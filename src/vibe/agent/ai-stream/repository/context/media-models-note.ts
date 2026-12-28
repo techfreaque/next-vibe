@@ -1,15 +1,10 @@
 /* eslint-disable i18next/no-literal-string */
-import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-
-import type { AgentEnvAvailability } from "../../../env-availability";
-import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import {
-  filterImageGenModels,
-  type ImageGenModelOption,
-  imageGenModelsAcceptingReference,
-} from "../../../image-generation/models";
+  IMAGE_EDIT_MODEL_CHOICE_GUIDANCE,
+  IMAGE_GEN_ALIAS,
+} from "../../../image-generation/constants";
+import type { ImageGenModelOption } from "../../../image-generation/models";
 import { getImagePromptLimit } from "../../../image-generation/prompt-limits";
-import { getModelPrice } from "../../../models/models";
 import { MUSIC_GEN_ALIAS } from "../../../music-generation/constants";
 import {
   type MusicGenModelOption,
@@ -22,25 +17,6 @@ import {
   videoGenModelRequiresImage,
 } from "../../../video-generation/models";
 import { getVideoPromptLimit } from "../../../video-generation/prompt-limits";
-
-/** The cheapest image model this user can run that edits an existing picture. */
-export function cheapestImageEditModel(
-  user: JwtPayloadType,
-  availability: AgentEnvAvailability,
-): ImageGenModelOption | undefined {
-  const offered = new Set(
-    imageGenModelsAcceptingReference().map((model) => model.id),
-  );
-  return filterImageGenModels(null, user, availability)
-    .filter((model) => offered.has(model.id))
-    .toSorted((left, right) => getModelPrice(left) - getModelPrice(right))[0];
-}
-
-/** An edit model as an offer the user can say yes to: name, id, price, limit. */
-export function imageEditOffer(model: ImageGenModelOption): string {
-  const credits = Math.round(getModelPrice(model) * 10) / 10;
-  return `${model.name} (\`${model.id}\`, about ${String(credits)} credits per edit, prompt of at most ${String(getImagePromptLimit(model.id, true))} characters)`;
-}
 
 /**
  * What to do when the set model cannot do it. A model the person picked is
@@ -61,12 +37,14 @@ function otherModelRule(
 
 function imageLine(
   model: ImageGenModelOption,
-  editModel: ImageGenModelOption | undefined,
-  otherModel: string,
+  someoneToAsk: boolean,
 ): string {
   const created = getImagePromptLimit(model.id, false);
   if (!model.inputs.includes("image")) {
-    return `- ${IMAGE_GEN_ALIAS}: ${model.name} (${model.id}) makes new pictures from text and cannot use an existing one. Do not send inputMediaUrl with it. To change or build on a picture, ${otherModel}.${editModel ? ` One that can: ${imageEditOffer(editModel)}.` : ""} A new picture from words alone needs no question. Prompt of at most ${String(created)} characters.`;
+    const edit = someoneToAsk
+      ? IMAGE_EDIT_MODEL_CHOICE_GUIDANCE
+      : "If asked for an edit, explain that this model cannot use an existing picture.";
+    return `- ${IMAGE_GEN_ALIAS}: ${model.name} (${model.id}) makes new pictures from text and cannot use an existing one. Do not send inputMediaUrl with it. ${edit} A new picture from words alone needs no question. Prompt of at most ${String(created)} characters.`;
   }
   const edited = getImagePromptLimit(model.id, true);
   return `- ${IMAGE_GEN_ALIAS}: ${model.name} (${model.id}) makes new pictures from text and changes one existing picture sent as inputMediaUrl. Prompt of at most ${String(created)} characters${edited === created ? "" : `, ${String(edited)} with a picture`}.`;
@@ -111,22 +89,14 @@ export function mediaModelsNote(params: {
   /** Whether a person can answer the approval card in this run. */
   someoneToAsk: boolean;
   mayCall: (toolName: string) => boolean;
-  user: JwtPayloadType;
-  availability: AgentEnvAvailability;
 }): string {
-  const { image, video, music, picked, mayCall, user, availability } = params;
+  const { image, video, music, picked, mayCall, someoneToAsk } = params;
   const rule = (model: string | undefined): string =>
     otherModelRule(model, params.someoneToAsk);
   const lines = [
     image &&
       mayCall(IMAGE_GEN_ALIAS) &&
-      imageLine(
-        image,
-        image.inputs.includes("image")
-          ? undefined
-          : cheapestImageEditModel(user, availability),
-        rule(picked.image),
-      ),
+      imageLine(image, someoneToAsk),
     video && mayCall(VIDEO_GEN_ALIAS) && videoLine(video, rule(picked.video)),
     music && mayCall(MUSIC_GEN_ALIAS) && musicLine(music, rule(picked.music)),
   ].filter((line): line is string => typeof line === "string");

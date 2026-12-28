@@ -18,6 +18,8 @@ import {
   type CompactionHubRequest,
 } from "../../compaction-notice";
 
+import type { TurnTiming } from "../core/turn-timing";
+
 export type SaveCompactingState = (
   id: string,
   summary: string,
@@ -50,6 +52,7 @@ export function createCompactionDecision({
   threadId,
   signal,
   context,
+  timing,
 }: {
   user: JwtPrivatePayloadType;
   locale: CountryLanguage;
@@ -57,8 +60,10 @@ export function createCompactionDecision({
   threadId: string;
   signal: AbortSignal;
   context: ToolExecutionContext;
+  timing?: TurnTiming;
 }): DecideCompaction {
   return async (threshold) => {
+    const endChoiceWait = timing?.compactionChoiceWait();
     try {
       const response = await postCompactionHub(
         {
@@ -94,6 +99,8 @@ export function createCompactionDecision({
         );
       }
       return undefined;
+    } finally {
+      endChoiceWait?.();
     }
 
     return async (id, summary) => {

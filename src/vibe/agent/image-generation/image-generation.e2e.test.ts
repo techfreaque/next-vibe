@@ -37,7 +37,6 @@ import { scopedTranslation } from "./i18n";
 import {
   getImageGenModelById,
   ImageGenModelId,
-  imageGenModelsAcceptingReference,
 } from "./models";
 import { priceImageGeneration } from "./pricing";
 
@@ -295,12 +294,10 @@ describe("E2E: image generation", () => {
     if (result.response.success) return;
     // The web transport can append its API access advice to the refusal.
     expect(result.response.message).toContain(
-      t("post.errors.modelNoReferenceImage", {
-        model: ImageGenModelId.CHROMA,
-        models: imageGenModelsAcceptingReference()
-          .map((option) => option.id)
-          .join(", "),
-      }),
+      `${ImageGenModelId.CHROMA} does not accept a reference image`,
+    );
+    expect(result.response.message).toMatch(
+      /Choose which model to use for your image: .+\(.+, (?:about )?[\d.,]+ credits/,
     );
     expect(await balanceOf(buyer.user)).toBe(before);
   }, 60_000);

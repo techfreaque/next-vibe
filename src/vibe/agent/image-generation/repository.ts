@@ -138,10 +138,10 @@ import {
   getImageModelRetirement,
   type ImageGenModelId,
   type ImageGenModelOption,
-  imageGenModelsAcceptingReference,
   type ImageGenModelSelection,
 } from "./models";
 import { priceImageGeneration } from "./pricing";
+import { imageReferenceRefusal } from "./reference-refusal";
 import { getImagePromptLimit } from "./prompt-limits";
 import {
   classifyImageProviderError,
@@ -688,12 +688,12 @@ export class ImageGenerationRepository {
     if (data.inputMediaUrl && !imageModel.inputs.includes("image")) {
       return withRouteFailureSource(
         fail({
-          message: t("post.errors.modelNoReferenceImage", {
-            model: data.model,
-            models: imageGenModelsAcceptingReference()
-              .map((option) => option.id)
-              .join(", "),
-          }),
+          message: imageReferenceRefusal(
+            data.model,
+            filterImageGenModels(null, user, environment),
+            locale,
+            t,
+          ),
           errorType: ErrorResponseTypes.BAD_REQUEST,
         }),
         "handler-result",

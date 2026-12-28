@@ -435,6 +435,49 @@ it.each(["compaction", "step-compaction"] as const)(
   },
 );
 
+it.each([true, false])(
+  "measures an attended compaction pause separately with step dispatched = %s",
+  (dispatched) => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      const prepared = timing.stepPreparation(1, "prepareMs");
+      const compacted = timing.stepPreparationPhase(1, "compaction");
+      const chose = timing.compactionChoiceWait();
+      now = 1_129_000;
+      chose();
+      now += 16_823;
+      timing.recordCompactionProvider({
+        apiProvider: "nano-gpt",
+        providerModel: "fixture-model",
+        estimatedInputTokens: 54_925,
+        inputMessageCount: 30,
+        requestedReasoningEffort: null,
+        elapsedMs: 16_823,
+        sdkProviderMs: 16_823,
+        summaryChars: 4_500,
+      });
+      compacted?.();
+      prepared?.();
+      if (dispatched) {
+        timing.startStep(1);
+      }
+      const warn = mock<typeof logger.warn>(() => undefined);
+      timing.log(
+        { ...logger, warn },
+        ChatModelId.GLM_5_3_UNCENSORED,
+        "nano-gpt",
+        undefined,
+      );
+      expect(warn).not.toHaveBeenCalled();
+      expect(timing.snapshot().phases.compactionChoiceWait).toBe(1_129_000);
+    } finally {
+      clock.mockRestore();
+    }
+  },
+);
+
 it("keeps receipts for repeated compactions on the same slow turn", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);

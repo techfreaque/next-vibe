@@ -35,6 +35,7 @@ import {
 } from "../aspect-ratio";
 import { scopedTranslation } from "../i18n";
 import { imageGenModelsAcceptingReference } from "../models";
+import { imageReferenceRefusal } from "../reference-refusal";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
@@ -270,12 +271,12 @@ export async function generateImageWithModelsLab(params: {
   const modelId = inputMediaUrl ? spec.edit : spec.text;
   if (!modelId) {
     return fail({
-      message: t("post.errors.modelNoReferenceImage", {
-        model: providerModel,
-        models: imageGenModelsAcceptingReference()
-          .map((option) => option.id)
-          .join(", "),
-      }),
+      message: imageReferenceRefusal(
+        providerModel,
+        imageGenModelsAcceptingReference(),
+        locale,
+        t,
+      ),
       errorType: ErrorResponseTypes.BAD_REQUEST,
     });
   }

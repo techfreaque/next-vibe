@@ -14,8 +14,7 @@ export const DEFAULT_IMAGE_GEN_MODEL_SELECTION: ImageGenModelSelection = {
   selectionType: ModelSelectionType.MANUAL,
   // Set to Chroma on 2026-11-11 (Max): on-brand uncensored default via Venice,
   // cheap (1 credit/image) and verified working. Note Chroma is text-to-image only;
-  // when a reference image is attached the resolver/AI must pick an image-input model
-  // (inputs includes "image") instead, since Chroma cannot consume a reference.
+  // for an edit the person chooses a model that can use the image.
   manualModelId: ImageGenModelId.CHROMA,
   sortBy: ModelSortField.INTELLIGENCE,
   sortDirection: ModelSortDirection.DESC,
@@ -25,6 +24,10 @@ export const DEFAULT_IMAGE_GEN_MODEL_SELECTION: ImageGenModelSelection = {
 
 /** Primary alias used to register the generate_image AI tool */
 export const IMAGE_GEN_ALIAS = "generate_image" as const;
+
+/** Apply when a requested edit would need a different image model. */
+export const IMAGE_EDIT_MODEL_CHOICE_GUIDANCE =
+  `Show compatible image models and their prices. Ask the person to pick one before calling ${IMAGE_GEN_ALIAS} with that model's id.`;
 
 /** Instructions for the model's native and catalog tool calls. */
 export const IMAGE_TOOL_ARGUMENT_GUIDANCE =

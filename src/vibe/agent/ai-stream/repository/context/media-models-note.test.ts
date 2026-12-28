@@ -1,10 +1,4 @@
 import { beforeAll, expect, it } from "bun:test";
-import { UserRole } from "next-vibe/identity/roles/enum";
-
-import {
-  type AgentEnvAvailability,
-  getEnvAvailability,
-} from "../../../env-availability";
 import {
   getImageGenModelById,
   ImageGenModelId,
@@ -19,16 +13,6 @@ import {
 } from "../../../video-generation/models";
 import { mediaModelsNote } from "./media-models-note";
 
-let availability: AgentEnvAvailability;
-beforeAll(async () => {
-  availability = await getEnvAvailability();
-});
-const user = {
-  isPublic: false as const,
-  id: crypto.randomUUID(),
-  leadId: crypto.randomUUID(),
-  roles: [UserRole.CUSTOMER],
-};
 const note = (
   models: Partial<Parameters<typeof mediaModelsNote>[0]>,
 ): string =>
@@ -39,8 +23,6 @@ const note = (
     picked: {},
     someoneToAsk: true,
     mayCall: () => true,
-    user,
-    availability,
     ...models,
   });
 
@@ -70,13 +52,15 @@ it("says for every video and music model whether it takes a file", () => {
   }
 });
 
-it("leaves a picked model only through the approval card", () => {
+it("asks the person to choose an editor before any tool call", () => {
   const image = getImageGenModelById(ImageGenModelId.CHROMA);
   const picked = { image: ImageGenModelId.CHROMA };
-  expect(note({ image })).toContain("once they agree");
-  expect(note({ image, picked })).toContain("the call waits until they approve");
+  for (const text of [note({ image }), note({ image, picked })]) {
+    expect(text).toContain("Show compatible image models and their prices");
+    expect(text).toContain("Ask the person to pick one before calling");
+  }
   expect(note({ image, picked, someoneToAsk: false })).toContain(
-    "use no other model",
+    "explain that this model cannot use an existing picture",
   );
 });
 

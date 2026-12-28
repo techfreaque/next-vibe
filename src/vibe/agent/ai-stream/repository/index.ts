@@ -2685,6 +2685,7 @@ export class AiStreamRepository {
                   threadId: threadResultThreadId,
                   signal: streamAbortController.signal,
                   context: toolExecutionContext,
+                  timing,
                 })
               : undefined;
 

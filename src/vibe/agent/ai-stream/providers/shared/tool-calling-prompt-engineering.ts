@@ -10,6 +10,7 @@ import { CORTEX_WRITE_ALIAS } from "../../../cortex/constants";
 import { FETCH_URL_ALIAS } from "../../../fetch-url-content/constants";
 import FETCH_URL_DEFINITION from "../../../fetch-url-content/definition";
 import {
+  IMAGE_EDIT_MODEL_CHOICE_GUIDANCE,
   IMAGE_GEN_ALIAS,
   IMAGE_TOOL_ARGUMENT_GUIDANCE,
 } from "../../../image-generation/constants";
@@ -149,7 +150,7 @@ export function generateToolSystemPrompt(tools: OpenAITool[]): string {
           .map((model) => model.id)
           .join(
             ", ",
-          )}. Omit model to use automatic selection if no model was selected. If the selected model accepts text only, ask for a compatible model before submitting. ${IMAGE_TOOL_ARGUMENT_GUIDANCE} If the edit needs several references, ask which one to use.`
+          )}. Omit model to use automatic selection if no model was selected. If the selected model accepts text only, follow this rule for any edit. ${IMAGE_EDIT_MODEL_CHOICE_GUIDANCE} ${IMAGE_TOOL_ARGUMENT_GUIDANCE} If the edit needs several references, ask which one to use.`
       : "";
   const nativeImageGuidance = hasImageTool
     ? `\nCall ${IMAGE_GEN_ALIAS} directly as the name of the tool for image generation and edits.`

@@ -24,6 +24,7 @@ const promptEstimate = z
 const preparationBreakdown = z
   .object({
     compaction: optionalMs,
+    compactionChoiceWait: tolerantMs,
     wakeUpInjection: optionalMs,
     queuedMessage: optionalMs,
     cortexRefresh: optionalMs,
@@ -45,6 +46,7 @@ export const turnPhasesSchema = z.object({
   history: optionalMs,
   toolCatalog: optionalMs,
   compactionDecision: optionalMs,
+  compactionChoiceWait: tolerantMs,
   compaction: optionalMs,
   initialCreditHold: optionalMs,
   attachmentBridge: optionalMs,

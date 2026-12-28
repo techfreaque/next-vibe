@@ -69,11 +69,13 @@ import { rememberCallMessages } from "../../agent/fetch-url-content/address-orig
 import { publicFetchUrlSchema } from "../../agent/fetch-url-content/public-url";
 import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
 import {
+  IMAGE_EDIT_MODEL_CHOICE_GUIDANCE,
   IMAGE_GEN_ALIAS,
   IMAGE_TOOL_ARGUMENT_GUIDANCE,
 } from "../../agent/image-generation/constants";
 import { scopedTranslation as imageGenTranslation } from "../../agent/image-generation/i18n";
 import {
+  filterImageGenModels,
   getBestImageGenModel,
   getImageGenModelById,
   getImageGenRoutes,
@@ -84,6 +86,7 @@ import {
   getImagePromptLimit,
   IMAGE_PROMPT_LIMITS,
 } from "../../agent/image-generation/prompt-limits";
+import { imageReferenceRefusal } from "../../agent/image-generation/reference-refusal";
 import {
   STUDIO_DEFAULTS_ALIAS,
   STUDIO_DEFAULTS_SAVE_ALIAS,
@@ -1876,12 +1879,14 @@ async function imageModelIssues(
   if (reference && textOnlyImageModel(model.id)) {
     issues.push({
       field: "model",
-      message: t("post.errors.modelNoReferenceImage", {
-        model: model.id,
-        models: imageGenModelsAcceptingReference()
-          .map((option) => option.id)
-          .join(", "),
-      }),
+      message: imageReferenceRefusal(
+        model.id,
+        context
+          ? filterImageGenModels(null, context.user, await getEnvAvailability())
+          : imageGenModelsAcceptingReference(),
+        locale,
+        t,
+      ),
     });
   }
   const prompt = input["prompt"];
@@ -2602,7 +2607,7 @@ function buildToolCatalog(
     ...(shortImagePromptLimits ? [shortImagePromptLimits] : []),
     ...(textOnlyImageModelId && canDiscoverImageTool
       ? [
-          `The selected image model (${textOnlyImageModelId}) accepts text only. For a reference-image edit, ask the user to approve a compatible model before calling generate_image.`,
+          `The selected image model (${textOnlyImageModelId}) accepts text only. For a reference-image edit, ${IMAGE_EDIT_MODEL_CHOICE_GUIDANCE}`,
         ]
       : []),
     "",
@@ -2827,7 +2832,7 @@ function buildToolCatalog(
         // outweighed the notice above that it takes no reference.
         `A refusal result or empty imageUrl means no image was created.${textOnlyImageModelId ? "" : " Pass the imageUrl name from a successful generation into inputMediaUrl to edit that image."}`,
         "Pass the chat media name as is in inputMediaUrl. Image editing accepts one reference image.",
-        `${textOnlyModels.length > 0 ? `These image models take text only, so never send them inputMediaUrl: ${textOnlyModels.join(", ")}.` : "Some image models take text only."} If the model in use is one of them, ask the user to approve a compatible model before submitting the edit.`,
+        `${textOnlyModels.length > 0 ? `These image models take text only, so never send them inputMediaUrl: ${textOnlyModels.join(", ")}.` : "Some image models take text only."} If the model in use is one of them, follow this rule for any edit. ${IMAGE_EDIT_MODEL_CHOICE_GUIDANCE}`,
         "Each call submits a new generation request. Omit tryAgain. Describe what to avoid in prompt.",
         "Set aspectRatio to a listed value when the user asks for a shape. Omit it to use the saved image setting. Omit scale and outputAspectRatio (outputAspectRatio is returned in the result). Image generation uses the selected model's supported output sizes.",
       );

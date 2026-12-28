@@ -234,19 +234,14 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).toContain(
       "The configured image model (Chroma) takes no reference image",
     );
-    // One model by name, id, price and limit: an offer the user can accept.
-    expect(systemPrompt).toMatch(
-      /A model that can edit: [^(]+ \(`[\w.-]+`, about [\d.]+ credits per edit, prompt of at most \d+ characters\)/,
-    );
-    // Whether to ask in words, to call and let the approval card ask, or to
-    // stop depends on the turn (media-models-note.ts), so the prompt points
-    // there, and asks first where a turn has no such note.
     expect(systemPrompt).toContain(
-      "Before any edit follow the note on the media models set now",
+      "look up compatible image models and their prices",
     );
-    expect(systemPrompt).toContain("Without such a note, ask first.");
+    expect(systemPrompt).toContain(
+      "Ask the person to pick one before calling generate_image",
+    );
+    expect(systemPrompt).not.toContain("A model that can edit");
     expect(systemPrompt).not.toContain("97 credits per image");
-    expect(systemPrompt).toContain("look up its own price");
     expect(systemPrompt.indexOf("takes no reference image")).toBeLessThan(
       systemPrompt.indexOf("ask before substituting a layout"),
     );
