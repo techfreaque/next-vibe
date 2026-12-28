@@ -33,8 +33,9 @@ import { configScopedTranslation } from "@/env/i18n";
 
 import { DeferredVisual } from "./deferred-visual";
 import { mkAssistantMsg, mkDemoToolMsg, mkUserMsg } from "./demo-messages";
+import { STORY_DEMO_VISITOR } from "./demo-visitor";
 import { scopedTranslation } from "./i18n";
-import { MockChatProvider, STORY_DEMO_VISITOR } from "./mock-chat-provider";
+import { MockChatProvider } from "./mock-chat-provider";
 
 type CortexSearchEndpoint = typeof cortexSearchDefinitions.GET;
 type BraveSearchEndpoint = typeof braveSearchDefinitions.GET;

@@ -33,8 +33,9 @@ import { ExecBackend } from "@/ssh/enum";
 
 import { SITE_CONTAINER } from "../constants";
 import { mkAssistantMsg, mkDemoToolMsg, mkUserMsg } from "./demo-messages";
+import { STORY_DEMO_VISITOR } from "./demo-visitor";
 import { scopedTranslation } from "./i18n";
-import { MockChatProvider, STORY_DEMO_VISITOR } from "./mock-chat-provider";
+import { MockChatProvider } from "./mock-chat-provider";
 
 type CodingAgentEndpoint = typeof codingAgentDefinitions.POST;
 type CortexExecEndpoint = typeof cortexExecDefinitions.POST;
