@@ -137,12 +137,17 @@ describe("E2E: supplier credit note settles part of a bill", () => {
         .where(eq(paymentBillLines.billId, billId));
       expect(billLine).toBeDefined();
 
-      const tooMany = await postAtlas(fixtures, "payment/vendor-credit/create", {
-        companyId,
-        originalBillId: billId,
-        creditNoteNumber: "CN-E2E-0",
-        lines: [{ originalBillLineId: billLine?.id ?? "", quantity: 3 }],
-      });
+      const tooMany = await postAtlas(
+        fixtures,
+        "payment/vendor-credit/create",
+        {
+          companyId,
+          originalBillId: billId,
+          creditNoteNumber: "CN-E2E-0",
+          issueDate: new Date(now).toISOString().slice(0, 10),
+          lines: [{ originalBillLineId: billLine?.id ?? "", quantity: 3 }],
+        },
+      );
       expect(tooMany.ok).toBe(false);
 
       const draft = noteResponse.parse(
@@ -151,6 +156,7 @@ describe("E2E: supplier credit note settles part of a bill", () => {
             companyId,
             originalBillId: billId,
             creditNoteNumber: "CN-E2E-1",
+            issueDate: new Date(now).toISOString().slice(0, 10),
             reason: "One chair returned",
             lines: [{ originalBillLineId: billLine?.id ?? "", quantity: 1 }],
           })

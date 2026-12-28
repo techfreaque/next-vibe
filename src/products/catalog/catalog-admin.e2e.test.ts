@@ -32,6 +32,7 @@ import { catalogProducts, productPrices } from "../db";
 import { ProductType } from "../enum";
 import details from "./[productId]/get/definition";
 import { scopedTranslation as detailTranslation } from "./[productId]/get/i18n";
+import { scopedTranslation as createTranslation } from "./create/i18n";
 import list from "./list/definition";
 import { scopedTranslation as listTranslation } from "./list/i18n";
 
@@ -101,6 +102,7 @@ describe("Product catalog administration on Atlas", () => {
         const detailsKey = `/api/${locale}/products/catalog/${serviceId}/get`;
         const { t } = detailTranslation.scopedT(locale);
         const { t: listT } = listTranslation.scopedT(locale);
+        const { t: createT } = createTranslation.scopedT(locale);
 
         let productOwner = userId;
         let coworkerHttp: ReturnType<typeof atlasRequest> | undefined;
@@ -316,6 +318,11 @@ describe("Product catalog administration on Atlas", () => {
           });
           await page
             .locator('#admin-tools-toolbar[data-admin-ready="true"]')
+            .waitFor();
+          // The page's own button comes last: a row clicked before that is lost.
+          await page
+            .getByRole("button", { name: createT("post.title"), exact: true })
+            .first()
             .waitFor();
         };
         const catalog = page.locator("#admin-tool-products-catalog-list");

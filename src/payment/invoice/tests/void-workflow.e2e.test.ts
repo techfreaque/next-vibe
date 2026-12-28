@@ -19,8 +19,8 @@ import { describe, expect } from "vitest";
 import { z } from "zod";
 
 import {
-  accountNodes,
   accountingPeriods,
+  accountNodes,
   journalEntries,
   journalEntryLines,
 } from "@/chart-of-accounts/db";
@@ -41,6 +41,7 @@ import {
 import { CreditNoteCreateRepository } from "@/payment/credit-note/create/repository";
 import { paymentInvoiceLines, paymentInvoices } from "@/payment/db";
 import { InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
+import { scopedTranslation as recordTranslation } from "@/vibe/unified-ui/hooks/i18n";
 
 import invoiceDefinition from "../[invoiceId]/get/definition";
 import { InvoiceRecordPaymentRepository } from "../[invoiceId]/record-payment/repository";
@@ -65,7 +66,9 @@ describe("Manual invoice void on Atlas", () => {
         const { baseUrl, cleanup, page } = fixture;
         const actor = await createTestUser(fixture.uniqueEmail("invoice-void"));
         expect(actor.success).toBe(true);
-        if (!actor.success) return;
+        if (!actor.success) {
+          return;
+        }
         const owner = {
           ...actor.data.user,
           roles: [UserPermissionRole.ADMIN, ...actor.data.user.roles],
@@ -180,7 +183,9 @@ describe("Manual invoice void on Atlas", () => {
             ),
           );
         expect(original?.status).toBe(JournalEntryStatus.POSTED);
-        if (!original) return;
+        if (!original) {
+          return;
+        }
         const getOriginalLines = async () =>
           await db
             .select()
@@ -214,6 +219,7 @@ describe("Manual invoice void on Atlas", () => {
         const { t: invoiceT } =
           invoiceDefinition.GET.scopedTranslation.scopedT(locale);
         const { t } = scopedTranslation.scopedT(locale);
+        const { t: recordT } = recordTranslation.scopedT(locale);
         const short = locale.slice(0, 2);
         await fixture.goto(
           `/tools/payment-invoice-get?arg.invoiceId=${id}`,
@@ -222,7 +228,15 @@ describe("Manual invoice void on Atlas", () => {
         await page
           .locator('#admin-tools-toolbar[data-admin-ready="true"]')
           .waitFor();
-        const voidAction = page.getByRole("button", {
+        await page
+          .getByRole("button", {
+            name: recordT("widgets.recordState.moreActions"),
+            exact: true,
+          })
+          .filter({ visible: true })
+          .first()
+          .click();
+        const voidAction = page.getByRole("menuitem", {
           name: invoiceT("widget.void"),
           exact: true,
         });
@@ -270,7 +284,9 @@ describe("Manual invoice void on Atlas", () => {
             .where(eq(journalEntries.reversalOfId, original.id));
         const [reversal] = await reversals();
         expect(reversal).toBeDefined();
-        if (!reversal) return;
+        if (!reversal) {
+          return;
+        }
         protectedPaths.add(journalPath(reversal.id));
         const journalOriginal = page.getByRole("button", {
           name: invoiceT("widget.viewOriginalJournal"),
@@ -287,16 +303,19 @@ describe("Manual invoice void on Atlas", () => {
             .getByText(invoiceNumber, { exact: true })
             .first()
             .waitFor();
-          const balance = page
-            .getByText(invoiceT("widget.remainingBalance"), { exact: true })
-            .locator("xpath=../../..");
-          await balance
-            .getByText(formatMoney(0, "EUR", locale), { exact: true })
-            .first()
-            .waitFor();
-          await balance
-            .getByText(invoiceT("widget.originalTotal"), { exact: true })
-            .waitFor();
+          // A voided invoice asks for nothing: no amount due, only what it was.
+          expect(
+            await page
+              .getByText(invoiceT("get.response.amountDue"), { exact: true })
+              .filter({ visible: true })
+              .count(),
+          ).toBe(0);
+          const originalTotal = page.getByText(
+            invoiceT("widget.originalTotal"),
+            { exact: true },
+          );
+          await originalTotal.waitFor();
+          const balance = originalTotal.locator("xpath=../..");
           await balance
             .getByText(invoiceTotal, { exact: true })
             .first()
@@ -435,11 +454,13 @@ describe("Manual invoice void on Atlas", () => {
         await page
           .locator('#admin-tools-toolbar[data-admin-ready="true"]')
           .waitFor();
+        // The way back is the first step of the path above the title.
         await page
-          .getByRole("button", {
-            name: invoiceT("widget.backToInvoiceList"),
-            exact: true,
-          })
+          .locator("[data-control-panel-breadcrumbs]")
+          .filter({ visible: true })
+          .first()
+          .getByRole("button")
+          .first()
           .click();
         await page.waitForURL((url) =>
           url.pathname.endsWith("/tools/payment-invoice-list"),
