@@ -46,14 +46,16 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { usePathname } from "next-vibe/ui/hooks/use-pathname";
 import type { JSX } from "react";
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import { CreditsTabHeader } from "@/credits/credits-tab-header";
 import { GITHUB_REPO_URL } from "@/env/constants";
+import { PlansPageContext } from "@/subscription/create/plans-page-context";
 
 import { coreClientEnv as envClient } from "../../core/env-client";
 import { VibeMode } from "../../env/env-util";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { cn } from "../../unified-ui/_shared/cn";
 import { usePickerCallback } from "../../unified-ui/_shared/picker-context";
 import { useRelatedEntityNavigation } from "../../unified-ui/_shared/related-entities";
 import {
@@ -79,6 +81,18 @@ import { FleetHealthReport } from "./fleet-health";
 function useIsToolsPage(): boolean {
   const [, firstSegment, secondSegment] = usePathname().split("/");
   return firstSegment === "tools" || secondSegment === "tools";
+}
+
+/** Inside the credits pages: their type size and page edges. */
+function useOnCreditsPages(): boolean {
+  return useContext(PlansPageContext) !== null;
+}
+
+/** Row buttons: small in the tools, the page's size on the credits pages. */
+function useRowButtonClass(): string {
+  return useOnCreditsPages()
+    ? "h-10 gap-2 px-3.5 text-[15px]"
+    : "gap-1.5 text-xs h-7";
 }
 
 function connectionStatus(
@@ -130,6 +144,7 @@ function AddConnectionButton({
   label: string;
   variant?: "default" | "outline";
 }): JSX.Element {
+  const onPage = useOnCreditsPages();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleClick = async (e: ButtonMouseEvent): Promise<void> => {
@@ -148,6 +163,7 @@ function AddConnectionButton({
       type="button"
       size="sm"
       variant={variant}
+      className={onPage ? "h-12 px-6 text-base" : undefined}
       onClick={handleClick}
       disabled={isLoading}
     >
@@ -170,6 +186,7 @@ function ReconnectButton({
   navigate: ReturnType<typeof useWidgetNavigation>["push"];
   t: ReturnType<typeof useWidgetTranslation<typeof endpoints.GET>>;
 }): JSX.Element | null {
+  const buttonClass = useRowButtonClass();
   const [isLoading, setIsLoading] = useState(false);
   const user = useWidgetUser();
   const logger = useWidgetLogger();
@@ -180,6 +197,8 @@ function ReconnectButton({
     return null;
   }
 
+  // Signing in again breaks nothing: no red button for it.
+  const harmless = conn.requiresReauth || conn.healthStatus === "disconnected";
   const label = conn.requiresReauth
     ? t("widget.reconnectButton.reauth")
     : conn.healthStatus === "disconnected"
@@ -229,11 +248,11 @@ function ReconnectButton({
   return (
     <Button
       type="button"
-      variant={conn.healthStatus === "disconnected" ? "outline" : "destructive"}
+      variant={harmless ? "outline" : "destructive"}
       size="sm"
       onClick={handleClick}
       disabled={isLoading}
-      className="gap-1.5 text-xs h-7"
+      className={buttonClass}
     >
       {isLoading ? (
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -254,6 +273,7 @@ function EditButton({
   navigate: ReturnType<typeof useWidgetNavigation>["push"];
   t: ReturnType<typeof useWidgetTranslation<typeof endpoints.GET>>;
 }): JSX.Element {
+  const buttonClass = useRowButtonClass();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleClick = async (e: ButtonMouseEvent): Promise<void> => {
@@ -279,7 +299,7 @@ function EditButton({
       size="sm"
       onClick={handleClick}
       disabled={isLoading}
-      className="gap-1.5 text-xs h-7"
+      className={buttonClass}
     >
       {isLoading ? (
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -342,6 +362,7 @@ function DisconnectButton({
   navigate: ReturnType<typeof useWidgetNavigation>["push"];
   t: ReturnType<typeof useWidgetTranslation<typeof endpoints.GET>>;
 }): JSX.Element {
+  const buttonClass = useRowButtonClass();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleClick = async (e: ButtonMouseEvent): Promise<void> => {
@@ -366,7 +387,7 @@ function DisconnectButton({
       size="sm"
       onClick={handleClick}
       disabled={isLoading}
-      className="gap-1.5 text-xs h-7 text-destructive hover:text-destructive"
+      className={cn(buttonClass, "text-destructive hover:text-destructive")}
     >
       {isLoading ? (
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -400,6 +421,7 @@ function ConnectionRow({
   const widgetIsInteractive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = widgetIsInteractive && !responseOnly;
+  const onPage = useOnCreditsPages() && !isPickerMode;
   const navigateRelated = useRelatedEntityNavigation();
   const isSelf = !conn.hasToken && conn.remoteUrl === "";
   const remoteUrl = conn.remoteUrl || conn.localUrl;
@@ -408,6 +430,38 @@ function ConnectionRow({
       timeZoneName: "short",
     });
   const status = connectionStatus(conn, date, useIsToolsPage(), t);
+
+  const transport = (mode: RemoteConnection["transportMode"]): string =>
+    mode
+      ? t(
+          mode === "reverse-ws"
+            ? "widget.transport.reverseWs"
+            : "widget.transport.directHttp",
+        )
+      : t("widget.transport.unknown");
+  const details: { label: string; value: string; mono?: boolean }[] = [
+    ...(remoteUrl
+      ? [{ label: t("widget.remoteUrl"), value: remoteUrl, mono: true }]
+      : []),
+    {
+      label: t("widget.lastSynced"),
+      value: conn.lastSyncedAt ? date(conn.lastSyncedAt) : t("widget.never"),
+    },
+    ...(conn.wsConnectedAt
+      ? [{ label: t("widget.socketSince"), value: date(conn.wsConnectedAt) }]
+      : []),
+    ...(conn.transportMode || conn.remoteTransportMode
+      ? [
+          {
+            label: t("widget.transportLabel"),
+            value: t("widget.transportBadge", {
+              out: transport(conn.transportMode),
+              in: transport(conn.remoteTransportMode),
+            }),
+          },
+        ]
+      : []),
+  ];
 
   const handleView = (): void => {
     if (isPickerMode && onPick) {
@@ -423,12 +477,28 @@ function ConnectionRow({
   };
 
   return (
-    <Div className="flex min-w-0 flex-col gap-3 px-4 py-3">
+    <Div
+      className={cn(
+        "flex min-w-0 flex-col",
+        onPage ? "gap-4 py-5" : "gap-3 px-4 py-3",
+      )}
+    >
       <Div className="flex flex-wrap items-center gap-2">
-        <Span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
+        <Span
+          className={cn(
+            "min-w-0 font-medium [overflow-wrap:anywhere]",
+            onPage ? "text-lg" : "text-sm",
+          )}
+        >
           {conn.instanceId}
         </Span>
-        <StatusPill status={status.label} variant={status.variant} />
+        {onPage ? (
+          <Span className="text-[15px] text-muted-foreground">
+            {status.label}
+          </Span>
+        ) : (
+          <StatusPill status={status.label} variant={status.variant} />
+        )}
         {conn.isReverseEntry && (
           <Badge variant="outline">{t("widget.incomingBadge")}</Badge>
         )}
@@ -436,52 +506,39 @@ function ConnectionRow({
           <Badge variant="outline">{t("widget.inferenceProviderBadge")}</Badge>
         )}
       </Div>
-      {!isSelf && (
-        <DetailGrid columns={2}>
-          {remoteUrl && (
-            <DetailField label={t("widget.remoteUrl")} value={remoteUrl} mono />
-          )}
-          <DetailField
-            label={t("widget.lastSynced")}
-            value={
-              conn.lastSyncedAt ? date(conn.lastSyncedAt) : t("widget.never")
-            }
-          />
-          {conn.wsConnectedAt && (
-            <DetailField
-              label={t("widget.socketSince")}
-              value={date(conn.wsConnectedAt)}
-            />
-          )}
-          {(conn.transportMode || conn.remoteTransportMode) && (
-            <DetailField
-              label={t("widget.transportLabel")}
-              value={t("widget.transportBadge", {
-                out: conn.transportMode
-                  ? t(
-                      conn.transportMode === "reverse-ws"
-                        ? "widget.transport.reverseWs"
-                        : "widget.transport.directHttp",
-                    )
-                  : t("widget.transport.unknown"),
-                in: conn.remoteTransportMode
-                  ? t(
-                      conn.remoteTransportMode === "reverse-ws"
-                        ? "widget.transport.reverseWs"
-                        : "widget.transport.directHttp",
-                    )
-                  : t("widget.transport.unknown"),
-              })}
-            />
-          )}
-        </DetailGrid>
-      )}
+      {!isSelf &&
+        (onPage ? (
+          <Div className="grid gap-x-10 gap-y-3 sm:grid-cols-2">
+            {details.map(({ label, value }) => (
+              <Div key={label} className="flex min-w-0 flex-col">
+                <Span className="text-[15px] text-muted-foreground">
+                  {label}
+                </Span>
+                <Span className="text-base [overflow-wrap:anywhere]">
+                  {value}
+                </Span>
+              </Div>
+            ))}
+          </Div>
+        ) : (
+          <DetailGrid columns={2}>
+            {details.map(({ label, value, mono }) => (
+              <DetailField
+                key={label}
+                label={label}
+                value={value}
+                mono={mono}
+              />
+            ))}
+          </DetailGrid>
+        ))}
       {isInteractive && (
         <Div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
+            className={onPage ? "h-10 px-3.5 text-[15px]" : undefined}
             onClick={handleView}
             aria-label={t("widget.viewConnection", {
               instance: conn.instanceId,
@@ -524,14 +581,22 @@ function GuideStep({
   body: string;
   children?: JSX.Element;
 }): JSX.Element {
+  const onPage = useOnCreditsPages();
   return (
     <Div className="flex gap-3">
       <Span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
         {index}
       </Span>
       <Div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <Span className="text-sm font-semibold">{title}</Span>
-        <P className="m-0 text-sm leading-relaxed text-muted-foreground">
+        <Span className={cn("font-semibold", onPage ? "text-base" : "text-sm")}>
+          {title}
+        </Span>
+        <P
+          className={cn(
+            "m-0 leading-relaxed text-muted-foreground",
+            onPage ? "text-[15px]" : "text-sm",
+          )}
+        >
           {body}
         </P>
         {children}
@@ -541,10 +606,18 @@ function GuideStep({
 }
 
 function TrustLine({ text }: { text: string }): JSX.Element {
+  const onPage = useOnCreditsPages();
   return (
     <Div className="flex items-start gap-2">
       <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" />
-      <P className="m-0 text-sm text-muted-foreground">{text}</P>
+      <P
+        className={cn(
+          "m-0 text-muted-foreground",
+          onPage ? "text-[15px]" : "text-sm",
+        )}
+      >
+        {text}
+      </P>
     </Div>
   );
 }
@@ -557,7 +630,10 @@ function CloudView({
   onPick,
   isPickerMode,
   isAdmin,
+  onRefresh,
 }: {
+  /** Set where the page around has the title: the list gets the button. */
+  onRefresh?: () => void;
   connections: RemoteConnection[];
   access: { canConnect: boolean; maxConnections: number | null };
   navigate: ReturnType<typeof useWidgetNavigation>["push"];
@@ -569,6 +645,7 @@ function CloudView({
   const appUrl = (envClient.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "");
   const [guideOpen, setGuideOpen] = useState(false);
   const isToolsPage = useIsToolsPage();
+  const small = onRefresh ? "text-[15px]" : "text-sm";
   const foldGuide = isToolsPage && connections.length > 0;
   const openBuy = (): void => {
     void (async (): Promise<void> => {
@@ -578,20 +655,47 @@ function CloudView({
   };
 
   return (
-    <Div className="flex flex-col gap-6 p-4">
+    <Div className={cn("flex flex-col", onRefresh ? "gap-10" : "gap-6 p-4")}>
       {/* Linked instances: view + disconnect (settings live on the instance) */}
       <Div className="flex flex-col gap-4">
-        <Div className="flex flex-col gap-1">
-          <Span className="text-sm font-semibold">
-            {t("widget.cloud.alreadyHaveLocal")}
-          </Span>
-          <P className="m-0 text-xs text-muted-foreground">
-            {t("widget.cloud.alreadyHaveLocalSub")}
-          </P>
+        <Div className="flex items-start justify-between gap-4">
+          <Div className="flex flex-col gap-1">
+            <Span
+              className={
+                onRefresh ? "text-xl font-semibold" : "text-sm font-semibold"
+              }
+            >
+              {t("widget.cloud.alreadyHaveLocal")}
+            </Span>
+            <P
+              className={cn(
+                "m-0 text-muted-foreground",
+                onRefresh ? "text-base" : "text-xs",
+              )}
+            >
+              {t("widget.cloud.alreadyHaveLocalSub")}
+            </P>
+          </Div>
+          {onRefresh && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t("widget.refresh")}
+              onClick={onRefresh}
+            >
+              <RefreshCw className="size-4" />
+            </Button>
+          )}
         </Div>
 
         {connections.length > 0 ? (
-          <Div className="flex flex-col divide-y overflow-hidden rounded-lg border">
+          <Div
+            className={cn(
+              "flex flex-col divide-y overflow-hidden",
+              onRefresh ? "border-y" : "rounded-lg border",
+            )}
+          >
             {connections.map((conn) => (
               <ConnectionRow
                 key={conn.instanceId}
@@ -608,7 +712,7 @@ function CloudView({
           <Div className="flex flex-col items-start gap-3 rounded-lg border border-dashed bg-muted/30 p-4">
             <Div className="flex items-center gap-2 text-muted-foreground">
               <WifiOff className="h-4 w-4" />
-              <P className="m-0 text-sm">{t("widget.emptyStateCloud")}</P>
+              <P className={cn("m-0", small)}>{t("widget.emptyStateCloud")}</P>
             </Div>
           </Div>
         )}
@@ -633,7 +737,12 @@ function CloudView({
             <H2 className="border-0 pb-0 text-xl font-bold tracking-tight">
               {t("widget.cloud.heroTitle")}
             </H2>
-            <P className="m-0 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            <P
+              className={cn(
+                "m-0 max-w-2xl leading-relaxed text-muted-foreground",
+                small,
+              )}
+            >
               {t("widget.cloud.heroSubtitle")}
             </P>
           </Div>
@@ -646,10 +755,10 @@ function CloudView({
               <Div className="flex items-start gap-3">
                 <Lock className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" />
                 <Div className="flex flex-col gap-0.5">
-                  <Span className="text-sm font-semibold">
+                  <Span className={cn("font-semibold", small)}>
                     {t("widget.cloud.paidTitle")}
                   </Span>
-                  <Span className="text-sm text-muted-foreground">
+                  <Span className={cn("text-muted-foreground", small)}>
                     {t("widget.cloud.paidBody")}
                   </Span>
                 </Div>
@@ -667,7 +776,7 @@ function CloudView({
               data-testid="remote-connect-guide"
               className="flex flex-col gap-5 rounded-lg border bg-card p-4 sm:p-5"
             >
-              <Span className="text-sm font-semibold">
+              <Span className={cn("font-semibold", small)}>
                 {t("widget.cloud.stepsTitle")}
               </Span>
               <GuideStep
@@ -680,7 +789,10 @@ function CloudView({
                     href={GITHUB_REPO_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-9 items-center gap-2 rounded-md bg-foreground px-3 text-sm font-medium text-background no-underline transition-opacity hover:opacity-90"
+                    className={cn(
+                      "inline-flex h-9 items-center gap-2 rounded-md bg-foreground px-3 font-medium text-background no-underline transition-opacity hover:opacity-90",
+                      small,
+                    )}
                   >
                     <SiGithub className="h-4 w-4" />
                     {t("widget.cloud.githubCta")}
@@ -689,7 +801,10 @@ function CloudView({
                     href={`${GITHUB_REPO_URL}#quick-start`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium no-underline transition-colors hover:bg-muted"
+                    className={cn(
+                      "inline-flex h-9 items-center gap-2 rounded-md border px-3 font-medium no-underline transition-colors hover:bg-muted",
+                      small,
+                    )}
                   >
                     {t("widget.cloud.quickstartCta")}
                     <ArrowRight className="h-4 w-4" />
@@ -712,7 +827,7 @@ function CloudView({
           <Div className="flex flex-col gap-2.5">
             <Div className="flex items-center gap-2">
               <Shield className="h-4 w-4 text-muted-foreground" />
-              <Span className="text-sm font-semibold">
+              <Span className={cn("font-semibold", small)}>
                 {t("widget.cloud.trustTitle")}
               </Span>
             </Div>
@@ -753,13 +868,31 @@ function LocalView({
   isPickerMode: boolean;
   isAdmin: boolean;
 }): JSX.Element {
+  const onPage = useOnCreditsPages() && !isPickerMode;
+  const small = onPage ? "text-[15px]" : "text-sm";
+  const heading = onPage ? "text-xl" : "text-base";
+  const cardClass = cn(
+    "rounded-none border-0 shadow-none",
+    onPage ? "border-t bg-transparent" : "border-b",
+  );
+  const edge = onPage ? "px-0" : undefined;
   return (
-    <Div className="flex flex-col gap-0">
+    <Div className={cn("flex flex-col gap-0", onPage && "pt-4")}>
       {/* Connection list header — only when there is a list to head */}
       {!hideList && connections.length > 0 && (
-        <Div className="flex items-center gap-2 px-4 py-3 border-b">
-          <Link2 className="h-4 w-4 text-muted-foreground" />
-          <Span className="font-semibold text-sm mr-auto">
+        <Div
+          className={cn(
+            "flex items-center gap-2 border-b",
+            onPage ? "pb-4" : "px-4 py-3",
+          )}
+        >
+          {!onPage && <Link2 className="h-4 w-4 text-muted-foreground" />}
+          <Span
+            className={cn(
+              "mr-auto font-semibold",
+              onPage ? heading : "text-sm",
+            )}
+          >
             {t("widget.local.connectionsTitle")}
           </Span>
         </Div>
@@ -785,10 +918,10 @@ function LocalView({
             <WifiOff className="h-5 w-5" />
           </Span>
           <Div className="flex flex-col gap-1">
-            <Span className="text-sm font-semibold text-foreground">
+            <Span className={cn("font-semibold text-foreground", small)}>
               {t("widget.local.noConnectionsYet")}
             </Span>
-            <P className="m-0 max-w-sm text-sm text-muted-foreground">
+            <P className={cn("m-0 max-w-sm text-muted-foreground", small)}>
               {t("widget.emptyState")}
             </P>
           </Div>
@@ -796,19 +929,19 @@ function LocalView({
       )}
       {/* Connect to cloud pitch — admins only, not on the fleet health page */}
       {isAdmin && !hideList && (
-        <Card className="rounded-none border-0 border-b shadow-none">
-          <CardHeader className="pb-3">
+        <Card className={cardClass}>
+          <CardHeader className={cn("pb-3", edge)}>
             <Div className="flex items-center gap-2">
-              <Link2 className="h-5 w-5 text-primary" />
-              <CardTitle className="text-base">
+              {!onPage && <Link2 className="h-5 w-5 text-primary" />}
+              <CardTitle className={heading}>
                 {t("widget.local.cloudTitle")}
               </CardTitle>
             </Div>
-            <CardDescription className="text-sm leading-relaxed">
+            <CardDescription className={cn("leading-relaxed", small)}>
               {t("widget.local.cloudSubtitle")}
             </CardDescription>
           </CardHeader>
-          <CardContent className="pt-0 pb-4">
+          <CardContent className={cn("pt-0 pb-4", edge)}>
             <Div className="flex flex-col gap-1.5 mb-4">
               {(
                 [
@@ -819,7 +952,14 @@ function LocalView({
               ).map((key) => (
                 <Div key={key} className="flex items-start gap-2">
                   <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                  <P className="text-xs text-muted-foreground">{t(key)}</P>
+                  <P
+                    className={cn(
+                      "text-muted-foreground",
+                      onPage ? "text-[15px]" : "text-xs",
+                    )}
+                  >
+                    {t(key)}
+                  </P>
                 </Div>
               ))}
             </Div>
@@ -835,20 +975,28 @@ function LocalView({
 
       {/* Self-identity — admins only */}
       {isAdmin && selfInstanceId && (
-        <Card className="rounded-none border-0 border-b shadow-none">
-          <CardHeader className="pb-3">
+        <Card className={cardClass}>
+          <CardHeader className={cn("pb-3", edge)}>
             <Div className="flex flex-wrap items-center justify-between gap-3">
               <Div className="flex flex-col gap-1">
                 <Div className="flex flex-wrap items-center gap-2">
-                  <Link2 className="h-4 w-4 text-muted-foreground" />
-                  <CardTitle className="text-sm">
+                  {!onPage && (
+                    <Link2 className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <CardTitle className={onPage ? heading : "text-sm"}>
                     {t("widget.selfIdentity.title")}
                   </CardTitle>
-                  <Badge variant="secondary" className="font-mono text-xs">
+                  <Badge
+                    variant="secondary"
+                    className={cn(
+                      "font-mono",
+                      onPage ? "text-[15px]" : "text-xs",
+                    )}
+                  >
                     {selfInstanceId}
                   </Badge>
                 </Div>
-                <CardDescription className="text-xs">
+                <CardDescription className={onPage ? "text-[15px]" : "text-xs"}>
                   {t("widget.selfIdentity.description")}
                 </CardDescription>
               </Div>
@@ -882,6 +1030,8 @@ export function RemoteConnectionsListContainer(): JSX.Element {
   const onPick = usePickerCallback<RemoteConnection>();
   const user = useWidgetUser();
   const isPickerMode = !!onPick;
+  // On the credits pages the page itself carries title and edges.
+  const onPage = useOnCreditsPages() && !isPickerMode;
   const isCloud = envClient.NEXT_PUBLIC_VIBE_MODE === VibeMode.CLOUD;
   const isAdmin =
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
@@ -911,47 +1061,50 @@ export function RemoteConnectionsListContainer(): JSX.Element {
   return (
     <WidgetShell
       className="min-w-0"
+      padding={onPage ? "none" : undefined}
       layout={isToolsPage && !isPickerMode ? "page" : "compact"}
     >
       {showBillingHeader && <CreditsTabHeader activeTab="remote" />}
-      <WidgetHeader
-        size={isToolsPage && !isPickerMode ? "page" : "section"}
-        subtitle={
-          fleet && !isTextSurface && isToolsPage
-            ? t("fleet.subtitle")
-            : undefined
-        }
-        title={t("widget.title")}
-        backButton={
-          canGoBack && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => pop()}
-            >
-              {t("widget.back")}
-            </Button>
-          )
-        }
-        actions={
-          isInteractive && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-label={t("widget.refresh")}
-              onClick={() => void read?.refetch()}
-            >
-              <RefreshCw className="size-4" />
-            </Button>
-          )
-        }
-      />
+      {!onPage && (
+        <WidgetHeader
+          size={isToolsPage && !isPickerMode ? "page" : "section"}
+          subtitle={
+            fleet && !isTextSurface && isToolsPage
+              ? t("fleet.subtitle")
+              : undefined
+          }
+          title={t("widget.title")}
+          backButton={
+            canGoBack && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => pop()}
+              >
+                {t("widget.back")}
+              </Button>
+            )
+          }
+          actions={
+            isInteractive && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label={t("widget.refresh")}
+                onClick={() => void read?.refetch()}
+              >
+                <RefreshCw className="size-4" />
+              </Button>
+            )
+          }
+        />
+      )}
       <FormAlertWidget field={{}} />
       {!hasError && (!data || read?.isLoading) && (
         <Div aria-live="polite">
-          <LoadingBlock message={t("widget.loading")} />
+          <LoadingBlock size="lg" message={t("widget.loading")} />
         </Div>
       )}
       {fleet && !hasError && (
@@ -976,6 +1129,7 @@ export function RemoteConnectionsListContainer(): JSX.Element {
             onPick={onPick}
             isPickerMode={isPickerMode}
             isAdmin={isAdmin}
+            onRefresh={onPage ? (): void => void read?.refetch() : undefined}
           />
         ) : (
           <LocalView
