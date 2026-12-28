@@ -187,11 +187,12 @@ function robotsCacheWindows(
   return { expiresAt, staleUntil };
 }
 
-const READABLE_CONTENT_TYPES = new Set([
-  "text/html",
+const PLAIN_TEXT_CONTENT_TYPES = new Set([
   "text/plain",
   "text/markdown",
   "text/css",
+  "text/javascript",
+  "application/javascript",
 ]);
 
 export function isJsonContentType(mime: string | undefined): boolean {
@@ -220,9 +221,7 @@ export function skipsHtmlConversion(mime: string | undefined): boolean {
     isJsonContentType(normalized) ||
     (normalized !== "application/xhtml+xml" && isXmlContentType(normalized)) ||
     normalized === PDF_CONTENT_TYPE ||
-    normalized === "text/css" ||
-    normalized === "text/plain" ||
-    normalized === "text/markdown"
+    (normalized !== undefined && PLAIN_TEXT_CONTENT_TYPES.has(normalized))
   );
 }
 
@@ -576,9 +575,9 @@ export function readableContentKind(
   if (mime === PDF_CONTENT_TYPE) {
     return "pdf";
   }
-  return READABLE_CONTENT_TYPES.has(mime) ||
-    isJsonContentType(mime) ||
-    isXmlContentType(mime)
+  return mime === "text/html" ||
+    mime === "application/xhtml+xml" ||
+    skipsHtmlConversion(mime)
     ? "text"
     : "unsupported";
 }

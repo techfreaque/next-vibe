@@ -141,7 +141,7 @@ describe("fetchDirect application/octet-stream", () => {
   });
 });
 
-describe("fetchDirect XML", () => {
+describe("fetchDirect text and structured data", () => {
   it.each([
     [
       "application/rss+xml",
@@ -150,7 +150,9 @@ describe("fetchDirect XML", () => {
     ["application/atom+xml", "<feed><title>News</title></feed>"],
     ["application/xml", "<report><title>News</title></report>"],
     ["text/xml", "<report><title>News</title></report>"],
-  ])("returns %s with its markup intact", async (contentType, body) => {
+    ["application/javascript", 'export const label = "<strong>News</strong>";'],
+    ["text/javascript", 'export const label = "<strong>News</strong>";'],
+  ])("returns %s unchanged", async (contentType, body) => {
     const { fetchDirect, skipsHtmlConversion } = await loadDirect();
     answers = { "feeds.example.com": ["93.184.215.14"] };
     const fetchImpl = recordingFetch([], (url) =>
