@@ -734,13 +734,21 @@ def edge_certificate_names(live, cfg):
     )
 
 
-def overdue_certificates(live, cfg):
+def certificate_states(live, cfg):
+    """What every name's certificate reads as. An edge without a single name
+    means this check looks in the wrong place, never that all is well."""
+    names = edge_certificate_names(live, cfg)
+    if not names:
+        raise ValueError("the edge configuration names no certificate")
+    return {name: certificate_validity(name) for name in names}
+
+
+def overdue_certificates(states):
     """Names whose certificate should have been renewed by now. Caddy renews
     when a third of the validity is left; two more days cover its retries. A
     failed renewal shows here even when no log line says so."""
     overdue = {}
-    for name in edge_certificate_names(live, cfg):
-        validity = certificate_validity(name)
+    for name, validity in states.items():
         if isinstance(validity, str):
             overdue[name] = validity
         elif validity[0] < validity[1] / 3 - 2:
@@ -766,7 +774,7 @@ def release_difference(env, cfg):
     replaces the app only; these files are installed by hand."""
     path = Path(env["HA_APP_DIR"]) / "scripts/ha-edge-release.json"
     if not path.is_file():
-        return {}
+        return None
     release = json.loads(path.read_text())
     running = command(
         "docker", "inspect", "-f",
@@ -3046,13 +3054,29 @@ def standing_checks(env, cfg, db, incident, now):
                 "wget", "-qO-", "http://127.0.0.1:2019/config/",
             )
         )
-        overdue = overdue_certificates(live, cfg)
+        states = certificate_states(live, cfg)
+        overdue = overdue_certificates(states)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as err:
         failure = {"failure": type(err).__name__}
         if newly_standing(db, "standing_check_failure", failure, now):
             incident("HA edge release and certificate check failed", failure)
         return
     newly_standing(db, "standing_check_failure", None, now)
+    # A check that found nothing and a check that never looked must not look
+    # alike: keep what was read, and print it whenever it changes.
+    receipt = {
+        "certificates": {
+            name: state if isinstance(state, str) else f"{state[0]} of {state[1]} days left"
+            for name, state in states.items()
+        },
+        "releaseFiles": "no list from a release yet"
+        if difference is None
+        else difference or "all as in the live release",
+    }
+    if reporter.load_setting(db, "standing_check_receipt", None) != receipt:
+        print("Edge check:", json.dumps(receipt), flush=True)
+        reporter.save_setting(db, "standing_check_receipt", receipt)
+    difference = difference or {}
     if "listOfAnotherRelease" in difference:
         since = reporter.load_setting(db, "release_list_since", None) or now
         reporter.save_setting(db, "release_list_since", since)

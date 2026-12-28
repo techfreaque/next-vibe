@@ -2881,6 +2881,8 @@ class Evidence(unittest.TestCase):
             ["example.com", "other-app.test", "www.example.com"],
         )
         self.assertEqual(host.edge_certificate_names(live, s2), ["example.com", "www.example.com"])
+        with self.assertRaises(ValueError):
+            host.certificate_states({"apps": {"http": {"servers": {}}}}, s2)
         for validity, expected in (
             ((30, 90), {}),
             ((28, 90), {}),
@@ -2891,7 +2893,7 @@ class Evidence(unittest.TestCase):
             with self.subTest(validity=validity), patch.object(
                 host, "certificate_validity", return_value=validity
             ):
-                overdue = host.overdue_certificates(live, s2)
+                overdue = host.overdue_certificates(host.certificate_states(live, s2))
                 self.assertEqual(
                     overdue,
                     expected and {"example.com": expected, "www.example.com": expected},
@@ -2911,7 +2913,7 @@ class Evidence(unittest.TestCase):
                 "HA_PEER_PUBLIC": "203.0.113.2", "HA_PEER_WG": "192.0.2.2",
             }
             cfg = {"node": "s1", "caddy": "edge", "domain": "example.com"}
-            self.assertEqual(host.release_difference(env, cfg), {})
+            self.assertIsNone(host.release_difference(env, cfg))
             (root / "scripts/ha-edge-release.json").write_text(json.dumps({
                 "commit": "c" * 40, "s1Site": site, "s2Edge": "",
                 "files": {
@@ -2955,17 +2957,35 @@ class Evidence(unittest.TestCase):
         with closing(sqlite3.connect(":memory:")) as db:
             edge.spool(db)
 
-            def check(now, difference, overdue):
+            def check(now, difference, overdue, states=None):
                 reports.clear()
+                states = states or {"a": (80, 90)}
                 with patch.object(host, "command", return_value=b"{}"), patch.object(
                     host, "release_difference", side_effect=[difference]
-                ), patch.object(host, "overdue_certificates", return_value=overdue):
+                ), patch.object(host, "certificate_states", side_effect=[states]), patch.object(
+                    host, "overdue_certificates", return_value=overdue
+                ), patch("builtins.print") as printed:
                     host.standing_checks(
                         {}, {"caddy": "edge"}, db,
                         lambda message, data, level="error": reports.append((level, data)), now,
                     )
+                receipts[:] = [call.args[1] for call in printed.call_args_list]
                 return list(reports)
 
+            receipts = []
+            check(-60, None, {})
+            self.assertEqual([json.loads(line) for line in receipts], [{
+                "certificates": {"a": "80 of 90 days left"},
+                "releaseFiles": "no list from a release yet",
+            }])
+            check(-30, None, {})
+            self.assertEqual(receipts, [])
+            check(-20, {}, {})
+            self.assertIn("all as in the live release", receipts[0])
+            self.assertEqual(
+                check(-10, {}, {}, states=ValueError("no names")),
+                [("error", {"failure": "ValueError"})],
+            )
             self.assertEqual(check(0, behind, {}), [("warn", behind)])
             self.assertEqual(check(60, behind, {}), [])
             self.assertEqual(check(86400, behind, {}), [("warn", behind)])
