@@ -213,6 +213,16 @@ export async function buildLlmsTxt(
       signedIn: FREE_CREDIT_SIGNED_IN_TOTAL,
       max: FREE_CREDIT_MAX_TOTAL,
     }),
+    t("facts.guestChat", {
+      guest: FREE_CREDIT_ALLOWANCE.guest,
+      url: page("/story/uncensored-ai"),
+    }),
+    t("facts.imageGeneration", {
+      url: page("/story/blog/uncensored-ai-image-generator"),
+    }),
+    t("facts.videoGeneration", {
+      url: page("/story/blog/uncensored-ai-video-generator"),
+    }),
     t("facts.paid", {
       plans: planTiers
         .map((tier) =>

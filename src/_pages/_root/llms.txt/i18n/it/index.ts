@@ -10,6 +10,12 @@ export const translations: typeof enTranslations = {
     models:
       "Modelli: {{modelCount}} modelli di chat ({{currentCount}} attuali: {{mainstream}} mainstream, {{open}} open, {{uncensored}} senza censura; più {{legacyCount}} precedenti) da {{providerCount}} laboratori, più {{mediaCount}} modelli di immagini, video, musica, voce e trascrizione.",
     free: "Crediti gratuiti ogni mese: {{guest}} senza account, {{signedIn}} con un account gratuito, {{max}} con un account gratuito e l'iscrizione alla newsletter confermata. Nessuna carta richiesta.",
+    guestChat:
+      "Chat IA senza censura: Su unbottled.ai puoi provare modelli di chat senza censura e modelli abliterati dal browser, senza registrarti. Come ospite puoi usare i tuoi {{guest}} crediti gratuiti al mese dopo aver confermato una sola volta di essere maggiorenne. Vedi il [catalogo dei modelli di chat senza censura]({{url}}).",
+    imageGeneration:
+      "Generazione di immagini con IA senza censura: Nel browser, unbottled.ai offre modelli per creare immagini da una descrizione o modificare un’immagine caricata. La [guida ai generatori di immagini]({{url}}) indica quali modelli senza censura sono adatti a ciascuna attività.",
+    videoGeneration:
+      "Generazione di video con IA senza censura: Su unbottled.ai puoi creare un video nel browser partendo da un testo o da un’immagine iniziale. La [guida ai generatori video]({{url}}) indica quali modelli senza censura accettano ciascun tipo di input.",
     paid: "Piani a pagamento: {{plans}}. Gli abbonati possono ricaricare con un pacchetto da {{packCredits}} crediti per {{packPrice}}, pagato una sola volta. I crediti del pacchetto non scadono mai.",
     yearly: "Fatturazione annuale: {{plans}}.",
     yearlyPlanItem: "{{name}} {{price}} all’anno",

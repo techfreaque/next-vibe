@@ -10,6 +10,12 @@ export const translations: typeof enTranslations = {
     models:
       "Modely: {{modelCount}} četových modelov od {{providerCount}} tímov (aktuálne: {{currentCount}}, z toho bežné: {{mainstream}}, otvorené: {{open}}, necenzurované: {{uncensored}}; staršie: {{legacyCount}}). Ďalších {{mediaCount}} modelov slúži na obrázky, video, hudbu, hlas a prepis reči.",
     free: "Kredity zadarmo každý mesiac: {{guest}} bez účtu, {{signedIn}} s bezplatným účtom a {{max}} po potvrdení odberu noviniek s bezplatným účtom. Platobnú kartu nepotrebuješ.",
+    guestChat:
+      "AI chat bez cenzúry: Na unbottled.ai si v prehliadači vyskúšaš necenzurované aj abliterované chatovacie modely bez registrácie. Ako hosť môžeš po jednorazovom potvrdení plnoletosti využiť {{guest}} bezplatných kreditov mesačne. Pozri si [katalóg necenzurovaných chatovacích modelov]({{url}}).",
+    imageGeneration:
+      "AI generovanie obrázkov bez cenzúry: Na unbottled.ai môžeš v prehliadači vytvoriť obrázok z opisu alebo upraviť nahratý obrázok. [Sprievodca generovaním obrázkov]({{url}}) ukazuje, ktoré necenzurované modely podporujú jednotlivé možnosti.",
+    videoGeneration:
+      "AI generovanie videa bez cenzúry: Na unbottled.ai môžeš v prehliadači vytvoriť video z textu alebo z úvodného obrázka. V [sprievodcovi generovaním videa]({{url}}) zistíš, ktoré necenzurované modely prijímajú text a ktoré obrázok.",
     paid: "Platené programy: {{plans}}. Predplatitelia si môžu dokúpiť balík kreditov za {{packPrice}}. Počet kreditov v balíku: {{packCredits}}. Kredity z balíka neprepadnú.",
     yearly: "Ročná platba: {{plans}}.",
     yearlyPlanItem: "{{name}} {{price}} ročne",

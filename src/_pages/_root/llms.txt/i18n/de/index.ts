@@ -10,6 +10,12 @@ export const translations: typeof enTranslations = {
     models:
       "Modelle: {{modelCount}} Chat-Modelle ({{currentCount}} aktuell: {{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert; dazu {{legacyCount}} ältere) von {{providerCount}} Laboren, dazu {{mediaCount}} Modelle für Bild, Video, Musik, Sprachausgabe und Transkription.",
     free: "Gratis-Credits jeden Monat: {{guest}} ohne Konto, {{signedIn}} mit kostenlosem Konto, {{max}} mit kostenlosem Konto und bestätigtem Newsletter-Abo. Keine Karte nötig.",
+    guestChat:
+      "Unzensierter KI-Chat: Auf unbottled.ai kannst du unzensierte und abliterierte Chatmodelle direkt im Browser ausprobieren. Als Gast kannst du nach einmaliger Altersbestätigung deine {{guest}} kostenlosen Guthabenpunkte pro Monat nutzen. Die Auswahl findest du im [Katalog für unzensierten KI-Chat]({{url}}).",
+    imageGeneration:
+      "Unzensierte KI-Bildgeneratoren: Auf unbottled.ai kannst du im Browser Bilder aus einer Beschreibung erstellen oder ein hochgeladenes Bild bearbeiten. Der [Bildgenerator-Ratgeber]({{url}}) zeigt, welche unzensierten Modelle sich für welche Aufgabe eignen.",
+    videoGeneration:
+      "Unzensierte KI-Videogeneratoren: Auf unbottled.ai kannst du im Browser aus einer Beschreibung oder einem Startbild ein Video erstellen. Im [Videogenerator-Ratgeber]({{url}}) steht, welche unzensierten Modelle Text oder ein Startbild als Eingabe akzeptieren.",
     paid: "Bezahlte Tarife: {{plans}}. Abonnenten stocken mit einem einmaligen Credit-Paket für {{packPrice}} um {{packCredits}} Credits auf. Paket-Credits verfallen nie.",
     yearly: "Jahreszahlung: {{plans}}.",
     yearlyPlanItem: "{{name}} {{price}} im Jahr",

@@ -10,6 +10,12 @@ export const translations: typeof enTranslations = {
     models:
       "Model: {{modelCount}} model chat ({{currentCount}} terkini: {{mainstream}} mainstream, {{open}} terbuka, {{uncensored}} tanpa sensor; plus {{legacyCount}} lawas) dari {{providerCount}} lab, plus {{mediaCount}} model gambar, video, musik, suara, dan transkripsi.",
     free: "Kredit gratis setiap bulan: {{guest}} tanpa akun, {{signedIn}} dengan akun gratis, {{max}} dengan akun gratis dan langganan newsletter yang sudah dikonfirmasi. Tanpa kartu.",
+    guestChat:
+      "Chat AI tanpa sensor: Di unbottled.ai, kamu bisa mencoba model chat tanpa sensor dan model hasil abliteration langsung di browser tanpa membuat akun. Setelah sekali mengonfirmasi bahwa kamu sudah dewasa, kamu bisa memakai {{guest}} kredit gratis setiap bulan sebagai tamu. Lihat [katalog model chat tanpa sensor]({{url}}).",
+    imageGeneration:
+      "Generator gambar AI tanpa sensor: Di unbottled.ai, kamu bisa membuat gambar dari deskripsi atau menyunting gambar yang kamu unggah, langsung di browser. [Panduan gambar]({{url}}) menunjukkan model tanpa sensor yang mendukung tiap jenis pekerjaan.",
+    videoGeneration:
+      "Generator video AI tanpa sensor: Di unbottled.ai, kamu bisa membuat video langsung di browser dari teks atau gambar awal. [Panduan video]({{url}}) menunjukkan model tanpa sensor yang menerima masing-masing jenis input.",
     paid: "Paket berbayar: {{plans}}. Pelanggan bisa isi ulang dengan paket kredit sekali beli seharga {{packPrice}} untuk {{packCredits}} kredit. Kredit paket tidak pernah kedaluwarsa.",
     yearly: "Tagihan tahunan: {{plans}}.",
     yearlyPlanItem: "{{name}} {{price}} per tahun",

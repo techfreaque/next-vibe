@@ -8,6 +8,12 @@ export const translations = {
     models:
       "Models: {{modelCount}} chat models ({{currentCount}} current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored; plus {{legacyCount}} legacy) from {{providerCount}} labs, plus {{mediaCount}} image, video, music, speech and transcription models.",
     free: "Free credits every month: {{guest}} without an account, {{signedIn}} with a free account, {{max}} with a free account and a confirmed newsletter subscription. No card needed.",
+    guestChat:
+      "Uncensored AI chat: On unbottled.ai you can try uncensored and abliterated chat models in your browser without creating an account. Guests can use their {{guest}} free monthly credits after a one-time adult confirmation. See the [uncensored chat catalog]({{url}}).",
+    imageGeneration:
+      "Uncensored AI image generation: unbottled.ai has browser-based models that generate images from a prompt and models that edit an uploaded image. Check the [image guide]({{url}}) for which uncensored models support each workflow.",
+    videoGeneration:
+      "Uncensored AI video generation: unbottled.ai has browser-based text-to-video and image-to-video generation. The [video guide]({{url}}) shows which uncensored models take a text prompt or a starting image.",
     paid: "Paid plans: {{plans}}. Subscribers can top up with a one-time credit pack at {{packPrice}} for {{packCredits}} credits. Pack credits never expire.",
     yearly: "Yearly billing: {{plans}}.",
     yearlyPlanItem: "{{name}} {{price}} a year",
