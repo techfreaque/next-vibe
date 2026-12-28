@@ -64888,7 +64888,9 @@
               "innerType": {
                 "def": {
                   "type": "string",
-                  "checks": [{}]
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
                 },
                 "type": "string"
               }
@@ -64913,7 +64915,9 @@
               "innerType": {
                 "def": {
                   "type": "string",
-                  "checks": [{}]
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
                 },
                 "type": "string"
               }
@@ -66430,7 +66434,9 @@
           "schema": {
             "def": {
               "type": "string",
-              "checks": [{}]
+              "format": "date",
+              "check": "string_format",
+              "pattern": {}
             },
             "type": "string"
           },
@@ -66664,7 +66670,9 @@
               "innerType": {
                 "def": {
                   "type": "string",
-                  "checks": [{}]
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
                 },
                 "type": "string"
               }
@@ -235703,7 +235711,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Transaksi bank",
           "schema": {
             "def": {
@@ -235715,6 +235723,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -238443,7 +238452,7 @@
       "children": {
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Transaksi bank",
           "schema": {
             "def": {
@@ -238455,6 +238464,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -238960,7 +238970,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Transaksi bank",
           "schema": {
             "def": {
@@ -238972,6 +238982,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -463687,7 +463698,7 @@
       "children": {
         "billId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Referensi tagihan",
           "schema": {
             "def": {
@@ -463699,7 +463710,7 @@
             },
             "type": "string"
           },
-          "hidden": true,
+          "labelField": "billNumber",
           "usage": {
             "request": "urlPathParams"
           },
@@ -508100,7 +508111,7 @@
       "children": {
         "invoiceId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Referensi faktur",
           "schema": {
             "def": {
@@ -508112,7 +508123,7 @@
             },
             "type": "string"
           },
-          "hidden": true,
+          "labelField": "invoiceNumber",
           "usage": {
             "request": "urlPathParams"
           },
@@ -644099,7 +644110,7 @@
         },
         "country": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Negara",
           "description": "Negara tempat tarif pajak ini berlaku (opsional)",
           "placeholder": "Misalnya AT",
@@ -644282,6 +644293,7 @@
           "label": "Perusahaan",
           "description": "Perusahaan yang tarif pajaknya akan ditampilkan",
           "placeholder": "Pilih perusahaan",
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -644317,6 +644329,7 @@
           "label": "Filter negara",
           "description": "Filter menurut kode negara (opsional)",
           "placeholder": "Misalnya AT",
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -644363,6 +644376,7 @@
               "label": "enums.taxType.none"
             }
           ],
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -644406,6 +644420,7 @@
           "fieldType": "date",
           "label": "Berlaku pada",
           "description": "Tampilkan hanya tarif yang berlaku secara hukum pada tanggal ini",
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -684939,6 +684954,85 @@
           "usage": {
             "response": true
           }
+        },
+        "memoryRun": {
+          "type": "text",
+          "label": "Proses memori",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "changeId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "messages": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "files": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "changed": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "more": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         },
         "backButton": {
           "schemaType": "widget",
@@ -729975,6 +730069,240 @@
           },
           "schemaType": "primitive"
         },
+        "dreamerLastRun": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "at": {
+                      "def": {
+                        "type": "pipe",
+                        "in": {
+                          "def": {
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "date"
+                                },
+                                "type": "date"
+                              },
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "coerce": true,
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "out": {
+                          "def": {
+                            "type": "transform"
+                          },
+                          "type": "transform"
+                        }
+                      },
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "text": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "credits": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "run": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "changeId": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "check": "string_format",
+                                  "abort": false,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "messages": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "files": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "changed": {
+                            "def": {
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "array",
+                            "element": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "more": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "autopilotSessionCost": {
           "type": "text",
           "hidden": true,
@@ -761049,7 +761377,7 @@
     "toolName": "cortex-undo",
     "title": "Batalkan satu permintaan",
     "titleShort": "Batalkan",
-    "description": "Membatalkan semua yang diubah satu permintaan di file pengguna: file yang diedit kembali ke teks lamanya, file yang dihapus muncul lagi, file yang dipindahkan kembali ke tempatnya, file baru masuk ke sampah. File yang berubah lagi setelah itu dibiarkan dan disebutkan alasannya. Perlindungan tidak berubah. Pembatalan ini bisa dibatalkan dengan undoId yang diberikan. Ambil changeId dari cortex-changes.",
+    "description": "Membatalkan semua yang diubah satu permintaan di file pengguna: file yang diedit kembali ke teks lamanya, file yang dihapus muncul lagi, file yang dipindahkan kembali ke tempatnya, file baru masuk ke sampah. File yang berubah lagi setelah itu dibiarkan dan disebutkan alasannya. Perlindungan tidak berubah. Pembatalan ini bisa dibatalkan dengan undoId yang diberikan. Tanpa changeId, yang dibatalkan adalah perubahan terakhir dari chat ini; untuk yang lain, ambil changeId dari cortex-changes.",
     "fields": {
       "usage": {
         "request": "data",
@@ -761060,17 +761388,23 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Perubahan",
-          "description": "changeId dari cortex-changes",
+          "description": "Kosongkan untuk membatalkan perubahan terakhir dari chat ini. Untuk yang lain, pakai changeId dari cortex-changes",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "usage": {
             "request": "data"

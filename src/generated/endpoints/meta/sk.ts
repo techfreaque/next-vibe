@@ -36094,6 +36094,10 @@ const chunk3: EndpointMeta[] = [
         rows: "orders",
         identity: "id",
         title: "orderNumber",
+        presentation: {
+          reference: "terminalName",
+          priority: ["completedAt", "createdAt", "status", "total"],
+        },
         columns: [
           "orderNumber",
           "terminalName",
@@ -51672,6 +51676,18 @@ const chunk5: EndpointMeta[] = [
           dreamerTaskId: null,
           autopilotTaskId: null,
           dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+          dreamerLastRun: {
+            at: "2026-12-28T02:00:41.000Z",
+            text: "Your appointment is now noted for 11 January, 9:30.",
+            credits: 4.2,
+            run: {
+              changeId: "9e304119-0f41-4ac9-9cd2-bc28e61fb173",
+              messages: 12,
+              files: 1,
+              changed: ["/memories/health/appointments.md"],
+              more: false,
+            },
+          },
           autopilotSessionCost: null,
           webPinnedTools: null,
         },
@@ -54492,13 +54508,16 @@ const chunk5: EndpointMeta[] = [
     title: "Vrátiť späť celú požiadavku",
     titleShort: "Vrátiť späť",
     description:
-      "Vráti späť všetko, čo jedna požiadavka zmenila v súboroch používateľa: upravené súbory dostanú pôvodný text, odstránené sa vrátia, presunuté idú na svoje miesto a nové do koša. Súbor, ktorý sa odvtedy znova zmenil, ostane, ako je, a uvedie sa s dôvodom. Ochrana sa nemení. Aj toto vrátenie sa dá zrušiť pomocou vráteného undoId. changeId nájdeš v cortex-changes.",
+      "Vráti späť všetko, čo jedna požiadavka zmenila v súboroch používateľa: upravené súbory dostanú pôvodný text, odstránené sa vrátia, presunuté idú na svoje miesto a nové do koša. Súbor, ktorý sa odvtedy znova zmenil, ostane, ako je, a uvedie sa s dôvodom. Ochrana sa nemení. Aj toto vrátenie sa dá zrušiť pomocou vráteného undoId. Bez changeId vráti poslednú zmenu z tohto četu, changeId ostatných nájdeš v cortex-changes.",
     icon: "rotate-ccw",
     category: "cortex",
     subCategory: "",
     tags: ["Cortex"],
     examples: {
-      inputs: { default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" } },
+      inputs: {
+        lastOfThisChat: {},
+        default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" },
+      },
       responses: {
         default: {
           undone: [

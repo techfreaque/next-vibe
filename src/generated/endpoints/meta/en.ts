@@ -36068,6 +36068,10 @@ const chunk3: EndpointMeta[] = [
         rows: "orders",
         identity: "id",
         title: "orderNumber",
+        presentation: {
+          reference: "terminalName",
+          priority: ["completedAt", "createdAt", "status", "total"],
+        },
         columns: [
           "orderNumber",
           "terminalName",
@@ -51631,6 +51635,18 @@ const chunk5: EndpointMeta[] = [
           dreamerTaskId: null,
           autopilotTaskId: null,
           dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+          dreamerLastRun: {
+            at: "2026-12-28T02:00:41.000Z",
+            text: "Your appointment is now noted for 11 January, 9:30.",
+            credits: 4.2,
+            run: {
+              changeId: "9e304119-0f41-4ac9-9cd2-bc28e61fb173",
+              messages: 12,
+              files: 1,
+              changed: ["/memories/health/appointments.md"],
+              more: false,
+            },
+          },
           autopilotSessionCost: null,
           webPinnedTools: null,
         },
@@ -54451,13 +54467,16 @@ const chunk5: EndpointMeta[] = [
     title: "Undo a Request",
     titleShort: "Undo",
     description:
-      "Take back everything one request changed in the user's files: edited files get their old text, deleted files come back, moved files go home, new files go to the trash. A file that changed again since then stays as it is and is named with the reason. Protection stays as it is. The undo can be undone with the returned undoId. Get the changeId from cortex-changes.",
+      "Take back everything one request changed in the user's files: edited files get their old text, deleted files come back, moved files go home, new files go to the trash. A file that changed again since then stays as it is and is named with the reason. Protection stays as it is. The undo can be undone with the returned undoId. Without a changeId it takes back the last change of this chat; cortex-changes has the changeId of any other.",
     icon: "rotate-ccw",
     category: "cortex",
     subCategory: "",
     tags: ["Cortex"],
     examples: {
-      inputs: { default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" } },
+      inputs: {
+        lastOfThisChat: {},
+        default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" },
+      },
       responses: {
         default: {
           undone: [

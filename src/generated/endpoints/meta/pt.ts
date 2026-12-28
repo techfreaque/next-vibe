@@ -36161,6 +36161,10 @@ const chunk3: EndpointMeta[] = [
         rows: "orders",
         identity: "id",
         title: "orderNumber",
+        presentation: {
+          reference: "terminalName",
+          priority: ["completedAt", "createdAt", "status", "total"],
+        },
         columns: [
           "orderNumber",
           "terminalName",
@@ -51747,6 +51751,18 @@ const chunk5: EndpointMeta[] = [
           dreamerTaskId: null,
           autopilotTaskId: null,
           dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+          dreamerLastRun: {
+            at: "2026-12-28T02:00:41.000Z",
+            text: "Your appointment is now noted for 11 January, 9:30.",
+            credits: 4.2,
+            run: {
+              changeId: "9e304119-0f41-4ac9-9cd2-bc28e61fb173",
+              messages: 12,
+              files: 1,
+              changed: ["/memories/health/appointments.md"],
+              more: false,
+            },
+          },
           autopilotSessionCost: null,
           webPinnedTools: null,
         },
@@ -54566,13 +54582,16 @@ const chunk5: EndpointMeta[] = [
     title: "Desfazer um pedido",
     titleShort: "Desfazer",
     description:
-      "Desfaz tudo o que um pedido mudou nos arquivos do usuário: os editados voltam ao texto antigo, os excluídos reaparecem, os movidos voltam ao lugar e os novos vão para a lixeira. Um arquivo que mudou de novo depois fica como está e é citado com o motivo. A proteção não muda. Com o undoId devolvido, isto também pode ser desfeito. O changeId está em cortex-changes.",
+      "Desfaz tudo o que um pedido mudou nos arquivos do usuário: os editados voltam ao texto antigo, os excluídos reaparecem, os movidos voltam ao lugar e os novos vão para a lixeira. Um arquivo que mudou de novo depois fica como está e é citado com o motivo. A proteção não muda. Com o undoId devolvido, isto também pode ser desfeito. Sem changeId, desfaz a última alteração desta conversa; para as outras, o changeId está em cortex-changes.",
     icon: "rotate-ccw",
     category: "cortex",
     subCategory: "",
     tags: ["Cortex"],
     examples: {
-      inputs: { default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" } },
+      inputs: {
+        lastOfThisChat: {},
+        default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" },
+      },
       responses: {
         default: {
           undone: [
