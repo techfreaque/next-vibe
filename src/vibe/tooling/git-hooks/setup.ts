@@ -1,7 +1,7 @@
 /**
- * Git hooks setup — installs a pre-commit guard that blocks staging or
- * committing ignored/local paths (`scratchpad/`, `.tmp/`, `.env*`, `*.local.*`),
- * including via `git commit --only -- <ignored-path>` which bypasses `.gitignore`.
+ * Git hooks setup: installs a pre-commit guard. It refuses local paths (also
+ * via `git commit --only -- <ignored-path>`, which bypasses `.gitignore`),
+ * keys, and what the installation lists, and formats the committed code.
  *
  * Discovered by the `setup-index` generator and run by `vibe setup` (and
  * `bun install` postinstall). See docs/patterns/setup.md.
@@ -28,34 +28,91 @@ const BLOCK_START = "# BEGIN next-vibe pre-commit guard";
 const BLOCK_END = "# END next-vibe pre-commit guard";
 
 const MANAGED_BLOCK = `${BLOCK_START}
-# Blocks committing local/ignored paths even when passed to \`git commit --only -- <path>\`.
-_vibe_blocked=()
-while IFS= read -r -d '' _vibe_path; do
-  _vibe_base="\${_vibe_path##*/}"
-  case "$_vibe_path" in
-    scratchpad/*|*/scratchpad/*|.tmp/*|*/.tmp/*)
-      _vibe_blocked+=("$_vibe_path")
-      continue
-      ;;
-  esac
-  case "$_vibe_base" in
-    *.example)
-      continue
-      ;;
-    .env|.env.*|*.local|*.local.*)
-      _vibe_blocked+=("$_vibe_path")
-      ;;
-  esac
-done < <(git diff --cached --name-only --diff-filter=ACMR -z)
-
-if (( \${#_vibe_blocked[@]} > 0 )); then
-  printf 'pre-commit guard: refusing to commit local/ignored path(s):\\n' >&2
-  for _vibe_p in "\${_vibe_blocked[@]}"; do
-    printf '  - %s\\n' "$_vibe_p" >&2
-  done
-  printf 'Blocked patterns: scratchpad/, .tmp/, .env* (except *.example), *.local / *.local.* (except *.example).\\n' >&2
+# Refuses local files, keys and what this installation keeps back, and formats the code of the commit as \`vibe check\` does.
+# Two optional lists, one entry per line, # for comments:
+#   git config vibe.commitWaitList <file>      paths that may not be committed yet (* matches all, a trailing / the folder)
+#   git config vibe.commitPrivateWords <file>  words that may not be in new lines, such as server names
+(
+set -euo pipefail
+export LC_ALL=C
+tmp=$(mktemp -d); trap 'rm -rf -- "$tmp"' EXIT
+refuse() { # <reason>: the findings come on stdin
+  sort -u > "$tmp/found"
+  [ -s "$tmp/found" ] || return 0
+  { printf 'pre-commit guard: refusing to commit %s\\n' "$1"; sed 's/^/  - /' "$tmp/found"; } >&2
   exit 1
+}
+entries() { # <setting>: the lines of the list it names
+  local list; list=$(git config --path "vibe.$1" || true)
+  if [ -n "$list" ] && [ -f "$list" ]; then grep -vE '^[[:space:]]*(#|$)' "$list" || true; fi
+}
+
+git diff --cached --name-only --diff-filter=ACMR -z > "$tmp/files"
+while IFS= read -r -d '' path; do
+  case "$path" in
+    scratchpad/*|*/scratchpad/*|.tmp/*|*/.tmp/*) printf '%s\\n' "$path"; continue;;
+  esac
+  case "\${path##*/}" in
+    *.example) ;;
+    .env|.env.*|*.local|*.local.*) printf '%s\\n' "$path";;
+  esac
+done < "$tmp/files" | refuse 'local files (scratchpad/, .tmp/, .env*, *.local, *.local.*)'
+
+entries commitWaitList > "$tmp/waits"
+if [ -s "$tmp/waits" ]; then
+  mapfile -t waits < <(sed -e 's/[[\\]/\\\\&/g' -e 's:/$:/*:' "$tmp/waits")
+  git diff --cached --name-only --no-renames -z | while IFS= read -r -d '' path; do
+    for wait in "\${waits[@]}"; do
+      case "$path" in $wait) printf '%s\\n' "$path"; break;; esac
+    done
+  done | refuse "files that wait for approval ($(git config vibe.commitWaitList))"
 fi
+
+git diff --cached --unified=0 --no-color --no-ext-diff --diff-filter=ACMR | awk '
+  /^diff --git /{ body = 0 }
+  !body && /^\\+\\+\\+ /{ file = substr($0, 7) }
+  /^@@ /{ split(substr($3, 2), at, ","); line = at[1]; body = 1; next }
+  body && /^\\+/{ print file ":" line++ "\\t" substr($0, 2) }' > "$tmp/added"
+found() { cut -f1 "$tmp/match" | refuse "$1"; } # where it is, never what it is
+forms='-----BEGIN [A-Z ]*PRIVATE KEY-----|(^|[^A-Za-z0-9])(sk-(ant-|proj-|or-v1-)?[A-Za-z0-9_-]{32,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[baprs]-[0-9A-Za-z-]{20,}|[sr]k_live_[0-9A-Za-z]{20,}|whsec_[0-9A-Za-z+/]{30,})'
+grep -aE -e "$forms" "$tmp/added" > "$tmp/match" || true
+found 'keys'
+values() { sed -nE "s/^[[:space:]]*(export )?[A-Za-z0-9_]*(KEY|SECRET|TOKEN|PASS)[A-Za-z0-9_]*=[\\"']?([^\\"' ]{16,}).*/\\3/p" "$1"; }
+if [ -f .env ]; then
+  { [ ! -f .env.example ] || values .env.example; } > "$tmp/public"
+  grep -v PUBLIC .env | values /dev/stdin | { grep -vxF -f "$tmp/public" || true; } > "$tmp/values"
+  grep -aF -f "$tmp/values" "$tmp/added" > "$tmp/match" || true
+  found 'values of your .env'
+fi
+entries commitPrivateWords > "$tmp/words"
+grep -aF -f "$tmp/words" "$tmp/added" > "$tmp/match" || true
+found "words from $(git config vibe.commitPrivateWords || true)"
+
+root=$PWD; format=$root/.tmp/.oxfmtrc.json # written by vibe check
+grep -zE '\\.(ts|tsx|js|jsx|mjs|cjs)$' "$tmp/files" > "$tmp/code" || true
+if [ -s "$tmp/code" ] && [ -x node_modules/.bin/oxfmt ] && [ -f "$format" ]; then
+  git checkout-index -z --stdin --prefix="$tmp/old/" < "$tmp/code"
+  cp -a "$tmp/old" "$tmp/new"
+  ignore=$root/.tmp/.prettierignore; [ -f "$ignore" ] || ignore=/dev/null
+  if ! (cd "$tmp/new" && "$root/node_modules/.bin/oxfmt" --config "$format" --ignore-path "$ignore" --no-error-on-unmatched-pattern .) > "$tmp/log" 2>&1; then
+    refuse 'code that does not parse' < "$tmp/log"
+  fi
+  while IFS= read -r -d '' path; do
+    if [ -L "$tmp/new/$path" ] || cmp -s "$tmp/old/$path" "$tmp/new/$path"; then continue; fi
+    mode=$(git --literal-pathspecs ls-files -s -- "$path"); mode=\${mode%% *}
+    printf '%s %s\\t%s\\0' "$mode" "$(git hash-object -w --path="$path" --stdin < "$tmp/new/$path")" "$path"
+    if cmp -s "$path" "$tmp/old/$path"; then cat "$tmp/new/$path" > "$path"; fi # else it holds edits that are not in this commit
+  done < "$tmp/code" > "$tmp/formatted"
+  if [ -s "$tmp/formatted" ]; then
+    git update-index -z --index-info < "$tmp/formatted"
+    # \`git commit -- <paths>\` commits from an index of its own and has the shared one ready beside it.
+    case "\${GIT_INDEX_FILE:-}" in
+      */next-index-*) GIT_INDEX_FILE=$(git rev-parse --absolute-git-dir)/index.lock git update-index -z --index-info < "$tmp/formatted";;
+    esac
+  fi
+fi
+)
+[ $? = 0 ] || exit 1
 ${BLOCK_END}
 `;
 
