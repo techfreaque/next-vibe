@@ -25,7 +25,7 @@ import type { JSX } from "react";
 import type { WorkspaceCompany } from "@/companies/_shared/workspace-company";
 import { WorkspaceCompanyProvider } from "@/companies/_shared/workspace-company-provider";
 
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation } from "next-vibe/help-tool/shell/i18n";
 import { parseToolsPageState } from "./initial-state";
 
 export interface ToolsPublicEntry {

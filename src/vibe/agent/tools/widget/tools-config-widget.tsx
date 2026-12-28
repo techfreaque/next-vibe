@@ -44,7 +44,7 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
 
-import { scopedTranslation } from "@/_pages/tools/i18n";
+import { scopedTranslation } from "next-vibe/help-tool/shell/i18n";
 import type { CountryLanguage } from "@/vibe/core/i18n/core/config";
 
 import { getDefaultToolIdsForUser } from "../../chat/constants";
@@ -257,9 +257,7 @@ export function ToolsConfigEdit({
   const handleToggleEnabled = (toolName: string): void => {
     const existing = configured.find((t) => t.id === toolName);
     if (existing) {
-      handleSetEnabledTools(
-        configured.filter((t) => t.id !== toolName),
-      );
+      handleSetEnabledTools(configured.filter((t) => t.id !== toolName));
     } else {
       const tool = availableTools.find((t) => t.id === toolName);
       handleSetEnabledTools([
@@ -295,14 +293,11 @@ export function ToolsConfigEdit({
     const allIds = filteredTools.map((tool) => tool.id ?? tool.name);
     const allEnabled = allVisibleEnabled;
     if (allEnabled) {
-      handleSetEnabledTools(
-        configured.filter((t) => !allIds.includes(t.id)),
-      );
+      handleSetEnabledTools(configured.filter((t) => !allIds.includes(t.id)));
     } else {
       const toAdd = filteredTools
         .filter(
-          (tool) =>
-            !configured.some((t) => t.id === (tool.id ?? tool.name)),
+          (tool) => !configured.some((t) => t.id === (tool.id ?? tool.name)),
         )
         .map((tool) => ({
           id: tool.id ?? tool.name,
@@ -331,14 +326,11 @@ export function ToolsConfigEdit({
     const ids = tools.map((t) => t.id ?? t.name);
     const allEnabled = allOn(tools, configured, alwaysOn);
     if (allEnabled) {
-      handleSetEnabledTools(
-        configured.filter((t) => !ids.includes(t.id)),
-      );
+      handleSetEnabledTools(configured.filter((t) => !ids.includes(t.id)));
     } else {
       const toAdd = tools
         .filter(
-          (tool) =>
-            !configured.some((t) => t.id === (tool.id ?? tool.name)),
+          (tool) => !configured.some((t) => t.id === (tool.id ?? tool.name)),
         )
         .map((tool) => ({
           id: tool.id ?? tool.name,
@@ -548,9 +540,7 @@ export function ToolsConfigEdit({
                           callable.some((t) => t.id === id),
                         ).length;
                         const activeCount = categoryIds.filter((id) =>
-                          callable.some(
-                            (t) => t.id === id && t.pinned,
-                          ),
+                          callable.some((t) => t.id === id && t.pinned),
                         ).length;
                         const allCategoryEnabled = allOn(
                           tools,
@@ -626,7 +616,7 @@ export function ToolsConfigEdit({
                                               key={`${tool.id ?? tool.name}-${idx}`}
                                               tool={tool}
                                               callable={callable}
- fixedReason={fixedReason(tool)}
+                                              fixedReason={fixedReason(tool)}
                                               onToggleEnabled={
                                                 handleToggleEnabled
                                               }
@@ -649,7 +639,7 @@ export function ToolsConfigEdit({
                                         key={`${tool.id ?? tool.name}-${idx}`}
                                         tool={tool}
                                         callable={callable}
- fixedReason={fixedReason(tool)}
+                                        fixedReason={fixedReason(tool)}
                                         onToggleEnabled={handleToggleEnabled}
                                         onTogglePinned={handleTogglePinned}
                                         onToggleConfirmation={

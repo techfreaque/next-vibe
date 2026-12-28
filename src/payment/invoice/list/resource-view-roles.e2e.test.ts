@@ -35,7 +35,7 @@ import { describe, expect } from "vitest";
 import { z } from "zod";
 
 import { scopedTranslation as refusalProductCopy } from "@/_pages/story/refusal-index/i18n";
-import { scopedTranslation as toolsPageCopy } from "@/_pages/tools/i18n";
+import { scopedTranslation as toolsPageCopy } from "next-vibe/help-tool/shell/i18n";
 import {
   authAtlas,
   getAtlasFixture,

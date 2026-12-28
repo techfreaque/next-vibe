@@ -19,7 +19,7 @@ import { RootWidgetSuspenseContext } from "next-vibe/unified-ui/_shared/widget-s
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { type JSX, Suspense } from "react";
 
-import { scopedTranslation } from "@/_pages/tools/i18n";
+import { scopedTranslation } from "next-vibe/help-tool/shell/i18n";
 
 interface AIToolsModalContentProps {
   locale: CountryLanguage;

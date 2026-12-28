@@ -7,7 +7,7 @@ import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { useRouter } from "next-vibe/ui/hooks/use-navigation";
 import type { JSX } from "react";
 
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation } from "next-vibe/help-tool/shell/i18n";
 
 /** Shown when the tools page could not resolve the session on the server. */
 export function ToolsLoadError({
