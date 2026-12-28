@@ -151,8 +151,6 @@ class App(BaseHTTPRequestHandler):
         self.send_header("X-HA-Upstream", server.name)
         if probe and server.shedding:
             self.send_header("X-HA-Shed", "host-cpu-steal")
-        elif self.path == "/_ha/admit" and server.prefers_other:
-            self.send_header("X-HA-Shed", "prefer-peer")
         if status == 503 and self.path == "/api/en-GLOBAL/analytics/web-vitals":
             self.send_header("X-HA-Lead-Failure", "lookup:checkout")
         if not probe and status == 503 and server.pre_dispatch:
@@ -190,7 +188,6 @@ def backend(name):
     server.probe_delay = 0
     server.steal_check_ready = False
     server.shedding = False
-    server.prefers_other = False
     server.page_status = 200
     server.page_failures = 0
     server.pre_dispatch = False
@@ -547,16 +544,18 @@ https://:{h2_ingress} {{
             own.calls.clear()
             peer.calls.clear()
             response, body = request("/api/en-US/checkout?peer-first", "POST", "signed-once", port=s1_ingress)
-            assert response.status == 200 and response.getheader("X-HA-Upstream") == "peer"
+            # A preference moves reads. The write stays with the database writer.
+            assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app
             assert json.loads(body)[2] == "signed-once"
-            assert not own.calls and peer.calls == [("POST", "/api/en-US/checkout?peer-first")]
+            assert not peer.calls and own.calls == [("POST", "/api/en-US/checkout?peer-first")]
             relay_headers = {"X-HA-Relay": "1", "Proxy-Authorization": "Bearer fixture"}
             response, _ = request("/_ha/admit", port=peer_ingress, headers={
                 **relay_headers, "X-HA-Admission-Selection": "1",
             })
-            assert response.status == 200 and response.getheader("X-HA-Shed") == "prefer-peer"
+            assert response.status == 200 and response.getheader("X-HA-Shed") is None
             response, _ = request("/_ha/ready", port=peer_ingress, headers=relay_headers)
             assert response.status == 200 and response.getheader("X-HA-Shed") is None
+            own.calls.clear()
             peer.calls.clear()
             own.page_status = 503
             response, body = request("/v1/chat/completions", "POST", "signed-once")
@@ -564,12 +563,6 @@ https://:{h2_ingress} {{
             assert response.status == 200 and json.loads(body)[2] == "signed-once"
             assert peer.calls == [("POST", "/v1/chat/completions")]
             assert not own.calls
-            peer.prefers_other = True
-            peer.calls.clear()
-            response, body = request("/v1/chat/completions", "POST", "move-off-writer")
-            peer.prefers_other = False
-            assert response.status == 200 and json.loads(body)[2] == "move-off-writer"
-            assert not peer.calls and own.calls == [("POST", "/v1/chat/completions")]
             # A write the other edge admitted a moment before this drain marker
             # appeared is served, not answered with a 503 (prod 2026-12-15 01:39).
             drained_marker = work / "s1"

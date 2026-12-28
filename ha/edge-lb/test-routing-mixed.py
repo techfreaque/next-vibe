@@ -128,7 +128,7 @@ def request(port, path, body=None):
         conn.close()
 
 
-def run(caddy, work, files, both_new):
+def run(caddy, work, files):
     apps = {node: application(node) for node in files}
     ports = {node: free_port() for node in files}
     other = {"s1": "s2", "s2": "s1"}
@@ -148,17 +148,17 @@ def run(caddy, work, files, both_new):
             stdout=log, stderr=log,
         )
 
-    def serves(node, by, path="/api/en-US/item", body=b"x" * 2_000_000):
-        """A read and a write through one edge, each handled once by `by`
-        (None: by either application)."""
-        for payload in (None, body):
+    def serves(node, by, writer=None, path="/api/en-US/item", body=b"x" * 2_000_000):
+        """A read and a write through one edge, each handled once: the read by
+        `by`, the write by `writer` (default: the same application)."""
+        for payload, by in ((None, by), (body, writer or by)):
             for app in apps.values():
                 app.calls.clear()
             response, answer = request(ports[node], path, payload)
             calls = [(name, call) for name, app in apps.items() for call in app.calls]
             assert response.status == 200, (node, by, response.status, dict(response.getheaders()))
             name, size = json.loads(answer)
-            assert name == (by or name) and size == len(payload or b""), (node, by, answer)
+            assert name == by and size == len(payload or b""), (node, by, answer)
             assert len(calls) == 1 and calls[0][0] == name, (node, by, calls)
 
     try:
@@ -188,11 +188,11 @@ def run(caddy, work, files, both_new):
                 for drain in drains.values():
                     (drain / marker).touch()
                 time.sleep(0.1)
-                # Before 54e9382883 a preference did not move writes, and an
-                # edge learns of the other's preference only when both have it.
-                moved = marker == node or both_new
-                serves(node, peer if moved else None)
-                serves(peer, peer if moved else None)
+                # A drain moves everything, a preference no write: those stay
+                # with the writer on s1.
+                drained = marker == node
+                serves(node, peer, "s2" if drained and node == "s1" else "s1")
+                serves(peer, peer, "s2" if drained and node == "s1" else "s1")
                 for drain in drains.values():
                     (drain / marker).unlink()
             time.sleep(2.2)
@@ -233,7 +233,7 @@ def run(caddy, work, files, both_new):
         time.sleep(2.2)
         served = {}
         for node in files:
-            serves(node, None)
+            serves(node, "s2", "s1")
             served[node] = next(name for name, app in apps.items() if app.calls)
             # A stream that outlives a reload of both edges reaches its end.
             conn = http.client.HTTPConnection("127.0.0.1", ports[node], timeout=20)
@@ -253,6 +253,17 @@ def run(caddy, work, files, both_new):
             conn.close()
             for app in apps.values():
                 app.release.clear()
+        # Heavy steal on S1 while the preference stays: writes leave too, and
+        # come back with the marker gone. steal-shed.py sets it on S1 only.
+        shed = drains["s1"] / "shed.s1"
+        shed.touch()
+        time.sleep(2.2)
+        serves("s1", "s2")
+        serves("s2", "s2")
+        shed.unlink()
+        time.sleep(2.2)
+        serves("s1", "s2", "s1")
+        serves("s2", "s2", "s1")
         # S2 leaves for a release while the preference stays: S1 serves everyone.
         for drain in drains.values():
             (drain / "s2").touch()
@@ -307,6 +318,6 @@ if __name__ == "__main__":
     new = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else HERE / "routing"
     for s1, s2 in ((installed, installed), (new, installed), (installed, new), (new, new)):
         with tempfile.TemporaryDirectory(dir=Path.home() / ".cache") as tmp:
-            served = run(sys.argv[1], Path(tmp), {"s1": s1, "s2": s2}, s1 == s2 == new)
+            served = run(sys.argv[1], Path(tmp), {"s1": s1, "s2": s2})
         print("PASS: s1", "new" if s1 == new else "installed", "- s2", "new" if s2 == new else "installed",
               "- writes with a preference on s1:", served, flush=True)

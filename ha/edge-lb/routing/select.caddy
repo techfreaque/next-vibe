@@ -28,7 +28,6 @@ reverse_proxy {args[0]} {args[1]} {
 	}
 	@shed_peer {
 		header X-HA-Shed host-cpu-steal
-		header X-HA-Shed prefer-peer
 		status 200
 	}
 	handle_response @shed_peer {
