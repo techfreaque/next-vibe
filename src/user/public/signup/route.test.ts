@@ -366,6 +366,11 @@ describe("POST /user/public/signup", () => {
     expect(warn).toHaveBeenCalledWith("Signup referral code rejected", {
       lookupErrorKey: ErrorResponseTypes.NOT_FOUND.errorKey,
       signupReferralContext: {
+        referrerKind: "signup",
+        hasPageBuild: false,
+        methodMatches: false,
+        sameOriginFetch: false,
+        acceptsJson: false,
         lookupErrorKey: ErrorResponseTypes.NOT_FOUND.errorKey,
         requestPresent: true,
         referrerPresent: true,

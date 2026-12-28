@@ -288,6 +288,7 @@ export class SignupRepository {
               ? referrer.searchParams.get("ref")?.trim()
               : undefined;
           const signupReferralContext = {
+            ...formEvidence,
             lookupErrorKey: codeCheck.errorType.errorKey,
             requestPresent: request !== undefined,
             referrerPresent: referrer !== null,
