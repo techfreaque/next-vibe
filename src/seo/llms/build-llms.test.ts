@@ -48,15 +48,16 @@ import {
 } from "@/_pages/story/_shared/key-facts/key-facts";
 import { loadKeyFacts } from "@/_pages/story/_shared/key-facts/key-facts-loader";
 import { listBlogPostCards } from "@/_pages/story/blog/posts-cards";
-import {
-  BLOG_POST_DATES,
-  type BlogPostSlug,
-} from "@/_pages/story/blog/posts-meta";
+import { BLOG_POST_DATES, type BlogPostSlug } from "@/seo/blog-posts";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/story/self-host/subscription-path";
 import { listFaqAnswers } from "@/_pages/story/uncensored-ai-faq/faq-data";
 import { loadUncensoredFaqData } from "@/_pages/story/uncensored-ai-faq/faq-loader";
 import { listSitemapUrls, sitemapLocales } from "@/seo/sitemap/build-sitemap";
-import { buildLlmsTxt, readLlmsDocument, resolveLlmsLocale } from "./build-llms";
+import {
+  buildLlmsTxt,
+  readLlmsDocument,
+  resolveLlmsLocale,
+} from "./build-llms";
 
 const EM_DASH = "—";
 function isBlogPostSlug(value: string): value is BlogPostSlug {
@@ -208,10 +209,7 @@ describe("llms.txt", () => {
     const sitemap = new Set(
       listSitemapUrls(availability).map(({ url }) => url),
     );
-    const apiPage = readFileSync(
-      join(getUiDir(), "docs/api/page.tsx"),
-      "utf8",
-    );
+    const apiPage = readFileSync(join(getUiDir(), "docs/api/page.tsx"), "utf8");
     const apiAnchors = new Set(
       Array.from(
         apiPage.matchAll(/<DocSection\s+id="([^"]+)"/g),
@@ -233,7 +231,9 @@ describe("llms.txt", () => {
       );
       const priceAnswer = faqAnswers.find(({ id }) => id === "price")?.answer;
       for (const tier of tiers) {
-        expect(priceAnswer).toContain(`${productT(tier.name)} ${tier.priceLabel}`);
+        expect(priceAnswer).toContain(
+          `${productT(tier.name)} ${tier.priceLabel}`,
+        );
       }
       const faqAnchors = new Set(faqAnswers.map(({ anchor }) => anchor));
       for (const variant of ["short", "full"] as const) {
@@ -299,7 +299,9 @@ describe("llms.txt", () => {
     for (const tier of getSubscriptionTiers(locale)) {
       expect(text).toContain(`${t(tier.name)} ${tier.priceLabel}`);
       if (tier.yearlyPriceLabel !== null) {
-        expect(text).toContain(`${t(tier.name)} ${tier.yearlyPriceLabel} a year`);
+        expect(text).toContain(
+          `${t(tier.name)} ${tier.yearlyPriceLabel} a year`,
+        );
       }
     }
     expect(text).toContain("£0.01");
@@ -339,13 +341,21 @@ describe("JSON-LD", () => {
       ] as const) {
         const plans = offers.filter((offer) => {
           const spec = offer.priceSpecification;
-          return spec !== null && typeof spec === "object" &&
-            "billingDuration" in spec && spec.billingDuration === billingDuration;
+          return (
+            spec !== null &&
+            typeof spec === "object" &&
+            "billingDuration" in spec &&
+            spec.billingDuration === billingDuration
+          );
         });
         expect(plans.map((offer) => offer.price)).toEqual(
           tiers
             .filter((tier) => interval === "month" || tier.yearlyPrice !== null)
-            .map((tier) => productsRepository.getProduct(tier.productId, locale, interval).price),
+            .map(
+              (tier) =>
+                productsRepository.getProduct(tier.productId, locale, interval)
+                  .price,
+            ),
         );
       }
       expect(offers[0]?.price).toBe(products[ProductIds.FREE_TIER].price);

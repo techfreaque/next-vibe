@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 
 import { Glob } from "bun";
 
-import { GUIDES_PENDING_PT_ID } from "../src/_pages/story/blog/posts-meta.ts";
+import { GUIDES_PENDING_PT_ID } from "../src/seo/blog-posts.ts";
 
 // Run with Bun so the verifier reads the same TypeScript dictionaries as SSR.
 // --allow-protected lists the explicitly deferred design scopes separately.

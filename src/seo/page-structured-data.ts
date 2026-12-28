@@ -15,10 +15,7 @@ import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 
 import { scopedTranslation as blogScopedTranslation } from "@/_pages/story/blog/i18n";
 import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
-import {
-  BLOG_POST_DATES,
-  type BlogPostSlug,
-} from "@/_pages/story/blog/posts-meta";
+import { BLOG_POST_DATES, type BlogPostSlug } from "@/seo/blog-posts";
 import { FOUNDED_YEAR, GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import {

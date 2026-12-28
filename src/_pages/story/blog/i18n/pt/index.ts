@@ -1,4 +1,4 @@
-import type { PendingGuideCardKey } from "../../posts-meta";
+import type { PendingGuideCardKey } from "@/seo/blog-posts";
 import type { translations as enTranslations } from "../en";
 
 export const translations: Omit<typeof enTranslations, "posts"> & {

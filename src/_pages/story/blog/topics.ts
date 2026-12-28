@@ -8,7 +8,7 @@
 import type { SeoTitleSkillId } from "next-vibe/agent/skills/[id]/landing/seo-titles";
 
 import { BLOG_POST_SLUGS } from "./posts-cards";
-import type { BlogPostSlug } from "./posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 
 /** Blog index sections, in display order. */
 export const BLOG_TOPICS = [

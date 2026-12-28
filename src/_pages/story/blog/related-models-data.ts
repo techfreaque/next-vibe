@@ -19,7 +19,7 @@ import {
   isIndexableComparison,
 } from "next-vibe/agent/models/public-catalog/model-facts";
 
-import type { BlogPostSlug } from "./posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 
 type RelatedModelSpec =
   | { model: ChatModelId }

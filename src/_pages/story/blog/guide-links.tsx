@@ -18,7 +18,7 @@ import { scopedTranslation as uncensoredScopedTranslation } from "../uncensored-
 import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
 import { guideCards, skillCards } from "./guide-cards";
 import { scopedTranslation } from "./i18n";
-import type { BlogPostSlug } from "./posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import type { RelatedModelLink } from "./related-models-data";
 import {
   relatedGuides,

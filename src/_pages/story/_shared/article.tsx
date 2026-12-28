@@ -32,7 +32,7 @@ import {
   RelatedSkills,
 } from "../blog/guide-links";
 import { getBlogPostCard } from "../blog/posts-cards";
-import { type BlogPostSlug, formatPostDate } from "../blog/posts-meta";
+import { type BlogPostSlug, formatPostDate } from "@/seo/blog-posts";
 import type { RelatedModelLink } from "../blog/related-models-data";
 import { SITE_CONTAINER } from "../constants";
 import {

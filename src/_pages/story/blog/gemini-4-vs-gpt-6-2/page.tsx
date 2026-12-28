@@ -67,7 +67,7 @@ import {
 } from "../../compare/_shared/compare-data";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { requireBlogPostLocale } from "../post-locale";
-import { blogPostSeoLocales } from "../posts-meta";
+import { blogPostSeoLocales } from "@/seo/blog-posts";
 import type { ComparePair } from "../uncensored-rows";
 import { loadComparePairs } from "../uncensored-rows-data";
 import { scopedTranslation } from "./i18n";

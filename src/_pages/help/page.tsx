@@ -27,7 +27,7 @@ import {
   buildBreadcrumbTrail,
 } from "../story/_shared/breadcrumbs";
 import { GuideCardGrid } from "../story/blog/guide-links";
-import type { BlogPostSlug } from "../story/blog/posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import { SITE_CONTAINER } from "../story/constants";
 import { scopedTranslation as pageT } from "./i18n";
 import HelpPageClient from "./page-client";

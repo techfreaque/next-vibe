@@ -14,7 +14,7 @@ import {
 import { z } from "zod";
 
 import { SITEMAP_STATIC_PATHS } from "@/seo/sitemap/build-sitemap";
-import { blogPostSeoLocales } from "./story/blog/posts-meta";
+import { blogPostSeoLocales } from "@/seo/blog-posts";
 import { crawlLinkRel } from "../vibe/ui/crawl-link-rel";
 
 const origin = Bun.env.SEO_CONTRACT_ORIGIN;
@@ -268,9 +268,9 @@ describe.skipIf(!origin)("public page SEO contract", () => {
     // never an alternate.
     const enUs = await getPage("/en-US/story/uncensored-ai");
     expect(enUs.status).toBe(308);
-    expect(
-      new URL(enUs.headers.get("location") ?? "", origin).pathname,
-    ).toBe("/en-GLOBAL/story/uncensored-ai");
+    expect(new URL(enUs.headers.get("location") ?? "", origin).pathname).toBe(
+      "/en-GLOBAL/story/uncensored-ai",
+    );
     const canonical = await getPage("/en-GLOBAL/story/uncensored-ai");
     const head = await inspectHtml(await canonical.text());
     expect(head.alternates["en-US"]).toBeUndefined();

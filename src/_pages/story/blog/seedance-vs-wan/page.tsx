@@ -69,7 +69,7 @@ import {
 } from "../../_shared/article";
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
 import { requireBlogPostLocale } from "../post-locale";
-import { blogPostSeoLocales } from "../posts-meta";
+import { blogPostSeoLocales } from "@/seo/blog-posts";
 import {
   loadVideoFacts,
   pickResolution,

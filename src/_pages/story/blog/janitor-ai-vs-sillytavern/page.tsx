@@ -56,7 +56,7 @@ import { versusPath } from "../../compare/_shared/platforms";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { guideCards } from "../guide-cards";
 import { requireBlogPostLocale } from "../post-locale";
-import { blogPostSeoLocales } from "../posts-meta";
+import { blogPostSeoLocales } from "@/seo/blog-posts";
 import type { RelatedModelLink } from "../related-models-data";
 import { scopedTranslation } from "./i18n";
 

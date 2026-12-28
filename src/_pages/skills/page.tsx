@@ -37,7 +37,7 @@ import { buildBreadcrumbList, buildItemList } from "@/seo/page-structured-data";
 
 import { buildBreadcrumbTrail } from "../story/_shared/breadcrumbs";
 import { GuideCardGrid } from "../story/blog/guide-links";
-import type { BlogPostSlug } from "../story/blog/posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import { TOPIC_HUB_PATHS } from "../story/blog/topics";
 import { scopedTranslation } from "./i18n";
 import { SkillsPageClient } from "./page-client";

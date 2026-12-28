@@ -65,7 +65,7 @@ import { LINK_CLASS } from "../../compare/_shared/compare-data";
 import { HackAigcComparison } from "../../compare/_shared/compare-ui";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { requireBlogPostLocale } from "../post-locale";
-import { blogPostSeoLocales } from "../posts-meta";
+import { blogPostSeoLocales } from "@/seo/blog-posts";
 import {
   pickRow,
   UncensoredModelTable,

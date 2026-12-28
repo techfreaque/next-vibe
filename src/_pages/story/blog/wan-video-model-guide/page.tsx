@@ -76,7 +76,7 @@ import {
   StepList,
 } from "../../_shared/marketing";
 import { requireBlogPostLocale } from "../post-locale";
-import { blogPostSeoLocales } from "../posts-meta";
+import { blogPostSeoLocales } from "@/seo/blog-posts";
 import { scopedTranslation } from "./i18n";
 import {
   loadVideoFacts,

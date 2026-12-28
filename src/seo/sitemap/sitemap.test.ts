@@ -17,10 +17,7 @@ import {
   suggestComparisons,
 } from "next-vibe/agent/models/public-catalog/model-facts";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
-import {
-  BLOG_POST_DATES,
-  GUIDES_PENDING_PT_ID,
-} from "@/_pages/story/blog/posts-meta";
+import { BLOG_POST_DATES, GUIDES_PENDING_PT_ID } from "@/seo/blog-posts";
 import {
   buildSitemapIndexXml,
   buildSitemapXml,
@@ -41,7 +38,9 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import * as rootRoute from "@/sitemap.xml/route";
 
 function requestSitemap(url: string): Promise<Response> {
-  return rootRoute.GET(new NextRequest(url), { params: Promise.resolve({ locale: defaultLocale }) });
+  return rootRoute.GET(new NextRequest(url), {
+    params: Promise.resolve({ locale: defaultLocale }),
+  });
 }
 
 /** Every provider key configured. */
@@ -228,9 +227,7 @@ describe("sitemap.xml", () => {
 
   test("GET serves model pages whenever a chat provider key is configured", async () => {
     const availability = await getEnvAvailability();
-    const index = await requestSitemap(
-      "http://localhost/sitemap.xml",
-    );
+    const index = await requestSitemap("http://localhost/sitemap.xml");
     expect(index.status).toBe(200);
     const children = locs(await index.text());
     expect(children.length).toBeGreaterThan(0);
@@ -319,7 +316,10 @@ describe("sitemap.xml", () => {
     const union: string[] = [];
     for (const child of children) {
       const params = new URL(child.replaceAll("&amp;", "&")).searchParams;
-      const part = parseSitemapPart({ type: params.get("type"), locale: params.get("locale") });
+      const part = parseSitemapPart({
+        type: params.get("type"),
+        locale: params.get("locale"),
+      });
       if (!part) {
         expect.unreachable(`unparseable child ${child}`);
       }

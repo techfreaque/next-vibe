@@ -55,7 +55,7 @@ import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
 import { loadKeyFacts } from "../_shared/key-facts/key-facts-loader";
 import { Callout, CardLink, Cta } from "../_shared/marketing";
 import { getBlogPostCard } from "../blog/posts-cards";
-import type { BlogPostSlug } from "../blog/posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import { TOPIC_HUB_PATHS, UNCENSORED_AI_FAQ_PATH } from "../blog/topics";
 import {
   buildCompareArticle,

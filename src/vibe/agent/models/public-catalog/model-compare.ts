@@ -24,7 +24,7 @@ import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/sk
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import type { FaqItem } from "@/_pages/_components/faq-structured-data";
-import type { BlogPostSlug } from "@/_pages/story/blog/posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import type { AnswerAverages } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 

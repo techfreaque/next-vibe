@@ -21,7 +21,7 @@ import {
   type BlogPostSlug,
   formatPostDate,
   hasBlogPostTranslation,
-} from "./posts-meta";
+} from "@/seo/blog-posts";
 
 /** i18n key under `posts.*` for each post, in display order. */
 const POST_CARD_KEYS = [
@@ -111,7 +111,7 @@ export const BLOG_POST_SLUGS: readonly BlogPostSlug[] = [
   ...POST_CARD_KEYS.map(([slug]) => slug),
 ];
 
-/** Compile-time guard: a post added to posts-meta must get a card here. */
+/** Compile-time guard: a post added to blog-posts must get a card here. */
 type MissingCard = Exclude<
   BlogPostSlug,
   (typeof POST_CARD_KEYS)[number][0] | (typeof USE_CASE_SLUGS)[UseCase]

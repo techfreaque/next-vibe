@@ -8,7 +8,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import { scopedTranslation as skillPageScopedTranslation } from "../../skill/[skillId]/i18n";
 import { type BlogPostCard, getBlogPostCard } from "./posts-cards";
-import type { BlogPostSlug } from "./posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 
 /** Cards for the given posts, in the given order (unknown slugs skipped). */
 export function guideCards(

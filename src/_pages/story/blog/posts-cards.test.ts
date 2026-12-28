@@ -10,7 +10,7 @@ import { buildLlmsTxt } from "@/seo/llms/build-llms";
 import { PRIORITY_SKILL_IDS } from "next-vibe/agent/skills/[id]/landing/seo-titles";
 import { guideCards, skillCards } from "./guide-cards";
 import { getBlogPostCard, listBlogPostCards } from "./posts-cards";
-import { BLOG_POST_DATES, GUIDES_PENDING_PT_ID } from "./posts-meta";
+import { BLOG_POST_DATES, GUIDES_PENDING_PT_ID } from "@/seo/blog-posts";
 import {
   BUSINESS_HUB_SKILLS,
   CURATED_SKILLS,

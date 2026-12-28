@@ -25,7 +25,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
 import type { FaqItem } from "@/_pages/_components/faq-structured-data";
-import type { BlogPostSlug } from "@/_pages/story/blog/posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import { averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 import {

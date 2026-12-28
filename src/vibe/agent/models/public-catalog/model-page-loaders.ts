@@ -21,7 +21,7 @@ import type {
   ModelSeoContent,
 } from "@/_pages/models/_shared/model-seo-sections";
 import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
-import type { BlogPostSlug } from "@/_pages/story/blog/posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import type { AnswerAverages } from "@/credits/answer-averages";
 import {
   resolveV1ImageModel,

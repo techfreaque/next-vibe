@@ -1,5 +1,5 @@
 import type { PlatformKey } from "../../compare/_shared/platforms";
-import type { BlogPostSlug } from "../posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import type { MarketPlatformKey } from "./catalog";
 
 interface Selection {

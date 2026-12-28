@@ -75,7 +75,7 @@ import { scopedTranslation as openaiApiT } from "./blog/openai-anthropic-compati
 import { scopedTranslation as openRouterT } from "./blog/openrouter-alternatives/i18n";
 import { scopedTranslation as paymentCensorshipT } from "./blog/payment-censorship/i18n";
 import { PAYMENT_CENSORSHIP_INCIDENT } from "./blog/payment-censorship/incident";
-import { hasBlogPostTranslation } from "./blog/posts-meta";
+import { hasBlogPostTranslation } from "@/seo/blog-posts";
 import { scopedTranslation as referralProsT } from "./blog/referral-for-affiliate-pros/i18n";
 import { scopedTranslation as referralBeginnersT } from "./blog/referral-for-beginners/i18n";
 import { scopedTranslation as referralDevsT } from "./blog/referral-for-developers/i18n";

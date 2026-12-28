@@ -37,10 +37,7 @@ import {
 } from "next-vibe/core/i18n/core/seo-locales";
 
 import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
-import {
-  BLOG_POST_DATES,
-  blogPostSeoLocales,
-} from "@/_pages/story/blog/posts-meta";
+import { BLOG_POST_DATES, blogPostSeoLocales } from "@/seo/blog-posts";
 import { UNCENSORED_AI_FAQ_PATH } from "@/_pages/story/blog/topics";
 import { listCompareEntries } from "@/_pages/story/compare/_shared/platforms";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/story/self-host/subscription-path";

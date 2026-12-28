@@ -16,7 +16,7 @@ import { configScopedTranslation } from "@/env/i18n";
 
 import { CardLink, PageSection } from "../../story/_shared/marketing";
 import { guideCards } from "../../story/blog/guide-cards";
-import type { BlogPostSlug } from "../../story/blog/posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import {
   COMPARE_HUB_PATH,
   PLATFORMS,

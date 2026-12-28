@@ -3,7 +3,7 @@ import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 
 import { collectSitemapEntries } from "@/seo/sitemap/build-sitemap";
 import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
-import type { BlogPostSlug } from "./posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import { RELATED_MODEL_SPECS, relatedModelLinks } from "./related-models-data";
 
 /** Every provider key configured. */
@@ -64,8 +64,11 @@ describe("blog related models", () => {
     for (const slug of SLUGS) {
       for (const link of relatedModelLinks(slug, ALL)) {
         if (link.kind === "model") {
-          expect({ slug, path: link.path, live: modelPaths.has(link.path) })
-            .toEqual({ slug, path: link.path, live: true });
+          expect({
+            slug,
+            path: link.path,
+            live: modelPaths.has(link.path),
+          }).toEqual({ slug, path: link.path, live: true });
           expect(sitemap.has(link.path)).toBe(true);
         }
       }
@@ -76,8 +79,11 @@ describe("blog related models", () => {
     for (const slug of SLUGS) {
       for (const link of relatedModelLinks(slug, ALL)) {
         if (link.kind === "compare") {
-          expect({ slug, path: link.path, inSitemap: sitemap.has(link.path) })
-            .toEqual({ slug, path: link.path, inSitemap: true });
+          expect({
+            slug,
+            path: link.path,
+            inSitemap: sitemap.has(link.path),
+          }).toEqual({ slug, path: link.path, inSitemap: true });
         }
       }
     }

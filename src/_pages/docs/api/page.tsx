@@ -73,7 +73,7 @@ import {
 } from "../../story/_shared/breadcrumbs";
 import { Callout, Cta } from "../../story/_shared/marketing";
 import { GuideCardGrid } from "../../story/blog/guide-links";
-import type { BlogPostSlug } from "../../story/blog/posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import { SITE_CONTAINER } from "../../story/constants";
 
 export interface ApiDocsPageData {
