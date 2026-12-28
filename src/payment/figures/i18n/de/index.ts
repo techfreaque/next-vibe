@@ -1,0 +1,115 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    payment: "zahlung",
+  },
+  get: {
+    title: "Zahlen zu Rechnungen",
+    titleShort: "Zahlen",
+    description:
+      "Offene und überfällige Rechnungen, offene Verbindlichkeiten, Entwürfe und versendete Angebote als Zahlen für Übersichten.",
+    fields: {
+      companyId: {
+        label: "Firma",
+        description: "Unternehmen für die Übersicht",
+      },
+      range: "Zeitraum",
+      figures: "Nur diese Zahlen",
+    },
+    figures: {
+      openInvoices: {
+        label: "Offene Rechnungen",
+      },
+      overdueInvoices: {
+        label: "Überfällig",
+      },
+      unpaidBills: {
+        label: "Offene Verbindlichkeiten",
+      },
+      draftInvoices: {
+        label: "Rechnungsentwürfe",
+        note: "Noch nicht ausgestellt",
+      },
+      sentQuotes: {
+        label: "Versendete Angebote",
+      },
+      recentInvoices: {
+        label: "Letzte Rechnungen",
+      },
+      recentQuotes: {
+        label: "Letzte Angebote",
+      },
+    },
+    documents: {
+      one: "1 Beleg",
+      many: "{{count}} Belege",
+    },
+    drafts: {
+      one: "1 Entwurf",
+      many: "{{count}} Entwürfe",
+    },
+    columns: {
+      customer: "Kunde",
+      number: "Nummer",
+      due: "Fällig",
+      validUntil: "Gültig bis",
+      status: "Status",
+      total: "Summe",
+      open: "Offen",
+    },
+    noCustomer: "Kein Kunde",
+    unnumbered: "Entwurf",
+    actions: {
+      send: "Senden",
+      makeInvoice: "Rechnung erstellen",
+    },
+    links: {
+      invoices: "Alle Rechnungen",
+      quotes: "Angebote",
+      bills: "Eingangsrechnungen",
+    },
+    errors: {
+      validation: {
+        title: "Validierungsfehler",
+        description: "Ungültige Anfrageparameter",
+      },
+      network: {
+        title: "Netzwerkfehler",
+        description: "Netzwerkverbindungsfehler",
+      },
+      unauthorized: {
+        title: "Nicht autorisiert",
+        description: "Authentifizierung erforderlich",
+      },
+      forbidden: {
+        title: "Verboten",
+        description: "Muss Mitglied dieser Firma sein",
+      },
+      notFound: {
+        title: "Nicht gefunden",
+        description: "Firma nicht gefunden",
+      },
+      server: {
+        title: "Serverfehler",
+        description: "Interner Serverfehler aufgetreten",
+      },
+      unknown: {
+        title: "Unbekannter Fehler",
+        description: "Ein unbekannter Fehler ist aufgetreten",
+      },
+      unsavedChanges: {
+        title: "Ungespeicherte Änderungen",
+        description: "Es gibt ungespeicherte Änderungen",
+      },
+      conflict: {
+        title: "Konflikt",
+        description: "Ein Konflikt ist aufgetreten",
+      },
+    },
+    success: {
+      title: "Erfolg",
+      description: "Übersichtsdaten geladen",
+    },
+  },
+};

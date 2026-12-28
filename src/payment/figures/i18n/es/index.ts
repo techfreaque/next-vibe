@@ -1,0 +1,115 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    payment: "pago",
+  },
+  get: {
+    title: "Cifras de facturación",
+    titleShort: "Cifras",
+    description:
+      "Facturas abiertas y vencidas, facturas de proveedores sin pagar, borradores y presupuestos enviados, en cifras para los paneles.",
+    fields: {
+      companyId: {
+        label: "Empresa",
+        description: "La empresa para mostrar datos de panel de control",
+      },
+      range: "Periodo",
+      figures: "Solo estas cifras",
+    },
+    figures: {
+      openInvoices: {
+        label: "Facturas abiertas",
+      },
+      overdueInvoices: {
+        label: "Vencidas",
+      },
+      unpaidBills: {
+        label: "Facturas de proveedores sin pagar",
+      },
+      draftInvoices: {
+        label: "Borradores de factura",
+        note: "Aún sin emitir",
+      },
+      sentQuotes: {
+        label: "Presupuestos enviados",
+      },
+      recentInvoices: {
+        label: "Facturas recientes",
+      },
+      recentQuotes: {
+        label: "Presupuestos recientes",
+      },
+    },
+    documents: {
+      one: "1 documento",
+      many: "{{count}} documentos",
+    },
+    drafts: {
+      one: "1 borrador",
+      many: "{{count}} borradores",
+    },
+    columns: {
+      customer: "Cliente",
+      number: "Número",
+      due: "Vencimiento",
+      validUntil: "Válido hasta",
+      status: "Estado",
+      total: "Total",
+      open: "Pendiente",
+    },
+    noCustomer: "Sin cliente",
+    unnumbered: "Borrador",
+    actions: {
+      send: "Enviar",
+      makeInvoice: "Crear factura",
+    },
+    links: {
+      invoices: "Todas las facturas",
+      quotes: "Presupuestos",
+      bills: "Facturas de proveedores",
+    },
+    errors: {
+      validation: {
+        title: "Error de validación",
+        description: "Parámetros de solicitud no válidos",
+      },
+      network: {
+        title: "Error de red",
+        description: "Error de conexión de red",
+      },
+      unauthorized: {
+        title: "Se requiere autenticación",
+        description: "Inicia sesión para continuar",
+      },
+      forbidden: {
+        title: "Acceso denegado",
+        description: "Debe ser miembro de esta empresa",
+      },
+      notFound: {
+        title: "No encontrado",
+        description: "Compañía no encontrada",
+      },
+      server: {
+        title: "Error del servidor",
+        description: "Ocurrió un error interno del servidor",
+      },
+      unknown: {
+        title: "Error desconocido",
+        description: "Ocurrió un error desconocido",
+      },
+      unsavedChanges: {
+        title: "Cambios sin guardar",
+        description: "Hay cambios sin salvar",
+      },
+      conflict: {
+        title: "Conflicto",
+        description: "Se produjo un conflicto",
+      },
+    },
+    success: {
+      title: "Operación completada",
+      description: "Datos de panel cargados",
+    },
+  },
+};

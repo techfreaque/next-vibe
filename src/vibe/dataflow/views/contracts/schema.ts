@@ -123,10 +123,12 @@ export const senseLinkSchema = z.object({
     .object({
       tool: z.string().min(1).max(160),
       param: z.string().min(1).max(80),
-      /** Record and id field in the answer, such as `order` and `id`. */
-      idPath: z.tuple([z.string().min(1), z.string().min(1)]),
+      /** Where the id is in the answer: `order`, `id`, or only the field. */
+      idPath: z.array(z.string().min(1)).min(1).max(2),
     })
     .optional(),
+  /** A short step on one record: opens over the page. */
+  overlay: z.boolean().optional(),
 });
 
 const metricRowSchema = z.object({
@@ -165,6 +167,8 @@ export const senseResultSchemas = {
     baseline: measurementSchema.nullable(),
     /** The same figure in further currencies: never added up. */
     more: z.array(amountSchema).max(20).optional(),
+    /** What else belongs to the number, such as how many documents. */
+    note: z.string().max(200).optional(),
     /** Which direction needs a person: colours the change. */
     better: z.enum(["higher", "lower"]).optional(),
     ...resultContext,

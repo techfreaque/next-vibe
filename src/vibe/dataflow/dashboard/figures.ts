@@ -7,14 +7,14 @@ import type {
 } from "../views/contracts/schema";
 
 type Scalar = Extract<SenseResult, { kind: "scalar" }>;
-type Extras = Pick<Scalar, "link" | "better"> & {
+type Extras = Pick<Scalar, "link" | "better" | "note"> & {
   range?: { from: Date; to: Date };
 };
 
 function context({
   range,
   ...extras
-}: Extras): Pick<Scalar, "link" | "better" | "range"> {
+}: Extras): Pick<Scalar, "link" | "better" | "note" | "range"> {
   return {
     ...extras,
     ...(range
@@ -43,8 +43,8 @@ export function moneyUnit(currency: string): SenseUnit {
 }
 
 /**
- * Amounts per currency, never added up. The first currency with an amount
- * leads; without any the company's own currency shows zero.
+ * Amounts per currency, never added up. The company's own currency leads, or
+ * the first one with an amount when it has none.
  */
 export function moneyFigure(
   amounts: readonly { currency: string; amount: number }[],
@@ -53,7 +53,11 @@ export function moneyFigure(
 ): Scalar {
   const [main, ...more] = amounts
     .filter(({ amount }) => amount !== 0)
-    .toSorted((a, b) => (a.currency < b.currency ? -1 : 1));
+    .toSorted(
+      (a, b) =>
+        Number(b.currency === currency) - Number(a.currency === currency) ||
+        (a.currency < b.currency ? -1 : 1),
+    );
   return {
     kind: "scalar",
     unit: moneyUnit(main?.currency ?? currency),

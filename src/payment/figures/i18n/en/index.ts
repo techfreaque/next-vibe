@@ -1,0 +1,113 @@
+export const translations = {
+  tags: {
+    payment: "payment",
+  },
+  get: {
+    title: "Billing figures",
+    titleShort: "Figures",
+    description:
+      "Open and overdue invoices, unpaid bills, drafts and sent quotes, as numbers for dashboards.",
+    fields: {
+      companyId: {
+        label: "Company",
+        description: "The company to show dashboard data for",
+      },
+      range: "Period",
+      figures: "Only these figures",
+    },
+    figures: {
+      openInvoices: {
+        label: "Open invoices",
+      },
+      overdueInvoices: {
+        label: "Overdue",
+      },
+      unpaidBills: {
+        label: "Unpaid bills",
+      },
+      draftInvoices: {
+        label: "Draft invoices",
+        note: "Not issued yet",
+      },
+      sentQuotes: {
+        label: "Quotes sent",
+      },
+      recentInvoices: {
+        label: "Recent invoices",
+      },
+      recentQuotes: {
+        label: "Recent quotes",
+      },
+    },
+    documents: {
+      one: "1 document",
+      many: "{{count}} documents",
+    },
+    drafts: {
+      one: "1 draft",
+      many: "{{count}} drafts",
+    },
+    columns: {
+      customer: "Customer",
+      number: "Number",
+      due: "Due",
+      validUntil: "Valid until",
+      status: "Status",
+      total: "Total",
+      open: "Open",
+    },
+    noCustomer: "No customer",
+    unnumbered: "Draft",
+    actions: {
+      send: "Send",
+      makeInvoice: "Make invoice",
+    },
+    links: {
+      invoices: "All invoices",
+      quotes: "Quotes",
+      bills: "Supplier bills",
+    },
+    errors: {
+      validation: {
+        title: "Validation error",
+        description: "Invalid request parameters",
+      },
+      network: {
+        title: "Network error",
+        description: "Network connection error",
+      },
+      unauthorized: {
+        title: "Unauthorized",
+        description: "Authentication required",
+      },
+      forbidden: {
+        title: "Forbidden",
+        description: "Must be a member of this company",
+      },
+      notFound: {
+        title: "Not found",
+        description: "Company not found",
+      },
+      server: {
+        title: "Server error",
+        description: "Internal server error occurred",
+      },
+      unknown: {
+        title: "Unknown error",
+        description: "An unknown error occurred",
+      },
+      unsavedChanges: {
+        title: "Unsaved changes",
+        description: "There are unsaved changes",
+      },
+      conflict: {
+        title: "Conflict",
+        description: "A conflict occurred",
+      },
+    },
+    success: {
+      title: "Success",
+      description: "Dashboard data loaded",
+    },
+  },
+};

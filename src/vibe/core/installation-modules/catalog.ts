@@ -128,6 +128,7 @@ export const installationModules = {
       "finance/ledger-trends",
       "finance/monthly-profit",
       "payment/dashboard",
+      "payment/figures",
     ],
     requires: [],
   },

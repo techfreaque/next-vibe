@@ -15,7 +15,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { BillStatus, InvoiceStatus } from "../enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
-it("keeps dashboard amounts separated by currency and excludes bills already paid or still in draft", async () => {
+it("keeps amounts separated by currency and excludes bills already paid or still in draft", async () => {
   const pg = new PGlite();
   mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
   const companyId = crypto.randomUUID();
@@ -77,34 +77,37 @@ it("keeps dashboard amounts separated by currency and excludes bills already pai
         ('${companyId}', 'PLN', '${BillStatus.RECEIVED}', 120);
     `);
     await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
-    const { PaymentDashboardRepository } = await import("./repository");
+    const { PaymentFiguresRepository } = await import("./repository");
     const logger = createEndpointLogger(false, defaultLocale);
-    const response = await PaymentDashboardRepository.getDashboard(
+    const response = await PaymentFiguresRepository.read(
       userId,
       { companyId },
       logger,
+      defaultLocale,
     );
     expect(response).toMatchObject({
       success: true,
       data: {
-        currency: "EUR",
-        openInvoices: { count: 2, total: 70 },
-        overdueInvoices: { count: 1, total: 70 },
-        unpaidBills: { count: 2, total: 45 },
-        draftInvoices: { count: 1 },
-        byCurrency: [
-          { currency: "EUR", open: 70, overdue: 70, unpaid: 45 },
-          { currency: "PLN", open: 0, overdue: 0, unpaid: 120 },
-          { currency: "USD", open: 250, overdue: 0, unpaid: 0 },
-        ],
+        // The company's currency leads, the others stand beside it.
+        openInvoices: {
+          current: { value: 70 },
+          unit: { currency: "EUR" },
+          more: [{ value: 250, unit: { currency: "USD" } }],
+          note: "2 documents",
+        },
+        overdueInvoices: { current: { value: 70 }, note: "1 document" },
+        unpaidBills: {
+          current: { value: 45 },
+          more: [{ value: 120, unit: { currency: "PLN" } }],
+          note: "2 documents",
+        },
+        draftInvoices: { current: { value: 1 } },
       },
     });
-    const recent = response.success ? response.data.recentInvoices : [];
-    expect(recent.find((row) => row.id === invoiceId)).toMatchObject({
-      invoiceNumber: "INV-7",
-      customerName: "Lipa Studio",
-      amountDue: 70,
-      isOverdue: true,
+    const recent = response.success ? response.data.recentInvoices : undefined;
+    expect(recent?.rows.find((row) => row.key === invoiceId)).toMatchObject({
+      tone: "critical",
+      cells: { number: "INV-7", customer: "Lipa Studio", open: 70 },
     });
   } finally {
     await pg.close();

@@ -57,9 +57,21 @@ const SPAN: Record<SenseWidth, string> = {
   12: "@3xl:col-span-12",
 };
 
-function spanOf({ width, display }: SenseBlock, editing: boolean): string {
-  const small = display === "tile" && width <= 4 && !editing;
-  return `${small ? "col-span-6" : "col-span-12"} ${SPAN[width]}`;
+/** Blocks that share a row on a phone; a number without a partner fills it. */
+function pairedOnPhone(blocks: readonly ShownBlock[]): Set<string> {
+  const paired = new Set<string>();
+  let waiting: string | undefined;
+  for (const { id, display, width } of blocks) {
+    if (display !== "tile" || width === 12) {
+      waiting = undefined;
+    } else if (waiting) {
+      paired.add(waiting).add(id);
+      waiting = undefined;
+    } else {
+      waiting = id;
+    }
+  }
+  return paired;
 }
 
 /** A notice shows itself only while its limit is crossed. */
@@ -75,11 +87,14 @@ function storedBlock(block: ShownBlock): SenseBlock {
 /** The id of a new record in the answer of its create form. */
 function createdId(
   answer: WidgetData,
-  [record, field]: readonly [string, string],
+  [first = "", second]: readonly string[],
 ): string | undefined {
+  if (second === undefined) {
+    return z.object({ [first]: z.string() }).safeParse(answer).data?.[first];
+  }
   return z
-    .object({ [record]: z.object({ [field]: z.string() }) })
-    .safeParse(answer).data?.[record]?.[field];
+    .object({ [first]: z.object({ [second]: z.string() }) })
+    .safeParse(answer).data?.[first]?.[second];
 }
 
 function readView(answer: WidgetData | undefined): DashboardView | undefined {
@@ -99,6 +114,8 @@ export function SenseDashboardWidget(): JSX.Element {
   const open = useOpenLink();
   const [editing, setEditing] = useState(false);
 
+  const shown = view?.blocks.filter((block) => !isSilent(block)) ?? [];
+  const paired = pairedOnPhone(shown);
   const layout = embedded ? "compact" : "page";
   if (response?.success === false) {
     return (
@@ -176,22 +193,20 @@ export function SenseDashboardWidget(): JSX.Element {
             />
           ) : (
             <Div className="grid min-w-0 grid-cols-12 gap-3">
-              {view.blocks.map((block) =>
-                isSilent(block) ? null : (
-                  <Div
-                    key={block.id}
-                    data-sense-block={block.id}
-                    className={`min-w-0 ${spanOf(block, false)}`}
-                  >
-                    <BlockResult
-                      block={block}
-                      period={view.period}
-                      locale={locale}
-                      onOpen={canOpen}
-                    />
-                  </Div>
-                ),
-              )}
+              {shown.map((block) => (
+                <Div
+                  key={block.id}
+                  data-sense-block={block.id}
+                  className={`min-w-0 ${paired.has(block.id) ? "col-span-6" : "col-span-12"} ${SPAN[block.width]}`}
+                >
+                  <BlockResult
+                    block={block}
+                    period={view.period}
+                    locale={locale}
+                    onOpen={canOpen}
+                  />
+                </Div>
+              ))}
             </Div>
           )}
           {interactive && !embedded && view.links.length > 0 && (
@@ -217,7 +232,7 @@ export function SenseDashboardWidget(): JSX.Element {
 
 function useOpenLink(): (link: SenseLink) => void {
   const { push } = useWidgetNavigation();
-  return ({ tool, data, urlPathParams, created }) => {
+  return ({ tool, data, urlPathParams, created, overlay }) => {
     void Promise.all([
       resolveEndpoint(tool),
       created ? resolveEndpoint(created.tool) : null,
@@ -226,6 +241,7 @@ function useOpenLink(): (link: SenseLink) => void {
         push(endpoint, {
           data,
           urlPathParams,
+          renderInModal: overlay,
           replaceOnSuccess:
             created && record
               ? {
@@ -276,13 +292,13 @@ function PeriodChoice({ view }: { view: DashboardView }): JSX.Element | null {
   );
 }
 
-/** Every change is stored at once; undo and reset lead back. */
 /** A layout before a change, and whether it was the viewer's own. */
 interface LayoutStep {
   blocks: ShownBlock[];
   own: boolean;
 }
 
+/** Every change is stored at once; undo and reset lead back. */
 function EditableBlocks({
   view,
   endpoint,
@@ -466,7 +482,10 @@ function EditableBlocks({
       )}
       <Div className="grid min-w-0 grid-cols-12 gap-3">
         {blocks.map((block, index) => (
-          <Div key={block.id} className={`min-w-0 ${spanOf(block, true)}`}>
+          <Div
+            key={block.id}
+            className={`col-span-12 min-w-0 ${SPAN[block.width]}`}
+          >
             <BlockEditor
               block={block}
               locale={locale}

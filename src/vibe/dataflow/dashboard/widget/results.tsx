@@ -157,7 +157,7 @@ function Section({
 
 function Note({ children }: { children: ReactNode }): JSX.Element {
   return (
-    <P className="px-4 py-6 text-center text-sm text-muted-foreground">
+    <P className="px-4 py-2 text-center text-sm text-muted-foreground">
       {children}
     </P>
   );
@@ -179,9 +179,12 @@ function ScalarTile({
   locale,
   onOpen,
 }: DisplayProps<"scalar">): JSX.Element {
-  const further = result.more
-    ?.map(({ value, unit }) => formatUnit(value, unit, locale))
-    .join(" · ");
+  const further = [
+    ...(result.more ?? []).map(({ value, unit }) =>
+      formatUnit(value, unit, locale),
+    ),
+    ...(result.note ? [result.note] : []),
+  ].join(" · ");
   return (
     <KpiTile
       className="h-full w-full"
@@ -198,7 +201,7 @@ function ScalarTile({
       invertDelta={result.better === "lower"}
       deltaTone={result.better ? "auto" : "neutral"}
       tone={alert ? "warning" : "default"}
-      hint={further}
+      hint={further || undefined}
       onClick={opener(result.link, onOpen)}
     />
   );
@@ -437,6 +440,9 @@ function SeriesTable({
 type RowsResult = Result<"groups"> | Result<"records">;
 type Row = RowsResult["rows"][number];
 
+/** Not a column id a source can use. */
+const ACTIONS_COLUMN = "$actions";
+
 interface RowsProps extends Omit<DisplayProps<"records">, "result"> {
   result: RowsResult;
   display: SenseDisplay;
@@ -508,31 +514,21 @@ const TONE_VARIANT = {
   quiet: "muted",
 } as const satisfies Record<string, StatusPillVariant>;
 
-function RowActions({
-  row,
-  onOpen,
-}: {
-  row: Row;
-  onOpen: (link: SenseLink) => void;
-}): JSX.Element {
-  return (
-    <>
-      {row.actions?.map((link) => (
-        <Button
-          key={link.tool}
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpen(link);
-          }}
-        >
-          {link.label}
-        </Button>
-      ))}
-    </>
-  );
+function rowActions(row: Row, onOpen: (link: SenseLink) => void): ReactNode {
+  return row.actions?.map((link) => (
+    <Button
+      key={link.tool}
+      type="button"
+      size="sm"
+      variant="outline"
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen(link);
+      }}
+    >
+      {link.label}
+    </Button>
+  ));
 }
 
 function Rows({
@@ -557,36 +553,42 @@ function Rows({
       </Section>
     );
   }
+  const amount = rest.find(isNumeric);
+  const hasActions =
+    onOpen !== undefined && result.rows.some((row) => row.actions?.length);
   const list = (
     <Div className="divide-y">
       {result.rows.map((row) => (
-        <ListItem
-          key={row.key}
-          title={formatCell(name, row, locale)}
-          subtitle={rest
-            .filter((column) => !isNumeric(column) && column.type !== "status")
-            .map((column) => formatCell(column, row, locale))
-            .filter((text) => text !== "–")
-            .join(" · ")}
-          badges={rest
-            .filter(({ type }) => type === "status")
-            .map((column) => pill(column, row, locale))}
-          trailing={
-            <Span className="text-sm tabular-nums">
-              {rest
-                .filter(isNumeric)
-                .map((column) => formatCell(column, row, locale))
-                .filter((text) => text !== "–")
-                .join(" · ")}
-            </Span>
-          }
-          actions={
-            onOpen && row.actions?.length ? (
-              <RowActions row={row} onOpen={onOpen} />
-            ) : undefined
-          }
-          onClick={opener(row.link, onOpen)}
-        />
+        <Div key={row.key} className="flex min-w-0 flex-col">
+          <ListItem
+            className="rounded-none border-0"
+            title={formatCell(name, row, locale)}
+            subtitle={rest
+              .filter(
+                (column) => !isNumeric(column) && column.type !== "status",
+              )
+              .map((column) => formatCell(column, row, locale))
+              .filter((text) => text !== "–")
+              .join(" · ")}
+            badges={rest
+              .filter(({ type }) => type === "status")
+              .map((column) => pill(column, row, locale))}
+            trailing={
+              // Without column heads only the leading amount explains itself.
+              amount && (
+                <Span className="text-sm tabular-nums">
+                  {formatCell(amount, row, locale)}
+                </Span>
+              )
+            }
+            onClick={opener(row.link, onOpen)}
+          />
+          {onOpen && row.actions?.length ? (
+            <Div className="flex flex-wrap gap-2 px-3 pb-3">
+              {rowActions(row, onOpen)}
+            </Div>
+          ) : null}
+        </Div>
       ))}
     </Div>
   );
@@ -598,22 +600,32 @@ function Rows({
         <RecordTable
           plain
           label={heading}
-          columns={columns.map((column) => ({
-            id: column.id,
-            label: column.label ?? "",
-            numeric: isNumeric(column),
-          }))}
+          columns={[
+            ...columns.map((column) => ({
+              id: column.id,
+              label: column.label ?? "",
+              numeric: isNumeric(column),
+            })),
+            ...(hasActions
+              ? [{ id: ACTIONS_COLUMN, label: "", numeric: true }]
+              : []),
+          ]}
           rows={result.rows.map((row) => ({
             id: row.key,
             onOpen: opener(row.link, onOpen),
-            cells: Object.fromEntries(
-              columns.map((column) => [
-                column.id,
-                column.type === "status"
-                  ? pill(column, row, locale)
-                  : formatCell(column, row, locale),
-              ]),
-            ),
+            cells: {
+              ...Object.fromEntries(
+                columns.map((column) => [
+                  column.id,
+                  column.type === "status"
+                    ? pill(column, row, locale)
+                    : formatCell(column, row, locale),
+                ]),
+              ),
+              ...(onOpen && hasActions
+                ? { [ACTIONS_COLUMN]: rowActions(row, onOpen) }
+                : {}),
+            },
           }))}
           compact={list}
         />

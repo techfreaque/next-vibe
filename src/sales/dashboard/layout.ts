@@ -1,5 +1,7 @@
 import type { DashboardDefault } from "next-vibe/dataflow/dashboard/repository";
 
+import { PAYMENT_FIGURES_ALIAS } from "@/payment/figures/constants";
+
 import { SALES_FIGURES_ALIAS } from "../figures/constants";
 import { SALES_DASHBOARD_ALIAS } from "./constants";
 
@@ -9,10 +11,11 @@ const sales = (figure: string): { tool: string; figure: string } => ({
 });
 const anyWaiting = { kind: "limit", when: "above", value: 0 } as const;
 
-/** The sales overview until somebody changes it: work first, then numbers. */
+/** The sales overview until somebody changes it: work first, then numbers.
+ * Billing figures can be added. */
 export const salesDashboard: DashboardDefault = {
   dashboard: SALES_DASHBOARD_ALIAS,
-  sources: [SALES_FIGURES_ALIAS],
+  sources: [SALES_FIGURES_ALIAS, PAYMENT_FIGURES_ALIAS],
   blocks: [
     {
       id: "invoice-notice",
