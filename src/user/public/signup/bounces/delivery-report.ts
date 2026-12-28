@@ -28,6 +28,7 @@ export interface DeliveryReport {
   envelopeMessageId?: string;
   reportedAt?: Date;
   reportingMta?: string;
+  relayQueueId?: string;
   sentAt?: Date;
   sender?: string;
   subject?: string;
@@ -317,9 +318,13 @@ export async function parseDeliveryReport(
   ]
     .map(originalMessageId)
     .find(Boolean);
-  const reportingMta = reportFields
-    .map((fields) => dnsMta(fields.get("reporting-mta")))
-    .find(Boolean);
+  const reportingFields = reportFields.find((fields) =>
+    dnsMta(fields.get("reporting-mta")),
+  );
+  const reportingMta = dnsMta(reportingFields?.get("reporting-mta"));
+  const relayQueueId = /^[a-z0-9]{5,32}$/i.exec(
+    reportingFields?.get("x-postfix-queue-id") ?? "",
+  )?.[0];
   const envelopeMessageId = reportFields
     .map((fields) => fields.get("original-envelope-id"))
     .map(originalMessageId)
@@ -331,6 +336,7 @@ export async function parseDeliveryReport(
     messageId,
     ...(envelopeMessageId && { envelopeMessageId }),
     ...(reportingMta && { reportingMta }),
+    ...(relayQueueId && { relayQueueId }),
     ...(Number.isFinite(reportTimestamp) && {
       reportedAt: new Date(reportTimestamp),
     }),

@@ -27,6 +27,7 @@ import {
 
 import { isGoogleUserTriggeredFetcher } from "../../identity/middleware/lead-id/crawler-ranges";
 import { isEngagementEndpointPath } from "../../logger/document-lead-timing";
+import { CLIENT_LOG_PATH } from "../../logger/error-monitor/client-log/constants";
 import { foreignScriptRejectionOutcome } from "../../logger/http-refusal";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
@@ -41,6 +42,7 @@ import {
 import {
   httpCallerForLogger,
   httpRefusalForLogger,
+  httpRefusalOccurrenceForLogger,
   isAuthorityKey,
   logSecurityRejection,
   resolveHttpRefusalIdentity,
@@ -359,7 +361,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
                   ? "same-origin"
                   : "different-origin",
           hasCsrfHeader: request.headers.has(CSRF_TOKEN_HEADER_NAME),
-          ...(isEngagementEndpoint
+          ...(isEngagementEndpoint || endpointPath === CLIENT_LOG_PATH.join("/")
             ? {
                 csrfClientReportedCookieReadable:
                   cookieReadClaim === "1"
@@ -454,6 +456,39 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           logger.warn("[CSRF] Mutating request rejected", {
             ...csrfDetails,
             ...httpRefusalForLogger(logger, csrfCheck.reason),
+            ...(csrfCaller && {
+              occurrenceEvidence: {
+                ...httpRefusalOccurrenceForLogger(logger, csrfCaller, {
+                  stage: "csrf",
+                  endpointPath,
+                  method: endpoint.method,
+                }),
+                clientRequestId: readEdgeRequestId(
+                  callerRequestId ?? undefined,
+                ),
+                edgeIngressId: readEdgeRequestId(
+                  request.headers.get("x-vibe-edge-request-id") ?? undefined,
+                ),
+                userAgentProduct:
+                  csrfDetails.csrfCallerContext.userAgentProduct,
+                foreignRefererHost:
+                  csrfDetails.csrfCallerContext.foreignRefererHost,
+                foreignRefererProtocol:
+                  parsedReferer && !refererFromApp
+                    ? parsedReferer.protocol === "https:"
+                      ? "https"
+                      : parsedReferer.protocol === "http:"
+                        ? "http"
+                        : "other"
+                    : null,
+                refererRelation: csrfDetails.refererRelation,
+                csrfCookieCount: csrfDetails.csrfCookieCount,
+                csrfHeader: csrfDetails.hasCsrfHeader,
+                clientCookieReadable:
+                  csrfDetails.csrfClientReportedCookieReadable ?? null,
+                csrfRetry,
+              },
+            }),
           });
         }
         const { t: sharedT } = sharedScopedTranslation.scopedT(locale);

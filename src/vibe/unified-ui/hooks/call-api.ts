@@ -43,6 +43,7 @@ import {
 } from "../../core/definition/private-read";
 import { coreClientEnv as envClient, platform } from "../../core/env-client";
 import type { CountryLanguage } from "../../core/i18n/core/config";
+import { scopedTranslation as sharedTranslation } from "../../core/i18n/shared";
 import type { CsrfReason } from "../../core/route/csrf";
 import { errorResponseSchema } from "../../core/route/error-response.schema";
 import { usesIdempotencyKey } from "../../core/route/idempotency/constants";
@@ -1492,6 +1493,7 @@ const STALE_BUILD_PROMPT_MS = 10 * 60_000;
 /** The page stays unusable until the person acts: the notice stays too. */
 const COOKIES_BLOCKED_NOTICE_MS = 10 * 60_000;
 const CLIENT_LOG_ENDPOINT_PATH = CLIENT_LOG_PATH.join("/");
+let clientLogRefusedWithoutReadableCsrf = false;
 const AUTH_REFRESH_KEY = "vibe-auth-refresh-at";
 const AUTH_REFRESH_COOLDOWN_MS = 30_000;
 
@@ -3291,6 +3293,8 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   const isWebVitalsPost =
     endpoint.method === Methods.POST &&
     endpoint.path.join("/") === "analytics/web-vitals";
+  const isBrowserErrorReport =
+    platform.isBrowser && endpoint.path.join("/") === CLIENT_LOG_ENDPOINT_PATH;
   // Fire-and-forget telemetry (engagement tracking, web vitals) is sent right
   // before people leave or navigate: the TTFB/FCP batch goes out after first
   // paint, onboarding/visit events on arrival. iOS WebKit cancelled such a
@@ -3309,6 +3313,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   // from the named user actions, only writes a resend cannot run twice use
   // keepalive here. The retry policy separately decides whether to resend.
   const isPageExitSafeWrite =
+    isBrowserErrorReport ||
     isUserActionWrite(endpoint, requestData) ||
     isStoredChatSend(endpoint, requestData) ||
     endpoint.resendSafe === true ||
@@ -3341,6 +3346,19 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       endpoint.method === Methods.DELETE ||
       endpoint.method === Methods.PATCH;
     const sentCsrfToken = isMutatingMethod ? await getCsrfToken(logger) : null;
+    if (isBrowserErrorReport && clientLogRefusedWithoutReadableCsrf) {
+      if (!sentCsrfToken) {
+        return fail({
+          message: sharedTranslation
+            .scopedT(locale)
+            .t("errors.csrfFailedDetail", {
+              reason: "csrf_header_missing",
+            }),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+      clientLogRefusedWithoutReadableCsrf = false;
+    }
     if (sentCsrfToken) {
       headers[CSRF_TOKEN_HEADER_NAME] = sentCsrfToken;
     }
@@ -3380,8 +3398,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         }
       }
     }
-    const reportTrackingCookieRead =
-      platform.isBrowser && isTrackingPost && urlOrigin === getCurrentOrigin();
+    const reportCsrfCookieRead =
+      platform.isBrowser &&
+      (isTrackingPost || isBrowserErrorReport) &&
+      urlOrigin === getCurrentOrigin();
 
     let nativeRequestToken: string | undefined;
     if (platform.isReactNative) {
@@ -3424,8 +3444,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       // can turn its POST into a GET while retaining the CSRF header.
       options.redirect = "manual";
     }
-    if (reportTrackingCookieRead) {
+    if (reportCsrfCookieRead) {
       headers[CSRF_COOKIE_READABLE_HEADER_NAME] = sentCsrfToken ? "1" : "0";
+    }
+    if (reportCsrfCookieRead && isTrackingPost) {
       options.mode = "same-origin";
     }
 
@@ -3646,11 +3668,23 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       if (freshCsrfToken && freshCsrfToken !== sentCsrfToken) {
         headers[CSRF_TOKEN_HEADER_NAME] = freshCsrfToken;
         headers[CSRF_RETRY_HEADER_NAME] = "1";
-        if (reportTrackingCookieRead) {
+        if (reportCsrfCookieRead) {
           headers[CSRF_COOKIE_READABLE_HEADER_NAME] = "1";
         }
         diag.csrfHeaderSent = true;
         response = await fetchWithAdmissionRetry();
+      }
+      if (
+        isBrowserErrorReport &&
+        urlOrigin === getCurrentOrigin() &&
+        !sentCsrfToken &&
+        !freshCsrfToken &&
+        reason === "csrf_header_missing" &&
+        response.headers.get(REQUEST_ID_HEADER_NAME) === diag.requestId
+      ) {
+        // The app confirmed it cannot accept this report. Further reports
+        // wait for a readable cookie or a new document.
+        clientLogRefusedWithoutReadableCsrf = true;
       }
     }
     diag.headersReceivedAt = Date.now();

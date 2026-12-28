@@ -704,7 +704,10 @@ it("counts a browser resend inside the cooldown after an accepted mail", async (
     const logger = createEndpointLogger(false, defaultLocale);
     const request = new NextRequest(
       "https://example.test/api/en-US/user/public/login",
-      { method: "POST", headers: { "sec-fetch-site": "same-origin" } },
+      {
+        method: "POST",
+        headers: { "sec-fetch-site": "same-origin" },
+      },
     );
     setHttpSecurityContext(logger, request.headers, undefined, request);
     return logger;
@@ -819,7 +822,10 @@ it("counts an hourly refusal of another account after this browser confirmed one
     const logger = createEndpointLogger(false, defaultLocale);
     const request = new NextRequest(
       "https://example.test/api/en-US/user/public/signup",
-      { method: "POST", headers: { "sec-fetch-site": "same-origin" } },
+      {
+        method: "POST",
+        headers: { "sec-fetch-site": "same-origin" },
+      },
     );
     setHttpSecurityContext(logger, request.headers, undefined, request);
     return logger;
@@ -926,7 +932,10 @@ it("counts a scripted signup refused by the hourly budget and keeps the browser 
     const logger = createEndpointLogger(false, defaultLocale);
     const request = new NextRequest(
       "https://example.test/api/en-US/user/public/signup",
-      { method: "POST", headers },
+      {
+        method: "POST",
+        headers,
+      },
     );
     setHttpSecurityContext(logger, request.headers, undefined, request);
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
@@ -964,7 +973,11 @@ it("counts a scripted signup refused by the hourly budget and keeps the browser 
 
   expect(
     await refuse({ "user-agent": "python-requests/2.32.3", cookie: "a=b" }),
-  ).toEqual({ reported: true, counted: true, warned: false });
+  ).toEqual({
+    reported: true,
+    counted: true,
+    warned: false,
+  });
   // A browser over the budget with no failed delivery behind it gets the
   // budget's answer, counted as SIGNUP_SEND_RATE_LIMITED, not a warning.
   expect(
@@ -1491,7 +1504,7 @@ it("preserves outbound delivery and suppression state when a report names two me
   ]);
 });
 
-it("keeps relay delay separate from final queue expiry on the same dispatch", async () => {
+it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", async () => {
   const { MessageChannel } = await import("@/messenger/accounts/enum");
   const { MessageStatus } = await import("@/messenger/messages/enum");
   const { parseDeliveryReport } = await import("./bounces/delivery-report");
@@ -1500,30 +1513,27 @@ it("keeps relay delay separate from final queue expiry on the same dispatch", as
   const recipient = "queue-expiry@example.com";
   const mailbox = "sender@example.com";
   const messageId = "delivery-queue-expiry@example.com";
-  const receivedAt = new Date();
-  await pg.query(
+  const receivedAt = new Date("2026-11-18T22:25:00Z");
+  const { rows } = await pg.query<{ id: string }>(
     `INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at, status, metadata)
-     VALUES ($1, $2, $3, $4, $5, $6, '{"campaignType":"system"}')`,
+     VALUES ($1, $2, $3, $4, $5, $6, '{"campaignType":"system"}') RETURNING id`,
     [
       recipient,
       mailbox,
       `<${messageId}>`,
       MessageChannel.EMAIL,
-      receivedAt,
+      new Date("2026-11-18T10:24:00Z"),
       MessageStatus.SENT,
     ],
   );
   const logger = createEndpointLogger(false, defaultLocale);
   const errors = spyOn(logger, "error");
-  const { t } = scopedTranslation.scopedT(defaultLocale);
-  const apply = async (
-    action: "delayed" | "failed",
-    status: string,
-  ): Promise<number> => {
+  const apply = async (action: "delayed" | "failed"): Promise<number> => {
     const report = await parseDeliveryReport(
       Buffer.from(
         [
           "From: Mail Delivery System <mailer-daemon@example.com>",
+          "Date: Wed, 18 Nov 2026 22:24:00 +0000",
           'Content-Type: multipart/report; report-type=delivery-status; boundary="dsn"',
           "",
           "--dsn",
@@ -1534,15 +1544,12 @@ it("keeps relay delay separate from final queue expiry on the same dispatch", as
           "Content-Type: message/delivery-status",
           "",
           "Reporting-MTA: dns; example.com",
+          "X-Postfix-Queue-ID: 4dG6q76kLJz1234",
           `Original-Envelope-Id: ${messageId}`,
           "",
           `Final-Recipient: rfc822; ${recipient}`,
           `Action: ${action}`,
-          `Status: ${status}`,
-          "Remote-MTA: dns; mx.example.org",
-          ...(action === "failed"
-            ? ["Diagnostic-Code: smtp; 451 4.3.0 Temporary mail system problem"]
-            : []),
+          "Status: 4.4.1",
           "--dsn--",
           "",
         ].join("\r\n"),
@@ -1579,7 +1586,7 @@ it("keeps relay delay separate from final queue expiry on the same dispatch", as
       )
     ).rows;
 
-  expect(await apply("delayed", "4.4.1")).toBe(1);
+  expect(await apply("delayed")).toBe(1);
   expect(await read()).toEqual([
     {
       status: MessageStatus.SENT,
@@ -1588,9 +1595,9 @@ it("keeps relay delay separate from final queue expiry on the same dispatch", as
       metadata: { campaignType: "system", smtpDeliveryDelayed: true },
     },
   ]);
-  expect(await apply("failed", "5.4.7")).toBe(1);
-  expect(await apply("failed", "5.4.7")).toBe(0);
-  expect(await apply("delayed", "4.4.1")).toBe(1);
+  expect(await apply("failed")).toBe(1);
+  expect(await apply("failed")).toBe(0);
+  expect(await apply("delayed")).toBe(1);
   expect(await read()).toEqual([
     {
       status: MessageStatus.FAILED,
@@ -1604,13 +1611,16 @@ it("keeps relay delay separate from final queue expiry on the same dispatch", as
     "SMTP delivery failed after relay acceptance",
     expect.objectContaining({
       temporaryCause: true,
-      deliveryStatus: "5.4.7",
+      deliveryStatus: "4.4.1",
       occurrenceEvidence: {
+        dispatchId: rows[0]?.id,
         reportingMta: "example.com",
-        remoteMta: "mx.example.org",
-        dispatchAgeMs: 0,
-        remoteSmtpStatus: "451",
-        deliveryStatus: "5.4.7",
+        relayQueueId: "4dG6q76kLJz1234",
+        remoteMta: null,
+        dispatchAgeMs: 43_260_000,
+        reportMailboxLagMs: 60_000,
+        remoteSmtpStatus: null,
+        deliveryStatus: "4.4.1",
       },
     }),
   );

@@ -701,11 +701,17 @@ export async function recordOutgoingDeliveryFailures(
         smtpPolicyBlock: failure.policy?.block,
         recipientDomain: failure.recipient.split("@").at(1),
         occurrenceEvidence: {
+          dispatchId: outbound.id,
           reportingMta: report.reportingMta ?? null,
+          relayQueueId: report.relayQueueId ?? null,
           remoteMta: failure.remoteMta ?? null,
           dispatchAgeMs:
             outbound.sentAt && receivedAt >= outbound.sentAt
               ? receivedAt.getTime() - outbound.sentAt.getTime()
+              : null,
+          reportMailboxLagMs:
+            report.reportedAt && receivedAt >= report.reportedAt
+              ? receivedAt.getTime() - report.reportedAt.getTime()
               : null,
           remoteSmtpStatus: failure.remoteSmtpStatus ?? null,
           deliveryStatus: failure.deliveryStatus ?? null,

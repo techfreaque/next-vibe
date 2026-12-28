@@ -64,6 +64,7 @@ import {
   resetBrowserTransportEvidenceForTests,
 } from "../../logger/browser-transport-evidence";
 import * as chunkReload from "../../logger/chunk-reload";
+import { POST as clientLogEndpoint } from "../../logger/error-monitor/client-log/definition";
 import {
   CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
   DOCUMENT_LEAD_HEADER,
@@ -1562,6 +1563,78 @@ describe("request id propagation", () => {
       origin.mockRestore();
       platform.isBrowser = originalIsBrowser;
       queuedResponses.length = 0;
+    }
+  });
+
+  it("resumes rejected browser error reports when the CSRF cookie becomes readable", async () => {
+    const { callApi } = await import("./call-api");
+    const token = spyOn(cookies, "getCookie").mockResolvedValue(null);
+    const wasBrowser = platform.isBrowser;
+    platform.isBrowser = true;
+    const origin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
+    const path = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/en-GLOBAL/threads",
+    );
+    const log = recordingLogger([]);
+    const user = { isPublic: true as const, leadId: "", roles: [] };
+    const before = sentHeaders.length;
+    const report = () =>
+      callApi<CreateApiEndpointAny>(
+        clientLogEndpoint,
+        log,
+        user,
+        "en-GLOBAL",
+        { level: "error", message: "fixture error report" },
+        undefined,
+        (id) => {
+          if (sentHeaders.length === before) {
+            queuedResponses.push(
+              Response.json(
+                {
+                  success: false,
+                  message: "CSRF validation failed",
+                  errorType: {
+                    errorKey: "errorTypes.forbidden",
+                    errorCode: 403,
+                  },
+                },
+                {
+                  status: 403,
+                  headers: {
+                    [CSRF_REJECTED_HEADER_NAME]: "csrf_header_missing",
+                    [REQUEST_ID_HEADER_NAME]: id,
+                  },
+                },
+              ),
+            );
+          }
+        },
+      );
+    try {
+      expect(await report()).toMatchObject({ success: false });
+      expect(await report()).toMatchObject({ success: false });
+      expect(sentHeaders.length).toBe(before + 1);
+      expect(sentHeaders[before]?.[CSRF_COOKIE_READABLE_HEADER_NAME]).toBe("0");
+      expect(sentKeepalive[before]).toBe(true);
+      token.mockResolvedValue("fixture-restored-token");
+      queuedResponses.push(
+        Response.json({ success: true, data: { ok: true } }),
+      );
+      expect(await report()).toMatchObject({ success: true });
+      expect(sentHeaders.length).toBe(before + 2);
+      expect(sentHeaders[before + 1]?.[CSRF_TOKEN_HEADER_NAME]).toBe(
+        "fixture-restored-token",
+      );
+      expect(sentHeaders[before + 1]?.[CSRF_COOKIE_READABLE_HEADER_NAME]).toBe(
+        "1",
+      );
+    } finally {
+      token.mockRestore();
+      origin.mockRestore();
+      path.mockRestore();
+      platform.isBrowser = wasBrowser;
     }
   });
 
@@ -7259,7 +7332,10 @@ describe("request id propagation", () => {
       const proxyTimeout = (): Response => {
         const response = new Response(
           "<html><title>504 Gateway Timeout</title></html>",
-          { status: 504, headers: { "content-type": "text/html" } },
+          {
+            status: 504,
+            headers: { "content-type": "text/html" },
+          },
         );
         // A same-origin browser fetch answers with a basic response.
         Object.defineProperty(response, "type", { value: "basic" });

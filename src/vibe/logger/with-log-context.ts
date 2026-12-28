@@ -4,6 +4,8 @@
  * every call site repeating it. Debug/info lines get it too.
  */
 
+import { v4 as uuidv4 } from "uuid";
+
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
 /**
@@ -45,7 +47,8 @@ export function withLogContext(
 /**
  * Correlation id for one client call. crypto.randomUUID only exists in
  * secure contexts (https / localhost) - plain-http LAN access and some
- * native runtimes lack it, so fall back to a random token there.
+ * native runtimes lack it. Older browsers can still supply random bytes,
+ * so their request IDs reach the edge's UUID-only access log as well.
  */
 function randomToken(): string {
   return Math.random().toString(36).slice(2, 10);
@@ -57,6 +60,12 @@ export function mintRequestId(): string {
     typeof crypto.randomUUID === "function"
   ) {
     return crypto.randomUUID();
+  }
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.getRandomValues === "function"
+  ) {
+    return uuidv4({ random: crypto.getRandomValues(new Uint8Array(16)) });
   }
   return `r${Date.now().toString(36)}-${randomToken()}${randomToken()}`;
 }

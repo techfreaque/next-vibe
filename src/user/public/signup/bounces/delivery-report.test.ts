@@ -133,7 +133,12 @@ describe("signup delivery reports", () => {
     });
     expect(
       await parseDeliveryReport(
-        Buffer.from(ses.replace("MAILER-DAEMON@eu-north-1.amazonses.com", "postmaster@example.com")),
+        Buffer.from(
+          ses.replace(
+            "MAILER-DAEMON@eu-north-1.amazonses.com",
+            "postmaster@example.com",
+          ),
+        ),
       ),
     ).toMatchObject({ messageId: "<replacement@eu-north-1.amazonses.com>" });
   });
@@ -152,7 +157,10 @@ describe("signup delivery reports", () => {
       )
       .replace("report-type=delivery-status", "report-type=feedback-report")
       .replace("message/delivery-status", "message/feedback-report")
-      .replace(/Reporting-MTA:[\s\S]*?(?=\n--report)/, "Feedback-Type: abuse\n");
+      .replace(
+        /Reporting-MTA:[\s\S]*?(?=\n--report)/,
+        "Feedback-Type: abuse\n",
+      );
     expect(await parseDeliveryReport(Buffer.from(complaint))).toMatchObject({
       complaint: true,
       failures: [],
@@ -209,15 +217,19 @@ describe("signup delivery reports", () => {
     const receipt = raw
       .replace(
         /^Reporting-MTA:.*$/m,
-        "Reporting-MTA: dns; Relay.Example.org.",
+        "Reporting-MTA: dns; Relay.Example.org.\nX-Postfix-Queue-ID: 4dG6q76kLJz1234",
       )
-      .replace("Status: 5.7.1", "Status: 4.3.0\nRemote-MTA: dns; mx.example.org")
+      .replace(
+        "Status: 5.7.1",
+        "Status: 4.3.0\nRemote-MTA: dns; mx.example.org",
+      )
       .replace(
         /Diagnostic-Code: smtp;[^\n]*\n [^\n]*/,
         "Diagnostic-Code: smtp; 451 4.3.0 Temporary mail system problem",
       );
     const report = await parseDeliveryReport(Buffer.from(receipt));
     expect(report?.reportingMta).toBe("relay.example.org");
+    expect(report?.relayQueueId).toBe("4dG6q76kLJz1234");
     expect(report?.failures).toMatchObject([
       {
         temporary: true,
@@ -229,9 +241,14 @@ describe("signup delivery reports", () => {
     ]);
     expect(report?.failures[0]?.delayed).toBeUndefined();
     const invalid = await parseDeliveryReport(
-      Buffer.from(receipt.replace("dns; mx.example.org", "dns; private@example.org")),
+      Buffer.from(
+        receipt
+          .replace("dns; mx.example.org", "dns; private@example.org")
+          .replace("4dG6q76kLJz1234", "private@example.org"),
+      ),
     );
     expect(invalid?.failures[0]?.remoteMta).toBeUndefined();
+    expect(invalid?.relayQueueId).toBeUndefined();
   });
 
   it("accepts a Gmail failure without a structured MIME part", async () => {

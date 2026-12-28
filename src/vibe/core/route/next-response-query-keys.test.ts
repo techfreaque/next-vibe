@@ -654,6 +654,7 @@ it.each([
             referer:
               "https://example.test/en-US/threads/fixture-private-thread",
             "x-request-id": "fixture invalid request id",
+            "x-vibe-edge-request-id": "00000000-0000-4000-8000-000000000055",
           },
         },
       );
@@ -692,6 +693,18 @@ it.each([
             refererPage: "threads",
             requestIdHeader: "malformed",
           },
+          occurrenceEvidence: expect.objectContaining({
+            stage: "csrf",
+            clientRequestId: null,
+            edgeIngressId: "00000000-0000-4000-8000-000000000055",
+            userAgentProduct: "Mozilla",
+            foreignRefererHost: null,
+            refererRelation: "same-origin",
+            csrfCookieCount: 1,
+            csrfHeader: false,
+            csrfRetry: false,
+            buildHeader: true,
+          }),
         }),
       );
       const logs = JSON.stringify(warn.mock.calls);
