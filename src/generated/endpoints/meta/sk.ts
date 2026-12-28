@@ -43016,7 +43016,7 @@ const chunk4: EndpointMeta[] = [
     title: "Pripojiť adresár",
     titleShort: "Pripojiť adresár",
     description:
-      "Pridajte pomenovaný odkaz na adresár. Názov sa stane súčasťou cesty /ssh/<connection>/<name>/.",
+      "Pridaj odkaz na priečinok. Do poľa id zadaj UUID pripojenia a do poľa path absolútnu cestu k vzdialenému priečinku. Odkaz prevezme názov posledného priečinka v ceste.",
     icon: "folder-plus",
     category: "ssh",
     subCategory: "Connections",
@@ -43041,7 +43041,7 @@ const chunk4: EndpointMeta[] = [
     title: "Pripojené adresáre",
     titleShort: "Pripojené adresáre",
     description:
-      "Pomenované odkazy na adresáre tohto pripojenia. V Cortex sa každý z nich zobrazí pod cestou /ssh/<connection>/<name>/. Terminály sa otvárajú v predvolenom pripojenom adresári.",
+      "Pomenované odkazy na adresáre tohto pripojenia. V Cortex sa každý z nich zobrazí pod cestou /ssh/<connection>/<name>/. Terminály sa otvárajú v predvolenom pripojenom adresári. Do poľa id zadaj UUID pripojenia.",
     icon: "folder-open",
     category: "ssh",
     subCategory: "Connections",
@@ -54171,7 +54171,7 @@ const chunk5: EndpointMeta[] = [
     title: "Spustiť príkaz",
     titleShort: "Spustiť príkaz",
     description:
-      "Spustí príkaz shellu na počítači s cestou pod /ssh/. Terminál si medzi volaniami zachová pracovný adresár (cwd). Nová relácia sa otvorí v predvolenom adresári pripojeného úložiska, ak je nastavený.",
+      "Spustí príkaz shellu na počítači s cestou pod /ssh/. Terminál si medzi volaniami zachová pracovný adresár (cwd). Nová relácia sa otvorí v predvolenom adresári pripojeného úložiska, ak je nastavený. Použi celú cestu /ssh/ z výstupu cortex-list. Ak chceš pokračovať v relácii terminálu, skopíruj terminalId z cortex-exec alebo cortex-terminals. Bez terminalId sa použije predvolený terminál.",
     icon: "terminal",
     category: "cortex",
     subCategory: "",
@@ -58913,7 +58913,7 @@ const chunk6: EndpointMeta[] = [
     title: "Vytvoriť video",
     titleShort: "Vytvoriť video",
     description:
-      "Vytvorí video z textového zadania. V nástroji models (modelType=video) nájdeš modely aj ich možnosti: supportedDurations (dĺžky klipu v sekundách), supportedAspectRatios (pomery strán) a supportedFrameImages (first_frame a last_frame pri tvorbe z obrázka). Cez frameReferences môžeš určiť úvodný záber rolou 'first' a záverečný rolou 'last'. Oba musia mať adresu obrázka. Na záverečný záber model potrebuje podporu last_frame. Položka s rolou 'reference' alebo bez roly môže obsahovať obrazovú, zvukovú alebo video predlohu. Pri modeloch, ktoré to podporujú, môžeš zadať aj negativePrompt. Výsledok obsahuje videoUrl. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+      "Použi presné id z výstupu models (modelType=video). Ak model vynecháš, použije sa uložený predvolený model. Vytvorí video z textového zadania. V nástroji models (modelType=video) nájdeš modely aj ich možnosti: supportedDurations (dĺžky klipu v sekundách), supportedAspectRatios (pomery strán) a supportedFrameImages (first_frame a last_frame pri tvorbe z obrázka). Cez frameReferences môžeš určiť úvodný záber rolou 'first' a záverečný rolou 'last'. Oba musia mať adresu obrázka. Na záverečný záber model potrebuje podporu last_frame. Položka s rolou 'reference' alebo bez roly môže obsahovať obrazovú, zvukovú alebo video predlohu. Pri modeloch, ktoré to podporujú, môžeš zadať aj negativePrompt. Výsledok obsahuje videoUrl. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",

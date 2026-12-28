@@ -43144,7 +43144,7 @@ const chunk4: EndpointMeta[] = [
     title: "Ajouter un montage",
     titleShort: "Ajouter un montage",
     description:
-      "Ajouter un raccourci de répertoire nommé. Le nom devient un segment de chemin : /ssh/<connection>/<name>/",
+      "Ajoute un raccourci vers un dossier. Indique l’UUID de la connexion dans id et le chemin absolu du dossier distant dans path. Le raccourci reprend le nom du dernier dossier du chemin.",
     icon: "folder-plus",
     category: "ssh",
     subCategory: "Connections",
@@ -43169,7 +43169,7 @@ const chunk4: EndpointMeta[] = [
     title: "Répertoires montés",
     titleShort: "Montages",
     description:
-      "Raccourcis de répertoires nommés pour cette connexion. Chaque montage apparaît sous /ssh/<connection>/<name>/ dans cortex. Les terminaux démarrent dans le répertoire du montage par défaut.",
+      "Raccourcis de répertoires nommés pour cette connexion. Chaque montage apparaît sous /ssh/<connection>/<name>/ dans cortex. Les terminaux démarrent dans le répertoire du montage par défaut. Indique l’UUID de la connexion dans id.",
     icon: "folder-open",
     category: "ssh",
     subCategory: "Connections",
@@ -54324,7 +54324,7 @@ const chunk5: EndpointMeta[] = [
     title: "Exécuter une commande",
     titleShort: "Lancer une commande",
     description:
-      "Exécute une commande shell sur une machine. Fonctionne uniquement sur les chemins /ssh/. Terminal persistant : le cwd est conservé d'un appel à l'autre. Les nouvelles sessions démarrent dans le répertoire de montage par défaut s'il est configuré.",
+      "Exécute une commande shell sur une machine. Fonctionne uniquement sur les chemins /ssh/. Terminal persistant : le cwd est conservé d'un appel à l'autre. Les nouvelles sessions démarrent dans le répertoire de montage par défaut s'il est configuré. Utilise le chemin /ssh/ complet renvoyé par cortex-list. Pour reprendre un terminal, copie terminalId depuis cortex-exec ou cortex-terminals. Sans terminalId, le terminal par défaut est utilisé.",
     icon: "terminal",
     category: "cortex",
     subCategory: "",
@@ -59077,7 +59077,7 @@ const chunk6: EndpointMeta[] = [
     title: "Générer une vidéo",
     titleShort: "Générer une vidéo",
     description:
-      "Génère une vidéo à partir d'un prompt texte. Utilisez l'outil models (modelType=video) pour voir tous les modèles vidéo et leurs capacités : supportedDurations (durées de clip valides en secondes), supportedAspectRatios, supportedFrameImages (first_frame/last_frame = prise en charge de l'image vers vidéo). Passez frameReferences pour orienter la vidéo : le rôle 'first' fixe l'image d'ouverture et le rôle 'last' l'image de fin ; les deux DOIVENT être des URL d'images (uniquement sur les modèles qui prennent en charge last_frame). Le rôle 'reference' (ou aucun rôle) fournit une image, un audio ou une vidéo de guidage. Passez negativePrompt sur les modèles qui le prennent en charge. Renvoie videoUrl. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
+      "Utilise l’id exact renvoyé par models (modelType=video). Laisse model vide pour utiliser ton modèle par défaut. Génère une vidéo à partir d'un prompt texte. Utilisez l'outil models (modelType=video) pour voir tous les modèles vidéo et leurs capacités : supportedDurations (durées de clip valides en secondes), supportedAspectRatios, supportedFrameImages (first_frame/last_frame = prise en charge de l'image vers vidéo). Passez frameReferences pour orienter la vidéo : le rôle 'first' fixe l'image d'ouverture et le rôle 'last' l'image de fin ; les deux DOIVENT être des URL d'images (uniquement sur les modèles qui prennent en charge last_frame). Le rôle 'reference' (ou aucun rôle) fournit une image, un audio ou une vidéo de guidage. Passez negativePrompt sur les modèles qui le prennent en charge. Renvoie videoUrl. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",

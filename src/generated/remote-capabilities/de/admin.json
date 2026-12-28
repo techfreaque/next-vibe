@@ -609641,6 +609641,20 @@
           },
           "schemaType": "primitive"
         },
+        "body": {
+          "type": "text",
+          "label": "Dokument",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "type": {
           "type": "form_field",
           "fieldType": "text",
@@ -609659,20 +609673,6 @@
           },
           "usage": {
             "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "body": {
-          "type": "text",
-          "label": "Dokument",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
           },
           "schemaType": "primitive"
         }
@@ -611234,7 +611234,7 @@
     "toolName": "ssh-mount-create",
     "title": "Einhängepunkt hinzufügen",
     "titleShort": "Hinzufügen",
-    "description": "Benannte Verzeichnis-Abkürzung hinzufügen. Der Name wird zum Pfadsegment: /ssh/<verbindung>/<name>/",
+    "description": "Lege eine Ordnerverknüpfung an. Gib die UUID der Verbindung als id und den absoluten Pfad auf dem Zielrechner als path an. Der letzte Ordnername wird zum Namen der Verknüpfung.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -611340,7 +611340,7 @@
     "toolName": "ssh-mount-list",
     "title": "Eingehängte Verzeichnisse",
     "titleShort": "Einhängepunkte",
-    "description": "Benannte Verzeichnis-Abkürzungen für diese Verbindung. Jeder Einhängepunkt erscheint als /ssh/<verbindung>/<name>/ im Cortex. Terminals starten im Standard-Verzeichnis.",
+    "description": "Benannte Verzeichnis-Abkürzungen für diese Verbindung. Jeder Einhängepunkt erscheint als /ssh/<verbindung>/<name>/ im Cortex. Terminals starten im Standard-Verzeichnis. Gib die UUID der Verbindung als id an.",
     "fields": {
       "usage": {
         "request": "urlPathParams",
@@ -761259,7 +761259,7 @@
     "toolName": "cortex-exec",
     "title": "Befehl ausführen",
     "titleShort": "Befehl ausführen",
-    "description": "Shell-Befehl auf einer Maschine ausführen. Nur für /ssh/-Pfade. Persistentes Terminal — Arbeitsverzeichnis bleibt erhalten. Neue Sitzungen starten im Standard-Einhängepunkt, falls konfiguriert.",
+    "description": "Shell-Befehl auf einer Maschine ausführen. Nur für /ssh/-Pfade. Persistentes Terminal — Arbeitsverzeichnis bleibt erhalten. Neue Sitzungen starten im Standard-Einhängepunkt, falls konfiguriert. Verwende den vollständigen /ssh/-Pfad aus cortex-list. Um ein Terminal fortzusetzen, kopiere terminalId aus cortex-exec oder cortex-terminals. Ohne terminalId wird das Standardterminal verwendet.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1125396,7 +1125396,7 @@
     "toolName": "generate_video",
     "title": "Video generieren",
     "titleShort": "Video generieren",
-    "description": "Generiere ein Video aus einer Textbeschreibung mit KI. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+    "description": "Verwende die genaue id aus models (modelType=video). Ohne model gilt deine gespeicherte Voreinstellung. Generiere ein Video aus einer Textbeschreibung mit KI. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     "fields": {
       "usage": {
         "request": "data",

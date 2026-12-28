@@ -316928,6 +316928,20 @@
           },
           "schemaType": "primitive"
         },
+        "body": {
+          "type": "text",
+          "label": "Dokument",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "type": {
           "type": "form_field",
           "fieldType": "text",
@@ -316946,20 +316960,6 @@
           },
           "usage": {
             "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "body": {
-          "type": "text",
-          "label": "Dokument",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
           },
           "schemaType": "primitive"
         }
@@ -739296,7 +739296,7 @@
     "toolName": "generate_video",
     "title": "Generuj wideo",
     "titleShort": "Generuj wideo",
-    "description": "Wygeneruj wideo z opisu tekstowego przy użyciu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+    "description": "Użyj dokładnego id zwróconego przez models (modelType=video). Pomiń model, aby użyć zapisanego modelu domyślnego. Wygeneruj wideo z opisu tekstowego przy użyciu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     "fields": {
       "usage": {
         "request": "data",

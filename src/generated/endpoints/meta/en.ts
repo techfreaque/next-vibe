@@ -42980,7 +42980,7 @@ const chunk4: EndpointMeta[] = [
     title: "Add Mount",
     titleShort: "Add Mount",
     description:
-      "Add a named directory shortcut. The name becomes a path segment: /ssh/<connection>/<name>/",
+      "Add a directory shortcut using the connection UUID as id and the absolute remote directory as path. The final directory name becomes the shortcut name.",
     icon: "folder-plus",
     category: "ssh",
     subCategory: "Connections",
@@ -43005,7 +43005,7 @@ const chunk4: EndpointMeta[] = [
     title: "Mounted Directories",
     titleShort: "Mounts",
     description:
-      "Named directory shortcuts for this connection. Each mount appears as /ssh/<connection>/<name>/ in cortex. Terminals start in the default mount directory.",
+      "Named directory shortcuts for this connection. Each mount appears as /ssh/<connection>/<name>/ in cortex. Terminals start in the default mount directory. Pass the connection UUID as id.",
     icon: "folder-open",
     category: "ssh",
     subCategory: "Connections",
@@ -54129,7 +54129,7 @@ const chunk5: EndpointMeta[] = [
     title: "Execute Command",
     titleShort: "Run Command",
     description:
-      "Run a shell command on a machine. Only works on /ssh/ paths. Persistent terminal — cwd carries over between calls. New sessions start in the default mount directory if configured.",
+      "Run a shell command on a machine. Only works on /ssh/ paths. Persistent terminal — cwd carries over between calls. New sessions start in the default mount directory if configured. Use the full /ssh/ path returned by cortex-list. To resume a terminal, copy terminalId from cortex-exec or cortex-terminals. Omit terminalId to use the default terminal.",
     icon: "terminal",
     category: "cortex",
     subCategory: "",
@@ -58871,7 +58871,7 @@ const chunk6: EndpointMeta[] = [
     title: "Generate Video",
     titleShort: "Generate Video",
     description:
-      "Generate a video from a text prompt. Use the models tool (modelType=video) to see all video models with their capabilities: supportedDurations (valid clip lengths in seconds), supportedAspectRatios, supportedFrameImages (first_frame/last_frame = image-to-video support). Pass frameReferences to steer the video: role 'first' pins the opening frame and role 'last' pins the closing frame — both MUST be image URLs (only on models with last_frame support); role 'reference' (or no role) feeds a guiding image, audio, or video asset. Pass negativePrompt on models that support it. Returns videoUrl. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+      "Use the exact id returned by models (modelType=video). Omit model to use your saved default. Generate a video from a text prompt. Use the models tool (modelType=video) to see all video models with their capabilities: supportedDurations (valid clip lengths in seconds), supportedAspectRatios, supportedFrameImages (first_frame/last_frame = image-to-video support). Pass frameReferences to steer the video: role 'first' pins the opening frame and role 'last' pins the closing frame — both MUST be image URLs (only on models with last_frame support); role 'reference' (or no role) feeds a guiding image, audio, or video asset. Pass negativePrompt on models that support it. Returns videoUrl. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",

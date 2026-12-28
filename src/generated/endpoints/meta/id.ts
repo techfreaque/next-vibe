@@ -43019,7 +43019,7 @@ const chunk4: EndpointMeta[] = [
     title: "Tambah mount",
     titleShort: "Tambah mount",
     description:
-      "Tambahkan pintasan direktori bernama. Namanya menjadi segmen jalur: /ssh/<connection>/<name>/",
+      "Tambahkan pintasan folder. Masukkan UUID koneksi di id dan lokasi absolut folder di mesin jarak jauh di path. Pintasan memakai nama folder terakhir pada lokasi tersebut.",
     icon: "folder-plus",
     category: "ssh",
     subCategory: "Connections",
@@ -43044,7 +43044,7 @@ const chunk4: EndpointMeta[] = [
     title: "Direktori terpasang",
     titleShort: "Mount",
     description:
-      "Pintasan direktori bernama untuk koneksi ini. Setiap mount tampil sebagai /ssh/<connection>/<name>/ di cortex. Terminal dimulai di direktori mount bawaan.",
+      "Pintasan direktori bernama untuk koneksi ini. Setiap mount tampil sebagai /ssh/<connection>/<name>/ di cortex. Terminal dimulai di direktori mount bawaan. Masukkan UUID koneksi di id.",
     icon: "folder-open",
     category: "ssh",
     subCategory: "Connections",
@@ -54174,7 +54174,7 @@ const chunk5: EndpointMeta[] = [
     title: "Jalankan perintah",
     titleShort: "Jalankan perintah",
     description:
-      "Jalankan perintah shell pada mesin. Hanya mendukung jalur /ssh/. Terminal tetap aktif sehingga cwd dipertahankan antar-pemanggilan. Jika direktori mount bawaan sudah diatur, sesi baru dimulai di sana.",
+      "Jalankan perintah shell pada mesin. Hanya mendukung jalur /ssh/. Terminal tetap aktif sehingga cwd dipertahankan antar-pemanggilan. Jika direktori mount bawaan sudah diatur, sesi baru dimulai di sana. Gunakan path /ssh/ lengkap dari cortex-list. Untuk melanjutkan sesi terminal, salin terminalId dari cortex-exec atau cortex-terminals. Jika terminalId dikosongkan, terminal bawaan akan digunakan.",
     icon: "terminal",
     category: "cortex",
     subCategory: "",
@@ -58921,7 +58921,7 @@ const chunk6: EndpointMeta[] = [
     title: "Buat video",
     titleShort: "Buat video",
     description:
-      "Buat video dari prompt teks. Buka alat models (modelType=video) untuk melihat pilihan model, supportedDurations (durasi klip dalam detik), supportedAspectRatios, dan supportedFrameImages (first_frame/last_frame menandakan dukungan gambar ke video). Gunakan frameReferences untuk mengarahkan hasil. Peran 'first' menetapkan bingkai pembuka dan 'last' menetapkan bingkai penutup. Keduanya wajib berupa URL gambar. Bingkai penutup hanya tersedia pada model yang mendukung last_frame. Peran 'reference' atau peran kosong menjadikan gambar, audio, atau video sebagai acuan. Kirim negativePrompt pada model yang mendukungnya. Hasilnya memuat videoUrl. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+      "Gunakan id persis seperti yang dikembalikan models (modelType=video). Kosongkan model untuk memakai model bawaan yang tersimpan. Buat video dari prompt teks. Buka alat models (modelType=video) untuk melihat pilihan model, supportedDurations (durasi klip dalam detik), supportedAspectRatios, dan supportedFrameImages (first_frame/last_frame menandakan dukungan gambar ke video). Gunakan frameReferences untuk mengarahkan hasil. Peran 'first' menetapkan bingkai pembuka dan 'last' menetapkan bingkai penutup. Keduanya wajib berupa URL gambar. Bingkai penutup hanya tersedia pada model yang mendukung last_frame. Peran 'reference' atau peran kosong menjadikan gambar, audio, atau video sebagai acuan. Kirim negativePrompt pada model yang mendukungnya. Hasilnya memuat videoUrl. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",

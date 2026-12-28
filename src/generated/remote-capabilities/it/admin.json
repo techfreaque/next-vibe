@@ -609664,6 +609664,20 @@
           },
           "schemaType": "primitive"
         },
+        "body": {
+          "type": "text",
+          "label": "Documento",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "type": {
           "type": "form_field",
           "fieldType": "text",
@@ -609682,20 +609696,6 @@
           },
           "usage": {
             "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "body": {
-          "type": "text",
-          "label": "Documento",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
           },
           "schemaType": "primitive"
         }
@@ -611257,7 +611257,7 @@
     "toolName": "ssh-mount-create",
     "title": "Aggiungi il supporto",
     "titleShort": "Aggiungi il supporto",
-    "description": "Aggiungi un collegamento di directory chiamato. Il nome diventa un segmento di percorso: /ssh/ <connection> / <name> /",
+    "description": "Crea un collegamento a una cartella. Passa l’UUID della connessione in id e il percorso assoluto della cartella remota in path. Il collegamento prende il nome dell’ultima cartella nel percorso.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -611363,7 +611363,7 @@
     "toolName": "ssh-mount-list",
     "title": "Regole montate",
     "titleShort": "Montanti",
-    "description": "Scorciatoie di directory nominate per questa connessione. Ogni supporto appare come /ssh/ <connection> / <name> / in cortex. I terminali iniziano nella directory di default mount.",
+    "description": "Scorciatoie di directory nominate per questa connessione. Ogni supporto appare come /ssh/ <connection> / <name> / in cortex. I terminali iniziano nella directory di default mount. Passa l’UUID della connessione in id.",
     "fields": {
       "usage": {
         "request": "urlPathParams",
@@ -761282,7 +761282,7 @@
     "toolName": "cortex-exec",
     "title": "Esegui il comando",
     "titleShort": "Comando",
-    "description": "Eseguire un comando shell su una macchina. Funziona solo su /ssh/ percorsi. Terminale persistente. cwd porta avanti tra le chiamate. Se configurate, si avviano nuove sessioni nella directory di mount predefinita.",
+    "description": "Eseguire un comando shell su una macchina. Funziona solo su /ssh/ percorsi. Terminale persistente. cwd porta avanti tra le chiamate. Se configurate, si avviano nuove sessioni nella directory di mount predefinita. Usa il percorso /ssh/ completo restituito da cortex-list. Per riprendere una sessione, copia terminalId da cortex-exec o cortex-terminals. Senza terminalId viene usato il terminale predefinito.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1125419,7 +1125419,7 @@
     "toolName": "generate_video",
     "title": "Generare video",
     "titleShort": "Generare video",
-    "description": "Generare un video da un prompt dei testi. Utilizzare lo strumento dei modelli (modelType =video) per vedere tutti i modelli video con le loro capacità: supportedDurations (valida clip lunghezze in secondi), supportedAspectRatios, supportedFrameImages (first_frame / last_frame = supporto immagine-video). Passare frameReferences per guidare il video: il ruolo \"primo\" indica la cornice di apertura e il ruolo \"ultimo\" pin il frame di chiusura. sia MUST essere URL immagine (solo sui modelli con supporto last_frame); ruolo \"riferimento\" (o nessun ruolo) alimenta un'immagine guida, audio o video asset. Passare negativePrompt sui modelli che lo supportano. Restituisce videoUrl. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
+    "description": "Usa l’id esatto restituito da models (modelType=video). Ometti model per usare il modello predefinito salvato. Generare un video da un prompt dei testi. Utilizzare lo strumento dei modelli (modelType =video) per vedere tutti i modelli video con le loro capacità: supportedDurations (valida clip lunghezze in secondi), supportedAspectRatios, supportedFrameImages (first_frame / last_frame = supporto immagine-video). Passare frameReferences per guidare il video: il ruolo \"primo\" indica la cornice di apertura e il ruolo \"ultimo\" pin il frame di chiusura. sia MUST essere URL immagine (solo sui modelli con supporto last_frame); ruolo \"riferimento\" (o nessun ruolo) alimenta un'immagine guida, audio o video asset. Passare negativePrompt sui modelli che lo supportano. Restituisce videoUrl. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     "fields": {
       "usage": {
         "request": "data",

@@ -43092,7 +43092,7 @@ const chunk4: EndpointMeta[] = [
     title: "Agregar el monte",
     titleShort: "Agregar el monte",
     description:
-      "Agregue un atajo de directorio llamado. El nombre se convierte en un segmento de ruta: /ssh/ <connection> / <name> /",
+      "Crea un acceso directo a una carpeta. Indica el UUID de la conexión en id y la ruta absoluta de la carpeta remota en path. El acceso directo toma el nombre de la última carpeta de la ruta.",
     icon: "folder-plus",
     category: "ssh",
     subCategory: "Connections",
@@ -43117,7 +43117,7 @@ const chunk4: EndpointMeta[] = [
     title: "Directores montados",
     titleShort: "Montes",
     description:
-      "Atajos de directorio designados para esta conexión. Cada montaje aparece como /ssh/ <connection> / <name> / en corteza. Las terminales comienzan en el directorio de montaje predeterminado.",
+      "Atajos de directorio designados para esta conexión. Cada montaje aparece como /ssh/ <connection> / <name> / en corteza. Las terminales comienzan en el directorio de montaje predeterminado. Indica el UUID de la conexión en id.",
     icon: "folder-open",
     category: "ssh",
     subCategory: "Connections",
@@ -54258,7 +54258,7 @@ const chunk5: EndpointMeta[] = [
     title: "Ejecutar el Comando",
     titleShort: "Corre el mando.",
     description:
-      "Ejecute un comando de shell en una máquina. Sólo funciona en /ssh/ caminos. Terminal persistente. cwd lleva a cabo entre llamadas. Las nuevas sesiones comienzan en el directorio de montaje predeterminado si están configuradas.",
+      "Ejecute un comando de shell en una máquina. Sólo funciona en /ssh/ caminos. Terminal persistente. cwd lleva a cabo entre llamadas. Las nuevas sesiones comienzan en el directorio de montaje predeterminado si están configuradas. Usa la ruta /ssh/ completa que devuelve cortex-list. Para retomar una terminal, copia terminalId de cortex-exec o cortex-terminals. Si omites terminalId, se usa la terminal predeterminada.",
     icon: "terminal",
     category: "cortex",
     subCategory: "",
@@ -59009,7 +59009,7 @@ const chunk6: EndpointMeta[] = [
     title: "Generar vídeo",
     titleShort: "Generar vídeo",
     description:
-      "Generar un vídeo de un mensaje de texto. Utilice la herramienta de modelos (modelType =video) para ver todos los modelos de vídeo con sus capacidades: supportedDurations (longitudes de clip válidas en segundos), supportedAspectRatios, supportedFrameImages (first_frame / last_frame = soporte de imagen a vídeo). Pase frameReferences para dirigir el vídeo: el papel 'primero' marca el marco de apertura y el rol 'último' marca el marco de cierre, tanto MUST sea URLs de imagen (sólo en modelos con soporte last_frame); el papel 'referencia' (o ningún papel) alimenta una imagen guía, audio o activo de vídeo. Pase negativePrompt en modelos que lo soportan. Devuelve videoUrl. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
+      "Usa el id exacto que devuelve models (modelType=video). Omite model para usar tu opción predeterminada. Generar un vídeo de un mensaje de texto. Utilice la herramienta de modelos (modelType =video) para ver todos los modelos de vídeo con sus capacidades: supportedDurations (longitudes de clip válidas en segundos), supportedAspectRatios, supportedFrameImages (first_frame / last_frame = soporte de imagen a vídeo). Pase frameReferences para dirigir el vídeo: el papel 'primero' marca el marco de apertura y el rol 'último' marca el marco de cierre, tanto MUST sea URLs de imagen (sólo en modelos con soporte last_frame); el papel 'referencia' (o ningún papel) alimenta una imagen guía, audio o activo de vídeo. Pase negativePrompt en modelos que lo soportan. Devuelve videoUrl. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",

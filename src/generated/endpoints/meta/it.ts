@@ -43109,7 +43109,7 @@ const chunk4: EndpointMeta[] = [
     title: "Aggiungi il supporto",
     titleShort: "Aggiungi il supporto",
     description:
-      "Aggiungi un collegamento di directory chiamato. Il nome diventa un segmento di percorso: /ssh/ <connection> / <name> /",
+      "Crea un collegamento a una cartella. Passa l’UUID della connessione in id e il percorso assoluto della cartella remota in path. Il collegamento prende il nome dell’ultima cartella nel percorso.",
     icon: "folder-plus",
     category: "ssh",
     subCategory: "Connections",
@@ -43134,7 +43134,7 @@ const chunk4: EndpointMeta[] = [
     title: "Regole montate",
     titleShort: "Montanti",
     description:
-      "Scorciatoie di directory nominate per questa connessione. Ogni supporto appare come /ssh/ <connection> / <name> / in cortex. I terminali iniziano nella directory di default mount.",
+      "Scorciatoie di directory nominate per questa connessione. Ogni supporto appare come /ssh/ <connection> / <name> / in cortex. I terminali iniziano nella directory di default mount. Passa l’UUID della connessione in id.",
     icon: "folder-open",
     category: "ssh",
     subCategory: "Connections",
@@ -54275,7 +54275,7 @@ const chunk5: EndpointMeta[] = [
     title: "Esegui il comando",
     titleShort: "Comando",
     description:
-      "Eseguire un comando shell su una macchina. Funziona solo su /ssh/ percorsi. Terminale persistente. cwd porta avanti tra le chiamate. Se configurate, si avviano nuove sessioni nella directory di mount predefinita.",
+      "Eseguire un comando shell su una macchina. Funziona solo su /ssh/ percorsi. Terminale persistente. cwd porta avanti tra le chiamate. Se configurate, si avviano nuove sessioni nella directory di mount predefinita. Usa il percorso /ssh/ completo restituito da cortex-list. Per riprendere una sessione, copia terminalId da cortex-exec o cortex-terminals. Senza terminalId viene usato il terminale predefinito.",
     icon: "terminal",
     category: "cortex",
     subCategory: "",
@@ -59026,7 +59026,7 @@ const chunk6: EndpointMeta[] = [
     title: "Generare video",
     titleShort: "Generare video",
     description:
-      'Generare un video da un prompt dei testi. Utilizzare lo strumento dei modelli (modelType =video) per vedere tutti i modelli video con le loro capacità: supportedDurations (valida clip lunghezze in secondi), supportedAspectRatios, supportedFrameImages (first_frame / last_frame = supporto immagine-video). Passare frameReferences per guidare il video: il ruolo "primo" indica la cornice di apertura e il ruolo "ultimo" pin il frame di chiusura. sia MUST essere URL immagine (solo sui modelli con supporto last_frame); ruolo "riferimento" (o nessun ruolo) alimenta un\'immagine guida, audio o video asset. Passare negativePrompt sui modelli che lo supportano. Restituisce videoUrl. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.',
+      'Usa l’id esatto restituito da models (modelType=video). Ometti model per usare il modello predefinito salvato. Generare un video da un prompt dei testi. Utilizzare lo strumento dei modelli (modelType =video) per vedere tutti i modelli video con le loro capacità: supportedDurations (valida clip lunghezze in secondi), supportedAspectRatios, supportedFrameImages (first_frame / last_frame = supporto immagine-video). Passare frameReferences per guidare il video: il ruolo "primo" indica la cornice di apertura e il ruolo "ultimo" pin il frame di chiusura. sia MUST essere URL immagine (solo sui modelli con supporto last_frame); ruolo "riferimento" (o nessun ruolo) alimenta un\'immagine guida, audio o video asset. Passare negativePrompt sui modelli che lo supportano. Restituisce videoUrl. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.',
     icon: "video",
     category: "ai",
     subCategory: "Generation",

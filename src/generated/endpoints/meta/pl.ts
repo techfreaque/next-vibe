@@ -43001,7 +43001,7 @@ const chunk4: EndpointMeta[] = [
     title: "Dodaj punkt montowania",
     titleShort: "Dodaj",
     description:
-      "Dodaj nazwany skrót katalogu. Nazwa staje się segmentem ścieżki: /ssh/<połączenie>/<nazwa>/",
+      "Dodaj skrót do katalogu. W polu id podaj UUID połączenia, a w polu path bezwzględną ścieżkę do katalogu na zdalnym komputerze. Skrót przejmie nazwę ostatniego katalogu w ścieżce.",
     icon: "folder-plus",
     category: "ssh",
     subCategory: "Connections",
@@ -43026,7 +43026,7 @@ const chunk4: EndpointMeta[] = [
     title: "Zamontowane katalogi",
     titleShort: "Punkty montowania",
     description:
-      "Nazwane skróty katalogów dla tego połączenia. Każdy punkt montowania pojawia się jako /ssh/<połączenie>/<nazwa>/ w cortex. Terminale startują w domyślnym katalogu.",
+      "Nazwane skróty katalogów dla tego połączenia. Każdy punkt montowania pojawia się jako /ssh/<połączenie>/<nazwa>/ w cortex. Terminale startują w domyślnym katalogu. Podaj UUID połączenia w polu id.",
     icon: "folder-open",
     category: "ssh",
     subCategory: "Connections",
@@ -54154,7 +54154,7 @@ const chunk5: EndpointMeta[] = [
     title: "Wykonaj polecenie",
     titleShort: "Wykonaj polecenie",
     description:
-      "Wykonaj polecenie na maszynie. Tylko ścieżki /ssh/. Trwały terminal — katalog roboczy przenosi się między wywołaniami. Nowe sesje startują w domyślnym punkcie montowania, jeśli skonfigurowany.",
+      "Wykonaj polecenie na maszynie. Tylko ścieżki /ssh/. Trwały terminal — katalog roboczy przenosi się między wywołaniami. Nowe sesje startują w domyślnym punkcie montowania, jeśli skonfigurowany. Użyj pełnej ścieżki /ssh/ zwróconej przez cortex-list. Aby wrócić do sesji terminala, skopiuj terminalId z cortex-exec lub cortex-terminals. Bez terminalId zostanie użyty domyślny terminal.",
     icon: "terminal",
     category: "cortex",
     subCategory: "",
@@ -58898,7 +58898,7 @@ const chunk6: EndpointMeta[] = [
     title: "Generuj wideo",
     titleShort: "Generuj wideo",
     description:
-      "Wygeneruj wideo z opisu tekstowego przy użyciu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+      "Użyj dokładnego id zwróconego przez models (modelType=video). Pomiń model, aby użyć zapisanego modelu domyślnego. Wygeneruj wideo z opisu tekstowego przy użyciu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",

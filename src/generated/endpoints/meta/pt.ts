@@ -43088,7 +43088,7 @@ const chunk4: EndpointMeta[] = [
     title: "Adicionar montagem",
     titleShort: "Adicionar montagem",
     description:
-      "Adicione um atalho nomeado de diretório. O nome vira um segmento de caminho: /ssh/<connection>/<name>/",
+      "Crie um atalho para uma pasta. Informe o UUID da conexão em id e o caminho absoluto da pasta remota em path. O atalho recebe o nome da última pasta do caminho.",
     icon: "folder-plus",
     category: "ssh",
     subCategory: "Connections",
@@ -43113,7 +43113,7 @@ const chunk4: EndpointMeta[] = [
     title: "Diretórios montados",
     titleShort: "Montagens",
     description:
-      "Atalhos nomeados de diretório para esta conexão. Cada montagem aparece como /ssh/<connection>/<name>/ no Cortex. Os terminais abrem no diretório da montagem padrão.",
+      "Atalhos nomeados de diretório para esta conexão. Cada montagem aparece como /ssh/<connection>/<name>/ no Cortex. Os terminais abrem no diretório da montagem padrão. Informe o UUID da conexão em id.",
     icon: "folder-open",
     category: "ssh",
     subCategory: "Connections",
@@ -54244,7 +54244,7 @@ const chunk5: EndpointMeta[] = [
     title: "Executar comando",
     titleShort: "Executar comando",
     description:
-      "Execute um comando do shell em uma máquina. Aceita apenas caminhos /ssh/. O terminal mantém o diretório de trabalho entre chamadas. Novas sessões começam no diretório de montagem padrão, se houver um configurado.",
+      "Execute um comando do shell em uma máquina. Aceita apenas caminhos /ssh/. O terminal mantém o diretório de trabalho entre chamadas. Novas sessões começam no diretório de montagem padrão, se houver um configurado. Use o caminho /ssh/ completo retornado por cortex-list. Para retomar uma sessão do terminal, copie terminalId de cortex-exec ou cortex-terminals. Sem terminalId, será usado o terminal padrão.",
     icon: "terminal",
     category: "cortex",
     subCategory: "",
@@ -58989,7 +58989,7 @@ const chunk6: EndpointMeta[] = [
     title: "Gerar vídeo",
     titleShort: "Gerar vídeo",
     description:
-      "Gere um vídeo a partir de um prompt de texto. Use a ferramenta de modelos (modelType=video) para consultar todos os modelos e seus recursos: supportedDurations (durações em segundos), supportedAspectRatios (proporções) e supportedFrameImages (first_frame/last_frame indica suporte a vídeo a partir de imagem). Use frameReferences para orientar o vídeo. O papel 'first' fixa o quadro inicial. O papel 'last' fixa o quadro final e requer suporte a last_frame. Os dois exigem URLs de imagem. O papel 'reference' (ou sem papel) usa uma imagem, áudio ou vídeo como referência. Informe negativePrompt nos modelos compatíveis. Retorna videoUrl. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
+      "Use o id exato que models (modelType=video) retorna. Omita model para usar o modelo padrão salvo. Gere um vídeo a partir de um prompt de texto. Use a ferramenta de modelos (modelType=video) para consultar todos os modelos e seus recursos: supportedDurations (durações em segundos), supportedAspectRatios (proporções) e supportedFrameImages (first_frame/last_frame indica suporte a vídeo a partir de imagem). Use frameReferences para orientar o vídeo. O papel 'first' fixa o quadro inicial. O papel 'last' fixa o quadro final e requer suporte a last_frame. Os dois exigem URLs de imagem. O papel 'reference' (ou sem papel) usa uma imagem, áudio ou vídeo como referência. Informe negativePrompt nos modelos compatíveis. Retorna videoUrl. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",

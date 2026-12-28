@@ -43063,7 +43063,7 @@ const chunk4: EndpointMeta[] = [
     title: "Einhängepunkt hinzufügen",
     titleShort: "Hinzufügen",
     description:
-      "Benannte Verzeichnis-Abkürzung hinzufügen. Der Name wird zum Pfadsegment: /ssh/<verbindung>/<name>/",
+      "Lege eine Ordnerverknüpfung an. Gib die UUID der Verbindung als id und den absoluten Pfad auf dem Zielrechner als path an. Der letzte Ordnername wird zum Namen der Verknüpfung.",
     icon: "folder-plus",
     category: "ssh",
     subCategory: "Connections",
@@ -43088,7 +43088,7 @@ const chunk4: EndpointMeta[] = [
     title: "Eingehängte Verzeichnisse",
     titleShort: "Einhängepunkte",
     description:
-      "Benannte Verzeichnis-Abkürzungen für diese Verbindung. Jeder Einhängepunkt erscheint als /ssh/<verbindung>/<name>/ im Cortex. Terminals starten im Standard-Verzeichnis.",
+      "Benannte Verzeichnis-Abkürzungen für diese Verbindung. Jeder Einhängepunkt erscheint als /ssh/<verbindung>/<name>/ im Cortex. Terminals starten im Standard-Verzeichnis. Gib die UUID der Verbindung als id an.",
     icon: "folder-open",
     category: "ssh",
     subCategory: "Connections",
@@ -54227,7 +54227,7 @@ const chunk5: EndpointMeta[] = [
     title: "Befehl ausführen",
     titleShort: "Befehl ausführen",
     description:
-      "Shell-Befehl auf einer Maschine ausführen. Nur für /ssh/-Pfade. Persistentes Terminal — Arbeitsverzeichnis bleibt erhalten. Neue Sitzungen starten im Standard-Einhängepunkt, falls konfiguriert.",
+      "Shell-Befehl auf einer Maschine ausführen. Nur für /ssh/-Pfade. Persistentes Terminal — Arbeitsverzeichnis bleibt erhalten. Neue Sitzungen starten im Standard-Einhängepunkt, falls konfiguriert. Verwende den vollständigen /ssh/-Pfad aus cortex-list. Um ein Terminal fortzusetzen, kopiere terminalId aus cortex-exec oder cortex-terminals. Ohne terminalId wird das Standardterminal verwendet.",
     icon: "terminal",
     category: "cortex",
     subCategory: "",
@@ -58976,7 +58976,7 @@ const chunk6: EndpointMeta[] = [
     title: "Video generieren",
     titleShort: "Video generieren",
     description:
-      "Generiere ein Video aus einer Textbeschreibung mit KI. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+      "Verwende die genaue id aus models (modelType=video). Ohne model gilt deine gespeicherte Voreinstellung. Generiere ein Video aus einer Textbeschreibung mit KI. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",
