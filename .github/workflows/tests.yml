@@ -66,7 +66,7 @@ jobs:
           git grep -nEI \
             -e '(^|[^[:alnum:]_.-])[t]sgo([^[:alnum:]_-]|$)|[@]typescript/native-preview' \
             --and --not -e '^[[:space:]]*\*[[:space:]]' \
-            --and --not -e 'Never start (\\)?`[t]sgo(\\)?`, (\\)?`tsc(\\)?` or (\\)?`eslint(\\)?`[[:space:]]+\|$' \
+            --and --not -e 'Never start (\\)?`[t]sgo(\\)?`, (\\)?`tsc(\\)?` or (\\)?`eslint(\\)?` directly[[:space:]]+\|$' \
             --and --not -e '^[[:space:]]*("  )?// The native-preview extension requires the ts[g]o filename supplied by tsrs\.(\\n\$&",)?$' \
             -- . ':!src/generated' || status=$?
           if [ "$status" -ne 1 ]; then
