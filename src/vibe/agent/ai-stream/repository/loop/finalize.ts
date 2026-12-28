@@ -721,6 +721,10 @@ export async function runAbortHandler(
           cutOffPrompt(ctx.estimatedInputTokens, ctx.measuredPrompt).cost
             .inputTokens,
         providerRequestId: ctx.activeProviderRequestId,
+        afterAttemptRecorded:
+          cutWithoutText && "generationAttempts" in state.p.provider
+            ? state.p.provider.generationAttempts.flush()
+            : undefined,
         startedAt: ctx.stepPricingStartedAt,
         threadId: state.p.threadId,
         messageId: cutMessageId,

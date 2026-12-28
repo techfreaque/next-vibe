@@ -21,13 +21,17 @@
 
 import "server-only";
 
+import { trackPendingDbWork } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import { ApiProvider, calculateTokenCostUsd } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
-import { recordAbsorbedProviderCharge } from "../../provider-costs/recorder";
+import {
+  recordAbsorbedProviderCharge,
+  scheduleUnchargedProviderReceipt,
+} from "../../provider-costs/recorder";
 import { estimateCompletionTokens } from "../core/token-estimator";
 import type { StepUpstreamCost } from "./token-accumulator";
 
@@ -82,6 +86,7 @@ export interface ProviderCutStep {
   /** Prompt size of the step when no usage came back (last known prompt). */
   promptTokensEstimate: number;
   providerRequestId: string | null;
+  afterAttemptRecorded?: Promise<void>;
   startedAt: number | undefined;
   threadId?: string;
   messageId: string | null;
@@ -216,6 +221,24 @@ export function absorbProviderCutStep(
     },
   );
   if (recordsOwn) {
+    if (
+      step.cause === "cut-without-text" &&
+      step.providerRequestId &&
+      (modelConfig.apiProvider === ApiProvider.OPENROUTER ||
+        modelConfig.apiProvider === ApiProvider.NANO_GPT)
+    ) {
+      trackPendingDbWork(
+        scheduleUnchargedProviderReceipt(
+          {
+            apiProvider: modelConfig.apiProvider,
+            generationId: step.providerRequestId,
+            reason: step.cause,
+            afterAttemptRecorded: step.afterAttemptRecorded,
+          },
+          logger,
+        ),
+      );
+    }
     return;
   }
   void recordAbsorbedProviderCharge(
