@@ -222,6 +222,7 @@ import {
   computeLegacyFreeAllowance,
   FREE_GRANT_TIER_VERSION,
   type FreeTier,
+  poolNewsletterConfirmedAt,
 } from "./free-allowance";
 import {
   cryptoFundedPack,
@@ -512,19 +513,15 @@ export class CreditRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<CreditPool>> {
     try {
-      // Get user wallet
-      const userWalletResult = await CreditRepository.getOrCreateUserWallet(
-        userId,
-        logger,
-        t,
-      );
+      const [userWalletResult, linkedLeadIds] = await Promise.all([
+        CreditRepository.getOrCreateUserWallet(userId, logger, t),
+        // Every lead in the account's free pool (linked, converted, and guest
+        // leads connected to them)
+        CreditRepository.findUserPoolLeadIds(userId),
+      ]);
       if (!userWalletResult.success) {
         return userWalletResult;
       }
-
-      // Every lead in the account's free pool (linked, converted, and guest
-      // leads connected to them)
-      const linkedLeadIds = await CreditRepository.findUserPoolLeadIds(userId);
 
       let leadWallets =
         linkedLeadIds.length > 0
@@ -1665,11 +1662,17 @@ export class CreditRepository {
       };
     }
 
-    const access = await resolveAccountFreeAccess(userId);
+    const [access, newsletterConfirmedAt] = await Promise.all([
+      resolveAccountFreeAccess(userId),
+      poolNewsletterConfirmedAt({ userId, leadIds }),
+    ]);
     // Newsletter bonus is account-only, one new bonus per network per month
     const hasConfirmedNewsletter =
       access === "active"
-        ? await resolveNewsletterBonus({ userId, leadIds }, logger)
+        ? await resolveNewsletterBonus(
+            { userId, confirmedAt: newsletterConfirmedAt },
+            logger,
+          )
         : false;
     const accountInput = { isUserPool: true, hasConfirmedNewsletter };
     // What the pre-2026-11 rules granted stays until the next refill
@@ -2030,10 +2033,7 @@ export class CreditRepository {
         .select()
         .from(creditWallets)
         .where(inArray(creditWallets.id, leadWalletIds));
-      const wallets = lock
-        ? await walletsQuery.for("no key update")
-        : await walletsQuery;
-      const periodTxs = await tx
+      const periodQuery = tx
         .select({
           type: creditTransactions.type,
           amount: creditTransactions.amount,
@@ -2051,6 +2051,10 @@ export class CreditRepository {
             ]),
           ),
         );
+      // Under the lock the rows count only once the wallets are held.
+      const [wallets, periodTxs] = lock
+        ? [await walletsQuery.for("no key update"), await periodQuery]
+        : await Promise.all([walletsQuery, periodQuery]);
 
       let spentThisPeriod = 0;
       let grantedThisPeriod = 0;

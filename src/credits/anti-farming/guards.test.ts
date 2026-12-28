@@ -67,7 +67,9 @@ import { hasRandomPlusTag, recordSignupSignals } from "./signup-signals";
 
 // These cases count whole credits; free credits keeping the price from before
 // the paid price ramp has its own test (free-tier-ramp.test.ts).
-const listedPrice = vi.spyOn(models, "getFreeTierCreditRatio").mockReturnValue(1);
+const listedPrice = vi
+  .spyOn(models, "getFreeTierCreditRatio")
+  .mockReturnValue(1);
 afterAll(() => listedPrice.mockRestore());
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -109,39 +111,45 @@ const RUN_UA = `run-${String(Date.now())}-${String(rand(1e6))}`;
  * collided: with about 30 accounts over 500 networks, one run in three put two
  * unrelated accounts on one network, and the pool they shared made the
  * counts and anchors of a later case wrong. The run starts at a random
- * network and takes the next one each time, so a run never meets the leftovers
- * of an earlier run on the same database at its first networks either.
+ * network and takes the next one each time, and it passes over networks that
+ * still hold events or claims of a run that was killed before its cleanup: the
+ * newsletter case counted such an event as its own (2026-12-28).
  */
 const NETWORKS_PER_KIND = 500;
+const leftoverNetworks = new Set<string>();
 const nextNetwork = (() => {
   const used = { home: 0, hosting: 0 };
-  const start = { home: rand(NETWORKS_PER_KIND), hosting: rand(NETWORKS_PER_KIND) };
-  return (kind: keyof typeof used): number => {
-    if (used[kind] >= NETWORKS_PER_KIND) {
-      throw new Error(`more than ${String(NETWORKS_PER_KIND)} ${kind} networks in one run`);
+  const start = {
+    home: rand(NETWORKS_PER_KIND),
+    hosting: rand(NETWORKS_PER_KIND),
+  };
+  const firstOctets = { home: 200, hosting: 202 };
+  return (kind: keyof typeof used): string => {
+    while (used[kind] < NETWORKS_PER_KIND) {
+      const index = (start[kind] + used[kind]) % NETWORKS_PER_KIND;
+      used[kind] += 1;
+      const net = `100.${String(firstOctets[kind] + (index % 2))}.${String(Math.floor(index / 2))}`;
+      if (!leftoverNetworks.has(`${net}.0/24`)) {
+        subnets.push(`${net}.0/24`);
+        return net;
+      }
     }
-    const index = (start[kind] + used[kind]) % NETWORKS_PER_KIND;
-    used[kind] += 1;
-    return index;
+    throw new Error(
+      `more than ${String(NETWORKS_PER_KIND)} ${kind} networks in one run`,
+    );
   };
 })();
 
 /** Fresh residential /24 (fixture: not hosting) */
 function homeNet(): string {
-  const index = nextNetwork("home");
-  const net = `100.${String(200 + (index % 2))}.${String(Math.floor(index / 2))}`;
-  subnets.push(`${net}.0/24`);
-  return net;
+  return nextNetwork("home");
 }
 
 /** Fresh /24 inside the test hosting ASN. A public range: the SSRF guard
  * counts 198.18.0.0/15 (benchmarking) as private, and free-pool linking
  * ignores private addresses. */
 function hostingNet(): string {
-  const index = nextNetwork("hosting");
-  const net = `100.${String(202 + (index % 2))}.${String(Math.floor(index / 2))}`;
-  subnets.push(`${net}.0/24`);
-  return net;
+  return nextNetwork("hosting");
 }
 
 function postCutoff(): Date {
@@ -283,6 +291,21 @@ beforeAll(async () => {
     checkedAt: Number.POSITIVE_INFINITY,
     loading: null,
   };
+  const [events, claims] = await Promise.all([
+    db
+      .selectDistinct({ subnet: antiFarmingEvents.subnet })
+      .from(antiFarmingEvents)
+      .where(like(antiFarmingEvents.subnet, "100.20_.%")),
+    db
+      .selectDistinct({ subnet: freePoolClaims.subnet })
+      .from(freePoolClaims)
+      .where(like(freePoolClaims.subnet, "100.20_.%")),
+  ]);
+  for (const { subnet } of [...events, ...claims]) {
+    if (subnet) {
+      leftoverNetworks.add(subnet);
+    }
+  }
   // A killed run leaves its hosting visitors behind; their free usage would
   // count into this run's pool.
   await db
@@ -855,7 +878,11 @@ describe("related accounts", () => {
       const local = `guardsalias${String(Date.now())}${String(rand(1e6))}`;
       const net = homeNet();
       const first = await account("gmail-first", `${net}.24`, "gmail-ua-1");
-      const second = await account("gmail-second", `${homeNet()}.25`, "gmail-ua-2");
+      const second = await account(
+        "gmail-second",
+        `${homeNet()}.25`,
+        "gmail-ua-2",
+      );
       for (const user of [first, second]) {
         expect(
           (await resolveRelatedFreePool(`user:${user.id}`, logger))?.anchor,
@@ -1020,7 +1047,7 @@ describe("newsletter bonus per network", () => {
       const off: FreePoolGuards = { ...ALL_GUARDS, newsletterNetwork: false };
       expect(
         await resolveNewsletterBonus(
-          { userId: second.id, leadIds: [second.leadId] },
+          { userId: second.id, confirmedAt: afterStart },
           logger,
           off,
         ),

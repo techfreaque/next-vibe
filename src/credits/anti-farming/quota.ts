@@ -29,7 +29,6 @@ import { hostingAsnForIp } from "@/leads/geo/asn/lookup";
 
 import { creditPacks, creditTransactions, creditWallets } from "../db";
 import { CreditPackType, CreditTransactionType } from "../enum";
-import { poolNewsletterConfirmedAt } from "../free-allowance";
 import {
   FREE_POOL_CLAIMS_START,
   NEWSLETTER_BONUS_CLAIMS_START,
@@ -257,11 +256,10 @@ export async function resolveAccountFreeAccess(
  * Loopback/private signup IPs are exempt.
  */
 export async function resolveNewsletterBonus(
-  { userId, leadIds }: { userId: string; leadIds: string[] },
+  { userId, confirmedAt }: { userId: string; confirmedAt: Date | null },
   logger: EndpointLogger,
   guards: FreePoolGuards = freePoolGuardsFromEnv(),
 ): Promise<boolean> {
-  const confirmedAt = await poolNewsletterConfirmedAt({ userId, leadIds });
   if (!confirmedAt) {
     return false;
   }
@@ -454,15 +452,17 @@ export async function signupGuestCarryover({
   userId: string;
   poolLeadIds: string[];
 }): Promise<{ amount: number; carriedUntil: Date } | null> {
-  const [user] = await db
-    .select({ createdAt: users.createdAt })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
+  const [[user], ip] = await Promise.all([
+    db
+      .select({ createdAt: users.createdAt })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1),
+    accountSignupIp(userId),
+  ]);
   if (!user) {
     return null;
   }
-  const ip = await accountSignupIp(userId);
   const key = ipPoolKey(ip);
   if (!ip || !key) {
     return null;

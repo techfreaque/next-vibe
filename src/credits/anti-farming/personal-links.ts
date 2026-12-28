@@ -143,7 +143,7 @@ export async function hasCleanSettledPayment(
         )
     ) AS eligible
   `);
-  return rows[0]?.eligible === true;
+  return rows[0]?.eligible;
 }
 
 const isWave = (anchor: string): boolean =>
@@ -196,6 +196,16 @@ export async function findPersonalGroup(
   member: string,
 ): Promise<string | undefined> {
   return (await latestGroup(reader, [period], member))?.anchor;
+}
+
+/** Whether carryPersonalGroup can find anything, this month or an earlier one. */
+export async function hasPersonalGroup(
+  reader: Reader,
+  member: string,
+  now: Date,
+): Promise<boolean> {
+  const periods = [monthPeriod(now), ...earlierPeriods(now)];
+  return (await latestGroup(reader, periods, member)) !== undefined;
 }
 
 /** Put accounts into one personal group. Callers hold the membership lock. */
