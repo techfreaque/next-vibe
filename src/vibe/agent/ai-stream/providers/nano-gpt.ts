@@ -1921,6 +1921,11 @@ export function createNanoGPT(
               fetchAttempt(input, init).then((resent) =>
                 surfaceStreamRefusal(resent, refusalField),
               ),
+            resendWithBrokenCallNote: () =>
+              fetchAttempt(input, {
+                ...init,
+                body: withBrokenCallNote(init?.body),
+              }).then((resent) => surfaceStreamRefusal(resent, refusalField)),
           },
           // A malformed tool call on both attempts continues on the model's
           // next route (OpenUncensored for GLM 5.3 Uncensored), billed there.
@@ -1997,6 +2002,34 @@ export function createNanoGPT(
       );
     },
   };
+}
+
+/**
+ * NanoGPT reads the model's tool calls itself. One it cannot read comes as an
+ * error, not as a call, so the loop has no call to answer with "your input was
+ * unreadable". This says the same to the model at the end of the request.
+ */
+const BROKEN_CALL_NOTE =
+  "[Automatic notice, not written by the user: your reply ended in a tool call that could not be read, so no tool ran and nothing of that reply was kept. Reply again. If you need a tool, send the call with complete, valid JSON arguments.]";
+
+const wireRequestSchema = z.looseObject({ messages: z.array(z.json()) });
+
+function withBrokenCallNote(
+  body: BodyInit | null | undefined,
+): BodyInit | null | undefined {
+  const parsed =
+    typeof body === "string"
+      ? wireRequestSchema.safeParse(parseJsonValue(body)).data
+      : undefined;
+  return parsed
+    ? JSON.stringify({
+        ...parsed,
+        messages: [
+          ...parsed.messages,
+          { role: "user", content: BROKEN_CALL_NOTE },
+        ],
+      })
+    : body;
 }
 
 /**

@@ -352,6 +352,96 @@ it("uses the request header for JSON and the replacement receipt for a streamed 
   );
 });
 
+// Prod 2026-12-27 19:33 and 21:09 (yz7ImLxae7-i-xiD): GLM 5.4 Uncensored Promo
+// has one route; both attempts ended in an unreadable call and the turn was lost.
+it.each([
+  { thirdIsBroken: false, visible: false },
+  { thirdIsBroken: false, visible: true },
+  { thirdIsBroken: true, visible: false },
+])(
+  "tells the model once that its call did not run when no other route is left: %o",
+  async ({ thirdIsBroken, visible }) => {
+    const reporter = createEndpointLogger(false, "en-US");
+    using error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const providerModel = "broken-call-fixture";
+    const stream = (id: string, events: string[]): Response =>
+      new Response(events.map((event) => `data: ${event}\n\n`).join(""), {
+        headers: { "content-type": "text/event-stream", "x-request-id": id },
+      });
+    const broken = (id: string): Response =>
+      stream(id, [
+        JSON.stringify({
+          choices: [
+            {
+              index: 0,
+              delta: visible
+                ? { content: "Dropped" }
+                : { reasoning_content: "Preparing" },
+            },
+          ],
+        }),
+        '{"error":{"message":"Malformed tool call","code":"malformed_tool_call"}}',
+        "[DONE]",
+      ]);
+    const bodies: string[] = [];
+    const request = mock(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        expect(String(input)).toContain("/chat/completions");
+        bodies.push(typeof init?.body === "string" ? init.body : "");
+        const id = `fixture-${String(bodies.length)}`;
+        return bodies.length < 3 || thirdIsBroken
+          ? broken(id)
+          : stream(id, [
+              '{"choices":[{"index":0,"delta":{"content":"Answer"},"finish_reason":"stop"}]}',
+              "[DONE]",
+            ]);
+      },
+    );
+    const failures: string[] = [];
+    const result = streamText({
+      model: createNanoGPT(
+        reporter,
+        Object.assign(request, { preconnect: fetch.preconnect }),
+      ).chat(providerModel),
+      prompt: "Offline fixture",
+      maxRetries: 0,
+      headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
+      onError: ({ error: cause }) => {
+        failures.push(String(cause));
+      },
+    });
+    try {
+      const text = await result.text.then(
+        (answer) => answer,
+        () => null,
+      );
+      expect(bodies).toHaveLength(3);
+      expect(bodies[1]).toBe(bodies[0] ?? "");
+      const [first, , third] = bodies.map(
+        (body) => JSON.parse(body).messages.length,
+      );
+      expect(third).toBe(first + 1);
+      expect(bodies[2]).toContain("a tool call that could not be read");
+      if (thirdIsBroken) {
+        expect(failures).toHaveLength(1);
+      } else {
+        expect(failures).toEqual([]);
+        expect(text).toContain("Answer");
+      }
+      // Every failed attempt keeps its row.
+      expect(
+        error.mock.calls.map(([, evidence]) => evidence),
+      ).toEqual(
+        Array.from({ length: thirdIsBroken ? 3 : 2 }, () =>
+          expect.objectContaining({ recovered: !thirdIsBroken }),
+        ),
+      );
+    } finally {
+      clearRouteStalls();
+    }
+  },
+);
+
 it("routes a replaceable NanoGPT stream with no finish event to the configured alternate", async () => {
   const reporter = createEndpointLogger(false, "en-US");
   using error = spyOn(reporter, "error").mockImplementation(() => undefined);

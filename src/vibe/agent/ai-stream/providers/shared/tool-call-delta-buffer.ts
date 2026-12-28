@@ -857,6 +857,14 @@ export interface ToolCallBufferOptions {
     /** `failedHost`: the upstream host that served the failed attempt, if known. */
     readonly resend: (failedHost: string | null) => Promise<Response>;
     readonly replaceVisible: boolean;
+    /**
+     * The re-send ended in a broken tool call as well and no other route is
+     * left: the request once more, with the model told that its call did not
+     * run. An unreadable call that reaches us gets the same answer as a tool
+     * result; this one the provider kept, so the turn was lost (prod
+     * 2026-12-27, yz7ImLxae7-i-xiD: 2 of 16 on GLM 5.4 Uncensored Promo).
+     */
+    readonly resendWithBrokenCallNote?: () => Promise<Response>;
     /** Never replay a body read failure after receiving any response bytes. */
     readonly bodyReadBeforeFirstByteOnly?: boolean;
     /** The caller's signal: an aborted request is never re-sent. */
@@ -1175,6 +1183,7 @@ async function* transformEvents(
   let toolCallsForwarded = false;
   let failedOver = false;
   let retried = false;
+  let brokenCallNoteSent = false;
   let reportedError = false;
   let responseCompleted = false;
   const replacementOutcomes: ((
@@ -2498,6 +2507,17 @@ async function* transformEvents(
           : null;
         const canFailOver =
           !terminalErrorFinish && failoverEligible && failoverBlocked === null;
+        const tellModel: (() => Promise<Response>) | undefined =
+          malformedOnRetry &&
+          nanoGptAssemblyFailure &&
+          !terminalErrorFinish &&
+          !canFailOver &&
+          !failedOver &&
+          !brokenCallNoteSent &&
+          retryBlockedBy === "attempt-already-retried" &&
+          (!visibleForwarded || retry?.replaceVisible === true)
+            ? retry?.resendWithBrokenCallNote
+            : undefined;
         if (failedFinish || malformed || busy || interrupted || hostOverflow) {
           reportWirePrelude(activeBody, "terminal-error");
           const upstreamStatus =
@@ -2541,7 +2561,8 @@ async function* transformEvents(
               0,
             ),
             visibleForwarded,
-            retrying: canRetry && !canFailOver,
+            retrying: (canRetry && !canFailOver) || tellModel !== undefined,
+            ...(tellModel && { retriedWithBrokenCallNote: true }),
             alreadyRetried: retried,
             retryBlockedBy: terminalErrorFinish
               ? "provider-error-finish"
@@ -2588,7 +2609,7 @@ async function* transformEvents(
           reportFailure(
             failureMessage,
             failureEvidence,
-            canRetry || canFailOver,
+            canRetry || canFailOver || tellModel !== undefined,
           );
         }
         if (canFailOver) {
@@ -2621,8 +2642,9 @@ async function* transformEvents(
             continue;
           }
         }
-        if (canRetry && retry) {
+        if ((canRetry || tellModel) && retry) {
           retried = true;
+          brokenCallNoteSent ||= tellModel !== undefined;
           firstFailure = {
             kind: malformed
               ? "malformed-tool-call"
@@ -2641,9 +2663,9 @@ async function* transformEvents(
             });
           }
           const retryStartedAt = performance.now();
-          const response = await retry
-            .resend(host)
-            .catch((error: Error) => error);
+          const response = await (tellModel?.() ?? retry.resend(host)).catch(
+            (error: Error) => error,
+          );
           if (signal.aborted) {
             if (response instanceof Response) {
               void response.body?.cancel(signal.reason).catch(() => undefined);
