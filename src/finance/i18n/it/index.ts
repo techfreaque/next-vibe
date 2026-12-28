@@ -287,6 +287,14 @@ export const translations: typeof enTranslations = {
     readFailed: "Non è stato possibile leggere i dati per la riconciliazione.",
   },
   spendAlert: {
+    coveredWithinRounding:
+      "Il nostro utilizzo registrato copre l’addebito entro gli arrotondamenti delle ricevute.",
+    timingWithinRounding:
+      "L’utilizzo registrato e gli addebiti in corso coprono l’importo entro gli arrotondamenti delle ricevute.",
+    checkKeyActivity:
+      "Controlla nella dashboard del fornitore l’utilizzo di questa chiave nello stesso intervallo e confrontalo con il registro locale.",
+    checkWalletActivity:
+      "Controlla i movimenti del portafoglio del fornitore nello stesso intervallo e confrontali con il registro locale.",
     debitWindow: "Intervallo del confronto: {{window}}.",
     ledgerEstimate:
       "Costo stimato dal nostro registro di utilizzo: {{amount}}.",

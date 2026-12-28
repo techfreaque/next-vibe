@@ -280,6 +280,14 @@ export const translations: typeof enTranslations = {
     readFailed: "Data pencocokan biaya tidak dapat dibaca.",
   },
   spendAlert: {
+    coveredWithinRounding:
+      "Pemakaian yang tercatat menutup debit dalam batas pembulatan pada bukti tagihan.",
+    timingWithinRounding:
+      "Pemakaian yang tercatat dan tagihan dalam proses menutup debit dalam batas pembulatan pada bukti tagihan.",
+    checkKeyActivity:
+      "Periksa pemakaian kunci ini pada dasbor penyedia untuk periode yang sama, lalu bandingkan dengan catatan lokal.",
+    checkWalletActivity:
+      "Periksa transaksi di dompet penyedia untuk periode yang sama, lalu bandingkan dengan catatan lokal.",
     debitWindow: "Periode perbandingan: {{window}}.",
     ledgerEstimate: "Perkiraan biaya dari catatan pemakaian kami: {{amount}}.",
     titleUnexplained: "Pengeluaran penyedia belum terjelaskan",

@@ -287,6 +287,14 @@ export const translations: typeof enTranslations = {
       "Die Daten für den Kostenabgleich konnten nicht abgerufen werden.",
   },
   spendAlert: {
+    coveredWithinRounding:
+      "Unsere erfasste Nutzung deckt die Abbuchung bis auf Rundungsdifferenzen in den Belegen.",
+    timingWithinRounding:
+      "Die erfasste Nutzung und offene Buchungen decken die Abbuchung bis auf Rundungsdifferenzen in den Belegen.",
+    checkKeyActivity:
+      "Prüfe im Anbieter-Dashboard den Verbrauch dieses Schlüssels im selben Zeitraum und gleiche ihn mit dem lokalen Nutzungsbuch ab.",
+    checkWalletActivity:
+      "Prüfe die Buchungen des Anbieterguthabens im selben Zeitraum und gleiche sie mit dem lokalen Nutzungsbuch ab.",
     debitWindow: "Vergleichszeitraum: {{window}}.",
     ledgerEstimate: "Geschätzte Kosten laut unserem Nutzungsbuch: {{amount}}.",
     titleUnexplained: "Ungeklärte Anbieterausgaben",

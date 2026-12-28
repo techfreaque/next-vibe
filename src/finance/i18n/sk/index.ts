@@ -281,6 +281,14 @@ export const translations: typeof enTranslations = {
     readFailed: "Údaje na porovnanie nákladov sa nepodarilo načítať.",
   },
   spendAlert: {
+    coveredWithinRounding:
+      "Naše zaznamenané využitie pokrýva platbu s odchýlkou zodpovedajúcou zaokrúhľovaniu dokladov.",
+    timingWithinRounding:
+      "Zaznamenané využitie a poplatky v spracovaní pokrývajú platbu s odchýlkou zodpovedajúcou zaokrúhľovaniu dokladov.",
+    checkKeyActivity:
+      "V prehľade poskytovateľa skontrolujte využitie tohto kľúča za rovnaké obdobie a porovnajte ho s miestnou evidenciou.",
+    checkWalletActivity:
+      "Skontrolujte pohyby v peňaženke poskytovateľa za rovnaké obdobie a porovnajte ich s miestnou evidenciou.",
     debitWindow: "Porovnávané obdobie: {{window}}.",
     ledgerEstimate:
       "Odhad nákladov podľa našej evidencie využitia: {{amount}}.",

@@ -286,6 +286,14 @@ export const translations: typeof enTranslations = {
     readFailed: "No se pudieron leer los datos para conciliar los costes.",
   },
   spendAlert: {
+    coveredWithinRounding:
+      "El uso registrado cubre el débito dentro del margen de redondeo de los comprobantes.",
+    timingWithinRounding:
+      "El uso registrado y los cargos en proceso cubren el débito dentro del margen de redondeo de los comprobantes.",
+    checkKeyActivity:
+      "Revisa en el panel del proveedor el uso de esta clave durante el mismo período y compáralo con el registro local.",
+    checkWalletActivity:
+      "Revisa los movimientos del saldo del proveedor durante el mismo período y compáralos con el registro local.",
     debitWindow: "Período de comparación: {{window}}.",
     ledgerEstimate: "Costo estimado según nuestro registro de uso: {{amount}}.",
     titleUnexplained: "Gasto del proveedor sin explicar",

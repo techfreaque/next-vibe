@@ -284,6 +284,14 @@ export const translations: typeof enTranslations = {
     readFailed: "Não foi possível consultar os dados para a conciliação.",
   },
   spendAlert: {
+    coveredWithinRounding:
+      "O uso registrado cobre o débito dentro da margem de arredondamento dos comprovantes.",
+    timingWithinRounding:
+      "O uso registrado e as cobranças em processamento cobrem o débito dentro da margem de arredondamento dos comprovantes.",
+    checkKeyActivity:
+      "Confira no painel do provedor o uso desta chave no mesmo período e compare com o registro local.",
+    checkWalletActivity:
+      "Confira as movimentações da carteira do provedor no mesmo período e compare com o registro local.",
     debitWindow: "Período da comparação: {{window}}.",
     ledgerEstimate:
       "Custo estimado com base no nosso registro de uso: {{amount}}.",

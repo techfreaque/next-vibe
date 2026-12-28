@@ -277,6 +277,14 @@ export const translations: typeof enTranslations = {
     readFailed: "Nie udało się odczytać danych do uzgodnienia kosztów.",
   },
   spendAlert: {
+    coveredWithinRounding:
+      "Zarejestrowane użycie pokrywa obciążenie z dokładnością do zaokrągleń na dokumentach rozliczeniowych.",
+    timingWithinRounding:
+      "Zarejestrowane użycie i opłaty w trakcie rozliczania pokrywają obciążenie z dokładnością do zaokrągleń na dokumentach rozliczeniowych.",
+    checkKeyActivity:
+      "Sprawdź w panelu dostawcy użycie tego klucza w tym samym okresie i porównaj je z lokalną ewidencją.",
+    checkWalletActivity:
+      "Sprawdź operacje w portfelu dostawcy w tym samym okresie i porównaj je z lokalną ewidencją.",
     debitWindow: "Okres porównania: {{window}}.",
     ledgerEstimate:
       "Koszt szacowany na podstawie naszej ewidencji użycia: {{amount}}.",

@@ -841,7 +841,7 @@ const providerSpendAlertMetadata = z.object({
   spendBasis: z.literal("provider-api"),
   ...spendEvidenceSchema.partial().shape,
   providerLabel: z.string(),
-  ledgerExplained: z.boolean(),
+  ledgerExplained: z.boolean().default(false),
   ledgerAboveProvider: z.boolean().optional(),
   ledgerUnderRecorded: z.boolean().optional(),
   ledgerUpstreamCostUsd: z.number().nullable(),

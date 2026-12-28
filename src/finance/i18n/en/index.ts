@@ -273,6 +273,14 @@ export const translations = {
     readFailed: "The reconciliation evidence could not be read.",
   },
   spendAlert: {
+    coveredWithinRounding:
+      "Our recorded usage covers the debit within receipt rounding.",
+    timingWithinRounding:
+      "Recorded usage and charges still settling cover the debit within receipt rounding.",
+    checkKeyActivity:
+      "Check this key’s usage on the provider dashboard for the same window and compare it with the local ledger.",
+    checkWalletActivity:
+      "Check the provider wallet’s activity for the same window and compare it with the local ledger.",
     debitWindow: "Comparison window: {{window}}.",
     ledgerEstimate: "Estimated cost from our usage ledger: {{amount}}.",
     titleUnexplained: "Unexplained provider spend",

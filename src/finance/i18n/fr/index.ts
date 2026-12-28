@@ -283,6 +283,14 @@ export const translations: typeof enTranslations = {
     readFailed: "Impossible de lire les données du rapprochement.",
   },
   spendAlert: {
+    coveredWithinRounding:
+      "Notre utilisation enregistrée couvre le débit aux arrondis près sur les justificatifs.",
+    timingWithinRounding:
+      "L’utilisation enregistrée et les frais en cours de règlement couvrent le débit aux arrondis près sur les justificatifs.",
+    checkKeyActivity:
+      "Vérifiez l’utilisation de cette clé sur le tableau de bord du fournisseur pour la même période, puis comparez-la au registre local.",
+    checkWalletActivity:
+      "Vérifiez les mouvements du portefeuille du fournisseur pour la même période, puis comparez-les au registre local.",
     debitWindow: "Période comparée : {{window}}.",
     ledgerEstimate:
       "Coût estimé d’après notre registre d’utilisation : {{amount}}.",
