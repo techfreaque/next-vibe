@@ -181,7 +181,9 @@ it("rejects a forged Whop webhook", async () => {
   expect(result.success).toBe(false);
 });
 
-it("grants a Whop credit pack once, however often the payment arrives", async () => {
+it.each(["Whop's page", "our own page"])(
+  "grants a Whop credit pack paid on %s once, however often the payment arrives",
+  async (page) => {
   await pgliteReady;
   const created = await createTestUser(
     `whop-pack-${crypto.randomUUID()}@example.test`,
@@ -207,8 +209,10 @@ it("grants a Whop credit pack once, however often the payment arrives", async ()
       paid_at: new Date().toISOString(),
       created_at: new Date().toISOString(),
       membership_id: null,
-      checkout_configuration_id: checkoutId,
+      // Whop names the checkout only for its own page; our form does it itself.
+      checkout_configuration_id: page === "our own page" ? null : checkoutId,
       metadata: {
+        ...(page === "our own page" && { [whopApi.WHOP_CHECKOUT_ID_KEY]: checkoutId }),
         userId,
         type: "credit_pack",
         productId: "credit_pack",
@@ -243,7 +247,8 @@ it("grants a Whop credit pack once, however often the payment arrives", async ()
   } finally {
     await deleteTestUser(userId);
   }
-});
+},
+);
 
 it("keeps same-checkout failures separate and promotes the exact paid retry once", async () => {
   await pgliteReady;
