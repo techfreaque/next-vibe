@@ -434,6 +434,44 @@ export class IncognitoTurnDeliveryCollector {
     }
   }
 
+  /**
+   * A confirmed call can finish after the person stopped the turn, like a
+   * picture that is already being made and paid for. Its result still belongs
+   * to the chat. A newer turn may hold the mailbox by now and keeps its state.
+   */
+  async deliverAfterStop(): Promise<void> {
+    if (!this.finished || this.store === NO_DELIVERY_STORE) {
+      return;
+    }
+    await this.writeInFlight;
+    try {
+      const key = storageKey(this.user, this.threadId);
+      const raw = await this.store.get(key);
+      const existing = raw ? parseStoredDelivery(raw) : null;
+      const base: IncognitoPendingDelivery =
+        existing?.streamingState === ThreadStreamingState.STREAMING
+          ? existing
+          : {
+              // A new id: the browser may be confirming the stopped turn now.
+              deliveryId: crypto.randomUUID(),
+              threadId: this.threadId,
+              streamingState: ThreadStreamingState.IDLE,
+              finishedAt: new Date().toISOString(),
+              messages: existing?.messages ?? [],
+            };
+      await this.store.setWithTtl(
+        key,
+        JSON.stringify({
+          ...base,
+          messages: mergeMessageLists(base.messages, this.rows()),
+        }),
+        INCOGNITO_DELIVERY_TTL_MS,
+      );
+    } catch {
+      // The open page has the result from its event.
+    }
+  }
+
   private enqueueWrite(
     streamingState: ThreadStreamingState,
     finishedAt: string | null,

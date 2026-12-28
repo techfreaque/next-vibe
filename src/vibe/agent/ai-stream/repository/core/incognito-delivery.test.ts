@@ -465,4 +465,37 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
       expect(secondRead.data.messages.map((m) => m.id)).toEqual([msg1, msg2]);
     }
   });
+
+  it("keeps the result of a call that finished after the Stop, and the state of a newer turn", async () => {
+    const threadId = crypto.randomUUID();
+    const callId = crypto.randomUUID();
+    const channel = "user/lead-owner-170/ws-messages";
+    const row = (id: string, content: string): AnyEndpointEventEnvelope =>
+      makeEnvelope(channel, "message-created", {
+        messages: [{ id, threadId, role: ChatMessageRole.TOOL, content }],
+      });
+    const stopped = new IncognitoTurnDeliveryCollector(ownerGuest, threadId);
+    stopped.observePublish("message-created", row(callId, "at work"));
+    await stopped.finish(ThreadStreamingState.IDLE);
+    const before = await readIncognitoDelivery(ownerGuest, threadId);
+
+    stopped.observePublish("message-created", row(callId, "done"));
+    await stopped.deliverAfterStop();
+    const late = await readIncognitoDelivery(ownerGuest, threadId);
+    expect(late?.messages.map((message) => message.content)).toEqual(["done"]);
+    expect(late?.streamingState).toBe(ThreadStreamingState.IDLE);
+    // The browser may confirm the first delivery at this moment.
+    expect(late?.deliveryId).not.toBe(before?.deliveryId);
+
+    const newer = new IncognitoTurnDeliveryCollector(ownerGuest, threadId);
+    newer.observePublish("message-created", row(crypto.randomUUID(), "next"));
+    await Bun.sleep(5);
+    await stopped.deliverAfterStop();
+    const running = await readIncognitoDelivery(ownerGuest, threadId);
+    expect(running?.streamingState).toBe(ThreadStreamingState.STREAMING);
+    expect(running?.messages.map((message) => message.content)).toEqual([
+      "done",
+      "next",
+    ]);
+  });
 });

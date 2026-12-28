@@ -61,7 +61,10 @@ import {
   recordThreadDeletion,
 } from "../../../chat/storage/storage-purge/thread-deletion";
 import { rememberMessageDelete } from "../../../chat/threads/[threadId]/messages/[messageId]/repository";
-import { createMessagesGetEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
+import {
+  createMessagesGetEmitter,
+  type MessagesWsEmit,
+} from "../../../chat/threads/[threadId]/messages/emitter";
 import { ThreadsRepository } from "../../../chat/threads/repository";
 import { getEnvAvailability } from "../../../env-availability";
 import {
@@ -643,6 +646,16 @@ interface AiStreamSetupParams {
   /** Carries the claim a thread created here was inserted with. */
   onThreadEnsured?: (claim?: ThreadRunClaim) => void;
   onAccepted?: (turn: AcceptedTurn) => void;
+  /**
+   * An incognito turn that starts with a decided call. The call can run for
+   * minutes before any answer, so the turn shows itself and can be stopped
+   * from the decision on, like in a stored chat.
+   */
+  incognitoConfirmation?: {
+    emit: MessagesWsEmit;
+    /** Settles the stored reply of a turn that ends without an answer. */
+    finish: (state: ThreadStreamingState) => Promise<void>;
+  };
   /** The message was stored long before this run: a refusal leaves it there. */
   isQueuedStart?: boolean;
   timing: TurnTiming;
@@ -688,6 +701,7 @@ export async function setupAiStream(
         if (params.claimedRunId) {
           await clearSettledBackgroundHeartbeat(run.threadId);
         }
+        await params.incognitoConfirmation?.finish(state.state);
         await emitStreamFinished({
           threadId: run.threadId,
           state: state.state,
@@ -910,7 +924,7 @@ async function prepareAiStream(
       return undefined;
     });
     releaseStreamControl = control.cancel;
-    if (!isIncognito) {
+    if (!isIncognito || params.incognitoConfirmation) {
       const deregister = LocalStreamRuns.register({
         threadId,
         runId: streamRunId,
@@ -927,6 +941,12 @@ async function prepareAiStream(
         runId: streamRunId,
         release: releaseStreamControl,
       });
+    }
+    // Only now: whoever sees the answer running can also stop it.
+    params.incognitoConfirmation?.emit("streaming-state-changed", {
+      responseData: { streamingState: ThreadStreamingState.STREAMING },
+    });
+    if (!isIncognito) {
       // Admission took a free thread and creation a new one. A thread another
       // run still writes to is taken only now: a confirmed tool call after its
       // message accepted the answer, a retry after its model and credit checks.
@@ -1104,6 +1124,7 @@ async function prepareAiStream(
     // only explicit carrier here.
     toolExecutionContext: { ...threadFixtureContext, resolvedMediaSelections },
     resolvedRelayContext,
+    incognitoEmit: params.incognitoConfirmation?.emit,
     onConfirmationClaimed: async (threadId) => {
       await activateStream(threadId, false);
       params.onAccepted?.({ threadId, messageId: aiMessageId });

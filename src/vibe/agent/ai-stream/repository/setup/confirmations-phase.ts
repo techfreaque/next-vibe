@@ -15,6 +15,7 @@ import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context
 
 import { type ToolExecutionContext } from "../../../../core/execution-context";
 import { type ToolCall } from "../../../chat/db";
+import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { ToolConfirmationProcessor } from "../handlers/tool-confirmation-handler";
@@ -49,6 +50,7 @@ export async function runConfirmationsPhase(params: {
   toolExecutionContext: ToolExecutionContext;
   resolvedRelayContext?: ResolvedRelayContext;
   onConfirmationClaimed?: (threadId: string) => Promise<void>;
+  incognitoEmit?: MessagesWsEmit;
 }): Promise<ResponseType<ConfirmationsPhaseResult>> {
   const {
     data,
@@ -116,6 +118,7 @@ export async function runConfirmationsPhase(params: {
     toolExecutionContext: confirmationtoolExecutionContext,
     resolvedRelayContext: params.resolvedRelayContext,
     onConfirmationClaimed: params.onConfirmationClaimed,
+    incognitoEmit: params.incognitoEmit,
   });
 
   if (!confirmationResult.success) {

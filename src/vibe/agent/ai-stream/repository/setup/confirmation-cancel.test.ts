@@ -19,21 +19,31 @@ import { ToolConfirmationProcessor } from "next-vibe/agent/ai-stream/repository/
 import cancelEndpoints from "next-vibe/agent/ai-stream/cancel/definition";
 import streamDefinition from "next-vibe/agent/ai-stream/stream/definition";
 import { scopedTranslation } from "next-vibe/agent/ai-stream/stream/i18n";
-import { chatThreads } from "next-vibe/agent/chat/db";
-import { ThreadStreamingState } from "next-vibe/agent/chat/enum";
+import { chatThreads, type ToolCall } from "next-vibe/agent/chat/db";
+import { ChatMessageRole, ThreadStreamingState } from "next-vibe/agent/chat/enum";
+import { createMessagesEmitter } from "next-vibe/agent/chat/threads/[threadId]/messages/emitter";
 import { NO_SKILL_ID } from "next-vibe/agent/skills/constants";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { ConfirmedExecution } from "next-vibe/execute-tool/repository/confirmed";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+import { z } from "zod";
 
 import { setupAiStream } from "./setup";
 
 const logger = createEndpointLogger(false, defaultLocale);
+
+const published = z.object({
+  streamingState: z.string().optional(),
+  messages: z
+    .array(z.object({ metadata: z.object({ toolCall: z.custom<ToolCall>() }) }))
+    .optional(),
+});
 
 async function readState(
   threadId: string,
@@ -149,5 +159,136 @@ describe("setupAiStream - cancel during a confirmed tool", () => {
     }
     // The late return of the tool must not reopen or re-clear the thread.
     expect((await readState(threadId)).state).toBe(ThreadStreamingState.IDLE);
+  }, 30_000);
+
+  it("shows and stops an incognito turn while its confirmed tool runs, and still delivers the result", async () => {
+    const incognitoThreadId = crypto.randomUUID();
+    const callId = crypto.randomUUID();
+    const started = Promise.withResolvers<void>();
+    const toolDone = Promise.withResolvers<void>();
+    const finished = Promise.withResolvers<ThreadStreamingState>();
+    const runTool = spyOn(ConfirmedExecution, "run").mockImplementation(
+      async ({ toolCall }) => {
+        started.resolve();
+        await toolDone.promise;
+        return {
+          toolResult: { ok: true },
+          toolError: undefined,
+          baseArgs: toolCall.args ?? {},
+          wakeUpPending: false,
+        };
+      },
+    );
+    const calls: ToolCall[] = [];
+    let shownState: string | undefined;
+    const emit = createMessagesEmitter(
+      logger,
+      admin,
+      { threadId: incognitoThreadId, rootFolderId: DefaultFolderId.INCOGNITO },
+      {
+        observePublish: (event, envelope) => {
+          const parsed = published.parse(envelope.responseData);
+          if (event === "streaming-state-changed") {
+            shownState = parsed.streamingState;
+          }
+          for (const message of parsed.messages ?? []) {
+            calls.push(message.metadata.toolCall);
+          }
+          return undefined;
+        },
+      },
+    );
+    const waitingCall: ToolCall = {
+      toolCallId: "call-incognito-stop",
+      toolName: "generate_image",
+      args: { prompt: "a red sky" },
+      requiresConfirmation: true,
+      waitingForConfirmation: true,
+      isConfirmed: false,
+    };
+    const data = streamDefinition.POST.requestSchema.parse({
+      ...streamDefinition.POST.examples?.requests?.default,
+      operation: "send",
+      skill: NO_SKILL_ID,
+      rootFolderId: DefaultFolderId.INCOGNITO,
+      threadId: incognitoThreadId,
+      content: "",
+      messageHistory: [
+        {
+          id: callId,
+          threadId: incognitoThreadId,
+          role: ChatMessageRole.TOOL,
+          content: null,
+          parentId: null,
+          sequenceId: null,
+          authorId: null,
+          authorName: null,
+          isAI: true,
+          model: null,
+          skill: null,
+          errorType: null,
+          errorMessage: null,
+          errorCode: null,
+          metadata: { toolCall: waitingCall },
+          upvotes: 0,
+          downvotes: 0,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ],
+      toolConfirmations: [{ messageId: callId, confirmed: true }],
+    });
+    let setupPromise: ReturnType<typeof setupAiStream> | undefined;
+    try {
+      setupPromise = setupAiStream({
+        data,
+        locale: defaultLocale,
+        logger,
+        aiStreamT: scopedTranslation.scopedT(defaultLocale).t,
+        leadId: admin.leadId,
+        user: admin,
+        userId: admin.id,
+        ipAddress: undefined,
+        request: undefined,
+        onCreditRefusal: () => undefined,
+        extraInstructions: undefined,
+        excludeMemories: undefined,
+        headless: undefined,
+        allowGuestBackgroundCreation: false,
+        subAgentDepth: 0,
+        isRevival: undefined,
+        favoriteIdOverride: undefined,
+        timing: new TurnTiming(performance.now()),
+        incognitoConfirmation: {
+          emit,
+          finish: async (state) => finished.resolve(state),
+        },
+      });
+      await started.promise;
+      // The page shows Stop from here on, and the card no longer asks.
+      expect(shownState).toBe(ThreadStreamingState.STREAMING);
+      expect(calls).toHaveLength(1);
+      expect(calls[0]?.waitingForConfirmation).toBe(false);
+      expect(calls[0]?.status).toBe("pending");
+
+      const cancel = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: cancelEndpoints.POST,
+        user: admin,
+        data: { threadId: incognitoThreadId },
+      });
+      expect(cancel.success, JSON.stringify(cancel)).toBe(true);
+      // The turn ends at the Stop, not when the tool returns.
+      expect(await finished.promise).toBe(ThreadStreamingState.IDLE);
+      expect(calls).toHaveLength(1);
+    } finally {
+      toolDone.resolve();
+      const result = await setupPromise;
+      runTool.mockRestore();
+      expect(result?.success && "confirmationOnly" in result.data).toBe(true);
+    }
+    expect(calls).toHaveLength(2);
+    expect(calls[1]?.status).toBe("completed");
+    expect(calls[1]?.result).toEqual({ ok: true });
   }, 30_000);
 });

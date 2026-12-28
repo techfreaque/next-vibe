@@ -28,7 +28,10 @@ import {
   chatThreads,
 } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
-import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
+import {
+  createMessagesEmitter,
+  type MessagesWsEmit,
+} from "../../../chat/threads/[threadId]/messages/emitter";
 import type { AiStreamT } from "../../stream/i18n";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import { walkToLeafMessage } from "../core/tree-walk";
@@ -63,6 +66,8 @@ class ToolConfirmationHandler {
     toolExecutionContext: ToolExecutionContext;
     resolvedRelayContext?: ResolvedRelayContext;
     onConfirmationClaimed?: (threadId: string) => Promise<void>;
+    /** Messages channel of an incognito chat. Unset for a stored chat. */
+    incognitoEmit?: MessagesWsEmit;
   }): Promise<
     ResponseType<{
       threadId: string;
@@ -149,18 +154,35 @@ class ToolConfirmationHandler {
       return alreadyDecided;
     }
 
-    if (!isIncognito) {
-      const toolCallAfterDecision: ToolCall =
-        toolConfirmation.confirmed &&
-        toolCall.callbackMode !== CallbackMode.WAKE_UP
-          ? {
-              ...toolCall,
-              waitingForConfirmation: false,
-              isConfirmed: true,
-              status: "pending",
-              result: undefined,
-            }
-          : { ...toolCall, waitingForConfirmation: false };
+    const toolCallAfterDecision: ToolCall =
+      toolConfirmation.confirmed &&
+      toolCall.callbackMode !== CallbackMode.WAKE_UP
+        ? {
+            ...toolCall,
+            waitingForConfirmation: false,
+            isConfirmed: true,
+            status: "pending",
+            result: undefined,
+          }
+        : { ...toolCall, waitingForConfirmation: false };
+    // No stored row to claim: the browser holds the call and hears here that it
+    // is decided, so it shows the call at work and never asks for it twice.
+    const emitIncognitoCall = (decided: ToolCall): void => {
+      params.incognitoEmit?.("tool-result", {
+        responseData: {
+          messages: [
+            {
+              id: toolConfirmation.messageId,
+              metadata: { toolCall: decided },
+            },
+          ],
+        },
+      });
+    };
+    if (isIncognito) {
+      emitIncognitoCall(toolCallAfterDecision);
+      await params.onConfirmationClaimed?.(toolMessage.threadId);
+    } else {
       const [claimed] = await db
         .update(chatMessages)
         .set({
@@ -265,6 +287,8 @@ class ToolConfirmationHandler {
         if (msgIndex >= 0) {
           messageHistory[msgIndex].metadata = { toolCall: inPlaceToolCall };
         }
+        // Now, not with the answer: a stopped turn has no answer to carry it.
+        emitIncognitoCall(inPlaceToolCall);
         logger.debug("[Tool Confirmation] Tool executed (incognito in-place)", {
           hasResult: !!toolResult,
           hasError: !!toolError,
@@ -425,6 +449,7 @@ class ToolConfirmationHandler {
         if (msgIndex >= 0) {
           messageHistory[msgIndex].metadata = { toolCall: inPlaceRejected };
         }
+        emitIncognitoCall(inPlaceRejected);
         logger.debug(
           "[Tool Confirmation] Tool rejected by user (incognito in-place)",
         );
@@ -667,6 +692,8 @@ export class ToolConfirmationProcessor {
     toolExecutionContext: ToolExecutionContext;
     resolvedRelayContext?: ResolvedRelayContext;
     onConfirmationClaimed?: (threadId: string) => Promise<void>;
+    /** Messages channel of an incognito chat. Unset for a stored chat. */
+    incognitoEmit?: MessagesWsEmit;
   }): Promise<
     ResponseType<
       Array<{
@@ -711,6 +738,7 @@ export class ToolConfirmationProcessor {
           toolExecutionContext: params.toolExecutionContext,
           resolvedRelayContext: params.resolvedRelayContext,
           onConfirmationClaimed: params.onConfirmationClaimed,
+          incognitoEmit: params.incognitoEmit,
         });
 
       if (!confirmResult.success) {

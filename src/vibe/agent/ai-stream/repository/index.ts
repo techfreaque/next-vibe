@@ -1826,7 +1826,29 @@ export class AiStreamRepository {
       };
     }
 
+    const newIncognitoRun = (threadId: string): IncognitoTurnDeliveryCollector =>
+      new IncognitoTurnDeliveryCollector(
+        user,
+        threadId,
+        // An inference relay stores nothing here, but still names its own rows.
+        relayReceiver ? NO_DELIVERY_STORE : undefined,
+        data.messageHistory ?? [],
+      );
+    // A decided call runs before the answer: its rows are this turn's first.
+    const confirmedIncognitoRun =
+      data.rootFolderId === DefaultFolderId.INCOGNITO &&
+      data.threadId &&
+      data.toolConfirmations?.length
+        ? {
+            threadId: data.threadId,
+            delivery: newIncognitoRun(data.threadId),
+          }
+        : null;
+
     let creditRefusal: SetupCreditRefusal | undefined;
+    // A decided call answers the request before it runs. A refusal after it has
+    // no request left to answer and must reach the chat as a message.
+    let answeredBeforeSetup = false;
     endAccess();
     const setupResult = await setupAiStream({
       timing,
@@ -1872,7 +1894,38 @@ export class AiStreamRepository {
       },
       onThreadEnsured,
       // A caller that waits hears it from the run, past every check.
-      onAccepted: awaitResult ? undefined : onAccepted,
+      onAccepted: awaitResult
+        ? undefined
+        : (turn): void => {
+            answeredBeforeSetup = true;
+            onAccepted?.(turn);
+          },
+      incognitoConfirmation: confirmedIncognitoRun
+        ? {
+            emit: createMessagesEmitter(
+              logger,
+              user,
+              {
+                threadId: confirmedIncognitoRun.threadId,
+                rootFolderId: data.rootFolderId,
+                resolvedRelayContext,
+              },
+              {
+                relayToCaller: relayReceiver === true,
+                observePublish: (event, envelope) => {
+                  confirmedIncognitoRun.delivery.observePublish(
+                    event,
+                    envelope,
+                  );
+                  void confirmedIncognitoRun.delivery.deliverAfterStop();
+                  return undefined;
+                },
+              },
+            ),
+            finish: (state): Promise<void> =>
+              confirmedIncognitoRun.delivery.finish(state),
+          }
+        : undefined,
     });
 
     if (!setupResult.success) {
@@ -2012,6 +2065,7 @@ export class AiStreamRepository {
         !(drainRevivalRunId && isCreditRefusal) &&
         (!isPersonTurn ||
           !request ||
+          answeredBeforeSetup ||
           cronTaskId ||
           errorCode !== ErrorResponseTypes.PAYMENT_REQUIRED.errorCode)
       ) {
@@ -2023,6 +2077,9 @@ export class AiStreamRepository {
           cronTaskId,
           threadUncreated,
           requestHeaders: request?.headers,
+          acceptedTip: answeredBeforeSetup
+            ? data.toolConfirmations?.at(-1)?.messageId
+            : undefined,
         });
       }
       return isCreditRefusal && creditRefusal
@@ -2182,26 +2239,11 @@ export class AiStreamRepository {
     // Array supports parallel wakeUp tools: each completion pushes its payload; all are processed sequentially.
     const capturedWakeUpPayloads: WakeUpPayload[] = [];
 
-    const incognitoDelivery =
-      isIncognito && !relayReceiver
-        ? new IncognitoTurnDeliveryCollector(
-            user,
-            threadResultThreadId,
-            undefined,
-            data.messageHistory ?? [],
-          )
-        : null;
-    // An inference relay stores nothing here, but still names its own rows.
-    const incognitoRun =
-      incognitoDelivery ??
-      (isIncognito
-        ? new IncognitoTurnDeliveryCollector(
-            user,
-            threadResultThreadId,
-            NO_DELIVERY_STORE,
-            data.messageHistory ?? [],
-          )
-        : null);
+    const incognitoRun = isIncognito
+      ? (confirmedIncognitoRun?.delivery ??
+        newIncognitoRun(threadResultThreadId))
+      : null;
+    const incognitoDelivery = relayReceiver ? null : incognitoRun;
 
     // Create emitter on the messages channel - events are owned by messages endpoint.
     const wsEmit: MessagesWsEmit = createMessagesEmitter(
