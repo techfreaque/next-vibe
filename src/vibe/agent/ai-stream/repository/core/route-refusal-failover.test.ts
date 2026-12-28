@@ -55,6 +55,8 @@ import {
   isProviderRequestFailureLogged,
   PROVIDER_FAILURE_LOGGED_HEADER,
   PROVIDER_FAILURE_PENDING_HEADER,
+  registerPendingProviderReceipt,
+  settlePendingProviderReceipt,
 } from "../../providers/shared/provider-failure-receipt";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../stream/i18n";
@@ -1523,6 +1525,50 @@ describe("empty close after the written answer", () => {
       );
     }
   });
+
+  it.each([ApiProvider.NANO_GPT, ApiProvider.OPENUNCENSORED])(
+    "keeps the %s provider's receipt pending when the same route can retry",
+    (apiProvider) => {
+      const model = chatModelOptionsPool.find(
+        (option) => option.apiProvider === apiProvider,
+      );
+      if (!model) {
+        expect.unreachable(`Expected a ${apiProvider} route`);
+        return;
+      }
+      const requestId = `fixture-no-alternate-${apiProvider}`;
+      const flush = mock();
+      const logger = createEndpointLogger(false, "en-US");
+      registerPendingProviderReceipt(requestId, flush);
+      logRouteRefusalOutcome(
+        model,
+        {
+          kind: "upstream-overloaded",
+          recovered: false,
+          ending: "no-other-route",
+          sdkRetries: true,
+          error: new APICallError({
+            message: "Temporarily overloaded",
+            url: "https://example.test/completions",
+            requestBodyValues: {},
+            statusCode: 429,
+            responseHeaders: {
+              "x-request-id": requestId,
+              [PROVIDER_FAILURE_PENDING_HEADER]: "1",
+            },
+          }),
+          nextError: null,
+        },
+        { logger, threadId: null, source: "chat" },
+        undefined,
+      );
+      expect(flush).not.toHaveBeenCalled();
+      expect(settlePendingProviderReceipt(requestId, { recovered: true })).toBe(
+        true,
+      );
+      expect(flush).toHaveBeenCalledWith({ recovered: true });
+    },
+  );
 
   it("logs both routes' empty close as owed nothing only when the prompt owed nothing", () => {
     // Prod 2026-12-18 11:02 XWzs9e8mACe9ARgP: answer + rename-thread, then
