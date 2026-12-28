@@ -7,6 +7,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 
 import { getRouteHandler } from "@/generated/routes/handlers";
 
+import * as envAvailability from "../env-availability";
 import { ApiProvider, chargeForRouteCredits } from "../models/models";
 import { retiredModelMessage } from "../models/retired-model-message";
 import * as media from "../shared/media-generation";
@@ -149,6 +150,11 @@ it("prices omitted Veo guide durations at eight seconds, snaps an AI four and re
     providerModel: "google/veo-3.1-fast",
   };
   spyOn(models, "getVideoGenModelById").mockReturnValue(model);
+  // The provider's key belongs to the case, not to the machine it runs on.
+  spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+    ...(await envAvailability.getEnvAvailability()),
+    openRouter: true,
+  });
   const { t } = scopedTranslation.scopedT("en-US");
   const balance = spyOn(media, "checkMediaBalance").mockResolvedValue(
     fail({
