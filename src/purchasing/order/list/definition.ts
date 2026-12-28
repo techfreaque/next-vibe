@@ -95,7 +95,7 @@ const fields = customWidgetObject({
     overdue: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.BOOLEAN,
-      label: "dashboard.get.widget.overdue" as const,
+      label: "orderList.get.lateDeliveries" as const,
       schema: z.boolean().optional(),
     }),
 
@@ -241,7 +241,7 @@ const { GET } = createEndpoint({
       presets: [
         {
           id: "late",
-          title: "dashboard.get.widget.overdue",
+          title: "orderList.get.lateDeliveries",
           request: { overdue: true },
         },
         {

@@ -1,0 +1,124 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    purchasing: "Pembelian",
+  },
+  get: {
+    title: "Angka pembelian",
+    titleShort: "Angka",
+    description:
+      "Pembayaran ke pemasok, pesanan terbuka dan pengiriman, sebagai angka untuk dasbor.",
+    fields: {
+      companyId: {
+        label: "Perusahaan",
+        description: "Perusahaan yang data pembayarannya ingin ditampilkan",
+      },
+      range: "Periode",
+      figures: "Hanya angka ini",
+    },
+    figures: {
+      paidToSuppliers: {
+        label: "Dibayar ke pemasok",
+        description: "Pembayaran bank yang cocok dengan pemasok",
+      },
+      paymentsWithoutBill: {
+        label: "Pembayaran tanpa tagihan",
+        description: "Pembayaran bank ke pemasok yang belum punya tagihan",
+      },
+      topSuppliers: {
+        label: "Pemasok terbesar",
+      },
+      draftOrders: {
+        label: "Draf pesanan",
+      },
+      confirmedOrders: {
+        label: "Pesanan dikonfirmasi",
+      },
+      ordersToReceive: {
+        label: "Menunggu pengiriman",
+        description:
+          "Pesanan terkirim atau dikonfirmasi yang barangnya belum lengkap",
+      },
+      lateDeliveries: {
+        label: "Pengiriman terlambat",
+      },
+      activeSuppliers: {
+        label: "Pemasok aktif",
+      },
+      openOrderValue: {
+        label: "Nilai pesanan terbuka",
+        description:
+          "Yang masih harus dikirim dari pesanan terkirim dan dikonfirmasi",
+      },
+      upcomingDeliveries: {
+        label: "Pengiriman mendatang",
+      },
+    },
+    payments: {
+      one: "1 pembayaran",
+      many: "{{count}} pembayaran",
+    },
+    dueSoon: {
+      one: "1 dijadwalkan dalam 7 hari",
+      many: "{{count}} dijadwalkan dalam 7 hari",
+    },
+    columns: {
+      supplier: "Pemasok",
+      bills: "Tagihan",
+      withoutBill: "Tanpa tagihan",
+      paid: "Dibayar",
+      billed: "Ditagih",
+      order: "Pesanan",
+      expected: "Perkiraan tiba",
+      total: "Total pesanan",
+    },
+    late: "Terlambat",
+    links: {
+      orders: "Semua pesanan pembelian",
+      suppliers: "Pemasok",
+    },
+    errors: {
+      validation: {
+        title: "Kesalahan validasi",
+        description: "Parameter permintaan tidak valid",
+      },
+      network: {
+        title: "Gangguan jaringan",
+        description: "Gangguan koneksi jaringan",
+      },
+      unauthorized: {
+        title: "Perlu masuk",
+        description: "Perlu autentikasi",
+      },
+      forbidden: {
+        title: "Akses ditolak",
+        description: "Hanya anggota perusahaan ini yang dapat mengaksesnya",
+      },
+      notFound: {
+        title: "Tidak ditemukan",
+        description: "Perusahaan tidak ditemukan",
+      },
+      server: {
+        title: "Kesalahan server",
+        description: "Terjadi kesalahan internal server",
+      },
+      unknown: {
+        title: "Kesalahan tak dikenal",
+        description: "Terjadi kesalahan tak dikenal",
+      },
+      unsavedChanges: {
+        title: "Perubahan belum disimpan",
+        description: "Ada perubahan yang belum disimpan",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Terjadi konflik",
+      },
+    },
+    success: {
+      title: "Berhasil",
+      description: "Data dasbor dimuat",
+    },
+  },
+};

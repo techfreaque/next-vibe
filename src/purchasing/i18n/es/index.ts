@@ -2,18 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   spend: {
-    paidMonth: "Pagado este mes",
     paidYear: "Pagado en {{year}}",
     billsYear: "Facturas en {{year}}",
     withoutBill: "Pagos sin factura",
-    withoutBillHint:
-      "Pagos bancarios a proveedores en {{year}} que aún no tienen factura",
-    topVendors: "Principales proveedores {{year}}",
-    recentBills: "Últimas facturas",
-    noSpend:
-      "Todavía no hay facturas de proveedores ni pagos bancarios en {{year}}.",
-    colSupplier: "Proveedor",
-    colPaid: "Pagado",
     colBills: "Facturas",
     colMissing: "Sin factura",
     colDate: "Fecha",
@@ -22,7 +13,6 @@ export const translations: typeof enTranslations = {
     colStatus: "Estado",
     colText: "Concepto bancario",
     colAmount: "Importe",
-    allBills: "Todas las facturas",
     year: "Año",
     yearHint:
       "Año natural para gastos y facturas. Vacío significa el año en curso.",
@@ -814,6 +804,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Pedidos",
       description:
         "Listar pedidos de compra para una empresa con filtro de estado opcional.",
+      lateDeliveries: "Entregas atrasadas",
       widget: {
         newOrder: "Nueva Orden de Compra",
         empty: "No hay órdenes de compra encontradas.",
@@ -1616,91 +1607,6 @@ export const translations: typeof enTranslations = {
   },
 
   // Purchasing Dashboard
-  dashboard: {
-    get: {
-      title: "Información general sobre adquisiciones",
-      titleShort: "Sinopsis",
-      description:
-        "instantánea en vivo de pedidos de compra y actividad del proveedor para su empresa.",
-      widget: {
-        openValue: "Valor de pedidos abiertos",
-        settledBills: "Facturas liquidadas este mes",
-        deliveries: "Entregas pendientes",
-        order: "Pedido",
-        supplier: "Proveedor",
-        expected: "Fecha prevista",
-        orderTotal: "Total del pedido",
-        noDeliveries:
-          "No hay entregas pendientes. Los pedidos enviados y confirmados aparecen aquí hasta recibir la mercancía.",
-        overdue: "Entregas atrasadas",
-        dueSeven: "Vencen en los próximos 7 días",
-        kpiDraft: "Proyectos",
-        kpiConfirmed: "Confirmado",
-        kpiAwaitingReceipt: "Awaiting Receipt",
-        kpiActiveVendors: "Proveedores activos",
-        warningDueThisWeek:
-          "Hay un pedido previsto para esta semana. Revisa la fecha de entrega.",
-        warningDueThisWeekPlural:
-          "Hay {{count}} pedidos previstos para esta semana. Revisa las fechas de entrega.",
-        navNewPo: "Nueva Orden de Compra",
-        navAllPos: "Todas las órdenes de compra",
-        navVendors: "Proveedores",
-        navNewVendor: "Nuevo proveedor",
-        loading: "Cargando…",
-      },
-      companyId: {
-        label: "Company",
-        description:
-          "Empresa para mostrar estadísticas de compra para (opcional)",
-      },
-      errors: {
-        validation: {
-          title: "Error de validación",
-          description: "Comprobación de campos necesarios",
-        },
-        unauthorized: {
-          title: "No se registró",
-          description: "Inicie sesión para ver la vista general de la compra",
-        },
-        forbidden: {
-          title: "Acceso denegado",
-          description: "No hay acceso a esta empresa",
-        },
-        conflict: { title: "Conflicto", description: "Conflicto de datos" },
-        server: {
-          title: "Error del servidor",
-          description: "Failed to load purchase overview",
-        },
-        unknown: {
-          title: "Error desconocido",
-          description: "Ocurrió un error inesperado",
-        },
-        network: {
-          title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
-        },
-        notFound: {
-          title: "No encontrado",
-          description: "Compañía no encontrada",
-        },
-        unsavedChanges: {
-          title: "Cambios sin guardar",
-          description: "Tienes cambios sin guardar",
-        },
-      },
-      success: {
-        title: "Cargadora de pizarra",
-        description: "Vista general de compra recuperada",
-      },
-      response: {
-        draftCount: "Proyecto de órdenes de compra",
-        confirmedCount: "Órdenes de compra confirmadas",
-        awaitingReceiptCount: "Awaiting Receipt",
-        activeVendorCount: "Proveedores activos",
-        dueThisWeekCount: "Debido a esta semana",
-      },
-    },
-  },
 
   // PO cancel
   orderCancel: {

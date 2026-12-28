@@ -1,16 +1,8 @@
 export const translations = {
   spend: {
-    paidMonth: "Paid this month",
     paidYear: "Paid in {{year}}",
     billsYear: "Bills in {{year}}",
     withoutBill: "Payments without a bill",
-    withoutBillHint:
-      "Bank payments to suppliers in {{year}} with no bill attached",
-    topVendors: "Top suppliers {{year}}",
-    recentBills: "Latest bills",
-    noSpend: "No supplier bills or bank payments in {{year}} yet.",
-    colSupplier: "Supplier",
-    colPaid: "Paid",
     colBills: "Bills",
     colMissing: "Without bill",
     colDate: "Date",
@@ -19,7 +11,6 @@ export const translations = {
     colStatus: "Status",
     colText: "Bank text",
     colAmount: "Amount",
-    allBills: "All bills",
     year: "Year",
     yearHint:
       "Calendar year for spend and bills. Empty means the current year.",
@@ -796,6 +787,7 @@ export const translations = {
       titleShort: "Orders",
       description:
         "List purchase orders for a company with optional status filter.",
+      lateDeliveries: "Late deliveries",
       widget: {
         newOrder: "New purchase order",
         empty: "No purchase orders found.",
@@ -1581,87 +1573,6 @@ export const translations = {
   },
 
   // Purchasing Dashboard
-  dashboard: {
-    get: {
-      title: "Purchasing overview",
-      titleShort: "Overview",
-      description:
-        "Live snapshot of purchase orders and supplier activity for your company.",
-      widget: {
-        openValue: "Open order value",
-        settledBills: "Bills settled this month",
-        deliveries: "Upcoming deliveries",
-        order: "Order",
-        supplier: "Supplier",
-        expected: "Expected",
-        orderTotal: "Order total",
-        noDeliveries:
-          "No deliveries outstanding. Sent and confirmed orders appear here until their goods are received.",
-        overdue: "Late deliveries",
-        dueSeven: "Due in the next 7 days",
-        kpiDraft: "Drafts",
-        kpiConfirmed: "Confirmed",
-        kpiAwaitingReceipt: "Awaiting receipt",
-        kpiActiveVendors: "Active suppliers",
-        warningDueThisWeek:
-          "One purchase order is due this week. Check its delivery date.",
-        warningDueThisWeekPlural:
-          "{{count}} purchase orders are due this week. Check their delivery dates.",
-        navNewPo: "New purchase order",
-        navAllPos: "All purchase orders",
-        navVendors: "Suppliers",
-        navNewVendor: "New supplier",
-        loading: "Loading…",
-      },
-      companyId: {
-        label: "Company",
-        description: "Company to show purchasing stats for (optional)",
-      },
-      errors: {
-        validation: {
-          title: "Validation error",
-          description: "Check required fields",
-        },
-        unauthorized: {
-          title: "Not signed in",
-          description: "Sign in to view purchasing overview",
-        },
-        forbidden: {
-          title: "Access denied",
-          description: "No access to this company",
-        },
-        conflict: { title: "Conflict", description: "Data conflict" },
-        server: {
-          title: "Server error",
-          description: "Failed to load purchasing overview",
-        },
-        unknown: {
-          title: "Unknown error",
-          description: "An unexpected error occurred",
-        },
-        network: {
-          title: "Network error",
-          description: "Check your connection and try again",
-        },
-        notFound: { title: "Not found", description: "Company not found" },
-        unsavedChanges: {
-          title: "Unsaved changes",
-          description: "You have unsaved changes",
-        },
-      },
-      success: {
-        title: "Dashboard loaded",
-        description: "Purchasing overview retrieved",
-      },
-      response: {
-        draftCount: "Draft purchase orders",
-        confirmedCount: "Confirmed purchase orders",
-        awaitingReceiptCount: "Awaiting receipt",
-        activeVendorCount: "Active suppliers",
-        dueThisWeekCount: "Due this week",
-      },
-    },
-  },
 
   // PO cancel
   orderCancel: {

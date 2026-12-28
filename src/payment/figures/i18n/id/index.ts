@@ -45,6 +45,15 @@ export const translations: typeof enTranslations = {
       recentQuotes: {
         label: "Penawaran terbaru",
       },
+      billsReceived: {
+        label: "Tagihan diterima",
+      },
+      billsSettled: {
+        label: "Tagihan lunas",
+      },
+      recentBills: {
+        label: "Tagihan pemasok terbaru",
+      },
     },
     documents: {
       one: "1 dokumen",
@@ -55,6 +64,8 @@ export const translations: typeof enTranslations = {
       many: "{{count}} draf",
     },
     columns: {
+      supplier: "Pemasok",
+      date: "Tanggal",
       customer: "Pelanggan",
       number: "Nomor",
       due: "Jatuh tempo",

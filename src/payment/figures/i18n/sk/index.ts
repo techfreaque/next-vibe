@@ -44,6 +44,15 @@ export const translations: typeof enTranslations = {
       recentQuotes: {
         label: "Nedávne cenové ponuky",
       },
+      billsReceived: {
+        label: "Prijaté faktúry",
+      },
+      billsSettled: {
+        label: "Uhradené faktúry",
+      },
+      recentBills: {
+        label: "Najnovšie prijaté faktúry",
+      },
     },
     documents: {
       one: "1 doklad",
@@ -54,6 +63,8 @@ export const translations: typeof enTranslations = {
       many: "Počet konceptov: {{count}}",
     },
     columns: {
+      supplier: "Dodávateľ",
+      date: "Dátum",
       customer: "Zákazník",
       number: "Číslo",
       due: "Splatné",

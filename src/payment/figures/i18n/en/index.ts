@@ -42,6 +42,15 @@ export const translations = {
       recentQuotes: {
         label: "Recent quotes",
       },
+      billsReceived: {
+        label: "Bills received",
+      },
+      billsSettled: {
+        label: "Bills settled",
+      },
+      recentBills: {
+        label: "Latest bills",
+      },
     },
     documents: {
       one: "1 document",
@@ -52,6 +61,8 @@ export const translations = {
       many: "{{count}} drafts",
     },
     columns: {
+      supplier: "Supplier",
+      date: "Date",
       customer: "Customer",
       number: "Number",
       due: "Due",

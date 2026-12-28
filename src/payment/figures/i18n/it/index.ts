@@ -44,6 +44,15 @@ export const translations: typeof enTranslations = {
       recentQuotes: {
         label: "Preventivi recenti",
       },
+      billsReceived: {
+        label: "Fatture ricevute",
+      },
+      billsSettled: {
+        label: "Fatture saldate",
+      },
+      recentBills: {
+        label: "Ultime fatture dei fornitori",
+      },
     },
     documents: {
       one: "1 documento",
@@ -54,6 +63,8 @@ export const translations: typeof enTranslations = {
       many: "{{count}} bozze",
     },
     columns: {
+      supplier: "Fornitore",
+      date: "Data",
       customer: "Cliente",
       number: "Numero",
       due: "Scadenza",

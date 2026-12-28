@@ -10,8 +10,10 @@ import {
   count,
   desc,
   eq,
+  gte,
   inArray,
   isNull,
+  lt,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -33,10 +35,10 @@ import {
   textColumn,
   wantsFigure,
 } from "next-vibe/dataflow/dashboard/figures";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
 import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { StatusPillVariant } from "next-vibe/ui/components/status-pill";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 
 import { companies } from "@/companies/db";
@@ -47,7 +49,7 @@ import {
   getInvoiceOpenBalanceParts,
 } from "@/finance/document-balance";
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
-import { documentStatusVariant } from "@/finance/document-status";
+import { documentRowTone } from "@/finance/document-status";
 
 import { paymentBills, paymentEstimates, paymentInvoices } from "../db";
 import { BillStatus, EstimateStatus, InvoiceStatus } from "../enum";
@@ -64,6 +66,7 @@ import type {
 import { type PaymentFiguresT, scopedTranslation } from "./i18n";
 
 const RECENT_LIMIT = 5;
+const RECENT_BILLS_LIMIT = 8;
 const UNPAID_BILL = [
   BillStatus.RECEIVED,
   BillStatus.APPROVED,
@@ -74,6 +77,8 @@ interface Scope {
   companyId: string;
   currency: string;
   canWrite: boolean;
+  /** For figures about a period: the asked one, or this month. */
+  range: { from: Date; to: Date };
   /** Start of today: due before it means overdue. */
   today: Date;
   locale: CountryLanguage;
@@ -81,15 +86,6 @@ interface Scope {
 }
 
 type Records = NonNullable<PaymentFiguresResponseOutput["recentInvoices"]>;
-type Row = Records["rows"][number];
-
-const ROW_TONE: Partial<Record<StatusPillVariant, NonNullable<Row["tone"]>>> = {
-  danger: "critical",
-  warning: "warning",
-  success: "good",
-  muted: "quiet",
-  cancelled: "quiet",
-};
 
 export class PaymentFiguresRepository {
   static async read(
@@ -126,6 +122,7 @@ export class PaymentFiguresRepository {
         companyId,
         currency: company?.currency ?? "EUR",
         canWrite: canManageCompanyDocuments(role),
+        range: data.range ?? sensePeriodRange("this-month"),
         today,
         locale,
         t,
@@ -134,27 +131,36 @@ export class PaymentFiguresRepository {
         receivables,
         unpaidBills,
         billsToPay,
+        billsReceived,
+        billsSettled,
         draftInvoices,
         sentQuotes,
         recentInvoices,
         recentQuotes,
+        recentBills,
       ] = await Promise.all([
         wants("openInvoices", "overdueInvoices") ? readReceivables(scope) : {},
         wants("unpaidBills") ? readUnpaidBills(scope) : undefined,
         wants("billsToPay") ? readBillsToPay(scope) : undefined,
+        wants("billsReceived") ? readBillsReceived(scope) : undefined,
+        wants("billsSettled") ? readBillsSettled(scope) : undefined,
         wants("draftInvoices") ? readDraftInvoices(scope) : undefined,
         wants("sentQuotes") ? readSentQuotes(scope) : undefined,
         wants("recentInvoices") ? readRecentInvoices(scope) : undefined,
         wants("recentQuotes") ? readRecentQuotes(scope) : undefined,
+        wants("recentBills") ? readRecentBills(scope) : undefined,
       ]);
       return success({
         ...receivables,
         unpaidBills,
         billsToPay,
+        billsReceived,
+        billsSettled,
         draftInvoices,
         sentQuotes,
         recentInvoices,
         recentQuotes,
+        recentBills,
       });
     } catch (error) {
       logger.error("Failed to read billing figures", parseError(error));
@@ -186,6 +192,17 @@ function sumOf<TRow>(
   pick: (row: TRow) => number,
 ): number {
   return rows.reduce((sum, row) => sum + pick(row), 0);
+}
+
+function billsDatedIn(
+  companyId: string,
+  range: Scope["range"],
+): SQL | undefined {
+  return and(
+    eq(paymentBills.companyId, companyId),
+    gte(paymentBills.billDate, range.from),
+    lt(paymentBills.billDate, range.to),
+  );
 }
 
 async function readReceivables({
@@ -310,6 +327,53 @@ async function readBillsToPay({
       t,
     ),
     link: listLink("coa-payables-aging", t("get.links.bills"), companyId),
+  });
+}
+
+async function readBillsReceived({
+  companyId,
+  range,
+  t,
+}: Scope): Promise<PaymentFiguresResponseOutput["billsReceived"]> {
+  const [row] = await db
+    .select({ count: count() })
+    .from(paymentBills)
+    .where(billsDatedIn(companyId, range));
+  return countFigure(row?.count ?? 0, {
+    link: listLink("payment-bill-list", t("get.links.bills"), companyId),
+    range,
+  });
+}
+
+async function readBillsSettled({
+  companyId,
+  currency,
+  range,
+  t,
+}: Scope): Promise<PaymentFiguresResponseOutput["billsSettled"]> {
+  const rows = await db
+    .select({
+      currency: paymentBills.currency,
+      count: count(),
+      amount: sql`coalesce(sum(${paymentBills.total}), 0)`.mapWith(Number),
+    })
+    .from(paymentBills)
+    .where(
+      and(
+        eq(paymentBills.companyId, companyId),
+        eq(paymentBills.status, BillStatus.PAID),
+        gte(paymentBills.paidAt, range.from),
+        lt(paymentBills.paidAt, range.to),
+      ),
+    )
+    .groupBy(paymentBills.currency);
+  return moneyFigure(rows, currency, {
+    note: documentNote(
+      sumOf(rows, (row) => row.count),
+      t,
+    ),
+    link: listLink("payment-bill-list", t("get.links.bills"), companyId),
+    range,
   });
 }
 
@@ -467,12 +531,10 @@ async function readRecentInvoices({
       });
       return {
         key: row.id,
-        tone: ROW_TONE[
-          documentStatusVariant(row.status, {
-            overdue: shown === InvoiceDisplayStatus.OVERDUE,
-            partialPayment: shown === InvoiceDisplayStatus.PARTLY_PAID,
-          })
-        ],
+        tone: documentRowTone(row.status, {
+          overdue: shown === InvoiceDisplayStatus.OVERDUE,
+          partialPayment: shown === InvoiceDisplayStatus.PARTLY_PAID,
+        }),
         cells: {
           customer: row.customer ?? t("get.noCustomer"),
           number:
@@ -565,7 +627,7 @@ async function readRecentQuotes({
       const step = canWrite ? quoteStep(row.id, row.status, t) : undefined;
       return {
         key: row.id,
-        tone: ROW_TONE[documentStatusVariant(row.status)],
+        tone: documentRowTone(row.status),
         cells: {
           customer: row.customer ?? t("get.noCustomer"),
           number: row.number,
@@ -581,5 +643,66 @@ async function readRecentQuotes({
         ...(step ? { actions: [step] } : {}),
       };
     }),
+  };
+}
+
+async function readRecentBills({
+  companyId,
+  range,
+  locale,
+  t,
+}: Scope): Promise<Records> {
+  const where = billsDatedIn(companyId, range);
+  const [rows, [total]] = await Promise.all([
+    db
+      .select({
+        id: paymentBills.id,
+        number: paymentBills.billNumber,
+        supplier: sql<string>`coalesce(${contactPartners.name}, ${paymentBills.supplierName})`,
+        date: paymentBills.billDate,
+        status: paymentBills.status,
+        currency: paymentBills.currency,
+        total: paymentBills.total,
+      })
+      .from(paymentBills)
+      .leftJoin(
+        contactPartners,
+        and(
+          eq(contactPartners.id, paymentBills.vendorId),
+          eq(contactPartners.companyId, paymentBills.companyId),
+        ),
+      )
+      .where(where)
+      .orderBy(desc(paymentBills.billDate), desc(paymentBills.createdAt))
+      .limit(RECENT_BILLS_LIMIT),
+    db.select({ value: count() }).from(paymentBills).where(where),
+  ]);
+  const { t: paymentT } = paymentTranslation.scopedT(locale);
+  return {
+    kind: "records",
+    columns: [
+      dateColumn("date", t("get.columns.date")),
+      textColumn("supplier", t("get.columns.supplier")),
+      textColumn("number", t("get.columns.number")),
+      statusColumn("status", t("get.columns.status")),
+      ...moneyColumns("total", t("get.columns.total")),
+    ],
+    filteredTotal: total?.value ?? 0,
+    nextCursor: null,
+    link: listLink("payment-bill-list", t("get.links.bills"), companyId),
+    range: { from: range.from.toISOString(), to: range.to.toISOString() },
+    rows: rows.map((row) => ({
+      key: row.id,
+      tone: documentRowTone(row.status),
+      cells: {
+        date: row.date.toISOString(),
+        supplier: row.supplier,
+        number: row.number,
+        status: paymentT(row.status),
+        currency: row.currency,
+        total: row.total,
+      },
+      link: { tool: "payment-bill-get", urlPathParams: { billId: row.id } },
+    })),
   };
 }

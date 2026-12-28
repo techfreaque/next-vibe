@@ -45,6 +45,15 @@ export const translations: typeof enTranslations = {
       recentQuotes: {
         label: "Letzte Angebote",
       },
+      billsReceived: {
+        label: "Eingegangene Rechnungen",
+      },
+      billsSettled: {
+        label: "Beglichene Rechnungen",
+      },
+      recentBills: {
+        label: "Neueste Eingangsrechnungen",
+      },
     },
     documents: {
       one: "1 Beleg",
@@ -55,6 +64,8 @@ export const translations: typeof enTranslations = {
       many: "{{count}} Entwürfe",
     },
     columns: {
+      supplier: "Lieferant",
+      date: "Datum",
       customer: "Kunde",
       number: "Nummer",
       due: "Fällig",

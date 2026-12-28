@@ -2,18 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   spend: {
-    paidMonth: "Pagato questo mese",
     paidYear: "Pagato nel {{year}}",
     billsYear: "Fatture {{year}}",
     withoutBill: "Pagamenti senza fattura",
-    withoutBillHint:
-      "Pagamenti bancari ai fornitori nel {{year}} senza fattura allegata",
-    topVendors: "Fornitori principali {{year}}",
-    recentBills: "Ultime fatture",
-    noSpend:
-      "Nel {{year}} non ci sono ancora fatture fornitori né pagamenti bancari.",
-    colSupplier: "Fornitore",
-    colPaid: "Pagato",
     colBills: "Fatture",
     colMissing: "Senza fattura",
     colDate: "Data",
@@ -22,7 +13,6 @@ export const translations: typeof enTranslations = {
     colStatus: "Stato",
     colText: "Causale bancaria",
     colAmount: "Importo",
-    allBills: "Tutte le fatture",
     year: "Anno",
     yearHint: "Anno solare per spese e fatture. Vuoto indica l'anno in corso.",
     billCount: "Fatture",
@@ -812,6 +802,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Ordini",
       description:
         "Elenca gli ordini di acquisto per un'azienda con filtro di stato opzionale.",
+      lateDeliveries: "Consegne in ritardo",
       widget: {
         newOrder: "Nuovo acquisto",
         empty: "Nessun ordine di acquisto trovato.",
@@ -1612,88 +1603,6 @@ export const translations: typeof enTranslations = {
   },
 
   // Purchasing Dashboard
-  dashboard: {
-    get: {
-      title: "Panoramica sull'acquisto",
-      titleShort: "Panoramica",
-      description:
-        "snapshot dal vivo degli ordini di acquisto e dell'attività dei fornitori per la vostra azienda.",
-      widget: {
-        openValue: "Valore degli ordini aperti",
-        settledBills: "Fatture saldate questo mese",
-        deliveries: "Consegne in arrivo",
-        order: "Ordine",
-        supplier: "Fornitore",
-        expected: "Data prevista",
-        orderTotal: "Totale ordine",
-        noDeliveries:
-          "Nessuna consegna in sospeso. Gli ordini inviati e confermati compaiono qui fino al ricevimento della merce.",
-        overdue: "Consegne in ritardo",
-        dueSeven: "In scadenza nei prossimi 7 giorni",
-        kpiDraft: "Progetti",
-        kpiConfirmed: "Confermato",
-        kpiAwaitingReceipt: "Ricezione di risveglio",
-        kpiActiveVendors: "Vendotori attivi",
-        warningDueThisWeek:
-          "È prevista una consegna questa settimana. Controlla la data.",
-        warningDueThisWeekPlural:
-          "Sono previste {{count}} consegne questa settimana. Controlla le date.",
-        navNewPo: "Nuovo acquisto",
-        navAllPos: "Tutti gli ordini di acquisto",
-        navVendors: "Fornitori",
-        navNewVendor: "Nuovo venditore",
-        loading: "Caricamento…",
-      },
-      companyId: {
-        label: "Società",
-        description:
-          "Società per mostrare le statistiche di acquisto per (opzionale)",
-      },
-      errors: {
-        validation: {
-          title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
-        },
-        unauthorized: {
-          title: "Non firmata",
-          description: "Accedi per visualizzare la panoramica degli acquisti",
-        },
-        forbidden: {
-          title: "Accesso negato",
-          description: "Nessun accesso a questa azienda",
-        },
-        conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
-        server: {
-          title: "Errore del server",
-          description: "Non caricare la panoramica di acquisto",
-        },
-        unknown: {
-          title: "Errore sconosciuto",
-          description: "Si è verificato un errore imprevisto",
-        },
-        network: {
-          title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
-        },
-        notFound: { title: "Non trovato", description: "Società non trovata" },
-        unsavedChanges: {
-          title: "Modifiche non salvate",
-          description: "Hai modifiche non salvate",
-        },
-      },
-      success: {
-        title: "Dashboard Caricato",
-        description: "Acquisisci la panoramica recuperata",
-      },
-      response: {
-        draftCount: "Ordine di acquisto bozza",
-        confirmedCount: "Ordini di acquisto confermati",
-        awaitingReceiptCount: "Ricezione di risveglio",
-        activeVendorCount: "Vendotori attivi",
-        dueThisWeekCount: "Data questa settimana",
-      },
-    },
-  },
 
   // PO cancel
   orderCancel: {

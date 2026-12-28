@@ -284,7 +284,7 @@ export function OrderListWidget({
                   <Span className="tabular-nums">
                     {counts.format(overdueOrders.length)}
                   </Span>
-                  <Span>{t("dashboard.get.widget.overdue")}</Span>
+                  <Span>{t("orderList.get.lateDeliveries")}</Span>
                 </Div>
               )}
               {interactive && attentionOrder && (

@@ -2,18 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   spend: {
-    paidMonth: "Payé ce mois-ci",
     paidYear: "Payé en {{year}}",
     billsYear: "Factures en {{year}}",
     withoutBill: "Paiements sans facture",
-    withoutBillHint:
-      "Paiements bancaires aux fournisseurs en {{year}} sans facture jointe",
-    topVendors: "Principaux fournisseurs {{year}}",
-    recentBills: "Dernières factures",
-    noSpend:
-      "Aucune facture fournisseur ni paiement bancaire en {{year}} pour l'instant.",
-    colSupplier: "Fournisseur",
-    colPaid: "Payé",
     colBills: "Factures",
     colMissing: "Sans facture",
     colDate: "Date",
@@ -22,7 +13,6 @@ export const translations: typeof enTranslations = {
     colStatus: "Statut",
     colText: "Libellé bancaire",
     colAmount: "Montant",
-    allBills: "Toutes les factures",
     year: "Année",
     yearHint:
       "Année civile des dépenses et factures. Vide signifie l'année en cours.",
@@ -822,6 +812,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Commandes",
       description:
         "Lister les bons de commande d'une entreprise, avec filtre de statut facultatif.",
+      lateDeliveries: "Livraisons en retard",
       widget: {
         newOrder: "Nouveau bon de commande",
         empty: "Aucun bon de commande trouvé.",
@@ -1625,91 +1616,6 @@ export const translations: typeof enTranslations = {
   },
 
   // Purchasing Dashboard
-  dashboard: {
-    get: {
-      title: "Vue d'ensemble des achats",
-      titleShort: "Vue d'ensemble",
-      description:
-        "Instantané en direct des bons de commande et de l'activité fournisseurs de votre entreprise.",
-      widget: {
-        openValue: "Montant des commandes ouvertes",
-        settledBills: "Factures réglées ce mois-ci",
-        deliveries: "Livraisons attendues",
-        order: "Commande",
-        supplier: "Fournisseur",
-        expected: "Date prévue",
-        orderTotal: "Total de la commande",
-        noDeliveries:
-          "Aucune livraison en attente. Les commandes envoyées et confirmées apparaissent ici jusqu'à la réception.",
-        overdue: "Livraisons en retard",
-        dueSeven: "Attendues sous 7 jours",
-        kpiDraft: "Brouillons",
-        kpiConfirmed: "Confirmés",
-        kpiAwaitingReceipt: "En attente de réception",
-        kpiActiveVendors: "Fournisseurs actifs",
-        warningDueThisWeek:
-          "Une commande doit arriver cette semaine. Vérifiez sa date de livraison.",
-        warningDueThisWeekPlural:
-          "{{count}} commandes doivent arriver cette semaine. Vérifiez les dates de livraison.",
-        navNewPo: "Nouveau bon de commande",
-        navAllPos: "Tous les bons de commande",
-        navVendors: "Fournisseurs",
-        navNewVendor: "Nouveau fournisseur",
-        loading: "Chargement…",
-      },
-      companyId: {
-        label: "Entreprise",
-        description:
-          "Entreprise dont afficher les statistiques d'achats (facultatif)",
-      },
-      errors: {
-        validation: {
-          title: "Erreur de validation",
-          description: "Vérifiez les champs obligatoires",
-        },
-        unauthorized: {
-          title: "Non connecté",
-          description: "Connectez-vous pour voir la vue d'ensemble des achats",
-        },
-        forbidden: {
-          title: "Accès refusé",
-          description: "Aucun accès à cette entreprise",
-        },
-        conflict: { title: "Conflit", description: "Conflit de données" },
-        server: {
-          title: "Erreur serveur",
-          description: "Impossible de charger la vue d'ensemble des achats",
-        },
-        unknown: {
-          title: "Erreur inconnue",
-          description: "Une erreur inattendue est survenue",
-        },
-        network: {
-          title: "Erreur réseau",
-          description: "Vérifiez votre connexion et réessayez",
-        },
-        notFound: {
-          title: "Introuvable",
-          description: "Entreprise introuvable",
-        },
-        unsavedChanges: {
-          title: "Modifications non enregistrées",
-          description: "Vous avez des modifications non enregistrées",
-        },
-      },
-      success: {
-        title: "Tableau de bord chargé",
-        description: "Vue d'ensemble des achats récupérée",
-      },
-      response: {
-        draftCount: "Bons de commande en brouillon",
-        confirmedCount: "Bons de commande confirmés",
-        awaitingReceiptCount: "En attente de réception",
-        activeVendorCount: "Fournisseurs actifs",
-        dueThisWeekCount: "Attendus cette semaine",
-      },
-    },
-  },
 
   // PO cancel
   orderCancel: {

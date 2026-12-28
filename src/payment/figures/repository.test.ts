@@ -45,7 +45,7 @@ it("keeps amounts separated by currency and excludes bills already paid or still
         status text, reversal_of_id uuid, reversed_by_id uuid
       );
       CREATE TABLE journal_entry_lines (journal_entry_id uuid, account_id uuid, currency text, type text, amount numeric(14,4));
-      CREATE TABLE payment_bills (company_id uuid, currency text, status text, total numeric(12,4), vendor_id uuid, purchase_order_id uuid, id uuid DEFAULT gen_random_uuid(), paid_at timestamp);
+      CREATE TABLE payment_bills (company_id uuid, currency text, status text, total numeric(12,4), vendor_id uuid, purchase_order_id uuid, id uuid DEFAULT gen_random_uuid(), paid_at timestamp, supplier_name text DEFAULT 'Mill', bill_number text, bill_date timestamp DEFAULT now(), created_at timestamp DEFAULT now());
       CREATE TABLE payment_estimates (
         id uuid DEFAULT gen_random_uuid(), company_id uuid, currency text, status text,
         total numeric(12,4), estimate_number text, customer_name text,
@@ -76,6 +76,11 @@ it("keeps amounts separated by currency and excludes bills already paid or still
         ('${companyId}', 'EUR', '${BillStatus.PAID}', 700),
         ('${companyId}', 'PLN', '${BillStatus.RECEIVED}', 120);
     `);
+    await pg.exec(`
+      INSERT INTO payment_bills (company_id, currency, status, total, paid_at, bill_number, bill_date) VALUES
+        ('${companyId}', 'EUR', '${BillStatus.PAID}', 11.19, now(), 'R-1', now()),
+        ('${companyId}', 'EUR', '${BillStatus.PAID}', 7, '2001-01-01', 'R-0', '2001-01-01');
+    `);
     await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
     const { PaymentFiguresRepository } = await import("./repository");
     const logger = createEndpointLogger(false, defaultLocale);
@@ -104,6 +109,10 @@ it("keeps amounts separated by currency and excludes bills already paid or still
         // Only the approved one may be paid.
         billsToPay: { current: { value: 45 }, note: "1 document" },
         draftInvoices: { current: { value: 1 } },
+        // Both follow the period, this month unless another one is asked for.
+        billsReceived: { current: { value: 5 } },
+        billsSettled: { current: { value: 11.19 }, note: "1 document" },
+        recentBills: { filteredTotal: 5 },
       },
     });
     const recent = response.success ? response.data.recentInvoices : undefined;

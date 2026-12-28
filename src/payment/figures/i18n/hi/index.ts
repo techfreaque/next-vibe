@@ -44,6 +44,15 @@ export const translations: typeof enTranslations = {
       recentQuotes: {
         label: "हाल के एस्टिमेट",
       },
+      billsReceived: {
+        label: "मिले हुए बिल",
+      },
+      billsSettled: {
+        label: "चुकाए गए बिल",
+      },
+      recentBills: {
+        label: "सप्लायर के नए बिल",
+      },
     },
     documents: {
       one: "1 दस्तावेज़",
@@ -54,6 +63,8 @@ export const translations: typeof enTranslations = {
       many: "{{count}} ड्राफ़्ट",
     },
     columns: {
+      supplier: "सप्लायर",
+      date: "तारीख़",
       customer: "ग्राहक",
       number: "नंबर",
       due: "देय",

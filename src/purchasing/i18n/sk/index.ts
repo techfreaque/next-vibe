@@ -2,18 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   spend: {
-    paidMonth: "Zaplatené tento mesiac",
     paidYear: "Zaplatené v roku {{year}}",
     billsYear: "Faktúry {{year}}",
     withoutBill: "Platby bez faktúry",
-    withoutBillHint:
-      "Bankové platby dodávateľom v roku {{year}}, ku ktorým ešte nie je faktúra",
-    topVendors: "Najväčší dodávatelia {{year}}",
-    recentBills: "Najnovšie faktúry",
-    noSpend:
-      "V roku {{year}} zatiaľ nie sú faktúry od dodávateľov ani bankové platby.",
-    colSupplier: "Dodávateľ",
-    colPaid: "Zaplatené",
     colBills: "Faktúry",
     colMissing: "Bez faktúry",
     colDate: "Dátum",
@@ -22,7 +13,6 @@ export const translations: typeof enTranslations = {
     colStatus: "Stav",
     colText: "Text platby",
     colAmount: "Suma",
-    allBills: "Všetky faktúry",
     year: "Rok",
     yearHint:
       "Kalendárny rok pre výdavky a faktúry. Prázdne znamená aktuálny rok.",
@@ -829,6 +819,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Objednávky",
       description:
         "Zobrazte nákupné objednávky firmy. Zoznam môžete filtrovať podľa stavu.",
+      lateDeliveries: "Oneskorené dodávky",
       widget: {
         newOrder: "Nová nákupná objednávka",
         empty: "Nenašli sa žiadne nákupné objednávky.",
@@ -1613,93 +1604,6 @@ export const translations: typeof enTranslations = {
         subtotal: "Medzisúčet",
         taxAmount: "Daň",
         total: "Spolu",
-      },
-    },
-  },
-  dashboard: {
-    get: {
-      title: "Prehľad nákupu",
-      titleShort: "Prehľad",
-      description:
-        "Sledujte nákupné objednávky, termíny dodávok a úhrady dodávateľom.",
-      widget: {
-        openValue: "Hodnota otvorených objednávok",
-        settledBills: "Prijaté faktúry uhradené tento mesiac",
-        deliveries: "Očakávané dodávky",
-        order: "Objednávka",
-        supplier: "Dodávateľ",
-        expected: "Očakávané dodanie",
-        orderTotal: "Celkom za objednávku",
-        noDeliveries:
-          "Žiadne čakajúce dodávky. Odoslané a potvrdené objednávky sa tu zobrazia, kým tovar neprijmete.",
-        overdue: "Oneskorené dodávky",
-        dueSeven: "S termínom do 7 dní",
-        kpiDraft: "Koncepty",
-        kpiConfirmed: "Potvrdené",
-        kpiAwaitingReceipt: "Čaká na príjem",
-        kpiActiveVendors: "Aktívni dodávatelia",
-        warningDueThisWeek:
-          "Jedna objednávka má termín dodania tento týždeň. Skontrolujte dátum dodania.",
-        warningDueThisWeekPlural:
-          "Skontrolujte termíny dodania objednávok na tento týždeň. Počet objednávok je {{count}}.",
-        navNewPo: "Vytvoriť objednávku",
-        navAllPos: "Všetky nákupné objednávky",
-        navVendors: "Dodávatelia",
-        navNewVendor: "Pridať dodávateľa",
-        loading: "Načítava sa…",
-      },
-      companyId: {
-        label: "Firma",
-        description: "Firma, ktorej nákupy chcete zobraziť (voliteľné)",
-      },
-      errors: {
-        validation: {
-          title: "Neplatné údaje",
-          description: "Skontrolujte povinné polia",
-        },
-        unauthorized: {
-          title: "Vyžaduje sa prihlásenie",
-          description: "Ak chcete zobraziť prehľad nákupu, prihláste sa.",
-        },
-        forbidden: {
-          title: "Prístup zamietnutý",
-          description: "K tejto firme nemáte prístup.",
-        },
-        conflict: {
-          title: "Konflikt údajov",
-          description: "Údaje sa medzičasom zmenili.",
-        },
-        server: {
-          title: "Chyba servera",
-          description: "Prehľad nákupu sa nepodarilo načítať.",
-        },
-        unknown: {
-          title: "Neznáma chyba",
-          description: "Vyskytla sa neočakávaná chyba.",
-        },
-        network: {
-          title: "Chyba pripojenia",
-          description: "Skontrolujte pripojenie a skúste to znova",
-        },
-        notFound: {
-          title: "Záznam sa nenašiel",
-          description: "Firma sa nenašla.",
-        },
-        unsavedChanges: {
-          title: "Neuložené zmeny",
-          description: "Máte neuložené zmeny.",
-        },
-      },
-      success: {
-        title: "Prehľad sa načítal",
-        description: "Prehľad nákupu je pripravený.",
-      },
-      response: {
-        draftCount: "Rozpracované objednávky",
-        confirmedCount: "Potvrdené objednávky",
-        awaitingReceiptCount: "Čaká na príjem",
-        activeVendorCount: "Aktívni dodávatelia",
-        dueThisWeekCount: "S termínom tento týždeň",
       },
     },
   },

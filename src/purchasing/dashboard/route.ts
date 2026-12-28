@@ -1,7 +1,3 @@
-/**
- * Purchasing Dashboard Route
- */
-
 import "server-only";
 
 import { Methods } from "next-vibe/core/definition/enums";
@@ -14,6 +10,6 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     handler: ({ data, user, logger, locale }) =>
-      PurchasingDashboardRepository.getDashboard(user.id, data, logger, locale),
+      PurchasingDashboardRepository.open(data, user, logger, locale),
   },
 });

@@ -2,17 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   spend: {
-    paidMonth: "Bezahlt diesen Monat",
     paidYear: "Bezahlt {{year}}",
     billsYear: "Rechnungen {{year}}",
     withoutBill: "Zahlungen ohne Beleg",
-    withoutBillHint:
-      "Bankzahlungen an Lieferanten {{year}}, zu denen noch keine Rechnung hinterlegt ist",
-    topVendors: "Größte Lieferanten {{year}}",
-    recentBills: "Neueste Rechnungen",
-    noSpend: "{{year}} noch keine Lieferantenrechnungen oder Bankzahlungen.",
-    colSupplier: "Lieferant",
-    colPaid: "Bezahlt",
     colBills: "Rechnungen",
     colMissing: "Ohne Beleg",
     colDate: "Datum",
@@ -21,7 +13,6 @@ export const translations: typeof enTranslations = {
     colStatus: "Status",
     colText: "Buchungstext",
     colAmount: "Betrag",
-    allBills: "Alle Rechnungen",
     year: "Jahr",
     yearHint:
       "Kalenderjahr für Ausgaben und Rechnungen. Leer heißt laufendes Jahr.",
@@ -814,6 +805,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Bestellungen",
       description:
         "Bestellungen eines Unternehmens mit optionalem Statusfilter anzeigen.",
+      lateDeliveries: "Überfällige Lieferungen",
       widget: {
         newOrder: "Neue Bestellung",
         empty: "Keine Bestellungen gefunden.",
@@ -1579,92 +1571,6 @@ export const translations: typeof enTranslations = {
         subtotal: "Zwischensumme",
         taxAmount: "MwSt.",
         total: "Gesamt",
-      },
-    },
-  },
-
-  dashboard: {
-    get: {
-      title: "Einkaufsübersicht",
-      titleShort: "Übersicht",
-      description:
-        "Aktueller Stand der Bestellungen und Lieferantenaktivitäten für Ihr Unternehmen.",
-      widget: {
-        openValue: "Offener Bestellwert",
-        settledBills: "Diesen Monat beglichene Rechnungen",
-        deliveries: "Ausstehende Lieferungen",
-        order: "Bestellung",
-        supplier: "Lieferant",
-        expected: "Erwartet am",
-        orderTotal: "Bestellwert",
-        noDeliveries:
-          "Keine offenen Lieferungen. Versendete und bestätigte Bestellungen erscheinen hier, bis die Ware eingegangen ist.",
-        overdue: "Überfällige Lieferungen",
-        dueSeven: "In den nächsten 7 Tagen fällig",
-        kpiDraft: "Entwürfe",
-        kpiConfirmed: "Bestätigt",
-        kpiAwaitingReceipt: "Ausstehende Lieferungen",
-        kpiActiveVendors: "Aktive Lieferanten",
-        warningDueThisWeek:
-          "Eine Bestellung ist diese Woche fällig. Prüfen Sie den Liefertermin.",
-        warningDueThisWeekPlural:
-          "{{count}} Bestellungen sind diese Woche fällig. Prüfen Sie die Liefertermine.",
-        navNewPo: "Neue Bestellung",
-        navAllPos: "Alle Bestellungen",
-        navVendors: "Lieferanten",
-        navNewVendor: "Neuer Lieferant",
-        loading: "Laden…",
-      },
-      companyId: {
-        label: "Unternehmen",
-        description:
-          "Unternehmen, dessen Einkaufsstatistiken angezeigt werden sollen (optional)",
-      },
-      errors: {
-        validation: {
-          title: "Validierungsfehler",
-          description: "Pflichtfelder prüfen",
-        },
-        unauthorized: {
-          title: "Nicht angemeldet",
-          description: "Anmelden um die Einkaufsübersicht zu sehen",
-        },
-        forbidden: {
-          title: "Zugriff verweigert",
-          description: "Kein Zugriff auf dieses Unternehmen",
-        },
-        conflict: { title: "Konflikt", description: "Datenkonflikt" },
-        server: {
-          title: "Serverfehler",
-          description: "Einkaufsübersicht konnte nicht geladen werden",
-        },
-        unknown: {
-          title: "Unbekannter Fehler",
-          description: "Ein unerwarteter Fehler ist aufgetreten",
-        },
-        network: {
-          title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
-        },
-        notFound: {
-          title: "Nicht gefunden",
-          description: "Unternehmen nicht gefunden",
-        },
-        unsavedChanges: {
-          title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
-        },
-      },
-      success: {
-        title: "Dashboard geladen",
-        description: "Einkaufsübersicht abgerufen",
-      },
-      response: {
-        draftCount: "Entwürfe",
-        confirmedCount: "Bestätigte Bestellungen",
-        awaitingReceiptCount: "Ausstehende Lieferungen",
-        activeVendorCount: "Aktive Lieferanten",
-        dueThisWeekCount: "Diese Woche fällig",
       },
     },
   },

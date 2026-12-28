@@ -2,16 +2,19 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 /** Invoices, bills and quotes show on all of them, in every chosen period. */
 async function refreshDashboards(logger: EndpointLogger): Promise<void> {
-  const [{ apiClient }, payment, sales, accounting] = await Promise.all([
-    import("next-vibe/unified-ui/hooks/store"),
-    import("@/payment/dashboard/definition"),
-    import("@/sales/dashboard/definition"),
-    import("@/chart-of-accounts/dashboard/definition"),
-  ]);
+  const [{ apiClient }, payment, sales, accounting, purchasing] =
+    await Promise.all([
+      import("next-vibe/unified-ui/hooks/store"),
+      import("@/payment/dashboard/definition"),
+      import("@/sales/dashboard/definition"),
+      import("@/chart-of-accounts/dashboard/definition"),
+      import("@/purchasing/dashboard/definition"),
+    ]);
   await Promise.all([
     apiClient.refetchEndpointVariants(accounting.default.GET, logger),
     apiClient.refetchEndpointVariants(payment.default.GET, logger),
     apiClient.refetchEndpointVariants(sales.default.GET, logger),
+    apiClient.refetchEndpointVariants(purchasing.default.GET, logger),
   ]);
 }
 

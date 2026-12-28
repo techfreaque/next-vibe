@@ -2,18 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   spend: {
-    paidMonth: "Zapłacono w tym miesiącu",
     paidYear: "Zapłacono w {{year}}",
     billsYear: "Faktury w {{year}}",
     withoutBill: "Płatności bez faktury",
-    withoutBillHint:
-      "Płatności bankowe do dostawców w {{year}}, do których nie ma jeszcze faktury",
-    topVendors: "Najwięksi dostawcy {{year}}",
-    recentBills: "Najnowsze faktury",
-    noSpend:
-      "W {{year}} nie ma jeszcze faktur od dostawców ani płatności bankowych.",
-    colSupplier: "Dostawca",
-    colPaid: "Zapłacono",
     colBills: "Faktury",
     colMissing: "Bez faktury",
     colDate: "Data",
@@ -22,7 +13,6 @@ export const translations: typeof enTranslations = {
     colStatus: "Status",
     colText: "Tytuł przelewu",
     colAmount: "Kwota",
-    allBills: "Wszystkie faktury",
     year: "Rok",
     yearHint:
       "Rok kalendarzowy dla wydatków i faktur. Puste pole oznacza bieżący rok.",
@@ -799,6 +789,7 @@ export const translations: typeof enTranslations = {
       title: "Zamówienia zakupu",
       titleShort: "Zamówienia",
       description: "Lista zamówień zakupu firmy z opcjonalnym filtrem statusu.",
+      lateDeliveries: "Opóźnione dostawy",
       widget: {
         newOrder: "Nowe zamówienie",
         empty: "Brak zamówień zakupu.",
@@ -1564,92 +1555,6 @@ export const translations: typeof enTranslations = {
         description: "Pozycja usunięta z zamówienia",
       },
       response: { subtotal: "Suma netto", taxAmount: "VAT", total: "Łącznie" },
-    },
-  },
-
-  dashboard: {
-    get: {
-      title: "Przegląd zakupów",
-      titleShort: "Przegląd",
-      description:
-        "Aktualny stan zamówień zakupu i aktywności dostawców dla Twojej firmy.",
-      widget: {
-        openValue: "Wartość otwartych zamówień",
-        settledBills: "Rachunki opłacone w tym miesiącu",
-        deliveries: "Oczekiwane dostawy",
-        order: "Zamówienie",
-        supplier: "Dostawca",
-        expected: "Termin",
-        orderTotal: "Wartość zamówienia",
-        noDeliveries:
-          "Brak oczekujących dostaw. Wysłane i potwierdzone zamówienia pojawiają się tutaj do czasu przyjęcia towaru.",
-        overdue: "Opóźnione dostawy",
-        dueSeven: "Termin w ciągu 7 dni",
-        kpiDraft: "Szkice",
-        kpiConfirmed: "Potwierdzone",
-        kpiAwaitingReceipt: "Oczekuje na odbiór",
-        kpiActiveVendors: "Aktywni dostawcy",
-        warningDueThisWeek:
-          "W tym tygodniu przypada termin jednej dostawy. Sprawdź jej datę.",
-        warningDueThisWeekPlural:
-          "Zamówienia z dostawą w tym tygodniu: {{count}}. Sprawdź terminy.",
-        navNewPo: "Nowe zamówienie",
-        navAllPos: "Wszystkie ZZ",
-        navVendors: "Dostawcy",
-        navNewVendor: "Nowy dostawca",
-        loading: "Ładowanie…",
-      },
-      companyId: {
-        label: "Firma",
-        description:
-          "Firma, której statystyki zakupów mają być wyświetlone (opcjonalnie)",
-      },
-      errors: {
-        validation: {
-          title: "Błąd walidacji",
-          description: "Sprawdź wymagane pola",
-        },
-        unauthorized: {
-          title: "Nie zalogowano",
-          description: "Zaloguj się, aby wyświetlić przegląd zakupów",
-        },
-        forbidden: {
-          title: "Brak dostępu",
-          description: "Brak dostępu do tej firmy",
-        },
-        conflict: { title: "Konflikt", description: "Konflikt danych" },
-        server: {
-          title: "Błąd serwera",
-          description: "Nie udało się załadować przeglądu zakupów",
-        },
-        unknown: {
-          title: "Nieznany błąd",
-          description: "Wystąpił nieoczekiwany błąd",
-        },
-        network: {
-          title: "Błąd sieci",
-          description: "Sprawdź połączenie i spróbuj ponownie",
-        },
-        notFound: {
-          title: "Nie znaleziono",
-          description: "Firma nie znaleziona",
-        },
-        unsavedChanges: {
-          title: "Niezapisane zmiany",
-          description: "Masz niezapisane zmiany",
-        },
-      },
-      success: {
-        title: "Dashboard załadowany",
-        description: "Przegląd zakupów pobrany",
-      },
-      response: {
-        draftCount: "Szkice",
-        confirmedCount: "Potwierdzone zamówienia",
-        awaitingReceiptCount: "Oczekuje na odbiór",
-        activeVendorCount: "Aktywni dostawcy",
-        dueThisWeekCount: "Do realizacji w tym tygodniu",
-      },
     },
   },
 

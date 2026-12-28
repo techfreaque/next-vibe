@@ -59,54 +59,63 @@ beforeAll(async () => {
 });
 afterAll(() => pg.close());
 
-test("partial order value, settled bills and delivery dates stay within company, currency and UTC periods", async () => {
-  const { PurchasingDashboardRepository } = await import("./repository");
-  const result = await PurchasingDashboardRepository.getDashboard(
+const read = async (companyId: string) => {
+  const { PurchasingFiguresRepository } = await import("./repository");
+  return PurchasingFiguresRepository.read(
     viewer,
-    { companyId: company },
+    { companyId },
     logger,
+    defaultLocale,
   );
-  expect(result.success).toBe(true);
-  if (!result.success) return;
-  expect(result.data).toMatchObject({
-    draftCount: 1,
-    awaitingReceiptCount: 2,
-    activeVendorCount: 1,
-    dueThisWeekCount: 1,
-    moneyByCurrency: [
-      { currency: "EUR", openValue: 24.6, settledBills: 11.19 },
-      { currency: "PLN", openValue: 0, settledBills: 0 },
-      { currency: "USD", openValue: 46, settledBills: 0 },
-    ],
-  });
-  expect(result.data.deliveries?.map((row) => row.number)).toEqual([
-    "PO-1",
-    "PO-2",
-  ]);
-  expect(result.data.deliveries?.[0].supplier).toBe("Mill");
-  // Supplier spend: the bank payment named in the booking text counts for
-  // the vendor too; the rent line and the other company's line do not.
-  expect(result.data.spendYear).toEqual([{ currency: "EUR", amount: 39.2 }]);
-  expect(result.data.bankPaymentCountYear).toBe(2);
-  expect(result.data.paymentsWithoutBillYear).toBe(1);
-  expect(result.data.topVendors).toEqual([
-    {
-      vendorId: vendor,
-      name: "Mill",
-      paid: [{ currency: "EUR", amount: 39.2 }],
-      billed: [{ currency: "USD", amount: 10 }],
-      billCount: 1,
-      paymentsWithoutBill: 1,
+};
+
+test("open value, spend and delivery dates stay within company, currency and period", async () => {
+  const result = await read(company);
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      draftOrders: { current: { value: 1 } },
+      confirmedOrders: { current: { value: 0 } },
+      ordersToReceive: { current: { value: 2 }, note: "1 due in the next 7 days" },
+      lateDeliveries: { current: { value: 0 } },
+      activeSuppliers: { current: { value: 1 } },
+      // Only what has not arrived yet, never added up across currencies.
+      openOrderValue: {
+        current: { value: 24.6 },
+        unit: { currency: "EUR" },
+        more: [{ value: 46, unit: { currency: "USD" } }],
+      },
+      upcomingDeliveries: {
+        filteredTotal: 2,
+        rows: [
+          { cells: { order: "PO-1", supplier: "Mill" } },
+          { cells: { order: "PO-2" } },
+        ],
+      },
+      // The payment named in the booking text counts for the supplier too; the
+      // rent line and the other company's line do not.
+      paidToSuppliers: { current: { value: 39.2 }, note: "2 payments" },
+      paymentsWithoutBill: { current: { value: 1 } },
+      topSuppliers: {
+        rows: [
+          {
+            key: vendor,
+            cells: {
+              supplier: "Mill",
+              paid: 39.2,
+              currency: "EUR",
+              billed: 10,
+              billedCurrency: "USD",
+              bills: 1,
+              withoutBill: 1,
+            },
+          },
+        ],
+      },
     },
-  ]);
-  expect(result.data.recentBills?.map((row) => row.number)).toContain("R-1");
-  expect(
-    (
-      await PurchasingDashboardRepository.getDashboard(
-        viewer,
-        { companyId: other },
-        logger,
-      )
-    ).success,
-  ).toBe(false);
+  });
+});
+
+test("another company stays closed", async () => {
+  expect((await read(other)).success).toBe(false);
 });

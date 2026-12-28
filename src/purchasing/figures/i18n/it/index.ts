@@ -1,0 +1,124 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    purchasing: "Acquisti",
+  },
+  get: {
+    title: "Cifre degli acquisti",
+    titleShort: "Cifre",
+    description:
+      "Pagamenti ai fornitori, ordini aperti e consegne, come cifre per i pannelli.",
+    fields: {
+      companyId: {
+        label: "Azienda",
+        description: "La società per mostrare i dati del cruscotto per",
+      },
+      range: "Periodo",
+      figures: "Solo questi dati",
+    },
+    figures: {
+      paidToSuppliers: {
+        label: "Pagato ai fornitori",
+        description: "Pagamenti bancari associati a un fornitore",
+      },
+      paymentsWithoutBill: {
+        label: "Pagamenti senza fattura",
+        description: "Pagamenti bancari ai fornitori senza fattura allegata",
+      },
+      topSuppliers: {
+        label: "Fornitori principali",
+      },
+      draftOrders: {
+        label: "Bozze di ordini",
+      },
+      confirmedOrders: {
+        label: "Ordini confermati",
+      },
+      ordersToReceive: {
+        label: "In attesa di consegna",
+        description:
+          "Ordini inviati o confermati la cui merce non è arrivata per intero",
+      },
+      lateDeliveries: {
+        label: "Consegne in ritardo",
+      },
+      activeSuppliers: {
+        label: "Fornitori attivi",
+      },
+      openOrderValue: {
+        label: "Valore degli ordini aperti",
+        description:
+          "Quanto resta da consegnare sugli ordini inviati e confermati",
+      },
+      upcomingDeliveries: {
+        label: "Prossime consegne",
+      },
+    },
+    payments: {
+      one: "1 pagamento",
+      many: "{{count}} pagamenti",
+    },
+    dueSoon: {
+      one: "1 prevista nei prossimi 7 giorni",
+      many: "{{count}} previste nei prossimi 7 giorni",
+    },
+    columns: {
+      supplier: "Fornitore",
+      bills: "Fatture",
+      withoutBill: "Senza fattura",
+      paid: "Pagato",
+      billed: "Fatturato",
+      order: "Ordine",
+      expected: "Prevista",
+      total: "Totale ordine",
+    },
+    late: "In ritardo",
+    links: {
+      orders: "Tutti gli ordini di acquisto",
+      suppliers: "Fornitori",
+    },
+    errors: {
+      validation: {
+        title: "Errore di convalida",
+        description: "Parametri della richiesta non validi",
+      },
+      network: {
+        title: "Errore di rete",
+        description: "Errore di connessione di rete",
+      },
+      unauthorized: {
+        title: "Autenticazione richiesta",
+        description: "Accedi per continuare",
+      },
+      forbidden: {
+        title: "Accesso negato",
+        description: "Deve essere un membro di questa azienda",
+      },
+      notFound: {
+        title: "Non trovato",
+        description: "Società non trovata",
+      },
+      server: {
+        title: "Errore del server",
+        description: "Si è verificato un errore interno del server",
+      },
+      unknown: {
+        title: "Errore sconosciuto",
+        description: "Si è verificato un errore sconosciuto",
+      },
+      unsavedChanges: {
+        title: "Modifiche non salvate",
+        description: "Ci sono cambiamenti non rilevati",
+      },
+      conflict: {
+        title: "Conflitto",
+        description: "Si è verificato un conflitto",
+      },
+    },
+    success: {
+      title: "Operazione riuscita",
+      description: "Dati di Dashboard caricato",
+    },
+  },
+};

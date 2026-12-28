@@ -2,17 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   spend: {
-    paidMonth: "इस महीने भुगतान",
     paidYear: "{{year}} में भुगतान",
     billsYear: "{{year}} के बिल",
     withoutBill: "बिना बिल के भुगतान",
-    withoutBillHint:
-      "{{year}} में सप्लायर को बैंक भुगतान जिनके साथ अभी कोई बिल नहीं जुड़ा है",
-    topVendors: "{{year}} के सबसे बड़े सप्लायर",
-    recentBills: "नए बिल",
-    noSpend: "{{year}} में अभी तक कोई सप्लायर बिल या बैंक भुगतान नहीं है।",
-    colSupplier: "सप्लायर",
-    colPaid: "भुगतान",
     colBills: "बिल",
     colMissing: "बिना बिल",
     colDate: "तारीख",
@@ -21,7 +13,6 @@ export const translations: typeof enTranslations = {
     colStatus: "स्टेटस",
     colText: "बैंक विवरण",
     colAmount: "राशि",
-    allBills: "सभी बिल",
     year: "साल",
     yearHint: "खर्च और बिल के लिए कैलेंडर साल। खाली छोड़ें तो मौजूदा साल।",
     billCount: "बिल",
@@ -797,6 +788,7 @@ export const translations: typeof enTranslations = {
       title: "परचेज़ ऑर्डर",
       titleShort: "ऑर्डर",
       description: "किसी कंपनी के परचेज़ ऑर्डर देखें, चाहें तो स्टेटस फ़िल्टर के साथ।",
+      lateDeliveries: "देर से आने वाली डिलीवरी",
       widget: {
         newOrder: "नया परचेज़ ऑर्डर",
         empty: "कोई परचेज़ ऑर्डर नहीं मिला।",
@@ -1578,86 +1570,6 @@ export const translations: typeof enTranslations = {
   },
 
   // Purchasing Dashboard
-  dashboard: {
-    get: {
-      title: "परचेज़िंग ओवरव्यू",
-      titleShort: "ओवरव्यू",
-      description: "आपकी कंपनी के परचेज़ ऑर्डर और सप्लायर गतिविधि का लाइव स्नैपशॉट।",
-      widget: {
-        openValue: "खुले ऑर्डर की वैल्यू",
-        settledBills: "इस महीने चुकाए बिल",
-        deliveries: "आने वाली डिलीवरी",
-        order: "ऑर्डर",
-        supplier: "सप्लायर",
-        expected: "अपेक्षित",
-        orderTotal: "ऑर्डर कुल",
-        noDeliveries:
-          "कोई डिलीवरी बाक़ी नहीं। भेजे और कन्फ़र्म ऑर्डर माल मिलने तक यहाँ दिखते हैं।",
-        overdue: "देर से आने वाली डिलीवरी",
-        dueSeven: "अगले 7 दिनों में देय",
-        kpiDraft: "ड्राफ़्ट",
-        kpiConfirmed: "कन्फ़र्म",
-        kpiAwaitingReceipt: "प्राप्ति बाक़ी",
-        kpiActiveVendors: "सक्रिय वेंडर",
-        warningDueThisWeek:
-          "एक परचेज़ ऑर्डर इसी हफ़्ते देय है। उसकी डिलीवरी तारीख़ जाँचें।",
-        warningDueThisWeekPlural:
-          "{{count}} परचेज़ ऑर्डर इसी हफ़्ते देय हैं। उनकी डिलीवरी तारीख़ें जाँचें।",
-        navNewPo: "नया परचेज़ ऑर्डर",
-        navAllPos: "सभी परचेज़ ऑर्डर",
-        navVendors: "वेंडर",
-        navNewVendor: "नया वेंडर",
-        loading: "लोड हो रहा है…",
-      },
-      companyId: {
-        label: "कंपनी",
-        description: "जिस कंपनी के परचेज़िंग आँकड़े दिखाने हैं (वैकल्पिक)",
-      },
-      errors: {
-        validation: {
-          title: "वैलिडेशन एरर",
-          description: "ज़रूरी फ़ील्ड जाँचें",
-        },
-        unauthorized: {
-          title: "साइन इन नहीं है",
-          description: "परचेज़िंग ओवरव्यू देखने के लिए साइन इन करें",
-        },
-        forbidden: {
-          title: "एक्सेस नहीं मिला",
-          description: "इस कंपनी का एक्सेस नहीं",
-        },
-        conflict: { title: "टकराव", description: "डेटा टकराव" },
-        server: {
-          title: "सर्वर एरर",
-          description: "परचेज़िंग ओवरव्यू लोड नहीं हो सका",
-        },
-        unknown: {
-          title: "अज्ञात एरर",
-          description: "कोई अनपेक्षित एरर आया",
-        },
-        network: {
-          title: "नेटवर्क एरर",
-          description: "अपना कनेक्शन जाँचें और दोबारा कोशिश करें",
-        },
-        notFound: { title: "नहीं मिला", description: "कंपनी नहीं मिली" },
-        unsavedChanges: {
-          title: "बिना सेव किए बदलाव",
-          description: "आपके बदलाव सेव नहीं हुए हैं",
-        },
-      },
-      success: {
-        title: "डैशबोर्ड लोड हुआ",
-        description: "परचेज़िंग ओवरव्यू मिल गया",
-      },
-      response: {
-        draftCount: "ड्राफ़्ट परचेज़ ऑर्डर",
-        confirmedCount: "कन्फ़र्म परचेज़ ऑर्डर",
-        awaitingReceiptCount: "प्राप्ति बाक़ी",
-        activeVendorCount: "सक्रिय वेंडर",
-        dueThisWeekCount: "इसी हफ़्ते देय",
-      },
-    },
-  },
 
   // PO cancel
   orderCancel: {
