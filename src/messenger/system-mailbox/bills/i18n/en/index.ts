@@ -1,4 +1,7 @@
 export const translations = {
+  search: "Search by supplier, email, number or amount",
+  page: "Page",
+  noMatches: "No receipts match your search.",
   taxPending:
     "Supplier tax is unknown. Confirm the documented amount before receiving or posting this bill.",
   confirmTax: "Confirm supplier tax",

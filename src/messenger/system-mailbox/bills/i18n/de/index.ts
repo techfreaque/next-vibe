@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  search: "Nach Lieferant, E-Mail, Nummer oder Betrag suchen",
+  page: "Seite",
+  noMatches: "Keine Belege entsprechen der Suche.",
   taxPending:
     "Die Steuer des Lieferanten ist noch offen. Bestätigen Sie den Betrag anhand des Belegs, bevor Sie die Rechnung als eingegangen markieren oder buchen.",
   confirmTax: "Lieferantensteuer bestätigen",

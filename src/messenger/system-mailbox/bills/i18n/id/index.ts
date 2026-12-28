@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  search: "Cari berdasarkan pemasok, email, nomor, atau jumlah",
+  page: "Halaman",
+  noMatches: "Tidak ada bukti transaksi yang cocok dengan pencarian.",
   taxPending:
     "Pajak dari pemasok belum diketahui. Konfirmasi nominal yang tertera di dokumen sebelum menerima atau membukukan tagihan ini.",
   confirmTax: "Konfirmasi pajak pemasok",

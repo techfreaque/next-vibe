@@ -14,6 +14,8 @@ import { Mail } from "next-vibe/ui/components/icons/Mail";
 import { MessageCircle } from "next-vibe/ui/components/icons/MessageCircle";
 import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { Send } from "next-vibe/ui/components/icons/Send";
+import { Input } from "next-vibe/ui/components/input";
+import { Label } from "next-vibe/ui/components/label";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
@@ -27,13 +29,11 @@ import {
   useWidgetForm,
   useWidgetLocale,
   useWidgetNavigation,
-  useWidgetOnSubmit,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import React, { useCallback, useMemo } from "react";
 
 import { scopedTranslation as messagesScopedTranslation } from "@/messenger/messages/i18n";
@@ -129,7 +129,6 @@ export function EmailsListContainer({
   const messagesT = messagesScopedTranslation.scopedT(locale).t;
   const { push: navigate, pop } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
-  const onSubmit = useWidgetOnSubmit();
   const saveDirectoryHistory = useDirectoryHistory(
     MESSENGER_MESSAGES_ALIAS,
     form.getValues,
@@ -187,45 +186,33 @@ export function EmailsListContainer({
     (
       status: (typeof MessageStatusFilter)[keyof typeof MessageStatusFilter],
     ): void => {
-      form.setValue("filters.status", status);
-      form.setValue("displayOptions.page", 1);
-      if (onSubmit) {
-        onSubmit();
-      }
+      form.setValue("filters.status", status, { shouldDirty: true });
+      form.setValue("displayOptions.page", 1, { shouldDirty: true });
     },
-    [form, onSubmit],
+    [form],
   );
 
   const handlePageChange = useCallback(
     (newPage: number): void => {
-      form.setValue("displayOptions.page", newPage);
-      if (onSubmit) {
-        onSubmit();
-      }
+      form.setValue("displayOptions.page", newPage, { shouldDirty: true });
     },
-    [form, onSubmit],
+    [form],
   );
 
   const handleTypeFilter = useCallback(
     (typeVal: typeof MessageTypeFilterValue): void => {
-      form.setValue("filters.type", typeVal);
-      form.setValue("displayOptions.page", 1);
-      if (onSubmit) {
-        onSubmit();
-      }
+      form.setValue("filters.type", typeVal, { shouldDirty: true });
+      form.setValue("displayOptions.page", 1, { shouldDirty: true });
     },
-    [form, onSubmit],
+    [form],
   );
 
   const handleChannelFilter = useCallback(
     (channelVal: typeof MessengerChannelFilterValue): void => {
-      form.setValue("filters.channel", channelVal);
-      form.setValue("displayOptions.page", 1);
-      if (onSubmit) {
-        onSubmit();
-      }
+      form.setValue("filters.channel", channelVal, { shouldDirty: true });
+      form.setValue("displayOptions.page", 1, { shouldDirty: true });
     },
-    [form, onSubmit],
+    [form],
   );
 
   const activeChannel: typeof MessengerChannelFilterValue =
@@ -233,6 +220,13 @@ export function EmailsListContainer({
 
   const activeType: typeof MessageTypeFilterValue =
     form.watch("filters.type") ?? MessageTypeFilter.ANY;
+
+  const search = form.watch("filters.search") ?? "";
+  const searchId = React.useId();
+  const updateSearch = (searchText: string): void => {
+    form.setValue("displayOptions.page", 1, { shouldDirty: true });
+    form.setValue("filters.search", searchText, { shouldDirty: true });
+  };
 
   const currentPage = pagination?.page ?? 1;
   const totalPages = pagination?.totalPages ?? 1;
@@ -359,10 +353,15 @@ export function EmailsListContainer({
 
           {/* Search + sort */}
           <Div className="grid grid-cols-1 @sm:grid-cols-3 gap-2 border-b pb-3">
-            <TextFieldWidget
-              fieldName="filters.search"
-              field={field.children.filters.children.search}
-            />
+            <Div className="flex flex-col gap-1">
+              <Label htmlFor={searchId}>{t("fields.search.label")}</Label>
+              <Input
+                id={searchId}
+                value={search}
+                placeholder={t("fields.search.placeholder")}
+                onChangeText={updateSearch}
+              />
+            </Div>
             <SelectFieldWidget
               fieldName="displayOptions.sortBy"
               field={field.children.displayOptions.children.sortBy}
@@ -437,9 +436,20 @@ export function EmailsListContainer({
         ) : (
           <EmptyBlock
             title={
-              activeStatus !== MessageStatusFilter.ANY
+              search.trim() ||
+              activeStatus !== MessageStatusFilter.ANY ||
+              activeChannel !== MessengerChannelFilter.ANY ||
+              activeType !== MessageTypeFilter.ANY
                 ? t("widget.emptyFiltered")
                 : t("widget.emptyState")
+            }
+            action={
+              search.trim()
+                ? {
+                    label: t("widget.clearSearch"),
+                    onClick: () => updateSearch(""),
+                  }
+                : undefined
             }
           />
         )}

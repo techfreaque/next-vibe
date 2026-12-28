@@ -156,6 +156,7 @@ export const translations: typeof enTranslations = {
       },
     },
     widget: {
+      clearFilters: "Hapus filter",
       search: "Cari email",
       previousPage: "Pesan lebih baru",
       nextPage: "Pesan lebih lama",

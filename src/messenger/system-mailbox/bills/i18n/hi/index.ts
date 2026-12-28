@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  search: "आपूर्तिकर्ता, ईमेल, नंबर या रकम से खोजें",
+  page: "पेज",
+  noMatches: "आपकी खोज से मेल खाती कोई रसीद नहीं मिली।",
   taxPending:
     "सप्लायर का टैक्स अज्ञात है। इस बिल को प्राप्त या पोस्ट करने से पहले दस्तावेज़ में दी राशि की पुष्टि करें।",
   confirmTax: "सप्लायर टैक्स की पुष्टि करें",

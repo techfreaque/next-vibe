@@ -3,15 +3,20 @@
  */
 
 "use client";
-import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
+import { formatTimestamp } from "next-vibe/core/i18n/core/localization-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Span } from "next-vibe/ui/components/span";
+import { canRetryRecordRead } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
+  useWidgetEndpointMutations,
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -19,6 +24,7 @@ import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/n
 import React from "react";
 
 import { MessageStatus } from "../enum";
+import { scopedTranslation as mailListTranslation } from "../list/i18n";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -63,17 +69,32 @@ export function EmailDetailContainer({
   const email = value?.email;
   const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof definition.GET>();
+  const { t: tList } = mailListTranslation.scopedT(locale);
+  const response = useWidgetResponse();
+  const read = useWidgetEndpointMutations()?.read;
+  const interactive = useWidgetIsInteractive();
   const { push: navigate } = useWidgetNavigation();
-  const isLoading = value === null || value === undefined;
+  const isLoading = !value && read?.isLoading;
+  const recipient = email?.recipientName || email?.recipientEmail;
 
   const handleViewLead = (): void => {
-    if (!email?.leadId) {
+    const leadId = email?.leadId;
+    if (!leadId) {
       return;
     }
     void (async (): Promise<void> => {
       const leadDef = await import("@/leads/[id]/definition");
-      navigate(leadDef.default.GET, { urlPathParams: { id: email.leadId! } });
+      navigate(leadDef.default.GET, { urlPathParams: { id: leadId } });
     })();
+  };
+
+  const openUser = (): void => {
+    const id = email?.userId;
+    if (id) {
+      void import("@/users/user/[id]/definition").then(({ default: user }) =>
+        navigate(user.GET, { urlPathParams: { id } }),
+      );
+    }
   };
 
   return (
@@ -84,7 +105,21 @@ export function EmailDetailContainer({
         <Span className="font-semibold text-base">{t("title")}</Span>
       </Div>
 
-      {isLoading ? (
+      {response?.success === false ? (
+        <EmptyBlock
+          title={response.message}
+          action={
+            interactive &&
+            read &&
+            canRetryRecordRead(response.errorType.errorCode)
+              ? {
+                  label: tList("widget.refresh"),
+                  onClick: () => void read.refetch(),
+                }
+              : undefined
+          }
+        />
+      ) : isLoading ? (
         <Div className="h-[300px] flex items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </Div>
@@ -161,7 +196,7 @@ export function EmailDetailContainer({
               label={t("widget.sentAt")}
               value={
                 email.sentAt !== null && email.sentAt !== undefined
-                  ? formatSimpleDate(email.sentAt, locale)
+                  ? formatTimestamp(email.sentAt, locale)
                   : "—"
               }
             />
@@ -169,7 +204,7 @@ export function EmailDetailContainer({
               label={t("widget.deliveredAt")}
               value={
                 email.deliveredAt !== null && email.deliveredAt !== undefined
-                  ? formatSimpleDate(email.deliveredAt, locale)
+                  ? formatTimestamp(email.deliveredAt, locale)
                   : "—"
               }
             />
@@ -177,7 +212,7 @@ export function EmailDetailContainer({
               label={t("widget.openedAt")}
               value={
                 email.openedAt !== null && email.openedAt !== undefined
-                  ? formatSimpleDate(email.openedAt, locale)
+                  ? formatTimestamp(email.openedAt, locale)
                   : "—"
               }
             />
@@ -185,7 +220,7 @@ export function EmailDetailContainer({
               label={t("widget.clickedAt")}
               value={
                 email.clickedAt !== null && email.clickedAt !== undefined
-                  ? formatSimpleDate(email.clickedAt, locale)
+                  ? formatTimestamp(email.clickedAt, locale)
                   : "—"
               }
             />
@@ -234,12 +269,29 @@ export function EmailDetailContainer({
                     className="p-0 h-auto text-sm"
                     onClick={handleViewLead}
                   >
-                    {email.leadId}
+                    {recipient}
                   </Button>
                 </Div>
               )}
               {email.userId !== null && email.userId !== undefined && (
-                <MetaRow label={t("widget.user")} value={email.userId} />
+                <MetaRow
+                  label={t("widget.user")}
+                  value={
+                    interactive ? (
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        className="h-auto p-0 text-sm"
+                        onClick={openUser}
+                      >
+                        {recipient}
+                      </Button>
+                    ) : (
+                      recipient
+                    )
+                  }
+                />
               )}
             </Div>
           )}

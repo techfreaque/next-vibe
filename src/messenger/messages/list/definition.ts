@@ -68,6 +68,7 @@ const { GET } = createEndpoint({
   tags: ["tags.emails"],
   allowedRoles: [UserRole.ADMIN],
   defaultWebPinned: [UserRole.ADMIN],
+  options: { formOptions: { autoSubmit: true, debounceMs: 300 } },
 
   fields: customWidgetObject({
     render: EmailsListContainer,

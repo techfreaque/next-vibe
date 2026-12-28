@@ -157,6 +157,7 @@ export const translations: typeof enTranslations = {
       },
     },
     widget: {
+      clearFilters: "Zrušiť filtre",
       search: "Hľadať v pošte",
       previousPage: "Novšie správy",
       nextPage: "Staršie správy",

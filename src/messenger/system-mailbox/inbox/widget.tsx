@@ -127,7 +127,22 @@ export function SystemMailInboxContainer({
         <EmptyBlock
           icon={<Mail className="size-6" />}
           title={t("inbox.widget.empty")}
-          message={t("inbox.widget.emptyDescription")}
+          message={
+            search.trim() || unreadOnly
+              ? undefined
+              : t("inbox.widget.emptyDescription")
+          }
+          action={
+            browsing && (search.trim() || unreadOnly)
+              ? {
+                  label: t("inbox.widget.clearFilters"),
+                  onClick: () => {
+                    form.setValue("search", "", { shouldDirty: true });
+                    form.setValue("unreadOnly", false, { shouldDirty: true });
+                  },
+                }
+              : undefined
+          }
         />
       )}
       {data && data.messages.length > 0 && (

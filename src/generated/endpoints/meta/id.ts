@@ -27499,7 +27499,7 @@ const chunk2: EndpointMeta[] = [
       "enums.userRole.skillOff",
     ],
     aliases: [],
-    uiHints: { companyInput: true },
+    uiHints: { companyInput: true, paged: true },
     title: "Tagihan pemasok dari email",
     titleShort: "Faktur dari email",
     description:

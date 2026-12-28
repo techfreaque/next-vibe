@@ -11,7 +11,7 @@ export const { GET, POST, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: ({ data, user, locale, logger }) =>
-      BillMailboxRepository.list(data.companyId, user.id, locale, logger),
+      BillMailboxRepository.list(data, user.id, locale, logger),
   },
   [Methods.POST]: {
     email: undefined,

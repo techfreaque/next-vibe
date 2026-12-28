@@ -27479,7 +27479,7 @@ const chunk2: EndpointMeta[] = [
       "enums.userRole.skillOff",
     ],
     aliases: [],
-    uiHints: { companyInput: true },
+    uiHints: { companyInput: true, paged: true },
     title: "Supplier bills from email",
     titleShort: "Email invoices",
     description: "Review invoices and receipts and open linked supplier bills.",

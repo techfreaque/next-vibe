@@ -4,6 +4,7 @@ import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { Input } from "next-vibe/ui/components/input";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -21,6 +22,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { ControlPanelPager } from "next-vibe/unified-ui/templates/control-panel";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -31,6 +33,7 @@ import { useToolCompanyId } from "@/companies/_shared/workspace-company-context"
 import { evidenceCurrencies } from "@/finance/supplier-evidence/rules";
 
 import type definitions from "./definition";
+import { BILL_MAILBOX_PAGE_SIZE } from "./limits";
 
 export function ReviewList({
   field: { children },
@@ -63,6 +66,12 @@ export function ReviewList({
   };
 
   const canScanMailbox = data?.canScanMailbox === true;
+  const search = form?.watch("search") ?? "";
+  const page = data?.currentPage ?? 1;
+  const total = data?.total ?? 0;
+  const goToPage = (next: number): void => {
+    form?.setValue("page", next, { shouldDirty: true });
+  };
 
   return (
     <WidgetShell layout="page">
@@ -94,14 +103,35 @@ export function ReviewList({
         <EntityPickerFieldWidget
           field={children.companyId}
           fieldName="companyId"
+          onValueChange={() => goToPage(1)}
         />
+      )}
+      {showActions && companyId && (
+        <Div className="max-w-md">
+          <Input
+            value={search}
+            aria-label={t("search")}
+            placeholder={t("search")}
+            maxLength={200}
+            onChangeText={(value) => {
+              goToPage(1);
+              form?.setValue("search", value, { shouldDirty: true });
+            }}
+          />
+        </Div>
       )}
       <FormAlertWidget field={{}} />
       {data?.reviews.length === 0 && (
         <EmptyBlock
           size="page"
           className="rounded-lg border bg-card"
-          title={t(companyId ? "empty" : "selectCompany")}
+          title={t(
+            companyId
+              ? search.trim()
+                ? "noMatches"
+                : "empty"
+              : "selectCompany",
+          )}
           message={companyId ? t("description") : undefined}
           action={
             showActions && companyId
@@ -243,6 +273,18 @@ export function ReviewList({
           </Div>
         </SectionGroup>
       ))}
+      {showActions && data && data.reviews.length > 0 && (
+        <ControlPanelPager
+          locale={locale}
+          paging={{
+            currentPage: page,
+            pageSizeApplied: BILL_MAILBOX_PAGE_SIZE,
+            total,
+          }}
+          rowCount={data.reviews.length}
+          onPage={goToPage}
+        />
+      )}
     </WidgetShell>
   );
 }

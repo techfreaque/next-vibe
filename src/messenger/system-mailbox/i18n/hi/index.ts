@@ -148,6 +148,7 @@ export const translations: typeof enTranslations = {
       },
     },
     widget: {
+      clearFilters: "फ़िल्टर हटाएँ",
       search: "ईमेल खोजें",
       previousPage: "नए संदेश",
       nextPage: "पुराने संदेश",

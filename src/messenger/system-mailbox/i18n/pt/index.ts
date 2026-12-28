@@ -154,6 +154,7 @@ export const translations: typeof enTranslations = {
       },
     },
     widget: {
+      clearFilters: "Limpar filtros",
       search: "Buscar nos e-mails",
       previousPage: "Mensagens mais recentes",
       nextPage: "Mensagens mais antigas",

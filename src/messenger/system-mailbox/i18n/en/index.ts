@@ -149,6 +149,7 @@ export const translations = {
       },
     },
     widget: {
+      clearFilters: "Clear filters",
       search: "Search mail",
       previousPage: "Newer messages",
       nextPage: "Older messages",
