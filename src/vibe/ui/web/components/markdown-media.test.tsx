@@ -121,6 +121,26 @@ describe("Markdown media", () => {
       ),
     ).toBe(false);
     expect(isRenderableMarkdownMediaSrc("/api/chat/files/a/b.webp")).toBe(true);
+    // Our own address in front of the same path changes nothing; another site's does.
+    const app = "https://app.example";
+    const file = "/files/9ad4de1b-113e-4c23-91f5-5bc71bdb3d02.webp";
+    expect(isRenderableMarkdownMediaSrc(`${app}${file}`, app)).toBe(false);
+    expect(isRenderableMarkdownMediaSrc(`${app}/en-US/pricing`, app)).toBe(
+      false,
+    );
+    expect(
+      isRenderableMarkdownMediaSrc(`${app}/api/chat/files/a/b.webp`, app),
+    ).toBe(true);
+    expect(
+      isRenderableMarkdownMediaSrc(`https://cdn.example.org${file}`, app),
+    ).toBe(true);
+    // An address of a page is no picture; a file or an endpoint can be one.
+    expect(
+      isRenderableMarkdownMediaSrc("/7c0f5b1e-0000-4000-8000-000000000001"),
+    ).toBe(false);
+    expect(isRenderableMarkdownMediaSrc("/en-US/pricing?x=1.png")).toBe(false);
+    expect(isRenderableMarkdownMediaSrc("/images/logo.svg?v=2")).toBe(true);
+    expect(isRenderableMarkdownMediaSrc("/_next/image?url=x&w=64")).toBe(true);
     expect(
       isRenderableMarkdownMediaSrc("/api/chat/files/a/photo...v2.png"),
     ).toBe(true);

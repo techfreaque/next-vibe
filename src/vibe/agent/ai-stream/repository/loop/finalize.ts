@@ -11,6 +11,7 @@ import {
   type JSONValue,
   type streamText as aiStreamText,
 } from "ai";
+import { coreEnv } from "next-vibe/core/env";
 import { hasSomeoneToAsk } from "next-vibe/core/execution-context";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
@@ -115,6 +116,7 @@ export async function finalizeAssistant(
   let currentAssistantContent = repairGarbledStorageThreadIdsInText(
     repairMangledStorageUrlsInText(params.currentAssistantContent),
     state.p.threadId,
+    coreEnv.NEXT_PUBLIC_APP_URL,
   );
 
   currentAssistantContent =

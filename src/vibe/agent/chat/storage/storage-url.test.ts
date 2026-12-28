@@ -274,6 +274,8 @@ describe("repairGarbledStorageThreadIdsInText", () => {
   const FILE = "9ad4de1b-113e-4c23-91f5-5bc71bdb3d02.webp";
   const OTHER = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
+  const APP = "https://app.example";
+
   it("points a link with a garbled thread segment at the turn's thread", () => {
     for (const segment of [
       "b992b758-ab44-4a39-9ae1-f81d4f6a69zq", // non-hex letters, 36 chars
@@ -281,7 +283,7 @@ describe("repairGarbledStorageThreadIdsInText", () => {
       "b992b758-ab44-4a39-9ae1-f81d4f6a69fbaa", // 38 chars
     ]) {
       const text = `Here: [image](https://unbottled.example/api/en-GLOBAL/vibe/agent/chat/threads/files/${segment}/${FILE}) done`;
-      expect(repairGarbledStorageThreadIdsInText(text, THREAD)).toBe(
+      expect(repairGarbledStorageThreadIdsInText(text, THREAD, APP)).toBe(
         `Here: [image](${buildStorageFilePath(THREAD, FILE)}) done`,
       );
     }
@@ -292,9 +294,11 @@ describe("repairGarbledStorageThreadIdsInText", () => {
       `/files/${FILE}`,
       `${STORAGE_FILES_ROUTE}/${FILE}`,
       `https://unbottled.example/api/es-ES/vibe/agent/chat/threads/files/${FILE}`,
+      // Our own address in front (prod WaSou_65KiPHnxdk 12-28).
+      `${APP}/files/${FILE}`,
     ]) {
       expect(
-        repairGarbledStorageThreadIdsInText(`![a](${link}) and ${link}`, THREAD),
+        repairGarbledStorageThreadIdsInText(`![a](${link}) and ${link}`, THREAD, APP),
       ).toBe(
         `![a](${buildStorageFilePath(THREAD, FILE)}) and ${buildStorageFilePath(THREAD, FILE)}`,
       );
@@ -306,21 +310,21 @@ describe("repairGarbledStorageThreadIdsInText", () => {
       `/files/${FILE}/preview`,
       buildStorageFilePath(OTHER, FILE),
     ]) {
-      expect(repairGarbledStorageThreadIdsInText(other, THREAD)).toBe(other);
+      expect(repairGarbledStorageThreadIdsInText(other, THREAD, APP)).toBe(other);
     }
   });
 
   it("leaves links to other threads, non-file names and bad turn ids alone", () => {
     const otherThread = buildStorageFilePath(OTHER, FILE);
-    expect(repairGarbledStorageThreadIdsInText(otherThread, THREAD)).toBe(
+    expect(repairGarbledStorageThreadIdsInText(otherThread, THREAD, APP)).toBe(
       otherThread,
     );
     const plainName = `${STORAGE_FILES_ROUTE}/not-a-uuid/notes.txt`;
-    expect(repairGarbledStorageThreadIdsInText(plainName, THREAD)).toBe(
+    expect(repairGarbledStorageThreadIdsInText(plainName, THREAD, APP)).toBe(
       plainName,
     );
     const garbled = `${STORAGE_FILES_ROUTE}/not-a-uuid/${FILE}`;
-    expect(repairGarbledStorageThreadIdsInText(garbled, "incognito")).toBe(
+    expect(repairGarbledStorageThreadIdsInText(garbled, "incognito", APP)).toBe(
       garbled,
     );
   });
