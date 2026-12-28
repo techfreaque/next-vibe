@@ -723,6 +723,8 @@ class Evidence(unittest.TestCase):
             line(7, "ops-query", "25006", "cannot execute UPDATE in a read-only transaction"),
             line(8, "vibe-app", "42703", 'column "nam" does not exist at character 8'),
             line(9, "psql", "42601", 'syntax error at or near "fro"'),
+            line(10, "ops-query", "42725", "operator is not unique: unknown - unknown at character 8"),
+            line(11, "ops-query", "42P10", "SELECT DISTINCT ON expressions must match initial ORDER BY expressions"),
         ))
         result = subprocess.CompletedProcess([], 0, "", log)
         with tempfile.TemporaryDirectory() as tmp:
@@ -743,7 +745,10 @@ class Evidence(unittest.TestCase):
             )
             with patch("sys.stdout", new_callable=io.StringIO) as out:
                 host.print_operator_queries(evidence)
-            self.assertEqual(out.getvalue(), "2026-12-28 1 syntax\n2026-12-28 2 unknown column\n")
+            self.assertEqual(out.getvalue(), (
+                "2026-12-28 1 ambiguous function or operator\n2026-12-28 1 other mistake in the query\n"
+                "2026-12-28 1 syntax\n2026-12-28 2 unknown column\n"
+            ))
 
     def test_postgres_fatal_receipts_preserve_connection_termination_reason(self):
         prefix = (

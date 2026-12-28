@@ -327,6 +327,7 @@ OPERATOR_QUERY_MISTAKES = {
     "42883": "unknown function or operator",
     "42704": "unknown name",
     "42702": "ambiguous column",
+    "42725": "ambiguous function or operator",
     "42803": "grouping",
     "42804": "wrong type",
     "42846": "wrong type",
@@ -1992,7 +1993,11 @@ def operator_query_mistake(line):
     match = PG_LEVEL.match(line)
     if not match or match["app"] != OPERATOR_QUERY_APPLICATION or match["severity"] != "ERROR":
         return None
-    return OPERATOR_QUERY_MISTAKES.get(match["sqlstate"])
+    sqlstate = match["sqlstate"] or ""
+    # Class 42 is a mistake in the query text, except a refused permission.
+    if sqlstate.startswith("42") and sqlstate != "42501":
+        return OPERATOR_QUERY_MISTAKES.get(sqlstate, "other mistake in the query")
+    return OPERATOR_QUERY_MISTAKES.get(sqlstate)
 
 
 def print_operator_queries(evidence):
