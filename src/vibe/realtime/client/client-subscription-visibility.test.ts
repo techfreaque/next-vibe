@@ -47,15 +47,13 @@ class FakeSocket extends EventTarget {
   }
 }
 
-const SUBSCRIBE_FRAME = JSON.stringify({
+const SUBSCRIBE_FRAME = {
   type: "subscribe",
   channel: "thread",
   locale: "en-US",
   replay: true,
-  since: 7,
-  replayLimit: REPLAY_READ_INSTEAD_ABOVE_EVENTS,
   browserSubscribeSource: "listener",
-});
+};
 
 it("pauses the subscription ack window while the page is hidden and resends on return", async () => {
   const originalSocket = globalThis.WebSocket;
@@ -159,7 +157,11 @@ it("pauses the subscription ack window while the page is hidden and resends on r
     }
     const socket = FakeSocket.sockets.at(-1);
     expect(socket?.readyState).toBe(1);
-    expect(socket?.sent).toContain(SUBSCRIBE_FRAME);
+    expect(socket?.sent.map((frame) => JSON.parse(frame))).toContainEqual({
+      ...SUBSCRIBE_FRAME,
+      since: 7,
+      replayLimit: REPLAY_READ_INSTEAD_ABOVE_EVENTS,
+    });
     const sentBeforeReturn = socket?.sent.length ?? 0;
 
     // Frozen in the background far past the 20 s window: no report.
@@ -177,7 +179,7 @@ it("pauses the subscription ack window while the page is hidden and resends on r
     expect(woke?.sent.length).toBeGreaterThan(
       woke === socket ? sentBeforeReturn : 0,
     );
-    expect(woke?.sent.at(-1)).toBe(SUBSCRIBE_FRAME);
+    expect(JSON.parse(woke?.sent.at(-1) ?? "null")).toEqual(SUBSCRIBE_FRAME);
     jest.advanceTimersByTime(19_000);
     expect(errors).toHaveLength(0);
     woke?.frame(
