@@ -89,6 +89,7 @@ import { useResourceRead } from "../../templates/collection/resource-request";
 import { ToolTrailContext } from "../../templates/control-panel/context";
 import { ToolPageFrameReset } from "../../templates/control-panel/frame-reset";
 import { scopedTranslation as statesTranslation } from "../../templates/states/i18n";
+import { OpenFailureNotice } from "../../templates/states/open-failure-notice";
 import { EndpointRenderer, type SubmitButtonConfig } from "./EndpointRenderer";
 import type { ToolEndpointTemplateProps } from "./ToolEndpointTemplate";
 
@@ -1215,6 +1216,9 @@ function EndpointsPageBody<
 
   return (
     <>
+      {!_disableNavigationStack && (
+        <OpenFailureNotice locale={locale} logger={logger} />
+      )}
       {/* Base endpoint layer - mounted once shown, kept to preserve state */}
       <Div
         className={cn(
