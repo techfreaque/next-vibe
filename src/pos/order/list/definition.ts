@@ -217,8 +217,10 @@ const { GET } = createEndpoint({
       rows: "orders",
       identity: "id",
       title: "orderNumber",
-      // Phone cards show the first three facts after the title: till,
-      // amount and start time.
+      presentation: {
+        reference: "terminalName",
+        priority: ["completedAt", "createdAt", "status", "total"],
+      },
       columns: [
         "orderNumber",
         "terminalName",
