@@ -26,7 +26,6 @@ import {
   describeAudioSource,
   isOwnTeardownAbort,
   pausedForUserSince,
-  pauseForUser,
   playMedia,
   SILENT_WAV_DATA_URI,
 } from "./audio-diagnostics";
@@ -34,9 +33,11 @@ import { chunkTextForTTS } from "./chunking";
 import { DEFAULT_TTS_VOICE_ID } from "./constants";
 import textToSpeechDefinitions from "./definition";
 import { type TtsModelId } from "./models";
+import { TapPlayback } from "./tap-playback";
 import {
   getTtsRefs,
   resetTtsRefs,
+  silenceTts,
   type TtsRefs,
   useTtsStore,
 } from "./tts-store";
@@ -130,19 +131,7 @@ export function useTTSAudio({
       refs.abortController = null;
     }
 
-    // Clear prefetch timer
-    if (refs.prefetchTimer) {
-      logger.debug("TTS: Clearing prefetch timer");
-      clearTimeout(refs.prefetchTimer);
-      refs.prefetchTimer = null;
-    }
-
-    // Stop playback
-    if (refs.player) {
-      pauseForUser(refs.player);
-      refs.player.currentTime = 0;
-    }
-
+    silenceTts(refs);
     resetTtsRefs(messageId);
     resetStore(messageId);
 
@@ -154,12 +143,9 @@ export function useTTSAudio({
     logger.debug("TTS: Stopping audio");
 
     const refs = getTtsRefs(messageId);
-    refs.retryChunkIndex = null;
-    const currentAudio = refs.player;
-    if (currentAudio) {
-      pauseForUser(currentAudio);
-      currentAudio.currentTime = 0;
-    }
+    silenceTts(refs);
+    // The next tap reads on from the stopped part, which is already paid.
+    refs.retryChunkIndex = refs.currentPlayingIndex;
 
     setStore(messageId, { isPlaying: false });
   }, [logger, messageId, setStore]);
@@ -312,16 +298,11 @@ export function useTTSAudio({
           },
         };
       };
-      // The data URL is no longer needed once handed to the element.
-      refs.audioQueue[nextIndex] = null;
-
       logger.debug(`TTS: Playing chunk ${nextIndex + 1}/${refs.chunks.length}`);
       setStore(messageId, { currentChunk: nextIndex + 1, isPlaying: true });
 
       // Schedule prefetch of next chunk based on current audio duration
-      const schedulePrefetch = (): void => {
-        const duration = audio.duration;
-
+      const schedulePrefetch = (duration: number): void => {
         if (!duration || isNaN(duration)) {
           return;
         }
@@ -358,21 +339,30 @@ export function useTTSAudio({
       };
 
       const onLoadedMetadata = (): void => {
-        schedulePrefetch();
+        schedulePrefetch(audio.duration);
         audio.removeEventListener("loadedmetadata", onLoadedMetadata);
       };
 
       if (audio.duration && !isNaN(audio.duration)) {
-        schedulePrefetch();
+        schedulePrefetch(audio.duration);
       } else {
         audio.addEventListener("loadedmetadata", onLoadedMetadata);
       }
 
-      const onEnded = (): void => {
+      const detach = (): void => {
         audio.removeEventListener("ended", onEnded);
         audio.removeEventListener("error", onAudioError);
+        audio.removeEventListener("loadedmetadata", onLoadedMetadata);
+        refs.detachPlayer = null;
+      };
+      refs.detachPlayer = detach;
+
+      const onEnded = (): void => {
+        detach();
 
         const refs2 = getTtsRefs(messageId);
+        // Played to the end: its data URL is no longer needed.
+        refs2.audioQueue[nextIndex] = null;
         refs2.currentPlayingIndex++;
 
         if (refs2.currentPlayingIndex < refs2.chunks.length) {
@@ -386,13 +376,12 @@ export function useTTSAudio({
           // All chunks played
           logger.debug("TTS: All chunks played, stopping");
           setStore(messageId, { isPlaying: false });
-          refs2.isProcessing = false;
+          silenceTts(refs2);
         }
       };
 
       const onAudioError = (): void => {
-        audio.removeEventListener("ended", onEnded);
-        audio.removeEventListener("error", onAudioError);
+        detach();
 
         const audioError = new Error(t("hooks.tts.failed-to-play"));
         logger.error(
@@ -415,7 +404,7 @@ export function useTTSAudio({
         });
 
         const refs2 = getTtsRefs(messageId);
-        refs2.isProcessing = false;
+        silenceTts(refs2);
       };
 
       audio.addEventListener("ended", onEnded);
@@ -429,7 +418,7 @@ export function useTTSAudio({
           );
           return undefined;
         })
-        .catch((err: Error | null) => {
+        .catch(async (err: Error | null) => {
           const currentRefs = getTtsRefs(messageId);
           const playbackReplaced =
             currentRefs !== refs ||
@@ -472,24 +461,34 @@ export function useTTSAudio({
               ...playFailureMeta,
               stoppedByUser: true,
             });
-            audio.removeEventListener("ended", onEnded);
-            audio.removeEventListener("error", onAudioError);
-            audio.removeEventListener("loadedmetadata", onLoadedMetadata);
-            getTtsRefs(messageId).isProcessing = false;
             return;
           }
-          // Autoplay policy rejects play() once the click's user activation
-          // has expired during the TTS fetch or the click-time prime was
-          // rejected. The fetched chunk is kept below so the next tap plays it.
+          detach();
+
+          // The tap no longer counts once the sound is ready: it goes into
+          // the playback that this tap started and that still runs.
+          let tapRefusal = "not-open";
+          if (isAutoplayBlocked && !playbackReplaced && refs.tapPlayback) {
+            const started = await refs.tapPlayback.play(audioUrl, onEnded);
+            if ("durationSeconds" in started) {
+              schedulePrefetch(started.durationSeconds);
+              logger.debug("TTS: Playing through the tap's own playback");
+              return;
+            }
+            if (started.refused === "closed") {
+              return;
+            }
+            tapRefusal = started.refused;
+          }
+
           if (isAutoplayBlocked) {
-            logger.warn("TTS: Autoplay blocked by browser", playFailureMeta);
+            logger.warn("TTS: Autoplay blocked by browser", {
+              ...playFailureMeta,
+              tapRefusal,
+            });
           } else {
             logger.error("TTS: Failed to play chunk", playFailureMeta);
           }
-
-          audio.removeEventListener("ended", onEnded);
-          audio.removeEventListener("error", onAudioError);
-          audio.removeEventListener("loadedmetadata", onLoadedMetadata);
 
           if (playbackReplaced) {
             return;
@@ -501,13 +500,11 @@ export function useTTSAudio({
 
           const refs2 = getTtsRefs(messageId);
           if (canRetryCachedChunk) {
-            // Retain the already-fetched chunk so the user's next tap plays it
-            // synchronously inside the click gesture without re-fetching/re-billing.
-            refs2.audioQueue[nextIndex] = audioUrl;
-            refs2.currentPlayingIndex = nextIndex;
+            // The user's next tap plays the kept chunk inside its gesture,
+            // without a second paid request.
             refs2.retryChunkIndex = nextIndex;
           }
-          refs2.isProcessing = false;
+          silenceTts(refs2);
         });
     },
     [logger, messageId, t, fetchChunkAudio, setStore, voicePreference],
@@ -528,6 +525,7 @@ export function useTTSAudio({
       refs.retryChunkIndex = null;
       refs.currentPlayingIndex = resumeIndex;
       refs.isProcessing = true;
+      refs.tapPlayback ??= TapPlayback.open();
       refs.playRequestedAt = Date.now();
       refs.primeOutcome = "skipped";
       refs.primeErrorName = null;
@@ -556,6 +554,7 @@ export function useTTSAudio({
       const player = refs.player ?? new Audio();
       refs.player = player;
       player.src = SILENT_WAV_DATA_URI;
+      refs.tapPlayback ??= TapPlayback.open();
       void playMedia(player)
         .then(() => {
           refs.primeOutcome = "succeeded";
@@ -580,7 +579,7 @@ export function useTTSAudio({
 
       if (!text.trim()) {
         logger.debug("TTS: No text to process");
-        refs.isProcessing = false;
+        silenceTts(refs);
         setStore(messageId, { isLoading: false });
         return;
       }
@@ -605,7 +604,7 @@ export function useTTSAudio({
         return;
       }
       if (!firstAudio) {
-        refs.isProcessing = false;
+        silenceTts(refs);
         setStore(messageId, { isLoading: false });
         return;
       }
@@ -625,7 +624,7 @@ export function useTTSAudio({
       logger.error("TTS: Exception during processing", parseError(err));
       setStore(messageId, { error: errorMsg, isLoading: false });
       onError?.(errorMsg);
-      refs2.isProcessing = false;
+      silenceTts(refs2);
     }
   }, [
     text,

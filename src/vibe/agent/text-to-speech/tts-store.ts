@@ -14,6 +14,7 @@
 import { create } from "zustand";
 
 import { pauseForUser } from "./audio-diagnostics";
+import type { TapPlayback } from "./tap-playback";
 
 // ── Per-message reactive state ────────────────────────────────────────────────
 
@@ -75,6 +76,10 @@ export interface TtsRefs {
    * per chunk was rejected (NotAllowedError) from chunk 2 on.
    */
   player: HTMLAudioElement | null;
+  /** Plays a chunk that the browser refused on `player`. */
+  tapPlayback: TapPlayback | null;
+  /** Takes the playing chunk's listeners off `player`. */
+  detachPlayer: (() => void) | null;
   chunks: string[];
   currentPlayingIndex: number;
   currentFetchingIndex: number;
@@ -97,6 +102,8 @@ export function getTtsRefs(messageId: string): TtsRefs {
     refsMap.set(messageId, {
       audioQueue: [],
       player: null,
+      tapPlayback: null,
+      detachPlayer: null,
       chunks: [],
       currentPlayingIndex: 0,
       currentFetchingIndex: 0,
@@ -110,6 +117,22 @@ export function getTtsRefs(messageId: string): TtsRefs {
     });
   }
   return refsMap.get(messageId)!;
+}
+
+/** End the sound of one message and what would start more of it. */
+export function silenceTts(refs: TtsRefs): void {
+  if (refs.prefetchTimer) {
+    clearTimeout(refs.prefetchTimer);
+    refs.prefetchTimer = null;
+  }
+  refs.detachPlayer?.();
+  if (refs.player) {
+    pauseForUser(refs.player);
+    refs.player.currentTime = 0;
+  }
+  refs.tapPlayback?.close();
+  refs.tapPlayback = null;
+  refs.isProcessing = false;
 }
 
 export function resetTtsRefs(messageId: string): void {
@@ -141,13 +164,7 @@ export function stopAllReadAloud(): void {
   const { messages, reset } = useTtsStore.getState();
   for (const [messageId, refs] of refsMap) {
     refs.abortController?.abort();
-    if (refs.prefetchTimer) {
-      clearTimeout(refs.prefetchTimer);
-    }
-    if (refs.player) {
-      pauseForUser(refs.player);
-      refs.player.currentTime = 0;
-    }
+    silenceTts(refs);
     refsMap.delete(messageId);
   }
   for (const [messageId, state] of Object.entries(messages)) {
