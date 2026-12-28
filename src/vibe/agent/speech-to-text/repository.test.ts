@@ -1239,7 +1239,10 @@ describe("STT request cost", () => {
     expect(detail).not.toMatch(/\b0x[0-9a-f]{6,}\b/i);
   });
 
-  it("transcodes WebM audio to WAV before calling NanoGPT Qwen3 ASR", async () => {
+  it.each([
+    [SttModelId.QWEN3_ASR_0_6B, "qwen/qwen3-asr-0.6b"],
+    [SttModelId.COHERE_TRANSCRIBE_2_NANO, "cohere/transcribe-2-nano"],
+  ])("%s gets a browser WebM recording as WAV", async (modelId, providerModel) => {
     const uploaded: Array<{
       name: string;
       type: string;
@@ -1247,6 +1250,11 @@ describe("STT request cost", () => {
       model: string | null;
     }> = [];
     const fixture = setup();
+    fixture.providerAvailability.mockResolvedValue({
+      ...availability,
+      openRouter: true,
+    });
+    agentEnv.OPENROUTER_API_KEY ||= "fixture-only";
     const customFetch = async (
       _input: RequestInfo | URL,
       init?: RequestInit,
@@ -1263,7 +1271,7 @@ describe("STT request cost", () => {
           });
         }
       }
-      return Response.json({ text: "hello from qwen" });
+      return Response.json({ text: "hello from the recording" });
     };
     spyOn(fixtures, "createFixtureFetch").mockReturnValue(
       Object.assign(customFetch, { preconnect: globalThis.fetch.preconnect }),
@@ -1293,12 +1301,12 @@ describe("STT request cost", () => {
       user,
       locale,
       logger,
-      SttModelId.QWEN3_ASR_0_6B,
+      modelId,
       context,
     );
     expect(result).toMatchObject({
       success: true,
-      data: { response: { text: "hello from qwen" } },
+      data: { response: { text: "hello from the recording" } },
     });
     expect(transcode).toHaveBeenCalledTimes(1);
     expect(transcode).toHaveBeenCalledWith(
@@ -1311,7 +1319,7 @@ describe("STT request cost", () => {
         name: "audio.wav",
         type: "audio/wav",
         bytes: wavBytes.length,
-        model: "qwen/qwen3-asr-0.6b",
+        model: providerModel,
       },
     ]);
 

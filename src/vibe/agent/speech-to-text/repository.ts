@@ -197,6 +197,20 @@ interface SttChunkResult {
  * 2026-12-24..28); larger recordings go out as a small MP3 at once.
  */
 const NANOGPT_MULTIPART_SAFE_BYTES = 4_000_000;
+/** Model families that take MP3, WAV, FLAC or OGG and nothing else. */
+const STRICT_AUDIO_FORMAT_MODELS = [
+  { target: "nanoGPT", prefix: "qwen/qwen3-asr" },
+  { target: "openRouter", prefix: "cohere/transcribe-" },
+] as const;
+const STRICT_AUDIO_MIMES: ReadonlySet<string> = new Set([
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/flac",
+  "audio/ogg",
+]);
+
 /** 16 kHz mono 16-bit, what transcodeAudioToWav writes. */
 const STT_WAV_BYTES_PER_SECOND = 32_000;
 
@@ -1326,20 +1340,13 @@ export class SpeechToTextRepository {
           : baseType === "video/mp4"
             ? "audio/mp4"
             : baseType;
-    // Qwen3 ASR on NanoGPT accepts only MP3, WAV, FLAC, or OGG (rejecting
-    // browser WebM and Safari M4A/AAC with HTTP 400 invalid_request).
-    const qwen3AcceptedMimes = new Set([
-      "audio/mpeg",
-      "audio/mp3",
-      "audio/wav",
-      "audio/x-wav",
-      "audio/flac",
-      "audio/ogg",
-    ]);
+    // These models refuse browser WebM and Safari M4A with HTTP 400.
+    const strictFormats = STRICT_AUDIO_FORMAT_MODELS.some(
+      (model) =>
+        model.target === target && providerModel.startsWith(model.prefix),
+    );
     const needsWavTranscode =
-      target === "nanoGPT" &&
-      providerModel.startsWith("qwen/qwen3-asr") &&
-      !qwen3AcceptedMimes.has(normalizedMime);
+      strictFormats && !STRICT_AUDIO_MIMES.has(normalizedMime);
 
     let upload: File;
     let uploadMime: string;
@@ -1349,8 +1356,7 @@ export class SpeechToTextRepository {
     // 2026-12-28 UsKjQWra). Send the small copy right away.
     const compactFirst =
       !compactRetry &&
-      target === "nanoGPT" &&
-      providerModel.startsWith("qwen/qwen3-asr") &&
+      strictFormats &&
       (needsWavTranscode
         ? measuredDuration * STT_WAV_BYTES_PER_SECOND
         : file.size) > NANOGPT_MULTIPART_SAFE_BYTES
