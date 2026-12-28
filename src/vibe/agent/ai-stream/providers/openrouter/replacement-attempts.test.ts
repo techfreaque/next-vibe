@@ -417,6 +417,42 @@ describe("OpenRouter affordable max_tokens retry", () => {
     expect(await response.text()).toContain("Recovered cleanly.");
   });
 
+  it("reports an answer that ended at the length the balance allowed", async () => {
+    const error = spyOn(logger, "error");
+    const fetchImpl = fakeFetch([
+      () =>
+        new Response(
+          "You requested up to 943718 tokens, but can only afford 30000.",
+          { status: 402 },
+        ),
+      () =>
+        sse([
+          chunk("GoodHost", { content: "Half an" }),
+          finish("GoodHost").replace('"stop"', '"length"'),
+        ]),
+    ]);
+    const response = await fetchWithReplacement(
+      "https://openrouter.ai/api/v1/chat/completions",
+      { method: "POST" },
+      {
+        model: "moonshotai/kimi-k3",
+        stream: true,
+        max_tokens: 943_718,
+        messages: [],
+      },
+      {
+        fetchImpl,
+        logger,
+        serialize: (b) => JSON.stringify(b),
+        replaceAfterRelease: false,
+      },
+    );
+    expect(await response.text()).toContain("Half an");
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0]?.[0]).toContain("cut short");
+    error.mockRestore();
+  });
+
   it("retries once on an in-band SSE 402 error frame before any output", async () => {
     const fetchImpl = fakeFetch([
       () =>

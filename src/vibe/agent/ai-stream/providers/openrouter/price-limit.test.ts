@@ -1,11 +1,13 @@
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, setSystemTime } from "bun:test";
 
 import { bindProviderRequestBody } from "../shared/stream-transport";
 import {
   applyPriceLimit,
+  clearRestingLimits,
   HOST_PRICE_LIMIT_FACTOR,
+  LIMIT_REST_MS,
   withPriceLimitFallback,
 } from "./price-limit";
 import {
@@ -21,6 +23,11 @@ const LIMIT = {
   prompt: 0.2 * HOST_PRICE_LIMIT_FACTOR,
   completion: 16 * HOST_PRICE_LIMIT_FACTOR,
 };
+
+afterEach(() => {
+  clearRestingLimits();
+  setSystemTime();
+});
 
 function limited(provider?: JsonRecord): JsonRecord {
   const body: JsonRecord = {
@@ -105,7 +112,7 @@ describe("OpenRouter price limit", () => {
   );
 
   it("does not repeat a request the model or the account refused", async () => {
-    for (const status of [400, 401, 402, 403]) {
+    for (const status of [400, 401, 403]) {
       const { response, sent } = await send([
         new Response("no", { status }),
         new Response("never"),
@@ -114,6 +121,59 @@ describe("OpenRouter price limit", () => {
       expect(await response.text()).toBe("no");
       expect(sent).toHaveLength(1);
     }
+  });
+
+  it("drops the limit, never the length, while the balance does not cover it", async () => {
+    // A long answer costs what the balance has; the limit doubles the reserve.
+    let balance = 10;
+    const sent: { limited: boolean; maxTokens: JsonRecord[string] }[] = [];
+    const hosts = Object.assign(
+      (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        expect(input).toBe("https://openrouter.test");
+        const wire = parseJsonValue(String(init?.body));
+        if (!isJsonRecord(wire) || !isJsonRecord(wire["provider"])) {
+          expect.unreachable("the request names its provider");
+        }
+        const isLimited = "max_price" in wire["provider"];
+        sent.push({ limited: isLimited, maxTokens: wire["max_tokens"] ?? null });
+        return Promise.resolve(
+          balance < (isLimited ? 20 : 10)
+            ? new Response("can only afford 690000", { status: 402 })
+            : new Response("answer"),
+        );
+      },
+      { preconnect: (): void => undefined },
+    );
+    const step = async (provider?: JsonRecord): Promise<string> => {
+      sent.length = 0;
+      const body = { ...limited(provider), max_tokens: 943_718 };
+      // Each step builds its own client: the memory is not in the wrapper.
+      const response = await withPriceLimitFallback(hosts, {
+        logger,
+        serialize: (value) => JSON.stringify(value),
+      })(
+        "https://openrouter.test",
+        bindProviderRequestBody({}, JSON.stringify(body), body),
+      );
+      return `${response.status} ${sent.map((s) => (s.limited ? "limit" : "free")).join(" ")}`;
+    };
+    // First request, tool step, switch to another host.
+    expect(await step()).toBe("200 limit free");
+    expect(sent.map(({ maxTokens }) => maxTokens)).toEqual([943_718, 943_718]);
+    expect(await step()).toBe("200 free");
+    expect(await step({ ignore: ["Wafer"] })).toBe("200 free");
+    // It drops further: the caller sees the refusal, as without a limit.
+    balance = 5;
+    expect(await step()).toBe("402 free");
+    // Topped up: the limit is back after the rest and stays.
+    balance = 50;
+    expect(await step()).toBe("200 free");
+    setSystemTime(new Date(Date.now() + LIMIT_REST_MS + 1));
+    expect(await step()).toBe("200 limit");
+    // It drops between two steps.
+    balance = 10;
+    expect(await step()).toBe("200 limit free");
+    expect(await step()).toBe("200 free");
   });
 
   it("does not send again for someone who stopped the answer", async () => {

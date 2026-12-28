@@ -37,6 +37,7 @@ import {
 } from "../shared/stream-transport";
 import {
   fitOpenRouterAffordableMaxTokens,
+  type OpenRouterAffordableFit,
   isChatCompletionBody,
   isJsonArray,
   isJsonRecord,
@@ -431,6 +432,25 @@ function yieldToEventLoop(): Promise<void> {
   });
 }
 
+/** An answer that ended at a length only our balance set is a failure. */
+async function* reportCutShort(
+  events: AsyncGenerator<string>,
+  fitted: OpenRouterAffordableFit,
+  model: string,
+  logger: EndpointLogger,
+): AsyncGenerator<string> {
+  for await (const raw of events) {
+    if (/"finish_reason"\s*:\s*"length"/.test(raw)) {
+      logger.error("[OpenRouter] Answer cut short by the account balance", {
+        model,
+        affordableTokens: fitted.affordableTokens,
+        maxTokens: fitted.nextMaxTokens,
+      });
+    }
+    yield raw;
+  }
+}
+
 async function* streamWithReplacement(
   first: ReadableStream<Uint8Array>,
   attempt: AbortController,
@@ -541,7 +561,12 @@ async function* streamWithReplacement(
             ),
           );
           onRetryBody?.(retry.body);
-          yield* retryEvents(retry, "Retry with affordable max_tokens failed");
+          yield* reportCutShort(
+            retryEvents(retry, "Retry with affordable max_tokens failed"),
+            fitted,
+            model,
+            opts.logger,
+          );
           return;
         }
       }
@@ -572,6 +597,7 @@ export async function fetchWithReplacement(
     );
   }
   let activeBody = body;
+  let cutTo: OpenRouterAffordableFit | null = null;
   let attempt = linkedAbort(init?.signal);
   let first = await opts.fetchImpl(url, {
     ...bindProviderRequestBody(init, opts.serialize(activeBody), activeBody),
@@ -595,6 +621,7 @@ export async function fetchWithReplacement(
         },
       );
       activeBody = fitted.body;
+      cutTo = fitted;
       attempt = linkedAbort(init?.signal);
       first = await opts.fetchImpl(url, {
         ...bindProviderRequestBody(
@@ -621,7 +648,7 @@ export async function fetchWithReplacement(
   }
 
   let observer: ReturnType<typeof forwardWireObserver> | undefined;
-  const events = streamWithReplacement(
+  const replaced = streamWithReplacement(
     first.body,
     attempt,
     url,
@@ -632,6 +659,14 @@ export async function fetchWithReplacement(
       observer?.setSource(next);
     },
   );
+  const events = cutTo
+    ? reportCutShort(
+        replaced,
+        cutTo,
+        typeof body["model"] === "string" ? body["model"] : "",
+        opts.logger,
+      )
+    : replaced;
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>(
     {
