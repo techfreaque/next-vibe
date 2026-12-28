@@ -13,4 +13,16 @@ export const translations: typeof enTranslations = {
   dryRunHelp: "Sprawdź, czy można wypisać adres bez zmiany subskrypcji.",
   wouldRemove: "Kwalifikuje się do wypisania",
   removed: "Wypisano",
+  widget: {
+    check: "Sprawdź subskrypcję",
+    checking: "Sprawdzanie subskrypcji…",
+    confirm: "Wypisz z newslettera",
+    cancel: "Anuluj",
+    eligible: "Ten adres można wypisać z newslettera",
+    alreadyRemoved: "Ten adres jest już wypisany z newslettera",
+    confirmAddress:
+      "Wypisać adres {{email}} z newslettera bez wysyłania powiadomienia?",
+    verifyAgain:
+      "Sprawdź ten adres ponownie przed wypisaniem go z newslettera.",
+  },
 };

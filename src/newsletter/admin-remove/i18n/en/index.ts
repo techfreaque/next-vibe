@@ -11,4 +11,14 @@ export const translations = {
   dryRunHelp: "Preview the removal without changing the subscription.",
   wouldRemove: "Would unsubscribe",
   removed: "Unsubscribed",
+  widget: {
+    check: "Check subscription",
+    checking: "Checking subscription…",
+    confirm: "Unsubscribe",
+    cancel: "Cancel",
+    eligible: "This address can be unsubscribed",
+    alreadyRemoved: "This address is already unsubscribed",
+    confirmAddress: "Unsubscribe {{email}} without sending a notification?",
+    verifyAgain: "Check this address again before trying to unsubscribe.",
+  },
 };

@@ -14,4 +14,16 @@ export const translations: typeof enTranslations = {
   dryRunHelp: "Periksa hasilnya tanpa mengubah status langganan.",
   wouldRemove: "Langganan akan dihentikan",
   removed: "Langganan dihentikan",
+  widget: {
+    check: "Periksa langganan",
+    checking: "Memeriksa langganan…",
+    confirm: "Hentikan langganan",
+    cancel: "Kembali",
+    eligible: "Langganan alamat ini dapat dihentikan",
+    alreadyRemoved: "Langganan alamat ini sudah dihentikan",
+    confirmAddress:
+      "Hentikan langganan {{email}} tanpa mengirim pemberitahuan?",
+    verifyAgain:
+      "Periksa kembali alamat ini sebelum menghentikan langganannya.",
+  },
 };

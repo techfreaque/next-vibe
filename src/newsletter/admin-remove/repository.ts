@@ -61,7 +61,12 @@ export async function removeNewsletterSubscription(
       subscription.status !== NewsletterSubscriptionStatus.UNSUBSCRIBED ||
       subscription.marketingConsent;
     if (data.dryRun) {
-      return success({ preview: true, wouldRemove, removed: false });
+      return success({
+        preview: true,
+        wouldRemove,
+        removed: false,
+        subscriptionEmail: subscription.email,
+      });
     }
     const result = await NewsletterUnsubscribeRepository.suppress({
       email: subscription.email,
@@ -73,6 +78,7 @@ export async function removeNewsletterSubscription(
       preview: false,
       wouldRemove,
       removed: result === "updated",
+      subscriptionEmail: subscription.email,
     });
   } catch (error) {
     logger.error("Newsletter admin removal failed", parseError(error));

@@ -13,4 +13,14 @@ export const translations: typeof enTranslations = {
   dryRunHelp: "Comprueba qué ocurriría sin modificar la suscripción.",
   wouldRemove: "Se daría de baja",
   removed: "Se dio de baja",
+  widget: {
+    check: "Comprobar la suscripción",
+    checking: "Comprobando la suscripción…",
+    confirm: "Cancelar la suscripción",
+    cancel: "Volver",
+    eligible: "Puedes dar de baja esta dirección",
+    alreadyRemoved: "Esta dirección ya está dada de baja",
+    confirmAddress: "¿Dar de baja a {{email}} sin enviar una notificación?",
+    verifyAgain: "Vuelve a comprobar esta dirección antes de darla de baja.",
+  },
 };

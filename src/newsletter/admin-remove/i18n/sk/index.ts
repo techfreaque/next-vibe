@@ -13,4 +13,15 @@ export const translations: typeof enTranslations = {
   dryRunHelp: "Overte výsledok odhlásenia bez zmeny odberu.",
   wouldRemove: "Odber by sa zrušil",
   removed: "Odber zrušený",
+  widget: {
+    check: "Skontrolovať odber",
+    checking: "Kontroluje sa odber…",
+    confirm: "Zrušiť odber",
+    cancel: "Späť",
+    eligible: "Odber na tejto adrese možno zrušiť",
+    alreadyRemoved: "Odber na tejto adrese je už zrušený",
+    confirmAddress:
+      "Zrušiť odber na adrese {{email}} bez odoslania upozornenia?",
+    verifyAgain: "Pred zrušením odberu túto adresu znova skontrolujte.",
+  },
 };

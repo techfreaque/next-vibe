@@ -15,4 +15,16 @@ export const translations: typeof enTranslations = {
     "Verifica l’esito della disiscrizione senza modificare l’iscrizione.",
   wouldRemove: "Da disiscrivere",
   removed: "Disiscritto",
+  widget: {
+    check: "Controlla l’iscrizione",
+    checking: "Controllo dell’iscrizione…",
+    confirm: "Annulla l’iscrizione",
+    cancel: "Annulla",
+    eligible: "Puoi annullare l’iscrizione per questo indirizzo",
+    alreadyRemoved: "Questo indirizzo è già stato rimosso dalla lista",
+    confirmAddress:
+      "Annullare l’iscrizione di {{email}} senza inviare una notifica?",
+    verifyAgain:
+      "Controlla di nuovo questo indirizzo prima di annullare l’iscrizione.",
+  },
 };

@@ -50,7 +50,7 @@ it("previews, suppresses and repeats an administrative removal", async () => {
     ),
   ).toMatchObject({
     success: true,
-    data: { preview: true, wouldRemove: true, removed: false },
+    data: { preview: true, wouldRemove: true, removed: false, subscriptionEmail: email },
   });
   expect(await read()).toMatchObject({
     status: NewsletterSubscriptionStatus.SUBSCRIBED,

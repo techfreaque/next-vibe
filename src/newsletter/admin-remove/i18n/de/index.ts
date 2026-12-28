@@ -14,4 +14,14 @@ export const translations: typeof enTranslations = {
   dryRunHelp: "Prüfen Sie die Abmeldung, ohne das Abo zu ändern.",
   wouldRemove: "Abmeldung möglich",
   removed: "Abgemeldet",
+  widget: {
+    check: "Abo prüfen",
+    checking: "Abo wird geprüft…",
+    confirm: "Abmelden",
+    cancel: "Abbrechen",
+    eligible: "Diese Adresse kann vom Newsletter abgemeldet werden",
+    alreadyRemoved: "Diese Adresse ist bereits vom Newsletter abgemeldet",
+    confirmAddress: "{{email}} ohne Benachrichtigung abmelden?",
+    verifyAgain: "Prüfen Sie diese Adresse erneut, bevor Sie sie abmelden.",
+  },
 };

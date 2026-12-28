@@ -14,4 +14,14 @@ export const translations: typeof enTranslations = {
     "Vérifiez le résultat du désabonnement sans modifier l’abonnement.",
   wouldRemove: "Serait désabonné",
   removed: "Désabonné",
+  widget: {
+    check: "Vérifier l’abonnement",
+    checking: "Vérification de l’abonnement…",
+    confirm: "Désabonner",
+    cancel: "Annuler",
+    eligible: "Vous pouvez désabonner cette adresse",
+    alreadyRemoved: "Cette adresse est déjà désabonnée",
+    confirmAddress: "Désabonner {{email}} sans lui envoyer de notification ?",
+    verifyAgain: "Vérifiez de nouveau cette adresse avant de la désabonner.",
+  },
 };

@@ -13,4 +13,16 @@ export const translations: typeof enTranslations = {
   dryRunHelp: "Confira o resultado do cancelamento sem alterar a inscrição.",
   wouldRemove: "A inscrição seria cancelada",
   removed: "Inscrição cancelada",
+  widget: {
+    check: "Verificar inscrição",
+    checking: "Verificando inscrição…",
+    confirm: "Cancelar inscrição",
+    cancel: "Voltar",
+    eligible: "É possível cancelar a inscrição deste e-mail",
+    alreadyRemoved: "A inscrição deste e-mail já foi cancelada",
+    confirmAddress:
+      "Cancelar a inscrição de {{email}} sem enviar uma notificação?",
+    verifyAgain:
+      "Verifique este e-mail novamente antes de cancelar a inscrição.",
+  },
 };
