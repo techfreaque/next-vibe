@@ -4,6 +4,7 @@
  * Includes autosave functionality to persist drafts across page refreshes
  */
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { DivRefObject } from "next-vibe/ui/components/div";
@@ -11,6 +12,7 @@ import type {
   TextareaKeyboardEvent,
   TextareaRefObject,
 } from "next-vibe/ui/components/textarea";
+import { toast } from "next-vibe/ui/hooks/use-toast";
 import { useTouchDevice } from "next-vibe/ui/hooks/use-touch-device";
 import {
   useCallback,
@@ -26,6 +28,8 @@ import {
   saveDraft,
 } from "../../../../../ai-stream/stream/hooks/use-input-autosave";
 import type { ChatMessage } from "../../../../db";
+import { scopedTranslation } from "../i18n";
+import { EditorFiles, expectedFiles } from "./editor-files";
 import { loadMessageAttachments } from "./load-message-attachments";
 
 export type EditorActionType = "branch" | null;
@@ -40,6 +44,7 @@ export interface UseMessageEditorOptions {
   ) => Promise<void>;
   onCancel: () => void;
   logger: EndpointLogger;
+  locale: CountryLanguage;
 }
 
 export interface UseMessageEditorReturn {
@@ -57,6 +62,7 @@ export interface UseMessageEditorReturn {
   setContent: (content: string) => void;
   setAttachments: (attachments: File[] | ((prev: File[]) => File[])) => void;
   handleBranch: () => Promise<void>;
+  handleBranchAudio: (file: File) => Promise<void>;
   handleKeyDown: (e: TextareaKeyboardEvent) => void;
   handleCancel: () => void;
 }
@@ -72,9 +78,11 @@ export function useMessageEditor({
   onBranch,
   onCancel,
   logger,
+  locale,
 }: UseMessageEditorOptions): UseMessageEditorReturn {
   const [content, setContent] = useState(message.content ?? "");
-  const [attachments, setAttachments] = useState<File[]>([]);
+  const [attachments, setShownAttachments] = useState<File[]>([]);
+  const [files] = useState(() => new EditorFiles(setShownAttachments));
   const [isLoading, setIsLoading] = useState(false);
   const [actionType, setActionType] = useState<EditorActionType>(null);
   const editorRef = useRef<DivRefObject>(null);
@@ -104,14 +112,32 @@ export function useMessageEditor({
   }, [draftKey, logger]);
 
   useEffect(() => {
-    const loadAttachments = async (): Promise<void> => {
-      const files = await loadMessageAttachments(message, logger);
-      if (files.length > 0) {
-        setAttachments(files);
-      }
-    };
-    void loadAttachments();
-  }, [message, logger]);
+    files.load(expectedFiles(message), () =>
+      loadMessageAttachments(message, logger),
+    );
+  }, [files, message, logger]);
+
+  const setAttachments = useCallback(
+    (next: File[] | ((prev: File[]) => File[])): void => files.update(next),
+    [files],
+  );
+
+  /** The files to send, or null when one is missing and the person must know. */
+  const filesToSend = useCallback(async (): Promise<{
+    files: File[] | undefined;
+  } | null> => {
+    const ready = await files.ready();
+    if (ready.missing > 0) {
+      toast({
+        description: scopedTranslation
+          .scopedT(locale)
+          .t("widget.messageEditor.filesMissing"),
+        variant: "destructive",
+      });
+      return null;
+    }
+    return { files: ready.files.length > 0 ? ready.files : undefined };
+  }, [files, locale]);
 
   // Wrapper function to save content and draft together
   const setContentAndSaveDraft = useCallback(
@@ -152,12 +178,11 @@ export function useMessageEditor({
     setActionType("branch");
     setIsLoading(true);
     try {
-      await onBranch(
-        message.id,
-        trimmedContent,
-        undefined,
-        attachments.length > 0 ? attachments : undefined,
-      );
+      const sent = await filesToSend();
+      if (!sent) {
+        return;
+      }
+      await onBranch(message.id, trimmedContent, undefined, sent.files);
       // Clear draft after successful branch
       await clearDraft(draftKey, logger);
       setAttachments([]);
@@ -172,7 +197,8 @@ export function useMessageEditor({
     }
   }, [
     content,
-    attachments,
+    filesToSend,
+    setAttachments,
     isLoading,
     message.id,
     onBranch,
@@ -180,6 +206,16 @@ export function useMessageEditor({
     draftKey,
     onCancel,
   ]);
+
+  const handleBranchAudio = useCallback(
+    async (file: File): Promise<void> => {
+      const sent = await filesToSend();
+      if (sent) {
+        await onBranch(message.id, "", { file }, sent.files);
+      }
+    },
+    [filesToSend, message.id, onBranch],
+  );
 
   const isTouch = useTouchDevice();
   const handleKeyDown = useCallback(
@@ -215,6 +251,7 @@ export function useMessageEditor({
     setContent: setContentAndSaveDraft,
     setAttachments,
     handleBranch,
+    handleBranchAudio,
     handleKeyDown,
     handleCancel,
   };

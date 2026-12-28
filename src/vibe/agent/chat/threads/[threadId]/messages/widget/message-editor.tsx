@@ -43,6 +43,7 @@ export function MessageEditor({
     onBranch,
     onCancel,
     logger,
+    locale,
   });
 
   return (
@@ -53,14 +54,7 @@ export function MessageEditor({
       onAttachmentsChange={editor.setAttachments}
       onSubmit={editor.handleBranch}
       onCancel={editor.handleCancel}
-      onSubmitAudio={async (file: File) => {
-        await onBranch(
-          message.id,
-          "",
-          { file },
-          editor.attachments.length > 0 ? editor.attachments : undefined,
-        );
-      }}
+      onSubmitAudio={editor.handleBranchAudio}
       submitIcon={GitBranch}
       submitTitleKey="widget.messageEditor.titles.branch"
       isLoading={editor.isLoading}

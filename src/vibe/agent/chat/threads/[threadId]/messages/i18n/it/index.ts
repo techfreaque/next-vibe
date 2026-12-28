@@ -593,6 +593,10 @@ export const translations: typeof enTranslations = {
       title: "Condividere il filo",
     },
     messageEditor: {
+      filesMissingRetry:
+        "Un file di questo messaggio non si è caricato. Se riprovi ora, il file non ci sarà.",
+      filesMissing:
+        "Un file di questo messaggio non si è caricato. Aggiungilo di nuovo, oppure invia ancora per continuare senza.",
       titles: {
         branch: "Modifica &amp; branch",
         reply: "Rispondi",

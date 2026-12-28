@@ -587,6 +587,10 @@ export const translations = {
       title: "Share thread",
     },
     messageEditor: {
+      filesMissingRetry:
+        "A file of this message could not be loaded. A retry now runs without it.",
+      filesMissing:
+        "A file of this message could not be loaded. Add it again, or send once more to go on without it.",
       titles: {
         branch: "Edit & branch",
         reply: "Reply",

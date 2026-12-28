@@ -587,6 +587,10 @@ export const translations: typeof enTranslations = {
       title: "थ्रेड शेयर करें",
     },
     messageEditor: {
+      filesMissingRetry:
+        "इस मैसेज की एक फ़ाइल लोड नहीं हुई। अभी दोबारा कोशिश करने पर वह फ़ाइल शामिल नहीं होगी।",
+      filesMissing:
+        "इस मैसेज की एक फ़ाइल लोड नहीं हुई। उसे फिर से जोड़ें, या उसके बिना आगे बढ़ने के लिए एक बार और भेजें।",
       titles: {
         branch: "एडिट करें और ब्रांच बनाएँ",
         reply: "जवाब दें",

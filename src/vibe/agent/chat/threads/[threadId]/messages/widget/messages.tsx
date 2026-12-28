@@ -14,6 +14,7 @@ import {
   ServerRenderBudget,
 } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
+import { toast } from "next-vibe/ui/hooks/use-toast";
 import { getElementById, querySelector } from "next-vibe/ui/lib/dom";
 import { getCurrentUrl, silentReplaceState } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -70,6 +71,7 @@ import {
 import { useChatSettings } from "../../../../settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../../settings/repository-client";
 import messagesDefinition from "../definition";
+import { expectedFiles } from "../hooks/editor-files";
 import { loadMessageAttachments } from "../hooks/load-message-attachments";
 import { patchMessage, upsertMessage } from "../hooks/update-messages";
 import { useAwaitAnswer } from "../hooks/use-await-answer";
@@ -729,6 +731,14 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       cancelEditorAction();
       setLoadingRetryAttachments(true);
       const attachments = await loadMessageAttachments(message, logger);
+      if (attachments.length < expectedFiles(message)) {
+        toast({
+          description: scopedTranslation
+            .scopedT(locale)
+            .t("widget.messageEditor.filesMissingRetry"),
+          variant: "destructive",
+        });
+      }
       setEditorAttachments(attachments);
       setRetrying(message.id);
     },
@@ -738,6 +748,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       setEditorAttachments,
       setRetrying,
       logger,
+      locale,
     ],
   );
   // Memoized callback: scroll to message when reference is clicked (flat view)

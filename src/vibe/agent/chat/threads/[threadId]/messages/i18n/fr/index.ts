@@ -593,6 +593,10 @@ export const translations: typeof enTranslations = {
       title: "Partager le fil",
     },
     messageEditor: {
+      filesMissingRetry:
+        "Un fichier de ce message n’a pas pu être chargé. Une nouvelle tentative se fera sans lui.",
+      filesMissing:
+        "Un fichier de ce message n’a pas pu être chargé. Ajoutez-le de nouveau, ou renvoyez pour continuer sans lui.",
       titles: {
         branch: "Modifier et créer une branche",
         reply: "Répondre",

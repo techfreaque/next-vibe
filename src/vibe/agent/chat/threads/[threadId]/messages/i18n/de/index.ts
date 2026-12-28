@@ -592,6 +592,10 @@ export const translations: typeof enTranslations = {
       title: "Thread teilen",
     },
     messageEditor: {
+      filesMissingRetry:
+        "Eine Datei dieser Nachricht ließ sich nicht laden. Ein neuer Versuch läuft jetzt ohne sie.",
+      filesMissing:
+        "Eine Datei dieser Nachricht ließ sich nicht laden. Füge sie neu hinzu oder sende noch einmal, um ohne sie weiterzumachen.",
       titles: {
         branch: "Bearbeiten & verzweigen",
         reply: "Antworten",

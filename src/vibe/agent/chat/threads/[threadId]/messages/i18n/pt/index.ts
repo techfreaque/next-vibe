@@ -590,6 +590,10 @@ export const translations: typeof enTranslations = {
       title: "Compartilhar conversa",
     },
     messageEditor: {
+      filesMissingRetry:
+        "Não foi possível carregar um arquivo desta mensagem. Se tentar agora, irá sem ele.",
+      filesMissing:
+        "Não foi possível carregar um arquivo desta mensagem. Adicione-o de novo ou envie outra vez para continuar sem ele.",
       titles: {
         branch: "Editar e ramificar",
         reply: "Responder",

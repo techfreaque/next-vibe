@@ -592,6 +592,10 @@ export const translations: typeof enTranslations = {
       title: "Zdieľať vlákno",
     },
     messageEditor: {
+      filesMissingRetry:
+        "Súbor z tejto správy sa nepodarilo načítať. Nový pokus prebehne bez neho.",
+      filesMissing:
+        "Súbor z tejto správy sa nepodarilo načítať. Pridaj ho znova alebo odošli ešte raz a pokračuj bez neho.",
       titles: {
         branch: "Upraviť a vytvoriť vetvu",
         reply: "Odpovedať",

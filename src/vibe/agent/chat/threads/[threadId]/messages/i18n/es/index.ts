@@ -593,6 +593,10 @@ export const translations: typeof enTranslations = {
       title: "Compartir hilo",
     },
     messageEditor: {
+      filesMissingRetry:
+        "No se pudo cargar un archivo de este mensaje. Si lo intentas ahora, irá sin él.",
+      filesMissing:
+        "No se pudo cargar un archivo de este mensaje. Vuelve a añadirlo o envía otra vez para continuar sin él.",
       titles: {
         branch: "Editar la rama",
         reply: "Responder",

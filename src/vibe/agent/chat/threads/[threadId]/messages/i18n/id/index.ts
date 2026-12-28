@@ -589,6 +589,10 @@ export const translations: typeof enTranslations = {
       title: "Bagikan utas",
     },
     messageEditor: {
+      filesMissingRetry:
+        "Satu file di pesan ini gagal dimuat. Kalau dicoba sekarang, file itu tidak ikut.",
+      filesMissing:
+        "Satu file di pesan ini gagal dimuat. Tambahkan lagi, atau kirim sekali lagi untuk lanjut tanpa file itu.",
       titles: {
         branch: "Edit & cabangkan",
         reply: "Balas",

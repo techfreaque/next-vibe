@@ -593,6 +593,10 @@ export const translations: typeof enTranslations = {
       title: "Udostępnij wątek",
     },
     messageEditor: {
+      filesMissingRetry:
+        "Nie udało się wczytać pliku z tej wiadomości. Ponowna próba pójdzie bez niego.",
+      filesMissing:
+        "Nie udało się wczytać pliku z tej wiadomości. Dodaj go ponownie albo wyślij jeszcze raz, żeby kontynuować bez niego.",
       titles: {
         branch: "Edytuj i rozgałęź",
         reply: "Odpowiedz",
