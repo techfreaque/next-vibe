@@ -2,6 +2,7 @@
 
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
+import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
 import {
   DropdownMenu,
@@ -12,7 +13,15 @@ import {
 } from "next-vibe/ui/components/dropdown-menu";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { MoreHorizontal } from "next-vibe/ui/components/icons/MoreHorizontal";
+import { Label } from "next-vibe/ui/components/label";
 import { RecordTable } from "next-vibe/ui/components/record-table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -29,11 +38,19 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
+import {
+  buildIsoCountryOptions,
+  CountryCombobox,
+} from "next-vibe/unified-ui/widgets/form-fields/_shared/country-combobox";
+import { pickerDateFromUtcDay } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
+import { isoDayFromPickerDate } from "next-vibe/unified-ui/widgets/form-fields/text-field/iso-date";
+import { type JSX, useId, useMemo } from "react";
 
 import { ReportCompanyPicker } from "@/chart-of-accounts/reports/balance-sheet/report-controls";
 
 import { TaxTypeDB } from "../../enum";
+import { formatTaxRateLocation } from "../format-location";
 import type definition from "./definition";
 import type { TaxRateListResponseOutput } from "./definition";
 
@@ -44,10 +61,20 @@ export function TaxRateListWidget(): JSX.Element {
   const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
   const companyId = form.watch("companyId");
+  const [countryFilter, typeFilter, validOn] = form.watch([
+    "country",
+    "type",
+    "validOn",
+  ]);
   const page = form.watch("page") ?? 1;
   const pageSize = form.watch("pageSize") ?? 20;
   const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof definition.GET>();
+  const { t: panelT } = panelTranslation.scopedT(locale);
+  const datesId = useId();
+  const countryId = useId();
+  const typeId = useId();
+  const countries = useMemo(() => buildIsoCountryOptions(locale), [locale]);
   const onPick = usePickerCallback<TaxRate>();
   const interactive = useWidgetIsInteractive();
   const response = useWidgetResponse();
@@ -107,7 +134,6 @@ export function TaxRateListWidget(): JSX.Element {
     ids.add(rateCompanyId);
     companyIdsByName.set(companyName, ids);
   }
-  const regions = new Intl.DisplayNames(locale, { type: "region" });
   const rows = rates.map((row) => {
     const type = TaxTypeDB.find((value) => value === row.type);
     const name = (
@@ -160,12 +186,6 @@ export function TaxRateListWidget(): JSX.Element {
         </DropdownMenuContent>
       </DropdownMenu>
     );
-    const country =
-      row.country === "XX"
-        ? t("rate.list.widget.anyCountry")
-        : row.country && /^[A-Z]{2}$/u.test(row.country)
-          ? regions.of(row.country)
-          : row.country;
     const companyLabel =
       (companyIdsByName.get(row.companyName)?.size ?? 0) > 1
         ? `${row.companyName} · ${row.companyId.slice(0, 8)}`
@@ -176,13 +196,28 @@ export function TaxRateListWidget(): JSX.Element {
         name,
         actions,
         company: companyLabel,
-        location: [country, row.region].filter(Boolean).join(", "),
+        location: formatTaxRateLocation(
+          row.country,
+          row.region,
+          locale,
+          t("rate.list.widget.anyCountry"),
+        ),
         type: type ? t(type) : row.type,
         rate: formatPercent(row.rate, locale),
       },
     };
   });
   const pages = Math.ceil((data?.total ?? 0) / pageSize);
+  const resetPage = (): void => {
+    form.setValue("page", 1, { shouldDirty: true });
+  };
+  const clearFilters = (): void => {
+    form.setValue("country", undefined, { shouldDirty: true });
+    form.setValue("type", undefined, { shouldDirty: true });
+    form.setValue("validOn", undefined, { shouldDirty: true });
+    resetPage();
+  };
+  const hasFilters = Boolean(countryFilter || typeFilter || validOn);
   return (
     <WidgetShell layout="page">
       <WidgetHeader
@@ -206,6 +241,75 @@ export function TaxRateListWidget(): JSX.Element {
           }}
         />
       )}
+      {interactive && !onPick && (
+        <Div className="grid items-end gap-3 @xl:grid-cols-3">
+          <Div className="flex flex-col gap-1">
+            <Label htmlFor={countryId}>{t("rate.list.country.label")}</Label>
+            <CountryCombobox
+              id={countryId}
+              locale={locale}
+              options={[
+                { value: "XX", label: t("rate.list.widget.anyCountry") },
+                ...countries,
+              ]}
+              value={countryFilter}
+              onChange={(next) => {
+                form.setValue("country", next, { shouldDirty: true });
+                resetPage();
+              }}
+            />
+          </Div>
+          <Div className="flex flex-col gap-1">
+            <Label htmlFor={typeId}>{t("rate.list.type.label")}</Label>
+            <Select
+              value={typeFilter ?? ""}
+              onValueChange={(next) => {
+                form.setValue(
+                  "type",
+                  TaxTypeDB.find((value) => value === next),
+                  { shouldDirty: true },
+                );
+                resetPage();
+              }}
+            >
+              <SelectTrigger id={typeId}>
+                <SelectValue placeholder={t("rate.list.type.placeholder")} />
+              </SelectTrigger>
+              <SelectContent>
+                {TaxTypeDB.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {t(value)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Div>
+          <Div className="flex flex-col gap-1">
+            <Label htmlFor={datesId}>{t("rate.list.validOn.label")}</Label>
+            <DatePicker
+              id={datesId}
+              locale={locale}
+              value={pickerDateFromUtcDay(validOn)}
+              onChange={(date) => {
+                form.setValue("validOn", isoDayFromPickerDate(date), {
+                  shouldDirty: true,
+                });
+                resetPage();
+              }}
+            />
+          </Div>
+          {hasFilters && (
+            <Button
+              type="button"
+              className="w-fit"
+              variant="ghost"
+              onClick={clearFilters}
+            >
+              {panelT("clearAll")}
+            </Button>
+          )}
+        </Div>
+      )}
       {response?.success === false ? (
         <EmptyBlock
           title={response.message}
@@ -215,11 +319,16 @@ export function TaxRateListWidget(): JSX.Element {
               : undefined
           }
         />
-      ) : !data || read?.isLoadingFresh ? (
+      ) : !data || read?.isLoadingFresh || read?.isFetching ? (
         <Skeleton className="h-28 w-full" />
       ) : !rows.length ? (
         <EmptyBlock
           title={t("rate.list.widget.empty")}
+          action={
+            interactive && !onPick && hasFilters
+              ? { label: panelT("clearAll"), onClick: clearFilters }
+              : undefined
+          }
           message={
             data.salesExemptionNotice || t("rate.list.widget.emptySetup")
           }
@@ -235,9 +344,12 @@ export function TaxRateListWidget(): JSX.Element {
                 <Div key={id} className="flex min-w-0 flex-col gap-2 px-3 py-3">
                   <Div className="flex flex-wrap items-center justify-between gap-2">
                     {cells.name}
-                    <Span className="tabular-nums font-semibold">
-                      {cells.rate}
-                    </Span>
+                    <Div className="flex items-center gap-2">
+                      <Span className="tabular-nums font-semibold">
+                        {cells.rate}
+                      </Span>
+                      {cells.actions}
+                    </Div>
                   </Div>
                   <Span className="text-sm text-muted-foreground">
                     {[
@@ -248,7 +360,6 @@ export function TaxRateListWidget(): JSX.Element {
                       .filter(Boolean)
                       .join(" · ")}
                   </Span>
-                  {cells.actions}
                 </Div>
               ))}
             </Div>

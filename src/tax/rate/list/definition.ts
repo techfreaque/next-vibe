@@ -69,6 +69,7 @@ const { GET } = createEndpoint({
         label: "rate.list.companyId.label" as const,
         description: "rate.list.companyId.description" as const,
         placeholder: "rate.list.companyId.placeholder" as const,
+        includeInCacheKey: true,
         schema: z.string().uuid().optional(),
       }),
       country: requestField(scopedTranslation, {
@@ -77,6 +78,7 @@ const { GET } = createEndpoint({
         label: "rate.list.country.label" as const,
         description: "rate.list.country.description" as const,
         placeholder: "rate.list.country.placeholder" as const,
+        includeInCacheKey: true,
         schema: z.string().max(10).optional(),
       }),
       type: requestField(scopedTranslation, {
@@ -86,6 +88,7 @@ const { GET } = createEndpoint({
         description: "rate.list.type.description" as const,
         placeholder: "rate.list.type.placeholder" as const,
         options: TaxTypeOptions,
+        includeInCacheKey: true,
         schema: z.enum(TaxTypeDB).optional(),
       }),
       validOn: requestField(scopedTranslation, {
@@ -93,6 +96,7 @@ const { GET } = createEndpoint({
         fieldType: FieldDataType.DATE,
         label: "rate.list.validOn.label" as const,
         description: "rate.list.validOn.description" as const,
+        includeInCacheKey: true,
         schema: z.iso.date().optional(),
       }),
       page: requestField(scopedTranslation, {
