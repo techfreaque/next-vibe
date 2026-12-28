@@ -56,6 +56,7 @@ import {
   materialLine,
   weeklyReview,
 } from "./instructions";
+import { paidAnswer, pieceMaterial } from "./paid-answer";
 import { fitPiece, type PieceBudget, pieceCredits } from "./piece";
 import {
   commitPiece,
@@ -103,8 +104,7 @@ export function pieceRequest(
     title,
     `The mark is ${mark}.`,
     materialLine(mark),
-    `${files}# New since the last time`,
-    ...items.map(({ text }) => text),
+    pieceMaterial(files, items),
     materialLine(mark),
     ...(told === "" ? [] : [`# Already changed tonight\n${told}`]),
     DREAM_CLOSING,
@@ -339,7 +339,13 @@ export async function runDream(
     };
     const unread = input.items.map((item) => asListed(item, notes.seen));
     const sizes = unread.map(({ text }) => tokens(text));
-    const items = unread.slice(0, fitPiece(budget, sizes, PIECE_TOKENS));
+    // Only the run before this one can have left an answer behind.
+    const paid =
+      piece === 0 ? await paidAnswer(user.id, notes.text, unread) : null;
+    const items = unread.slice(
+      0,
+      paid?.count ?? fitPiece(budget, sizes, PIECE_TOKENS),
+    );
     const end = items.at(-1);
     if (!end) {
       stop = fail({
@@ -376,33 +382,39 @@ export async function runDream(
       ) {
         break;
       }
-      const answer = await AiStreamRepository.runAndWait({
-        ...params,
-        data: {
-          ...data,
-          prompt: stored
-            ? `${request}\n\nYour last answer could not be used: ${stored.message} Answer again.`
-            : request,
-          instructions: DREAM_INSTRUCTIONS,
-          availableTools: [],
-          pinnedTools: null,
-          preCalls: null,
-          excludeMemories: true,
-          maxTurns: 1,
-        },
-      });
-      if (!answer.success) {
-        stored = answer;
-        break;
+      let text = paid?.text ?? "";
+      if (paid && tries === 0) {
+        pieceSpent += paid.credits;
+      } else {
+        const answer = await AiStreamRepository.runAndWait({
+          ...params,
+          data: {
+            ...data,
+            prompt: stored
+              ? `${request}\n\nYour last answer could not be used: ${stored.message} Answer again.`
+              : request,
+            instructions: DREAM_INSTRUCTIONS,
+            availableTools: [],
+            pinnedTools: null,
+            preCalls: null,
+            excludeMemories: true,
+            maxTurns: 1,
+          },
+        });
+        if (!answer.success) {
+          stored = answer;
+          break;
+        }
+        last = answer.data;
+        text = answer.data.text ?? "";
+        pieceSpent += answer.data.creditCost ?? 0;
+        spent.promptTokens += answer.data.promptTokens ?? 0;
+        spent.completionTokens += answer.data.completionTokens ?? 0;
       }
-      last = answer.data;
-      pieceSpent += answer.data.creditCost ?? 0;
-      spent.promptTokens += answer.data.promptTokens ?? 0;
-      spent.completionTokens += answer.data.completionTokens ?? 0;
       if (toolExecutionContext.abortSignal.aborted) {
         break;
       }
-      const read = readProposal(answer.data.text ?? "");
+      const read = readProposal(text);
       if (!read) {
         stored = fail({
           message: t("dream.unreadable"),

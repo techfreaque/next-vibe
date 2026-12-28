@@ -56,3 +56,6 @@ export function materialLine(mark: string): string {
 export function weeklyReview(path: string): string {
   return `One thing more tonight, the weekly review: add <write path="${path}"> with half a page the user can check. Which projects moved and which stood still, which stated goals have no project, which open questions keep coming back. Only what the notes and chats show. Write it in the user's language.`;
 }
+
+/** The line of a request that names its mark. */
+export const MARK_LINE = /^The mark is (\S+)\.$/m;

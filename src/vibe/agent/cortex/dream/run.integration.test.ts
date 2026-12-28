@@ -17,6 +17,7 @@ import {
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
+  fail,
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
@@ -42,6 +43,7 @@ import { DREAM_DEFAULT_PROMPT } from "../../chat/settings/pulse/constants";
 import { cortexNodeRevisions, cortexNodes } from "../db";
 import * as autoEmbed from "../embeddings/auto-embed";
 import { cortexDreamPieces } from "./db";
+import * as proposals from "./proposal";
 import { runDream } from "./run";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -336,5 +338,58 @@ describe("a nightly memory run", () => {
       messages: 30 - read,
       more: false,
     });
+  }, 60_000);
+
+  it("takes the answer a killed run had paid for, and asks for the rest only", async () => {
+    await said("The oak was cut down.");
+    // The charge is in the ledger and the answer in the chat; storing it failed.
+    const killed = spyOn(proposals, "commitPiece").mockResolvedValue(
+      fail({
+        message: creditsT("errors.deductCreditsFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      }),
+    );
+    answers = [answer([put("oak", "Cut down.")], "Oak."), answer([])];
+    await run();
+    killed.mockRestore();
+    const [chat] = await db
+      .insert(chatThreads)
+      .values({
+        userId: account.user.id,
+        title: "Memory run",
+        rootFolderId: DefaultFolderId.BACKGROUND,
+      })
+      .returning({ id: chatThreads.id });
+    const [request] = await db
+      .insert(chatMessages)
+      .values({
+        threadId: chat.id,
+        role: ChatMessageRole.USER,
+        content: asked[0],
+      })
+      .returning({ id: chatMessages.id });
+    await db.insert(chatMessages).values({
+      threadId: chat.id,
+      parentId: request.id,
+      role: ChatMessageRole.ASSISTANT,
+      content: `<think>Hm.</think>${answer([put("oak", "Cut down.")], "Oak.")}`,
+      metadata: { creditCost: 3 },
+    });
+    // What came in later is read by a request of its own.
+    await said("I bought a rake.");
+    asked.length = 0;
+    answers = [answer([])];
+    const next = await run();
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("I bought a rake.");
+    expect(asked[0]).not.toContain("The oak was cut down.");
+    expect(await note("/documents/oak.md")).toBe("Cut down.");
+    // The person sees both: what was paid then and what this run cost.
+    expect(next.success && next.data.creditCost).toBe(5);
+
+    // Stored now, so it is not taken again.
+    await said("The rake broke.");
+    await run();
+    expect(asked).toHaveLength(2);
   }, 60_000);
 });
