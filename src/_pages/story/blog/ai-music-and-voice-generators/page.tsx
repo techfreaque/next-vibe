@@ -15,6 +15,7 @@ import {
   type AgentEnvAvailability,
   getEnvAvailability,
 } from "next-vibe/agent/env-availability";
+import { createHref } from "next-vibe/agent/media-studio/create-kinds";
 import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
 import {
   chargeForRouteCredits,
@@ -82,8 +83,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
@@ -96,6 +95,7 @@ import {
   getCreditUnitPrice,
 } from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,

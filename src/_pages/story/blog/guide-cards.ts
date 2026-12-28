@@ -1,3 +1,4 @@
+import { scopedTranslation as skillPageScopedTranslation } from "next-vibe/agent/skills/[id]/landing/i18n";
 import {
   firstParagraph,
   SEO_TITLE_KEYS,
@@ -6,9 +7,9 @@ import {
 import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
-import { scopedTranslation as skillPageScopedTranslation } from "../../skill/[skillId]/i18n";
-import { type BlogPostCard, getBlogPostCard } from "./posts-cards";
 import type { BlogPostSlug } from "@/seo/blog-posts";
+
+import { type BlogPostCard, getBlogPostCard } from "./posts-cards";
 
 /** Cards for the given posts, in the given order (unknown slugs skipped). */
 export function guideCards(

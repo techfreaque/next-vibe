@@ -26,9 +26,9 @@ import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { configScopedTranslation } from "@/env/i18n";
 import { getPricingParams } from "@/products/repository-client";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,

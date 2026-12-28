@@ -19,6 +19,7 @@ import {
   getImageGenModelById,
   ImageGenModelId,
 } from "next-vibe/agent/image-generation/models";
+import { createHref } from "next-vibe/agent/media-studio/create-kinds";
 import {
   chargeForRouteCredits,
   isModelOptionImageBased,
@@ -32,6 +33,10 @@ import {
   tierName,
 } from "next-vibe/agent/models/public-catalog/model-format";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
+import {
+  liveVideoIds,
+  videoCopyParams,
+} from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -59,12 +64,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
-import {
-  liveVideoIds,
-  videoCopyParams,
-} from "@/_pages/models/_shared/uncensored-video/copy";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
@@ -77,6 +76,7 @@ import {
   getCreditUnitPrice,
 } from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,

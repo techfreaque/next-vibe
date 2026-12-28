@@ -12,9 +12,15 @@
 
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { createHref } from "next-vibe/agent/media-studio/create-kinds";
 import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
+import {
+  createVideoLabel,
+  liveVideoIds,
+  videoCopyParams,
+} from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
 import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/video-generation/constants";
 import {
   videoGenModelDefinitions,
@@ -42,13 +48,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
-import {
-  createVideoLabel,
-  liveVideoIds,
-  videoCopyParams,
-} from "@/_pages/models/_shared/uncensored-video/copy";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   formatCreditUnitPrice,
@@ -56,6 +55,8 @@ import {
   getCreditUnitPrice,
 } from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { blogPostSeoLocales } from "@/seo/blog-posts";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -76,7 +77,6 @@ import {
   StepList,
 } from "../../_shared/marketing";
 import { requireBlogPostLocale } from "../post-locale";
-import { blogPostSeoLocales } from "@/seo/blog-posts";
 import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 import {

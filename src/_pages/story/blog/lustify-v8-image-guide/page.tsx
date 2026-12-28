@@ -21,6 +21,7 @@ import {
   getImageGenModelById,
   ImageGenModelId,
 } from "next-vibe/agent/image-generation/models";
+import { createHref } from "next-vibe/agent/media-studio/create-kinds";
 import { CommercialUse } from "next-vibe/agent/models/commercial-use/enum";
 import {
   chargeForRouteCredits,
@@ -54,8 +55,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 import {
@@ -64,6 +63,8 @@ import {
   getCreditUnitPrice,
 } from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { blogPostSeoLocales } from "@/seo/blog-posts";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -84,7 +85,6 @@ import {
   StepList,
 } from "../../_shared/marketing";
 import { requireBlogPostLocale } from "../post-locale";
-import { blogPostSeoLocales } from "@/seo/blog-posts";
 import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 

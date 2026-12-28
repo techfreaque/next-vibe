@@ -14,6 +14,7 @@ import {
   type AgentEnvAvailability,
   getEnvAvailability,
 } from "next-vibe/agent/env-availability";
+import { createHref } from "next-vibe/agent/media-studio/create-kinds";
 import { getCurrentChatModelCountsByContentLevel } from "next-vibe/agent/models/all-models";
 import {
   ApiProvider,
@@ -27,6 +28,7 @@ import {
 } from "next-vibe/agent/models/public-catalog/model-copy";
 import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
+import { videoCopyParams } from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
 import { ContentLevel, ModelSelectionType } from "next-vibe/agent/skills/enum";
 import {
   DEFAULT_VIDEO_DURATION_SECONDS,
@@ -63,9 +65,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
-import { videoCopyParams } from "@/_pages/models/_shared/uncensored-video/copy";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 import {
@@ -74,6 +73,7 @@ import {
   getCreditUnitPrice,
 } from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,

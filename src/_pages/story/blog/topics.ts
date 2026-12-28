@@ -6,12 +6,13 @@
 
 import type { SeoTitleSkillId } from "next-vibe/agent/skills/[id]/landing/seo-titles";
 
-import { BLOG_POST_SLUGS } from "./posts-cards";
 import {
   BLOG_POSTS,
   type BlogCategory,
   type BlogPostSlug,
 } from "@/seo/blog-posts";
+
+import { BLOG_POST_SLUGS } from "./posts-cards";
 
 /** Landing pages that anchor a topic cluster. */
 export type TopicHub = "uncensored" | "abliterated";

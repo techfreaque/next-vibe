@@ -33,11 +33,12 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { type AnswerAverages, averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import { getSubscriptionTiers } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import { SearchTopicAnswer } from "@/seo/search-topics/content";
 
 import {
   ArticleBody,
@@ -57,7 +58,6 @@ import {
   Step,
   StepList,
 } from "../../_shared/marketing";
-import { SearchTopicAnswer } from "../../_shared/search-topics/content";
 import { LINK_CLASS } from "../../compare/_shared/compare-data";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { blogPostCategoryTitle } from "../posts-cards";

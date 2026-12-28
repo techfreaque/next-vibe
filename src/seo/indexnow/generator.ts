@@ -31,12 +31,14 @@ import {
 import {
   isSearchTopicPath,
   SEARCH_TOPIC_LINKS,
-} from "@/_pages/story/_shared/search-topics/paths";
+} from "@/seo/search-topics/paths";
 import { GENERATED_DIR, getProjectRoot } from "@/env/paths";
 
 const OUTPUT_FILE = `${GENERATED_DIR}/seo/page-revisions.ts`;
-const MEDIA_STUDIO_DIR = "src/vibe/agent/media-studio";
 const PAGES_REL_DIR = "src/_pages";
+const SEARCH_TOPICS_DIR = "src/seo/search-topics";
+const MODEL_CATALOG_DIR = "src/vibe/agent/models/public-catalog";
+const MEDIA_STUDIO_DIR = "src/vibe/agent/media-studio";
 const HASH_LENGTH = 8;
 
 const SKIP_DIRS = new Set(["node_modules", ".next", ".tmp", "__tests__"]);
@@ -76,6 +78,9 @@ function isSourceFile(name: string): boolean {
 function collectAllSourceFiles(dir: string): string[] {
   if (!existsSync(dir)) {
     return [];
+  }
+  if (statSync(dir).isFile()) {
+    return [dir];
   }
   const files: string[] = [];
   const stack = [dir];
@@ -196,6 +201,7 @@ function shouldSkipRoute(routePath: string): boolean {
 
 /** Extra shared source directories that directly produce a route's HTML/meta. */
 function extraSharedDirsForRoute(
+  root: string,
   pagesRoot: string,
   routePath: string,
   pageSource: string,
@@ -207,7 +213,7 @@ function extraSharedDirsForRoute(
     routePath === "/models/[modelId]" ||
     routePath === "/models/compare/[a]/[b]"
   ) {
-    extra.push(join(pagesRoot, "story/_shared/search-topics"));
+    extra.push(join(root, SEARCH_TOPICS_DIR));
   }
   if (routePath.startsWith("/story/compare/")) {
     extra.push(
@@ -229,17 +235,19 @@ function extraSharedDirsForRoute(
   if (routePath === "/media-studio" || routePath === "/media-studio/[kind]") {
     extra.push(
       join(pagesRoot, "media-studio/_shared"),
-      join(pagesRoot, "../vibe/agent/media-studio"),
+      join(root, MEDIA_STUDIO_DIR),
     );
   }
   if (
     routePath === "/models/[modelId]" ||
     routePath === "/models/compare/[a]/[b]" ||
-    routePath === "/models/compare"
+    routePath === "/models/compare" ||
+    routePath === "/models" ||
+    routePath === "/models/changelog"
   ) {
     extra.push(
       join(pagesRoot, "models/_shared"),
-      join(pagesRoot, "../vibe/agent/models/public-catalog"),
+      join(root, MODEL_CATALOG_DIR),
     );
   }
   if (routePath === "/subscription/overview") {
@@ -276,6 +284,7 @@ export function collectPageRevisions(root: string): Record<string, string> {
     const pageSource = readFileSync(join(dir, "page.tsx"), "utf8");
     const ownFiles = collectRouteOwnFiles(dir);
     const sharedFiles = extraSharedDirsForRoute(
+      root,
       pagesRoot,
       routePath,
       pageSource,
@@ -323,11 +332,12 @@ export const generator: GeneratorDefinition = {
     const root = getProjectRoot();
     return [
       join(root, "src/seo/indexnow/generator.ts"),
-      ...collectAllSourceFiles(join(root, PAGES_REL_DIR)),
-      ...collectAllSourceFiles(join(root, MEDIA_STUDIO_DIR)),
-      ...collectAllSourceFiles(
-        join(root, "src/vibe/agent/models/public-catalog"),
-      ),
+      ...[
+        PAGES_REL_DIR,
+        SEARCH_TOPICS_DIR,
+        MODEL_CATALOG_DIR,
+        MEDIA_STUDIO_DIR,
+      ].flatMap((path) => collectAllSourceFiles(join(root, path))),
     ];
   },
   async generate(): Promise<GeneratorResult> {

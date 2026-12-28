@@ -19,7 +19,7 @@ import { serializeJsonLd } from "next-vibe/ui/components/json-ld";
 
 import { getUiDir } from "@/env/paths";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import {
   buildBlogPostStructuredData,
   buildBusinessStructuredData,

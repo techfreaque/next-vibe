@@ -1,0 +1,168 @@
+import type { translations as enTranslations } from "@/seo/search-topics/i18n/en";
+
+export const translations: typeof enTranslations = {
+  related: "Powiązane poradniki i porównania",
+  topics: {
+    home: {
+      title: "Czat AI bez cenzury: wybierz model | {{appName}}",
+      description:
+        "Rozmawiaj z AI bez cenzury prosto w przeglądarce. Wykorzystaj darmowe kredyty dla gości, wybierz model, a historia incognito zostanie na tym urządzeniu.",
+      heading: "Jak zacząć rozmowę bez cenzury?",
+      answer:
+        "Otwórz czat incognito i wybierz model bez cenzury. Potwierdź jednorazowo, że masz co najmniej 18 lat. Z darmowych kredytów dla gości skorzystasz bez zakładania konta.",
+      link: "Otwórz czat AI bez cenzury",
+    },
+    guest: {
+      title: "Czat AI bez cenzury i bez konta: darmowe kredyty",
+      description:
+        "Testuj modele AI bez cenzury w przeglądarce, bez maila i bez karty. Miesięczne kredyty dla gości i historia incognito zapisywana wyłącznie na tym urządzeniu.",
+      heading: "Co zrobić, gdy skończą się kredyty gościa?",
+      answer:
+        "Kredyty dla gości odnawiają się co miesiąc. Możesz poczekać na kolejny pakiet lub założyć darmowe konto, żeby dostać dodatkowe kredyty. Historia incognito zostaje w tej przeglądarce.",
+      link: "Zacznij czat bez rejestracji",
+    },
+    api: {
+      title: "API modeli LLM bez cenzury z SDK OpenAI i Anthropic",
+      description:
+        "Wywołuj LLM bez cenzury za pomocą SDK OpenAI lub Anthropic. Zobacz identyfikatory modeli, wymagania dotyczące klucza API i przykładowe wywołania.",
+      heading: "Jak wysłać pierwsze zapytanie do API?",
+      answer:
+        "Po zakupie utwórz klucz API. Wpisz w SDK adres podany niżej i skopiuj identyfikator z tabeli modeli. Przed pierwszym wywołaniem modelu bez cenzury potwierdź, że masz co najmniej 18 lat.",
+      link: "Korzystaj z API LLM bez cenzury",
+    },
+    platforms: {
+      title: "Platformy AI bez cenzury (2026): ceny i API",
+      description:
+        "Porównaj ceny, filtry, prywatność i dostęp do API w Venice, NanoGPT, OpenRouter, Sidehop, Janitor AI, narzędziach lokalnych i {{appName}}.",
+      heading: "Od której platformy zacząć?",
+      answer:
+        "Na szybki start w przeglądarce wybierz serwis z darmowymi kredytami dla gości. Jeśli integrujesz API, sprawdź ID modeli, cennik i obsługiwane formaty. Do pracy całkowicie lokalnej pobierz wagi do Ollama lub LM Studio.",
+      link: "Porównaj platformy AI bez cenzury",
+    },
+    gpt5: {
+      title: "{{lab}} {{model}}: specyfikacja i aktualny następca",
+      description:
+        "Szukasz {{model}}? Zobacz pierwotną specyfikację i sprawdź, jak {{successor}} obsługuje dawne zapytania w {{appName}}.",
+      heading: "Co się stanie, gdy dziś wybierzesz GPT-5?",
+      answer:
+        "Dawne zapytania do GPT-5 obsługuje w {{appName}} wskazany tu następca, więc liczą się jego cena, kontekst i obsługa narzędzi. Otwórz jego stronę, żeby zobaczyć model dostępny dziś. Dane poniżej służą tylko do porównania z oryginalnym GPT-5.",
+      link: "Zobacz dane GPT-5 i jego następcy",
+    },
+    lustify: {
+      title: "Lustify v8 online za darmo: SDXL bez cenzury i GPU",
+      description:
+        "Uruchom Lustify v8 (SDXL) w przeglądarce bez GPU i pobierania. {{guestCredits}} darmowych kredytów miesięcznie, {{credits}} kredytu za obraz, bez cenzury.",
+      heading: "Jak uruchomić Lustify v8 online bez GPU i instalacji",
+      answer:
+        "Uruchom Lustify v8 (SDXL) bezpośrednio w przeglądarce bez karty graficznej i pobierania plików. Jako gość masz {{guestCredits}} darmowych kredytów miesięcznie, a jeden obraz kosztuje {{credits}} kredytu. Opisz kadr, motyw i światło, potem zmieniaj po jednym szczególe.",
+      link: "Lustify v8 online: darmowe kredyty i cena obrazu",
+    },
+    venice: {
+      title: "Venice Uncensored 1.2 online: czat, cena i identyfikator API",
+      description:
+        "Wypróbuj Venice Uncensored 1.2 na czacie. Sprawdź cenę, okno kontekstowe i dokładny identyfikator API oraz porównaj wersję Role Play.",
+      heading: "Jak wypróbować Venice Uncensored 1.2?",
+      answer:
+        "Zacznij czat prosto z tej strony, żeby pisać teksty albo zadawać ogólne pytania. Do dłuższego roleplayu z postacią wybierz osobną wersję Role Play. Aby użyć modelu w kodzie, skopiuj identyfikator API ze specyfikacji.",
+      link: "Sprawdź parametry Venice Uncensored 1.2",
+    },
+    deepseek: {
+      title: "DeepSeek R1 i V4 Pro: specyfikacja, następca i ceny",
+      description:
+        "Porównaj DeepSeek R1 z V4 Pro. Sprawdź, który model obsługuje dawne zapytania R1 i co daje V4 Pro przy dłuższych danych wejściowych.",
+      heading: "DeepSeek R1 dzisiaj: którego modelu użyć?",
+      answer:
+        "Jeśli chcesz odtworzyć wynik R1, użyj oryginalnego modelu i ustawień tam, gdzie jest jeszcze dostępny. W {{appName}} dawne zapytania R1 trafiają do V4.1 Flash. Przy dłuższych danych porównaj okna kontekstowe i rozważ V4 Pro. Do czatu bez cenzury wybierz V4.1 Flash Uncensored.",
+      link: "Porównaj DeepSeek R1 i V4 Pro",
+    },
+    wan30: {
+      title: "Czy Wan 3.0 jest bez cenzury? Zasady i cena za klip",
+      description:
+        "Wan 3.0 od Alibaba zamienia tekst lub obraz w wideo z dźwiękiem, do {{seconds}} sekund. Sprawdź, jakie filtry działają w {{appName}} i ile kosztuje jeden klip.",
+      heading: "Czy Wan 3.0 jest bez cenzury?",
+      answer: "{{wanAnswer}} {{wanSpecs}}",
+      link: "Wan 3.0: filtry i cena za klip",
+    },
+    seedance25: {
+      title: "Seedance 2.5 Flash bez cenzury? Filtry i cennik",
+      description:
+        "Seedance 2.5 Flash tworzy wideo z dźwiękiem do {{seconds}} s. Sprawdź, jakie filtry ma w {{appName}} i które modele wideo działają bez cenzury.",
+      heading: "Czy Seedance 2.5 Flash jest bez cenzury?",
+      answer:
+        "Zwykły Seedance 2.5 Flash działa w poziomie Otwarte: obowiązuje moderacja dostawcy, a odrzucona generacja nic nie kosztuje. {{videoTiers}}",
+      link: "Seedance 2.5 Flash: filtry i cena",
+    },
+    seedream45: {
+      title: "Seedream 4.5: zasady NSFW, cena obrazu, edycja",
+      description:
+        "Seedream 4.5 od ByteDance generuje i edytuje obrazy z tekstu i zdjęć referencyjnych. Zobacz granice NSFW, cenę za obraz i opcje bez cenzury.",
+      heading: "Czy Seedream 4.5 zrobi obrazy NSFW?",
+      answer:
+        "Nie da się na to liczyć. Seedream 4.5 ma u nas poziom Otwarte: lekkie filtry, a ByteDance i host trzymają się własnych zasad treści, więc dosadne prompty mogą zostać odrzucone jeszcze u nich. My nie dokładamy żadnego filtra. Po dosadne obrazy przejdź do Lustify v8 albo Chroma z poziomu Bez cenzury. Seedream 5.5 to nowsza wersja tego modelu.",
+      link: "Seedream 4.5: granice NSFW i cena",
+    },
+    liberty: {
+      title: "FreedomGPT Liberty online, bez instalowania aplikacji",
+      description:
+        "Pisz z FreedomGPT Liberty w przeglądarce, bez aplikacji i konta FreedomGPT. Porównaj go z innymi modelami bez cenzury w jednym czacie, z ceną za wiadomość.",
+      heading: "Czy to aplikacja FreedomGPT?",
+      answer:
+        "Nie. {{appName}} uruchamia Liberty, własny model FreedomGPT, przez API FreedomGPT, więc piszesz z nim w przeglądarce bez aplikacji i konta FreedomGPT. FreedomGPT nie ujawnia, na jakim modelu zbudowano Liberty. Ma u nas poziom Bez cenzury: raz potwierdzasz, że masz co najmniej 18 lat, a potem w tym samym wątku porównujesz jego odpowiedzi z innymi modelami bez cenzury.",
+      link: "FreedomGPT Liberty w przeglądarce",
+    },
+    arya: {
+      title: "Gab AI Arya: czat online, ID w API i cena",
+      description:
+        "Pisz z Gab AI Arya w przeglądarce lub przez API jako gab-ai-arya. Porównaj jej odpowiedzi z UncensoredLM i modelami z głównego nurtu w jednym wątku.",
+      heading: "Czy mogę używać Aryi przez API?",
+      answer:
+        "Tak. Własne API Gaba wymaga aktywnego planu Plus. W {{appName}} każdy zakup otwiera API zgodne z OpenAI, a Arya odpowiada tam pod ID modelu gab-ai-arya, obsługiwana przez własne API Gaba. W przeglądarce raz potwierdzasz, że masz co najmniej 18 lat, i pytasz Aryę obok innych modeli w jednym czacie.",
+      link: "Gab AI Arya: czat i API",
+    },
+    fable52: {
+      title: "Claude Fable 5.2: parametry, cena i ID w API",
+      description:
+        "Claude Fable 5.2 to czołowy model rozumujący Anthropic z kontekstem 1M tokenów. Sprawdź cenę za wiadomość, dane wejściowe i ID w API, potem pisz z nim online.",
+      heading: "Czym jest Claude Fable 5.2?",
+      answer:
+        "To czołowy model rozumujący od Anthropic, stworzony do głębokiej syntezy i planowania na wiele kroków naprzód. W {{appName}} zastępuje Fable 5.1: czaty i wywołania API, które wskazują Fable 5.1 lub Fable 5, trafiają do 5.2. Czyta tekst i obrazy, wywołuje narzędzia i mieści 1M tokenów kontekstu. Jego ID w API to claude-fable-5.2. Zachowuje filtry Anthropic; po odpowiedzi bez nich sięgnij po model bez cenzury.",
+      link: "Claude Fable 5.2: parametry i cena",
+    },
+    deepseekR1: {
+      title: "DeepSeek R1: dane, następca i czat online",
+      description:
+        "DeepSeek R1 to otwarty model rozumujący ze stycznia 2025. Sprawdź dane, który model obsługuje dziś zapytania do R1 w {{appName}} i kiedy wziąć V4 Pro.",
+      heading: "Czym jest DeepSeek R1 i co go zastąpiło?",
+      answer:
+        "Otwarty model rozumujący DeepSeek ze stycznia 2025: 671 mld parametrów, kontekst 164 tys. tokenów, tylko tekst. W {{appName}} to model wycofany: czaty i wywołania API z R1 trafiają do {{successor}}, taniego modelu na co dzień. Do długiego rozumowania weź DeepSeek V4 Pro z kontekstem 1 mln tokenów. Odpowiedzi bez odmów da ci {{uncensored}}.",
+      link: "DeepSeek R1: dane i następca",
+    },
+    deepseekV4Pro: {
+      title: "DeepSeek V4 online: czat V4 Pro, cena i identyfikator API",
+      description:
+        "Wypróbuj model Pro z rodziny DeepSeek V4. Sprawdź okno kontekstowe, cenę i identyfikator API. Zobacz, kiedy wybrać DeepSeek Flash do czatu bez cenzury.",
+      heading: "Który model DeepSeek V4 wybrać?",
+      answer:
+        "Użyj V4 Pro do długiego tekstu, dużej bazy kodu lub zadania z wywołaniem narzędzi. Na próbę uruchom czat z tym modelem i zadaj jedno konkretne pytanie. Do odpowiedzi bez cenzury wybierz DeepSeek V4.1 Flash Uncensored.",
+      link: "DeepSeek V4 Pro: kontekst 1 mln i API",
+    },
+    deepseekFlashUncensored: {
+      title: "{{model}}: po abliteracji, online",
+      description:
+        "Czatuj online z {{model}}: DeepSeek po abliteracji, kontekst 1 mln, obsługa obrazów i ID API {{apiId}}.",
+      heading: "Czym jest {{model}}?",
+      answer:
+        "To wersja {{base}} po abliteracji: model z głównego nurtu lekko zmieniony tak, żeby przestał się wykręcać. Trening i światopogląd zostają te same, więc ujęcie DeepSeek nadal kształtuje odpowiedzi o polityce. Czyta obrazy, wywołuje narzędzia i mieści 1 mln tokenów kontekstu. ID API: {{apiId}}. Raz potwierdzasz, że masz ukończone 18 lat. Taniej bez cenzury: {{alternative}}.",
+      link: "{{model}} w przeglądarce",
+    },
+    glmFlashUncensored: {
+      title: "GLM 5.3 Flash Uncensored: GLM po abliteracji, czat i API",
+      description:
+        "GLM 5.3 Flash Uncensored to GLM od Z.AI bez odmów: MoE 320 mld, kontekst 1 mln, czyta obrazy, wywołuje narzędzia. Czatuj online albo korzystaj przez API.",
+      heading: "Czym jest GLM 5.3 Flash Uncensored?",
+      answer:
+        "To GLM 5.3 Flash od Z.AI po abliteracji: odmowy usunięte, trening i światopogląd bez zmian, także w polityce. Mixture-of-experts z 320 mld parametrów czyta obrazy, wywołuje narzędzia i mieści 1 mln tokenów kontekstu; serwują go Venice.ai, NanoGPT i inni hostingodawcy. ID API: glm-5.3-flash-uncensored. Raz potwierdzasz, że masz ukończone 18 lat. Do najtrudniejszego rozumowania przejdź na GLM 5.3 Uncensored.",
+      link: "GLM 5.3 Flash Uncensored: czat i API",
+    },
+  },
+};

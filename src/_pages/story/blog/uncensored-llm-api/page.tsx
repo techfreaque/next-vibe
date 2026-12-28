@@ -36,7 +36,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   API_KEY_PLACEHOLDER,
@@ -46,6 +45,9 @@ import { API_DOCS_PATH, API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import { getSubscriptionTiers } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import { SearchTopicAnswer } from "@/seo/search-topics/content";
+import { searchTopicCopy } from "@/seo/search-topics/copy";
 
 import {
   ArticleBody,
@@ -60,8 +62,6 @@ import {
 } from "../../_shared/article";
 import { ArticleCode } from "../../_shared/article-code";
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
-import { SearchTopicAnswer } from "../../_shared/search-topics/content";
-import { searchTopicCopy } from "../../_shared/search-topics/copy";
 import {
   formatCompareDate,
   LINK_CLASS,

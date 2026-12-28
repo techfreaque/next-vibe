@@ -13,12 +13,13 @@ import { Span } from "next-vibe/ui/components/span";
 import { H2, H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
+import type { BlogPostSlug } from "@/seo/blog-posts";
+
 import { scopedTranslation as abliteratedScopedTranslation } from "../abliterated-ai-chat/i18n";
 import { scopedTranslation as uncensoredScopedTranslation } from "../uncensored-ai/i18n";
 import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
 import { guideCards, skillCards } from "./guide-cards";
 import { scopedTranslation } from "./i18n";
-import type { BlogPostSlug } from "@/seo/blog-posts";
 import type { RelatedModelLink } from "./related-models-data";
 import {
   relatedGuides,

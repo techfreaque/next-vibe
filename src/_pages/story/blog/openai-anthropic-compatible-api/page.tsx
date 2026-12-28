@@ -4,7 +4,7 @@
  * endpoints (images, speech, transcription, video, music).
  * /[locale]/story/blog/openai-anthropic-compatible-api
  *
- * Code samples come from the API reference (src/_pages/docs/api/snippets.ts)
+ * Code samples come from the API reference (src/v1/reference/snippets.ts)
  * and the tested coding-tool setups (src/api-keys/coding-tools.ts). Model
  * count, prices, limits and model names are read from their sources; nothing
  * numeric is hardcoded in copy.
@@ -44,7 +44,6 @@ import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   buildCodingToolSnippets,
@@ -56,6 +55,7 @@ import { API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { scopedTranslation as apiKeysScopedTranslation } from "@/api-keys/i18n";
 import { configScopedTranslation } from "@/env/i18n";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { buildDocsSnippets } from "@/v1/reference/snippets";
 
 import {

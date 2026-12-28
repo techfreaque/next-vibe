@@ -22,7 +22,6 @@ import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import {
   buildPublicApiBaseUrl,
   CODING_TOOL_STRONG_MODEL,
@@ -30,6 +29,7 @@ import {
 } from "@/api-keys/coding-tools";
 import { API_DOCS_PATH, API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,

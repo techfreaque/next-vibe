@@ -32,6 +32,7 @@ import {
   formatNumber,
   tierName,
 } from "next-vibe/agent/models/public-catalog/model-format";
+import { scopedTranslation as skillPageScopedTranslation } from "next-vibe/agent/skills/[id]/landing/i18n";
 import { roleplaySkillSkill } from "next-vibe/agent/skills/default-skills/roleplay-character/skill";
 import {
   ContentLevel,
@@ -61,7 +62,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 import {
@@ -74,8 +74,8 @@ import {
   getCreditUnitPrice,
 } from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
-import { scopedTranslation as skillPageScopedTranslation } from "../../../skill/[skillId]/i18n";
 import {
   ArticleBody,
   ArticleEnd,

@@ -10,7 +10,7 @@ import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,

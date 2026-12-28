@@ -6,6 +6,8 @@
  */
 
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { CREATE_KINDS } from "next-vibe/agent/media-studio/create-kinds";
+import { scopedTranslation as studioTranslation } from "next-vibe/agent/media-studio/i18n";
 import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import { formatModelCountClaim } from "next-vibe/agent/models/model-count-claim";
@@ -31,8 +33,6 @@ import {
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { CREATE_KINDS } from "next-vibe/agent/media-studio/create-kinds";
-import { scopedTranslation as studioTranslation } from "next-vibe/agent/media-studio/i18n";
 import { scopedTranslation as keyFactsTranslation } from "@/_pages/story/_shared/key-facts/i18n";
 import type { KeyFactId } from "@/_pages/story/_shared/key-facts/key-facts";
 import { loadKeyFacts } from "@/_pages/story/_shared/key-facts/key-facts-loader";

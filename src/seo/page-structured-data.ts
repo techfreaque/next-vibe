@@ -15,7 +15,7 @@ import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 
 import { scopedTranslation as blogScopedTranslation } from "@/_pages/story/blog/i18n";
 import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
-import { BLOG_POSTS, type BlogPostSlug } from "@/seo/blog-posts";
+import { scopedTranslation as subscriptionPageTranslation } from "@/_pages/subscription/i18n";
 import { FOUNDED_YEAR, GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import {
@@ -30,9 +30,9 @@ import {
   ProductIds,
   productsRepository,
 } from "@/products/platform-products";
+import { BLOG_POSTS, type BlogPostSlug } from "@/seo/blog-posts";
+import { type BreadcrumbEntry, withHomeBreadcrumb } from "@/seo/breadcrumbs";
 import { scopedTranslation } from "@/seo/i18n";
-
-import { type BreadcrumbEntry, withHomeBreadcrumb } from "./breadcrumbs";
 
 const SCHEMA_CONTEXT = "https://schema.org";
 const IN_STOCK = "https://schema.org/InStock";
@@ -211,10 +211,17 @@ export function buildPlanOffers(
     ...tiers.map((tier) =>
       offer(tier, {
         name: productT(tier.name),
-        description: productT(products[tier.productId].description, {
-          subCredits: tier.credits,
-          modelCount,
-        }),
+        description:
+          modelCount > 0
+            ? productT(products[tier.productId].description, {
+                subCredits: tier.credits,
+                modelCount,
+              })
+            : subscriptionPageTranslation
+                .scopedT(locale)
+                .t("subscription.overview.plans.creditsPerMonth", {
+                  credits: tier.creditsLabel,
+                }),
         url,
         seller,
         billingDuration: "P1M",
@@ -369,10 +376,13 @@ export function buildPricingStructuredData({
     "@type": "Service",
     "@id": `${url}#service`,
     name: t("structuredData.pricing.name", { appName }),
-    description: t("structuredData.pricing.description", {
-      modelCount,
-      planCount: getSubscriptionTiers(locale).length,
-    }),
+    description:
+      modelCount > 0
+        ? t("structuredData.pricing.description", {
+            modelCount,
+            planCount: getSubscriptionTiers(locale).length,
+          })
+        : subscriptionPageTranslation.scopedT(locale).t("plansPage.benefits"),
     url,
     image: defaultImage(locale),
     provider: { "@id": organizationId(locale) },

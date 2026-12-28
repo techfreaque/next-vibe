@@ -32,8 +32,8 @@ import { Scale } from "next-vibe/ui/components/icons/Scale";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { configScopedTranslation } from "@/env/i18n";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
