@@ -206,7 +206,6 @@ const nextConfig: NextConfig = {
       "react-icons",
       "date-fns",
       "lodash",
-      "refractor",
       "react-day-picker",
       "victory-core",
       "victory-chart",
@@ -529,6 +528,10 @@ const nextConfig: NextConfig = {
   // each of the 398 routes imports db → pg + drizzle-orm, making the graph huge.
   // Marking these as external means they're require()'d at runtime instead of traced.
   serverExternalPackages: [
+    // Reuse Prism's grammar registry across the RSC and SSR module graphs.
+    // Cold public entries otherwise run the full grammar registration on
+    // the renderer thread while guest transactions are still open.
+    "refractor",
     // Database - pulled in by every route via db/index.ts
     "pg",
     "pg-native",

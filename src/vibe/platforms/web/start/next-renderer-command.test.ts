@@ -5,11 +5,12 @@ import { describe, expect, it } from "bun:test";
 import {
   nextRendererArgs,
   RENDERER_LISTENERS_PRELOAD,
+  RENDERER_PRISM_PRELOAD,
   resolveNextBin,
 } from "./next-renderer-command";
 
 describe("nextRendererArgs", () => {
-  it("runs Next's CLI file on Bun with the listener preload", () => {
+  it("runs Next's CLI file on Bun after initializing listeners and Prism", () => {
     expect(
       nextRendererArgs({
         nextBin: "/app/node_modules/next/dist/bin/next",
@@ -21,6 +22,8 @@ describe("nextRendererArgs", () => {
       "--bun",
       "--preload",
       RENDERER_LISTENERS_PRELOAD,
+      "--preload",
+      RENDERER_PRISM_PRELOAD,
       "/app/node_modules/next/dist/bin/next",
       "start",
       "--port",
