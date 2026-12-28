@@ -317,7 +317,9 @@ function logLeadFailure(
   logger.error(
     operation === "create"
       ? "Anonymous lead creation failed in middleware"
-      : "Anonymous lead lookup failed in middleware",
+      : outcome.servedOnLastLane
+        ? "Anonymous lead lookup failed in middleware, request served with the lead it already had"
+        : "Anonymous lead lookup failed in middleware",
     {
       ...details,
       stage:

@@ -1847,9 +1847,12 @@ it.each(["GET", "POST"])("serves a %s guest lookup past its budget when the edge
     expect(response.headers.get("X-HA-Lead-Failure")).toBe(
       lastLane ? null : "lookup:checkout",
     );
-    // The failure stays in the error log either way, marked as served.
+    // The failure stays in the error log either way; the title says when the
+    // visitor was served.
     expect(report).toHaveBeenLastCalledWith(
-      "Anonymous lead lookup failed in middleware",
+      lastLane
+        ? "Anonymous lead lookup failed in middleware, request served with the lead it already had"
+        : "Anonymous lead lookup failed in middleware",
       expect.objectContaining({
         databaseDeadlinePhase: "checkout",
         status: lastLane ? 200 : 503,

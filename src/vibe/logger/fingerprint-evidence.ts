@@ -138,6 +138,7 @@ const GUEST_LEAD_ATTRIBUTION_REPORT = "Guest attribution failed in middleware";
 const GUEST_LEAD_DEADLINE_REPORTS = new Set([
   "Anonymous lead creation failed in middleware",
   "Anonymous lead lookup failed in middleware",
+  "Anonymous lead lookup failed in middleware, request served with the lead it already had",
   GUEST_LEAD_ATTRIBUTION_REPORT,
 ]);
 const GUEST_LEAD_DB_DEADLINE = "Guest lead database deadline exceeded";
@@ -2388,16 +2389,11 @@ export function fingerprintFromEvidence(
   if (!evidence) {
     return undefined;
   }
-  // Create and lookup can fail in the same pool phase. The emitted message
-  // and its stored sample still record the affected operation and response.
+  // A guest lead creation and a lookup stay apart even in the same pool phase:
+  // a group shows the title of its first row, so three served lookups once read
+  // as three lost guests (prod cELCsPrGcbx8SX33, 2026-12-27 03:17).
   let groupMessage = message;
-  if (
-    GUEST_LEAD_DEADLINE_REPORTS.has(message) &&
-    message !== GUEST_LEAD_ATTRIBUTION_REPORT &&
-    evidence[0] === GUEST_LEAD_DB_DEADLINE
-  ) {
-    groupMessage = GUEST_LEAD_DB_DEADLINE;
-  } else if (message === OPENUNCENSORED_BUSY && level === "warn") {
+  if (message === OPENUNCENSORED_BUSY && level === "warn") {
     groupMessage = OPENUNCENSORED_INTERRUPTED;
   } else if (message.startsWith(`${STREAM_ERROR}: `)) {
     groupMessage = STREAM_ERROR;

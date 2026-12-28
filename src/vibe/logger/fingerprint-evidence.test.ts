@@ -1735,7 +1735,7 @@ it("groups a denied microphone prompt across devices with the same permission ev
   ).not.toBe(one);
 });
 
-it("groups guest lead deadlines by failing phase across operations and requests", () => {
+it("groups guest lead deadlines by operation, outcome and failing phase across requests", () => {
   const message = "Anonymous lead lookup failed in middleware";
   const evidence = {
     driverFailure: "Guest lead database deadline exceeded",
@@ -1756,12 +1756,21 @@ it("groups guest lead deadlines by failing phase across operations and requests"
   expect(fingerprintFromEvidence("error", "GuestLeadDatabaseDeadlineError", message, [
     { ...evidence, status: 200, method: "HEAD", flight: true, fetchMode: "cors" },
   ])).toBe(group);
-  expect(fingerprintFromEvidence(
+  const created = fingerprintFromEvidence(
     "error",
     "GuestLeadDatabaseDeadlineError",
     "Anonymous lead creation failed in middleware",
     [{ ...evidence, stage: "provision" }],
-  )).toBe(group);
+  );
+  const served = fingerprintFromEvidence(
+    "error",
+    "GuestLeadDatabaseDeadlineError",
+    "Anonymous lead lookup failed in middleware, request served with the lead it already had",
+    [{ ...evidence, status: 200 }],
+  );
+  expect(created).toBeDefined();
+  expect(served).toBeDefined();
+  expect(new Set([group, created, served]).size).toBe(3);
   expect(fingerprintFromEvidence(
     "error",
     "GuestLeadDatabaseDeadlineError",
