@@ -1,14 +1,15 @@
 /**
  * Oxlint JS Plugin: Vibe Internal Boundary
  *
- * Enforces that nothing inside src/vibe/ imports from outside src/vibe/.
+ * Keeps page modules inside their route area and framework code independent
+ * of application pages and relative paths outside src/vibe/.
  * Applies to all import forms:
  * - Static import declarations:  import ... from '...'
  * - Dynamic import expressions:  await import('...')
  * - require() calls:             require('...')
  *
  * External packages (bare specifiers, e.g. "react", "zod") are always
- * allowed — only relative paths that escape the vibe subtree are flagged.
+ * allowed. Application page aliases are forbidden.
  * Absolute paths starting with "next-vibe/" or "@next-vibe/" are also
  * allowed (they re-enter through the package alias, not a cross-boundary
  * relative path).
@@ -28,6 +29,7 @@ import type {
 // ============================================================
 
 interface RuleContext extends OxlintRuleContext {
+  options?: { deferredPageFolders?: readonly string[] }[];
   getFilename?: () => string;
   filename?: string;
   getCommentsBefore?: (node: OxlintASTNode) => OxlintComment[];
@@ -36,10 +38,9 @@ interface RuleContext extends OxlintRuleContext {
   };
 }
 
-interface ImportDeclarationNode extends OxlintASTNode {
-  type: "ImportDeclaration";
-  source?: { value?: string | number | boolean | null };
-  importKind?: "type" | "value";
+interface ModuleSourceNode extends OxlintASTNode {
+  source?: LiteralNode | null;
+  expression?: LiteralNode | null;
 }
 
 interface ImportExpressionNode extends OxlintASTNode {
@@ -80,24 +81,25 @@ function getFilename(context: RuleContext): string {
   return "";
 }
 
-/**
- * Resolve a relative import specifier from the importing file's path and
- * determine whether the resolved path escapes src/vibe/.
- *
- * Only relative paths (starting with ".") can cross the boundary — bare
- * package specifiers and alias paths (next-vibe/…, @next-vibe/…) are fine.
- */
-function isOutsideVibe(specifier: string, importingFile: string): boolean {
-  if (!specifier.startsWith(".")) {
-    return false;
+const PAGES_PATH_FRAGMENT = "/src/_pages/";
+
+function resolveImportPath(
+  specifier: string,
+  importingFile: string,
+): string | null {
+  let combined: string;
+  if (specifier.startsWith("@/")) {
+    combined = `/src/${specifier.slice(2)}`;
+  } else if (specifier.startsWith("@root-layout/")) {
+    combined = `${PAGES_PATH_FRAGMENT}${specifier.slice("@root-layout/".length)}`;
+  } else if (specifier.startsWith(".")) {
+    combined = `${importingFile.slice(0, importingFile.lastIndexOf("/"))}/${specifier}`;
+  } else if (specifier.startsWith("/") || specifier.startsWith("src/")) {
+    combined = specifier;
+  } else {
+    return null;
   }
 
-  const normalized = importingFile.replaceAll("\\", "/");
-  const lastSlash = normalized.lastIndexOf("/");
-  const dir = lastSlash >= 0 ? normalized.slice(0, lastSlash) : normalized;
-
-  // Walk each segment of dir/specifier, resolving ".." against the stack
-  const combined = `${dir}/${specifier}`;
   const stack: string[] = [];
   for (const part of combined.split("/")) {
     if (part === "" || part === ".") {
@@ -109,19 +111,30 @@ function isOutsideVibe(specifier: string, importingFile: string): boolean {
       stack.push(part);
     }
   }
+  return `/${stack.join("/")}`;
+}
 
-  const resolvedPath = `/${stack.join("/")}`;
-  return !resolvedPath.includes(VIBE_PATH_FRAGMENT);
+/** Top-level route area, or the locale root for files directly in _pages. */
+function pageFolder(path: string): string | null {
+  const offset = path.lastIndexOf(PAGES_PATH_FRAGMENT);
+  if (offset === -1) {
+    return path.endsWith("/src/_pages") ? "" : null;
+  }
+  const routePath = path.slice(offset + PAGES_PATH_FRAGMENT.length);
+  const slash = routePath.indexOf("/");
+  return slash === -1 ? "" : routePath.slice(0, slash);
+}
+
+function isPageEntryAdapter(filename: string): boolean {
+  return (
+    filename.includes("/src/app/") ||
+    filename.includes("/src/generated/") ||
+    /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(filename)
+  );
 }
 
 function isLiteralNode(node: OxlintASTNode): node is LiteralNode {
   return node.type === "Literal";
-}
-
-function isImportDeclarationNode(
-  node: OxlintASTNode,
-): node is ImportDeclarationNode {
-  return node.type === "ImportDeclaration";
 }
 
 function isImportExpressionNode(
@@ -179,8 +192,12 @@ function hasDisableComment(context: RuleContext, node: OxlintASTNode): boolean {
 }
 
 const MESSAGE =
-  "Files inside src/vibe/ must not import from outside src/vibe/. " +
-  "Move shared code into src/vibe/, or extract it to a proper package.";
+  "Files inside src/vibe/ must not import application pages or use relative imports outside src/vibe/. " +
+  "Move shared code to its owning module and import it from there.";
+
+const PAGE_MESSAGE =
+  "Page modules may only be imported within their own route folder. " +
+  "Move shared code to its owning module and import it from there.";
 
 // ============================================================
 // Rule
@@ -190,41 +207,85 @@ const vibeBoundaryRule = {
   meta: {
     type: "problem",
     docs: {
-      description:
-        "Disallows imports that cross out of src/vibe/ into the wider codebase",
+      description: "Enforces framework and application page import boundaries",
       category: "Best Practices",
       recommended: true,
     },
-    schema: [],
+    schema: [
+      {
+        type: "object",
+        properties: {
+          deferredPageFolders: { type: "array", items: { type: "string" } },
+        },
+        additionalProperties: false,
+      },
+    ],
   },
 
   create(context: RuleContext): Record<string, (node: OxlintASTNode) => void> {
-    const filename = getFilename(context);
-    if (!filename.replaceAll("\\", "/").includes(VIBE_PATH_FRAGMENT)) {
+    const filename = `/${getFilename(context).replaceAll("\\", "/")}`;
+    const inFramework = filename.includes(VIBE_PATH_FRAGMENT);
+    const deferredPageFolders = new Set<string>(
+      context.options?.[0]?.deferredPageFolders,
+    );
+    const importingFolder = pageFolder(filename);
+    const entryAdapter = isPageEntryAdapter(filename);
+    const checkAppPages =
+      !entryAdapter &&
+      (importingFolder === null || !deferredPageFolders.has(importingFolder));
+    if (!inFramework && !checkAppPages) {
       return {};
     }
 
     function check(node: OxlintASTNode, specifier: string): void {
-      if (!isOutsideVibe(specifier, filename)) {
+      const resolved = resolveImportPath(specifier, filename);
+      if (resolved === null) {
         return;
       }
-      if (hasDisableComment(context, node)) {
-        return;
+      const targetFolder = pageFolder(resolved);
+      // Imports can name a top-level directory without its index module.
+      const targetArea =
+        targetFolder === ""
+          ? resolved.slice(resolved.lastIndexOf("/") + 1)
+          : targetFolder;
+      const violatesFramework =
+        inFramework &&
+        ((!entryAdapter && targetFolder !== null) ||
+          (specifier.startsWith(".") &&
+            !resolved.includes(VIBE_PATH_FRAGMENT)));
+      const violatesPageFolder =
+        checkAppPages &&
+        targetFolder !== null &&
+        targetFolder !== importingFolder &&
+        targetArea !== null &&
+        !deferredPageFolders.has(targetArea);
+      if (
+        (violatesFramework || violatesPageFolder) &&
+        !hasDisableComment(context, node)
+      ) {
+        context.report({
+          node,
+          message: violatesFramework ? MESSAGE : PAGE_MESSAGE,
+        });
       }
-      context.report({ node, message: MESSAGE });
+    }
+
+    function checkModuleSource(node: ModuleSourceNode): void {
+      const source = node.source ?? node.expression;
+      if (source) {
+        const specifier = getLiteralString(source);
+        if (specifier !== null) {
+          check(node, specifier);
+        }
+      }
     }
 
     return {
-      // Static imports: import ... from './outside'
-      ImportDeclaration(node: OxlintASTNode): void {
-        if (!isImportDeclarationNode(node)) {
-          return;
-        }
-        const src = node.source?.value;
-        if (typeof src === "string") {
-          check(node, src);
-        }
-      },
+      ImportDeclaration: checkModuleSource,
+      ExportNamedDeclaration: checkModuleSource,
+      ExportAllDeclaration: checkModuleSource,
+      TSImportType: checkModuleSource,
+      TSExternalModuleReference: checkModuleSource,
 
       // Dynamic imports: import('./outside')
       ImportExpression(node: OxlintASTNode): void {
