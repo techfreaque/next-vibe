@@ -29,6 +29,8 @@ import {
   chatModelDefinitions,
   ChatModelId,
   chatModelSuccessors,
+  type ChatProviderConfig,
+  type ChatRouteBuild,
 } from "./models-definitions";
 import {
   isAvailableOpenCodeRoute,
@@ -72,10 +74,12 @@ export const FEATURED_MODELS = {
 } as const;
 
 export type ChatModelOption =
-  | (ModelOptionTokenBased & { id: ChatModelId })
+  | (ModelOptionTokenBased & {
+      id: ChatModelId;
+      speedRoutingBuild?: ChatRouteBuild;
+      nativeTools?: boolean;
+    })
   | (ModelOptionCreditBased & { id: ChatModelId });
-
-type ChatProviderConfig = ModelDefinition["providers"][number];
 
 /**
  * Providers that are only ever an ALTERNATE route for a model: aggregators
@@ -143,6 +147,17 @@ export function isQuotaFirstRoute(p: ChatProviderConfig): boolean {
   return "quotaFirst" in p && p.quotaFirst === true;
 }
 
+function staticPrimaryRouteGroup(provider: ChatProviderConfig): number {
+  const adminPriority = provider.adminOnly === true ? 4 : 0;
+  const routePriority = isPreferredRoute(provider)
+    ? 0
+    : ROUTE_ONLY_PROVIDERS.has(provider.apiProvider) ||
+        isQuotaFirstRoute(provider)
+      ? 2
+      : 1;
+  return adminPriority + routePriority;
+}
+
 /**
  * Static primary order: the model's preferred route, then public direct
  * routes, then route-only providers and quota-first plan routes, then
@@ -157,14 +172,10 @@ export function compareStaticPrimaryRoutes(
   a: ChatProviderConfig,
   b: ChatProviderConfig,
 ): number {
-  const group = (p: ChatProviderConfig): number =>
-    (p.adminOnly === true ? 4 : 0) +
-    (isPreferredRoute(p)
-      ? 0
-      : ROUTE_ONLY_PROVIDERS.has(p.apiProvider) || isQuotaFirstRoute(p)
-        ? 2
-        : 1);
-  return group(a) - group(b) || compareEffectivePrices(a, b);
+  return (
+    staticPrimaryRouteGroup(a) - staticPrimaryRouteGroup(b) ||
+    compareEffectivePrices(a, b)
+  );
 }
 
 /**
@@ -330,6 +341,8 @@ function buildChatOption(
   if (typeof provider.inputTokenCost === "number") {
     return {
       ...base,
+      speedRoutingBuild: provider.speedRoutingBuild,
+      nativeTools: provider.nativeTools,
       creditCost: provider.creditCost,
       inputTokenCost: provider.inputTokenCost,
       outputTokenCost: provider.outputTokenCost,
@@ -340,7 +353,7 @@ function buildChatOption(
       maxInputTokenCost: provider.maxInputTokenCost,
       longContextPricing: provider.longContextPricing,
       pricingTiers: provider.pricingTiers,
-    } satisfies ModelOptionTokenBased & { id: ChatModelId };
+    } satisfies ChatModelOption;
   }
   return null;
 }

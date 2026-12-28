@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 
+import { ApiProvider, calculateCreditCost } from "../../models/models";
+import { type ChatModelOption, ChatModelId, getChatModelById } from "../models";
 import {
   clearRouteSpeeds,
   fasterHost,
@@ -8,12 +10,31 @@ import {
 } from "./route-speed";
 import { ROUTE_STALL_HOLD_MS } from "./route-stall-breaker";
 
-const first = { apiProvider: "nano-gpt", providerModel: "openuncensored/ds" };
-const other = { apiProvider: "openuncensored", providerModel: "ds" };
+const id = ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED;
+const first = {
+  ...getChatModelById(id),
+  id,
+  apiProvider: ApiProvider.NANO_GPT,
+  providerModel: "test/ds",
+  speedRoutingBuild: { checkpoint: "test/ds@1", quantization: "FP8" },
+  nativeTools: true,
+  creditCost: calculateCreditCost,
+  inputTokenCost: 0.001,
+  outputTokenCost: 0.001,
+  cacheReadTokenCost: 0.0001,
+  cacheWriteTokenCost: 0.0001,
+  cacheWrite1hTokenCost: 0.0001,
+  maxInputTokenCost: undefined,
+} satisfies ChatModelOption;
+const other = {
+  ...first,
+  apiProvider: ApiProvider.AIMLAPI,
+  providerModel: "test-ds",
+};
 const now = 1_800_000_000_000;
 
 function waits(
-  route: typeof first,
+  route: ChatModelOption,
   seconds: number,
   count: number,
   at = now,
@@ -23,8 +44,12 @@ function waits(
   }
 }
 
-const next = (): typeof first | undefined =>
-  fasterHost(first, (isFaster) => [other].find(isFaster), now)?.host;
+const next = (
+  from: ChatModelOption = first,
+  to: ChatModelOption = other,
+  at = now,
+): ChatModelOption | undefined =>
+  fasterHost(from, (isFaster) => [to].find(isFaster), at)?.host;
 
 describe("route speed", () => {
   beforeEach(clearRouteSpeeds);
@@ -35,7 +60,10 @@ describe("route speed", () => {
     waits(other, 0.9, 40);
     expect(routeSlowness(first, now)).toBeUndefined();
     waits(first, 9, 5);
-    expect(routeSlowness(first, now)).toEqual({ recentMs: 9000, usualMs: 2700 });
+    expect(routeSlowness(first, now)).toEqual({
+      recentMs: 9000,
+      usualMs: 2700,
+    });
     expect(next()).toBe(other);
   });
 
@@ -65,15 +93,80 @@ describe("route speed", () => {
     expect(next()).toBeUndefined();
   });
 
-  it("keeps measuring the slow host and leads again once it is fast", () => {
+  it("never sends a customer probe to a route measured as slow", () => {
     waits(first, 2, 40);
     waits(other, 1, 40);
     waits(first, 10, 5);
-    const asked = Array.from({ length: 10 }, next);
-    expect(asked.filter((host) => host === undefined)).toHaveLength(2);
+    const asked = Array.from({ length: 10 }, () => next());
+    expect(asked.every((host) => host === other)).toBe(true);
+    // Samples from ordinary traffic can still show that the original route recovered.
     waits(first, 2, 3);
     expect(next()).toBeUndefined();
     expect(routeSlowness(first, now)).toBeUndefined();
+  });
+
+  it("requires fresh measurements for the alternate too", () => {
+    waits(first, 2, 40);
+    waits(other, 1, 40, now - ROUTE_STALL_HOLD_MS - 1);
+    waits(first, 10, 5);
+    expect(next()).toBeUndefined();
+  });
+
+  it("requires a fresh primary window after the alternate slows down", () => {
+    waits(first, 2, 40);
+    waits(first, 10, 5);
+    waits(other, 1, 40);
+    expect(next()).toBe(other);
+    expect(next(other, first)).toBeUndefined();
+    waits(other, 10, 5, now + 1);
+    expect(next(first, other, now + 1)).toBeUndefined();
+    waits(other, 1, 5, now + 2);
+    expect(next(first, other, now + 2)).toBeUndefined();
+    waits(first, 10, 4, now + 2);
+    expect(next(first, other, now + 2)).toBeUndefined();
+    waits(first, 10, 1, now + 3);
+    expect(next(first, other, now + 3)).toBe(other);
+  });
+
+  it("keeps the catalog ID, pinned build, quantization and capabilities", () => {
+    waits(first, 2, 40);
+    waits(first, 10, 5);
+    waits(other, 1, 40);
+    expect(next()).toBe(other);
+    expect(
+      next(first, { ...other, id: ChatModelId.GLM_5_3_UNCENSORED }),
+    ).toBeUndefined();
+    expect(
+      next(first, { ...other, speedRoutingBuild: undefined }),
+    ).toBeUndefined();
+    expect(
+      next(first, {
+        ...other,
+        speedRoutingBuild: {
+          ...other.speedRoutingBuild,
+          checkpoint: "test/ds@2",
+        },
+      }),
+    ).toBeUndefined();
+    expect(
+      next(first, {
+        ...other,
+        speedRoutingBuild: { ...other.speedRoutingBuild, quantization: "FP4" },
+      }),
+    ).toBeUndefined();
+    expect(next(first, { ...other, inputs: ["text"] })).toBeUndefined();
+    expect(
+      next(first, { ...other, nativeTools: !other.nativeTools }),
+    ).toBeUndefined();
+  });
+
+  it("rejects a dearer token class even when the ordinary input rate is cheap", () => {
+    waits(first, 2, 40);
+    waits(first, 10, 5);
+    waits(other, 1, 40);
+    expect(next()).toBe(other);
+    expect(next(first, { ...other, cacheReadTokenCost: 10 })).toBeUndefined();
+    expect(next(first, { ...other, maxInputTokenCost: 10 })).toBeUndefined();
   });
 
   it("does not judge a route by waits from an earlier quiet hour", () => {

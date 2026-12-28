@@ -9,11 +9,10 @@
  *
  * Every number is the route's own: its usual wait is the median of its last
  * answers, slow is a multiple of that, and the other host must usually be
- * clearly faster than what the slow one delivers now. (Played back on the same
- * requests, a rule without the second half moved GLM 5.3 Uncensored to a host
- * that is slower than the first one's slow spell.) A running answer is never
- * touched. While a route is slow, one request in five still goes there: its
- * waits show when the route is fast again, and it leads again by itself.
+ * clearly faster than what the slow one delivers now. Only independently
+ * pinned builds with matching capabilities and a safe tariff can switch.
+ * Measurements come from ordinary traffic on each route. A slow or stale
+ * route does not get extra customer requests to measure it.
  *
  * The waits live in Redis, so both nodes and the next release see the same
  * state. Each process works on its own copy, refreshed in the background; no
@@ -25,6 +24,22 @@ import "server-only";
 import type { Redis } from "ioredis";
 import { realtimeRedis } from "next-vibe/realtime/shared-expiry-store";
 
+import {
+  getProviderSettlementFactor,
+  isModelOptionTokenBased,
+  listedTokenRateToCredits,
+  ownerSubscriptionName,
+  providerUsdToCredits,
+  type ModelOptionTokenBased,
+} from "../../models/models";
+import { tokenTariffs } from "../../models/token-tariffs";
+import {
+  type ChatModelOption,
+  chatModelOptionsPool,
+  type ChatModelId,
+  getChatModelById,
+  settlesOnWireReceipt,
+} from "../models";
 import { ROUTE_STALL_HOLD_MS } from "./route-stall-breaker";
 
 export interface SpeedRoute {
@@ -43,8 +58,6 @@ const RECENT_WAITS = 5;
 const KEPT_WAITS = 200;
 const MIN_USUAL_WAITS = 20;
 const SLOW_FACTOR = 3;
-/** One request in this many still measures a slow route. */
-const PROBE_EVERY = 5;
 const KEPT_FOR_MS = 14 * 24 * 60 * 60_000;
 const SYNC_MS = 5_000;
 const KEY_PREFIX = "route-speed:";
@@ -53,8 +66,8 @@ interface RouteSpeed {
   /** Newest first. */
   waits: Wait[];
   syncedAt: number;
-  /** Requests that found the route slow. */
-  asked: number;
+  alternate?: SpeedRoute;
+  returnedAt?: number;
 }
 
 declare global {
@@ -74,7 +87,7 @@ function speedOf(key: string): RouteSpeed {
   if (known) {
     return known;
   }
-  const created: RouteSpeed = { waits: [], syncedAt: 0, asked: 0 };
+  const created: RouteSpeed = { waits: [], syncedAt: 0 };
   speeds.set(key, created);
   return created;
 }
@@ -100,10 +113,18 @@ async function refresh(
   connection: Promise<Redis>,
 ): Promise<void> {
   try {
+    const before = speed.waits;
     const stored = await (await connection).lrange(key, 0, KEPT_WAITS - 1);
-    speed.waits = stored
+    const refreshed = stored
       .map(parseWait)
-      .filter((wait): wait is Wait => wait !== null);
+      .filter((wait): wait is Wait => wait !== null)
+      .toSorted((a, b) => b.at - a.at);
+    if (
+      speed.waits === before &&
+      (refreshed[0]?.at ?? 0) >= (before[0]?.at ?? 0)
+    ) {
+      speed.waits = refreshed;
+    }
   } catch {
     // Redis unreachable: this process keeps what it measured itself.
   }
@@ -168,7 +189,9 @@ export function routeSlowness(
   }
   const recentMs = median(recent);
   const usualMs = median(waits);
-  return recentMs >= SLOW_FACTOR * usualMs ? { recentMs, usualMs } : undefined;
+  return usualMs > 0 && recentMs >= SLOW_FACTOR * usualMs
+    ? { recentMs, usualMs }
+    : undefined;
 }
 
 /** Whether `other` is known to answer clearly faster than the slow route now. */
@@ -180,14 +203,90 @@ function isFasterHost(
   const { waits } = knownSpeed(other, now);
   const recent = waits.slice(0, RECENT_WAITS);
   const oldest = recent.at(-1);
-  const comparisonMs =
-    oldest && now - oldest.at <= ROUTE_STALL_HOLD_MS
-      ? Math.max(median(waits), median(recent))
-      : median(waits);
   return (
     waits.length >= MIN_USUAL_WAITS &&
-    slow.recentMs >= SLOW_FACTOR * comparisonMs &&
+    oldest !== undefined &&
+    now - oldest.at <= ROUTE_STALL_HOLD_MS &&
+    slow.recentMs >= SLOW_FACTOR * Math.max(median(waits), median(recent)) &&
     routeSlowness(other, now) === undefined
+  );
+}
+
+function unitRates(
+  route: ModelOptionTokenBased,
+  input = route.inputTokenCost,
+): number[] {
+  const write = route.cacheWriteTokenCost ?? input;
+  return [
+    input,
+    route.outputTokenCost,
+    route.cacheReadTokenCost ?? input,
+    write,
+    route.cacheWrite1hTokenCost ?? Math.max(write, 2 * input),
+    route.imageOutputTokenCost ?? route.outputTokenCost,
+  ];
+}
+
+/** Every possible composer route must quote at least these serving rates. */
+function withinShownPrice(
+  candidate: ModelOptionTokenBased & { id: ChatModelId },
+): boolean {
+  if (settlesOnWireReceipt(candidate) || tokenTariffs(candidate).length) {
+    return false;
+  }
+  const rates = unitRates(
+    candidate,
+    Math.max(candidate.inputTokenCost, candidate.maxInputTokenCost ?? 0),
+  ).map((rate) =>
+    providerUsdToCredits(
+      rate * getProviderSettlementFactor(candidate.apiProvider),
+      candidate,
+    ),
+  );
+  // The composer derives its route from role, available providers and the
+  // presence of pictures. Checking every catalog possibility (including
+  // the static fallback) avoids assuming the serving route is its quote.
+  return [
+    getChatModelById(candidate.id),
+    ...chatModelOptionsPool.filter((route) => route.id === candidate.id),
+  ].every(
+    (shown) =>
+      isModelOptionTokenBased(shown) &&
+      ownerSubscriptionName(shown) === null &&
+      shown.quotaFirst !== true &&
+      tokenTariffs(shown).length === 0 &&
+      unitRates(shown).every(
+        (rate, index) =>
+          (rates[index] ?? Infinity) <= listedTokenRateToCredits(rate, shown),
+      ),
+  );
+}
+
+function isInterchangeable(
+  route: ChatModelOption,
+  candidate: ChatModelOption,
+): boolean {
+  return (
+    route.id === candidate.id &&
+    isModelOptionTokenBased(route) &&
+    isModelOptionTokenBased(candidate) &&
+    !!route.speedRoutingBuild &&
+    !!candidate.speedRoutingBuild &&
+    route.speedRoutingBuild.checkpoint ===
+      candidate.speedRoutingBuild.checkpoint &&
+    route.speedRoutingBuild.quantization ===
+      candidate.speedRoutingBuild.quantization &&
+    route.nativeTools !== undefined &&
+    route.nativeTools === candidate.nativeTools &&
+    route.supportsTools === candidate.supportsTools &&
+    route.contextWindow === candidate.contextWindow &&
+    route.maxOutputTokens === candidate.maxOutputTokens &&
+    JSON.stringify(route.inputs) === JSON.stringify(candidate.inputs) &&
+    JSON.stringify(route.outputs) === JSON.stringify(candidate.outputs) &&
+    JSON.stringify(route.features) === JSON.stringify(candidate.features) &&
+    JSON.stringify(route.mediaLimits) ===
+      JSON.stringify(candidate.mediaLimits) &&
+    withinShownPrice(candidate)
   );
 }
 
@@ -195,19 +294,44 @@ function isFasterHost(
  * The host this request goes to instead of its slow route, if any. `find`
  * returns the model's next eligible route that passes the given check.
  */
-export function fasterHost<R extends SpeedRoute>(
+export function fasterHost<R extends ChatModelOption>(
   route: R,
   find: (isFaster: (other: R) => boolean) => R | undefined,
   now: number = Date.now(),
 ): { readonly host: R; readonly slowness: RouteSlowness } | undefined {
-  const slowness = routeSlowness(route, now);
-  const host = slowness && find((other) => isFasterHost(other, slowness, now));
-  if (!slowness || !host) {
+  if (!isModelOptionTokenBased(route) || !route.speedRoutingBuild) {
     return undefined;
   }
-  const speed = speedOf(keyOf(route));
-  speed.asked += 1;
-  return speed.asked % PROBE_EVERY === 0 ? undefined : { host, slowness };
+  const speed = knownSpeed(route, now);
+  const oldestRecent = speed.waits[RECENT_WAITS - 1];
+  if (
+    speed.returnedAt !== undefined &&
+    (!oldestRecent || oldestRecent.at <= speed.returnedAt)
+  ) {
+    return undefined;
+  }
+  const slowness = routeSlowness(route, now);
+  const alternate = speed.alternate;
+  if (alternate && (!slowness || !isFasterHost(alternate, slowness, now))) {
+    // Let ordinary traffic establish a new full window after re-entry.
+    // The same old primary samples cannot send the next turn away again.
+    speed.alternate = undefined;
+    speed.returnedAt = now;
+    return undefined;
+  }
+  const host =
+    slowness &&
+    find(
+      (other) =>
+        (!alternate || keyOf(alternate) === keyOf(other)) &&
+        isInterchangeable(route, other) &&
+        isFasterHost(other, slowness, now),
+    );
+  if (host && slowness) {
+    speed.alternate = host;
+    return { host, slowness };
+  }
+  return undefined;
 }
 
 /** Test helper: forget every measured wait. */

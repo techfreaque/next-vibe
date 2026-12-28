@@ -316,6 +316,21 @@ export enum ChatModelId {
   CLAUDE_SONNET_5_6 = "claude-sonnet-5.6",
 }
 
+/** Immutable checkpoint revision and quantization confirmed for a pinned API route. */
+export interface ChatRouteBuild {
+  checkpoint: string;
+  quantization: string;
+}
+
+export type ChatProviderConfig = ModelDefinition["providers"][number] & {
+  /** Omit for routers and aliases that can serve more than one build. */
+  speedRoutingBuild?: ChatRouteBuild;
+};
+
+interface ChatModelDefinition extends ModelDefinition {
+  providers: ChatProviderConfig[];
+}
+
 // No OpenRouter routes for first-party OpenAI, Anthropic or Google models:
 // OpenRouter refuses them for this deployment's account since 2026-12-08 (403
 // "violation of provider Terms Of Service", account level, every user and
@@ -323,7 +338,7 @@ export enum ChatModelId {
 // weight models (gpt-oss, Gemma) stay on OpenRouter. Re-add the routes once
 // OpenRouter serves these models again; openrouter-refused-routes.test.ts
 // guards the catalogs until then.
-export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
+export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
   [ChatModelId.UNCENSORED_LM_V1_2]: {
     name: "UncensoredLM v1.2",
     by: "uncensoredAI",
