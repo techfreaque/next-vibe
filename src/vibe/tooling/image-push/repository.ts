@@ -50,7 +50,7 @@ import {
   releaseJournalPath,
   retireRollback,
 } from "../ops/deploy/journal";
-import { smokeEdge, verifyBrowserRoll } from "./browser-smoke";
+import { smokeCandidate, smokeEdge, verifyBrowserRoll } from "./browser-smoke";
 import { dockerBuildArgs, productionImageTags } from "./build-args";
 import { ImagePushCleanup } from "./cleanup";
 import type { RemoteNode } from "./cleanup-selection";
@@ -1004,7 +1004,7 @@ export class ImagePushRepository {
           data.push && !data.sshTarget && (transferTarget || !data.primary)
             ? imagePushEnv.SSH_SERVER2_IMAGE_TAG
             : undefined,
-        pushToRegistry: data.push && !transferTarget,
+        pushToRegistry: data.push && data.primary && !transferTarget,
         revision: sha,
         created: new Date(),
       }),
@@ -1086,6 +1086,23 @@ export class ImagePushRepository {
 
     if (journalPath) {
       recordReleaseStep(journalPath, "built");
+    }
+
+    if (data.push && (ha || (transferTarget && imagePushEnv.SSH_DEPLOY_SCRIPT))) {
+      const [revisionTag] = productionImageTags(data.framework, shortSha);
+      const candidate = `${image}:${revisionTag}`;
+      const report = join(repoRoot, ".tmp", "ops-deploy", sha, new Date().toISOString(), "candidate");
+      if (!(await smokeCandidate(candidate, contextDir, report, logger, data.framework))) {
+        return fail({
+          message: t("post.repository.messages.drainStepFailed", {
+            step: "candidate browser smoke",
+            target: candidate,
+            error: report,
+          }),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+      logger.info("Candidate browser verification passed", { report });
     }
 
     // Building runs beside another rollout. From here on the nodes change.
