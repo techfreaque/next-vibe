@@ -252,6 +252,7 @@ const { GET } = createEndpoint({
         "quantityAvailable",
         "quantityOnHand",
         "quantityReserved",
+        "quantityOnOrder",
         "unitCost",
         "stockValue",
         "stockStatus",
@@ -292,7 +293,7 @@ const { GET } = createEndpoint({
           "stockLevels",
           stockReceive.POST,
           { data: { warehouseId: "warehouseId", productId: "productId" } },
-          { ask: ["quantity", "reference"], placement: "button" },
+          { ask: ["quantity", "unitCost", "reference"], placement: "button" },
         ),
         resourceViewRef(
           fields,
@@ -301,7 +302,6 @@ const { GET } = createEndpoint({
           { data: { warehouseId: "warehouseId", productId: "productId" } },
           {
             ask: ["quantity", "reference"],
-            placement: "button",
             when: {
               field: "stockStatus",
               in: [StockStatus.IN_STOCK, StockStatus.LOW],
