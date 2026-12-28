@@ -109,7 +109,7 @@ export const translations = {
         "{{voice}} is not available here. Pick another voice from the models tool (modelType=audio).",
       providerUnavailable:
         "The voice provider is temporarily unavailable. Your credits were not charged. Try again shortly or pick another voice.",
-      noText: "No text provided",
+      noText: "Enter text you want read aloud.",
       noAudioUrl: "No audio URL received from provider",
       audioFetchFailed: "Unable to create the audio file. Please try again",
       providerError: "Provider error: {{error}}",

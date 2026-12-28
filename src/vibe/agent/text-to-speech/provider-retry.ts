@@ -302,6 +302,17 @@ export async function formatTtsProviderFailure(params: {
   const { providerErrorCode, providerErrorField } =
     await describeTtsProviderRejection(params.headers, params.rawBody);
   if (
+    params.status === 400 &&
+    /^input must contain speakable text\b/i.test(detail)
+  ) {
+    // The gateway validated the input before synthesis. A different voice
+    // on the same route cannot make the same input speakable.
+    return fail({
+      message: params.t("post.errors.noText"),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+  }
+  if (
     isTtsAvailabilityRejection(detail) ||
     (providerErrorCode && isTtsAvailabilityRejection(providerErrorCode))
   ) {

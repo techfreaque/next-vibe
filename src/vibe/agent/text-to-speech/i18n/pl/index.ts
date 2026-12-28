@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
         "Głos „{{voice}}” nie jest tu dostępny. Wybierz inny głos w narzędziu modeli (modelType=audio).",
       providerUnavailable:
         "Dostawca głosu jest chwilowo niedostępny. Kredyty nie zostały pobrane. Spróbuj ponownie za chwilę lub wybierz inny głos.",
-      noText: "Nie podano tekstu",
+      noText: "Wpisz tekst, który chcesz usłyszeć.",
       noAudioUrl: "Nie otrzymano URL audio od dostawcy",
       providerError: "Błąd dostawcy: {{error}}",
       internalError: "Wewnętrzny błąd serwera",

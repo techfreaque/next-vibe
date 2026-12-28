@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
         "Suara “{{voice}}” tidak tersedia di sini. Pilih suara lain lewat alat model (modelType=audio).",
       providerUnavailable:
         "Penyedia suara sedang tidak tersedia. Kredit Anda tetap utuh. Coba lagi sebentar lagi atau pilih suara lain.",
-      noText: "Belum ada teks",
+      noText: "Masukkan teks yang ingin Anda dengarkan.",
       noAudioUrl: "Penyedia tidak mengirim URL audio",
       audioFetchFailed: "Gagal membuat file audio. Coba lagi",
       providerError: "Kesalahan penyedia: {{error}}",

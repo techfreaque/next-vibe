@@ -86,8 +86,8 @@ import {
 import {
   calculateVoiceCloneCredits,
   PRIMARY_VOICE_CLONE_ROUTE,
-  type VoiceCloneRoute,
   VOICE_CLONE_ROUTES,
+  type VoiceCloneRoute,
 } from "./voices/clone-models";
 import { VoicesRepository } from "./voices/repository";
 import type { VoiceForSynthesis } from "./voices/types";
@@ -140,6 +140,10 @@ export class TextToSpeechRepository {
     t: TextToSpeechT,
     toolExecutionContext: ToolExecutionContext,
   ): Promise<ResponseType<TextToSpeechPostResponseOutput>> {
+    const invalidText = TtsSynthesis.validateText(data.text, t);
+    if (invalidText) {
+      return Promise.resolve(invalidText);
+    }
     return MediaStudioRepository.run({
       save: !toolExecutionContext.threadId && data.saveToStudio,
       kind: "speech",
@@ -185,6 +189,10 @@ export class TextToSpeechRepository {
   ): Promise<
     ResponseType<TextToSpeechPostResponseOutput & { voiceId: TtsModelId }>
   > {
+    const invalidText = TtsSynthesis.validateText(data.text, t);
+    if (invalidText) {
+      return invalidText;
+    }
     if (!data.voiceId) {
       return fail({
         message: t("post.errors.not_found.title"),

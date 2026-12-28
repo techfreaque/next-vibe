@@ -312,6 +312,53 @@ describe("shared TTS synthesis: same-voice failover", () => {
     },
   );
 
+  it("returns an input error when the gateway finds no speakable text", async () => {
+    const detail =
+      "input must contain speakable text (emojis and speaker tags are ignored).";
+    const calls: string[] = [];
+    const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const result = await run(
+        async (url) => {
+          calls.push(url);
+          return Response.json(
+            { error: { code: 400, message: detail } },
+            { status: 400 },
+          );
+        },
+        { availability: { ...availability, openRouter: true } },
+        TtsModelId.ELEVENLABS_GEORGE_V3,
+      );
+
+      expect(calls).toEqual([openRouterSpeech]);
+      expect(result).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        message: t("post.errors.noText"),
+      });
+      expect(logError).toHaveBeenCalledWith(
+        "[TTS] Gateway speech API error",
+        expect.objectContaining({ provider: "OpenRouter", status: 400 }),
+      );
+    } finally {
+      logError.mockRestore();
+    }
+  });
+
+  it.each(["😀", "[speaker: George] [whispers] …", "<speaker id='1'>1️⃣</speaker>"])(
+    "rejects input with no speakable words or numbers before provider dispatch (%s)",
+    async (input) => {
+      const fetchSpeech = mock(async () => Response.error());
+      const result = await run(fetchSpeech, { text: input });
+      expect(fetchSpeech).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        message: t("post.errors.noText"),
+      });
+    },
+  );
+
   it("fails when a gateway returns a provider error with HTTP 200", async () => {
     const calls: string[] = [];
     const result = await run(async (url) => {

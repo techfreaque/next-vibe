@@ -393,6 +393,11 @@ export class TtsSynthesis {
       });
     }
 
+    const invalidText = TtsSynthesis.validateText(params.text, t);
+    if (invalidText) {
+      return invalidText;
+    }
+
     const { signal } = params;
     const attempt = async (
       model: TtsModelOption,
@@ -609,6 +614,28 @@ export class TtsSynthesis {
     return creditRefusal ?? unavailableTtsProvider(t);
   }
 
+  /** Ignore speech markup and emoji when deciding whether anything can be read. */
+  static validateText(
+    text: string,
+    t: TextToSpeechT,
+  ): ErrorResponseType | undefined {
+    const words = text
+      .replaceAll(/<\/?[a-z][\w:-]*(?:\s+[^<>]*)?\s*\/?>/gi, "")
+      .replaceAll(
+        /\[\s*(?:\/?speaker(?:\s*[:=]\s*[^\]]+|\s*\d+)?|laughs?|laughing|chuckles?|sighs?|gasps?|whispers?|whispering|clears throat|pause)\s*\]/gi,
+        "",
+      )
+      .replaceAll(/[#*0-9]\uFE0F?\u20E3/gu, "");
+    if (/[\p{L}\p{N}]/u.test(words)) {
+      return undefined;
+    }
+    return fail({
+      message: t("post.errors.noText"),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      expected: true,
+    });
+  }
+
   /**
    * The resolved voice on its other providers (same model, same speaker).
    * A provider failure never hands the text to a different voice.
@@ -686,6 +713,10 @@ export class TtsSynthesis {
     TtsProviderResult<TtsProviderAudio & { route: VoiceCloneRoute }>
   > {
     const { text, voice, routes, logger, t, output, signal } = params;
+    const invalidText = TtsSynthesis.validateText(text, t);
+    if (invalidText) {
+      return invalidText;
+    }
     const fetchImpl: TtsFetchImpl = (url, init) =>
       params.fetchImpl(url, { ...init, signal });
     let lastFailure: ErrorResponseType & { availabilityFailure?: true } =

@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
         "Die Stimme „{{voice}}“ ist hier nicht verfügbar. Wähle eine andere Stimme aus dem Models-Tool (modelType=audio).",
       providerUnavailable:
         "Der Stimmenanbieter ist vorübergehend nicht erreichbar. Es wurden keine Credits abgezogen. Versuche es gleich noch einmal oder wähle eine andere Stimme.",
-      noText: "Kein Text angegeben",
+      noText: "Gib den Text ein, der vorgelesen werden soll.",
       noAudioUrl: "Keine Audio-URL vom Anbieter erhalten",
       audioFetchFailed: "Fehler beim Abrufen der Audiodatei",
       providerError: "Anbieterfehler: {{error}}",

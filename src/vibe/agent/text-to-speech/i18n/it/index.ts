@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
         "La voce «{{voice}}» qui non è disponibile. Scegli un'altra voce con lo strumento dei modelli (modelType=audio).",
       providerUnavailable:
         "Il provider vocale non è temporaneamente disponibile. Nessun credito è stato addebitato. Riprova tra poco o scegli un'altra voce.",
-      noText: "Nessun testo fornito",
+      noText: "Inserisci il testo che vuoi ascoltare.",
       noAudioUrl: "Nessun audio URL ricevuto dal fornitore",
       audioFetchFailed:
         "Incapace di creare il file audio. Per favore prova di nuovo.",
