@@ -1,5 +1,9 @@
 import { formatSkillId } from "next-vibe/agent/chat/slugify";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
+import { SignedInActions } from "next-vibe/agent/skills/[id]/landing/action-islands";
+import { scopedTranslation } from "next-vibe/agent/skills/[id]/landing/i18n";
+import { LANDING_ACTION_CLASS } from "next-vibe/agent/skills/[id]/landing/landing-action-style";
+import type { SkillLandingPageData } from "next-vibe/agent/skills/[id]/landing/loader";
 import type { FavoriteCreateRequestOutput } from "next-vibe/agent/skills/favorites/create/definition";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -11,12 +15,9 @@ import { H2, H3, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
-import { LeadCaptureIsland, SignedInActions } from "./action-islands";
+import { LeadCaptureIsland } from "./action-islands";
 import { LaunchpadDesign } from "./design-launchpad";
-import { scopedTranslation } from "./i18n";
-import { LANDING_ACTION_CLASS } from "next-vibe/agent/skills/[id]/landing/landing-action-style";
 import type { LandingView } from "./landing-parts";
-import type { SkillLandingPageData } from "./loader";
 
 function favoriteDataFor(
   skillId: string,

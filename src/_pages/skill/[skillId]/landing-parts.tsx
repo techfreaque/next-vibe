@@ -8,7 +8,12 @@ import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
 import { formatChatPriceLabel } from "next-vibe/agent/models/price-label";
 import { TierBadge } from "next-vibe/agent/models/public-catalog/model-badges";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
+import type { SkillLandingPageT } from "next-vibe/agent/skills/[id]/landing/i18n";
 import type { SkillMessagePrice } from "next-vibe/agent/skills/[id]/landing/message-price";
+import type {
+  RelatedSkill,
+  ResolvedVariantInfo,
+} from "next-vibe/agent/skills/[id]/landing/types";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -28,12 +33,6 @@ import { H2, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { JSX } from "react";
-
-import type { SkillLandingPageT } from "./i18n";
-import type {
-  RelatedSkill,
-  ResolvedVariantInfo,
-} from "next-vibe/agent/skills/[id]/landing/types";
 
 /** Everything the page needs, derived once from the loader data. */
 export interface LandingView {
