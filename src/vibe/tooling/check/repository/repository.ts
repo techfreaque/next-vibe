@@ -31,6 +31,7 @@ import { ClientBundleRepository } from "./client-bundle/repository";
 import { calculateFilteredSummary, filterIssues } from "./filter-utils";
 import { LintRepository } from "./lint/repository";
 import { nodeModulesLinkRefusal } from "./node-modules-guard";
+import { findOpenImports } from "./open-imports";
 import { OxlintRepository } from "./oxlint/repository";
 import { TypecheckRepository } from "./typecheck/repository";
 
@@ -684,6 +685,12 @@ export class VibeCheckRepository {
         checkResults,
         performanceTimings,
       );
+      const namedPaths = pathsToCheck.filter((p): p is string => Boolean(p));
+      if (namedPaths.length > 0) {
+        allIssues.push(
+          ...findOpenImports(coreEnv.PROJECT_ROOT || process.cwd(), namedPaths),
+        );
+      }
 
       const sortedIssues = this.sortIssues(allIssues);
       const response = this.buildResponse(
