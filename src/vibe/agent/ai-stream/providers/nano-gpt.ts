@@ -84,6 +84,7 @@ import {
 } from "./shared/claude-55-reasoning";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import type { ClientPromptCache } from "./shared/prompt-cache";
+import { readProviderFailureDetail } from "./shared/provider-failure-detail";
 import {
   forgetPendingProviderReceipt,
   markResponseFailureLogged,
@@ -1744,7 +1745,10 @@ export function createNanoGPT(
             summary: {
               ...gatewayTiming,
               status: response.status,
-              upstreamErrorCode,
+              upstreamErrorCode:
+                upstreamErrorCode ??
+                readProviderFailureDetail(response.headers)?.code ??
+                null,
               retryAfter: response.headers.get("retry-after"),
               providerRequestId: response.headers.get("x-request-id"),
               ...(gatewayFailure && {

@@ -52,6 +52,7 @@ import {
   activeProviderAccountHold,
   recordRouteStall,
 } from "../../providers/route-stall-breaker";
+import { publicFailureReason } from "../../providers/shared/provider-failure-detail";
 import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
@@ -1501,7 +1502,10 @@ export class StreamErrorHandler {
       errorType = ErrorResponseTypes.BAD_REQUEST;
     } else {
       translationKey = "errors.streamError";
-      errorType = ErrorResponseTypes.UNKNOWN_ERROR;
+      // The provider answered and refused: its failure, not an unknown one.
+      errorType = upstreamError
+        ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
+        : ErrorResponseTypes.UNKNOWN_ERROR;
     }
 
     // Our own account at this provider refuses every request (spend cap,
@@ -1699,6 +1703,9 @@ export class StreamErrorHandler {
     // A refusal inside a 200 stream has no refused response to read; its text
     // can quote the prompt, so only its status is kept.
     const refusalStatus = explicitUpstreamHttpStatus(providerErrorText);
+    const failure =
+      params.providerFailure ??
+      (refusalStatus ? { upstreamStatus: refusalStatus } : undefined);
 
     // Emit MESSAGE_CREATED SSE + save to DB + emit ERROR SSE
     await dbWriter.emitErrorMessage({
@@ -1720,10 +1727,9 @@ export class StreamErrorHandler {
       causeKey: providerAccountHeld
         ? "errors.providerAccountHeld"
         : translationKey,
-      refusal: unbilledContentRefusal
-        ? (params.providerFailure ??
-          (refusalStatus ? { upstreamStatus: refusalStatus } : undefined))
-        : undefined,
+      // The provider wrapper's error row knows no run: the message keeps the
+      // reason and the request id that finds that row.
+      refusal: unbilledContentRefusal ? failure : publicFailureReason(failure),
     });
   }
 }

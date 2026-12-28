@@ -168,6 +168,23 @@ export function readProviderFailureDetail(
   }
 }
 
+/**
+ * The reason a chat message may keep: everyone who can open the chat reads its
+ * metadata, and a provider's own words can describe our account.
+ */
+export function publicFailureReason(
+  detail: ProviderFailureDetail | undefined,
+): ProviderFailureDetail | undefined {
+  return (
+    detail && {
+      upstreamStatus: detail.upstreamStatus,
+      code: detail.code,
+      type: detail.type,
+      requestId: detail.requestId,
+    }
+  );
+}
+
 /** One line for a text column: "429 rate_limit_exceeded: concurrent ...". */
 export function formatProviderFailureDetail(
   detail: ProviderFailureDetail | undefined,

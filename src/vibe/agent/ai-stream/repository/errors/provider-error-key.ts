@@ -8,6 +8,7 @@
  * no hint whether to wait, retry, or switch model (prod 2026-11-17: 56 turns).
  */
 
+import { endedRouteCodeSchema } from "../../providers/ended-route-code";
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../providers/native-agent/antigravity/constants";
 import { isProviderCapacityRefusal } from "../../providers/shared/capacity-refusal";
 import { REQUEST_TEXT_FIREWALL_ERROR } from "../../providers/shared/upstream-error";
@@ -77,7 +78,7 @@ export function upstreamHttpFailureClass(
 
 /** Our provider account, the provider's edge, or the model itself refused. */
 const UNAVAILABLE_PATTERN =
-  /requires more credits|can only afford|can use up to \d+ credits based on its maximum output setting|only \d+ credits are available|insufficient (balance|quota|funds)|\b403\b|forbidden|\binvalid or inactive API key\b|\bselected model provider denied access\b|\bmodel_retired\b/i;
+  /requires more credits|can only afford|can use up to \d+ credits based on its maximum output setting|only \d+ credits are available|insufficient (balance|quota|funds)|\b403\b|forbidden|\binvalid or inactive API key\b|\bselected model provider denied access\b|\b(?:free_tier_ended|model_deprecated|model_retired)\b/i;
 
 const API_CREDITS_PATTERN =
   /\binsufficient[ _-]+api[ _-]+credits?\b|\binsufficient_quota\b|\bcredits are used up\b|"code"\s*:\s*"api_key_usd_limit"/i;
@@ -142,13 +143,15 @@ export function providerErrorTranslationKey(
   upstreamStatus?: number,
   detail?: ProviderFailureDetail,
 ): AiStreamTranslationKey | null {
-  for (const token of [detail?.code, detail?.type]) {
-    switch (token?.toLowerCase()) {
+  for (const rawToken of [detail?.code, detail?.type]) {
+    const token = rawToken?.toLowerCase();
+    if (endedRouteCodeSchema.safeParse(token).success) {
+      return "errors.modelUnavailable";
+    }
+    switch (token) {
       case "empty_response":
         return "errors.noResponse";
-      case "model_not_found":
       case "model_unavailable":
-      case "model_retired":
       case "worker_resource_limit":
         return "errors.modelUnavailable";
       case "provider_unavailable":

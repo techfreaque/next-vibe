@@ -1744,7 +1744,9 @@ export class TurnTiming {
   /** Why the provider refused the latest request, when it answered an error. */
   latestProviderFailure(): ProviderFailureDetail | undefined {
     const attempt = this.steps.at(-1)?.attempts.at(-1);
-    return attempt && this.providerFailures.get(attempt);
+    const failure = attempt && this.providerFailures.get(attempt);
+    const requestId = attempt && this.providerRequestIds.get(attempt);
+    return failure && requestId ? { ...failure, requestId } : failure;
   }
 
   /** The current attempt's receipt before the SDK has delivered a finish. */

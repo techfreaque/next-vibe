@@ -361,6 +361,12 @@ export const providerFailureDetailSchema = z.object({
   type: failureToken.optional(),
   /** Sanitized, never request text. */
   message: z.string().max(240).optional(),
+  /** The provider's id of the refused request: finds its error row. */
+  requestId: z
+    .string()
+    .regex(/^[\w.:-]{1,128}$/)
+    .optional()
+    .catch(undefined),
 });
 export type ProviderFailureDetail = z.infer<typeof providerFailureDetailSchema>;
 
