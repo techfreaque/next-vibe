@@ -136,7 +136,12 @@ export interface NavigationHistorySyncRef {
 function createNavigationStackStore(
   syncRef: NavigationHistorySyncRef,
 ): StoreApi<NavigationStackStore> {
-  return createStore<NavigationStackStore>((set, get) => ({
+  // A failed load must not leave the stack waiting: every later click is lost.
+  const loadView = (endpoint: CreateApiEndpointAny): Promise<void> =>
+    preloadEndpointWidget(endpoint).finally(() =>
+      store.setState({ isPushPending: false }),
+    );
+  const store = createStore<NavigationStackStore>((set, get) => ({
     stack: [],
     isPushPending: false,
 
@@ -144,6 +149,10 @@ function createNavigationStackStore(
       endpoint: TEndpoint,
       options: NavigationOptions<TEndpoint> = {},
     ): void => {
+      // A second click while a view is on its way must not open another one.
+      if (get().isPushPending) {
+        return;
+      }
       const {
         urlPathParams,
         data,
@@ -180,9 +189,9 @@ function createNavigationStackStore(
       // Preload the widget before showing the new view so the old view stays
       // visible until the new one is fully ready (no flash / blank frame).
       set({ isPushPending: true });
-      void preloadEndpointWidget(endpoint).then(() => {
+      void loadView(endpoint).then(() => {
         const stack = [...get().stack, entry as NavigationStackEntry];
-        set({ stack, isPushPending: false });
+        set({ stack });
         syncRef.current?.pushed(stack);
         return undefined;
       });
@@ -222,10 +231,10 @@ function createNavigationStackStore(
       };
 
       set({ isPushPending: true });
-      void preloadEndpointWidget(endpoint).then(() => {
+      void loadView(endpoint).then(() => {
         const current = get().stack;
         const stack = [...current.slice(0, -1), entry as NavigationStackEntry];
-        set({ stack, isPushPending: false });
+        set({ stack });
         if (current.length === 0) {
           syncRef.current?.pushed(stack);
         } else {
@@ -248,6 +257,7 @@ function createNavigationStackStore(
       syncRef.current?.popped(popped, stack);
     },
   }));
+  return store;
 }
 
 /**
