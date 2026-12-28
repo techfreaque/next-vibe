@@ -833,10 +833,12 @@ export const translations = {
     speechInput: {
       transcribing: "Transcribing...",
     },
+    stopTask: "Stop {{name}}",
     attachments: {
       uploadFile: "Attach files",
       attachedFiles: "Attached Files",
       addMore: "Add More",
+      removeFile: "Remove {{name}}",
       unreadable:
         "Your browser couldn't read an attachment. Remove it and select the file again.",
       unreadableAtPick:

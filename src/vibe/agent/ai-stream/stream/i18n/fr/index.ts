@@ -844,10 +844,12 @@ export const translations: typeof enTranslations = {
     speechInput: {
       transcribing: "Transcription...",
     },
+    stopTask: "Arrêter {{name}}",
     attachments: {
       uploadFile: "Joindre des fichiers",
       attachedFiles: "Fichiers joints",
       addMore: "Ajouter",
+      removeFile: "Retirer {{name}}",
       unreadable:
         "Ton navigateur n’a pas pu lire une pièce jointe. Retire-la, puis sélectionne à nouveau le fichier.",
       unreadableAtPick:

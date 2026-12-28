@@ -826,10 +826,12 @@ export const translations: typeof enTranslations = {
     speechInput: {
       transcribing: "Transkrybuję...",
     },
+    stopTask: "Zatrzymaj {{name}}",
     attachments: {
       uploadFile: "Załącz pliki",
       attachedFiles: "Załączone pliki",
       addMore: "Dodaj więcej",
+      removeFile: "Usuń {{name}}",
       unreadable:
         "Przeglądarka nie mogła odczytać załącznika. Usuń go i wybierz plik ponownie.",
       unreadableAtPick:

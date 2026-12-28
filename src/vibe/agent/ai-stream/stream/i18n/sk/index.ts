@@ -838,10 +838,12 @@ export const translations: typeof enTranslations = {
     speechInput: {
       transcribing: "Prepisuje sa…",
     },
+    stopTask: "Zastaviť {{name}}",
     attachments: {
       uploadFile: "Pripojiť súbory",
       attachedFiles: "Pripojené súbory",
       addMore: "Pridať ďalšie",
+      removeFile: "Odstrániť {{name}}",
       unreadable:
         "Prehliadač nedokázal prečítať prílohu. Odstráň ju a znova vyber súbor.",
       unreadableAtPick:

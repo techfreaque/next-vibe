@@ -92,6 +92,7 @@ import {
 } from "../../constants";
 import {
   getChatModelForUser,
+  getChatModelInputsForUser,
   getChatModelSuccessorSuggestion,
   isRetiredChatModel,
 } from "../../models";
@@ -545,6 +546,9 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   ): ReturnType<typeof assessMediaRequest> =>
     assessMediaRequest({
       model: currentModel,
+      modelInputs: currentModel
+        ? getChatModelInputsForUser(currentModel, user, availability)
+        : [],
       content,
       attachments: files,
       acceptedMedia,
@@ -1121,6 +1125,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                   size="sm"
                   variant="ghost"
                   className="h-5 w-5 p-0 shrink-0 text-violet-600 dark:text-violet-400 hover:text-destructive"
+                  title={t("input.stopTask", { name: task.displayName })}
                   onClick={() => handleCancelBackgroundTask(task.id)}
                 >
                   <X className="h-3 w-3" />

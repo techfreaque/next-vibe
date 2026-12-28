@@ -278,14 +278,14 @@ export async function runModelCreditPhase(params: {
   // this turn, never the model itself.
   // A picture earlier in the conversation counts the same: the model the
   // person picked keeps its abilities on every turn. Looked up only for a
-  // model that has both kinds of route.
+  // model that has both kinds of route. A model without any picture route gets
+  // a description instead, on whichever of its routes works.
   const hasRoute = (skip: (option: ChatModelOption) => boolean): boolean =>
     !skip(getChatModelForUser(data.model, user, availability, skip));
   const needsImageInput =
-    (data.attachments?.some((file) => file.type.startsWith("image/")) ??
-      false) ||
-    (hasRoute(routeLacksImageInput) &&
-      hasRoute((option) => !routeLacksImageInput(option)) &&
+    hasRoute(routeLacksImageInput) &&
+    hasRoute((option) => !routeLacksImageInput(option)) &&
+    (data.attachments?.some((file) => file.type.startsWith("image/")) ||
       (await historyHoldsPicture({
         messageHistory: data.messageHistory,
         threadId: data.threadId,
@@ -317,11 +317,13 @@ export async function runModelCreditPhase(params: {
     skipsImageRoute(option) ||
     isRouteStalled(option, undefined, stallRequester) ||
     isQuotaRouteShort(option, quotaPromptTokens);
-  const failoverRoute = getChatModelForUser(
-    data.model,
-    user,
-    availability,
-    isRouteSkipped,
+  // With every picture route on hold the turn stays on the best of them: the
+  // person gets its answer or its real error, never an answer from a text-only
+  // route that cannot see the picture.
+  const keepPicture = (route: ChatModelOption): ChatModelOption =>
+    skipsImageRoute(route) ? primaryRoute : route;
+  const failoverRoute = keepPicture(
+    getChatModelForUser(data.model, user, availability, isRouteSkipped),
   );
   // Tests keep the price order: a live plan balance must not change which
   // route a recorded fixture or an assertion sees.
@@ -329,15 +331,17 @@ export async function runModelCreditPhase(params: {
     ? primaryRoute
     : coreEnv.NODE_ENV === Environment.TEST
       ? failoverRoute
-      : getChatModelForUser(
-          data.model,
-          user,
-          availability,
-          isRouteSkipped,
-          (option) =>
-            isQuotaRouteOpen(option, logger, Date.now(), (route) =>
-              estimateQuotaTurn(route, quotaPromptTokens),
-            ),
+      : keepPicture(
+          getChatModelForUser(
+            data.model,
+            user,
+            availability,
+            isRouteSkipped,
+            (option) =>
+              isQuotaRouteOpen(option, logger, Date.now(), (route) =>
+                estimateQuotaTurn(route, quotaPromptTokens),
+              ),
+          ),
         );
   const failover = failoverRoute !== primaryRoute && !fixtureReplay;
   // A route in a slow spell hands this request to a host of the same model
@@ -543,6 +547,7 @@ export async function runModelCreditPhase(params: {
   const midStreamFailoverRoute =
     nextRoute !== undefined &&
     failoverProviders.includes(nextRoute.apiProvider) &&
+    !skipsImageRoute(nextRoute) &&
     !isRouteStalled(nextRoute, undefined, stallRequester) &&
     (getMissingProviderKeyMessage(nextRoute) === null ||
       (await checkFixtureReplay()))

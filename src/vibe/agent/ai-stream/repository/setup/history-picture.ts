@@ -14,22 +14,9 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { type ChatMessage, chatMessages } from "../../../chat/db";
+import { rowsHoldPicture } from "./rows-hold-picture";
 
 type HistoryRow = Pick<ChatMessage, "metadata">;
-
-/** Rows oldest first. Pictures before the last summary are not sent again. */
-export function rowsHoldPicture(rows: readonly HistoryRow[]): boolean {
-  const summary = rows.findLastIndex(
-    (row) => row.metadata?.isCompacting === true,
-  );
-  return rows
-    .slice(summary + 1)
-    .some((row) =>
-      row.metadata?.attachments?.some((file) =>
-        file.mimeType.startsWith("image/"),
-      ),
-    );
-}
 
 export async function historyHoldsPicture(params: {
   /** Incognito: the browser sends the conversation along. */

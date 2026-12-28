@@ -835,10 +835,12 @@ export const translations: typeof enTranslations = {
     speechInput: {
       transcribing: "Transkribiere...",
     },
+    stopTask: "{{name}} stoppen",
     attachments: {
       uploadFile: "Dateien anhängen",
       attachedFiles: "Angehängte Dateien",
       addMore: "Weitere hinzufügen",
+      removeFile: "{{name}} entfernen",
       unreadable:
         "Dein Browser konnte einen Anhang nicht lesen. Entferne ihn und wähle die Datei erneut aus.",
       unreadableAtPick:

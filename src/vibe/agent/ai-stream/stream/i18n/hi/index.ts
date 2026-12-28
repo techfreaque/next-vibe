@@ -820,10 +820,12 @@ export const translations: typeof enTranslations = {
     speechInput: {
       transcribing: "ट्रांसक्राइब हो रहा है...",
     },
+    stopTask: "{{name}} रोकें",
     attachments: {
       uploadFile: "फ़ाइलें जोड़ें",
       attachedFiles: "जुड़ी हुई फ़ाइलें",
       addMore: "और जोड़ें",
+      removeFile: "{{name}} हटाएँ",
       unreadable: "आपका ब्राउज़र एक अटैचमेंट नहीं पढ़ सका। उसे हटाएँ और फ़ाइल दोबारा चुनें।",
       unreadableAtPick:
         "आपका ब्राउज़र यह फ़ाइल नहीं खोल सका। इसे फिर से चुनें या यह पेज अपने सामान्य ब्राउज़र में खोलें।",

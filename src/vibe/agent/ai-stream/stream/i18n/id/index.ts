@@ -842,10 +842,12 @@ export const translations: typeof enTranslations = {
     speechInput: {
       transcribing: "Mentranskripsi...",
     },
+    stopTask: "Hentikan {{name}}",
     attachments: {
       uploadFile: "Lampirkan file",
       attachedFiles: "File terlampir",
       addMore: "Tambah lagi",
+      removeFile: "Hapus {{name}}",
       unreadable:
         "Browser Anda gagal membaca lampiran. Hapus lampiran lalu pilih kembali filenya.",
       unreadableAtPick:

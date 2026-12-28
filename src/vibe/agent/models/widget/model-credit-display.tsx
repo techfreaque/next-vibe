@@ -38,9 +38,13 @@ import {
 
 import {
   chatModelOptionsIndex,
+  getListedChatRoute,
   getOwnerChatPriceRoute,
 } from "../../ai-stream/models";
-import { useProviderAvailability } from "../../env-availability-store";
+import {
+  useKnownProviderAvailability,
+  useProviderAvailability,
+} from "../../env-availability-store";
 import { imageGenModelOptions } from "../../image-generation/models";
 import { musicGenModelOptions } from "../../music-generation/models";
 import {
@@ -137,6 +141,15 @@ export const ChatPriceInputTokens = createContext<number | undefined>(
   undefined,
 );
 
+/**
+ * The route the next request of the open chat runs on, for any model it could
+ * be sent to: only a provider this instance has, and one that takes pictures
+ * when the chat holds one. The bill uses the same route.
+ */
+export const ChatPriceRoute = createContext<
+  ((modelId: string) => AnyModelOptionWithVision | undefined) | undefined
+>(undefined);
+
 // The catalog renders a price for every model, so share the formatter across rows.
 const creditNumberFormats = new Map<CountryLanguage, Intl.NumberFormat>();
 
@@ -185,7 +198,13 @@ export function ModelCreditDisplay({
   const chatInputTokens = useContext(ChatPriceInputTokens);
   const numberFormatter = creditNumberFormat(locale);
   const formatNumber = (value: number): string => numberFormatter.format(value);
-  const model = modelOption ?? findModel(modelId);
+  const chatRoute = useContext(ChatPriceRoute);
+  const availability = useKnownProviderAvailability();
+  const model =
+    chatRoute?.(modelId) ??
+    modelOption ??
+    (availability ? getListedChatRoute(modelId, availability) : undefined) ??
+    findModel(modelId);
 
   // Credit value in the visitor's checkout currency (credit pack price)
   const creditValue = formatCreditUnitPrice(locale);

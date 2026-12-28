@@ -96,6 +96,11 @@ export function useProviderAvailability(): AgentEnvAvailability {
   return availability;
 }
 
+/** The same, or null where no provider is mounted (previews, story pages). */
+export function useKnownProviderAvailability(): AgentEnvAvailability | null {
+  return useContext(AvailabilityContext);
+}
+
 /** Availability outside React — client route handlers, event handlers. */
 export function getClientAvailability(): AgentEnvAvailability {
   const { availability } = store.getState();

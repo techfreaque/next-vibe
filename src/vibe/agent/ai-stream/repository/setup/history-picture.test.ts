@@ -3,7 +3,8 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { ChatMessage } from "../../../chat/db";
-import { historyHoldsPicture, rowsHoldPicture } from "./history-picture";
+import { historyHoldsPicture } from "./history-picture";
+import { rowsHoldPicture } from "./rows-hold-picture";
 
 type Row = Pick<ChatMessage, "metadata">;
 const withFile = (mimeType: string): Row => ({

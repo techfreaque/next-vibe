@@ -210,6 +210,9 @@ export const FileUploadButton = memo(function FileUploadButton({
                       type="button"
                       variant="ghost"
                       size="icon"
+                      title={t("input.attachments.removeFile", {
+                        name: file.name,
+                      })}
                       onClick={() => onRemoveFile(index)}
                       className="h-6 w-6 shrink-0 hover:text-destructive"
                     >

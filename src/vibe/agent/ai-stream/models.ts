@@ -537,6 +537,26 @@ export function getChatModelForUser(
   );
 }
 
+/**
+ * The route a listed price describes: the first one this instance can serve
+ * to everybody. The catalog's cheapest route may belong to a provider that is
+ * not set up here, and its price is never charged.
+ */
+export function getListedChatRoute(
+  modelId: string,
+  availability: AgentEnvAvailability,
+): ChatModelOption | undefined {
+  if (!isChatModelId(modelId)) {
+    return undefined;
+  }
+  return chatModelOptionsPool.find(
+    (option) =>
+      option.id === modelId &&
+      option.adminOnly !== true &&
+      isModelProviderAvailable(option, availability),
+  );
+}
+
 /** Recovery needs a configured, eligible route, or there is nowhere to send the request. */
 export function findChatModelRouteForUser(
   modelId: ChatModelId,

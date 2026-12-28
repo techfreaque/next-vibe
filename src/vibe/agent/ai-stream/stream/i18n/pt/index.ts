@@ -847,10 +847,12 @@ export const translations: typeof enTranslations = {
     speechInput: {
       transcribing: "Transcrevendo...",
     },
+    stopTask: "Parar {{name}}",
     attachments: {
       uploadFile: "Anexar arquivos",
       attachedFiles: "Arquivos anexados",
       addMore: "Anexar mais",
+      removeFile: "Remover {{name}}",
       unreadable:
         "Seu navegador não conseguiu ler um anexo. Remova-o e selecione o arquivo novamente.",
       unreadableAtPick:

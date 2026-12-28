@@ -1,15 +1,23 @@
 import { expect, test } from "bun:test";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import type { JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 
-import { chatModelOptionsPool } from "../../ai-stream/models";
+import {
+  ChatModelId,
+  chatModelOptionsPool,
+  routeLacksImageInput,
+} from "../../ai-stream/models";
+import { getEnvAvailability } from "../../env-availability";
+import { AgentAvailabilityProvider } from "../../env-availability-store";
 import { imageGenModelOptions } from "../../image-generation/models";
 import { SttModelId, sttModelOptions } from "../../speech-to-text/models";
 import { ApiProvider, getModelPrice, ownerSubscriptionName } from "../models";
 import {
   ChatPriceInputTokens,
+  ChatPriceRoute,
   ModelCreditDisplay,
 } from "./model-credit-display";
 
@@ -165,4 +173,58 @@ test("the owner sees their subscription instead of a credit price on subscriptio
     />,
   );
   expect(paidHtml).toContain("credits · short reply");
+});
+
+test("the open chat's route sets the price, also for a listed cheaper route", () => {
+  const routes = chatModelOptionsPool.filter(
+    ({ id }) => id === ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+  );
+  const textOnly = routes.find((route) => routeLacksImageInput(route));
+  const picture = routes.findLast((route) => !routeLacksImageInput(route));
+  if (!textOnly || !picture) {
+    expect.unreachable("A model with both kinds of route is needed");
+  }
+  const price = (html: string): string | undefined =>
+    html.match(/~[\d.,]+/)?.[0];
+  const badge = (option: typeof textOnly): JSX.Element => (
+    <ModelCreditDisplay
+      modelId={option.id}
+      modelOption={option}
+      locale="en-US"
+      interactive={false}
+      showMoney={false}
+    />
+  );
+  const inChat = renderToStaticMarkup(
+    <ChatPriceRoute.Provider value={() => picture}>
+      {badge(textOnly)}
+    </ChatPriceRoute.Provider>,
+  );
+  expect(price(inChat)).toBe(price(renderToStaticMarkup(badge(picture))));
+  expect(price(inChat)).not.toBe(price(renderToStaticMarkup(badge(textOnly))));
+});
+
+test("a listed price is one this instance can charge", async () => {
+  const id = ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED;
+  const listed = async (computeCheap: boolean): Promise<string | undefined> =>
+    renderToStaticMarkup(
+      <AgentAvailabilityProvider
+        availability={{
+          ...(await getEnvAvailability()),
+          nanoGPT: true,
+          computeCheap,
+        }}
+      >
+        <ModelCreditDisplay
+          modelId={id}
+          locale="en-US"
+          interactive={false}
+          showMoney={false}
+        />
+      </AgentAvailabilityProvider>,
+    ).match(/~[\d.,]+/)?.[0];
+  const [cheaper, served] = [await listed(true), await listed(false)];
+  expect(cheaper).toBeDefined();
+  expect(served).toBeDefined();
+  expect(served).not.toBe(cheaper);
 });

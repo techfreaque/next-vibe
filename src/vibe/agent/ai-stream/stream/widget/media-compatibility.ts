@@ -11,7 +11,6 @@ import {
   type ChatModelOption,
   filterChatModels,
   getChatModelForUser,
-  getChatModelInputs,
   getChatModelInputsForUser,
 } from "../../models";
 
@@ -46,6 +45,8 @@ export function requestsImage(content: string): boolean {
 
 export function assessMediaRequest(params: {
   model: ChatModelOption | null;
+  /** What the model takes on the routes this person can reach. */
+  modelInputs: readonly string[];
   content: string;
   attachments: readonly { type: string }[];
   acceptedMedia: Record<MediaInput, boolean>;
@@ -57,12 +58,18 @@ export function assessMediaRequest(params: {
   needsImageOutput: boolean;
   canSend: boolean;
 } {
-  const { model, content, attachments, acceptedMedia, canUseImageTool } =
-    params;
+  const {
+    model,
+    modelInputs,
+    content,
+    attachments,
+    acceptedMedia,
+    canUseImageTool,
+  } = params;
   const attachedMedia = getAttachmentMedia(attachments);
   const needsAttachmentSupport =
     !!model &&
-    attachedMedia.some((media) => !getChatModelInputs(model).includes(media));
+    attachedMedia.some((media) => !modelInputs.includes(media));
   const canBridgeAttachments = attachedMedia.every(
     (media) => acceptedMedia[media],
   );
