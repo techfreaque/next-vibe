@@ -47,11 +47,23 @@ export const translations: typeof enTranslations = {
     verified: "Les deux nœuds et points d’entrée ont été vérifiés",
     complete: "Déploiement terminé",
     blocked: "Le déploiement nécessite une intervention",
-    testRun: "Tests GitHub",
-    testsFailed:
-      "Les tests GitHub de ce commit ont échoué. Corrigez-les ou relancez les tâches en échec sur GitHub, puis recommencez le déploiement.",
-    testsUnavailable:
-      "Impossible de lancer ou de lire les tests GitHub de ce commit. Poussez le commit et vérifiez la connexion de gh.",
+    includes: "Doit contenir",
+    includesDescription:
+      "Commits que ce déploiement doit contenir, séparés par des virgules. Il s’arrête si l’un d’eux manque ou a été annulé.",
+    excludes: "Ne doit pas contenir",
+    excludesDescription:
+      "Commits retenus, séparés par des virgules. Le déploiement s’arrête s’il en contient un qui n’a pas été annulé.",
+    newMigrations: "Nouvelles migrations",
+    newMigrationsDescription:
+      "Nombre de migrations que ce déploiement ajoute à la base en service. Si le nombre diffère, il s’arrête et les nomme.",
+    held: "Les déploiements sont suspendus.",
+    commitMissing:
+      "Il manque au commit des changements que ce déploiement doit contenir :",
+    heldCommitPresent: "Le commit contient des changements retenus :",
+    migrationsMissing:
+      "La base en service a des migrations absentes de ce commit, appliquées le :",
+    migrationsUnexpected:
+      "Le nombre de nouvelles migrations n’est pas celui attendu. Vérifiez-les, puis indiquez leur nombre avec --newMigrations :",
     nodeMismatch: "Les nœuds actifs ne correspondent pas au commit cible.",
     browserFailed:
       "Le test en navigateur a échoué sur au moins un point d’entrée.",

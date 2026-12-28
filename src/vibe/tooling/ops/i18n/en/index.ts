@@ -44,11 +44,22 @@ export const translations = {
     verified: "Both nodes and edges verified",
     complete: "Release complete",
     blocked: "Release needs attention",
-    testRun: "GitHub test run",
-    testsFailed:
-      "The GitHub tests did not pass for this commit. Fix them, or rerun the failed jobs on GitHub, then start the release again.",
-    testsUnavailable:
-      "No GitHub test run could be started or read for this commit. Push the commit and check the gh login.",
+    includes: "Must contain",
+    includesDescription:
+      "Commits this release has to contain, separated by commas. The rollout stops if one is missing or reverted.",
+    excludes: "Must not contain",
+    excludesDescription:
+      "Commits held back from this release, separated by commas. The rollout stops if one is in it and not reverted.",
+    newMigrations: "New migrations",
+    newMigrationsDescription:
+      "How many migrations this release adds to the live database. The rollout stops and names them if the number differs.",
+    held: "Releases are on hold.",
+    commitMissing: "The commit lacks changes this release has to contain:",
+    heldCommitPresent: "The commit contains changes that are held back:",
+    migrationsMissing:
+      "The live database has migrations this commit does not contain, applied at:",
+    migrationsUnexpected:
+      "The number of new migrations differs from the expected one. Review these, then pass their number with --newMigrations:",
     nodeMismatch: "The running nodes do not match the target commit.",
     browserFailed: "Browser verification failed on at least one edge.",
     edgeReportFailed: "Could not read the edge failure report.",

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Run HTTP and browser sync replays on the GitHub Actions runner.
+# Run HTTP and browser sync replays against two app instances of the release export.
 set -euo pipefail
 
-if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
-  echo "This entry point is for GitHub Actions. Use the shared Atlas and Hermes servers for local browser replays." >&2
+if [[ "${VIBE_RELEASE_TESTS:-}" != 1 ]]; then
+  echo "run-release.sh starts this. Use the shared Atlas and Hermes servers for local browser replays." >&2
   exit 2
 fi
 
@@ -17,8 +17,8 @@ export NEXT_PUBLIC_VIBE_MODE=dev
 # The browser aborts speech generation. A fixture key lets the app render the voice form.
 export ELEVENLABS_API_KEY=local-replay-fixture
 
-# The workflow already migrated and seeded the caller. Clone it for the peer
-# before either server opens a pool. The workflow owns the PostgreSQL service.
+# run-release.sh already migrated and seeded the caller. Clone it for the peer
+# before either server opens a pool.
 HERMES_DATABASE_URL=$(bun -e '
   import { Client } from "pg";
   import { assertTestEnvironment } from "./src/vibe/tooling/testing/production-guard.mjs";
@@ -79,6 +79,8 @@ for app_root in "$atlas_root" "$hermes_root"; do
   git init -q "$app_root"
   ln -s "$root/node_modules" "$app_root/node_modules"
   cp -a "$root/src/generated/." "$app_root/src/generated/"
+  # Without it the app takes the .env of a folder above.
+  : > "$app_root/.env"
 done
 
 start_app() {

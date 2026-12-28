@@ -47,11 +47,23 @@ export const translations: typeof enTranslations = {
     verified: "Entrambi i nodi e i punti di ingresso sono verificati",
     complete: "Rilascio completato",
     blocked: "Il rilascio richiede attenzione",
-    testRun: "Test su GitHub",
-    testsFailed:
-      "I test su GitHub di questo commit non sono passati. Correggili o riesegui su GitHub i job falliti, poi avvia di nuovo il rilascio.",
-    testsUnavailable:
-      "Impossibile avviare o leggere i test su GitHub di questo commit. Fai il push del commit e controlla l’accesso di gh.",
+    includes: "Deve contenere",
+    includesDescription:
+      "Commit che questo rilascio deve contenere, separati da virgole. Si ferma se uno manca o è stato annullato.",
+    excludes: "Non deve contenere",
+    excludesDescription:
+      "Commit trattenuti, separati da virgole. Il rilascio si ferma se ne contiene uno non annullato.",
+    newMigrations: "Nuove migrazioni",
+    newMigrationsDescription:
+      "Quante migrazioni questo rilascio aggiunge al database attivo. Se il numero non corrisponde, si ferma e le elenca.",
+    held: "I rilasci sono sospesi.",
+    commitMissing:
+      "Al commit mancano modifiche che questo rilascio deve contenere:",
+    heldCommitPresent: "Il commit contiene modifiche trattenute:",
+    migrationsMissing:
+      "Il database attivo ha migrazioni assenti da questo commit, applicate il:",
+    migrationsUnexpected:
+      "Il numero di nuove migrazioni non è quello previsto. Controllale e indica quante sono con --newMigrations:",
     nodeMismatch:
       "I nodi in esecuzione non corrispondono al commit di destinazione.",
     browserFailed:

@@ -45,11 +45,23 @@ export const translations: typeof enTranslations = {
     verified: "Oba uzly aj vstupné body boli overené",
     complete: "Nasadenie je hotové",
     blocked: "Nasadenie vyžaduje pozornosť",
-    testRun: "Testy na GitHube",
-    testsFailed:
-      "Testy na GitHube pre tento commit neprešli. Opravte ich alebo tam znova spustite neúspešné úlohy a potom začnite nasadenie odznova.",
-    testsUnavailable:
-      "Testy na GitHube sa pre tento commit nepodarilo spustiť ani prečítať. Odošlite commit a skontrolujte prihlásenie gh.",
+    includes: "Musí obsahovať",
+    includesDescription:
+      "Commity, ktoré musia byť v tomto nasadení, oddelené čiarkami. Ak niektorý chýba alebo bol vrátený, nasadenie sa zastaví.",
+    excludes: "Nesmie obsahovať",
+    excludesDescription:
+      "Pozdržané commity, oddelené čiarkami. Ak niektorý obsahuje a nebol vrátený, nasadenie sa zastaví.",
+    newMigrations: "Nové migrácie",
+    newMigrationsDescription:
+      "Koľko migrácií toto nasadenie pridá do živej databázy. Ak počet nesedí, zastaví sa a vymenuje ich.",
+    held: "Nasadenia sú pozastavené.",
+    commitMissing:
+      "V commite chýbajú zmeny, ktoré toto nasadenie musí obsahovať:",
+    heldCommitPresent: "Commit obsahuje pozdržané zmeny:",
+    migrationsMissing:
+      "Živá databáza má migrácie, ktoré v tomto commite chýbajú, použité:",
+    migrationsUnexpected:
+      "Počet nových migrácií sa líši od očakávaného. Skontrolujte ich a zadajte ich počet cez --newMigrations:",
     nodeMismatch: "Spustené uzly nezodpovedajú cieľovému commitu.",
     browserFailed:
       "Kontrola v prehliadači zlyhala na aspoň jednom vstupnom bode.",

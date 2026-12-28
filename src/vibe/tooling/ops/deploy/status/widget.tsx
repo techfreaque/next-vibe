@@ -45,14 +45,6 @@ export default function DeployStatusWidget(): JSX.Element | null {
             })}
           </Span>
         )}
-        {value.testRun && (
-          <Span className="break-all">
-            {t("displayValue", {
-              label: t("testRun"),
-              value: value.testRun.url,
-            })}
-          </Span>
-        )}
         <Span className="break-all">
           {t("displayValue", {
             label: t("head"),

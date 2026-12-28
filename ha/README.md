@@ -76,13 +76,21 @@ readiness, stages the returning app's assets and verifies the edge before
 moving traffic. The return step checks and clears any leftover app drain
 request before allowing the node to serve again.
 
-`vibe ops-deploy --mode=roll` runs the same rollout behind one more condition:
-the GitHub test run (`.github/workflows/tests.yml`) of exactly this commit must
-be green. It uses the run of the push, or starts one through a temporary
-`ci-<commit>` tag. A red run stops the release and names the failed tests.
-After a rerun of the failed jobs on GitHub, start the release again.
-`vibe ops-deploy-status` links the run a release waits for. The commit must be
-pushed and `gh` logged in. A rollback needs no test run.
+`vibe image-push` first checks the exported commit: generated output,
+`vibe check --full`, then the release tests
+(`src/vibe/tooling/testing/ci/run-release.sh`) against disposable databases on
+this machine. A failure stops it and names the failed tests. A passed commit
+keeps its result and is not tested again.
+
+`vibe ops-deploy --mode=roll` is the same rollout with these conditions first:
+
+- no hold file (`VIBE_OPS_DEPLOY_HOLD`),
+- every commit in `--includes` is there, none in `--excludes`,
+- the live database has no migration the commit lacks, and the number of new
+  ones equals `--newMigrations`,
+- enough free memory (`VIBE_OPS_DEPLOY_FREE_MEMORY_GB`), it waits for that.
+
+A rollback needs none of this.
 
 `vibe ops-deploy --mode=resume` reads both nodes and brings the drained node
 back before replacing the serving peer. `vibe ops-deploy --mode=rollback`

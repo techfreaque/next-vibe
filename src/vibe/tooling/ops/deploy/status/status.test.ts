@@ -10,7 +10,7 @@ it("attributes gate and image build progress to a checked-out deploy process", a
   const root = `500 1 vibe-image-push /home/ops/src/vibe/platforms/cli/vibe-runtime.ts image-push --commit=${revision}`;
   expect(await inspectDeployActivity(`${root}\n501 500 /bin/sh scripts/image-build.sh\n502 501 docker buildx build`, local)).toEqual({ stage: "push", target: revision });
   expect(await inspectDeployActivity(`${root}\n501 500 vibe-check /home/ops/src/vibe/platforms/cli/vibe-runtime.ts check --full`, local)).toEqual({ stage: "gate", target: revision });
-  expect(await inspectDeployActivity(`${root} --mode=check\n501 500 gh run watch 42 --compact --interval 30`, local)).toEqual({ stage: "tests", target: revision, testRunId: 42 });
+  expect(await inspectDeployActivity(`${root} --mode=check\n501 500 bash src/vibe/tooling/testing/ci/run-release.sh /tmp/logs`, local)).toEqual({ stage: "tests", target: revision });
   expect(await inspectDeployActivity(`500 1 /bin/bash -c vibe image-push\n501 1 docker buildx build`, local)).toEqual({ stage: "idle", target: null });
 });
 

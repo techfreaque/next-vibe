@@ -47,11 +47,23 @@ export const translations: typeof enTranslations = {
     verified: "Os dois nós e pontos de entrada foram verificados",
     complete: "Implantação concluída",
     blocked: "A implantação requer atenção",
-    testRun: "Testes no GitHub",
-    testsFailed:
-      "Os testes do GitHub para este commit não passaram. Corrija-os ou execute de novo no GitHub os jobs que falharam e reinicie a implantação.",
-    testsUnavailable:
-      "Não foi possível iniciar nem ler os testes do GitHub para este commit. Envie o commit e confira o login do gh.",
+    includes: "Deve conter",
+    includesDescription:
+      "Commits que esta implantação deve conter, separados por vírgulas. Ela para se algum faltar ou tiver sido revertido.",
+    excludes: "Não deve conter",
+    excludesDescription:
+      "Commits retidos, separados por vírgulas. A implantação para se contiver algum que não foi revertido.",
+    newMigrations: "Novas migrações",
+    newMigrationsDescription:
+      "Quantas migrações esta implantação adiciona ao banco ativo. Se o número for diferente, ela para e as lista.",
+    held: "As implantações estão suspensas.",
+    commitMissing:
+      "Faltam no commit mudanças que esta implantação deve conter:",
+    heldCommitPresent: "O commit contém mudanças retidas:",
+    migrationsMissing:
+      "O banco ativo tem migrações que faltam neste commit, aplicadas em:",
+    migrationsUnexpected:
+      "O número de novas migrações é diferente do esperado. Confira-as e informe quantas são com --newMigrations:",
     nodeMismatch: "Os nós em execução não correspondem ao commit de destino.",
     browserFailed:
       "A verificação no navegador falhou em pelo menos um ponto de entrada.",

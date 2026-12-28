@@ -66,6 +66,27 @@ const { POST } = createEndpoint({
         description: "release.takeoverDescription",
         schema: z.boolean().default(false),
       }),
+      includes: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "release.includes",
+        description: "release.includesDescription",
+        schema: z.string().trim().max(4000).optional(),
+      }),
+      excludes: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "release.excludes",
+        description: "release.excludesDescription",
+        schema: z.string().trim().max(4000).optional(),
+      }),
+      newMigrations: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "release.newMigrations",
+        description: "release.newMigrationsDescription",
+        schema: z.coerce.number().int().min(0).default(0),
+      }),
       report: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "release.title",
@@ -79,6 +100,7 @@ const { POST } = createEndpoint({
     requests: {
       verify: {},
       check: { mode: "check", commit: "HEAD" },
+      roll: { mode: "roll", includes: "a1b2c3d", newMigrations: 1 },
       rollback: { mode: "rollback" },
     },
     responses: {

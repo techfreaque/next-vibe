@@ -297,6 +297,10 @@ export const translations: typeof enTranslations = {
           "डिप्लॉय रुका: कमिट {{sha}} के लिए vibe check फ़ेल हुआ: {{error}}",
         gateCheckIncomplete:
           "डिप्लॉय रुका: कमिट {{sha}} के लिए vibe check पूरा नहीं हुआ: {{error}}",
+        gateTestsStart: "🧪 {{sha}} के रिलीज़ टेस्ट चल रहे हैं, लॉग {{dir}} में ...",
+        gateTestsPassed: "✅ कमिट {{sha}} के रिलीज़ टेस्ट पास हुए",
+        gateTestsFailed:
+          "डिप्लॉय रोका गया: कमिट {{sha}} के रिलीज़ टेस्ट विफल हुए (लॉग {{dir}} में): {{error}}",
         gateMigrationJournal:
           "डिप्लॉय रुका: कमिट {{sha}} के माइग्रेशन उनके जर्नल से मेल नहीं खाते: {{error}}। drizzle/<tag>.sql को drizzle/meta/_journal.json के साथ एक ही कमिट में रखें।",
         gateSetupFailed:

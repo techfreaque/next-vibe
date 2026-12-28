@@ -754,6 +754,52 @@ describe("runDeployGate orchestration", () => {
     expect(written.has(checkedMarkerPath(buildRoot, TEST_SHA))).toBe(false);
   });
 
+  it("blocks the release and names the failed release tests", async () => {
+    const { logger } = createStubLogger();
+    const { deps, calls, written } = makeFakeDeps({
+      existingFiles: baseExisting(),
+      commandHandler: (command, args) => {
+        if (command === "bash") {
+          return {
+            exitCode: 1,
+            signal: null,
+            output:
+              "PASSED gateway\nFAILED shard-2: src/a.test.ts > keeps the balance\n",
+          };
+        }
+        return {
+          exitCode: 0,
+          signal: null,
+          output: args[1] === "check" ? "✓ No issues found\n" : "",
+        };
+      },
+    });
+
+    const result = await runDeployGate(
+      {
+        sha: TEST_SHA,
+        shortSha: TEST_SHORT,
+        contextDir,
+        buildRoot,
+        repoRoot,
+        skipCheck: undefined,
+      },
+      logger,
+      t,
+      deps,
+    );
+
+    expect(calls.some((call) => call.command === "bash")).toBe(true);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.message).toContain(
+        "shard-2: src/a.test.ts > keeps the balance",
+      );
+      expect(result.message).not.toContain("gateway");
+    }
+    expect(written.has(checkedMarkerPath(buildRoot, TEST_SHA))).toBe(false);
+  });
+
   it("keeps regenerated output in contextDir on pass while reverting check-time edits and cleaning gate artifacts", async () => {
     const sandboxRoot = join(
       process.cwd(),
@@ -833,6 +879,13 @@ describe("runDeployGate orchestration", () => {
                 output:
                   "✓ Oxlint 0 issues\n✓ TypeScript 0 issues\n✓ No issues found\n",
               };
+            }
+            if (command === "bash") {
+              // The tests must not see the example values, nor walk up to a real .env.
+              expect(readFileSync(join(fakeExportDir, ".env"), "utf-8")).toBe(
+                "",
+              );
+              return { exitCode: 0, signal: null, output: "PASSED shard-1\n" };
             }
             const proc = Bun.spawn([command, ...args], {
               cwd: opts.cwd,

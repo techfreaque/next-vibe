@@ -47,8 +47,13 @@ import {
   type RollbackRecord,
   writeRollbackRecord,
 } from "./journal";
-import { edgeReportSchema, releaseJournalSchema, type TestRun } from "./schema";
-import { connectGitHub, startTestRun } from "./test-run";
+import {
+  announceRelease,
+  releaseHold,
+  rolloutRefusal,
+  waitForMemory,
+} from "./preconditions";
+import { edgeReportSchema, releaseJournalSchema } from "./schema";
 
 type ReleaseContext = {
   user: JwtPrivatePayloadType;
@@ -140,47 +145,6 @@ export async function runRelease(
     return result.success
       ? success({ report: { revision, status: "checked" } })
       : result;
-  }
-
-  /**
-   * A commit may roll only with a green GitHub test run of exactly this commit.
-   * `meanwhile` runs beside the tests.
-   */
-  async function requireTests(
-    revision: string,
-    meanwhile?: () => Promise<ResponseType<ReleaseResponse>>,
-  ): Promise<
-    { testRun: TestRun } | { stopped: ResponseType<ReleaseResponse> }
-  > {
-    function stop(
-      reason: "testsFailed" | "testsUnavailable",
-      testRun?: TestRun,
-    ): { stopped: ResponseType<ReleaseResponse> } {
-      return {
-        stopped: blocked({ revision, status: "blocked", reason, testRun }),
-      };
-    }
-    const started = await startTestRun(
-      connectGitHub(process.cwd(), abortSignal),
-      revision,
-      logger,
-    );
-    if (!started) {
-      return stop("testsUnavailable");
-    }
-    if (meanwhile && started.run.state !== "failed") {
-      const result = await meanwhile();
-      if (!result.success) {
-        return { stopped: result };
-      }
-    }
-    const testRun = await started.finish();
-    if (!testRun) {
-      return stop("testsUnavailable", started.run);
-    }
-    return testRun.state === "passed"
-      ? { testRun }
-      : stop("testsFailed", testRun);
   }
 
   /** Starts or continues a rollback up to the point where both nodes serve. */
@@ -293,10 +257,7 @@ export async function runRelease(
     );
     let revision = healthRevisionSchema.parse(stdout.trim());
     if (request.mode === "check") {
-      const tests = await requireTests(revision, () => push(revision, true));
-      return "stopped" in tests
-        ? tests.stopped
-        : success({ report: { revision, status: "checked", ...tests } });
+      return await push(revision, true);
     }
 
     const smoke = imagePushEnv.VIBE_OPS_DEPLOY_SMOKE;
@@ -360,6 +321,7 @@ export async function runRelease(
     const stateDir = join(root, ".tmp", "ops-deploy");
     await mkdir(stateDir, { recursive: true, mode: 0o700 });
     const lock = await open(join(stateDir, "release.lock"), "a", 0o600);
+    let release: (() => void) | undefined;
     try {
       // flock owns the inherited open file description until this process closes it.
       const acquired = spawnSync("flock", ["--nonblock", "3"], {
@@ -372,6 +334,10 @@ export async function runRelease(
           ),
           errorType: ErrorResponseTypes.CONFLICT,
         });
+      }
+
+      if (request.mode !== "verify") {
+        release = announceRelease(root);
       }
 
       let rollback: RollbackRecord | null = null;
@@ -423,14 +389,9 @@ export async function runRelease(
         });
       }
       if (request.mode === "resume" && journal && !journal.rolledAt) {
-        // `image-push` alone leaves a record without a test run.
-        if (!journal.testRun) {
-          const tests = await requireTests(revision);
-          if ("stopped" in tests) {
-            return tests.stopped;
-          }
-          journal = { ...journal, testRun: tests.testRun.url };
-          await writeAtomic(path, JSON.stringify(journal));
+        const hold = releaseHold(root);
+        if (hold) {
+          return blocked({ revision, status: "blocked", ...hold });
         }
         // Continues an interrupted rollout; the recorded built image is reused.
         const result = await push(revision, false, journal.tag);
@@ -455,14 +416,27 @@ export async function runRelease(
         await writeAtomic(path, JSON.stringify(journal));
       }
       if (request.mode === "roll" && !journal) {
-        const tests = await requireTests(revision, () => push(revision, true));
-        if ("stopped" in tests) {
-          return tests.stopped;
+        const refusal = await rolloutRefusal(
+          { ...request, root, stateDir, config, revision },
+          abortSignal,
+        );
+        if (refusal) {
+          return blocked({ revision, status: "blocked", ...refusal });
+        }
+        await waitForMemory(logger, abortSignal);
+        const gate = await push(revision, true);
+        if (!gate.success) {
+          return gate;
+        }
+        await waitForMemory(logger, abortSignal);
+        // The check and its tests take long enough for a hold to appear.
+        const hold = releaseHold(root);
+        if (hold) {
+          return blocked({ revision, status: "blocked", ...hold });
         }
         journal = {
           revision,
           startedAt: new Date().toISOString(),
-          testRun: tests.testRun.url,
         };
         await writeAtomic(path, JSON.stringify(journal));
         const result = await push(revision, false);
@@ -588,6 +562,7 @@ export async function runRelease(
         },
       });
     } finally {
+      release?.();
       await lock.close();
     }
   } catch (error) {

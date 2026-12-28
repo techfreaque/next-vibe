@@ -1,13 +1,12 @@
-// Testing infrastructure - messages are for the developer reading the CI log
+// Testing infrastructure - messages are for the developer reading the release log
 
 /**
- * CI test run: every test file except those in excluded-tests.ts, so a new test
+ * Release test run: every test file except those in excluded-tests.ts, so a new test
  * file runs without being registered anywhere.
  *
  *   bun src/vibe/tooling/testing/ci/run.ts [--shard=1/4]
  *
- * CI has no .env. To see locally what CI sees, run it in a clean copy of the
- * commit (`git archive`) without .env.
+ * run-release.sh starts it for the exported commit, without the project's .env.
  */
 
 import { mkdtemp, rmdir, unlink } from "node:fs/promises";
@@ -127,7 +126,7 @@ async function runTests(
   const exitCode = await run.exited;
 
   if (exitCode !== 0) {
-    // Bun annotates each failure in GitHub itself, this is the short list.
+    // run-release.sh reads this list.
     process.stdout.write(`\n[ci tests] ${failures.size} failing files:\n`);
     for (const [file, lines] of failures) {
       process.stdout.write(

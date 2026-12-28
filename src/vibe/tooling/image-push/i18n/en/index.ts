@@ -295,6 +295,11 @@ export const translations = {
           "Deploy blocked: vibe check failed for commit {{sha}}: {{error}}",
         gateCheckIncomplete:
           "Deploy blocked: vibe check did not complete for commit {{sha}}: {{error}}",
+        gateTestsStart:
+          "🧪 Running the release tests for {{sha}}, logs in {{dir}} ...",
+        gateTestsPassed: "✅ Release tests passed for commit {{sha}}",
+        gateTestsFailed:
+          "Deploy blocked: release tests failed for commit {{sha}} (logs in {{dir}}): {{error}}",
         gateMigrationJournal:
           "Deploy blocked: migrations in commit {{sha}} do not match their journal: {{error}}. Commit drizzle/<tag>.sql together with drizzle/meta/_journal.json.",
         gateSetupFailed:

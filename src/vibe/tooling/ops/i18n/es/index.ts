@@ -47,11 +47,23 @@ export const translations: typeof enTranslations = {
     verified: "Se verificaron los dos nodos y puntos de entrada",
     complete: "Despliegue completo",
     blocked: "El despliegue requiere atención",
-    testRun: "Pruebas en GitHub",
-    testsFailed:
-      "Las pruebas de GitHub de este commit no pasaron. Corrígelas o vuelve a ejecutar en GitHub los trabajos fallidos y después inicia de nuevo el despliegue.",
-    testsUnavailable:
-      "No se pudieron iniciar ni leer las pruebas de GitHub de este commit. Sube el commit y comprueba la sesión de gh.",
+    includes: "Debe contener",
+    includesDescription:
+      "Commits que este despliegue debe contener, separados por comas. Se detiene si falta alguno o fue revertido.",
+    excludes: "No debe contener",
+    excludesDescription:
+      "Commits retenidos, separados por comas. El despliegue se detiene si incluye alguno sin revertir.",
+    newMigrations: "Migraciones nuevas",
+    newMigrationsDescription:
+      "Cuántas migraciones añade este despliegue a la base de datos activa. Si el número no coincide, se detiene y las nombra.",
+    held: "Los despliegues están en pausa.",
+    commitMissing:
+      "Al commit le faltan cambios que este despliegue debe contener:",
+    heldCommitPresent: "El commit contiene cambios retenidos:",
+    migrationsMissing:
+      "La base de datos activa tiene migraciones que faltan en este commit, aplicadas el:",
+    migrationsUnexpected:
+      "El número de migraciones nuevas no es el esperado. Revísalas e indica cuántas son con --newMigrations:",
     nodeMismatch: "Los nodos activos no coinciden con el commit objetivo.",
     browserFailed:
       "Falló la prueba de navegador en al menos un punto de entrada.",

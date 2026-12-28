@@ -47,11 +47,23 @@ export const translations: typeof enTranslations = {
     verified: "Zweryfikowano oba węzły i punkty brzegowe",
     complete: "Wdrożenie zakończone",
     blocked: "Wdrożenie wymaga uwagi",
-    testRun: "Testy na GitHubie",
-    testsFailed:
-      "Testy na GitHubie dla tego commita nie przeszły. Napraw je albo uruchom tam ponownie nieudane zadania, a potem zacznij wdrożenie od nowa.",
-    testsUnavailable:
-      "Nie udało się uruchomić ani odczytać testów na GitHubie dla tego commita. Wypchnij commit i sprawdź logowanie gh.",
+    includes: "Musi zawierać",
+    includesDescription:
+      "Commity, które muszą być w tym wdrożeniu, oddzielone przecinkami. Gdy któregoś brakuje lub został cofnięty, wdrożenie się zatrzyma.",
+    excludes: "Nie może zawierać",
+    excludesDescription:
+      "Wstrzymane commity, oddzielone przecinkami. Gdy któryś jest w środku i nie został cofnięty, wdrożenie się zatrzyma.",
+    newMigrations: "Nowe migracje",
+    newMigrationsDescription:
+      "Ile migracji to wdrożenie dodaje do bazy produkcyjnej. Gdy liczba się nie zgadza, wdrożenie się zatrzyma i je wymieni.",
+    held: "Wdrożenia są wstrzymane.",
+    commitMissing:
+      "W commicie brakuje zmian, które to wdrożenie musi zawierać:",
+    heldCommitPresent: "Commit zawiera wstrzymane zmiany:",
+    migrationsMissing:
+      "Baza produkcyjna ma migracje, których nie ma w tym commicie, zastosowane:",
+    migrationsUnexpected:
+      "Liczba nowych migracji różni się od oczekiwanej. Sprawdź je i podaj ich liczbę w --newMigrations:",
     nodeMismatch: "Węzły nie działają na docelowym commicie.",
     browserFailed:
       "Test w przeglądarce nie powiódł się na co najmniej jednym punkcie brzegowym.",

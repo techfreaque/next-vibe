@@ -46,11 +46,23 @@ export const translations: typeof enTranslations = {
     verified: "Kedua node dan edge terverifikasi",
     complete: "Rilis selesai",
     blocked: "Rilis perlu ditinjau",
-    testRun: "Pengujian GitHub",
-    testsFailed:
-      "Pengujian GitHub untuk commit ini tidak lulus. Perbaiki atau jalankan ulang job yang gagal di GitHub, lalu mulai rilis lagi.",
-    testsUnavailable:
-      "Pengujian GitHub untuk commit ini tidak dapat dimulai atau dibaca. Push commit dan periksa login gh.",
+    includes: "Harus memuat",
+    includesDescription:
+      "Commit yang harus ada dalam rilis ini, dipisahkan koma. Peluncuran berhenti jika ada yang hilang atau sudah dibatalkan.",
+    excludes: "Tidak boleh memuat",
+    excludesDescription:
+      "Commit yang ditahan, dipisahkan koma. Peluncuran berhenti jika ada yang ikut dan belum dibatalkan.",
+    newMigrations: "Migrasi baru",
+    newMigrationsDescription:
+      "Jumlah migrasi yang ditambahkan rilis ini ke database aktif. Jika jumlahnya berbeda, peluncuran berhenti dan menyebutkannya.",
+    held: "Rilis sedang ditahan.",
+    commitMissing:
+      "Commit ini belum memuat perubahan yang wajib ada dalam rilis:",
+    heldCommitPresent: "Commit ini memuat perubahan yang ditahan:",
+    migrationsMissing:
+      "Database aktif memiliki migrasi yang tidak ada di commit ini, diterapkan pada:",
+    migrationsUnexpected:
+      "Jumlah migrasi baru berbeda dari yang diharapkan. Periksa, lalu sebutkan jumlahnya dengan --newMigrations:",
     nodeMismatch: "Node yang berjalan tidak sesuai dengan commit target.",
     browserFailed: "Pemeriksaan browser gagal pada setidaknya satu edge.",
     edgeReportFailed: "Laporan kegagalan edge tidak dapat dibaca.",

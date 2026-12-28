@@ -1,6 +1,6 @@
 /**
- * Test files the CI run leaves out (see run.ts). Everything else runs, new
- * files included, so a red test shows up minutes after its push.
+ * Test files the release run leaves out (see run.ts). Everything else runs,
+ * new files included, before a commit can be released.
  *
  * Each group names its reason and who takes the files back out. A test that
  * needs a database or server is better named *.integration.test.ts than listed
@@ -27,14 +27,14 @@ export const EXCLUDED_NAMES: readonly { pattern: RegExp; reason: string }[] = [
 
 export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
   {
-    reason: "Run by the dedicated native gateway replay job on every push.",
+    reason: "Run by the dedicated native gateway replay job of the release.",
     owner: "Test infrastructure",
     files: [
       "src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts",
     ],
   },
   {
-    reason: "Run against two disposable app instances in the CI replay job.",
+    reason: "Run against two disposable app instances in the app replay job.",
     owner: "Test infrastructure",
     files: [
       "src/vibe/agent/cortex/cortex-sync.test.ts",

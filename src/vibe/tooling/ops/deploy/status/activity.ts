@@ -8,7 +8,6 @@ import { healthRevisionSchema } from "next-vibe/platforms/web/health/constants";
 import { execOpsCommand } from "../../source-reader";
 import type { DeployStatus } from "./schema";
 
-type DeployActivity = DeployStatus["activity"] & { testRunId?: number };
 type ProcessRow = { pid: number; parent: number; args: string };
 
 function parseProcesses(list: string): ProcessRow[] {
@@ -38,7 +37,7 @@ function isDeployment(args: string): boolean {
 export async function inspectDeployActivity(
   list: string,
   inCheckout: (pid: number) => Promise<boolean>,
-): Promise<DeployActivity> {
+): Promise<DeployStatus["activity"]> {
   const processes = parseProcesses(list);
   const runners = (
     await Promise.all(
@@ -87,11 +86,8 @@ export async function inspectDeployActivity(
     return { stage: "smoke", target };
   }
   // Ahead of the gate: `--mode=check` names the gate for its whole life.
-  const testRun = args
-    .map((line) => /^(?:\S*\/)?gh run watch (\d+)(?:\s|$)/u.exec(line)?.[1])
-    .find((id) => id !== undefined);
-  if (testRun) {
-    return { stage: "tests", target, testRunId: Number(testRun) };
+  if (args.some((line) => /testing\/ci\/run-release\.sh(?:\s|$)/u.test(line))) {
+    return { stage: "tests", target };
   }
   if (
     args.some((line) =>
@@ -117,7 +113,7 @@ export async function inspectDeployActivity(
 export async function readDeployActivity(
   root: string,
   signal: AbortSignal,
-): Promise<DeployActivity> {
+): Promise<DeployStatus["activity"]> {
   try {
     await readlink("/proc/self/cwd");
     const { stdout } = await execOpsCommand(

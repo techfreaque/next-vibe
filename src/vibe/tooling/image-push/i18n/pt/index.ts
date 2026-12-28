@@ -315,6 +315,11 @@ export const translations: typeof enTranslations = {
           "Implantação bloqueada. vibe check falhou para o commit {{sha}}: {{error}}",
         gateCheckIncomplete:
           "Implantação bloqueada. vibe check não terminou para o commit {{sha}}: {{error}}",
+        gateTestsStart:
+          "🧪 Executando os testes da versão {{sha}}, logs em {{dir}} ...",
+        gateTestsPassed: "✅ Testes da versão aprovados para o commit {{sha}}",
+        gateTestsFailed:
+          "Implantação bloqueada: os testes do commit {{sha}} falharam (logs em {{dir}}): {{error}}",
         gateMigrationJournal:
           "Implantação bloqueada. As migrações do commit {{sha}} não batem com o journal: {{error}}. Faça o commit de drizzle/<tag>.sql junto com drizzle/meta/_journal.json.",
         gateSetupFailed:

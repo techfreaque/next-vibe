@@ -308,6 +308,11 @@ export const translations: typeof enTranslations = {
           "Nasadenie zablokované: vibe check zlyhal pre commit {{sha}}: {{error}}",
         gateCheckIncomplete:
           "Nasadenie zablokované: vibe check sa nedokončil pre commit {{sha}}: {{error}}",
+        gateTestsStart:
+          "🧪 Prebiehajú testy vydania pre {{sha}}, záznamy v {{dir}} ...",
+        gateTestsPassed: "✅ Testy vydania prešli pre commit {{sha}}",
+        gateTestsFailed:
+          "Nasadenie zablokované: testy vydania pre commit {{sha}} zlyhali (záznamy v {{dir}}): {{error}}",
         gateMigrationJournal:
           "Nasadenie zablokované: migrácie v commite {{sha}} nesedia so žurnálom: {{error}}. drizzle/<tag>.sql commitujte spolu s drizzle/meta/_journal.json.",
         gateSetupFailed:

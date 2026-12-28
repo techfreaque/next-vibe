@@ -9,6 +9,8 @@
  *   2. Runs the repo-wide `vibe check --full` against the freshly regenerated
  *      snapshot and fails on any error OR incomplete run
  *      (signal kill / OOM SIGKILL / `FAILED TO RUN` in output).
+ *   3. Runs the release tests (`testing/ci/run-release.sh`) against disposable
+ *      databases and names the failed ones.
  *
  * On pass, writes a sibling `<fullsha>.checked` marker outside the build
  * context so subsequent builds of the exact same commit skip the gate.
@@ -49,6 +51,7 @@ import {
 import { parseError } from "../../core/utils/parse-error";
 import type { EndpointLogger } from "../../logger/types";
 import { nodeModulesLinkRefusal } from "../check/repository/node-modules-guard";
+import { imagePushEnv } from "./env";
 import type { ImagePushT } from "./i18n";
 import {
   describeMigrationJournalProblems,
@@ -67,6 +70,14 @@ const VIBE_RUNTIME_REL = join(
   "platforms",
   "cli",
   "vibe-runtime.ts",
+);
+const RELEASE_TESTS_REL = join(
+  "src",
+  "vibe",
+  "tooling",
+  "testing",
+  "ci",
+  "run-release.sh",
 );
 const MAX_STALE_FILES_IN_MESSAGE = 20;
 const MAX_CAPTURED_OUTPUT_BYTES = 10 * 1024 * 1024;
@@ -394,6 +405,13 @@ export function evaluateVibeGenResult(
     ok: true,
     refreshedFiles: parsePorcelainPaths(statusOutput),
   };
+}
+
+/** The `FAILED <job>: <test>` lines of run-release.sh. */
+export function failedReleaseTests(output: string): string[] {
+  return [...stripAnsi(output).matchAll(/^FAILED (.+)$/gmu)].flatMap(
+    ([, failure]) => (failure ? [failure] : []),
+  );
 }
 
 function lstatExistsDefault(path: string): boolean {
@@ -901,6 +919,56 @@ export async function runDeployGate(
 
     logger.info(
       t("post.repository.messages.gateCheckPassed", { sha: shortSha }),
+    );
+
+    // 6. Run the release tests on the same tree. An empty .env keeps them from
+    //    walking up to the real one of the repository around the export.
+    if (createdEnvFile) {
+      deps.writeFile(exportEnv, "");
+    }
+    const logDir = join(buildRoot, `${sha}.tests`);
+    logger.info(
+      t("post.repository.messages.gateTestsStart", {
+        sha: shortSha,
+        dir: logDir,
+      }),
+    );
+    const testCommand = ["bash", RELEASE_TESTS_REL, logDir];
+    const lane = imagePushEnv.VIBE_OPS_DEPLOY_TEST_LANE;
+    const [testExecutable = "bash", ...testArgs] = lane
+      ? [resolvePath(repoRoot, lane), ...testCommand]
+      : testCommand;
+    const testRun = await deps.runCommand(testExecutable, testArgs, {
+      cwd: contextDir,
+      env: childEnv,
+      streamOutput: true,
+    });
+    if (testRun.error || testRun.exitCode !== 0) {
+      const failed = failedReleaseTests(testRun.output);
+      logger.error("Deploy blocked: the release tests did not pass", {
+        sha,
+        failed,
+        exitCode: testRun.exitCode,
+        signal: testRun.signal,
+        logDir,
+      });
+      gateResult = fail({
+        message: t("post.repository.messages.gateTestsFailed", {
+          sha: shortSha,
+          dir: logDir,
+          error:
+            failed.length > 0
+              ? `\n${failed.join("\n")}`
+              : (testRun.error ??
+                testRun.signal ??
+                `exit code ${String(testRun.exitCode)}`),
+        }),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+      return gateResult;
+    }
+    logger.info(
+      t("post.repository.messages.gateTestsPassed", { sha: shortSha }),
     );
     gatePassed = true;
     gateResult = success({

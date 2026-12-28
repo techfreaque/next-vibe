@@ -47,11 +47,23 @@ export const translations: typeof enTranslations = {
     verified: "Beide Knoten und Edges verifiziert",
     complete: "Release abgeschlossen",
     blocked: "Release benötigt Aufmerksamkeit",
-    testRun: "GitHub-Testlauf",
-    testsFailed:
-      "Die GitHub-Tests für diesen Commit sind nicht bestanden. Behebe die Fehler oder starte die fehlgeschlagenen Jobs auf GitHub neu und beginne das Release danach erneut.",
-    testsUnavailable:
-      "Für diesen Commit ließ sich kein GitHub-Testlauf starten oder lesen. Pushe den Commit und prüfe die Anmeldung von gh.",
+    includes: "Muss enthalten",
+    includesDescription:
+      "Commits, die in diesem Release sein müssen, durch Kommas getrennt. Fehlt einer oder wurde er zurückgenommen, stoppt das Rollout.",
+    excludes: "Darf nicht enthalten",
+    excludesDescription:
+      "Zurückgehaltene Commits, durch Kommas getrennt. Ist einer enthalten und nicht zurückgenommen, stoppt das Rollout.",
+    newMigrations: "Neue Migrationen",
+    newMigrationsDescription:
+      "So viele Migrationen bringt dieses Release für die Live-Datenbank mit. Weicht die Zahl ab, stoppt das Rollout und nennt sie.",
+    held: "Releases sind angehalten.",
+    commitMissing:
+      "Dem Commit fehlen Änderungen, die dieses Release enthalten muss:",
+    heldCommitPresent: "Der Commit enthält zurückgehaltene Änderungen:",
+    migrationsMissing:
+      "Die Live-Datenbank hat Migrationen, die in diesem Commit fehlen, angewendet am:",
+    migrationsUnexpected:
+      "Die Zahl der neuen Migrationen weicht von der erwarteten ab. Prüfe diese und gib ihre Zahl mit --newMigrations an:",
     nodeMismatch: "Die laufenden Knoten entsprechen nicht dem Ziel-Commit.",
     browserFailed:
       "Die Browserprüfung ist an mindestens einer Edge fehlgeschlagen.",
