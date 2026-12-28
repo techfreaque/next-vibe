@@ -4,10 +4,12 @@ import { join } from "node:path";
 
 import { createLogger } from "./create-logger";
 import { createNextjsFormatter } from "./formatters";
+import { serializeLogValue } from "./serialize";
 import {
   redactLogLine,
   sanitizeLogString,
   sanitizeLogText,
+  scrubStoredLogValue,
 } from "./telemetry-privacy";
 
 describe("sanitizeLogText", () => {
@@ -90,6 +92,68 @@ describe("redactLogLine", () => {
       expect(clean(`${query}\nparams: `)).toBe(`${query}\nparams: `);
       expect(clean("filter params: a, b")).toBe("filter params: a, b");
     }
+  });
+
+  it.each([
+    [
+      "an answer that missed its schema",
+      'Type validation failed: Value: {"note":"my secret.\\nError message: text"}.\nError message: Invalid input',
+      "Type validation failed: Value: [redacted].\nError message: Invalid input",
+    ],
+    [
+      "tool arguments that did not parse",
+      "JSON parsing failed: Text: my secret text.\nError message: Unexpected end",
+      "JSON parsing failed: Text: [redacted].\nError message: Unexpected end",
+    ],
+    [
+      "the snippet JSON.parse quotes",
+      `Unexpected token 'm', "my secret "... is not valid JSON`,
+      "Unexpected token 'm', [redacted] is not valid JSON",
+    ],
+    [
+      "a unique key",
+      "Key (lower(email), kind)=(my secret, b) already exists.",
+      "Key (lower(email), kind)=([redacted]) already exists.",
+    ],
+    [
+      "a row a constraint refused",
+      "Failing row contains (1, my (secret) text, null).",
+      "Failing row contains ([redacted]).",
+    ],
+    [
+      "a value of the wrong type",
+      'invalid input syntax for type uuid: "my secret"',
+      'invalid input syntax for type uuid: "[redacted]"',
+    ],
+  ])("leaves out %s and keeps what failed", (_name, text, expected) => {
+    for (const clean of [sanitizeLogText, redactLogLine]) {
+      expect(clean(text)).toBe(expected);
+      expect(clean(expected)).toBe(expected);
+    }
+  });
+
+  it("leaves out the fields in which an error keeps the refused value", () => {
+    const refused = Object.assign(new Error("Invalid input for tool note"), {
+      name: "AI_InvalidToolInputError",
+      toolName: "note",
+      toolInput: '{"text":"my secret"}',
+      text: "my secret",
+      params: ["my secret"],
+    });
+    const row = JSON.stringify(serializeLogValue({ error: refused }));
+    expect(row).toContain('"toolName":"note"');
+    expect(row).not.toContain("my secret");
+
+    const stored = {
+      error: { name: "AI_TypeValidationError", value: { a: "my secret" } },
+      value: "kept",
+    };
+    const cleaned = scrubStoredLogValue(stored);
+    expect(cleaned).toEqual({
+      error: { name: "AI_TypeValidationError", value: "[redacted]" },
+      value: "kept",
+    });
+    expect(scrubStoredLogValue(cleaned)).toBe(cleaned);
   });
 
   it("covers sign-in, reset, unsubscribe, OAuth and storage parameters", () => {

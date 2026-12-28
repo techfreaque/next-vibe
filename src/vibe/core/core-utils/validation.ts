@@ -448,7 +448,7 @@ const primitiveLogValueSchema = z.union([
 
 /**
  * One log line per issue: path, code, compact message and the received value
- * (primitives verbatim and truncated, objects/arrays as shape only, sensitive
+ * (short single words verbatim, text and objects/arrays as shape only, sensitive
  * paths redacted). Needs the issue parsed with `reportInput: true`.
  */
 function summarizeIssueForLog(issue: ZodIssue): string {
@@ -461,9 +461,12 @@ function summarizeIssueForLog(issue: ZodIssue): string {
     received = "undefined";
   } else if (typeof input === "string") {
     const safeInput = sanitizeLogText(input);
-    received = JSON.stringify(
-      safeInput.length > 80 ? `${safeInput.slice(0, 77)}...` : safeInput,
-    );
+    // An id, a name or an option says what went wrong; words in a row are
+    // something a person or a model wrote.
+    received =
+      safeInput.length > 80 || /\S\s+\S/.test(safeInput)
+        ? `text, ${input.length} chars`
+        : JSON.stringify(safeInput);
   } else if (
     input === null ||
     typeof input === "number" ||

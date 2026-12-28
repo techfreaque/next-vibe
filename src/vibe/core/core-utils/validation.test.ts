@@ -107,6 +107,22 @@ test("records HTTP enum and length constraints without logging submitted values"
   }
 });
 
+test("the log names a refused option, never a text somebody wrote", () => {
+  const error = mock<EndpointLogger["error"]>();
+  validateData(
+    { model: "no-such-model", note: "my secret text" },
+    z.object({ model: z.enum(["a", "b"]), note: z.string().max(5) }),
+    { ...logger, error },
+    Platform.NEXT_API,
+    "fixture/POST",
+    "en-US",
+  );
+  const logged = JSON.stringify(error.mock.calls);
+  expect(logged).toContain("no-such-model");
+  expect(logged).toContain("text, 14 chars");
+  expect(logged).not.toContain("my secret");
+});
+
 test("default Zod issues use the request language without affecting other requests", () => {
   const schema = z.object({ email: z.email() });
   const data = { email: "not-an-email" };

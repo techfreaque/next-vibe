@@ -10,6 +10,7 @@
 
 import {
   boundedFieldName,
+  holdsTypedValue,
   sanitizeLogString,
   sanitizeLogText,
 } from "./telemetry-privacy";
@@ -28,6 +29,8 @@ const SKIPPED_ERROR_KEYS = new Set([
   "stack",
   "requestBodyValues",
   "requestBody",
+  // DrizzleQueryError: every value the query was called with.
+  "params",
   "responseHeaders",
 ]);
 
@@ -49,7 +52,11 @@ function serializeError(
   // Provider/SDK errors carry their context as own enumerable fields
   // (statusCode, url, responseBody, data, code, errno, ...).
   for (const [key, value] of Object.entries(error)) {
-    if (key in out || SKIPPED_ERROR_KEYS.has(key)) {
+    if (
+      key in out ||
+      SKIPPED_ERROR_KEYS.has(key) ||
+      holdsTypedValue(error.name, key)
+    ) {
       continue;
     }
     out[boundedFieldName(key)] = toLogValue(value, seen, depth + 1, key);

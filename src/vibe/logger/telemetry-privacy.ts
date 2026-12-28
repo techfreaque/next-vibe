@@ -92,11 +92,47 @@ function withoutQueryValues(text: string): string {
 }
 
 /**
+ * Other errors that quote the value they refused, which can be anything a
+ * person or a model wrote. Greedy on purpose: the value may hold the words
+ * that end it, and losing the rest of a line is better than keeping half.
+ */
+const REFUSED_VALUES: readonly RegExp[] = [
+  // AI SDK: answers and tool arguments that did not parse or fit the schema.
+  /(Type validation failed: Value: |JSON parsing failed: Text: )(?:[\s\S]*(?=\.(?:\n|\\n)Error message: )|[\s\S]+)/g,
+  // Postgres: unique and foreign keys, constraints, casts.
+  /(Key \([^=]{1,200}\)=\()[\s\S]*(?=\) (?:already exists|is not present|is still referenced|conflicts with))/g,
+  /(Failing row contains \()[\s\S]*(?=\))/g,
+  /(invalid input (?:syntax for type|value for enum) [\w ]{1,80}: \\?")[\s\S]*?(?=\\?"(?: \| cause: |\n\s+at |[,}]|$))/g,
+  // JSON.parse quotes the text around the place it stopped at.
+  /(Unexpected [^,\n]{1,40}, )[\s\S]*(?= is not valid JSON)/g,
+];
+
+/** What failed stays readable; the values it failed on do not. */
+export function withoutTypedValues(text: string): string {
+  let clean = withoutQueryValues(text);
+  for (const pattern of REFUSED_VALUES) {
+    clean = clean.replace(pattern, `$1${REDACTED}`);
+  }
+  return clean;
+}
+
+/**
+ * Own fields in which an error keeps the value it refused: the arguments of a
+ * tool call, the text of an answer, the values of a query.
+ */
+export function holdsTypedValue(errorName: string, field: string): boolean {
+  return (
+    field === "toolInput" ||
+    (errorName.startsWith("AI_") && (field === "value" || field === "text"))
+  );
+}
+
+/**
  * For output a developer reads as it was written (console, framework request
  * lines): only credentials go, every other parameter and path stays.
  */
 export function redactLogLine(text: string): string {
-  return withoutQueryValues(text)
+  return withoutTypedValues(text)
     .replace(SERIALIZED_SECRET, `$1${REDACTED}`)
     .replace(BEARER_IN_TEXT, `$1${REDACTED}`)
     .replace(API_KEY_IN_TEXT, REDACTED)
@@ -110,7 +146,7 @@ export function redactLogLine(text: string): string {
 
 /** Errors also embed request URLs in free text, including in stack traces. */
 export function sanitizeLogText(text: string): string {
-  return withoutQueryValues(text)
+  return withoutTypedValues(text)
     .replace(SERIALIZED_SECRET, `$1${REDACTED}`)
     .replace(BEARER_IN_TEXT, `$1${REDACTED}`)
     .replace(API_KEY_IN_TEXT, REDACTED)
@@ -172,9 +208,13 @@ export function scrubStoredLogValue(
       : value;
   }
   const entries = Object.entries(value);
+  const name = entries.find(([field]) => field === "name")?.[1];
+  const errorName = typeof name === "string" ? name : "";
   const scrubbed = entries.map(([field, entry]): [string, LoggerMetadata] => [
     field,
-    scrubStoredLogValue(entry, field),
+    holdsTypedValue(errorName, field) && entry !== null && entry !== REDACTED
+      ? REDACTED
+      : scrubStoredLogValue(entry, field),
   ]);
   return scrubbed.some(([, entry], index) => entry !== entries[index]?.[1])
     ? Object.fromEntries(scrubbed)

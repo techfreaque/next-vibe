@@ -84,6 +84,9 @@ export function openErrorSpool(directory: string): ErrorSpool {
     // In WAL mode, synchronous=NORMAL is crash-safe and avoids an fsync() on
     // the main event loop on every error/warning spool append or coalesce.
     db.exec("PRAGMA synchronous=NORMAL");
+    // A delivered row is overwritten, not only unlinked: this file outlives
+    // the retention of the table the row went to.
+    db.exec("PRAGMA secure_delete=ON");
     db.exec(
       "CREATE TABLE IF NOT EXISTS identity (id INTEGER PRIMARY KEY, source TEXT NOT NULL)",
     );
