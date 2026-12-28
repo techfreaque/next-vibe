@@ -51658,7 +51658,12 @@ const chunk5: EndpointMeta[] = [
           autopilotThreadCount: 0,
           dreamerTaskId: null,
           autopilotTaskId: null,
-          dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+          dreamerSessionCost: {
+            last: 14.2,
+            average: 22.1,
+            usual: 22.1,
+            sessions: 10,
+          },
           dreamerLastRun: {
             at: "2026-12-28T02:00:41.000Z",
             text: "Your appointment is now noted for 11 January, 9:30.",

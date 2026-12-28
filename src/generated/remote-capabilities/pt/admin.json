@@ -730294,6 +730294,14 @@
                       "type": "number",
                       "isFinite": true
                     },
+                    "usual": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
                     "sessions": {
                       "def": {
                         "type": "number",
@@ -730592,6 +730600,14 @@
                       "isFinite": true
                     },
                     "average": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "usual": {
                       "def": {
                         "type": "number",
                         "checks": []
