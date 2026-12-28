@@ -4,6 +4,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
@@ -12,8 +13,8 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
@@ -43,6 +44,7 @@ export function ContractCreateWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const { push } = useWidgetNavigation();
   const c = field.children;
+  const renews = !useWidgetIsInteractive() || form.watch("autoRenew") === true;
   const companyId = form?.watch("companyId");
   const kind = form?.watch("kind") ?? ContractKind.CUSTOMER;
   const prices: EditablePrice[] = form?.watch("prices") ?? [];
@@ -108,10 +110,24 @@ export function ContractCreateWidget({
       <AdminFormSection title={t("create.term")} columns={2}>
         <TextFieldWidget fieldName="startDate" field={c.startDate} />
         <TextFieldWidget fieldName="endDate" field={c.endDate} />
-        <NumberFieldWidget fieldName="noticeDays" field={c.noticeDays} />
-        <NumberFieldWidget fieldName="reminderDays" field={c.reminderDays} />
+        <NumberFieldWidget
+          presentation="quantity"
+          fieldName="noticeDays"
+          field={c.noticeDays}
+        />
+        <NumberFieldWidget
+          presentation="quantity"
+          fieldName="reminderDays"
+          field={c.reminderDays}
+        />
         <BooleanFieldWidget fieldName="autoRenew" field={c.autoRenew} />
-        <NumberFieldWidget fieldName="renewalMonths" field={c.renewalMonths} />
+        {renews ? (
+          <NumberFieldWidget
+            presentation="quantity"
+            fieldName="renewalMonths"
+            field={c.renewalMonths}
+          />
+        ) : null}
       </AdminFormSection>
       <AdminFormSection title={t("create.money")} columns={2}>
         <CurrencySelectFieldWidget
@@ -119,8 +135,13 @@ export function ContractCreateWidget({
           fieldName="currency"
           field={c.currency}
         />
-        <NumberFieldWidget fieldName="totalValue" field={c.totalValue} />
         <NumberFieldWidget
+          presentation="money"
+          fieldName="totalValue"
+          field={c.totalValue}
+        />
+        <NumberFieldWidget
+          presentation="quantity"
           fieldName="priceTolerancePercent"
           field={c.priceTolerancePercent}
         />

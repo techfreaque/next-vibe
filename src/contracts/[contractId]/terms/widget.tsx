@@ -3,6 +3,7 @@
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -30,6 +31,7 @@ export function ContractTermsWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const prices: EditablePrice[] = form?.watch("prices") ?? [];
   const c = field.children;
+  const renews = !useWidgetIsInteractive() || form.watch("autoRenew") === true;
   return (
     <AdminForm
       width="wide"
@@ -54,14 +56,33 @@ export function ContractTermsWidget({
         <TextFieldWidget fieldName="title" field={c.title} />
         <TextFieldWidget fieldName="endDate" field={c.endDate} />
         <BooleanFieldWidget fieldName="openEnded" field={c.openEnded} />
-        <NumberFieldWidget fieldName="noticeDays" field={c.noticeDays} />
-        <NumberFieldWidget fieldName="reminderDays" field={c.reminderDays} />
+        <NumberFieldWidget
+          presentation="quantity"
+          fieldName="noticeDays"
+          field={c.noticeDays}
+        />
+        <NumberFieldWidget
+          presentation="quantity"
+          fieldName="reminderDays"
+          field={c.reminderDays}
+        />
         <BooleanFieldWidget fieldName="autoRenew" field={c.autoRenew} />
-        <NumberFieldWidget fieldName="renewalMonths" field={c.renewalMonths} />
+        {renews ? (
+          <NumberFieldWidget
+            presentation="quantity"
+            fieldName="renewalMonths"
+            field={c.renewalMonths}
+          />
+        ) : null}
       </AdminFormSection>
       <AdminFormSection title={t("create.money")} columns={2}>
-        <NumberFieldWidget fieldName="totalValue" field={c.totalValue} />
         <NumberFieldWidget
+          presentation="money"
+          fieldName="totalValue"
+          field={c.totalValue}
+        />
+        <NumberFieldWidget
+          presentation="quantity"
           fieldName="priceTolerancePercent"
           field={c.priceTolerancePercent}
         />
