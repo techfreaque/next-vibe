@@ -522,7 +522,43 @@ export type RejectedServerText = {
     childTags: string[];
     serverLengths: number[];
   }[];
+  /**
+   * Those with the server's text between or around other nodes: an icon an
+   * extension put into or beside a link has no text (prod K1ZmtfRGk9TtjWbk).
+   */
+  restructured: { path: string; inside: string[]; beside: string[] }[];
 };
+
+const MAX_REPORTED_NODES = 12;
+
+/** Without comments: React rewrites its own markers while the page streams. */
+function nodesIn(parent: Element | null): ChildNode[] {
+  return [...(parent?.childNodes ?? [])].filter(
+    ({ nodeName }) => nodeName !== "#comment",
+  );
+}
+
+/** Node names around and inside an element, equal for equal markup. */
+function markupShape(element: Element): string {
+  return JSON.stringify(
+    [element.parentElement, element, ...element.querySelectorAll("*")].map(
+      (parent) => nodesIn(parent).map(({ nodeName }) => nodeName),
+    ),
+  );
+}
+
+/** `img[data-x,style]`: the names tell who added a node, values can be private. */
+function describeNodes(parent: Element | null): string[] {
+  const elements = [...(parent?.children ?? [])];
+  return nodesIn(parent)
+    .slice(0, MAX_REPORTED_NODES)
+    .map((node) => {
+      const element = elements.find((candidate) => candidate === node);
+      return element
+        ? `${element.localName}[${element.getAttributeNames().join(",")}]`
+        : node.nodeName;
+    });
+}
 
 /** What stood in the element React rejected, without its text. */
 export function compareRejectedText(
@@ -534,9 +570,9 @@ export function compareRejectedText(
   if (chain === null) {
     return null;
   }
-  const served = [...server.querySelectorAll(chain)].map(
-    (element) => element.textContent ?? "",
-  );
+  const servedElements = [...server.querySelectorAll(chain)];
+  const served = servedElements.map((element) => element.textContent ?? "");
+  const servedShapes = new Set(servedElements.map(markupShape));
   const found = rejected.flatMap((root) =>
     [...root.querySelectorAll(chain)].map((element) => ({ element, root })),
   );
@@ -557,6 +593,18 @@ export function compareRejectedText(
         serverLengths: served
           .slice(0, MAX_REPORTED)
           .map(({ length }) => length),
+      })),
+    restructured: found
+      .filter(
+        ({ element }) =>
+          served.includes(element.textContent ?? "") &&
+          !servedShapes.has(markupShape(element)),
+      )
+      .slice(0, MAX_REPORTED)
+      .map(({ element, root }) => ({
+        path: elementPath(element, root),
+        inside: describeNodes(element),
+        beside: describeNodes(element.parentElement),
       })),
   };
 }
