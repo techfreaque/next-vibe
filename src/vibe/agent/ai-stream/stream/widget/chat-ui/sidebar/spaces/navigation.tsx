@@ -5,6 +5,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { Button } from "next-vibe/ui/components/button";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
+import { Link } from "next-vibe/ui/components/link";
 import { Nav } from "next-vibe/ui/components/nav";
 import { Span } from "next-vibe/ui/components/span";
 import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
@@ -58,9 +59,16 @@ interface SpacesState {
   active: DefaultFolderId;
   entries: SpaceEntry[];
   name: (id: DefaultFolderId) => string;
+  href: (id: DefaultFolderId) => string;
   select: (entry: SpaceEntry) => void;
   modal: JSX.Element | null;
 }
+
+/** Spaces that open on a new chat instead of a list. */
+const composes = (id: DefaultFolderId): boolean =>
+  id === DefaultFolderId.INCOGNITO ||
+  id === DefaultFolderId.PRIVATE ||
+  id === DefaultFolderId.SHARED;
 
 function useSpaces(locale: CountryLanguage, user: JwtPayloadType): SpacesState {
   const active = useChatNavigationStore((s) => s.currentRootFolderId);
@@ -69,27 +77,26 @@ function useSpaces(locale: CountryLanguage, user: JwtPayloadType): SpacesState {
   const { pushState } = useSilentHistory();
   const [lockedId, setLockedId] = useState<DefaultFolderId | null>(null);
   const { t } = folders.scopedT(locale);
+  const href = (id: DefaultFolderId): string =>
+    `/${locale}/threads/${id}${composes(id) ? `/${NEW_MESSAGE_ID}` : ""}`;
   const select = ({ id, locked }: SpaceEntry): void => {
     if (locked) {
       setLockedId(id);
       return;
     }
-    const compose =
-      id === DefaultFolderId.INCOGNITO ||
-      id === DefaultFolderId.PRIVATE ||
-      id === DefaultFolderId.SHARED;
     clearSearch("");
     setNavigation({
       currentRootFolderId: id,
       currentSubFolderId: null,
-      activeThreadId: compose ? NEW_MESSAGE_ID : null,
+      activeThreadId: composes(id) ? NEW_MESSAGE_ID : null,
     });
-    pushState(`/${locale}/threads/${id}${compose ? `/${NEW_MESSAGE_ID}` : ""}`);
+    pushState(href(id));
   };
   return {
     active,
     entries: spaceEntries(user),
     name: (id) => t(`widget.config.foldersShort.${id}`),
+    href,
     select,
     modal: lockedId ? (
       <FolderAccessModal
@@ -133,26 +140,18 @@ export function SegmentSpaces({
           const selected = entry.id === spaces.active;
           const entryTone = spaceTone(entry.id);
           const name = spaces.name(entry.id);
-          return (
-            <Button
-              key={entry.id}
-              variant="ghost"
-              size="unset"
-              aria-pressed={selected}
-              aria-label={name}
-              title={name}
-              data-tour={getFolderTourAttr(entry.id)}
-              onClick={() => spaces.select(entry)}
-              className={cn(
-                span,
-                "relative min-w-0 flex-col gap-0.5 px-1 py-1.5 text-[11px] font-medium leading-tight",
-                SIDEBAR_TILE,
-                selected
-                  ? cn(entryTone.tint, "border-transparent")
-                  : "text-muted-foreground hover:bg-accent",
-                entry.locked && !selected && "border-dashed opacity-70",
-              )}
-            >
+          const tour = getFolderTourAttr(entry.id);
+          const className = cn(
+            span,
+            "relative min-w-0 flex-col gap-0.5 px-1 py-1.5 text-center text-[11px] font-medium leading-normal",
+            SIDEBAR_TILE,
+            selected
+              ? cn(entryTone.tint, "border-transparent")
+              : "text-muted-foreground hover:bg-accent",
+            entry.locked && !selected && "border-dashed opacity-70",
+          );
+          const content = (
+            <>
               <Span className="shrink-0">
                 <Icon
                   icon={DEFAULT_FOLDER_CONFIGS[entry.id].icon}
@@ -160,6 +159,43 @@ export function SegmentSpaces({
                 />
               </Span>
               <Span className="max-w-full truncate">{name}</Span>
+            </>
+          );
+          if (entry.locked) {
+            return (
+              <Button
+                key={entry.id}
+                variant="ghost"
+                size="unset"
+                aria-pressed={selected}
+                aria-label={name}
+                title={name}
+                data-tour={tour}
+                onClick={() => spaces.select(entry)}
+                className={className}
+              >
+                {content}
+              </Button>
+            );
+          }
+          return (
+            <Button
+              key={entry.id}
+              asChild
+              variant="ghost"
+              size="unset"
+              className={className}
+            >
+              <Link
+                href={spaces.href(entry.id)}
+                onNavigate={() => spaces.select(entry)}
+                ariaLabel={name}
+                ariaCurrent={selected ? "page" : undefined}
+                title={name}
+                dataAttributes={tour && { "data-tour": tour }}
+              >
+                {content}
+              </Link>
             </Button>
           );
         })}
