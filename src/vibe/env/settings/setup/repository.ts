@@ -65,7 +65,10 @@ export class SetupRepository {
     knownStatus?: SetupStatus,
   ): Promise<ResponseType<SetupGetResponseOutput>> {
     const status = knownStatus ?? (await SetupStatusRepository.getStatus());
-    const cookieStore = await cookies().catch(() => undefined);
+    // In-process callers have no browser request, and the platform may reject synchronously.
+    const cookieStore = await Promise.resolve()
+      .then(() => cookies())
+      .catch(() => undefined);
     const stepCookie = cookieStore?.get(SETUP_STEP_COOKIE)?.value ?? null;
     const view = resolveSetupView({
       status,
