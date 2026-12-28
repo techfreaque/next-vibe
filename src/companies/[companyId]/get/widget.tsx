@@ -36,6 +36,7 @@ import type { JSX, ReactNode } from "react";
 
 import accountsDefinition from "@/chart-of-accounts/account/list/definition";
 
+import { useCompanyInvoiceAction } from "../../_shared/company-invoice-action";
 import { useWorkspaceCompany } from "../../_shared/workspace-company-context";
 import { scopedTranslation as companiesScopedTranslation } from "../../i18n";
 import { proposeOpeningMonth } from "../onboard/first-period";
@@ -64,6 +65,7 @@ export function CompanyGetWidget(_props: {
   const read = useWidgetEndpointMutations()?.read;
   const { t: tCompanies } = companiesScopedTranslation.scopedT(locale);
   const companyId = data?.id;
+  const invoice = useCompanyInvoiceAction(companyId);
 
   // One cheap probe: does this company already have a chart of accounts?
   const accounts = useApiQuery({
@@ -243,6 +245,14 @@ export function CompanyGetWidget(_props: {
           label: t("get.widget.activeMembers"),
           value: data.memberCount?.toLocaleString(stableIntlLocale(locale)),
         },
+        {
+          key: "next-invoice-sequence",
+          label: t("get.widget.nextInvoiceSequence"),
+          value: data.nextInvoiceSequence?.toLocaleString(
+            stableIntlLocale(locale),
+            { useGrouping: false },
+          ),
+        },
         { key: "vat", label: t("get.widget.vatNumber"), value: data.vatNumber },
         { key: "tax", label: t("get.widget.taxId"), value: data.taxId },
         {
@@ -313,6 +323,16 @@ export function CompanyGetWidget(_props: {
                 icon: <Pencil className="size-4" aria-hidden="true" />,
                 onClick: edit,
               },
+              ...(data.isActive && data.nextInvoiceSequence
+                ? [
+                    {
+                      key: "new-invoice",
+                      label: invoice.label,
+                      icon: <FileText className="size-4" aria-hidden="true" />,
+                      onClick: invoice.open,
+                    },
+                  ]
+                : []),
             ]
           : undefined
       }

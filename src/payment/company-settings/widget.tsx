@@ -39,6 +39,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useRef, useState } from "react";
 
 import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
+import { useCompanyInvoiceAction } from "@/companies/_shared/company-invoice-action";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
@@ -55,6 +56,7 @@ export function CompanyPaymentSettingsGetWidget(): JSX.Element {
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const toolCompanyId = useToolCompanyId();
   const companyId = form?.watch("companyId") ?? toolCompanyId;
+  const invoice = useCompanyInvoiceAction(companyId);
 
   useEffect(() => {
     if (!interactive || !form || !toolCompanyId) {
@@ -114,6 +116,16 @@ export function CompanyPaymentSettingsGetWidget(): JSX.Element {
         actions={
           interactive && companyId ? (
             <Div className="flex flex-wrap gap-2">
+              {matchedData?.canCreateInvoice && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={invoice.open}
+                >
+                  {invoice.label}
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"

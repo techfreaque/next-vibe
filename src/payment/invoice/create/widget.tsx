@@ -119,7 +119,7 @@ export function InvoiceCreateWidget({
     name: "paymentTermsId",
   });
   const currency = useWatch({ control: form.control, name: "currency" });
-  const { field: companyField, fieldState: companyFieldState } = useController({
+  const { field: companyField } = useController({
     control: form.control,
     name: "companyId",
   });
@@ -139,13 +139,9 @@ export function InvoiceCreateWidget({
   const workspaceCompany = workspace?.companies.find(
     ({ id }) => id === companyId,
   );
-  // A picker selection can be newer than the workspace's initial list.
-  const readCompany =
-    interactive &&
-    !data?.invoice?.id &&
-    Boolean(companyId) &&
-    !workspaceCompany &&
-    (workspace === null || companyFieldState.isDirty);
+  // The invoice uses the saved company details even if the workspace was
+  // opened before an owner edited them.
+  const readCompany = interactive && !data?.invoice?.id && Boolean(companyId);
   const companyOptions = useMemo(
     () => ({
       read: {
@@ -161,8 +157,9 @@ export function InvoiceCreateWidget({
     logger,
     user,
   ).read;
+  const savedCompany = companyRead?.data;
   const company =
-    workspaceCompany ?? (readCompany ? companyRead?.data : undefined);
+    savedCompany?.id === companyId ? savedCompany : workspaceCompany;
   // The picker already knows the chosen name. Resolve prefilled IDs through the
   // authorized customer read, and keep a selected-state label on failure.
   const displayCustomerId = data?.invoice?.customerId ?? customerId;

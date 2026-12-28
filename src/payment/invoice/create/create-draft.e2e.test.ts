@@ -17,10 +17,14 @@ import {
 import { describe, expect } from "vitest";
 
 import { saveAdminViewMatrix } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
+import companyUpdate from "@/companies/[companyId]/update/definition";
+import { scopedTranslation as companyEditTranslation } from "@/companies/[companyId]/update/i18n";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 import { contactPartners } from "@/contacts/db";
 import { scopedTranslation as contactCopy } from "@/contacts/i18n";
+import invoiceDetail from "@/payment/invoice/[invoiceId]/get/definition";
+import { scopedTranslation as invoiceListTranslation } from "@/payment/invoice/list/i18n";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../db";
 import { InvoiceStatus } from "../../enum";
@@ -53,7 +57,15 @@ describe("E2E: invoice draft save and retry", () => {
   for (const { locale, company, customer, item } of fixtures) {
     e2e.it(
       `${locale}: retains a populated draft after save failure and retries successfully`,
-      async ({ page, cleanup, uniqueEmail, loginAs, baseUrl }) => {
+      async ({
+        page,
+        cleanup,
+        uniqueEmail,
+        loginAs,
+        baseUrl,
+        gotoReady,
+        capture: captureCall,
+      }) => {
         const companyId = crypto.randomUUID();
         const marker = companyId.slice(0, 6);
         const companyName = `${company} ${marker}`;
@@ -154,12 +166,33 @@ describe("E2E: invoice draft save and retry", () => {
           colorScheme: "light",
           reducedMotion: "reduce",
         });
-        await page.goto(
-          `${baseUrl}/${locale}/tools/${pathToAliasMap.payment_invoice_create_POST}`,
+        const { t: tCompany } = companyEditTranslation.scopedT(locale);
+        const { t: tInvoiceList } = invoiceListTranslation.scopedT(locale);
+        const companyNameField = page.getByRole("textbox", {
+          name: tCompany("patch.name.label"),
+          exact: true,
+        });
+        await gotoReady(
+          `/tools/${pathToAliasMap.companies_companyId_update_PATCH}?arg.companyId=${companyId}`,
+          () => companyNameField.waitFor(),
+          locale,
         );
-        const switcher = page.locator("#erp-company-switch");
-        await switcher.click();
-        await page.getByRole("menuitemradio").filter({ hasText: companyName }).click();
+        const revisedCompanyName = `${companyName} II`;
+        await companyNameField.fill(revisedCompanyName);
+        const updatedCompany = await captureCall(companyUpdate.PATCH, () =>
+          page.getByTestId("endpoint-submit").last().click(),
+        );
+        expect(
+          updatedCompany.response.success &&
+            updatedCompany.response.data.result.name,
+        ).toBe(revisedCompanyName);
+        await page
+          .getByRole("button", {
+            name: tInvoiceList("widget.newInvoice"),
+            exact: true,
+          })
+          .last()
+          .click();
         await page
           .getByRole("button", { name: tContacts("widget.pickCustomer") })
           .click();
@@ -300,6 +333,21 @@ describe("E2E: invoice draft save and retry", () => {
               .waitFor();
           },
         );
+        const opened = await captureCall(invoiceDetail.GET, () =>
+          page
+            .getByRole("button", {
+              name: t("post.widget.viewButton"),
+              exact: true,
+            })
+            .last()
+            .click(),
+        );
+        expect(
+          opened.response.success && opened.response.data.companyName,
+        ).toBe(revisedCompanyName);
+        expect(
+          opened.response.success && opened.response.data.invoiceSequenceNumber,
+        ).toBe(1);
       },
     );
   }

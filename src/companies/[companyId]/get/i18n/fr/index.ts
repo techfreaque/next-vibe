@@ -69,6 +69,7 @@ export const translations: typeof enTranslations = {
       description: "Détails de l'entreprise récupérés",
     },
     widget: {
+      nextInvoiceSequence: "Prochain numéro de facture prévu",
       address: "Adresse",
       activeMembers: "Membres actifs",
       backToList: "Entreprises",

@@ -151,6 +151,7 @@ export class CompaniesRepository {
       region: string | null;
       postalCode: string | null;
       memberCount: number;
+      memberRole: CompanyMember["role"];
       country: string | null;
       currency: string | null;
       email: string | null;
@@ -221,6 +222,7 @@ export class CompaniesRepository {
         region: company.region ?? null,
         postalCode: company.postalCode ?? null,
         memberCount: membership?.total ?? 0,
+        memberRole: authResult.data.role,
         country: company.country ?? null,
         currency: company.currency ?? null,
         email: company.email ?? null,

@@ -1,6 +1,8 @@
 import "server-only";
 
 import { and, eq } from "drizzle-orm";
+import { canManageCompanyDocuments } from "@/finance/document-company-scope";
+
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -73,6 +75,7 @@ export class CompanyPaymentSettingsRepository {
         : [];
       return success({
         selectedCompanyId: data.companyId,
+        canCreateInvoice: canManageCompanyDocuments(auth.data.role),
         bankAccountHolder: row?.bankAccountHolder ?? null,
         bankIban: row?.bankIban ?? null,
         bankBic: row?.bankBic ?? null,

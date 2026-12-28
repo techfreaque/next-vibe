@@ -71,6 +71,11 @@ const { GET } = createEndpoint({
         enumOptions: CompanyTypeOptions,
         schema: z.enum(CompanyType),
       }),
+      nextInvoiceSequence: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.widget.nextInvoiceSequence",
+        schema: z.number().int().positive().nullable().optional(),
+      }),
       vatNumber: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         schema: z.string().nullable(),

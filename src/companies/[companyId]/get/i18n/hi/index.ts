@@ -68,6 +68,7 @@ export const translations: typeof enTranslations = {
       description: "कंपनी का ब्योरा मिल गया",
     },
     widget: {
+      nextInvoiceSequence: "अगली इनवॉइस का अनुमानित नंबर",
       address: "पता",
       activeMembers: "सक्रिय सदस्य",
       backToList: "कंपनियाँ",

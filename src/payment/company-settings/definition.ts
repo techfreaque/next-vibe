@@ -70,6 +70,11 @@ const errorTypes = {
 } as const;
 
 const settingsShape = {
+  canCreateInvoice: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    hidden: true,
+    schema: z.boolean().optional(),
+  }),
   selectedCompanyId: responseField(scopedTranslation, {
     type: WidgetType.TEXT,
     label: "fields.companyId" as const,

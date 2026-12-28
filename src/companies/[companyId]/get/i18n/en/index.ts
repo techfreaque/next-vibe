@@ -66,6 +66,7 @@ export const translations = {
       description: "Company details retrieved",
     },
     widget: {
+      nextInvoiceSequence: "Expected next invoice number",
       address: "Address",
       activeMembers: "Active members",
       backToList: "Companies",

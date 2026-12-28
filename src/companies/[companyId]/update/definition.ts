@@ -46,13 +46,20 @@ const { PATCH } = createEndpoint({
   options: {
     mutationOptions: {
       onSuccess: async (ctx) => {
-        const [{ apiClient }, { default: getDef }] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../get/definition"),
+        const [{ apiClient }, { default: getDef }, { default: compliance }] =
+          await Promise.all([
+            import("next-vibe/unified-ui/hooks/store"),
+            import("../get/definition"),
+            import("@/tax/compliance/definition"),
+          ]);
+        await Promise.all([
+          apiClient.refetchEndpoint(getDef.GET, ctx.logger, {
+            urlPathParams: { companyId: ctx.pathParams.companyId },
+          }),
+          apiClient.refetchEndpoint(compliance.GET, ctx.logger, {
+            requestData: { companyId: ctx.pathParams.companyId },
+          }),
         ]);
-        await apiClient.refetchEndpoint(getDef.GET, ctx.logger, {
-          urlPathParams: { companyId: ctx.pathParams.companyId },
-        });
       },
     },
   },
