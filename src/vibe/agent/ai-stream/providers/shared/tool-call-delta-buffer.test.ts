@@ -629,6 +629,7 @@ describe("withBufferedToolCalls through the OpenRouter SDK", () => {
 function nanoModel(responses: Array<() => Response>): {
   model: OpenAICompatibleChatLanguageModel;
   calls: { count: number };
+  resendWithBrokenCallNote: ReturnType<typeof mock<() => Promise<Response>>>;
 } {
   const calls = { count: 0 };
   const next = (): Response => {
@@ -636,6 +637,7 @@ function nanoModel(responses: Array<() => Response>): {
     calls.count += 1;
     return make ? make() : sse([finish("stop")]);
   };
+  const resendWithBrokenCallNote = mock(async (): Promise<Response> => next());
   const fetchImpl = async (
     ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
   ): Promise<Response> => {
@@ -644,11 +646,16 @@ function nanoModel(responses: Array<() => Response>): {
     return withBufferedToolCalls(next(), {
       provider: "NanoGPT",
       logger,
-      retry: { replaceVisible, resend: async () => next() },
+      retry: {
+        replaceVisible,
+        resend: async () => next(),
+        resendWithBrokenCallNote,
+      },
     });
   };
   return {
     calls,
+    resendWithBrokenCallNote,
     model: new OpenAICompatibleChatLanguageModel("z-ai/glm-5.3-uncensored", {
       provider: "nano-gpt",
       headers: (): Record<string, string> => ({}),
@@ -685,7 +692,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
   });
 
   it("re-sends once and the replace marker drops the failed attempt's text", async () => {
-    const { model, calls } = nanoModel([
+    const { model, calls, resendWithBrokenCallNote } = nanoModel([
       (): Response =>
         sse([
           text("Writing the file now."),
@@ -734,6 +741,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       }
     }
     expect(calls.count).toBe(2);
+    expect(resendWithBrokenCallNote).toHaveBeenCalledTimes(1);
     expect(errors).toBe(0);
     expect(markers).toBe(1);
     expect(textAfterMarker).toBe("Writing it.");
