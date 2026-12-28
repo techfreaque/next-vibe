@@ -4,8 +4,8 @@
  * before any app module (model registries call toSorted at module load).
  */
 
-import { installArrayPolyfills } from "next-vibe/ui/lib/array-polyfills";
+import { installPolyfills } from "next-vibe/ui/lib/polyfills";
 import { installDomMutationGuard } from "next-vibe/ui/lib/dom-mutation-guard";
 
-installArrayPolyfills();
+installPolyfills();
 installDomMutationGuard();

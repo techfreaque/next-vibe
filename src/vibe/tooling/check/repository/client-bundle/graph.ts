@@ -24,7 +24,9 @@
  *   imports a Node builtin. next.config.ts turns `node:` imports into a plain
  *   `require()`, also for the client: the build stays green and the page fails
  *   in the browser when the chunk loads (2026-12-26: ops/deploy/definition.ts
- *   -> image-push/rollback.ts -> migrate/journal.ts -> node:fs).
+ *   -> image-push/rollback.ts -> migrate/journal.ts -> node:fs);
+ * - newer functions: what these modules call and older supported browsers do
+ *   not have (./newer-functions.ts).
  *
  * Packages are not entered: a dependency that needs Node itself is not found.
  *
@@ -43,6 +45,7 @@ import {
   isClientModuleFilename,
   resolveModuleSpecifier,
 } from "../oxlint/plugins/restricted-syntax/src/index";
+import { findNewerFunctions, type NewerFunctionUse } from "./newer-functions";
 
 export const SERVER_ONLY_SPECIFIER = "server-only";
 
@@ -107,6 +110,7 @@ export type ServerOnlyGraphResult =
   | {
       status: "done";
       violations: ServerOnlyViolation[];
+      newerFunctions: (NewerFunctionUse & { file: string })[];
       rootCount: number;
       moduleCount: number;
     }
@@ -632,6 +636,7 @@ export async function findClientServerOnlyViolations(
   };
 
   const violations: ServerOnlyViolation[] = [];
+  const newerFunctions: (NewerFunctionUse & { file: string })[] = [];
   for (const [importer, parentFile] of fromRoots) {
     const info = await loadModule(importer);
     if (info.serverOnly && parentFile === null) {
@@ -653,6 +658,12 @@ export async function findClientServerOnlyViolations(
     }
     if (info.serverOnly || info.useServer) {
       continue;
+    }
+    if (!absScope || inScope(importer, absScope)) {
+      const file = toPosix(relative(root, importer));
+      for (const use of findNewerFunctions(readSource(importer) ?? "")) {
+        newerFunctions.push({ file, ...use });
+      }
     }
     for (const specifier of info.nodeOnly) {
       const chain = traceTo(importer);
@@ -811,6 +822,7 @@ export async function findClientServerOnlyViolations(
   return {
     status: "done",
     violations,
+    newerFunctions,
     rootCount: roots.length,
     moduleCount: fromRoots.size,
   };

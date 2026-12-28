@@ -9,14 +9,14 @@ import {
   type WebpackChunkRuntime,
 } from "./vibe/logger/chunk-load-retry";
 import { recordNavigationStart } from "./vibe/logger/navigation-data";
-import { installArrayPolyfills } from "./vibe/ui/web/lib/array-polyfills";
 import { installDomMutationGuard } from "./vibe/ui/web/lib/dom-mutation-guard";
+import { installPolyfills } from "./vibe/ui/web/lib/polyfills";
 
 // webpack's module-scope runtime. The TanStack (Vite) build has none: native
 // ES module imports cache a failed fetch, so it has no chunk retry.
 declare const __webpack_require__: WebpackChunkRuntime | undefined;
 
-installArrayPolyfills();
+installPolyfills();
 installDomMutationGuard();
 // Before hydration, so Flight preloads and lazy imports all get the retry.
 if (

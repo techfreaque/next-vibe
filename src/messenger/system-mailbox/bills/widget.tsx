@@ -187,25 +187,22 @@ export function ReviewList({
             )}
             {showActions && (
               <Div className="flex flex-wrap gap-2">
-                {Array.from({ length: row.fileCount })
-                  .keys()
-                  .toArray()
-                  .map((index) => (
-                    <Button
-                      key={index}
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        void import("./attachment/definition").then(
-                          ({ default: evidence }) =>
-                            push(evidence.GET, {
-                              data: { reviewId: row.id, index },
-                            }),
-                        );
-                      }}
-                    >{`${t("file")} ${index + 1}`}</Button>
-                  ))}
+                {[...Array(row.fileCount).keys()].map((index) => (
+                  <Button
+                    key={index}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      void import("./attachment/definition").then(
+                        ({ default: evidence }) =>
+                          push(evidence.GET, {
+                            data: { reviewId: row.id, index },
+                          }),
+                      );
+                    }}
+                  >{`${t("file")} ${index + 1}`}</Button>
+                ))}
                 {row.taxPending && (
                   <Button
                     type="button"
