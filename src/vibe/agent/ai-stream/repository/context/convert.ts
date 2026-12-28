@@ -96,6 +96,7 @@ import { resolveImageMediaType } from "./image-media-type";
 import { InlineMedia, inlineMediaOf } from "./inline-media";
 import { leftOutPictureText, namesStoredPicture } from "./media-limits";
 import { isNativeToolCall, nativeToolCallText } from "./native-tool-text";
+import { noteRepeatedToolResults } from "./repeated-tool-result";
 import { collapseRepeatedUserText } from "./repeated-user-text";
 import { buildToolResultOutput, toolOutputForModel } from "./tool-output";
 
@@ -1869,5 +1870,5 @@ export async function toAiSdkMessages(
       savedChars: collapsed.savedChars,
     });
   }
-  return collapsed.messages;
+  return noteRepeatedToolResults(collapsed.messages);
 }
