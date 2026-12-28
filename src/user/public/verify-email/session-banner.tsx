@@ -74,7 +74,7 @@ export function SessionEmailBanner({
     <Div
       aria-label={t("widget.heroTitle")}
       data-testid="session-email-banner"
-      className="fixed top-20 right-3 left-3 z-50 ml-auto max-w-sm sm:right-6 rounded-lg border bg-background p-4 shadow-md"
+      className="[body:has(#confirm-email)_&]:hidden fixed top-20 right-3 left-3 z-50 ml-auto max-w-sm sm:right-6 rounded-lg border bg-background p-4 shadow-md"
     >
       <P className="m-0 break-words text-sm font-medium">
         {t("accountChallenge.notice", { email })}

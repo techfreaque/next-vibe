@@ -47,6 +47,9 @@ export const translations = {
     dismiss: "Dismiss",
   },
   creditsPrompt: {
+    titleCredits:
+      "Confirm your email, get up to {{count}} free credits a month",
+    descriptionCredits: "Open the link we sent you. Not there? Send a new one.",
     title: "Confirm my email",
     description:
       "Open the link we emailed you, then check your available credits.",

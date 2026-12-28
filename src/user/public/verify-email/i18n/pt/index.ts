@@ -49,6 +49,9 @@ export const translations: typeof enTranslations = {
     dismiss: "Dispensar",
   },
   creditsPrompt: {
+    titleCredits:
+      "Confirme seu e-mail e receba até {{count}} créditos grátis por mês",
+    descriptionCredits: "Abra o link que enviamos. Não chegou? Peça outro.",
     title: "Confirmar meu e-mail",
     description:
       "Abra o link que enviamos por e-mail e confira os créditos disponíveis.",

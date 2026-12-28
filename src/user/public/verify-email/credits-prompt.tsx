@@ -17,6 +17,7 @@ import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Mail } from "next-vibe/ui/components/icons/Mail";
+import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
@@ -47,8 +48,13 @@ interface VerifyEmailCreditsPromptProps {
    * "banner": standalone warning box (credits / subscription pages).
    * "lead": the headline of the chat's out-of-credits card (sits in its
    *   `@container/ooc`), for an unverified account that ran dry.
+   * "plain": neutral block of the credits pages.
    */
-  variant?: "banner" | "lead";
+  variant?: "banner" | "lead" | "plain";
+  /** "plain": the free credits a month that confirming brings. */
+  credits?: string;
+  /** "plain": the page has no other main button. */
+  primary?: boolean;
   className?: string;
 }
 
@@ -57,6 +63,8 @@ export function VerifyEmailCreditsPrompt({
   user: propUser,
   logger: propLogger,
   variant = "banner",
+  credits = "",
+  primary = false,
   className,
 }: VerifyEmailCreditsPromptProps): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
@@ -111,7 +119,7 @@ export function VerifyEmailCreditsPrompt({
     <Button
       type="button"
       size="sm"
-      variant={variant === "lead" ? "default" : "outline"}
+      variant={variant === "lead" || primary ? "default" : "outline"}
       disabled={sending}
       onClick={(): void => {
         void resend();
@@ -158,6 +166,46 @@ export function VerifyEmailCreditsPrompt({
         {resendButton(
           "w-full flex-shrink-0 @md/ooc:ml-11 @md/ooc:w-auto @md/ooc:self-start @2xl/ooc:ml-0 @2xl/ooc:self-center",
         )}
+      </Div>
+    );
+  }
+
+  if (variant === "plain") {
+    return (
+      // The notice in the corner steps aside where this one stands.
+      <Div
+        id="confirm-email"
+        data-testid="verify-email-credits-prompt"
+        className={cn(
+          "flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:p-7",
+          className,
+        )}
+      >
+        <Div className="flex min-w-0 flex-col gap-1">
+          <P className="m-0 text-lg font-semibold tracking-tight">
+            {t("creditsPrompt.titleCredits", { count: credits })}
+          </P>
+          <P className="m-0 text-[15px] text-muted-foreground">
+            {t("creditsPrompt.descriptionCredits")}{" "}
+            <Link
+              href={`/${locale}/user/settings`}
+              className="text-foreground underline underline-offset-4"
+            >
+              {t("accountChallenge.settings")}
+            </Link>
+          </P>
+          {state.kind === "sent" && (
+            <P aria-live="polite" className="m-0 text-[15px]">
+              {t("creditsPrompt.sent", { email: state.email })}
+            </P>
+          )}
+          {state.kind === "error" && (
+            <P role="alert" className="m-0 text-[15px] text-destructive">
+              {state.message}
+            </P>
+          )}
+        </Div>
+        {resendButton("h-11 w-full shrink-0 px-5 text-base sm:w-auto")}
       </Div>
     );
   }

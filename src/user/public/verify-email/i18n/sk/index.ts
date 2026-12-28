@@ -49,6 +49,10 @@ export const translations: typeof enTranslations = {
     dismiss: "Zavrieť",
   },
   creditsPrompt: {
+    titleCredits:
+      "Potvrď e-mail a získaj až {{count}} kreditov zadarmo mesačne",
+    descriptionCredits:
+      "Otvor odkaz, ktorý sme ti poslali. Neprišiel? Nechaj si poslať nový.",
     title: "Potvrdiť e-mail",
     description: "Otvor odkaz z e-mailu a skontroluj si dostupné kredity.",
     resend: "Poslať odkaz znova",
