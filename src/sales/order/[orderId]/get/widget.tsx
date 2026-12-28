@@ -43,6 +43,7 @@ import { AttachmentRecordType } from "@/documents/enum";
 import { OrderLinesTable } from "@/finance/order-lines-table";
 
 import {
+  SalesInvoiceMode,
   SalesInvoiceStatus,
   SalesOrderInvoiceKind,
   SalesOrderStatus,
@@ -115,6 +116,7 @@ export function SalesOrderGetWidget({
   const pushOptions = {
     urlPathParams: { orderId: order.id },
     popNavigationOnSuccess: 1,
+    renderInModal: true,
   };
   const openConfirm = (): void => {
     void import("../confirm/definition").then((def) =>
@@ -143,6 +145,23 @@ export function SalesOrderGetWidget({
     ]).then(([invoiceCreate, invoiceDetail]) =>
       navigation.push(invoiceCreate.default.POST, {
         urlPathParams: { orderId: order.id },
+        // Nothing delivered yet: offer the open quantities, for an invoice
+        // before delivery, instead of a choice that can only be refused.
+        data:
+          order.invoiceStatus === SalesInvoiceStatus.TO_INVOICE
+            ? undefined
+            : {
+                mode: SalesInvoiceMode.LINES,
+                lines: order.lines.flatMap((line) => {
+                  const open =
+                    (Math.round(line.quantity * 10_000) -
+                      Math.round(line.quantityInvoiced * 10_000)) /
+                    10_000;
+                  return open > 0
+                    ? [{ orderLineId: line.id, quantity: open }]
+                    : [];
+                }),
+              },
         renderInModal: true,
         replaceOnSuccess: {
           endpoint: invoiceDetail.default.GET,
