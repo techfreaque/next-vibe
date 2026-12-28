@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Necenzurované modely AI na kód, písanie a čet",
     description:
       "Porovnaj necenzurované modely a modely po ablácii podľa využitia: programovanie, analýza, bežný čet, beletria a rôzne pohľady na jednu otázku.",
-    category: "Sprievodca modelmi",
     imageAlt: "Sprievodca modelmi bez cenzúry na {{appName}}",
     keywords:
       "{{appName}}, modely AI bez cenzúry, abliterované modely, abliterácia a cenzúra, Venice, GLM bez cenzúry, DeepSeek bez cenzúry, Gab Arya, FreedomGPT, UncensoredLM, hranie rolí bez cenzúry, temné hranie rolí s AI, AI bez cenzúry na politické témy, sloboda prejavu a AI",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca modelmi",
     readTime: "7 min čítania",
     title: "AI modely bez cenzúry: v čom je ktorý dobrý?",
     subtitle:

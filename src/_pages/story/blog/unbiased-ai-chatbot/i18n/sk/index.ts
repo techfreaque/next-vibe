@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Ktorý chatbot s AI je najmenej zaujatý?",
     description:
       "Žiadny chatbot nie je neutrálny pri každej téme. Porovnaj odpovede na rovnakú otázku a zisti, ktoré dôkazy chýbajú a kde sa používa dvojaký meter.",
-    category: "Návod",
     imageAlt: "Váhy porovnávajú odpovede viacerých četbotov",
     keywords:
       "nestranný četbot, AI bez politickej zaujatosti, politicky neutrálna AI, nestranná AI, zaujatosť ChatGPT, politická zaujatosť četbotov, konzervatívny četbot, AI s odlišnými názormi, politická AI bez cenzúry, porovnanie názorov AI, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Návod",
     readTime: "7 min čítania",
     title: "Nestranný četbot neexistuje. Spýtaj sa viacerých.",
     subtitle:

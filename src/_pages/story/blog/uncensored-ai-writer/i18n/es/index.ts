@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "IA para escribir sin censura (2026): relatos y novelas",
     description:
       "IA sin censura para textos largos: escribe relatos, novelas, ficción oscura y escenas adultas sin que te los suavice. Compara modelos y empieza gratis online.",
-    category: "Guía de escritura",
     imageAlt: "Una IA sin censura escribe una escena de ficción oscura",
     keywords:
       "IA para escribir sin censura, IA sin censura para escribir, IA sin censura texto, IA para crear historias sin censura, escribir relatos con IA sin censura, generador de historias IA sin censura, IA para escribir relatos sin límites, escritor IA sin restricciones, IA historias NSFW, IA para ficción oscura, escribir una novela con IA sin censura, IA de escritura creativa sin censura, IA ficción para adultos, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía de escritura",
     readTime: "8 min de lectura",
     title: "Escritor de historias IA sin censura: tu trama sin suavizar.",
     subtitle:

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "API LLM bez cenzúry: OpenAI a Anthropic | {{appName}}",
     description:
       "API pre AI bez cenzúry s endpointmi OpenAI a Anthropic: aktuálne ID abliterovaných modelov, UncensoredLM, jasné ceny za tokeny a hotový SDK kód.",
-    category: "Pre vývojárov",
     imageAlt:
       "AI API bez cenzúry s koncovými bodmi kompatibilnými s OpenAI a Anthropic",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Pre vývojárov",
     readTime: "12 min čítania",
     title: "AI API bez cenzúry: kompatibilné s OpenAI a Anthropic",
     subtitle:

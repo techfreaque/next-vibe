@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Który chatbot AI jest najmniej stronniczy?",
     description:
       "Żaden chatbot nie jest neutralny w każdej sprawie. Sprawdź, jak porównać odpowiedzi na to samo pytanie i dostrzec pominięte dowody oraz podwójne standardy.",
-    category: "Poradnik",
     imageAlt: "Waga, która waży odpowiedzi kilku chatbotów AI",
     keywords:
       "AI bez stronniczości politycznej, bezstronna AI, bezstronny chatbot AI, neutralna AI, politycznie neutralna AI, czy ChatGPT jest stronniczy, stronniczość polityczna chatbotów, konserwatywny chatbot AI, AI z przeciwnymi poglądami, nieocenzurowana AI o polityce, zapytaj AI o obie strony, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Poradnik",
     readTime: "7 min czytania",
     title: "Nie ma bezstronnego chatbota AI. Zapytaj kilka naraz.",
     subtitle:

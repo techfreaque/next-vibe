@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "API LLM bez cenzury: OpenAI i Anthropic SDK | {{appName}}",
     description:
       "API AI bez cenzury z endpointami OpenAI i Anthropic: aktualne ID modeli abliterowanych, UncensoredLM, jasne ceny za tokeny i gotowy kod SDK.",
-    category: "Przewodnik dla deweloperów",
     imageAlt: "API AI bez cenzury z endpointami zgodnymi z OpenAI i Anthropic",
     keywords:
       "API AI bez cenzury, nieocenzurowane API LLM, API modeli abliterowanych, abliterowany LLM API, API LLM bez filtra treści, API LLM bez filtrów, API zgodne z OpenAI bez cenzury, NSFW LLM API, Gemini API wyłączenie safety settings, Vertex AI bez cenzury, Together AI bez cenzury, alternatywa dla Azure OpenAI bez cenzury, alternatywa dla Bedrock bez cenzury, hostowane modele abliterowane, alternatywa dla Venice API, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Przewodnik dla deweloperów",
     readTime: "12 min czytania",
     title: "API AI bez cenzury: zgodne z OpenAI i Anthropic",
     subtitle:

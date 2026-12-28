@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "हर मॉडल पर Codex CLI और Claude Code: {{appName}} API",
     description:
       "Codex CLI, Claude Code, OpenCode, Continue, Aider और Cline, एक {{appName}} key पर। Claude, GPT, DeepSeek, GLM और अनसेंसर्ड मॉडल। एक base URL।",
-    category: "डेवलपर गाइड",
     imageAlt: "कोडिंग टूल के अंदर {{appName}} API",
     keywords:
       "{{appName}}, Codex CLI, Claude Code, OpenCode, Continue, Aider, Cline, OpenAI compatible API, Responses API, Anthropic Messages API, कोडिंग एजेंट, अनसेंसर्ड मॉडल, कस्टम प्रोवाइडर",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "डेवलपर गाइड",
     readTime: "8 मिनट में पढ़ें",
     title: "एक key। हर मॉडल। Codex और Claude Code भी।",
     subtitle:

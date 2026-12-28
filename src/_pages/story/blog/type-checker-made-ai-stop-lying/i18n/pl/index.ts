@@ -5,13 +5,11 @@ export const translations: typeof enTranslations = {
     title: "Type-checker, który oduczył AI kłamać | next-vibe",
     description:
       "AI używa `any`, żeby uciec przed błędem typów. Dodaje eslint-disable. Kłamie ci w oczy. Oto jak naprawiliśmy tę pętlę sprzężenia zwrotnego z @next-vibe/checker.",
-    category: "TypeScript",
     imageAlt: "Sprawdzacz typów, który sprawił, że AI przestało kłamać",
     keywords:
       "TypeScript, sprawdzacz typów, programowanie z AI, ESLint, Oxlint, typ any, bezpieczeństwo typów, Claude Code, next-vibe",
   },
   hero: {
-    label: "TypeScript",
     readTime: "10 min czytania",
     title:
       "Zbudowałem sprawdzacz typów, który sprawił, że AI przestało mnie okłamywać",

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Unzensierter KI-Bildgenerator (2026): Gratis ohne GPU",
     description:
       "Erstelle und bearbeite unzensierte KI-Bilder im Browser mit Lustify v8, Chroma, Z-Image Turbo & Seedream 5.5. Live-Preis pro Bild, ohne GPU, gratis testen.",
-    category: "Modellvergleich",
     imageAlt: "{{appName}}: unzensierte KI-Bildgeneratoren im Vergleich",
     keywords:
       "KI-Bildgenerator ohne Zensur, unzensierter KI-Bildgenerator, KI-Bildgenerator ohne Einschränkungen, KI-Bildgenerator ohne Filter, NSFW-KI-Bildgenerator, KI-Bildbearbeitung ohne Filter, Chroma, Lustify, Qwen Edit Uncensored, FLUX.3, Seedream 5.5, GPT Image, Recraft, KI-Bildgenerator Preis pro Bild, günstigster KI-Bildgenerator, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modellvergleich",
     readTime: "8 Min. Lesezeit",
     title: "Unzensierter KI-Bildgenerator zum Erstellen und Bearbeiten",
     subtitle:
@@ -149,8 +147,7 @@ export const translations: typeof enTranslations = {
       "Unzensierte Modelle sind Spezialisten. Für Typografie, Logos und saubere Produktfotos sind die offenen und Mainstream-Modelle besser.",
     upstream:
       "Offene und Mainstream-Modelle laufen hinter der Moderation ihrer Anbieter. Lehnt eins ab, kostet das nichts. Wechsel zu einem unzensierten Modell, statt den Prompt umzuformulieren.",
-    video:
-      "Für Video gibt es eigene unzensierte Modelle. {{videoTiers}}",
+    video: "Für Video gibt es eigene unzensierte Modelle. {{videoTiers}}",
     law: "Unzensiert heißt kein Sicherheitsnetz. Was du erstellst und veröffentlichst, verantwortest du, und das Recht deines Landes gilt weiter. Sexuelle Darstellungen Minderjähriger sind überall strafbar. In vielen Ländern auch sexuelle Bilder realer Personen ohne deren Einwilligung.",
     callout:
       "Erwachsene entscheiden selbst, was sie sich ansehen. Wir liefern Werkzeuge und Fakten, keine Belehrung.",

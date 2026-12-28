@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Qual chatbot de IA tem menos viés?",
     description:
       "Nenhum chatbot é neutro em todos os assuntos. Compare respostas à mesma pergunta para detectar evidências omitidas e dois pesos e duas medidas.",
-    category: "Guia",
     imageAlt: "Uma balança pesando as respostas de vários chatbots de IA",
     keywords:
       "chatbot de IA imparcial, IA sem viés político, IA politicamente neutra, IA imparcial, o ChatGPT é tendencioso, viés político em chatbots de IA, chatbot de IA conservador, IA com opiniões contrárias, IA política sem censura, ouvir os dois lados com IA, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia",
     readTime: "7 min de leitura",
     title: "Não existe chatbot de IA imparcial. Pergunte a vários.",
     subtitle:

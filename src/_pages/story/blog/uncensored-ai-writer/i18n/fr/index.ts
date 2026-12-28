@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "IA Écriture de Fiction Sans Censure (2026): Romans & Scènes",
     description:
       "Écrivez romans, dark fiction et scènes adultes sans adoucissement. Comparez GLM 5.3, Kimi K3.1 Pro et DeepSeek (contexte 1M) avec crédits gratuits.",
-    category: "Guide d'écriture",
     imageAlt: "Une IA sans censure écrit une scène de fiction sombre",
     keywords:
       "IA sans censure écriture, écrire un récit avec une IA sans censure, IA non censurée pour écrire, générateur d'histoires IA sans censure, IA écrivain sans restrictions, IA histoires NSFW, IA pour fiction sombre, écrire un roman avec l'IA sans censure, IA d'écriture créative non censurée, IA fiction pour adultes, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide d'écriture",
     readTime: "8 min de lecture",
     title: "IA d'écriture sans censure : votre récit, sans édulcoration.",
     subtitle:

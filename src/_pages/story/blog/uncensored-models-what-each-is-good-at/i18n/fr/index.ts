@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Modèles d’IA sans censure pour coder, écrire et discuter",
     description:
       "Comparez les modèles sans censure et les modèles ablatés selon votre usage : code, analyse, discussion, fiction et confrontation de points de vue.",
-    category: "Guide des modèles",
     imageAlt: "Guide des modèles non censurés de {{appName}}",
     keywords:
       "{{appName}}, modèles d'IA non censurés, modèles ablitérés, ablitéré vs non censuré, Venice, GLM non censuré, DeepSeek non censuré, Gab Arya, FreedomGPT, UncensoredLM, jeu de rôle non censuré, IA de jeu de rôle sombre, IA non censurée pour la politique, IA liberté d'expression",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide des modèles",
     readTime: "7 min de lecture",
     title: "Modèles d’IA sans censure : les points forts de chacun",
     subtitle:

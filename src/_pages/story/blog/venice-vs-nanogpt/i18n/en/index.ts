@@ -3,14 +3,12 @@ export const translations = {
     title: "Venice vs NanoGPT: Prices, Privacy, API (Dec 2026)",
     description:
       "Venice runs its own private chat and API. NanoGPT routes 600+ models with pay-per-use and no account. Plans, payments, privacy and GLM 5.3 prices compared.",
-    category: "Comparison",
     imageAlt: "Venice vs NanoGPT: two pay-as-you-go AI providers side by side",
     keywords:
       "Venice vs NanoGPT, NanoGPT vs Venice, Venice AI or NanoGPT, NanoGPT ZDR, Venice API pricing, NanoGPT PRO, GLM 5.3 Flash Uncensored NanoGPT, GLM 5.3 Flash Uncensored Venice, uncensored LLM API, pay as you go AI, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Comparison",
     readTime: "8 min read",
     title: "Venice vs NanoGPT: which one to pay per token",
     subtitle:

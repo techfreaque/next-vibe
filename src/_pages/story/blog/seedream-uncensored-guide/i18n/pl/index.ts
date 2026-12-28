@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Seedream 4.5 NSFW? Na co pozwala i czego użyć zamiast",
     description:
       "Czy Seedream jest bez cenzury? Jak Seedream 4.5 i 5.5 radzą sobie z promptami NSFW, czemu mają u nas poziom Otwarte i które modele obrazów biorą treści dosadne.",
-    category: "Modele obrazów",
     imageAlt: "Modele obrazów Seedream obok modeli obrazów bez cenzury",
     keywords:
       "Seedream 4.5 NSFW, Seedream bez cenzury, Seedream uncensored, Seedream 5.5, Seedream v4.5, Seedream NSFW, Seedream alternatywa NSFW, generator obrazów AI bez cenzury, Lustify v8, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Modele obrazów",
     readTime: "6 min czytania",
     title:
       "Seedream bez cenzury? Na co pozwalają 4.5 i 5.5 i czego użyć zamiast",

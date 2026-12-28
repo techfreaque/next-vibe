@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Was die Bugmeldungen eines Nutzers bei uns verändert haben",
     description:
       "Ein Nutzer, über 50 Support-Tickets in zehn Tagen. Was wir behoben haben, wo wir mehrmals ranmussten, was noch offen ist und was dir eine gute Meldung bringt.",
-    category: "Hinter den Kulissen",
     imageAlt: "Wie die Bugmeldungen eines Nutzers {{appName}} verändert haben",
     keywords:
       "Bugmeldungen, Nutzerfeedback, Fehler im KI-Chat, Support-Tickets, KI-Agent, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Hinter den Kulissen",
     readTime: "5 Min. Lesezeit",
     title: "Über 50 Tickets von einem einzigen Nutzer. Zum Glück.",
     subtitle:

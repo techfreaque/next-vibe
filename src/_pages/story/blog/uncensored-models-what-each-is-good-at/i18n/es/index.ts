@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Modelos de IA sin censura para programar, escribir y chatear",
     description:
       "Compara modelos sin censura y modelos ablacionados según la tarea: código, análisis, conversación, ficción y distintas perspectivas sobre un tema.",
-    category: "Guía de modelos",
     imageAlt: "{{appName}}: guía de modelos sin censura",
     keywords:
       "{{appName}}, modelos de IA sin censura, modelos abliterados, abliterado vs sin censura, Venice, GLM sin censura, DeepSeek sin censura, Gab Arya, FreedomGPT, UncensoredLM, rol sin censura, rol oscuro con IA, IA sin censura para política, IA y libertad de expresión",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía de modelos",
     readTime: "7 min de lectura",
     title: "Modelos de IA sin censura: para qué sirve cada uno",
     subtitle:

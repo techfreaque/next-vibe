@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Modèles non censurés dans Ollama : le bon tag | {{appName}}",
     description:
       "Un modèle non censuré dans Ollama qui tient dans votre mémoire : lisez la taille des tags avant de télécharger, réglez le contexte, testez.",
-    category: "Guide local",
     imageAlt:
       "Choisir le tag d'un modèle non censuré dans Ollama selon sa taille",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide local",
     readTime: "9 min de lecture",
     title:
       "Modèles non censurés dans Ollama. Le tag que votre machine encaisse.",

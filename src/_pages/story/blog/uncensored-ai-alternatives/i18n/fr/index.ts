@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatives à uncensored.ai (2026) : Chat, Médias & API",
     description:
       "Comparez les alternatives à uncensored.ai : {{appName}} (UncensoredLM, modèles ablitérés, image, vidéo et crédits offerts), Venice, NanoGPT et LM Studio.",
-    category: "Comparatif",
     imageAlt: "Comparatif des alternatives à uncensored.ai côte à côte",
     keywords:
       "alternatives uncensored.ai, alternative uncensored.ai, alternative UncensoredLM, chat IA sans censure, API IA sans censure, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Comparatif",
     readTime: "8 min de lecture",
     title: "Alternatives à uncensored.ai : plus de modèles, médias et API",
     subtitle:

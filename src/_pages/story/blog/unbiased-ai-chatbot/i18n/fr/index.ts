@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Quel chatbot IA est le moins biaisé ?",
     description:
       "Aucun chatbot n’est neutre sur tous les sujets. Comparez les réponses à une même question pour repérer les faits écartés et les doubles standards.",
-    category: "Guide",
     imageAlt: "Une balance qui pèse les réponses de plusieurs chatbots IA",
     keywords:
       "IA sans biais politique, IA neutre, chatbot IA impartial, IA politiquement neutre, IA objective, ChatGPT est-il biaisé, biais politique des chatbots IA, chatbot IA conservateur, IA aux opinions à contre-courant, IA politique non censurée, demander les deux camps à une IA, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide",
     readTime: "7 min de lecture",
     title: "Le chatbot IA neutre n'existe pas. Interrogez-en plusieurs.",
     subtitle:

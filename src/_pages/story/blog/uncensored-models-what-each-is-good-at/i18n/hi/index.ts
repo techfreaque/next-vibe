@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "कोडिंग, लेखन और चैट के लिए बिना सेंसर वाले AI मॉडल",
     description:
       "कोड, विश्लेषण, रोज़मर्रा की बातचीत और कहानियों के लिए बिना सेंसर वाले और एब्लिटरेटेड मॉडल की तुलना करें। देखें कि किस काम के लिए कौन-सा मॉडल चुनें।",
-    category: "मॉडल गाइड",
     imageAlt: "{{appName}} अनसेंसर्ड मॉडल गाइड",
     keywords:
       "{{appName}}, अनसेंसर्ड AI मॉडल, uncensored AI models, abliterated मॉडल, abliterated vs uncensored, Venice, GLM uncensored, DeepSeek uncensored, Gab Arya, FreedomGPT, UncensoredLM, अनसेंसर्ड रोलप्ले, uncensored roleplay, dark roleplay AI, राजनीति के लिए अनसेंसर्ड AI, अभिव्यक्ति की आज़ादी AI, free speech AI",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "7 मिनट पढ़ें",
     title: "बिना सेंसर वाले AI मॉडल: कौन किस काम में अच्छा है?",
     subtitle: "हर मॉडल की खूबियाँ, कॉन्टेक्स्ट सीमा और प्रति संदेश खर्च देखें।",

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Unzensiertes LLM online: ohne GPU, ohne Setup | {{appName}}",
     description:
       "Unzensiertes LLM online, ohne Grafikkarte. Wie viel VRAM lokale Modelle brauchen, welche abliterierten Modelle im Browser laufen, was eine Nachricht kostet.",
-    category: "Modell-Guide",
     imageAlt: "Ein unzensiertes LLM online, ganz ohne GPU",
     keywords:
       "unzensiertes LLM online, unzensiertes LLM ohne GPU, Online-Alternative zu lokalem LLM, lokales LLM Alternative online, unzensierte KI ohne Grafikkarte, abliteriertes Modell online, unzensiertes Modell im Browser, VRAM für lokale LLMs, Ollama Alternative online, LM Studio Alternative, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modell-Guide",
     readTime: "8 Min. Lesezeit",
     title: "Unzensiertes LLM online. Ohne GPU. Ohne Installation.",
     subtitle:

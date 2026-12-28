@@ -5,13 +5,11 @@ export const translations: typeof enTranslations = {
     title: "Type checker yang membuat AI berhenti berbohong: next-vibe",
     description:
       "AI memakai `any` untuk lolos dari type error dan menambahkan eslint-disable. Begini cara kami memperbaiki feedback loop-nya dengan @next-vibe/checker.",
-    category: "TypeScript",
     imageAlt: "Type checker yang membuat AI berhenti berbohong",
     keywords:
       "TypeScript, type checker, coding dengan AI, ESLint, Oxlint, tipe any, type safety, Claude Code, next-vibe",
   },
   hero: {
-    label: "TypeScript",
     readTime: "10 menit baca",
     title: "Saya membuat type checker yang membuat AI berhenti berbohong",
     subtitle:

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Skill erstellen. Link teilen. Jeden Monat verdienen.",
     description:
       "{{appName}} Skills sind KI-Setups: einmal bauen, überall teilen. Dein Link bringt {{directPct}} jeder Zahlung Geworbener plus {{skillBonusPct}}, wenn andere deinen Skill teilen.",
-    category: "Skill Economy",
     imageAlt:
       "Eine Person erstellt KI-Skills und verdient jeden Monat wiederkehrend",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Skill Economy",
     readTime: "7 Min. Lesezeit",
     title: "Skill erstellen. Link teilen. Jeden Monat verdienen.",
     subtitle:

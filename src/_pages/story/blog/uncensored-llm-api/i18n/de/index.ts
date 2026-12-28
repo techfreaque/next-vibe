@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Unzensierte LLM-API: OpenAI & Anthropic SDK | {{appName}}",
     description:
       "Unzensierte KI-API mit OpenAI- und Anthropic-Endpunkten: Live-Modell-IDs, abliterierte Modelle, UncensoredLM, klare Token-Preise und fertiger SDK-Code.",
-    category: "Entwickler-Guide",
     imageAlt:
       "Unzensierte KI-API mit OpenAI- und Anthropic-kompatiblen Endpunkten",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Entwickler-Guide",
     readTime: "12 Min. Lesezeit",
     title: "Unzensierte KI-API: OpenAI- und Anthropic-kompatibel",
     subtitle:

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Créez une compétence. Partagez le lien. Gagnez chaque mois.",
     description:
       "Les compétences {{appName}} : des configs IA créées une fois, partagées partout. Votre lien rapporte {{directPct}} de chaque paiement, et {{skillBonusPct}} via les autres.",
-    category: "Économie des compétences",
     imageAlt:
       "Une personne qui crée des compétences d'IA et touche des revenus récurrents en les partageant",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Économie des compétences",
     readTime: "7 min de lecture",
     title: "Créez une compétence. Partagez le lien. Gagnez chaque mois.",
     subtitle:

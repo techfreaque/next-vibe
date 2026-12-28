@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Venice ou NanoGPT : prix, vie privée, API (déc. 2026)",
     description:
       "Venice propose chat privé et API. NanoGPT réunit 600+ modèles à l'usage, sans compte. Offres, paiements, vie privée et prix de GLM 5.3 comparés.",
-    category: "Comparatif",
     imageAlt:
       "Venice ou NanoGPT : deux fournisseurs payés à l'usage face à face",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Comparatif",
     readTime: "8 min de lecture",
     title: "Venice ou NanoGPT : qui payer au token",
     subtitle:

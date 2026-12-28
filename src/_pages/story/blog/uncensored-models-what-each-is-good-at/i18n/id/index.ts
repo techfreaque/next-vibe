@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Model AI Tanpa Sensor untuk Coding, Menulis, dan Chat",
     description:
       "Bandingkan model tanpa sensor dan model hasil ablasi untuk pemrograman, analisis, obrolan harian, fiksi, dan mencari sudut pandang lain.",
-    category: "Panduan model",
     imageAlt: "Panduan model tanpa sensor {{appName}}",
     keywords:
       "{{appName}}, model AI tanpa sensor, model abliterated, abliterated vs tanpa sensor, Venice, GLM uncensored, DeepSeek uncensored, Gab Arya, FreedomGPT, UncensoredLM, roleplay tanpa sensor, AI roleplay kelam, AI tanpa sensor untuk politik, AI kebebasan berbicara",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Panduan model",
     readTime: "7 menit baca",
     title: "Perbandingan model AI tanpa sensor dan keunggulannya",
     subtitle:

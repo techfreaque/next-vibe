@@ -5,13 +5,11 @@ export const translations: typeof enTranslations = {
     title: "टाइप चेकर जिसने AI का झूठ रोका | next-vibe",
     description:
       "AI टाइप एरर से बचने के लिए `any` लगा देता है। eslint-disable जोड़ देता है। आपसे झूठ बोलता है। @next-vibe/checker से हमने फ़ीडबैक लूप कैसे ठीक किया, ये पढ़िए।",
-    category: "TypeScript",
     imageAlt: "वो टाइप चेकर जिसने AI का झूठ बोलना बंद कराया",
     keywords:
       "TypeScript, टाइप चेकर, AI कोडिंग, ESLint, Oxlint, any type, टाइप सेफ़्टी, Claude Code, next-vibe",
   },
   hero: {
-    label: "TypeScript",
     readTime: "10 मिनट में पढ़ें",
     title: "मैंने एक टाइप चेकर बनाया जिसने AI का मुझसे झूठ बोलना बंद करा दिया",
     subtitle:

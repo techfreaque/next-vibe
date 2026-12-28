@@ -3,7 +3,6 @@ export const translations = {
     title: "Build a skill. Share the link. Earn every month.",
     description:
       "{{appName}} skills are AI setups you build once and share anywhere. Your link earns {{directPct}} of every payment that user makes, plus {{skillBonusPct}} when others share it.",
-    category: "Skill Economy",
     imageAlt:
       "A person crafting AI skills and earning recurring income by sharing them",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Skill Economy",
     readTime: "7 min read",
     title: "Build a skill. Share the link. Earn every month.",
     subtitle:

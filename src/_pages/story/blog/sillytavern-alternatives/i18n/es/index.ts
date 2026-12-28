@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternativas a SillyTavern para rol con IA sin censura",
     description:
       "Compara apps de rol con IA sin censura para el navegador del móvil con herramientas de uso local. Descubre cómo empezar con {{appName}}.",
-    category: "Comparativa",
     imageAlt: "Alternativas a SillyTavern, alojadas y locales, comparadas",
     keywords:
       "alternativas a SillyTavern, alternativa a SillyTavern, apps como SillyTavern, SillyTavern para iPhone, SillyTavern online, SillyTavern sin instalar, RisuAI vs SillyTavern, KoboldCpp, Agnaistic, interfaz de rol con IA, SillyTavern alternatives, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Comparativa",
     readTime: "9 min de lectura",
     title: "Alternativas a SillyTavern para jugar a rol con IA sin censura",
     subtitle:

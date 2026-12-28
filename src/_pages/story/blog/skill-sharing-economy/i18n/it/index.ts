@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Crea una skill. Condividi il link. Guadagna ogni mese.",
     description:
       "Le skill di {{appName}} sono configurazioni IA da creare una volta e condividere ovunque. Il tuo link rende il {{directPct}} di ogni pagamento, più il {{skillBonusPct}} via altri.",
-    category: "Economia delle skill",
     imageAlt:
       "Una persona che crea skill IA e guadagna entrate ricorrenti condividendole",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Economia delle skill",
     readTime: "7 min di lettura",
     title: "Crea una skill. Condividi il link. Guadagna ogni mese.",
     subtitle:

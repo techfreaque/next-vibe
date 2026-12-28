@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Wan 3.0: entradas, coste y límites | {{appName}}",
     description:
       "Wan 3.0 en {{appName}}: del storyboard al clip, entradas compatibles, coste por segundo y por clip, y por qué las reglas dependen del proveedor.",
-    category: "Guía de modelo",
     imageAlt: "{{appName}}: guía del modelo de vídeo Wan 3.0",
     keywords:
       "Wan 3.0, Wan 3.0 sin censura, Wan 3 uncensored, Wan vídeo, Alibaba Wan 3.0, Wan 3.0 imagen a vídeo, Wan 3.0 precio, Wan 3.0 duración, Wan 3.0 primer y último fotograma, storyboard a vídeo con IA, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía de modelo",
     readTime: "8 min de lectura",
     title: "Wan 3.0: del storyboard al vídeo",
     subtitle:
@@ -35,8 +33,7 @@ export const translations: typeof enTranslations = {
       "Venice.ai: su lista pública de modelos marca sus propias variantes de Wan 3.0 como sin censura. {{appName}} ofrece esa versión como {{wan30Uncensored}}, junto a la estándar.",
     takeaway:
       "«Wan 3.0 sin censura» es, por tanto, una propiedad del servicio, no del nombre del modelo. Comprueba quién ejecuta de verdad tu trabajo.",
-    uncensoredHere:
-      "{{videoTiers}} {{wanSpecs}}",
+    uncensoredHere: "{{videoTiers}} {{wanSpecs}}",
     lustifyLink: "Guía de Lustify v8: imágenes fotorrealistas sin censura",
   },
   inputs: {

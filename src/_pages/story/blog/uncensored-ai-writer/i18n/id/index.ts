@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Penulis Cerita AI Tanpa Sensor (2026): Novel & Fiksi Gelap",
     description:
       "Tulis novel, fiksi gelap, dan adegan dewasa tanpa dilunakkan. Bandingkan GLM 5.3, Kimi K3.1 Pro, DeepSeek konteks 1M, biaya adegan, dan kredit gratis.",
-    category: "Panduan menulis",
     imageAlt: "AI penulis tanpa sensor sedang menyusun adegan fiksi kelam",
     keywords:
       "AI penulis tanpa sensor, AI penulis cerita tanpa sensor, generator cerita AI tanpa sensor, menulis dengan AI tanpa batasan, AI penulis cerita NSFW, AI untuk fiksi kelam, AI penulis novel tanpa sensor, AI menulis kreatif tanpa sensor, AI fiksi dewasa, uncensored AI writer, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan menulis",
     readTime: "8 menit baca",
     title: "Penulis cerita AI tanpa sensor: alur utuh tanpa dilunakkan.",
     subtitle:

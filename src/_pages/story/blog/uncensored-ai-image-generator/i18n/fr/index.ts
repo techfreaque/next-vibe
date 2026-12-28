@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Générateur d'Images IA Sans Censure (2026): En Ligne",
     description:
       "Créez et retouchez des images IA sans censure en ligne avec Lustify v8, Chroma, Z-Image Turbo et Seedream 5.5. Prix réel par image, sans GPU, crédits offerts.",
-    category: "Comparatif de modèles",
     imageAlt: "{{appName}} : générateurs d'images IA non censurés comparés",
     keywords:
       "générateur d'images IA non censuré, générateur d'images IA sans censure, générateur d'images IA sans restriction, générateur d'images IA sans filtre, générateur d'images IA NSFW, retouche photo IA sans filtre, Chroma, Lustify, Qwen Edit Uncensored, FLUX.3, Seedream 5.5, GPT Image, Recraft, prix par image IA, générateur d'images IA pas cher, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Comparatif de modèles",
     readTime: "8 min de lecture",
     title: "Générateur d’images IA sans censure pour créer et retoucher",
     subtitle:
@@ -149,8 +147,7 @@ export const translations: typeof enTranslations = {
       "Les modèles non censurés sont des spécialistes. Pour la typographie, les logos et les photos produit propres, les modèles ouverts et grand public font mieux.",
     upstream:
       "Les modèles ouverts et grand public passent par la modération de leur fournisseur. Un refus ne coûte rien. Changez de modèle plutôt que de reformuler.",
-    video:
-      "La vidéo a ses propres modèles non censurés. {{videoTiers}}",
+    video: "La vidéo a ses propres modèles non censurés. {{videoTiers}}",
     law: "Sans censure, pas de filet. Ce que vous créez et publiez relève de votre responsabilité, et la loi de votre pays s'applique toujours. Les images sexuelles de mineurs sont illégales partout. Dans de nombreux pays, les images sexuelles d'une personne réelle sans son consentement le sont aussi.",
     callout:
       "Les adultes décident de ce qu'ils regardent. Nous fournissons les outils et les faits, pas la morale.",

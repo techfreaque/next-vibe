@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Unzensierter KI-Story-Writer (2026): Romane & Dark Fiction",
     description:
       "Schreibe Romane, Dark Fiction und erwachsene Szenen ohne Zensur. Vergleiche 1M-Kontext-Modelle wie GLM 5.3, Kimi K3.1 Pro, DeepSeek & Gratis-Credits.",
-    category: "Schreib-Guide",
     imageAlt: "Eine unzensierte KI schreibt eine düstere Romanszene",
     keywords:
       "unzensierte KI schreiben, Geschichten mit KI ohne Zensur schreiben, KI-Generator für Geschichten, KI Geschichten schreiben ohne Zensur, KI Autor ohne Einschränkungen, NSFW KI Geschichten, KI für Dark Fiction, KI Roman schreiben unzensiert, unzensierte KI für kreatives Schreiben, erotische Geschichten KI, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Schreib-Guide",
     readTime: "8 Min. Lesezeit",
     title: "Unzensierter KI-Story-Writer: Deine Geschichte ohne Weichzeichner",
     subtitle:

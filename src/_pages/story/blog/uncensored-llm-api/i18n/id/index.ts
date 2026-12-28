@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "API LLM Tanpa Sensor: OpenAI & Anthropic | {{appName}}",
     description:
       "API AI tanpa sensor dengan endpoint OpenAI dan Anthropic: ID model abliterated aktif, UncensoredLM, harga per token jelas, dan kode SDK siap pakai.",
-    category: "Panduan Developer",
     imageAlt:
       "API AI tanpa sensor dengan endpoint yang kompatibel dengan OpenAI dan Anthropic",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Developer",
     readTime: "12 menit baca",
     title: "API AI tanpa sensor: kompatibel dengan OpenAI dan Anthropic",
     subtitle:

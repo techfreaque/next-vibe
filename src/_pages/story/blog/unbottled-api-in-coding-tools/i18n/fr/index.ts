@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Codex CLI et Claude Code multi-modèles | {{appName}}",
     description:
       "Codex CLI, Claude Code, OpenCode, Continue, Aider et Cline sur une clé {{appName}}. Claude, GPT, DeepSeek, GLM et modèles non censurés. Une URL de base.",
-    category: "Guide développeur",
     imageAlt: "L'API {{appName}} dans les outils de code",
     keywords:
       "{{appName}}, Codex CLI, Claude Code, OpenCode, Continue, Aider, Cline, API compatible OpenAI, Responses API, Anthropic Messages API, agent de code, modèles non censurés, fournisseur personnalisé",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide développeur",
     readTime: "8 min de lecture",
     title: "Une clé. Tous les modèles. Codex et Claude Code compris.",
     subtitle:

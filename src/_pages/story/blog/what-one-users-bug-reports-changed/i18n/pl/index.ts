@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Co zmieniły u nas zgłoszenia jednego użytkownika",
     description:
       "Jeden użytkownik, ponad 50 zgłoszeń w dziesięć dni. Co naprawiliśmy, co wymagało kilku podejść, co wciąż czeka i ile kredytów daje dobre zgłoszenie.",
-    category: "Za kulisami",
     imageAlt: "Jak zgłoszenia jednego użytkownika zmieniły {{appName}}",
     keywords:
       "zgłoszenia błędów, opinie użytkowników, błędy w czacie AI, wsparcie, agent AI, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Za kulisami",
     readTime: "5 min czytania",
     title: "Ponad 50 zgłoszeń od jednej osoby. Wyszło nam to na dobre.",
     subtitle:

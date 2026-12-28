@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Lo que cambiaron los avisos de un solo usuario",
     description:
       "Un usuario, más de 50 tickets en diez días. Qué arreglamos, qué nos costó varios intentos, qué sigue pendiente y cuántos créditos da un buen aviso.",
-    category: "Entre bastidores",
     imageAlt: "Cómo los avisos de un usuario cambiaron {{appName}}",
     keywords:
       "reporte de fallos, opiniones de usuarios, fallos del chat de IA, tickets de soporte, agente de IA, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Entre bastidores",
     readTime: "5 min de lectura",
     title: "Más de 50 tickets de un solo usuario. Y menos mal.",
     subtitle:

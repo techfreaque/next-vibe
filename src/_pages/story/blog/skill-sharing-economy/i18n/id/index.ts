@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Buat skill. Bagikan link. Dapat komisi tiap bulan.",
     description:
       "Skill {{appName}}: setelan AI yang dibuat sekali, dibagikan ke mana saja. Dapat {{directPct}} dari tiap pembayaran pengguna Anda, plus {{skillBonusPct}} saat orang lain membagikannya.",
-    category: "Ekonomi Skill",
     imageAlt:
       "Seseorang merancang skill AI dan mendapat penghasilan rutin dengan membagikannya",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Ekonomi Skill",
     readTime: "7 menit baca",
     title: "Buat skill. Bagikan link. Dapat komisi tiap bulan.",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Quale chatbot IA è meno di parte?",
     description:
       "Nessun chatbot è neutrale su ogni tema. Confronta le risposte alla stessa domanda per riconoscere omissioni, punti di vista parziali e disparità di giudizio.",
-    category: "Guida",
     imageAlt: "Una bilancia che pesa le risposte di diversi chatbot IA",
     keywords:
       "IA senza pregiudizi politici, IA imparziale, chatbot IA imparziale, IA neutrale, IA politicamente neutrale, ChatGPT è di parte, pregiudizi politici dei chatbot, chatbot IA conservatore, IA con opinioni controcorrente, IA politica senza censura, chiedere all'IA entrambe le parti, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Guida",
     readTime: "7 min di lettura",
     title: "Il chatbot IA imparziale non esiste. Chiedi a più modelli.",
     subtitle:

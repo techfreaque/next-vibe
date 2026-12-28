@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "O que os bugs relatados por um usuário mudaram aqui",
     description:
       "Um usuário, mais de 50 tickets em dez dias. O que consertamos, o que exigiu várias tentativas, o que continua em aberto e quanto rende um bom relato.",
-    category: "Bastidores",
     imageAlt: "Como os relatos de um usuário mudaram o {{appName}}",
     keywords:
       "relato de bugs, feedback de usuários, bugs em chat de IA, tickets de suporte, agente de IA, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Bastidores",
     readTime: "5 min de leitura",
     title: "Mais de 50 tickets de um usuário só. Ainda bem.",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Chatbot AI Mana yang Paling Minim Bias?",
     description:
       "Tak ada chatbot yang netral dalam semua topik. Bandingkan jawaban atas pertanyaan yang sama untuk melihat bukti yang dilewatkan dan standar ganda.",
-    category: "Panduan",
     imageAlt: "Timbangan yang menimbang jawaban beberapa chatbot AI",
     keywords:
       "chatbot AI tanpa bias, AI tanpa bias politik, AI netral politik, AI netral, apakah ChatGPT bias, bias politik chatbot AI, chatbot AI konservatif, AI dengan pandangan berlawanan, AI politik tanpa sensor, tanya AI dua sisi, unbiased AI chatbot, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan",
     readTime: "7 menit baca",
     title: "Chatbot AI tanpa bias itu tidak ada. Tanya beberapa sekaligus.",
     subtitle:

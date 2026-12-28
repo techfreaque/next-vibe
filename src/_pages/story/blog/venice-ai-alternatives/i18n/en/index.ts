@@ -3,14 +3,12 @@ export const translations = {
     title: "Venice AI Alternatives (2026): Uncensored Chat & API",
     description:
       "Compare Venice AI ($18/mo Pro) with {{appName}} (from {{subPrice}}), NanoGPT, FreedomGPT and local runners. Abliterated models, privacy and unified API.",
-    category: "Comparison",
     imageAlt: "Venice AI alternatives, compared side by side",
     keywords:
       "Venice AI alternatives, Venice AI alternative, sites like Venice AI, Venice.ai alternative, private uncensored AI, uncensored AI chat alternative, Venice AI vs NanoGPT, Venice AI vs FreedomGPT, uncensored AI with API, private AI chat, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Comparison",
     readTime: "10 min read",
     title: "Venice AI alternatives: private, uncensored, compared",
     subtitle:

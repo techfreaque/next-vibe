@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Modele AI bez cenzury do kodu, fikcji i rozmów",
     description:
       "Porównaj modele bez cenzury i modele po ablacji według zastosowania: programowanie, analiza, zwykła rozmowa, fikcja i odmienne spojrzenia na tę samą sprawę.",
-    category: "Przewodnik po modelach",
     imageAlt: "{{appName}}: przewodnik po modelach bez cenzury",
     keywords:
       "{{appName}}, niecenzurowane modele AI, modele abliterowane, abliterowany a niecenzurowany, Venice, GLM niecenzurowany, DeepSeek niecenzurowany, Gab Arya, FreedomGPT, UncensoredLM, niecenzurowany roleplay, AI do mrocznego roleplayu, niecenzurowana AI do polityki, AI wolności słowa",
   },
   hero: {
     backToBlog: "Powrót do bloga",
-    category: "Przewodnik po modelach",
     readTime: "7 min czytania",
     title: "Modele AI bez cenzury. W czym każdy jest dobry?",
     subtitle:

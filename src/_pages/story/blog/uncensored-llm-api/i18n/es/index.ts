@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "API LLM sin censura: OpenAI y Anthropic | {{appName}}",
     description:
       "API de IA sin censura compatible con OpenAI y Anthropic: IDs reales de modelos abliterados, UncensoredLM, precios por token claros y código SDK listo.",
-    category: "Guía para desarrolladores",
     imageAlt:
       "API de IA sin censura con endpoints compatibles con OpenAI y Anthropic",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía para desarrolladores",
     readTime: "12 min de lectura",
     title: "API de IA sin censura: compatible con OpenAI y Anthropic",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Wan 3.0: Eingaben, Kosten, Grenzen | {{appName}}",
     description:
       "Wan 3.0 auf {{appName}}: vom Storyboard zum Clip, welche Eingaben wirken, Kosten pro Sekunde und Clip und warum der Filter vom Anbieter abhängt.",
-    category: "Modell-Guide",
     imageAlt: "{{appName}}: Guide zum Videomodell Wan 3.0",
     keywords:
       "Wan 3.0, Wan 3.0 unzensiert, Wan 3 uncensored, Wan Video, Alibaba Wan 3.0, Wan 3.0 Bild zu Video, Wan 3.0 Preis, Wan 3.0 Länge, Wan 3.0 Start- und Endbild, KI Storyboard zu Video, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modell-Guide",
     readTime: "8 Min. Lesezeit",
     title: "Wan 3.0: vom Storyboard zum Video",
     subtitle:
@@ -35,8 +33,7 @@ export const translations: typeof enTranslations = {
       "Venice.ai: Die öffentliche Modellliste markiert die eigenen Wan-3.0-Varianten als unzensiert. Genau diese Version gibt es auf {{appName}} als {{wan30Uncensored}}, neben der normalen.",
     takeaway:
       "„Wan 3.0 unzensiert“ ist also eine Eigenschaft des Dienstes, nicht des Modellnamens. Prüf, wer deinen Auftrag tatsächlich ausführt.",
-    uncensoredHere:
-      "{{videoTiers}} {{wanSpecs}}",
+    uncensoredHere: "{{videoTiers}} {{wanSpecs}}",
     lustifyLink: "Guide zu Lustify v8: unzensierte, fotorealistische Bilder",
   },
   inputs: {

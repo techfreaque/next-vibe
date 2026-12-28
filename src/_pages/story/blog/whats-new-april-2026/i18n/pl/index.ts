@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
     title: "Rozmowy i tworzenie w jednym czacie",
     description:
       "Kwietniowa aktualizacja unbottled przyniosła nowe modele, postacie AI z własnym zdaniem oraz tworzenie obrazów, filmów i muzyki w czacie.",
-    category: "Aktualizacja produktu",
     imageAlt: "unbottled.ai: aktualizacja produktu kwiecień 2026",
     keywords:
       "unbottled ai, multimodalna AI, katalog modeli AI, towarzysze AI, ekonomia umiejętności, generowanie obrazów, AI wolności słowa, Thea, Hermes",
@@ -12,7 +11,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Aktualizacja produktu",
     readTime: "7 min czytania",
     title: "Rozmowy i tworzenie w jednym czacie",
     subtitle:

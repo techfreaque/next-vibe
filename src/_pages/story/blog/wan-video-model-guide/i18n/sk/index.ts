@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Wan 3.0: vstupy, cena a limity | {{appName}}",
     description:
       "Wan 3.0 na {{appName}}: od storyboardu ku klipu, ktoré vstupy fungujú, cena za sekundu aj za klip a prečo filter závisí od poskytovateľa, ktorý ho prevádzkuje.",
-    category: "Sprievodca modelom",
     imageAlt: "{{appName}}: sprievodca videomodelom Wan 3.0",
     keywords:
       "Wan 3.0, Wan 3.0 necenzurovaný, Wan 3 uncensored, Wan video, Alibaba Wan 3.0, Wan 3.0 obrázok na video, Wan 3.0 cena, Wan 3.0 dĺžka, Wan 3.0 prvá a posledná snímka, AI storyboard na video, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca modelom",
     readTime: "8 min čítania",
     title: "Wan 3.0: od storyboardu k videu",
     subtitle:
@@ -35,8 +33,7 @@ export const translations: typeof enTranslations = {
       "Venice.ai: jeho verejný zoznam modelov označuje vlastné varianty Wan 3.0 ako necenzurované. Na {{appName}} túto verziu nájdete ako {{wan30Uncensored}}, vedľa tej bežnej.",
     takeaway:
       "„Wan 3.0 necenzurovaný“ je teda vlastnosť služby, nie názvu modelu. Overte si, kto vašu úlohu naozaj spracúva.",
-    uncensoredHere:
-      "{{videoTiers}} {{wanSpecs}}",
+    uncensoredHere: "{{videoTiers}} {{wanSpecs}}",
     lustifyLink: "Sprievodca Lustify v8: necenzurované fotorealistické obrázky",
   },
   inputs: {

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Conversaciones, imágenes, vídeo y música en el mismo chat",
     description:
       "En abril, unbottled incorporó nuevos modelos y compañeros de IA con personalidad. Puedes crear imágenes, vídeos y música sin salir del chat.",
-    category: "Novedades del producto",
     imageAlt: "unbottled.ai: novedades de abril de 2026",
     keywords:
       "unbottled ai, IA multimodal, catálogo de modelos de IA, compañeros de IA, economía de habilidades, generación de imágenes, IA y libertad de expresión, Thea, Hermes",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Volver al blog",
-    category: "Novedades del producto",
     readTime: "7 min de lectura",
     title: "Conversaciones, imágenes, vídeo y música en el mismo chat",
     subtitle:

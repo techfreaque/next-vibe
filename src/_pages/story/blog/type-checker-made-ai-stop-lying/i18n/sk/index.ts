@@ -5,13 +5,11 @@ export const translations: typeof enTranslations = {
     title: "Kontrola typov, po ktorej mi AI prestala klamať | next-vibe",
     description:
       "AI obchádzala typové chyby cez any a eslint-disable. Takto sme v @next-vibe/checker uzavreli spätnú väzbu a vynútili prísne typy.",
-    category: "TypeScript",
     imageAlt: "Kontrola typov, ktorá prinútila AI prestať klamať",
     keywords:
       "TypeScript, kontrola typov, programovanie s AI, ESLint, Oxlint, typ any, typová bezpečnosť, Claude Code, next-vibe",
   },
   hero: {
-    label: "TypeScript",
     readTime: "10 min čítania",
     title: "Vytvoril som kontrolu typov. AI mi prestala klamať.",
     subtitle:

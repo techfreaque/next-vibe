@@ -3,14 +3,12 @@ export const translations = {
     title: "Which AI Chatbot Is Least Biased?",
     description:
       "No chatbot is neutral on every topic. Learn how to compare the same question across models and spot framing, missing evidence and uneven standards.",
-    category: "Guide",
     imageAlt: "Scales weighing the answers of several AI chatbots",
     keywords:
       "unbiased AI chatbot, AI without political bias, politically neutral AI, unbiased AI, is ChatGPT biased, AI chatbot political bias, conservative AI chatbot, AI with contrary opinions, uncensored political AI, ask AI both sides, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Guide",
     readTime: "7 min read",
     title: "There is no unbiased AI chatbot. Ask several.",
     subtitle:

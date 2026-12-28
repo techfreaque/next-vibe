@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Venice Uncensored 1.2: फ्री ऑनलाइन चैट, API ID और कीमत",
     description:
       "बिना इनकार के Venice Uncensored 1.2 ऑनलाइन आज़माएँ: सटीक चैट और API मॉडल ID, प्रति संदेश लाइव कीमत, सीमाएँ और Role Play कब बेहतर रहता है।",
-    category: "मॉडल गाइड",
     imageAlt:
       "Venice Uncensored 1.2 और Venice Role Play Uncensored, उनके मॉडल ID के साथ",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "6 मिनट में पढ़ें",
     title: "Venice Uncensored 1.2: ऑनलाइन चैट, API ID और कीमत",
     subtitle:

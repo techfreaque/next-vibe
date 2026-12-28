@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Gerador de Imagens IA Sem Censura (2026): Grátis Online",
     description:
       "Crie e edite imagens IA sem censura online com Lustify v8, Chroma, Z-Image Turbo e Seedream 5.5. Preço real por imagem, sem GPU e créditos grátis.",
-    category: "Comparação de modelos",
     imageAlt: "{{appName}}: geradores de imagem com IA sem censura comparados",
     keywords:
       "gerador de imagens com IA sem censura, gerador de imagens com IA sem restrições, gerador de imagens IA sem censura, gerador de imagens NSFW com IA, edição de imagem sem censura, Chroma, Lustify, Qwen Edit Uncensored, FLUX.3, Seedream 5.5, GPT Image, Recraft, preço por imagem gerador de IA, gerador de imagens com IA mais barato, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Comparação de modelos",
     readTime: "8 min de leitura",
     title: "Gerador de imagens com IA sem censura para criar e editar",
     subtitle:
@@ -149,8 +147,7 @@ export const translations: typeof enTranslations = {
       "Modelos sem censura são especialistas. Para tipografia, logos e fotos de produto limpas, os modelos mainstream e abertos são melhores.",
     upstream:
       "Modelos abertos e mainstream rodam atrás da moderação dos provedores. Se um recusar, não custa nada. Troque para um modelo sem censura em vez de reescrever o pedido.",
-    video:
-      "Vídeo tem os próprios modelos sem censura. {{videoTiers}}",
+    video: "Vídeo tem os próprios modelos sem censura. {{videoTiers}}",
     law: "Sem censura significa sem rede de proteção. O que você cria e publica é responsabilidade sua, e a lei de onde você mora continua valendo. Imagens sexuais de menores são crime em todo lugar. Em muitos países, imagens sexuais de uma pessoa real feitas sem o consentimento dela também são.",
     callout:
       "Adultos decidem o que querem ver. Damos as ferramentas e os fatos, não um sermão.",

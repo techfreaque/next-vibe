@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "LLM bez cenzury online: bez GPU | {{appName}}",
     description:
       "LLM bez cenzury online, bez karty graficznej. Ile VRAM potrzebują modele lokalne, które abliterowane działają w przeglądarce i ile kosztuje wiadomość.",
-    category: "Przewodnik po modelach",
     imageAlt: "LLM bez cenzury online, bez GPU",
     keywords:
       "nieocenzurowany LLM online, nieocenzurowany LLM bez GPU, alternatywa dla lokalnego LLM online, AI bez cenzury bez karty graficznej, abliterowany model online, nieocenzurowany model w przeglądarce, ile VRAM do lokalnego LLM, alternatywa dla Ollama online, alternatywa dla LM Studio, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Przewodnik po modelach",
     readTime: "8 min czytania",
     title: "LLM bez cenzury online. Bez GPU. Bez instalacji.",
     subtitle:

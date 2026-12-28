@@ -3,7 +3,6 @@ export const translations = {
     title: "Uncensored LLM API: OpenAI & Anthropic SDK | {{appName}}",
     description:
       "Uncensored AI API with OpenAI and Anthropic endpoints: live abliterated model IDs, UncensoredLM, clear per-token prices and copy-paste SDK code.",
-    category: "Developer Guide",
     imageAlt:
       "Uncensored AI API with OpenAI and Anthropic compatible endpoints",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Developer Guide",
     readTime: "12 min read",
     title: "Uncensored AI API: OpenAI and Anthropic compatible",
     subtitle:

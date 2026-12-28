@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Modely bez cenzúry v Ollama: správny tag | {{appName}}",
     description:
       "Model bez cenzúry v Ollama, ktorý sa zmestí do pamäte: pred stiahnutím si prečítaj veľkosť tagu, nastav kontext a otestuj ho príkazmi z dokumentácie.",
-    category: "Lokálny návod",
     imageAlt: "Výber tagu modelu bez cenzúry v Ollama podľa veľkosti",
     keywords:
       "najlepší model bez cenzúry ollama, model bez cenzúry ollama, abliterovaný model ollama, veľkosť tagu ollama, dolphin-mistral ollama, ollama run hf.co gguf, kontext ollama, ollama ps gpu, modelfile systémový prompt, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Lokálny návod",
     readTime: "9 min čítania",
     title: "Modely bez cenzúry v Ollama. Tag, ktorý tvoj počítač utiahne.",
     subtitle:

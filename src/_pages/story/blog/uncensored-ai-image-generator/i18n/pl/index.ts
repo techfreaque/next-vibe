@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Generator Obrazów AI Bez Cenzury (2026): Online Bez GPU",
     description:
       "Twórz i edytuj obrazy AI bez cenzury w przeglądarce: Lustify v8, Chroma, Z-Image Turbo i Seedream 5.5. Cena za obraz na żywo, bez GPU i darmowe kredyty.",
-    category: "Porównanie modeli",
     imageAlt: "{{appName}}: generatory obrazów AI bez cenzury w porównaniu",
     keywords:
       "generator obrazów AI bez cenzury, generator obrazów AI bez ograniczeń, generator obrazów AI bez filtrów, generator zdjęć AI bez cenzury, generator obrazów AI NSFW, edycja zdjęć AI bez filtra, uncensored AI image generator, Chroma, Lustify, Qwen Edit Uncensored, FLUX.3, Seedream 5.5, GPT Image, Recraft, cena za obraz AI, najtańszy generator obrazów AI, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Porównanie modeli",
     readTime: "8 min czytania",
     title: "Generator obrazów AI bez cenzury do tworzenia i edycji",
     subtitle:
@@ -149,8 +147,7 @@ export const translations: typeof enTranslations = {
       "Modele bez cenzury to specjaliści. Do typografii, logo i czystych zdjęć produktów lepsze są modele otwarte i mainstream.",
     upstream:
       "Modele otwarte i mainstream działają za moderacją swoich dostawców. Odmowa nic nie kosztuje. Zamiast przeformułowywać prompt, zmień model na taki bez cenzury.",
-    video:
-      "Wideo ma własne modele bez cenzury. {{videoTiers}}",
+    video: "Wideo ma własne modele bez cenzury. {{videoTiers}}",
     law: "Brak cenzury to brak siatki asekuracyjnej. Za to, co tworzysz i publikujesz, odpowiadasz ty, a prawo twojego kraju nadal obowiązuje. Seksualne obrazy nieletnich są nielegalne wszędzie. W wielu krajach także seksualne obrazy prawdziwej osoby stworzone bez jej zgody.",
     callout:
       "Dorośli sami decydują, na co patrzą. My dajemy narzędzia i fakty, nie kazania.",

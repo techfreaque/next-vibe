@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Chat, immagini, video e musica nella stessa conversazione",
     description:
       "Con l’aggiornamento di aprile puoi cambiare modello in chat, parlare con compagni IA che sanno tenerti testa e creare immagini, video e musica.",
-    category: "Aggiornamento del prodotto",
     imageAlt: "unbottled.ai: aggiornamento del prodotto di aprile 2026",
     keywords:
       "unbottled ai, IA multimodale, catalogo dei modelli IA, companion IA, economia delle skill, generazione di immagini, IA libertà di parola, Thea, Hermes",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Torna al blog",
-    category: "Aggiornamento del prodotto",
     readTime: "7 min di lettura",
     title: "Chat, immagini, video e musica nella stessa conversazione",
     subtitle:

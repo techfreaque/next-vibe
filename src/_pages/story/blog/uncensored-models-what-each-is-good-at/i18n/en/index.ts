@@ -3,14 +3,12 @@ export const translations = {
     title: "Uncensored AI Models for Coding, Writing and Chat",
     description:
       "Compare uncensored and abliterated AI models by task. Find options for coding and analysis, everyday chat, fiction and testing opposing viewpoints.",
-    category: "Model Guide",
     imageAlt: "{{appName}} uncensored model guide",
     keywords:
       "{{appName}}, uncensored AI models, abliterated models, abliterated vs uncensored, Venice, GLM uncensored, DeepSeek uncensored, Gab Arya, FreedomGPT, UncensoredLM, uncensored roleplay, dark roleplay AI, uncensored AI for politics, free speech AI",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Guide",
     readTime: "7 min read",
     title: "Uncensored AI models compared: where each one excels",
     subtitle: "Strengths, context windows and costs per message at a glance.",

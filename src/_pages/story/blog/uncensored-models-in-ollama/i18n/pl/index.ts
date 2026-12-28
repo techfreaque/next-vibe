@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Modele bez cenzury w Ollama: wybierz tag | {{appName}}",
     description:
       "Model bez cenzury w Ollama, który zmieści się w pamięci: sprawdź rozmiar tagu przed pobraniem, ustaw kontekst i przetestuj go udokumentowanymi poleceniami.",
-    category: "Poradnik lokalny",
     imageAlt: "Wybór tagu modelu bez cenzury w Ollama według rozmiaru",
     keywords:
       "najlepszy model bez cenzury ollama, model bez cenzury ollama, ollama model abliterowany, rozmiar tagu ollama, dolphin-mistral ollama, ollama run hf.co gguf, długość kontekstu ollama, ollama ps gpu, modelfile prompt systemowy, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Poradnik lokalny",
     readTime: "9 min czytania",
     title:
       "Modele bez cenzury w Ollama. Wybierz tag, który uciągnie twój sprzęt.",

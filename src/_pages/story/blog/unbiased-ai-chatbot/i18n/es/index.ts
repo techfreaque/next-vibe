@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "¿Qué chatbot de IA tiene menos sesgos?",
     description:
       "Ningún chatbot es neutral en todos los temas. Aprende a comparar respuestas a la misma pregunta y detectar omisiones, enfoques parciales y dobles raseros.",
-    category: "Guía",
     imageAlt: "Una balanza que pesa las respuestas de varios chatbots de IA",
     keywords:
       "IA sin sesgo político, IA imparcial, chatbot de IA imparcial, IA neutral, IA políticamente neutral, ChatGPT tiene sesgo, sesgo político de los chatbots, chatbot de IA conservador, IA con opiniones contrarias, IA política sin censura, preguntar a la IA ambas partes, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía",
     readTime: "7 min de lectura",
     title: "No existe un chatbot de IA imparcial. Pregunta a varios.",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatívy k uncensored.ai (2026): Čet, Médiá a API",
     description:
       "Porovnaj alternatívy k uncensored.ai: {{appName}} s UncensoredLM, abliterovanými modelmi, obrázkami, videom a kreditmi zadarmo, Venice a NanoGPT.",
-    category: "Porovnanie",
     imageAlt: "Porovnanie alternatív k uncensored.ai vedľa seba",
     keywords:
       "alternatívy uncensored.ai, alternatíva uncensored.ai, UncensoredLM alternatíva, AI chat bez cenzúry, API AI bez cenzúry, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "8 min čítania",
     title: "Alternatívy k uncensored.ai: viac modelov, médiá a API",
     subtitle:

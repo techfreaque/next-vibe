@@ -3,14 +3,12 @@ export const translations = {
     title: "Uncensored Models in Ollama: Pick a Tag | {{appName}}",
     description:
       "Find an uncensored model in Ollama that fits your memory. Read tag sizes before you pull, set context, run a test with documented commands only.",
-    category: "Local Guide",
     imageAlt: "Choosing an uncensored model tag in Ollama by size",
     keywords:
       "best uncensored ollama model, uncensored model ollama, ollama abliterated model, ollama uncensored tag size, dolphin-mistral ollama, ollama run hf.co gguf, ollama context length, ollama ps gpu, ollama modelfile system prompt, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Local Guide",
     readTime: "9 min read",
     title: "Uncensored models in Ollama. Pick the tag your machine can hold.",
     subtitle:

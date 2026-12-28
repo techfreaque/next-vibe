@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "किस AI चैटबॉट में सबसे कम पक्षपात है?",
     description:
       "कोई चैटबॉट हर विषय पर निष्पक्ष नहीं होता। एक ही सवाल के जवाबों की तुलना करके देखें कि कौन-से सबूत छूटे और क्या दोनों पक्षों पर एक ही कसौटी लागू हुई।",
-    category: "गाइड",
     imageAlt: "कई AI चैटबॉट के जवाब तौलता तराज़ू",
     keywords:
       "निष्पक्ष AI चैटबॉट, unbiased AI chatbot, बिना राजनीतिक पक्षपात AI, AI without political bias, न्यूट्रल AI, politically neutral AI, unbiased AI, क्या ChatGPT पक्षपाती है, is ChatGPT biased, AI chatbot political bias, conservative AI chatbot, उलटी राय वाला AI, uncensored political AI, AI से दोनों पक्ष पूछें, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "गाइड",
     readTime: "7 मिनट पढ़ें",
     title: "कोई निष्पक्ष AI चैटबॉट नहीं है। कई से पूछें।",
     subtitle:

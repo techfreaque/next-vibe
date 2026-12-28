@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatívy k Venice AI (2026): čet bez cenzúry a API",
     description:
       "Porovnaj Venice AI (18 $/mes. Pro) s {{appName}} (od {{subPrice}}), NanoGPT, FreedomGPT a lokálnou AI. Abliterované modely, súkromie a jednotné API.",
-    category: "Porovnanie",
     imageAlt: "Porovnanie alternatív k Venice AI",
     keywords:
       "alternatívy k Venice AI, stránky ako Venice AI, alternatíva k Venice.ai, súkromná AI bez cenzúry, alternatívy četu bez cenzúry, Venice AI a NanoGPT, Venice AI a FreedomGPT, AI bez cenzúry s API, súkromný čet s AI, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "10 min čítania",
     title: "Alternatívy k Venice AI: súkromne a bez cenzúry",
     subtitle:

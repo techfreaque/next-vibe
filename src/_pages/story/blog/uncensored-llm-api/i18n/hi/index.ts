@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "अनसेंसर्ड LLM API: OpenAI और Anthropic | {{appName}}",
     description:
       "OpenAI और Anthropic एंडपॉइंट वाला अनसेंसर्ड AI API: लाइव abliterated मॉडल ID, UncensoredLM, साफ़ टोकन कीमतें और कॉपी-पेस्ट SDK कोड। किसी भी प्लान के साथ चालू।",
-    category: "डेवलपर गाइड",
     imageAlt: "OpenAI और Anthropic संगत एंडपॉइंट वाली अनसेंसर्ड AI API",
     keywords:
       "अनसेंसर्ड AI API, अनसेंसर्ड LLM API, abliterated model API, abliterated LLM API, बिना कंटेंट फ़िल्टर LLM API, अनसेंसर्ड OpenAI compatible API, NSFW LLM API, Gemini API safety settings off, Vertex AI uncensored, Together AI uncensored, uncensored Azure OpenAI alternative, uncensored Bedrock alternative, होस्टेड abliterated मॉडल, Venice API alternative, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "डेवलपर गाइड",
     readTime: "12 मिनट का पढ़ना",
     title: "अनसेंसर्ड AI API: OpenAI और Anthropic संगत",
     subtitle:

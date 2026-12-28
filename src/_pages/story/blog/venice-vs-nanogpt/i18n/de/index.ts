@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Venice vs NanoGPT: Preise, Datenschutz, API (Dez. 2026)",
     description:
       "Venice betreibt eigenen privaten Chat samt API. NanoGPT bündelt 600+ Modelle, zahlbar pro Nutzung, ohne Konto. Tarife, Zahlung, Datenschutz, GLM-5.3-Preise.",
-    category: "Vergleich",
     imageAlt:
       "Venice vs NanoGPT: zwei Anbieter mit Abrechnung nach Verbrauch im Vergleich",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Vergleich",
     readTime: "8 Min. Lesezeit",
     title: "Venice vs NanoGPT: Wo du pro Token zahlen solltest",
     subtitle:

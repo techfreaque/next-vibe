@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Welcher KI-Chatbot ist am wenigsten voreingenommen?",
     description:
       "Kein KI-Chatbot urteilt bei jedem Thema neutral. So vergleichst du Antworten auf dieselbe Frage und erkennst einseitige Deutungen und fehlende Belege.",
-    category: "Ratgeber",
     imageAlt: "Eine Waage wiegt die Antworten mehrerer KI-Chatbots",
     keywords:
       "KI ohne politische Voreingenommenheit, neutrale KI, unvoreingenommener KI Chatbot, politisch neutrale KI, ist ChatGPT voreingenommen, KI Chatbot politische Voreingenommenheit, konservativer KI Chatbot, KI mit Gegenpositionen, unzensierte politische KI, KI beide Seiten fragen, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Ratgeber",
     readTime: "7 Min. Lesezeit",
     title: "Einen neutralen KI-Chatbot gibt es nicht. Frag mehrere.",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "बिना GPU अनसेंसर्ड LLM, ऑनलाइन, बिना इंस्टॉल | {{appName}}",
     description:
       "बिना GPU ऑनलाइन अनसेंसर्ड LLM। लोकल मॉडल को असल में कितनी VRAM चाहिए, कौन से abliterated और अनसेंसर्ड मॉडल ब्राउज़र में चलते हैं, हर मैसेज की कीमत क्या है।",
-    category: "मॉडल गाइड",
     imageAlt: "ऑनलाइन चलता अनसेंसर्ड LLM, GPU की ज़रूरत नहीं",
     keywords:
       "बिना GPU अनसेंसर्ड LLM, ऑनलाइन अनसेंसर्ड LLM, लोकल LLM का ऑनलाइन विकल्प, बिना GPU अनसेंसर्ड AI, ब्राउज़र में अनसेंसर्ड मॉडल, लोकल LLM के लिए VRAM, uncensored LLM online, run uncensored LLM without GPU, abliterated model online, Ollama alternative online, LM Studio alternative, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "8 मिनट पढ़ें",
     title: "ऑनलाइन अनसेंसर्ड LLM। न GPU, न इंस्टॉल।",
     subtitle:

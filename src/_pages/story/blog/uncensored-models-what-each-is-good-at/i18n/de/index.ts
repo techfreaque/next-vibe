@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Unzensierte KI-Modelle für Code, Geschichten und Chat",
     description:
       "Vergleiche unzensierte und abliterierte Modelle nach Einsatzgebiet: für Code und Analyse, alltägliche Fragen, Geschichten und unterschiedliche Sichtweisen.",
-    category: "Modell-Guide",
     imageAlt: "{{appName}} Guide zu unzensierten Modellen",
     keywords:
       "{{appName}}, unzensierte KI-Modelle, abliterierte Modelle, abliteriert vs. unzensiert, Venice, GLM unzensiert, DeepSeek unzensiert, Gab Arya, FreedomGPT, UncensoredLM, unzensiertes Rollenspiel, KI für düsteres Rollenspiel, unzensierte KI für Politik, Free-Speech-KI",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modell-Guide",
     readTime: "7 Min. Lesezeit",
     title: "Unzensierte KI-Modelle im Vergleich: Welches kann was?",
     subtitle:
