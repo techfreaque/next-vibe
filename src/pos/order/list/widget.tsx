@@ -202,7 +202,7 @@ export function PosOrderListWidget(
           {completedOn && (
             <Div className="flex flex-wrap items-center gap-2">
               <Span className="text-sm text-muted-foreground">
-                {t("dashboard.get.widget.salesDay", {
+                {t("shared.salesOfDay", {
                   date: formatDocDate(completedOn, locale),
                 })}
               </Span>

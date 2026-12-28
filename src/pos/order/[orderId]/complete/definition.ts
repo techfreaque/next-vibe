@@ -78,7 +78,7 @@ const { POST } = createEndpoint({
         children: {
           currency: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            label: "dashboard.get.response.currency",
+            label: "shared.currency",
             schema: z.string().optional(),
           }),
           id: responseField(scopedTranslation, {

@@ -15,7 +15,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 beforeAll(async () => {
   await pg.exec(`
  create table companies(id uuid primary key, name text, currency text, country text, is_active boolean);
- create table company_members(user_id uuid,company_id uuid,is_active boolean,role text);
+ create table company_members(user_id uuid,company_id uuid,is_active boolean,role text,id uuid,invited_by_user_id uuid,joined_at timestamp,created_at timestamp,updated_at timestamp);
  create table pos_terminals(id uuid primary key, company_id uuid,name text,location text,currency text,is_active boolean);
  create table pos_sessions(id uuid primary key,terminal_id uuid,status text);
  create table pos_orders(session_id uuid,currency text,status text,total numeric(12,4),updated_at timestamp,created_at timestamp,id uuid default gen_random_uuid(),order_number text default 'SALE-001');
@@ -25,7 +25,7 @@ beforeAll(async () => {
     "insert into companies (id, name, currency, is_active) values ($1,'Shop','EUR',true),($2,'Other','EUR',true)",
     [company, other],
   );
-  await pg.query("insert into company_members values ($1,$2,true,$3)", [
+  await pg.query("insert into company_members(user_id,company_id,is_active,role) values ($1,$2,true,$3)", [
     user,
     company,
     CompanyMemberRole.VIEWER,
@@ -77,40 +77,31 @@ beforeAll(async () => {
 }, 30_000);
 afterAll(() => pg.close());
 test("today's completed sales include closed drawers and remain separate by company and currency", async () => {
-  const { PosDashboardRepository } = await import("./repository");
-  const result = await PosDashboardRepository.getDashboard(
-    user,
-    logger,
-    defaultLocale,
-    company,
-  );
-  expect(result.success).toBe(true);
-  if (!result.success) return;
-  expect(result.data).toMatchObject({
-    todayOrderCount: 2,
-    openSessionsCount: 0,
-    currency: "EUR",
-    todaySalesTotal: 7.25,
-    refundsToday: { amount: 2.5, count: 2 },
-    refundsByCurrency: [
-      { currency: "EUR", amount: 2.5 },
-      { currency: "USD", amount: 3.1251 },
-    ],
-    salesByCurrency: [
-      { currency: "EUR", amount: 7.25 },
-      { currency: "USD", amount: 15.1251 },
-    ],
+  const { PosFiguresRepository } = await import("../figures/repository");
+  const read = (
+    companyId: string,
+  ): ReturnType<typeof PosFiguresRepository.read> =>
+    PosFiguresRepository.read(user, { companyId }, logger, defaultLocale);
+  expect(await read(company)).toMatchObject({
+    success: true,
+    data: {
+      grossSales: {
+        current: { value: 7.25 },
+        unit: { currency: "EUR" },
+        more: [{ value: 15.1251, unit: { currency: "USD" } }],
+        note: "2 sales",
+      },
+      refunds: {
+        current: { value: 2.5 },
+        more: [{ value: 3.1251 }],
+        note: "2 refunds",
+      },
+      netSales: { current: { value: 4.75 }, more: [{ value: 12 }] },
+      openTills: { current: { value: 0 }, note: "2 active of 2" },
+      tills: { filteredTotal: 2 },
+    },
   });
-  expect(
-    (
-      await PosDashboardRepository.getDashboard(
-        user,
-        logger,
-        defaultLocale,
-        other,
-      )
-    ).success,
-  ).toBe(false);
+  expect((await read(other)).success).toBe(false);
 });
 
 test("finds the full receipt number regardless of case within the selected UTC day and permitted tills", async () => {

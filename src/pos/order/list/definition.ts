@@ -62,7 +62,7 @@ const fields = customWidgetObject({
     completedOn: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.DATE,
-      label: "dashboard.get.widget.salesDayLabel",
+      label: "shared.salesDate",
       description: "orderList.get.widget.completedOnHint",
       schema: z.iso.date().optional(),
     }),

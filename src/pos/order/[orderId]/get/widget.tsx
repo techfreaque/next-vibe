@@ -185,7 +185,7 @@ export function PosOrderGetWidget({
         actions={
           isOpen ? (
             <Button type="button" onClick={openRegister}>
-              {t("dashboard.get.widget.openRegister")}
+              {t("shared.openRegister")}
             </Button>
           ) : undefined
         }
@@ -314,7 +314,7 @@ export function PosOrderGetWidget({
             </Button>
           ) : null}
           <Button type="button" variant="outline" onClick={openSession}>
-            {t("dashboard.get.widget.viewSession")}
+            {t("shared.reviewShift")}
           </Button>
           {order.journalEntryId ? (
             <Button

@@ -417,7 +417,7 @@ describe("POS operator cash and stock on Atlas", () => {
         openingFloat: string,
       ): Promise<string> => {
         await show(terminalName);
-        await click(t("dashboard.get.widget.openTill"));
+        await click(t("shared.openTill"));
         await page.waitForURL(
           (url) =>
             url.pathname.endsWith("/tools/pos-session-open") &&
@@ -427,7 +427,7 @@ describe("POS operator cash and stock on Atlas", () => {
           .getByLabel(t("sessionOpen.post.openingFloat.label"), { exact: true })
           .fill(openingFloat);
         const opening = waitForPost("/pos/session/open");
-        await click(t("dashboard.get.widget.openTill"));
+        await click(t("shared.openTill"));
         const opened = await opening;
         expect(opened.ok()).toBe(true);
         const id = resultId.parse(await opened.json()).data.result.id;

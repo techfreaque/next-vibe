@@ -1,210 +1,61 @@
 /**
- * POS Dashboard API Route Definition
- * Returns KPI overview: terminals, active sessions, today's sales
+ * Tills, sales and refunds of one company: a dashboard whose blocks everyone can change.
+ * What it shows by default is in ./layout.ts, the numbers in ../figures.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
   FieldDataType,
-  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
-import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
-import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
-  objectField,
-  requestField,
-  responseArrayField,
-  responseField,
-} from "next-vibe/unified-ui/_shared/utils-i18n";
+  dashboardFields,
+  SenseDashboardWidgetLazy,
+} from "next-vibe/dataflow/dashboard/fields";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
+import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { posAllowedRoles } from "@/pos/allowed-roles";
-
-import { scopedTranslation } from "../i18n";
-
-const PosDashboardWidget = lazyWidget(() =>
-  import("./widget").then((m) => ({ default: m.PosDashboardWidget })),
-);
+import { posAllowedRoles } from "../allowed-roles";
+import { POS_DASHBOARD_ALIAS } from "./constants";
+import { scopedTranslation } from "./i18n";
 
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["pos", "dashboard"],
-  aliases: ["pos-dashboard"],
-  title: "dashboard.get.title",
-  titleShort: "dashboard.get.titleShort" as const,
-  description: "dashboard.get.description",
+  aliases: [POS_DASHBOARD_ALIAS] as const,
+  title: "get.title" as const,
+  titleShort: "get.titleShort" as const,
+  description: "get.description" as const,
   category: "pos",
   subCategory: "POS: Terminals",
-  tags: ["tags.pos", "tags.terminal", "tags.session", "tags.order"],
+  icon: "shopping-cart" as const,
+  tags: ["tags.pos" as const, "tags.dashboard" as const],
   allowedRoles: posAllowedRoles,
-  defaultWebPinned: [UserRole.ADMIN],
-  icon: "shopping-cart",
+  defaultWebPinned: [UserRole.ADMIN] as const,
 
   fields: customWidgetObject({
-    render: PosDashboardWidget,
+    render: SenseDashboardWidgetLazy,
     usage: { request: "data", response: true },
     children: {
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
-        label: "terminalCreate.post.companyId.label",
+        label: "get.companyId.label" as const,
+        description: "get.companyId.description" as const,
         schema: z.uuid().optional(),
         listEndpoint: async () =>
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
       }),
-      terminalsTotal: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "dashboard.get.response.terminalsTotal",
-        schema: z.number(),
-      }),
-      terminalsActive: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "dashboard.get.response.terminalsActive",
-        schema: z.number(),
-      }),
-      openSessionsCount: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "dashboard.get.response.openSessionsCount",
-        schema: z.number(),
-      }),
-      todayOrderCount: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "dashboard.get.response.todayOrderCount",
-        schema: z.number(),
-      }),
-      salesByCurrency: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "dashboard.get.response.todaySalesTotal",
-        schema: z
-          .array(z.object({ currency: z.string(), amount: z.number() }))
-          .optional(),
-      }),
-      salesDay: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "dashboard.get.widget.salesDayLabel",
-        schema: z.iso.date().optional(),
-      }),
-      refundsByCurrency: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "dashboard.get.response.refundsToday",
-        schema: z
-          .array(z.object({ currency: z.string(), amount: z.number() }))
-          .optional(),
-      }),
-      todaySalesTotal: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "dashboard.get.response.todaySalesTotal",
-        schema: z.number(),
-      }),
-      refundsToday: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "dashboard.get.response.refundsToday",
-        // amount: refunds paid today in `currency`; count: refunds in every currency
-        schema: z.object({ amount: z.number(), count: z.number() }),
-      }),
-      currency: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "dashboard.get.response.currency",
-        schema: z.string(),
-      }),
-      terminals: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          layoutType: LayoutType.GRID_2_COLUMNS,
-          usage: { response: true },
-          children: {
-            id: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "dashboard.get.response.terminalId",
-              hidden: true,
-              schema: z.uuid(),
-            }),
-            name: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "dashboard.get.response.terminalName",
-              schema: z.string(),
-            }),
-            companyName: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "sessionGet.get.response.companyName",
-              schema: z.string().optional(),
-            }),
-            location: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "dashboard.get.response.terminalLocation",
-              schema: z.string().nullable(),
-            }),
-            currency: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "dashboard.get.response.terminalCurrency",
-              schema: z.string(),
-            }),
-            isActive: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "dashboard.get.response.terminalIsActive",
-              schema: z.boolean(),
-            }),
-            hasOpenSession: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "dashboard.get.response.terminalHasOpenSession",
-              schema: z.boolean(),
-            }),
-            openSessionId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "dashboard.get.response.terminalOpenSessionId",
-              schema: z.uuid().nullable(),
-            }),
-          },
-        }),
-      }),
+
+      ...dashboardFields(scopedTranslation, { period: "get.period" }),
     },
   }),
-
-  errorTypes: {
-    [EndpointErrorTypes.VALIDATION_FAILED]: {
-      title: "dashboard.get.errors.validation.title",
-      description: "dashboard.get.errors.validation.description",
-    },
-    [EndpointErrorTypes.UNAUTHORIZED]: {
-      title: "dashboard.get.errors.unauthorized.title",
-      description: "dashboard.get.errors.unauthorized.description",
-    },
-    [EndpointErrorTypes.FORBIDDEN]: {
-      title: "dashboard.get.errors.forbidden.title",
-      description: "dashboard.get.errors.forbidden.description",
-    },
-    [EndpointErrorTypes.CONFLICT]: {
-      title: "dashboard.get.errors.conflict.title",
-      description: "dashboard.get.errors.conflict.description",
-    },
-    [EndpointErrorTypes.SERVER_ERROR]: {
-      title: "dashboard.get.errors.server.title",
-      description: "dashboard.get.errors.server.description",
-    },
-    [EndpointErrorTypes.UNKNOWN_ERROR]: {
-      title: "dashboard.get.errors.unknown.title",
-      description: "dashboard.get.errors.unknown.description",
-    },
-    [EndpointErrorTypes.NETWORK_ERROR]: {
-      title: "dashboard.get.errors.network.title",
-      description: "dashboard.get.errors.network.description",
-    },
-    [EndpointErrorTypes.NOT_FOUND]: {
-      title: "dashboard.get.errors.notFound.title",
-      description: "dashboard.get.errors.notFound.description",
-    },
-    [EndpointErrorTypes.UNSAVED_CHANGES]: {
-      title: "dashboard.get.errors.unsavedChanges.title",
-      description: "dashboard.get.errors.unsavedChanges.description",
-    },
-  },
 
   options: {
     formOptions: {
@@ -213,48 +64,73 @@ const { GET } = createEndpoint({
     },
   },
 
+  errorTypes: {
+    [EndpointErrorTypes.VALIDATION_FAILED]: {
+      title: "get.errors.validation.title" as const,
+      description: "get.errors.validation.description" as const,
+    },
+    [EndpointErrorTypes.UNAUTHORIZED]: {
+      title: "get.errors.unauthorized.title" as const,
+      description: "get.errors.unauthorized.description" as const,
+    },
+    [EndpointErrorTypes.FORBIDDEN]: {
+      title: "get.errors.forbidden.title" as const,
+      description: "get.errors.forbidden.description" as const,
+    },
+    [EndpointErrorTypes.CONFLICT]: {
+      title: "get.errors.conflict.title" as const,
+      description: "get.errors.conflict.description" as const,
+    },
+    [EndpointErrorTypes.SERVER_ERROR]: {
+      title: "get.errors.server.title" as const,
+      description: "get.errors.server.description" as const,
+    },
+    [EndpointErrorTypes.UNKNOWN_ERROR]: {
+      title: "get.errors.unknown.title" as const,
+      description: "get.errors.unknown.description" as const,
+    },
+    [EndpointErrorTypes.NETWORK_ERROR]: {
+      title: "get.errors.network.title" as const,
+      description: "get.errors.network.description" as const,
+    },
+    [EndpointErrorTypes.NOT_FOUND]: {
+      title: "get.errors.notFound.title" as const,
+      description: "get.errors.notFound.description" as const,
+    },
+    [EndpointErrorTypes.UNSAVED_CHANGES]: {
+      title: "get.errors.unsavedChanges.title" as const,
+      description: "get.errors.unsavedChanges.description" as const,
+    },
+  },
+
   successTypes: {
-    title: "dashboard.get.success.title",
-    description: "dashboard.get.success.description",
+    title: "get.success.title" as const,
+    description: "get.success.description" as const,
   },
 
   examples: {
     requests: { default: {} },
     responses: {
       default: {
-        terminalsTotal: 3,
-        terminalsActive: 2,
-        openSessionsCount: 1,
-        todayOrderCount: 14,
-        todaySalesTotal: 487.5,
-        refundsToday: { amount: 12.5, count: 2 },
-        refundsByCurrency: [
-          { currency: "EUR", amount: 12.5 },
-          { currency: "USD", amount: 5 },
-        ],
-        salesDay: "2026-12-02",
-        salesByCurrency: [
-          { currency: "EUR", amount: 487.5 },
-          { currency: "USD", amount: 125.1251 },
-        ],
-        currency: "EUR",
-        terminals: [
-          {
-            id: "aabbccdd-e89b-12d3-a456-426614174001",
-            name: "Main Register",
-            location: "Front desk",
-            currency: "EUR",
-            isActive: true,
-            hasOpenSession: true,
-            openSessionId: "bbccddee-e89b-12d3-a456-426614174002",
-          },
-        ],
+        view: {
+          dashboard: POS_DASHBOARD_ALIAS,
+          title: "Tills and day sales",
+          companyId: null,
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
       },
     },
   },
 });
 
-export type PosDashboardGetResponseOutput = typeof GET.types.ResponseOutput;
+export type PosDashboardRequestOutput = typeof GET.types.RequestOutput;
+export type PosDashboardResponseOutput = typeof GET.types.ResponseOutput;
 
 const definitions = { GET } as const;
 export default definitions;

@@ -1,0 +1,112 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    pos: "Kasse",
+  },
+  get: {
+    title: "Kassenzahlen",
+    titleShort: "Zahlen",
+    description:
+      "Verkäufe, Erstattungen und offene Kassen als Zahlen für Dashboards.",
+    fields: {
+      companyId: {
+        label: "Firma",
+        description: "Unternehmen für die Übersicht",
+      },
+      range: "Zeitraum",
+      figures: "Nur diese Zahlen",
+    },
+    figures: {
+      grossSales: {
+        label: "Verkäufe vor Erstattungen",
+      },
+      netSales: {
+        label: "Verkäufe nach Erstattungen",
+        description:
+          "Abgeschlossene Verkäufe abzüglich der Erstattungen im selben Zeitraum",
+      },
+      refunds: {
+        label: "Erstattungen",
+      },
+      openTills: {
+        label: "Offene Kassen",
+      },
+      tills: {
+        label: "Kassen",
+      },
+    },
+    sales: {
+      one: "1 Verkauf",
+      many: "{{count}} Verkäufe",
+    },
+    refunds: {
+      one: "1 Erstattung",
+      many: "{{count}} Erstattungen",
+    },
+    tillsActive: "{{active}} von {{total}} aktiv",
+    columns: {
+      till: "Kasse",
+      location: "Standort",
+      currency: "Währung",
+      status: "Status",
+    },
+    states: {
+      selling: "Verkauft",
+      ready: "Bereit",
+      inactive: "Inaktiv",
+    },
+    actions: {
+      openRegister: "Zur Kasse",
+      reviewShift: "Schicht prüfen",
+      closeTill: "Kasse schließen",
+      openTill: "Kasse öffnen",
+    },
+    links: {
+      sales: "Verkäufe und Kassenbelege",
+      tills: "Kassen verwalten",
+    },
+    errors: {
+      validation: {
+        title: "Validierungsfehler",
+        description: "Ungültige Anfrageparameter",
+      },
+      network: {
+        title: "Netzwerkfehler",
+        description: "Netzwerkverbindungsfehler",
+      },
+      unauthorized: {
+        title: "Nicht autorisiert",
+        description: "Authentifizierung erforderlich",
+      },
+      forbidden: {
+        title: "Verboten",
+        description: "Muss Mitglied dieser Firma sein",
+      },
+      notFound: {
+        title: "Nicht gefunden",
+        description: "Firma nicht gefunden",
+      },
+      server: {
+        title: "Serverfehler",
+        description: "Interner Serverfehler aufgetreten",
+      },
+      unknown: {
+        title: "Unbekannter Fehler",
+        description: "Ein unbekannter Fehler ist aufgetreten",
+      },
+      unsavedChanges: {
+        title: "Ungespeicherte Änderungen",
+        description: "Es gibt ungespeicherte Änderungen",
+      },
+      conflict: {
+        title: "Konflikt",
+        description: "Ein Konflikt ist aufgetreten",
+      },
+    },
+    success: {
+      title: "Erfolg",
+      description: "Übersichtsdaten geladen",
+    },
+  },
+};
