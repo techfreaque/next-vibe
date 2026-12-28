@@ -550999,7 +550999,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "डिफ़ॉल्ट टैक्स रेट",
-          "description": "भिन्न के रूप में: 0.2 का मतलब 20 %।",
+          "presentation": "percent",
           "schema": {
             "def": {
               "type": "optional",
@@ -684995,6 +684995,20 @@
                         "type": "string"
                       }
                     },
+                    "changedCount": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "more": {
                       "def": {
                         "type": "boolean"
@@ -730259,6 +730273,20 @@
                               },
                               "type": "string"
                             }
+                          },
+                          "changedCount": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "optional"
                           },
                           "more": {
                             "def": {

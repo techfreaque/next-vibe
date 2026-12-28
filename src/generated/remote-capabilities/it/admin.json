@@ -551043,7 +551043,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Aliquota IVA predefinita",
-          "description": "Come frazione: 0,2 vuol dire 20 %.",
+          "presentation": "percent",
           "schema": {
             "def": {
               "type": "optional",
@@ -685039,6 +685039,20 @@
                         "type": "string"
                       }
                     },
+                    "changedCount": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "more": {
                       "def": {
                         "type": "boolean"
@@ -730303,6 +730317,20 @@
                               },
                               "type": "string"
                             }
+                          },
+                          "changedCount": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "optional"
                           },
                           "more": {
                             "def": {

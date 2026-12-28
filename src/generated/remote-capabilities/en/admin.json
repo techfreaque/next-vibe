@@ -551008,7 +551008,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Default tax rate",
-          "description": "As a fraction: 0.2 means 20 %.",
+          "presentation": "percent",
           "schema": {
             "def": {
               "type": "optional",
@@ -685004,6 +685004,20 @@
                         "type": "string"
                       }
                     },
+                    "changedCount": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "more": {
                       "def": {
                         "type": "boolean"
@@ -730268,6 +730282,20 @@
                               },
                               "type": "string"
                             }
+                          },
+                          "changedCount": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "optional"
                           },
                           "more": {
                             "def": {

@@ -21880,6 +21880,20 @@
                         "type": "string"
                       }
                     },
+                    "changedCount": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "more": {
                       "def": {
                         "type": "boolean"

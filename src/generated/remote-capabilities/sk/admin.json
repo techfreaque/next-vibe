@@ -551002,7 +551002,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Predvolená sadzba dane",
-          "description": "Ako podiel: 0,2 znamená 20 %.",
+          "presentation": "percent",
           "schema": {
             "def": {
               "type": "optional",
@@ -684998,6 +684998,20 @@
                         "type": "string"
                       }
                     },
+                    "changedCount": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "more": {
                       "def": {
                         "type": "boolean"
@@ -730262,6 +730276,20 @@
                               },
                               "type": "string"
                             }
+                          },
+                          "changedCount": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "optional"
                           },
                           "more": {
                             "def": {
