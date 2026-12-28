@@ -96,49 +96,19 @@ export function withoutAttachmentBytes(
   };
 }
 
-/**
- * Metadata another instance sends for a message. Rows never hold file bytes
- * (the database refuses them), but an older instance can still have some and
- * send them along. Such a file stays with its owner: the entry keeps its name
- * and says that the file is not here. What this instance already has of the
- * same attachment wins, so an own message that comes back loses no file.
- */
-export function receivedMetadata(
-  received: MessageMetadata | null | undefined,
-  local?: MessageMetadata | null,
-): MessageMetadata {
-  if (!received || !Array.isArray(received.attachments)) {
-    return received ?? {};
+/** The base64 bytes an attachment carries itself instead of a link. */
+export function attachedBytes(attachment: StoredAttachment): string | undefined {
+  const url = attachment.url ?? "";
+  if (/^data:/i.test(url)) {
+    return attachment.data || url.slice(url.indexOf(",") + 1);
   }
-  return {
-    ...received,
-    attachments: received.attachments.flatMap(
-      (attachment: StoredAttachment | null): StoredAttachment[] => {
-        if (!attachment || typeof attachment !== "object") {
-          return [];
-        }
-        const { data, ...rest } = attachment;
-        const inline = /^data:/i.test(rest.url ?? "");
-        if (!data && !inline) {
-          return [attachment];
-        }
-        const own = local?.attachments?.find(({ id }) => id === rest.id);
-        if (own) {
-          return [own];
-        }
-        const stored = inline ? "" : (rest.url ?? "");
-        return [
-          { ...rest, url: stored, ...(stored ? {} : { unavailable: true }) },
-        ];
-      },
-    ),
-  };
+  return attachment.data || undefined;
 }
 
 /**
  * Metadata a client may set when it posts a message: attachments only, each
- * validated by the tolerant metadata schema and stripped of bytes. Every other
- * key (toolCall, generatedMedia, creditCost, streamError, votes, queue state,
+ * validated by the tolerant metadata schema. An older app sends the bytes of
+ * a file along; they stay in `data` for storeReceivedFiles. Every other key (toolCall, generatedMedia, creditCost, streamError, votes, queue state,
  * variants, ...) is written by the server and never taken from a request.
  */
 export function clientPostedMetadata(
@@ -148,5 +118,13 @@ export function clientPostedMetadata(
   if (!parsed.success || !parsed.data.attachments) {
     return {};
   }
-  return withoutAttachmentBytes({ attachments: parsed.data.attachments });
+  const files = parsed.data.attachments;
+  const { attachments } = withoutAttachmentBytes({ attachments: files });
+  return {
+    attachments: attachments?.map((attachment, index) => {
+      const file = files[index];
+      const data = file && !attachment.url ? attachedBytes(file) : undefined;
+      return data ? { ...attachment, data } : attachment;
+    }),
+  };
 }

@@ -43,7 +43,6 @@ import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-fiel
 import { z } from "zod";
 
 import type { ChatModelId } from "../../ai-stream/models";
-import { receivedMetadata } from "../attachment-safety";
 import { isDefaultFolderId } from "../config";
 import {
   CHAT_MESSAGE_COLUMNS,
@@ -54,6 +53,7 @@ import {
   type MessageMetadata,
 } from "../db";
 import { ChatMessageRole, ChatMessageRoleDB, ThreadStatusDB } from "../enum";
+import { storeReceivedFiles } from "../storage/received-files";
 
 declare global {
   var __vibeThreadSyncEligibility:
@@ -77,21 +77,6 @@ const pgErrorSchema = z.object({
   column: z.string().optional(),
   message: z.string().optional(),
 });
-
-/** This instance's metadata of a message that arrives with attachments. */
-async function readAttachmentRow(message: {
-  id: string;
-  metadata: MessageMetadata | null;
-}): Promise<MessageMetadata | null> {
-  if (!message.metadata?.attachments?.length) {
-    return null;
-  }
-  const [row] = await db
-    .select({ metadata: chatMessages.metadata })
-    .from(chatMessages)
-    .where(eq(chatMessages.id, message.id));
-  return row?.metadata ?? null;
-}
 
 // ─── Wire Schemas ─────────────────────────────────────────────────────────────
 
@@ -1658,9 +1643,15 @@ export const threadsSyncProvider: SyncProvider = {
                     isAI: remoteMsg.isAI,
                     model: remoteMsg.model,
                     skill: remoteMsg.skill,
-                    metadata: receivedMetadata(
+                    metadata: await storeReceivedFiles(
                       remoteMsg.metadata,
-                      await readAttachmentRow(remoteMsg),
+                      {
+                        path: "sync-update",
+                        threadId: remoteThread.id,
+                        messageId: remoteMsg.id,
+                        owner: { userId },
+                        logger,
+                      },
                     ),
                     updatedAt: new Date(remoteMsg.updatedAt),
                   })
@@ -1696,7 +1687,7 @@ export const threadsSyncProvider: SyncProvider = {
                 isAI: remoteMsg.isAI,
                 model: remoteMsg.model,
                 skill: remoteMsg.skill,
-                metadata: receivedMetadata(remoteMsg.metadata),
+                metadata: remoteMsg.metadata,
                 createdAt: new Date(remoteMsg.createdAt),
                 updatedAt: new Date(remoteMsg.updatedAt),
               });
@@ -1770,6 +1761,17 @@ export const threadsSyncProvider: SyncProvider = {
         !ownedInsertThreadIds.has(row.threadId)
       ) {
         messageInsertRows.splice(i, 1);
+      }
+    }
+    for (const row of messageInsertRows) {
+      if (typeof row.id === "string") {
+        row.metadata = await storeReceivedFiles(row.metadata, {
+          path: "sync-insert",
+          threadId: row.threadId,
+          messageId: row.id,
+          owner: { userId },
+          logger,
+        });
       }
     }
 

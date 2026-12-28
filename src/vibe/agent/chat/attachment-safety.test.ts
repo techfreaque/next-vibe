@@ -5,7 +5,6 @@ import {
   inlineAttachmentMimeType,
   safeAttachmentUrl,
   withoutAttachmentBytes,
-  receivedMetadata,
 } from "./attachment-safety";
 
 describe("inlineAttachmentMimeType", () => {
@@ -148,7 +147,7 @@ describe("safeAttachmentUrl", () => {
 });
 
 describe("clientPostedMetadata", () => {
-  test("keeps only validated attachments without bytes", () => {
+  test("keeps only validated attachments, their bytes for the storage", () => {
     const stored = clientPostedMetadata({
       attachments: [
         {
@@ -181,53 +180,26 @@ describe("clientPostedMetadata", () => {
           filename: "x.png",
           mimeType: "image/png",
           size: 3,
+          data: "AAAA",
         },
       ],
     });
+    const file = { id: "a", filename: "a", mimeType: "image/png", size: 3 };
+    expect(
+      clientPostedMetadata({
+        attachments: [
+          { ...file, url: "data:image/png;base64,AAAA" },
+          { ...file, url: "/files/a.png", data: "AAAA" },
+        ],
+      }).attachments,
+    ).toEqual([
+      { ...file, url: "", data: "AAAA" },
+      { ...file, url: "/files/a.png" },
+    ]);
   });
 
   test("server-owned keys alone store nothing", () => {
     expect(clientPostedMetadata(undefined)).toEqual({});
     expect(clientPostedMetadata({ isQueued: true })).toEqual({});
-  });
-});
-
-describe("metadata another instance sends", () => {
-  const stored = {
-    id: "a",
-    url: "/files/a.png",
-    filename: "a.png",
-    mimeType: "image/png",
-    size: 3,
-  };
-
-  test("never brings file bytes along, and says that the file is missing", () => {
-    expect(
-      receivedMetadata({
-        creditCost: 1,
-        attachments: [{ ...stored, url: "", data: "AAAA" }],
-      }),
-    ).toEqual({
-      creditCost: 1,
-      attachments: [{ ...stored, url: "", unavailable: true }],
-    });
-    expect(
-      receivedMetadata({
-        attachments: [{ ...stored, url: "data:image/png;base64,AAAA" }],
-      }).attachments,
-    ).toEqual([{ ...stored, url: "", unavailable: true }]);
-  });
-
-  test("keeps the own file of a message that comes back", () => {
-    expect(
-      receivedMetadata(
-        { attachments: [{ ...stored, url: "", data: "AAAA" }] },
-        { attachments: [stored] },
-      ).attachments,
-    ).toEqual([stored]);
-    expect(receivedMetadata({ attachments: [stored] })).toEqual({
-      attachments: [stored],
-    });
-    expect(receivedMetadata(null)).toEqual({});
   });
 });

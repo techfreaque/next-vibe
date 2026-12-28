@@ -201,6 +201,7 @@ describe("a peer's word on our thread", () => {
     const handedOut = (await next())?.updatedAt.toISOString();
     await MessagesRemoteRepository.applyRemoteContentDelta({
       ...peerEvent(),
+      payload: {},
       responseData: { messages: [{ id: nextId, content: " and the rest" }] },
     });
 
@@ -217,6 +218,7 @@ describe("a peer's word on our thread", () => {
     const before = (await next())?.updatedAt;
     await MessagesRemoteRepository.applyRemoteContentDelta({
       ...peerEvent(),
+      payload: {},
       responseData: { messages: [{ id: nextId, content: " and the rest" }] },
     });
 

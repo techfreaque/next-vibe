@@ -14,7 +14,7 @@ import {
   mock,
   spyOn,
 } from "bun:test";
-import { eq, sql } from "drizzle-orm";
+import { eq, type SQL, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -35,10 +35,16 @@ import {
   TINY_PNG,
 } from "../../testing/e2e-seed";
 import threadByIdEndpoints from "../../threads/[threadId]/definition";
+import messagesEndpoints from "../../threads/[threadId]/messages/definition";
 import messageByIdEndpoints from "../../threads/[threadId]/messages/[messageId]/definition";
 import { ChatFileRepository } from "../../threads/files/[threadId]/[filename]/repository";
+import { classifyGuestMedia } from "../guest-media-cleanup/selection";
 import { getStorageAdapter } from "../index";
+import { storagePurgeJobs } from "../storage-purge/db";
+import { enqueueStoragePurge } from "../storage-purge/enqueue";
+import { StoragePurgeRepository } from "../storage-purge/repository";
 import { parseStorageFileRef } from "../storage-url";
+import { parseStorageUrl } from "../url-utils";
 import type { MoveInlineAttachmentOutput } from "./definition";
 import * as pause from "./pause";
 import { moveInlineAttachments } from "./repository";
@@ -146,6 +152,21 @@ describe("moving files out of message rows", () => {
       rootFolderId: DefaultFolderId.PRIVATE,
       title: "old files",
     });
+
+  const filesOf = async (threadId = ""): Promise<string[]> =>
+    (await getStorageAdapter().listFilesByThread(threadId)).map(({ id }) => id);
+
+  /** Only these jobs: the dev database may hold others. */
+  async function purgeNow(jobs: SQL): Promise<void> {
+    const rows = await db
+      .select({ id: storagePurgeJobs.id })
+      .from(storagePurgeJobs)
+      .where(jobs);
+    await StoragePurgeRepository.runJobsNow(
+      rows.map(({ id }) => id),
+      logger,
+    );
+  }
 
   async function whoCanOpen(
     threadId: string,
@@ -407,6 +428,110 @@ describe("moving files out of message rows", () => {
     });
     expect(thread.success, JSON.stringify(thread)).toBe(true);
     await waitFor([]);
+  });
+
+  it("deleting the account deletes the moved file, and nobody else's", async () => {
+    const run = crypto.randomUUID().slice(0, 8);
+    const leaving = await createE2EUser(`e2e-move-c-${run}@example.invalid`);
+    const files: Record<string, { threadId: string; id: string }> = {};
+    for (const [name, account] of Object.entries({ leaving, owner })) {
+      const threadId = await seedThread(account, {
+        rootFolderId: DefaultFolderId.PRIVATE,
+        title: "old files",
+      });
+      const id = await seedOldMessage(threadId, account.user.id, [
+        inline("a.png", "image/png", TINY_PNG),
+      ]);
+      await moveOne(id);
+      files[name] = { threadId, id };
+    }
+    await deleteE2EUser(leaving);
+    await purgeNow(eq(storagePurgeJobs.userId, leaving.user.id));
+    expect(await filesOf(files.leaving?.threadId)).toEqual([]);
+    expect(await filesOf(files.owner?.threadId)).toHaveLength(1);
+  });
+
+  it("the retention of guests knows the moved file", async () => {
+    const lead = owner.user.leadId;
+    const threadId = await seedThread(owner, {
+      rootFolderId: DefaultFolderId.BACKGROUND,
+      title: "old files",
+    });
+    await db
+      .update(chatThreads)
+      .set({ userId: null })
+      .where(eq(chatThreads.id, threadId));
+    await moveOne(
+      await seedOldMessage(threadId, lead, [
+        inline("a.png", "image/png", TINY_PNG),
+      ]),
+    );
+    const [file] = await getStorageAdapter().listFilesByThread(threadId);
+    if (!file) {
+      return expect.unreachable("No file was moved");
+    }
+    const verdict = (threads: string[]): string =>
+      classifyGuestMedia(
+        file,
+        new Set(threads),
+        new Set([lead.toLowerCase()]),
+        new Date(Date.now() + 60_000),
+      );
+    // As long as the chat is there the file stays, whatever its age.
+    expect(verdict([threadId.toLowerCase()])).toBe("storedThread");
+    expect(verdict([])).toBe("delete");
+    const jobId = await enqueueStoragePurge(db, {
+      reason: "leadRetention",
+      userId: null,
+      leadIds: [lead],
+      threadIds: [],
+    });
+    await purgeNow(eq(storagePurgeJobs.id, jobId ?? ""));
+    expect(await filesOf(threadId)).toEqual([]);
+  });
+
+  it("a moved file posted into another chat becomes a file of that chat", async () => {
+    const from = await privateThread();
+    const id = await seedOldMessage(from, owner.user.id, [
+      inline("a.png", "image/png", TINY_PNG),
+    ]);
+    await moveOne(id);
+    const [moved] = await readAttachments(id);
+    const copyBy = async (account: E2EAccount): Promise<Attachment[]> => {
+      const threadId = await seedThread(account, {
+        rootFolderId: DefaultFolderId.PRIVATE,
+        title: "copy",
+      });
+      const posted = await sendTestRequest({
+        endpoint: messagesEndpoints.POST,
+        urlPathParams: { threadId },
+        data: {
+          rootFolderId: DefaultFolderId.PRIVATE,
+          role: ChatMessageRole.USER,
+          content: "copy",
+          metadata: { attachments: moved ? [moved] : [] },
+        },
+        user: account.user,
+        toolExecutionContext: undefined,
+      });
+      if (!posted.success) {
+        return expect.unreachable(posted.message);
+      }
+      return readAttachments(posted.data.messageId);
+    };
+    expect(await copyBy(stranger)).toEqual([]);
+    const [copy] = await copyBy(owner);
+    const place = parseStorageUrl(copy?.url ?? "");
+    expect(place?.threadId).not.toBe(from);
+    await db.delete(chatThreads).where(eq(chatThreads.id, from));
+    expect(
+      (
+        await getStorageAdapter().readFileBytes(
+          place?.fileId ?? "",
+          place?.threadId ?? "",
+        )
+      )?.bytes.equals(TINY_PNG),
+    ).toBe(true);
   });
 
   it("a row takes no new file bytes, but an old one can still change", async () => {

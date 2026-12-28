@@ -3,6 +3,12 @@
 -- (883 MB per deleted file). This refuses new bytes from every path, raw SQL,
 -- sync and import included. A row that still holds an old file can be changed:
 -- only bytes it did not hold before are refused.
+--
+-- The trigger needs a lock that readers do not hold up; only a running write
+-- or a vacuum does. A vacuum gives way after deadlock_timeout (1 s), so the
+-- wait is longer than that. If it still fails, the runner starts over.
+SET LOCAL lock_timeout = '3s';
+--> statement-breakpoint
 CREATE FUNCTION chat_messages_refuse_file_bytes() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
