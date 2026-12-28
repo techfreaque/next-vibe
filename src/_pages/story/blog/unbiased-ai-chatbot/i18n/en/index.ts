@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Unbiased AI Chatbot (2026): Compare Uncensored Models",
+    title: "Which AI Chatbot Is Least Biased?",
     description:
-      "Looking for an unbiased AI chatbot? Compare how mainstream, abliterated and UncensoredLM models answer the exact same prompt side by side on {{appName}}.",
+      "No chatbot is neutral on every topic. Learn how to compare the same question across models and spot framing, missing evidence and uneven standards.",
     category: "Guide",
     imageAlt: "Scales weighing the answers of several AI chatbots",
     keywords:
@@ -17,7 +17,7 @@ export const translations = {
       "Why every model leans, how {{count}} models frame the same question differently, and a four-step method to hear every side in one chat.",
   },
   intro: {
-    lead: "Every chatbot says it is balanced. Then it answers one side's question and lectures the other. You notice. Everyone notices. Most people conclude they need the one unbiased AI.",
+    lead: "There is no chatbot that is least biased on every topic. Give several models the same question, then compare what evidence they cite, what they leave out and whether they apply the same standard to opposing views.",
     p2: "It does not exist. What does exist: models with different frames, side by side. On {{appName}} you can put the same question to a mainstream model, an abliterated one and a model with contrary political opinions, in one chat, and judge for yourself.",
   },
   neutral: {

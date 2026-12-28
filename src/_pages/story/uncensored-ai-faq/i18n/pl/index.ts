@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI bez cenzury: co jest za darmo, a co się zapisuje?",
+    title: "Czy {{appName}} jest darmowe? FAQ o czacie bez cenzury",
     description:
-      "Sprawdź, na co wystarczą darmowe kredyty, gdzie zostaje czat incognito, kiedy potrzebujesz klucza API i jak wybrać model bez cenzury.",
+      "Wypróbuj czat AI bez cenzury z darmowymi środkami dla gości, bez konta i karty. Sprawdź, gdzie zapisuje się historia incognito i jak działa API.",
     category: "FAQ",
     imageAlt: "Pytania o AI bez cenzury z konkretnymi odpowiedziami",
     keywords:
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Pytania, które ludzie zadają o czat AI bez cenzury, z odpowiedzią w pierwszym zdaniu. Każda liczba na tej stronie pochodzi na żywo z naszego katalogu modeli i cennika.",
   },
-  lead: "{{appName}} to platforma czatu AI bez cenzury: {{modelCount}} aktualnych modeli czatu od {{labCount}} laboratoriów, w tym {{uncensored}} na poziomie bez cenzury. Goście dostają {{guestCredits}} darmowych kredytów miesięcznie bez zakładania konta. Płatne plany zaczynają się od {{subPrice}} miesięcznie.",
+  lead: "Tak. Możesz wypróbować czat bez cenzury w {{appName}} bez konta i bez karty. Jako gość co miesiąc dostajesz {{guestCredits}} kredytów. Potwierdź raz pełnoletność, wybierz model bez cenzury i zacznij rozmowę.",
   disclosure:
     "Jawnie: to nasza własna strona. Jeśli inna platforma lepiej pasuje do zadania, mówimy to wprost. Dane o platformach pochodzą z naszego porównania ze źródłami.",
   toc: "Na tej stronie",

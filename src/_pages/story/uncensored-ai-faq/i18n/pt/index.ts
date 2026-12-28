@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "IA sem censura: o que é grátis e o que fica salvo?",
+    title: "O {{appName}} é grátis? Dúvidas sobre o chat sem censura",
     description:
-      "Veja o que dá para fazer com créditos grátis, onde ficam as conversas anônimas, quando é preciso ter uma chave de API e como escolher um modelo sem censura.",
+      "Teste o chat de IA sem censura com créditos grátis todo mês, sem conta nem cartão. Veja onde fica o histórico anônimo e o que é preciso para usar a API.",
     category: "FAQ",
     imageAlt: "Perguntas sobre IA sem censura, respondidas",
     keywords:
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "As perguntas que as pessoas fazem sobre chat de IA sem censura, respondidas logo na primeira frase. Todo número desta página é lido ao vivo do nosso catálogo de modelos e da nossa tabela de preços.",
   },
-  lead: "O {{appName}} é uma plataforma de chat de IA sem censura com {{modelCount}} modelos de chat atuais de {{labCount}} laboratórios, {{uncensored}} deles no nível sem censura. Visitantes recebem {{guestCredits}} créditos grátis por mês sem conta. Os planos pagos começam em {{subPrice}} por mês.",
+  lead: "Sim. Dá para testar o chat de IA sem censura no {{appName}} sem conta nem cartão. Como visitante, você recebe {{guestCredits}} créditos por mês. Confirme uma vez que você é maior de idade, escolha um modelo sem censura e comece a conversar.",
   disclosure:
     "Transparência: este é o nosso próprio site. Quando outra plataforma serve melhor para uma tarefa, dizemos isso. Os dados das plataformas vêm da nossa comparação com fontes.",
   toc: "Nesta página",

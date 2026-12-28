@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modelli IA senza censura (2026): codice, fiction e chat",
+    title: "Modelli IA senza censura per codice, narrativa e chat",
     description:
-      "Confronta {{uncensoredCount}} modelli IA senza censura su {{appName}}: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 e UncensoredLM con prezzi live.",
+      "Confronta modelli senza censura e modelli ablati in base all’uso: programmazione, analisi, conversazione, narrativa e punti di vista diversi.",
     category: "Guida ai modelli",
     imageAlt: "Guida di {{appName}} ai modelli senza censura",
     keywords:
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "Punti di forza, finestra di contesto e costo per messaggio a colpo d’occhio.",
   },
   intro: {
-    lead: "Quale modello IA senza censura usare? Oggi ne offriamo {{uncensoredCount}} e la risposta dipende dal lavoro. Codice e analisi: un modello di ragionamento come {{reasoningModel}} o {{coderModel}}. Tanto volume a poco prezzo: {{flashModel}}. Politica, opinioni controcorrente e la narrativa più cupa: {{ownModel}}, il modello con una propria visione del mondo.",
+    lead: "Scegli il modello senza censura in base a quello che vuoi fare. Prova {{coderModel}} per programmare, {{reasoningModel}} per ragionare e {{flashModel}} per le conversazioni quotidiane. Per la narrativa o per esplorare un altro punto di vista politico, fai la stessa richiesta a {{ownModel}} e a un modello ablato.",
     p2: "Ecco chi li offre, in cosa eccellono e dove si fermano. I modelli senza censura sono di due tipi. La maggior parte parte da un modello tradizionale a cui sono stati tolti i rifiuti. Stesso addestramento, stessa visione del mondo. Ora risponde. UncensoredLM appartiene all’altro tipo. È addestrato su libri e documenti banditi dall’Internet mainstream, da cui emergono posizioni politiche controcorrente. Questa differenza conta quando esplori politica, prospettive marginali e narrativa cupa. Per il resto, scegli in base al lavoro da fare.",
     ranking: "Per trovare una raccomandazione per ogni uso, leggi la guida al",
     rankingLink: "miglior LLM senza censura",

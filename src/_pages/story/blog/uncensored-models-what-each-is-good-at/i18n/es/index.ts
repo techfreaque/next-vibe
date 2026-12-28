@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modelos de IA sin censura (2026): código, ficción y chat",
+    title: "Modelos de IA sin censura para programar, escribir y chatear",
     description:
-      "Compara {{uncensoredCount}} modelos de IA sin censura en {{appName}}: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 y UncensoredLM con precios en vivo.",
+      "Compara modelos sin censura y modelos ablacionados según la tarea: código, análisis, conversación, ficción y distintas perspectivas sobre un tema.",
     category: "Guía de modelos",
     imageAlt: "{{appName}}: guía de modelos sin censura",
     keywords:
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "De un vistazo: en qué destaca cada modelo, cuánto texto admite y cuánto cuesta.",
   },
   intro: {
-    lead: "¿Qué modelo de IA sin censura conviene usar? Hoy ofrecemos {{uncensoredCount}} y la respuesta depende de la tarea. Código y análisis: un modelo de razonamiento como {{reasoningModel}} o {{coderModel}}. Mucho volumen por poco dinero: {{flashModel}}. Política, opiniones a contracorriente y la ficción más oscura: {{ownModel}}, el modelo con visión propia del mundo.",
+    lead: "Elige un modelo sin censura según lo que quieras hacer. Prueba {{coderModel}} para programar, {{reasoningModel}} para razonar y {{flashModel}} para conversar. Si escribes ficción o quieres otro punto de vista sobre política, dale la misma instrucción a {{ownModel}} y a un modelo ablacionado.",
     p2: "Estos son sus proveedores, sus puntos fuertes y sus límites. Hay dos tipos de modelos sin censura. En la mayoría, se quitaron los rechazos de un modelo convencional. Mismo entrenamiento, misma visión del mundo. Ahora responde. UncensoredLM es del otro tipo. Se entrenó con libros y documentos prohibidos en el internet convencional y ofrece posturas políticas contrarias a la corriente dominante. Esa diferencia importa al explorar política, perspectivas minoritarias y ficción oscura. Para lo demás, elige según la tarea.",
     ranking:
       "Si prefieres ver las recomendaciones por tarea, consulta la guía del",

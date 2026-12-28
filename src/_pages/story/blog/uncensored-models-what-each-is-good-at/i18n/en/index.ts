@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI Models (2026): Coding, Fiction & Chat",
+    title: "Uncensored AI Models for Coding, Writing and Chat",
     description:
-      "Compare {{uncensoredCount}} live uncensored AI models on {{appName}}: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 and UncensoredLM with live pricing.",
+      "Compare uncensored and abliterated AI models by task. Find options for coding and analysis, everyday chat, fiction and testing opposing viewpoints.",
     category: "Model Guide",
     imageAlt: "{{appName}} uncensored model guide",
     keywords:
@@ -16,7 +16,7 @@ export const translations = {
     subtitle: "Strengths, context windows and costs per message at a glance.",
   },
   intro: {
-    lead: "Which uncensored AI model should you use? We run {{uncensoredCount}} right now, and the answer depends on the job. Code and analysis: a reasoning model like {{reasoningModel}} or {{coderModel}}. Cheap volume: {{flashModel}}. Politics, contrary views and the darkest fiction: {{ownModel}}, the one with its own worldview.",
+    lead: "Choose an uncensored model by task. Try {{coderModel}} for coding, {{reasoningModel}} for reasoning and {{flashModel}} for everyday chat. For fiction or a different take on political questions, compare {{ownModel}} with an abliterated model using the same prompt.",
     p2: "This is the honest tour. Real providers, real strengths, real weaknesses. And two kinds of uncensored. Most models here are mainstream models with the refusals cut out: same training, same worldview, they just stop dodging. UncensoredLM is the other kind: trained on books and documents banned from the mainstream internet, with political takes that run against the mainstream. That difference decides which one you take into politics, views outside the mainstream and the darkest fiction. For everything else, pick by the work in front of you, not by the loudest label.",
     ranking: "For a shortlist by task, see our guide to the",
     rankingLink: "best uncensored LLM",

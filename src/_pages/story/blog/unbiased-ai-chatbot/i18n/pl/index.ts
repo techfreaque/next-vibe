@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Bezstronny chatbot AI (2026): porównaj modele bez cenzury",
+    title: "Który chatbot AI jest najmniej stronniczy?",
     description:
-      "Szukasz bezstronnego chatbota AI? Porównaj na {{appName}}, jak modele mainstreamowe, abliterowane i UncensoredLM odpowiadają na dokładnie to samo pytanie.",
+      "Żaden chatbot nie jest neutralny w każdej sprawie. Sprawdź, jak porównać odpowiedzi na to samo pytanie i dostrzec pominięte dowody oraz podwójne standardy.",
     category: "Poradnik",
     imageAlt: "Waga, która waży odpowiedzi kilku chatbotów AI",
     keywords:
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "Dlaczego każdy model ma swoje skrzywienie, jak {{count}} modeli różnie ujmuje to samo pytanie i metoda w czterech krokach, żeby usłyszeć każdą stronę w jednym czacie.",
   },
   intro: {
-    lead: "Każdy chatbot twierdzi, że jest wyważony. Potem odpowiada na pytanie jednej strony, a drugiej robi wykład. Widzisz to. Wszyscy to widzą. Większość dochodzi do wniosku, że potrzebuje tej jednej, bezstronnej AI.",
+    lead: "Nie ma chatbota, który byłby najmniej stronniczy w każdej dziedzinie. Zadaj kilku modelom to samo pytanie. Sprawdź, na co się powołują, co pomijają i czy oceniają przeciwne stanowiska według tych samych kryteriów.",
     p2: "Takiej nie ma. Są za to modele z różnymi punktami widzenia, obok siebie. Na {{appName}} zadasz to samo pytanie modelowi z głównego nurtu, modelowi abliterowanemu i modelowi z przeciwnymi poglądami politycznymi, w jednym czacie, i ocenisz sam.",
   },
   neutral: {

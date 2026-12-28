@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "IA sans censure : qu’est-ce qui est gratuit ou stocké ?",
+    title: "{{appName}} est-il gratuit ? FAQ du chat IA sans censure",
     description:
-      "À quoi servent les crédits gratuits ? Où restent les chats incognito ? Quand faut-il une clé API ? Toutes les réponses sur l’IA sans censure.",
+      "Essayez le chat IA sans censure avec des crédits gratuits chaque mois, sans compte ni carte. Voyez où reste l’historique incognito et comment accéder à l’API.",
     category: "FAQ",
     imageAlt: "Questions sur l'IA sans censure, avec les réponses",
     keywords:
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Les questions qu'on se pose sur le chat IA sans censure, avec la réponse dès la première phrase. Chaque chiffre de cette page est lu en direct dans notre catalogue de modèles et notre grille tarifaire.",
   },
-  lead: "{{appName}} est une plateforme de chat IA sans censure avec {{modelCount}} modèles de chat actuels issus de {{labCount}} laboratoires, dont {{uncensored}} dans la catégorie sans censure. Les invités reçoivent {{guestCredits}} crédits gratuits par mois, sans compte. Les formules payantes démarrent à {{subPrice}} par mois.",
+  lead: "Oui. Vous pouvez essayer le chat sans censure sur {{appName}} sans compte ni carte. En tant qu’invité, vous recevez {{guestCredits}} crédits par mois. Confirmez une fois votre majorité, puis choisissez un modèle sans censure pour commencer.",
   disclosure:
     "Transparence : ce site est le nôtre. Quand une autre plateforme convient mieux à un usage, nous le disons. Les données sur les plateformes viennent de notre comparatif sourcé.",
   toc: "Sur cette page",

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chatbot IA imparziale (2026): confronta senza censura",
+    title: "Quale chatbot IA è meno di parte?",
     description:
-      "Cerchi un chatbot IA imparziale? Confronta su {{appName}} come i modelli mainstream, abliterati e UncensoredLM rispondono alla stessa domanda senza prediche.",
+      "Nessun chatbot è neutrale su ogni tema. Confronta le risposte alla stessa domanda per riconoscere omissioni, punti di vista parziali e disparità di giudizio.",
     category: "Guida",
     imageAlt: "Una bilancia che pesa le risposte di diversi chatbot IA",
     keywords:
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "Perché ogni modello pende da una parte, come {{count}} modelli inquadrano la stessa domanda in modo diverso e un metodo in quattro passaggi per sentire tutte le parti in un'unica chat.",
   },
   intro: {
-    lead: "Ogni chatbot si dice equilibrato. Poi risponde alla domanda di una parte e fa la predica all'altra. Te ne accorgi. Se ne accorgono tutti. Quasi tutti ne concludono che serve l'unica IA imparziale.",
+    lead: "Non esiste un chatbot meno di parte su qualsiasi argomento. Fai la stessa domanda a più modelli. Guarda quali fonti citano, cosa tralasciano e se usano lo stesso metro per valutare posizioni opposte.",
     p2: "Non esiste. Esistono invece modelli con prospettive diverse, uno accanto all'altro. Su {{appName}} puoi fare la stessa domanda a un modello mainstream, a uno abliterato e a un modello con opinioni politiche controcorrente, in un'unica chat, e giudicare da te.",
   },
   neutral: {

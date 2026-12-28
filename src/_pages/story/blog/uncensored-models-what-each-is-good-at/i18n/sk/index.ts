@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modely AI bez cenzúry (2026): kód, fikcia a chat",
+    title: "Necenzurované modely AI na kód, písanie a čet",
     description:
-      "Porovnaj {{uncensoredCount}} modelov AI bez cenzúry na {{appName}}: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 a UncensoredLM s aktuálnymi cenami.",
+      "Porovnaj necenzurované modely a modely po ablácii podľa využitia: programovanie, analýza, bežný čet, beletria a rôzne pohľady na jednu otázku.",
     category: "Sprievodca modelmi",
     imageAlt: "Sprievodca modelmi bez cenzúry na {{appName}}",
     keywords:
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "Silné stránky, kontextové okná a ceny za správu na jednom mieste.",
   },
   intro: {
-    lead: "Ktorý model AI bez cenzúry si vybrať? Teraz ich máme {{uncensoredCount}} a odpoveď závisí od úlohy. Kód a analýza: uvažujúci model ako {{reasoningModel}} alebo {{coderModel}}. Veľa práce za málo peňazí: {{flashModel}}. Politika, názory proti prúdu a najtemnejšia fikcia: {{ownModel}}, model s vlastným pohľadom na svet.",
+    lead: "Vyber si necenzurovaný model podľa úlohy. Na kód vyskúšaj {{coderModel}}, na zložitejšiu analýzu {{reasoningModel}} a na bežný čet {{flashModel}}. Pri písaní beletrie alebo hľadaní iného pohľadu na politiku zadaj rovnakú úlohu modelu {{ownModel}} aj modelu po ablácii.",
     p2: "Pozrieme sa na konkrétnych poskytovateľov aj na silné stránky a limity ich modelov. Väčšina z nich vychádza z bežných modelov s úpravou, ktorá potláča odmietanie otázok. Pôvodný tréning aj pohľad na svet zostávajú. UncensoredLM trénovali na knihách a dokumentoch zakázaných v hlavnom prúde internetu, preto ponúka aj politické názory mimo neho. Na tomto rozdiele záleží najmä pri politike, názoroch mimo hlavného prúdu a najtemnejšej próze. Pri ostatných úlohách sa riaď tým, čo potrebuješ urobiť.",
     ranking: "Ak chcete odporúčanie na konkrétnu úlohu, zistite, ako vybrať",
     rankingLink: "najlepší LLM bez cenzúry",

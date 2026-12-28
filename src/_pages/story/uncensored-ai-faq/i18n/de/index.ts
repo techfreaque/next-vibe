@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte KI: Was ist gratis, was wird gespeichert?",
+    title: "Ist {{appName}} kostenlos? FAQ zum unzensierten KI-Chat",
     description:
-      "Was kannst du mit Gratis-Credits machen? Wo bleiben Inkognito-Chats? Wann brauchst du einen API-Schlüssel? Antworten rund um unzensierte KI.",
+      "Teste den unzensierten KI-Chat mit monatlichen Gratis-Credits, ohne Konto oder Karte. Erfahre, wo dein Inkognito-Verlauf bleibt und wie du die API nutzt.",
     category: "FAQ",
     imageAlt: "Fragen zu unzensierter KI, klar beantwortet",
     keywords:
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Die häufigsten Fragen zu unzensiertem KI-Chat, beantwortet im ersten Satz. Jede Zahl auf dieser Seite kommt live aus unserem Modellkatalog und unserer Preisliste.",
   },
-  lead: "{{appName}} ist eine Plattform für unzensierten KI-Chat mit {{modelCount}} aktuelle Chat-Modellen von {{labCount}} Laboren, {{uncensored}} davon in der unzensierten Stufe. Gäste bekommen ohne Konto {{guestCredits}} Gratis-Credits im Monat. Bezahlte Tarife starten bei {{subPrice}} im Monat.",
+  lead: "Ja. Auf {{appName}} kannst du unzensierte KI ohne Konto und ohne Karte ausprobieren. Als Gast bekommst du jeden Monat {{guestCredits}} Credits. Bestätige einmal, dass du volljährig bist, wähle ein unzensiertes Modell und leg los.",
   disclosure:
     "Offenlegung: Das ist unsere eigene Seite. Wo eine andere Plattform für eine Aufgabe besser passt, sagen wir das. Die Plattformfakten stammen aus unserem Vergleich mit Quellenangaben.",
   toc: "Auf dieser Seite",

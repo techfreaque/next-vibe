@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modelos de IA sem censura (2026): código, ficção e chat",
+    title: "Modelos de IA sem censura para código, escrita e chat",
     description:
-      "Compare {{uncensoredCount}} modelos de IA sem censura no {{appName}}: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 e UncensoredLM com preços ao vivo.",
+      "Compare modelos sem censura e modelos ablacionados por tarefa: programação, análise, conversa, ficção e diferentes visões sobre o mesmo tema.",
     category: "Guia de modelos",
     imageAlt: "Guia de modelos sem censura do {{appName}}",
     keywords:
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "Pontos fortes, janela de contexto e custo por mensagem numa só tabela.",
   },
   intro: {
-    lead: "Qual modelo de IA sem censura usar? Hoje rodamos {{uncensoredCount}}, e a resposta depende da tarefa. Código e análise: um modelo de raciocínio como {{reasoningModel}} ou {{coderModel}}. Muito volume por pouco dinheiro: {{flashModel}}. Política, opiniões contra a corrente e a ficção mais sombria: {{ownModel}}, o modelo com visão de mundo própria.",
+    lead: "Escolha um modelo sem censura de acordo com a tarefa. Experimente {{coderModel}} para programar, {{reasoningModel}} para problemas de raciocínio e {{flashModel}} para conversas do dia a dia. Para escrever ficção ou explorar outro ponto de vista político, envie o mesmo pedido a {{ownModel}} e a um modelo ablacionado.",
     p2: "Este é o tour honesto. Provedores reais, pontos fortes reais, fraquezas reais. E dois tipos de sem censura. A maioria dos modelos aqui são modelos mainstream com as recusas cortadas: mesmo treino, mesma visão de mundo, eles só param de fugir da pergunta. O UncensoredLM é o outro tipo: treinado com livros e documentos banidos da internet mainstream, com posições políticas que vão contra o mainstream. Essa diferença decide qual você leva para política, visões fora do mainstream e a ficção mais sombria. Para todo o resto, escolha pelo trabalho que você tem na frente, não pelo rótulo mais chamativo.",
     ranking: "Se quiser uma indicação por tarefa, confira nosso guia sobre o",
     rankingLink: "melhor LLM sem censura",

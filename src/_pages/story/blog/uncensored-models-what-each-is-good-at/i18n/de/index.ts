@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte KI-Modelle (2026): Code, Fiktion & Chat",
+    title: "Unzensierte KI-Modelle für Code, Geschichten und Chat",
     description:
-      "Vergleiche {{uncensoredCount}} aktive unzensierte KI-Modelle auf {{appName}}: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 und UncensoredLM mit Preisen.",
+      "Vergleiche unzensierte und abliterierte Modelle nach Einsatzgebiet: für Code und Analyse, alltägliche Fragen, Geschichten und unterschiedliche Sichtweisen.",
     category: "Modell-Guide",
     imageAlt: "{{appName}} Guide zu unzensierten Modellen",
     keywords:
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "Stärken, Kontextfenster und Kosten pro Nachricht auf einen Blick.",
   },
   intro: {
-    lead: "Welches unzensierte KI-Modell solltest du nehmen? Wir betreiben aktuell {{uncensoredCount}}, und die Antwort hängt von der Aufgabe ab. Code und Analyse: ein Reasoning-Modell wie {{reasoningModel}} oder {{coderModel}}. Viel Volumen für wenig Geld: {{flashModel}}. Politik, Gegenpositionen und die dunkelste Fiktion: {{ownModel}}, das Modell mit eigenem Weltbild.",
+    lead: "Wähle ein unzensiertes Modell passend zu deiner Aufgabe. Probier {{coderModel}} für Code, {{reasoningModel}} für knifflige Analysen und {{flashModel}} für alltägliche Fragen. Für Geschichten oder einen anderen Blick auf politische Themen kannst du {{ownModel}} und einem abliterierten Modell dieselbe Aufgabe geben.",
     p2: "Das ist die ehrliche Tour. Echte Anbieter, echte Stärken, echte Schwächen. Und zwei Sorten unzensiert. Die meisten Modelle hier sind Mainstream-Modelle ohne Verweigerungen: gleiches Training, gleiches Weltbild, sie weichen nur nicht mehr aus. UncensoredLM ist die andere Sorte: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind, mit politischen Positionen gegen den Mainstream. Dieser Unterschied entscheidet, welches Modell du für Politik, Sichtweisen abseits des Mainstreams und die düsterste Fiktion nimmst. Für alles andere wählst du nach der Aufgabe, die gerade vor dir liegt, nicht nach dem lautesten Etikett.",
     ranking: "Die Empfehlungen nach Einsatzgebiet stehen im Vergleich zum",
     rankingLink: "besten unzensierten LLM",

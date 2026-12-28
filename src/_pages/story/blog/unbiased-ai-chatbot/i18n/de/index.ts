@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unvoreingenommener KI-Chatbot (2026): Modelle vergleichen",
+    title: "Welcher KI-Chatbot ist am wenigsten voreingenommen?",
     description:
-      "Kein KI-Chatbot ist neutral. Vergleiche auf {{appName}} direkt, wie Mainstream-, abliterierte Modelle und UncensoredLM dieselbe Frage beantworten.",
+      "Kein KI-Chatbot urteilt bei jedem Thema neutral. So vergleichst du Antworten auf dieselbe Frage und erkennst einseitige Deutungen und fehlende Belege.",
     category: "Ratgeber",
     imageAlt: "Eine Waage wiegt die Antworten mehrerer KI-Chatbots",
     keywords:
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "Warum jedes Modell eine Schlagseite hat, wie {{count}} Modelle dieselbe Frage unterschiedlich rahmen und eine Methode in vier Schritten, mit der du alle Seiten in einem Chat hörst.",
   },
   intro: {
-    lead: "Jeder Chatbot behauptet, ausgewogen zu sein. Dann beantwortet er die Frage der einen Seite und belehrt die andere. Du merkst das. Alle merken das. Die meisten ziehen daraus den Schluss, sie bräuchten die eine neutrale KI.",
+    lead: "Kein Chatbot ist bei allen Themen gleichermaßen unvoreingenommen. Stell mehreren Modellen dieselbe Frage. Achte darauf, welche Belege sie nennen, was sie weglassen und ob sie gegensätzliche Standpunkte mit demselben Maß messen.",
     p2: "Die gibt es nicht. Was es gibt: Modelle mit unterschiedlichem Blickwinkel, nebeneinander. Auf {{appName}} stellst du dieselbe Frage einem Mainstream-Modell, einem abliterierten Modell und einem Modell mit politischen Gegenpositionen, in einem Chat, und urteilst selbst.",
   },
   neutral: {

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Model AI Tanpa Sensor (2026): Coding, Fiksi & Chat",
+    title: "Model AI Tanpa Sensor untuk Coding, Menulis, dan Chat",
     description:
-      "Bandingkan {{uncensoredCount}} model AI tanpa sensor di {{appName}}: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4, dan UncensoredLM beserta harganya.",
+      "Bandingkan model tanpa sensor dan model hasil ablasi untuk pemrograman, analisis, obrolan harian, fiksi, dan mencari sudut pandang lain.",
     category: "Panduan model",
     imageAlt: "Panduan model tanpa sensor {{appName}}",
     keywords:
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "Lihat keunggulan, panjang konteks, dan biaya per pesan untuk setiap model.",
   },
   intro: {
-    lead: "Model AI tanpa sensor mana yang sebaiknya Anda pakai? Saat ini kami menjalankan {{uncensoredCount}}, dan jawabannya tergantung tugas. Kode dan analisis: model penalaran seperti {{reasoningModel}} atau {{coderModel}}. Volume besar dengan biaya kecil: {{flashModel}}. Politik, pandangan yang melawan arus, dan fiksi paling gelap: {{ownModel}}, model dengan cara pandang sendiri.",
+    lead: "Pilih model tanpa sensor sesuai kebutuhan. Coba {{coderModel}} untuk menulis kode, {{reasoningModel}} untuk soal yang perlu penalaran, dan {{flashModel}} untuk obrolan harian. Untuk fiksi atau pandangan politik yang berbeda, beri {{ownModel}} dan satu model hasil ablasi perintah yang sama.",
     p2: "Ini tur yang jujur. Penyedia nyata, kekuatan nyata, kelemahan nyata. Dan ada dua jenis tanpa sensor. Kebanyakan model di sini adalah model mainstream yang penolakannya dipotong: pelatihan sama, pandangan dunia sama, hanya berhenti mengelak. UncensoredLM adalah jenis lainnya: dilatih dengan buku dan dokumen yang dilarang di internet mainstream, dengan sikap politik yang berlawanan dengan arus utama. Perbedaan itu menentukan model mana yang Anda bawa untuk politik, pandangan di luar arus utama, dan fiksi paling kelam. Untuk sisanya, pilih berdasarkan pekerjaan di depan Anda, bukan label yang paling nyaring.",
     ranking: "Untuk rekomendasi sesuai kebutuhanmu, lihat panduan",
     rankingLink: "LLM tanpa sensor terbaik",
