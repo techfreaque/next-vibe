@@ -300,6 +300,13 @@ export function missedFinishVerdict(
 }
 
 /**
+ * The latest Stop of each thread. Its own wait decides when the button is free
+ * again: the timer of an earlier Stop, whose answer had long ended, cut the
+ * wait of the next one short (prod 0MRyEZtzAHWSElAZ, 9qxI9-qMYSUZPQjI).
+ */
+const latestStops = new Map<string, symbol>();
+
+/**
  * Execute the full client-side cancel lifecycle for a thread.
  *
  * The 15 s safety timeout bounds ONLY the post-ACK wait for the server's
@@ -357,6 +364,16 @@ export async function executeCancelStream({
   stopAudio();
 
   // Set aborting - shows spinner on stop button until stream-finished arrives
+  const thisStop = Symbol(threadId);
+  latestStops.set(threadId, thisStop);
+  const isWaiting = (): boolean =>
+    latestStops.get(threadId) === thisStop && isAborting(threadId);
+  const settle = (): void => {
+    if (latestStops.get(threadId) === thisStop) {
+      latestStops.delete(threadId);
+      clearThread(threadId);
+    }
+  };
   setAborting(threadId, true);
 
   const cancelStartedAt = Date.now();
@@ -388,7 +405,7 @@ export async function executeCancelStream({
   };
   const onSafetyTimeout = (): void => {
     safetyTimeout = null;
-    if (!isAborting(threadId)) {
+    if (!isWaiting()) {
       return;
     }
     // A hidden tab suspends its WebSocket, so the courtesy stream-finished
@@ -401,7 +418,7 @@ export async function executeCancelStream({
           return;
         }
         stopWatching();
-        if (!isAborting(threadId)) {
+        if (!isWaiting()) {
           return;
         }
         logger.info("Cancel settled from the acknowledged cancel on resume", {
@@ -411,7 +428,7 @@ export async function executeCancelStream({
             : attempt.requestId,
           elapsedMs: Date.now() - cancelStartedAt,
         });
-        clearThread(threadId);
+        settle();
       });
       return;
     }
@@ -434,7 +451,7 @@ export async function executeCancelStream({
           elapsedMs: Date.now() - cancelStartedAt,
         },
       );
-      clearThread(threadId);
+      settle();
       return;
     }
     const resend = attempt.resend;
@@ -465,7 +482,7 @@ export async function executeCancelStream({
       visibilityState: getVisibility(),
       channelDelivery: describeThreadDelivery(threadId),
     };
-    clearThread(threadId);
+    settle();
     // Cause still open (prod Ba6Kg9la / eFUn1RZc: cancel acknowledged
     // "cancelled" in 0.3 s on a visible page with the thread open, no
     // stream-finished in 15 s). The socket and channel state above and the
@@ -494,7 +511,7 @@ export async function executeCancelStream({
     clearSafetyTimeout();
     // If stream-finished already arrived over WS before the HTTP 200 body
     // finished reading, aborting is already cleared and no timer is needed.
-    if (!isAborting(threadId)) {
+    if (!isWaiting()) {
       return;
     }
     safetyTimeout = setTimeout(
@@ -504,7 +521,7 @@ export async function executeCancelStream({
   };
   const finish = (): void => {
     clearSafetyTimeout();
-    clearThread(threadId);
+    settle();
   };
 
   // Placeholder ids (e.g. "new" before the thread exists) have nothing to

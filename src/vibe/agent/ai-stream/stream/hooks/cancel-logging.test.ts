@@ -330,6 +330,64 @@ describe("executeCancelStream safety timeout lifecycle", () => {
   });
 });
 
+describe("executeCancelStream with a second Stop in the same thread", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("leaves the wait of the newer Stop alone when the first one's time is up (prod 0MRyEZtzAHWSElAZ)", async () => {
+    jest.useFakeTimers();
+    const { logger, warnings } = createTestLogger();
+    const threadId = "7c488722-4da4-47b9-bd86-8a54ca81f9c5";
+    let aborting = false;
+    const stop = (requestId: string): Promise<void> =>
+      executeCancelStream({
+        threadId,
+        logger,
+        postAtCancel: null,
+        sendCancel: async ({ onRequestId }) => {
+          onRequestId(requestId);
+          return success({ cancelled: true });
+        },
+        setAborting: (_id, value) => {
+          aborting = value;
+        },
+        clearThread: () => {
+          aborting = false;
+        },
+        isAborting: () => aborting,
+        isPending: () => false,
+        isIncognito: () => true,
+        stopAudio: () => undefined,
+        getOnline: () => true,
+        getVisibility: () => "visible",
+      });
+
+    await stop("11111111-1111-4111-8111-111111111111");
+    // stream-finished ends the first Stop. The person asks again and stops
+    // that answer too, just before the first timer runs out.
+    aborting = false;
+    jest.advanceTimersByTime(CANCEL_STREAM_FINISHED_SAFETY_MS - 200);
+    await stop("22222222-2222-4222-8222-222222222222");
+    jest.advanceTimersByTime(200);
+    expect(aborting).toBe(true);
+    expect(warnings).toHaveLength(0);
+
+    // The newer Stop still has its own full wait.
+    jest.advanceTimersByTime(CANCEL_STREAM_FINISHED_SAFETY_MS - 201);
+    expect(aborting).toBe(true);
+    jest.advanceTimersByTime(1);
+    expect(aborting).toBe(false);
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatchObject({
+      context: { requestId: "22222222-2222-4222-8222-222222222222" },
+    });
+  });
+});
+
 describe("executeCancelStream safety timeout evidence", () => {
   afterEach(() => {
     jest.useRealTimers();
