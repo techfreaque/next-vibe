@@ -473,6 +473,9 @@ export const translations: typeof enTranslations = {
       "endpoint-not-available":
         "Endpoint untuk mengubah teks menjadi suara tidak tersedia",
       "failed-to-play": "Gagal memutar audio",
+      "sound-ready": "Suaranya sudah siap",
+      "tap-speaker-again":
+        "Browser Anda belum memutarnya. Ketuk ikon speaker sekali lagi untuk mendengarkan.",
       "conversion-failed": "Gagal mengubah teks menjadi suara",
       "failed-to-generate": "Gagal membuat audio",
     },

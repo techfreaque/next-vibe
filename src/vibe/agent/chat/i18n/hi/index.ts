@@ -466,6 +466,9 @@ export const translations: typeof enTranslations = {
     tts: {
       "endpoint-not-available": "टेक्स्ट-टू-स्पीच एंडपॉइंट उपलब्ध नहीं है",
       "failed-to-play": "ऑडियो नहीं चल सका",
+      "sound-ready": "आवाज़ तैयार है",
+      "tap-speaker-again":
+        "आपके ब्राउज़र ने इसे शुरू नहीं किया। सुनने के लिए स्पीकर पर फिर से टैप करें।",
       "conversion-failed": "TTS कन्वर्ज़न फ़ेल हो गया",
       "failed-to-generate": "ऑडियो जनरेट नहीं हो सका",
     },

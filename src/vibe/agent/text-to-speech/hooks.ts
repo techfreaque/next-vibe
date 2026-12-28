@@ -9,6 +9,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { getVisibilityState } from "next-vibe/ui/lib/dom";
@@ -413,6 +414,10 @@ export function useTTSAudio({
           error: t("hooks.tts.failed-to-play"),
           isPlaying: false,
         });
+        toast({
+          title: t("hooks.tts.failed-to-play"),
+          variant: "destructive",
+        });
 
         const refs2 = getTtsRefs(messageId);
         refs2.isProcessing = false;
@@ -480,9 +485,13 @@ export function useTTSAudio({
           }
           // Autoplay policy rejects play() once the click's user activation
           // has expired during the TTS fetch or the click-time prime was
-          // rejected. The fetched chunk is kept below so the next tap plays it.
-          if (isAutoplayBlocked) {
-            logger.warn("TTS: Autoplay blocked by browser", playFailureMeta);
+          // rejected. The fetched chunk is kept below and the person is told
+          // that the next tap plays it, like the voice call's tap-to-play.
+          if (isAutoplayBlocked && canRetryCachedChunk) {
+            logger.info(
+              OperationalOutcome.TTS_AUTOPLAY_BLOCKED,
+              playFailureMeta,
+            );
           } else {
             logger.error("TTS: Failed to play chunk", playFailureMeta);
           }
@@ -497,6 +506,17 @@ export function useTTSAudio({
           setStore(messageId, {
             error: t("hooks.tts.failed-to-play"),
             isPlaying: false,
+          });
+          // The speaker button only goes quiet: without a word the person
+          // waits for a sound that never comes.
+          toast({
+            title: canRetryCachedChunk
+              ? t("hooks.tts.sound-ready")
+              : t("hooks.tts.failed-to-play"),
+            description: canRetryCachedChunk
+              ? t("hooks.tts.tap-speaker-again")
+              : undefined,
+            variant: canRetryCachedChunk ? "default" : "destructive",
           });
 
           const refs2 = getTtsRefs(messageId);

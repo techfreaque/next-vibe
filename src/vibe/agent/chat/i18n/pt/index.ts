@@ -478,6 +478,9 @@ export const translations: typeof enTranslations = {
       "endpoint-not-available":
         "O endpoint de conversão de texto em fala está indisponível",
       "failed-to-play": "Não foi possível reproduzir o áudio",
+      "sound-ready": "O áudio está pronto",
+      "tap-speaker-again":
+        "O navegador não o iniciou. Toque de novo no alto-falante para ouvir.",
       "conversion-failed": "Falha ao converter texto em fala",
       "failed-to-generate": "Não foi possível gerar o áudio",
     },

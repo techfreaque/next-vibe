@@ -473,6 +473,9 @@ export const translations: typeof enTranslations = {
       "endpoint-not-available":
         "Rozhranie na prevod textu na reč nie je dostupné",
       "failed-to-play": "Zvuk sa nepodarilo prehrať",
+      "sound-ready": "Zvuk je pripravený",
+      "tap-speaker-again":
+        "Prehliadač ho nespustil. Ťuknite ešte raz na reproduktor.",
       "conversion-failed": "Prevod textu na reč zlyhal",
       "failed-to-generate": "Zvuk sa nepodarilo vytvoriť",
     },
