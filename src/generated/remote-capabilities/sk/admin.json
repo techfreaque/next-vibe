@@ -614971,6 +614971,10 @@
                   "label": "enums.providerFilter.stripe"
                 },
                 {
+                  "value": "enums.providerFilter.whop",
+                  "label": "enums.providerFilter.whop"
+                },
+                {
                   "value": "enums.providerFilter.nowpayments",
                   "label": "enums.providerFilter.nowpayments"
                 }
@@ -614985,6 +614989,7 @@
                       "entries": {
                         "ANY": "enums.providerFilter.any",
                         "STRIPE": "enums.providerFilter.stripe",
+                        "WHOP": "enums.providerFilter.whop",
                         "NOWPAYMENTS": "enums.providerFilter.nowpayments"
                       }
                     },
@@ -614992,11 +614997,13 @@
                     "enum": {
                       "ANY": "enums.providerFilter.any",
                       "STRIPE": "enums.providerFilter.stripe",
+                      "WHOP": "enums.providerFilter.whop",
                       "NOWPAYMENTS": "enums.providerFilter.nowpayments"
                     },
                     "options": [
                       "enums.providerFilter.any",
                       "enums.providerFilter.stripe",
+                      "enums.providerFilter.whop",
                       "enums.providerFilter.nowpayments"
                     ]
                   }
