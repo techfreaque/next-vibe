@@ -33,6 +33,7 @@ async function modelOf(
       openRouter: true,
       nanoGPT: true,
       veniceAI: true,
+      uncensoredAI: true,
       claudeCode: false,
       unbottledSystem: false,
       unbottledForce: false,
