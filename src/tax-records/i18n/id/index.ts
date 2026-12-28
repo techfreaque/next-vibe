@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   fields: {
     company: "Perusahaan",
     year: "Tahun kalender",
-    month: "Bulan (1 sampai 12)",
+    month: "Bulan",
     monthHelp: "Kosongkan kolom untuk melihat satu tahun kalender penuh.",
     page: "Halaman",
     id: "ID catatan",
@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
     from: "Mulai",
     until: "Sebelum",
     method: "Metode pencatatan",
+    wholeYear: "Setahun penuh",
   },
   methods: {
     actual: "Biaya aktual",

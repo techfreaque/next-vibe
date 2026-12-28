@@ -25,6 +25,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { AdvanceFrequency } from "../enum";
+import { useCurrentYear } from "../use-current-year";
 import type definition from "./definition";
 
 export function TaxAdvancesWidget({
@@ -37,6 +38,7 @@ export function TaxAdvancesWidget({
   const locale = useWidgetLocale();
   const intlLocale = toIntlLocale(locale);
   const c = field.children;
+  useCurrentYear("taxYear");
 
   return (
     <AdminForm
@@ -130,6 +132,7 @@ export function TaxAdvancesWidget({
         />
         <NumberFieldWidget
           fieldName="baseTax"
+          presentation="money"
           field={withValue(c.baseTax, undefined, null)}
         />
         <IntFieldWidget

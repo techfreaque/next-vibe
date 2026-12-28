@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   fields: {
     company: "कंपनी",
     year: "कैलेंडर वर्ष",
-    month: "महीना (1 से 12)",
+    month: "महीना",
     monthHelp: "पूरा वर्ष देखने के लिए यह फ़ील्ड खाली छोड़ें।",
     page: "पेज",
     id: "रिकॉर्ड आईडी",
@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
     from: "इस तारीख से",
     until: "इस तारीख से पहले",
     method: "रिकॉर्ड रखने का तरीका",
+    wholeYear: "पूरा साल",
   },
   methods: {
     actual: "वास्तविक खर्च",

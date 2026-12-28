@@ -26,6 +26,7 @@ export function AdminReport({
   filters,
   more,
   submit,
+  actions,
   notice,
   children,
 }: {
@@ -37,6 +38,8 @@ export function AdminReport({
   /** Filters most people never touch, folded away. */
   more?: { title: string; expanded?: boolean; content: ReactNode };
   submit: ReactNode;
+  /** Buttons next to the title, such as adding a record to the report. */
+  actions?: ReactNode;
   notice?: ReactNode;
   /** The calculated report. */
   children?: ReactNode;
@@ -44,7 +47,12 @@ export function AdminReport({
   useReportOnOpen(runFor);
   return (
     <WidgetShell layout="page">
-      <WidgetHeader size="page" title={title} subtitle={description} />
+      <WidgetHeader
+        size="page"
+        title={title}
+        subtitle={description}
+        actions={actions}
+      />
       <FormAlertWidget field={{}} />
       {notice}
       <CompactFieldHelpContext.Provider value="informative">

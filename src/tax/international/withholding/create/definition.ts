@@ -72,7 +72,7 @@ const { POST } = createEndpoint({
       }),
       counterpartyCountry: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.COUNTRY_SELECT,
         label: "fields.counterpartyCountry" as const,
         description: "fields.counterpartyCountryHelp" as const,
         schema: z

@@ -66,7 +66,8 @@ export const translations: typeof enTranslations = {
     direction: "प्रकार",
     payeeName: "पाने वाला या भुगतान करने वाला",
     counterpartyCountry: "निवास का देश",
-    counterpartyCountryHelp: "दो अक्षरों का कोड, जैसे US या CZ।",
+    counterpartyCountryHelp:
+      "दूसरा पक्ष कर के लिए किस देश का निवासी है, जैसे US या CZ।",
     incomeType: "आय का प्रकार",
     paymentDate: "भुगतान की तारीख",
     currency: "मुद्रा",

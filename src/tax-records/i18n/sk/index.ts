@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   fields: {
     company: "Subjekt",
     year: "Kalendárny rok",
-    month: "Mesiac (1 až 12)",
+    month: "Mesiac",
     monthHelp: "Na zobrazenie celého kalendárneho roka nechajte pole prázdne.",
     page: "Strana",
     id: "Identifikátor záznamu",
@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
     from: "Od",
     until: "Pred",
     method: "Spôsob evidencie",
+    wholeYear: "Celý rok",
   },
   methods: {
     actual: "Preukázateľné výdavky",

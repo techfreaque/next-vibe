@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   fields: {
     company: "Unternehmen",
     year: "Kalenderjahr",
-    month: "Monat (1 bis 12)",
+    month: "Monat",
     monthHelp: "Für das gesamte Kalenderjahr leer lassen.",
     page: "Seite",
     id: "Beleg-ID",
@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
     from: "Von",
     until: "Bis ausschließlich",
     method: "Methode der Steueraufzeichnungen",
+    wholeYear: "Ganzes Jahr",
   },
   methods: {
     actual: "Tatsächliche Betriebsausgaben",

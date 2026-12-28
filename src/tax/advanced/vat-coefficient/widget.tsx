@@ -20,6 +20,7 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { useCurrentYear } from "../use-current-year";
 import type definition from "./definition";
 
 export function VatCoefficientWidget({
@@ -31,6 +32,7 @@ export function VatCoefficientWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const intlLocale = toIntlLocale(useWidgetLocale());
   const c = field.children;
+  useCurrentYear("taxYear");
   const money = (amount: number, currency: string): string =>
     formatMoney(amount, currency, intlLocale);
 
@@ -105,18 +107,22 @@ export function VatCoefficientWidget({
         />
         <NumberFieldWidget
           fieldName="taxableSupplies"
+          presentation="money"
           field={withValue(c.taxableSupplies, undefined, null)}
         />
         <NumberFieldWidget
           fieldName="exemptSupplies"
+          presentation="money"
           field={withValue(c.exemptSupplies, undefined, null)}
         />
         <NumberFieldWidget
           fieldName="provisionalPercent"
+          presentation="quantity"
           field={withValue(c.provisionalPercent, undefined, null)}
         />
         <NumberFieldWidget
           fieldName="mixedInputVat"
+          presentation="money"
           field={withValue(c.mixedInputVat, undefined, null)}
         />
       </AdminFormSection>

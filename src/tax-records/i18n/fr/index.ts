@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   fields: {
     company: "Entreprise",
     year: "Année civile",
-    month: "Mois (de 1 à 12)",
+    month: "Mois",
     monthHelp: "Laissez ce champ vide pour afficher toute l’année civile.",
     page: "Page",
     id: "Identifiant de l’écriture",
@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
     from: "Du",
     until: "Avant le",
     method: "Méthode de suivi",
+    wholeYear: "Toute l’année",
   },
   methods: {
     actual: "Frais réels",

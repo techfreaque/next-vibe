@@ -7,6 +7,13 @@ import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -48,6 +55,9 @@ import { exampleCompany } from "./fields";
 import { recordYearSchema } from "./period";
 import { permitsClassification } from "./profile";
 
+const ALL_MONTHS = "all";
+const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
 export function TaxRecordsWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
@@ -69,6 +79,10 @@ export function TaxRecordsWidget(): JSX.Element {
         result.period.month === appliedMonth))
       ? result
       : undefined;
+  const monthName = new Intl.DateTimeFormat(toIntlLocale(locale), {
+    month: "long",
+    timeZone: "UTC",
+  });
   const numbers = new Intl.NumberFormat(toIntlLocale(locale), {
     useGrouping: false,
   });
@@ -162,30 +176,35 @@ export function TaxRecordsWidget(): JSX.Element {
           </Div>
           <Div className="flex flex-col gap-1">
             <Label htmlFor="tax-record-month">{t("fields.month")}</Label>
-            <Input
-              id="tax-record-month"
-              aria-describedby="tax-record-month-help"
-              keyboardType="numeric"
-              maxLength={2}
-              value={String(month ?? "")}
-              onChange={(event) => {
-                const typed = event.target.value;
+            <Select
+              value={month ? String(month) : ALL_MONTHS}
+              onValueChange={(next) => {
                 form.setValue(
                   "month",
-                  /^\d+$/u.test(typed) ? Number(typed) : undefined,
-                  {
-                    shouldDirty: true,
-                  },
+                  next === ALL_MONTHS ? undefined : Number(next),
+                  { shouldDirty: true },
                 );
                 form.setValue("page", 1, { shouldDirty: true });
               }}
-            />
-            <Span
-              id="tax-record-month-help"
-              className="text-xs text-muted-foreground"
             >
-              {t("fields.monthHelp")}
-            </Span>
+              <SelectTrigger
+                id="tax-record-month"
+                aria-label={t("fields.month")}
+                className="min-w-48"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_MONTHS}>
+                  {t("fields.wholeYear")}
+                </SelectItem>
+                {MONTHS.map((entry) => (
+                  <SelectItem key={entry} value={String(entry)}>
+                    {monthName.format(Date.UTC(2026, entry - 1, 1))}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </Div>
         </Div>
       )}

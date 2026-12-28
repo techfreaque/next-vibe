@@ -56,7 +56,8 @@ export function ToolReadCaption({
         : t("scope.through", { date: date(to) });
   const prior = comparison ?? scope.comparison;
   // Reports and dashboards show live figures: the reader needs their company
-  // and period, never the time the query ran or that no period was sent.
+  // and period, never the time the query ran or whether
+  // the form was sent.
   const readsLive = kind === "report" || kind === "dashboard";
   const freshness =
     scope.sourceTime !== undefined
@@ -66,7 +67,9 @@ export function ToolReadCaption({
           ? undefined
           : t("scope.queryUpdated", { time: timestamp.format(updatedAt) })
         : basis === "draft"
-          ? t("scope.notSubmitted")
+          ? readsLive
+            ? undefined
+            : t("scope.notSubmitted")
           : basis === "read"
             ? readsLive
               ? undefined
@@ -78,7 +81,9 @@ export function ToolReadCaption({
     basis === "draft"
       ? undefined
       : basis === "action-result"
-        ? t("scope.result")
+        ? readsLive
+          ? undefined
+          : t("scope.result")
         : scope.period
           ? period(scope.period)
           : readsLive

@@ -57,7 +57,7 @@ const { GET } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.INT,
         label: "fields.year" as const,
-        schema: z.coerce.number().int().min(2000).max(2100),
+        schema: z.coerce.number().int().min(2000).max(2100).optional(),
         includeInCacheKey: true,
       }),
 

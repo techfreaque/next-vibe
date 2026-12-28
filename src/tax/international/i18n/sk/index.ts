@@ -67,7 +67,8 @@ export const translations: typeof enTranslations = {
     direction: "Druh",
     payeeName: "Príjemca alebo platiteľ",
     counterpartyCountry: "Krajina rezidencie",
-    counterpartyCountryHelp: "Dvojpísmenový kód, napr. US alebo CZ.",
+    counterpartyCountryHelp:
+      "Kde je druhá strana daňovým rezidentom, napríklad US alebo CZ.",
     incomeType: "Druh príjmu",
     paymentDate: "Dátum platby",
     currency: "Mena",

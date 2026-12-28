@@ -67,7 +67,8 @@ export const translations: typeof enTranslations = {
     direction: "Rodzaj",
     payeeName: "Odbiorca lub płatnik",
     counterpartyCountry: "Kraj rezydencji",
-    counterpartyCountryHelp: "Dwuliterowy kod, np. US lub CZ.",
+    counterpartyCountryHelp:
+      "Gdzie druga strona jest rezydentem podatkowym, na przykład US lub CZ.",
     incomeType: "Rodzaj przychodu",
     paymentDate: "Data płatności",
     currency: "Waluta",

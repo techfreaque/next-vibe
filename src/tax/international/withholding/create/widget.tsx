@@ -17,6 +17,7 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CountrySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/country-select-field/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
@@ -99,7 +100,7 @@ export function WithholdingCreateWidget({
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
         <SelectFieldWidget fieldName="direction" field={c.direction} />
         <TextFieldWidget fieldName="payeeName" field={c.payeeName} />
-        <TextFieldWidget
+        <CountrySelectFieldWidget
           fieldName="counterpartyCountry"
           field={c.counterpartyCountry}
         />
@@ -107,6 +108,7 @@ export function WithholdingCreateWidget({
         <DateFieldWidget fieldName="paymentDate" field={c.paymentDate} />
         <NumberFieldWidget
           fieldName="gross"
+          presentation="money"
           field={withValue(c.gross, undefined, null)}
         />
         <CurrencySelectFieldWidget
@@ -116,10 +118,12 @@ export function WithholdingCreateWidget({
         />
         <NumberFieldWidget
           fieldName="treatyRatePercent"
+          presentation="quantity"
           field={withValue(c.treatyRatePercent, undefined, null)}
         />
         <NumberFieldWidget
           fieldName="manualRatePercent"
+          presentation="quantity"
           field={withValue(c.manualRatePercent, undefined, null)}
         />
         <TextFieldWidget fieldName="certificateRef" field={c.certificateRef} />

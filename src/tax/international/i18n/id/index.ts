@@ -67,7 +67,8 @@ export const translations: typeof enTranslations = {
     direction: "Jenis",
     payeeName: "Penerima atau pembayar",
     counterpartyCountry: "Negara domisili",
-    counterpartyCountryHelp: "Kode dua huruf, misalnya US atau CZ.",
+    counterpartyCountryHelp:
+      "Negara domisili pajak pihak lain, misalnya US atau CZ.",
     incomeType: "Jenis penghasilan",
     paymentDate: "Tanggal pembayaran",
     currency: "Mata uang",

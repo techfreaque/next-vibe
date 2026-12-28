@@ -25,6 +25,7 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetPlatform,
   useWidgetResponse,
@@ -32,6 +33,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import {
   AdminForm,
   AdminFormSection,
@@ -43,13 +45,14 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useId } from "react";
 
 import { ReportCompanyPicker } from "@/chart-of-accounts/reports/balance-sheet/report-controls";
 import { accountingCalendarDay } from "@/chart-of-accounts/shared/calendar-date";
 
 import definition, { type FilingEntry } from "./definition";
 import { FilingDownloadButton } from "./download-button";
+import { TaxPeriodSelect, taxPeriodName, TextChoice } from "./period-select";
 import {
   FilingAction,
   type FilingActionDB,
@@ -60,11 +63,8 @@ import {
   FilingStatus,
 } from "./enum";
 
-export function FilingsWidget({
-  field,
-}: {
-  field: typeof definition.GET.fields;
-}): JSX.Element {
+export function FilingsWidget(): JSX.Element {
+  const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof definition.GET>();
   const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
@@ -126,17 +126,16 @@ export function FilingsWidget({
               form.setValue("page", 1, { shouldDirty: true });
             }}
           />
-          <TextFieldWidget fieldName="period" field={field.children.period} />
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              form.setValue("period", undefined, { shouldDirty: true });
+          <TaxPeriodSelect
+            label={t("fields.period")}
+            emptyLabel={t("list.clearPeriod")}
+            locale={locale}
+            value={period}
+            onChange={(next) => {
+              form.setValue("period", next, { shouldDirty: true });
               form.setValue("page", 1, { shouldDirty: true });
             }}
-          >
-            {t("list.clearPeriod")}
-          </Button>
+          />
         </Div>
       )}
       <FormAlertWidget field={{}} />
@@ -521,7 +520,26 @@ export function FilingDraftWidget({
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
-  const [kind, previousId, mode] = form.watch(["kind", "previousId", "mode"]);
+  const [kind, previousId, mode, period, companyId] = form.watch([
+    "kind",
+    "previousId",
+    "mode",
+    "period",
+    "companyId",
+  ]);
+  const locale = useWidgetLocale();
+  const interactive = useWidgetIsInteractive();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const previousInputId = useId();
+  const earlier =
+    useApiQuery({
+      endpoint: definition.GET,
+      requestData: { companyId, page: 1 },
+      options: { enabled: interactive && Boolean(companyId) },
+      logger,
+      user,
+    }).data?.filings ?? [];
   const result = useWidgetValue<typeof definition.POST>();
   const statements = kind === FilingKind.STATEMENTS;
   return result ? (
@@ -544,7 +562,7 @@ export function FilingDraftWidget({
         />
       }
     >
-      <AdminFormSection title={t("fields.filing")} columns={2}>
+      <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
         <EntityPickerFieldWidget
           fieldName="companyId"
           field={field.children.companyId}
@@ -563,11 +581,34 @@ export function FilingDraftWidget({
             />
           </>
         ) : (
-          <TextFieldWidget fieldName="period" field={field.children.period} />
+          <TaxPeriodSelect
+            label={t("fields.period")}
+            emptyLabel={t("draft.choosePeriod")}
+            locale={locale}
+            value={period}
+            onChange={(next) =>
+              form.setValue("period", next, {
+                shouldDirty: true,
+                shouldValidate: form.formState.isSubmitted,
+              })
+            }
+          />
         )}
-        <TextFieldWidget
-          fieldName="previousId"
-          field={field.children.previousId}
+        <TextChoice
+          id={previousInputId}
+          label={t("fields.previous")}
+          emptyLabel={t("draft.firstFiling")}
+          value={previousId ?? undefined}
+          options={earlier.map((filing) => ({
+            value: filing.id,
+            label: `${t(filing.kind)} ${filing.period ? taxPeriodName(filing.period, locale) : `${formatDocDate(filing.periodFrom, locale)} - ${formatDocDate(filing.periodTo, locale)}`}, ${formatDocDate(filing.createdAt, locale)}`,
+          }))}
+          onChange={(next) => {
+            form.setValue("previousId", next, { shouldDirty: true });
+            if (!next) {
+              form.setValue("relation", undefined, { shouldDirty: true });
+            }
+          }}
         />
         {previousId && (
           <SelectFieldWidget
@@ -582,8 +623,7 @@ export function FilingDraftWidget({
           />
         )}
         <FileFieldWidget fieldName="artifact" field={field.children.artifact} />
-      </AdminFormSection>
-      <P>{t(statements ? "draft.statementDates" : "draft.vatPeriod")}</P>
+      </Div>
       <P>
         {t(
           kind === FilingKind.CONTROL

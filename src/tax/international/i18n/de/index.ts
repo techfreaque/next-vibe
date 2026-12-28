@@ -66,7 +66,8 @@ export const translations: typeof enTranslations = {
     direction: "Art",
     payeeName: "Zahlungsempfänger oder Zahler",
     counterpartyCountry: "Ansässigkeitsstaat",
-    counterpartyCountryHelp: "Zweistelliger Ländercode, z. B. US oder CZ.",
+    counterpartyCountryHelp:
+      "Wo die andere Seite steuerlich ansässig ist, zum Beispiel US oder CZ.",
     incomeType: "Einkunftsart",
     paymentDate: "Zahlungsdatum",
     currency: "Währung",

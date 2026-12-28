@@ -64,7 +64,8 @@ export const translations = {
     direction: "Type",
     payeeName: "Payee or payer",
     counterpartyCountry: "Country of residence",
-    counterpartyCountryHelp: "Two-letter code, for example US or CZ.",
+    counterpartyCountryHelp:
+      "Where the other party is resident for tax, for example US or CZ.",
     incomeType: "Income type",
     paymentDate: "Payment date",
     currency: "Currency",

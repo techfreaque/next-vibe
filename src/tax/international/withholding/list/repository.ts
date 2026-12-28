@@ -55,6 +55,7 @@ export class WithholdingListRepository {
       if (!company.success) {
         return company;
       }
+      const year = data.year ?? new Date().getUTCFullYear();
       const rows = await db
         .select()
         .from(taxWithholdingRecords)
@@ -63,8 +64,8 @@ export class WithholdingListRepository {
             eq(taxWithholdingRecords.companyId, data.companyId),
             between(
               taxWithholdingRecords.paymentDate,
-              `${data.year}-01-01`,
-              `${data.year}-12-31`,
+              `${year}-01-01`,
+              `${year}-12-31`,
             ),
           ),
         )

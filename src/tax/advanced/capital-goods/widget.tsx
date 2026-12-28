@@ -31,6 +31,7 @@ import type { JSX } from "react";
 
 import { scopedTranslation as assetCopy } from "@/assets/i18n";
 
+import { useCurrentYear } from "../use-current-year";
 import type definition from "./definition";
 
 export function CapitalGoodsWidget({
@@ -49,6 +50,7 @@ export function CapitalGoodsWidget({
   const { push } = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
   const c = field.children;
+  useCurrentYear("adjustmentYear");
   const money = (amount: number, currency: string): string =>
     formatMoney(amount, currency, intlLocale);
 
@@ -229,10 +231,12 @@ export function CapitalGoodsWidget({
         )}
         <NumberFieldWidget
           fieldName="initialInputVat"
+          presentation="money"
           field={withValue(c.initialInputVat, undefined, null)}
         />
         <NumberFieldWidget
           fieldName="initialDeductionPercent"
+          presentation="quantity"
           field={withValue(c.initialDeductionPercent, undefined, null)}
         />
         <IntFieldWidget
@@ -241,6 +245,7 @@ export function CapitalGoodsWidget({
         />
         <NumberFieldWidget
           fieldName="currentDeductionPercent"
+          presentation="quantity"
           field={withValue(c.currentDeductionPercent, undefined, null)}
         />
       </AdminFormSection>

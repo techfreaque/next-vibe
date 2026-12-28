@@ -4,7 +4,7 @@ export const translations = {
   fields: {
     company: "Company",
     year: "Calendar year",
-    month: "Month (1 to 12)",
+    month: "Month",
     monthHelp: "Leave blank to see the full calendar year.",
     page: "Page",
     id: "Record ID",
@@ -20,6 +20,7 @@ export const translations = {
     from: "From",
     until: "Before",
     method: "Record method",
+    wholeYear: "Whole year",
   },
   methods: {
     actual: "Actual expenses",

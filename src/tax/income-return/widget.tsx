@@ -236,13 +236,19 @@ export default function IncomeReturnWidget({
               field={children.companyId}
             />
           )}
-          <IntFieldWidget fieldName="year" field={children.year} />
-          <SelectFieldWidget fieldName="taxpayer" field={children.taxpayer} />
-          <SelectFieldWidget
-            fieldName="returnKind"
-            field={children.returnKind}
-          />
-          <SectionGroup title={t("fields.evidence")} collapsible>
+          <Div className="grid min-w-0 gap-4 @lg:grid-cols-3">
+            <IntFieldWidget fieldName="year" field={children.year} />
+            <SelectFieldWidget fieldName="taxpayer" field={children.taxpayer} />
+            <SelectFieldWidget
+              fieldName="returnKind"
+              field={children.returnKind}
+            />
+          </Div>
+          <SectionGroup
+            title={t("fields.evidence")}
+            collapsible
+            defaultOpen={false}
+          >
             {taxpayer && !evidence && (
               <Button
                 type="button"
@@ -256,9 +262,11 @@ export default function IncomeReturnWidget({
             {taxpayer === Taxpayer.SELF && <P>{t("personalHelp")}</P>}
             <JsonFieldWidget fieldName="evidence" field={children.evidence} />
           </SectionGroup>
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "prepare" }}
-          />
+          <Div className="self-start">
+            <SubmitButtonWidget<typeof definition.POST>
+              field={{ text: "prepare" }}
+            />
+          </Div>
         </Div>
       )}
       {matches && <WorksheetResult worksheet={worksheet} />}
