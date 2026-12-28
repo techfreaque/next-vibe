@@ -69,7 +69,8 @@ const cache = new Map<string, CachedLink>();
 const FILE_UNAVAILABLE = Symbol("file-unavailable");
 type LinkSnapshot = string | typeof FILE_UNAVAILABLE | null | undefined;
 
-const unsigned = new Map<string, "fallback" | "unavailable">();
+/** `never-stored`: a link to a file the chat never had, no use asking again. */
+const unsigned = new Map<string, "fallback" | "unavailable" | "never-stored">();
 const listeners = new Map<string, Set<() => void>>();
 interface SigningSession {
   viewer: string;
@@ -153,6 +154,9 @@ async function flush(): Promise<void> {
       }
     }
     const refused = new Set(response.success ? response.data.refusedPaths : []);
+    const neverStored = new Set(
+      response.success ? response.data.neverStoredPaths : [],
+    );
     const unsignedPaths = chunk.filter(([, { path }]) => !signed.has(path));
     const missing = unsignedPaths.length;
     if (!response.success || missing > 0) {
@@ -192,7 +196,10 @@ async function flush(): Promise<void> {
         unsigned.delete(key);
       } else if (refused.has(path)) {
         cache.delete(key);
-        unsigned.set(key, "unavailable");
+        unsigned.set(
+          key,
+          neverStored.has(path) ? "never-stored" : "unavailable",
+        );
       } else {
         unsigned.set(key, "fallback");
       }
@@ -208,6 +215,9 @@ export function requestSignedLink(
   path: string,
   origin?: SigningOrigin,
 ): void {
+  if (unsigned.get(key) === "never-stored") {
+    return;
+  }
   const viewer = viewerKey(context.user);
   if (signingSession?.viewer !== viewer) {
     signingSession = {
@@ -351,7 +361,7 @@ function linkSnapshot(key: string | null): LinkSnapshot {
     return link.url;
   }
   const refusal = unsigned.get(key);
-  if (refusal === "unavailable") {
+  if (refusal === "unavailable" || refusal === "never-stored") {
     return FILE_UNAVAILABLE;
   }
   return refusal === "fallback" ? null : undefined;

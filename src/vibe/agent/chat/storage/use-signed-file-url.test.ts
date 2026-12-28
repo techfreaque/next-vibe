@@ -24,6 +24,7 @@ interface SignedUrlsAnswer {
   expiresAt?: number;
   missingReasons?: Record<string, number>;
   refusedPaths?: string[];
+  neverStoredPaths?: string[];
   onRequest?: () => void;
   responseGate?: Promise<void>;
 }
@@ -75,6 +76,9 @@ void mock.module("next-vibe/unified-ui/hooks/mutation-executor", () => ({
           ? { missingReasons: answer.missingReasons }
           : {}),
         ...(answer.refusedPaths ? { refusedPaths: answer.refusedPaths } : {}),
+        ...(answer.neverStoredPaths
+          ? { neverStoredPaths: answer.neverStoredPaths }
+          : {}),
       });
     } finally {
       nextSigningResponse = Promise.withResolvers<void>();
@@ -341,6 +345,43 @@ describe("signing requests", () => {
       `${inconclusive}?via=fallback`,
     );
     expect(currentChatFileLink(viewer(), refused)).toBeUndefined();
+  });
+
+  it("asks once for a file the chat never stored, and again for a refused one", async () => {
+    const { chatFileLinkKey, currentChatFileLink, requestSignedLink } =
+      await hook();
+    const user = viewer();
+    const { logger, warn } = capturingLogger();
+    const neverStored = filePath();
+    const refused = filePath();
+    answer = {
+      ok: true,
+      signedPaths: [],
+      refusedPaths: [neverStored, refused],
+      neverStoredPaths: [neverStored],
+      missingReasons: { "missing-in-thread": 1, "not-available": 1 },
+    };
+    const ask = (path: string): void =>
+      requestSignedLink(
+        { user, logger, locale: defaultLocale },
+        chatFileLinkKey(user, path),
+        path,
+        { surface: "chat", source: "markdown", trigger: "resume" },
+      );
+    ask(neverStored);
+    ask(refused);
+    await waitForSigningResponse();
+    expect(currentChatFileLink(user, neverStored)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+
+    // Both could be signed now; only the refused one is asked for.
+    answer = { ok: true, signedPaths: [neverStored, refused] };
+    ask(neverStored);
+    ask(refused);
+    await waitForSigningResponse();
+    expect(currentChatFileLink(user, neverStored)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(currentChatFileLink(user, refused)).toContain("fileSig=");
   });
 
   it("warns when the server leaves a path unsigned and marks its fallback", async () => {
