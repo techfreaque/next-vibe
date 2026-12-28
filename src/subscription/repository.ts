@@ -111,6 +111,7 @@ import {
   SubscriptionStatus,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { canKeepPlan } from "./keep-plan";
 import {
   canPayOneTimePlanAgain,
   extendsOneTimePlan,
@@ -788,17 +789,19 @@ export class SubscriptionRepository {
         ? await SubscriptionRepository.resolveCardPaymentHint(userId, logger)
         : null;
 
-      const planned =
-        syncWithProvider &&
+      const renewingMembership =
         subscription.provider === PaymentProvider.WHOP &&
         subscription.status === SubscriptionStatus.ACTIVE &&
         !subscription.cancelAtPeriodEnd &&
         !subscription.cancelAt &&
-        !isOneTimePlan(subscription) &&
-        subscription.providerSubscriptionId
+        !isOneTimePlan(subscription)
+          ? subscription.providerSubscriptionId
+          : null;
+      const planned =
+        syncWithProvider && renewingMembership
           ? await (
               await import("./planned-change")
-            ).readWhopPlannedChange(subscription.providerSubscriptionId, userId)
+            ).readWhopPlannedChange(renewingMembership, userId)
           : null;
       if (planned && !planned.ok) {
         logger.error("Could not read the planned Whop change", {
@@ -806,6 +809,27 @@ export class SubscriptionRepository {
           status: planned.status,
         });
       }
+      const accountCurrency = await (
+        await import("@/payment/account-currency")
+      ).readAccountCurrency({ userId, askProvider: syncWithProvider, logger });
+      // A canceled plan that can be kept says what keeping it will cost.
+      const chargedMembership =
+        renewingMembership ??
+        (canKeepPlan(subscription)
+          ? subscription.providerSubscriptionId
+          : null);
+      const renewalCharge =
+        chargedMembership && subscription.currentPeriodEnd
+          ? await (
+              await import("./renewal-charge")
+            ).readWhopRenewalCharge({
+              userId,
+              membershipId: chargedMembership,
+              periodEnd: subscription.currentPeriodEnd,
+              askProvider: syncWithProvider,
+              logger,
+            })
+          : null;
       return success({
         hasSubscription: true,
         cardCountry: cardHint?.cardCountry ?? undefined,
@@ -817,9 +841,12 @@ export class SubscriptionRepository {
         currentPeriodStart: subscription.currentPeriodStart || new Date(),
         currentPeriodEnd: subscription.currentPeriodEnd || new Date(),
         plannedChange: planned?.ok ? (planned.data ?? undefined) : undefined,
+        renewalCharge: renewalCharge ?? undefined,
+        accountCurrency: accountCurrency ?? undefined,
         cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
         oneTime: isOneTimePlan(subscription) || undefined,
         canPayAgain: canPayOneTimePlanAgain(subscription) || undefined,
+        canKeep: canKeepPlan(subscription) || undefined,
         cancelAt: subscription.cancelAt?.toISOString(),
         canceledAt: subscription.canceledAt?.toISOString(),
         endedAt: subscription.endedAt?.toISOString(),
@@ -968,6 +995,70 @@ export class SubscriptionRepository {
     return checkoutResult;
   }
 
+  /** Takes back a cancellation while the paid period still runs. */
+  private static async keepPlan(
+    current: Subscription,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    toResponse: (row: Subscription) => SubscriptionUpdatePutResponseOutput,
+  ): Promise<ResponseType<SubscriptionUpdatePutResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const { userId, providerSubscriptionId } = current;
+    if (!canKeepPlan(current) || !userId || !providerSubscriptionId) {
+      return fail({
+        message: t("tiers.timing.unavailable"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+    // Keeping the plan means the card is charged again.
+    const denied = await checkBuyerCheckoutAvailable(
+      userId,
+      PaymentProvider.WHOP,
+      locale,
+      logger,
+    );
+    if (denied) {
+      return denied;
+    }
+    const { keepWhopMembership } =
+      await import("../payment/providers/whop/api");
+    const kept = await keepWhopMembership(providerSubscriptionId);
+    if (!kept.ok || kept.data.cancel_at_period_end !== false) {
+      logger.error("Whop cancellation could not be taken back", {
+        subscriptionId: current.id,
+        membershipId: providerSubscriptionId,
+        status: kept.ok ? kept.data.status : kept.status,
+        error: kept.ok ? undefined : kept.message,
+      });
+      return fail({
+        message: t("tiers.timing.unavailable"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    const [row] = await db
+      .update(subscriptions)
+      .set({
+        cancelAtPeriodEnd: false,
+        cancelAt: null,
+        canceledAt: null,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(subscriptions.id, current.id),
+          eq(subscriptions.providerSubscriptionId, providerSubscriptionId),
+          eq(subscriptions.status, current.status),
+        ),
+      )
+      .returning();
+    await clearCancellation(current.id);
+    logger.info("Plan kept after a cancellation", {
+      subscriptionId: current.id,
+      userId,
+    });
+    return success(toResponse(row ?? current));
+  }
+
   static async updateSubscription(
     data: SubscriptionUpdatePutRequestOutput,
     userId: string,
@@ -1033,9 +1124,24 @@ export class SubscriptionRepository {
       ): ResponseType<SubscriptionUpdatePutResponseOutput> =>
         success(toResponse(row, message));
 
+      if (data.changeAction === "keep") {
+        return SubscriptionRepository.keepPlan(current, locale, logger, (row) =>
+          toResponse(row, t("put.success.description")),
+        );
+      }
+
       if (data.changeAction && data.changeAction !== "nowInstead") {
         const unavailable = fail({
           message: t("tiers.timing.unavailable"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+        // Trying again never helps here: say what to do instead.
+        const notPossible = fail({
+          message: t("tiers.timing.notPossible"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+        const cancelFailed = fail({
+          message: t("tiers.timing.cancelFailed"),
           errorType: ErrorResponseTypes.CONFLICT,
         });
         if (
@@ -1043,7 +1149,7 @@ export class SubscriptionRepository {
           !current.providerSubscriptionId ||
           isOneTimePlan(current)
         ) {
-          return unavailable;
+          return notPossible;
         }
         const {
           cancelWhopPlannedChange,
@@ -1059,7 +1165,7 @@ export class SubscriptionRepository {
             !plannedChange.ok ||
             (data.quoteKey && data.quoteKey !== plannedChange.data?.quoteKey)
           ) {
-            return unavailable;
+            return cancelFailed;
           }
           if (plannedChange.data) {
             const canceled = await cancelWhopPlannedChange(
@@ -1068,7 +1174,7 @@ export class SubscriptionRepository {
               plannedChange.data,
             );
             if (!canceled.ok) {
-              return unavailable;
+              return cancelFailed;
             }
           }
           return respond(current, t("tiers.timing.canceled"));
@@ -1077,7 +1183,7 @@ export class SubscriptionRepository {
           current.status !== SubscriptionStatus.ACTIVE ||
           targetInterval !== currentInterval
         ) {
-          return unavailable;
+          return notPossible;
         }
         const denied = await checkBuyerCheckoutAvailable(
           userId,
@@ -1096,7 +1202,7 @@ export class SubscriptionRepository {
           logger,
         });
         if (quoted.ok && !quoted.data && data.changeAction === "quote") {
-          return respond(current, t("tiers.timing.unavailable"));
+          return respond(current, t("tiers.timing.notPossible"));
         }
         if (!quoted.ok) {
           logger.error("Could not quote the Whop renewal change", {
@@ -1209,7 +1315,7 @@ export class SubscriptionRepository {
         planChangeStartsNow(targetTier, currentTier)
       ) {
         return fail({
-          message: t("tiers.timing.unavailable"),
+          message: t("tiers.timing.notPossible"),
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }

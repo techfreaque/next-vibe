@@ -98,7 +98,7 @@ const { PUT } = createEndpoint({
         label: "tiers.timing.heading",
         hidden: true,
         schema: z
-          .enum(["quote", "schedule", "cancel", "nowInstead"])
+          .enum(["quote", "schedule", "cancel", "nowInstead", "keep"])
           .optional(),
       }),
       quoteKey: requestField(scopedTranslation, {

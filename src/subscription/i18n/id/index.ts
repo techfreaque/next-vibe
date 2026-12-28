@@ -488,6 +488,8 @@ export const translations: typeof enTranslations = {
     billingInterval: "Periode tagihan",
     currentPeriodStart: "Awal periode ini",
     currentPeriodEnd: "Akhir periode ini",
+    renewalCharge: "Tagihan berikutnya",
+    accountCurrency: "Mata uang akun",
     cancelAtPeriodEnd: "Batalkan di akhir periode",
     cancelAt: "Jadwal pembatalan",
     canceledAt: "Waktu pembatalan",
@@ -498,6 +500,7 @@ export const translations: typeof enTranslations = {
     recentCardAuthFailure: "Gagal autentikasi kartu baru-baru ini",
     oneTime: "Dibayar Sekali",
     canPayAgain: "Bisa Dibayar Lagi",
+    canKeep: "Bisa Dilanjutkan",
     upiAvailable: "UPI Tersedia",
     checkoutProviders: "Metode pembayaran yang tersedia",
     nowPaymentsAcceptsCards: "Pembayaran kripto menerima kartu",
@@ -912,6 +915,10 @@ export const translations: typeof enTranslations = {
       cancel: "Batalkan perubahan",
       canceled: "Perubahan yang dijadwalkan telah dibatalkan.",
       unavailable: "Perubahan saat perpanjangan belum tersedia.",
+      notPossible:
+        "Paket ini tidak bisa berganti sendiri. Hentikan paketnya: Anda tetap memakainya sampai hari terakhir yang sudah dibayar. Setelah itu, pilih paket baru di sini. Sampai saat itu tidak ada tagihan.",
+      cancelFailed:
+        "Belum berhasil. Pergantian paket masih dijadwalkan. Coba lagi sebentar lagi.",
       keepCurrent: "Pertahankan paket saat ini",
     },
     examples: {

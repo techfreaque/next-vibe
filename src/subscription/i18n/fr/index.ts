@@ -492,6 +492,8 @@ export const translations: typeof enTranslations = {
     billingInterval: "Périodicité de facturation",
     currentPeriodStart: "Début de la période en cours",
     currentPeriodEnd: "Fin de la période en cours",
+    renewalCharge: "Prochain prélèvement",
+    accountCurrency: "Devise du compte",
     cancelAtPeriodEnd: "Résiliation en fin de période",
     cancelAt: "Résiliation le",
     canceledAt: "Résilié le",
@@ -502,6 +504,7 @@ export const translations: typeof enTranslations = {
     recentCardAuthFailure: "Échec récent d'authentification de la carte",
     oneTime: "Payé en une fois",
     canPayAgain: "Peut être payé à nouveau",
+    canKeep: "Résiliation annulable",
     upiAvailable: "UPI disponible",
     checkoutProviders: "Moyens de paiement disponibles",
     nowPaymentsAcceptsCards: "Le paiement crypto accepte les cartes",
@@ -923,6 +926,10 @@ export const translations: typeof enTranslations = {
       canceled: "Votre changement programmé a été annulé.",
       unavailable:
         "Le changement au renouvellement est actuellement indisponible.",
+      notPossible:
+        "Cette offre ne peut pas changer toute seule. Résiliez-la : vous la gardez jusqu’au dernier jour payé. Ensuite, choisissez la nouvelle ici. D’ici là, vous ne payez rien.",
+      cancelFailed:
+        "Cela n’a pas marché. Le changement est toujours prévu. Réessayez dans un instant.",
       keepCurrent: "Garder mon offre actuelle",
     },
     examples: {

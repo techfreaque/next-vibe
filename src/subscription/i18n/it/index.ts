@@ -492,6 +492,8 @@ export const translations: typeof enTranslations = {
     billingInterval: "Frequenza di fatturazione",
     currentPeriodStart: "Inizio del periodo attuale",
     currentPeriodEnd: "Fine del periodo attuale",
+    renewalCharge: "Prossimo addebito",
+    accountCurrency: "Valuta dell’account",
     cancelAtPeriodEnd: "Disdici a fine periodo",
     cancelAt: "Disdetta prevista il",
     canceledAt: "Disdetto il",
@@ -502,6 +504,7 @@ export const translations: typeof enTranslations = {
     recentCardAuthFailure: "Recente autenticazione della carta non riuscita",
     oneTime: "Pagato una volta",
     canPayAgain: "Si può pagare di nuovo",
+    canKeep: "Si può mantenere",
     upiAvailable: "UPI disponibile",
     checkoutProviders: "Metodi di pagamento disponibili",
     nowPaymentsAcceptsCards: "Il pagamento crypto accetta carte",
@@ -918,6 +921,10 @@ export const translations: typeof enTranslations = {
       cancel: "Annulla il cambio",
       canceled: "Il cambio programmato è stato annullato.",
       unavailable: "Al momento il cambio al rinnovo non è disponibile.",
+      notPossible:
+        "Questo piano non può cambiare da solo. Disdicilo: resta tuo fino all’ultimo giorno pagato. Poi scegli qui quello nuovo. Fino ad allora non paghi nulla.",
+      cancelFailed:
+        "Non ha funzionato. Il cambio è ancora in programma. Riprova tra un attimo.",
       keepCurrent: "Mantieni il piano attuale",
     },
     examples: {

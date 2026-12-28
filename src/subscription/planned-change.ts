@@ -437,6 +437,29 @@ export async function cancelWhopPlanChangeForReversal(
   return cleared.ok ? { ok: true, data: undefined } : cleared;
 }
 
+/** The tier's price in a currency; null when that has no single answer. */
+function productInCurrency(
+  tier: SubscriptionTierProductId,
+  interval: "month" | "year",
+  locale: CountryLanguage,
+  currency: string | null | undefined,
+): { price: number; currency: string } | null {
+  const wanted = currency?.toUpperCase();
+  const local = productsRepository.getProduct(tier, locale, interval);
+  if (local.currency.toUpperCase() === wanted) {
+    return local;
+  }
+  const definition = productsRepository.getProductDefinitions()[tier];
+  const [match, ...others] = Object.values(
+    (interval === "year"
+      ? definition.yearlyPriceByCountry
+      : definition.priceByCountry) ?? {},
+  ).filter((entry) => entry.currency.toUpperCase() === wanted);
+  return match && others.every((entry) => entry.price === match.price)
+    ? match
+    : null;
+}
+
 export async function quoteWhopPlannedChange(params: {
   membershipId: string;
   targetTier: SubscriptionTierProductId;
@@ -456,22 +479,24 @@ export async function quoteWhopPlannedChange(params: {
   if (!currentVariant.ok) {
     return currentVariant;
   }
-  const product = productsRepository.getProduct(
+  // The plan keeps the currency it was bought in, whatever page the member is
+  // reading: a EUR member on a USD page is quoted the EUR price.
+  const product = productInCurrency(
     params.targetTier,
-    params.locale,
     params.targetInterval,
+    params.locale,
+    currentVariant.data.currency,
   );
-  const amountMinor = decimalToMinor(product.price);
+  const amountMinor = product && decimalToMinor(product.price);
   const currentAmount = whopMoneyToMinor(current.renewal_price);
   const currentPeriod = currentVariant.data.billing_period;
   const deadline = Date.parse(current.current_period_end ?? "");
   if (
+    !product ||
     !amountMinor ||
     !currentAmount ||
     !currentPeriod ||
     currentVariant.data.adaptive_pricing_enabled !== false ||
-    currentVariant.data.currency?.toUpperCase() !==
-      product.currency.toUpperCase() ||
     !Number.isFinite(deadline) ||
     deadline <= Date.now() ||
     (amountMinor > currentAmount &&

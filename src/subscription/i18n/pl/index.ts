@@ -488,6 +488,8 @@ export const translations: typeof enTranslations = {
     billingInterval: "Okres rozliczeniowy",
     currentPeriodStart: "Początek bieżącego okresu",
     currentPeriodEnd: "Koniec bieżącego okresu",
+    renewalCharge: "Następna płatność",
+    accountCurrency: "Waluta konta",
     cancelAtPeriodEnd: "Anuluj na koniec okresu",
     cancelAt: "Anulacja o",
     canceledAt: "Anulowano o",
@@ -498,6 +500,7 @@ export const translations: typeof enTranslations = {
     recentCardAuthFailure: "Niedawno nieudane potwierdzenie karty",
     oneTime: "Opłacony jednorazowo",
     canPayAgain: "Można opłacić ponownie",
+    canKeep: "Można cofnąć rezygnację",
     upiAvailable: "UPI dostępne",
     checkoutProviders: "Dostępne metody płatności",
     nowPaymentsAcceptsCards: "Checkout krypto przyjmuje karty",
@@ -911,6 +914,10 @@ export const translations: typeof enTranslations = {
       cancel: "Anuluj zmianę",
       canceled: "Zaplanowana zmiana została anulowana.",
       unavailable: "Zmiana przy odnowieniu jest obecnie niedostępna.",
+      notPossible:
+        "Ten plan nie zmieni się sam. Zrezygnuj z niego: będzie działał do ostatniego opłaconego dnia. Potem wybierzesz tu nowy. Do tego czasu nic nie płacisz.",
+      cancelFailed:
+        "Nie udało się. Zmiana jest nadal zaplanowana. Spróbuj ponownie za chwilę.",
       keepCurrent: "Zachowaj obecny plan",
     },
     examples: {

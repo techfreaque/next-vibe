@@ -492,6 +492,8 @@ export const translations: typeof enTranslations = {
     billingInterval: "Abrechnungsintervall",
     currentPeriodStart: "Aktuelle Periode Start",
     currentPeriodEnd: "Aktuelle Periode Ende",
+    renewalCharge: "Nächste Abbuchung",
+    accountCurrency: "Währung des Kontos",
     cancelAtPeriodEnd: "Am Periodenende kündigen",
     cancelAt: "Kündigung am",
     canceledAt: "Gekündigt am",
@@ -502,6 +504,7 @@ export const translations: typeof enTranslations = {
     recentCardAuthFailure: "Kürzlich fehlgeschlagene Kartenbestätigung",
     oneTime: "Einmalig bezahlt",
     canPayAgain: "Kann erneut bezahlt werden",
+    canKeep: "Kündigung lässt sich zurücknehmen",
     upiAvailable: "UPI verfügbar",
     checkoutProviders: "Verfügbare Zahlungsarten",
     nowPaymentsAcceptsCards: "Krypto-Checkout nimmt Karten",
@@ -920,6 +923,10 @@ export const translations: typeof enTranslations = {
       canceled: "Dein geplanter Wechsel wurde storniert.",
       unavailable:
         "Ein Wechsel bei der nächsten Verlängerung ist derzeit nicht möglich.",
+      notPossible:
+        "Dieses Abo kann nicht von selbst wechseln. So geht es: Du kündigst und behältst es bis zum letzten bezahlten Tag. Danach wählst du hier das neue. Bis dahin zahlst du nichts.",
+      cancelFailed:
+        "Das hat gerade nicht geklappt. Der Wechsel ist weiter geplant. Versuch es gleich noch mal.",
       keepCurrent: "Aktuellen Tarif behalten",
     },
     examples: {

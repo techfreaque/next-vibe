@@ -484,6 +484,8 @@ export const translations = {
     billingInterval: "Billing Interval",
     currentPeriodStart: "Current Period Start",
     currentPeriodEnd: "Current Period End",
+    renewalCharge: "Next charge",
+    accountCurrency: "Account currency",
     cancelAtPeriodEnd: "Cancel at Period End",
     cancelAt: "Cancel At",
     canceledAt: "Canceled At",
@@ -494,6 +496,7 @@ export const translations = {
     recentCardAuthFailure: "Recent Card Authentication Failure",
     oneTime: "Paid Once",
     canPayAgain: "Can Pay Again",
+    canKeep: "Can Be Kept",
     upiAvailable: "UPI Available",
     checkoutProviders: "Available Payment Methods",
     nowPaymentsAcceptsCards: "Crypto Checkout Takes Cards",
@@ -903,6 +906,10 @@ export const translations = {
       cancel: "Cancel the change",
       canceled: "Your planned change was canceled.",
       unavailable: "This change at renewal is currently unavailable.",
+      notPossible:
+        "This plan can’t change by itself. Cancel it: you keep it until the last day you paid for. Then pick the new plan here. Until then you pay nothing.",
+      cancelFailed:
+        "That didn’t work just now. Your change is still planned. Try again in a moment.",
       keepCurrent: "Keep my current plan",
     },
     examples: {

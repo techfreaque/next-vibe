@@ -463,6 +463,8 @@ export const translations: typeof enTranslations = {
     billingInterval: "बिलिंग अवधि",
     currentPeriodStart: "मौजूदा अवधि की शुरुआत",
     currentPeriodEnd: "मौजूदा अवधि का अंत",
+    renewalCharge: "अगला पेमेंट",
+    accountCurrency: "खाते की मुद्रा",
     cancelAtPeriodEnd: "अवधि के अंत में रद्द करें",
     cancelAt: "रद्द होने की तारीख़",
     canceledAt: "रद्द किया गया",
@@ -473,6 +475,7 @@ export const translations: typeof enTranslations = {
     recentCardAuthFailure: "हाल में कार्ड ऑथेंटिकेशन फेल हुआ",
     oneTime: "एक बार का पेमेंट",
     canPayAgain: "दोबारा पेमेंट हो सकता है",
+    canKeep: "जारी रखा जा सकता है",
     upiAvailable: "UPI उपलब्ध",
     checkoutProviders: "उपलब्ध पेमेंट तरीके",
     nowPaymentsAcceptsCards: "क्रिप्टो चेकआउट में कार्ड चलता है",
@@ -869,6 +872,10 @@ export const translations: typeof enTranslations = {
       cancel: "बदलाव रद्द करें",
       canceled: "तय किया गया बदलाव रद्द कर दिया गया है।",
       unavailable: "रिन्यूअल पर यह बदलाव अभी उपलब्ध नहीं है।",
+      notPossible:
+        "यह प्लान अपने आप नहीं बदल सकता। इसे कैंसल करें: जितने दिन का पेमेंट हो चुका है, तब तक यह चलेगा। उसके बाद यहीं नया प्लान चुनें। तब तक कुछ नहीं देना है।",
+      cancelFailed:
+        "अभी यह नहीं हो पाया। बदलाव अब भी तय है। थोड़ी देर में फिर कोशिश करें।",
       keepCurrent: "मौजूदा प्लान रखें",
     },
     examples: {

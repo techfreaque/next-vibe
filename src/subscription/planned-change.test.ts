@@ -5,6 +5,7 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
+import * as requestHeaders from "next-vibe/ui/lib/headers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -47,6 +48,7 @@ const currentProduct = productsRepository.getProduct(
 );
 
 function stubProvider() {
+  vi.spyOn(requestHeaders, "headers").mockResolvedValue(new Headers());
   vi.spyOn(whopConfig, "getWhopCredentials").mockReturnValue({
     environment: "sandbox",
     baseUrl: "https://sandbox-api.whop.com/api/v1",
@@ -151,6 +153,24 @@ describe("Whop plan timing", () => {
       data: {
         variantId: plus,
         change: { at: end, amountMinor: decimalToMinor(product.price) },
+      },
+    });
+    // Reading a USD page does not turn a EUR plan into a USD one.
+    expect(
+      await quoteWhopPlannedChange({
+        targetTier: ProductIds.SUBSCRIPTION_PLUS,
+        targetInterval: "month",
+        membershipId: member,
+        locale: "en-US",
+        logger,
+      }),
+    ).toMatchObject({
+      ok: true,
+      data: {
+        change: {
+          currency: "EUR",
+          amountMinor: decimalToMinor(product.price),
+        },
       },
     });
     target.tax_type = "exclusive";

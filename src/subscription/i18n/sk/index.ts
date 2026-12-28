@@ -488,6 +488,8 @@ export const translations: typeof enTranslations = {
     billingInterval: "Fakturačný interval",
     currentPeriodStart: "Začiatok aktuálneho obdobia",
     currentPeriodEnd: "Koniec aktuálneho obdobia",
+    renewalCharge: "Ďalšia platba",
+    accountCurrency: "Mena účtu",
     cancelAtPeriodEnd: "Zrušiť na konci obdobia",
     cancelAt: "Plánované zrušenie",
     canceledAt: "Zrušené",
@@ -498,6 +500,7 @@ export const translations: typeof enTranslations = {
     recentCardAuthFailure: "Nedávno neúspešné overenie karty",
     oneTime: "Zaplatené jednorazovo",
     canPayAgain: "Dá sa zaplatiť znova",
+    canKeep: "Zrušenie sa dá vziať späť",
     upiAvailable: "UPI k dispozícii",
     checkoutProviders: "Dostupné spôsoby platby",
     nowPaymentsAcceptsCards: "Krypto platba prijíma karty",
@@ -911,6 +914,10 @@ export const translations: typeof enTranslations = {
       cancel: "Zrušiť zmenu",
       canceled: "Naplánovaná zmena bola zrušená.",
       unavailable: "Zmena pri obnovení momentálne nie je dostupná.",
+      notPossible:
+        "Toto predplatné sa nevie zmeniť samo. Zruš ho: bude ti platiť do posledného zaplateného dňa. Potom si tu vyber nové. Dovtedy nič neplatíš.",
+      cancelFailed:
+        "Teraz sa to nepodarilo. Zmena je stále naplánovaná. Skús to o chvíľu znova.",
       keepCurrent: "Ponechať aktuálny plán",
     },
     examples: {

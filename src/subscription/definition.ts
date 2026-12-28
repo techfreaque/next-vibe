@@ -24,7 +24,10 @@ import {
   SubscriptionStatus,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { plannedChangeSchema } from "./planned-change-schema";
+import {
+  plannedChangeSchema,
+  renewalChargeSchema,
+} from "./planned-change-schema";
 
 const SubscriptionOverviewContainer = lazyWidget(() =>
   import("./widget").then((m) => ({
@@ -98,6 +101,19 @@ const { GET } = createEndpoint({
         label: "tiers.timing.heading",
         schema: plannedChangeSchema.optional(),
       }),
+      // The next charge in the currency the card is charged in. Missing when
+      // it is not known for certain: then only the date may be shown.
+      renewalCharge: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.renewalCharge",
+        schema: renewalChargeSchema.optional(),
+      }),
+      // What this account pays in: the price list its pages show.
+      accountCurrency: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.accountCurrency",
+        schema: z.string().optional(),
+      }),
       cancelAtPeriodEnd: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.cancelAtPeriodEnd",
@@ -114,6 +130,12 @@ const { GET } = createEndpoint({
       canPayAgain: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.canPayAgain",
+        schema: z.boolean().optional(),
+      }),
+      // Canceled, still running, and the cancellation can be taken back here.
+      canKeep: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.canKeep",
         schema: z.boolean().optional(),
       }),
       cancelAt: responseField(scopedTranslation, {
