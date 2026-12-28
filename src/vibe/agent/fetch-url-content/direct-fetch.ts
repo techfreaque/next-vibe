@@ -24,6 +24,7 @@ import {
   type PublicUrlCheckProgress,
 } from "next-vibe/core/utils/ssrf-guard";
 
+import { FETCH_FILE_LIMIT_MB } from "./constants";
 import { type BotChallengeMarker, botChallengeMarker } from "./direct-first";
 import { hostedFetchBlock } from "./hosted-policy";
 
@@ -1024,7 +1025,7 @@ function withTargetRequestEvidence(
 }
 
 /** Largest file the save-as-file mode downloads. */
-export const DIRECT_FILE_MAX_BYTES = 50 * 1024 * 1024;
+export const DIRECT_FILE_MAX_BYTES = FETCH_FILE_LIMIT_MB * 1024 * 1024;
 
 /**
  * Deadline of a direct file download (large files on slow portals). Also the

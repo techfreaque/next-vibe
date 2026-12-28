@@ -71,6 +71,16 @@ async function loadCronRouteHandler(routeId: string): Promise<boolean> {
 
 export const DEFAULT_BOOT_WARMUPS: readonly BootWarmup[] = [
   {
+    // 2kUJ_y6gGsGEaGsz: the 02:33:17Z stall on 2026-12-28 sampled
+    // three cold chat translation imports on the Bun task-runner process.
+    label: "ai-stream-translations",
+    run: async (): Promise<void> => {
+      const { warmAiStreamTranslations } =
+        await import("../../agent/ai-stream/stream/i18n/warmup");
+      await warmAiStreamTranslations();
+    },
+  },
+  {
     // Every locale's generated endpointsMeta chunk (~2 MB each) is dynamically
     // imported on the first help-tool / credit-label lookup in that language
     // (prod 5WGz73wRrA91Ubyc 2026-12-22 19:05:19Z, S2 uptime 81 s: 1,005 ms
