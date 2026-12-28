@@ -3,6 +3,7 @@
  *
  *   bun scripts/price-ramp-step.ts           # show what would change today
  *   bun scripts/price-ramp-step.ts --apply   # rewrite src/products/constants.ts
+ *   bun scripts/price-ramp-step.ts --output=<file> # write a candidate for the commit gate
  *
  * At most one step per run, never before its date, never while the ramp is
  * disabled, and nothing after the last step (the target). Commit the rewritten
@@ -23,7 +24,14 @@ import {
 const TARGET = join(import.meta.dir, "..", "src/products/constants.ts");
 
 function main(): number {
+  const output = process.argv
+    .find((arg) => arg.startsWith("--output="))
+    ?.slice("--output=".length);
   const apply = process.argv.includes("--apply");
+  if (output === "" || (output !== undefined && apply)) {
+    process.stderr.write("Use --apply or --output=<file>.\n");
+    return 2;
+  }
   const source = readFileSync(TARGET, "utf8");
   const current = readPriceFactors(source);
   if (!current) {
@@ -58,7 +66,7 @@ function main(): number {
         : `, net cash per paid credit ${current.paidNetCashPerCreditUsd} -> ${step.paidNetCashPerCreditUsd}`
     }\n`,
   );
-  if (!apply) {
+  if (!apply && output === undefined) {
     process.stdout.write("Dry run. Pass --apply to write constants.ts.\n");
     return 0;
   }
@@ -66,6 +74,10 @@ function main(): number {
   if (!next) {
     process.stderr.write("constants.ts lacks a price factor literal.\n");
     return 2;
+  }
+  if (output !== undefined) {
+    writeFileSync(output, next, { flag: "wx" });
+    return 0;
   }
   writeFileSync(TARGET, next);
   process.stdout.write(
