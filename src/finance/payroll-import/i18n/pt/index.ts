@@ -8,22 +8,22 @@ export const translations: typeof enTranslations = {
     reconciliation: "conciliação",
   },
   disclaimer:
-    "Rascunho para revisão: antes de lançar, peça ao seu contador de folha que confira os valores da folha e o mapeamento das contas.",
+    "Peça ao contador da folha para conferir valores e contas antes de contabilizar.",
   enums: {
     batchStatus: {
-      DRAFT: "Rascunho",
-      RECONCILED: "Conciliado",
-      POSTED: "Lançado",
-      REVERSED: "Estornado",
+      DRAFT: "Não bate",
+      RECONCILED: "Pronto para contabilizar",
+      POSTED: "Contabilizado",
+      REVERSED: "Lançamento desfeito",
     },
     importFormat: {
-      CSV_STANDARD: "CSV padrão",
-      JSON_V1: "JSON v1",
-      MANUAL_SUMMARY: "Linhas de resumo manuais",
+      CSV_STANDARD: "Arquivo (CSV)",
+      JSON_V1: "Arquivo (JSON)",
+      MANUAL_SUMMARY: "Digitar à mão",
     },
     postAction: {
-      POST: "Lançar a folha no razão geral",
-      REVERSE: "Estornar a folha lançada",
+      POST: "Contabilizar a folha",
+      REVERSE: "Desfazer o lançamento",
     },
     legKey: {
       GROSS_WAGE_EXPENSE: "Despesa com salários brutos",
@@ -74,28 +74,24 @@ export const translations: typeof enTranslations = {
       title: "Alterações não salvas",
       description: "Salve ou descarte as alterações antes de sair.",
     },
-    invalidDate: "A data deve ser uma data válida no formato AAAA-MM-DD.",
-    invalidReversalDate:
-      "A data do estorno deve ser uma data válida (AAAA-MM-DD) igual ou posterior à data de pagamento.",
+    invalidDate: "Escolha uma data válida.",
+    invalidReversalDate: "Escolha o dia do pagamento ou um dia posterior.",
     idempotencyConflict:
       "Esta chave de idempotência já foi usada em outro lote da folha.",
-    duplicatePayload:
-      "Estes mesmos dados da folha já foram importados como lote {{batchNumber}}.",
+    duplicatePayload: "Esta folha já existe como {{batchNumber}}.",
     mappingAccountInvalid:
       "Cada conta da folha deve ser uma conta ativa e lançável desta empresa.",
     mappingAccountTypeMismatch:
       "A conta {{account}} tem o tipo errado para esta linha da folha (contas de despesa para custos com pessoal, contas de passivo para valores a recolher).",
-    mappingMissing:
-      "Configure o mapeamento de contas da folha desta empresa antes de lançar.",
+    mappingMissing: "Escolha primeiro as contas da folha.",
     mappingOtherDeductionsMissing:
       "O lote tem outros descontos, então é preciso mapear uma conta de passivo para outros descontos.",
-    alreadyPosted: "Este lote da folha já foi lançado.",
+    alreadyPosted: "Esta folha já está contabilizada.",
     alreadyReversed: "Este lote da folha já foi estornado.",
     notPosted: "Só lotes da folha lançados podem ser estornados.",
     unbalancedBatch:
-      "O lote da folha não fecha. Cada linha e o total do lote precisam cumprir: bruto = líquido + imposto + contribuições do empregado + outros descontos.",
-    periodClosed:
-      "Nenhum período contábil aberto cobre a data do lançamento ou do estorno.",
+      "Os valores não batem: o líquido é o bruto menos imposto, contribuições e outros descontos.",
+    periodClosed: "O mês desta data está fechado nos livros.",
     exchangeRateMissing:
       "Não há taxa de câmbio de {{from}} para {{to}} na data de pagamento.",
     postingFailed:
@@ -104,27 +100,25 @@ export const translations: typeof enTranslations = {
     bankMatchedEntry:
       "O lançamento da folha está conciliado com uma linha do extrato bancário e não pode ser estornado.",
     parse: {
-      emptyPayload: "Os dados da folha estão vazios.",
+      emptyPayload: "Escolha um arquivo ou cole o conteúdo.",
       invalidHeader:
         "O cabeçalho CSV deve ser: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
       invalidJson:
         "Os dados JSON estão malformados ou não seguem o formato de folha JSON v1.",
       invalidRowColumnCount: "A linha {{line}} não tem exatamente 10 colunas.",
-      invalidEmployeeRef:
-        "A linha {{line}} tem uma referência de empregado vazia ou longa demais.",
+      invalidEmployeeRef: "Linha {{line}}: informe o nome ou número da pessoa.",
       invalidAmount:
         "A linha {{line}} tem um valor ausente, negativo ou inválido (no máximo 2 casas decimais).",
-      noLines: "Os dados da folha não têm linhas de empregados.",
+      noLines: "Informe pelo menos uma pessoa.",
       tooManyLines:
         "Um lote da folha pode ter no máximo 5000 linhas de empregados.",
       totalTooLarge: "Um total do lote passa do valor máximo suportado.",
     },
   },
   list: {
-    title: "Importação de folha externa",
-    titleShort: "Importar folha",
-    description:
-      "Importe os lançamentos do seu sistema de folha, concilie centavo por centavo e lance um único lançamento balanceado no razão geral.",
+    title: "Folha de pagamento",
+    titleShort: "Folha",
+    description: "Traga a folha do mês e contabilize em um único lançamento.",
     success: {
       title: "Lotes da folha carregados",
       description: "Lotes da folha e mapeamento de contas carregados.",
@@ -169,14 +163,14 @@ export const translations: typeof enTranslations = {
       sourceSha256: "SHA-256 da origem",
       currency: "Moeda",
       employeeCount: "Empregados",
-      totalGross: "Salários brutos",
+      totalGross: "Bruto",
       totalEmployerSocial: "Encargos previdenciários do empregador",
       totalEmployerHealth: "Encargos de saúde do empregador",
       totalEmployeeSocial: "Contribuição previdenciária do empregado",
       totalEmployeeHealth: "Contribuição de saúde do empregado",
       totalIncomeTax: "Imposto de renda retido",
       totalOtherDeductions: "Outros descontos",
-      totalNetPayable: "Salários líquidos a pagar",
+      totalNetPayable: "Líquido",
       isBalanced: "Balanceado",
       discrepancy: "Diferença",
       status: "Status",
@@ -189,54 +183,52 @@ export const translations: typeof enTranslations = {
       amount: "Valor",
     },
     widget: {
-      configureAccounts: "Configurar contas",
-      importPayroll: "Importar folha",
+      configureAccounts: "Contas da folha",
+      importPayroll: "Trazer folha",
       allStatuses: "Todos",
-      disclaimerTitle: "Revisão do contador necessária",
-      profileNotConfiguredTitle: "Não configurado para este país",
+      disclaimerTitle: "Peça uma conferência",
+      profileNotConfiguredTitle: "Sem contas sugeridas para este país",
       profileNotConfiguredMessage:
-        "Ainda não há perfil de folha para o país desta empresa. Você pode importar, conciliar e lançar a folha nas contas que você mesmo mapear. As contas sugeridas aparecem quando o país for configurado.",
-      profileDraftTitle: "Perfil do país em rascunho, revisão necessária",
+        "Escolha as contas você mesmo. O resto funciona igual.",
+      profileDraftTitle: "As contas sugeridas ainda não foram conferidas",
       profileDraftMessage:
-        "As contas sugeridas para este país são um rascunho. Peça ao seu contador de folha que confirme o mapeamento dos encargos antes de lançar.",
-      mappingHeading: "Mapeamento de contas da folha",
-      mappingSubtitle:
-        "Contas do razão usadas em cada linha do lançamento da folha.",
-      mappingEmptyTitle: "Ainda sem mapeamento de contas",
-      mappingEmptyMessage:
-        "Mapeie as linhas da folha para suas contas antes de lançar um lote.",
+        "Peça ao contador da folha para confirmá-las antes de contabilizar.",
+      mappingHeading: "Contas da folha",
+      mappingSubtitle: "Usadas em cada folha contabilizada.",
+      mappingEmptyTitle: "Escolha as contas da folha uma vez",
+      mappingEmptyMessage: "Depois você contabiliza cada folha com um clique.",
       suggestedLabel: "Sugerida: {{code}}",
-      notMapped: "Não mapeada",
-      batchesHeading: "Lotes da folha",
-      emptyTitle: "Ainda não há lotes da folha",
+      notMapped: "Não escolhida",
+      batchesHeading: "Folhas",
+      emptyTitle: "Nenhuma folha ainda",
       emptyMessage:
-        "Importe um CSV, um JSON ou linhas de resumo do seu sistema de folha.",
-      employeesCount: "{{count}} empregados",
+        "Envie o arquivo do programa de folha ou digite os holerites.",
+      employeesCount: "Funcionários: {{count}}",
       payDateLabel: "Pagamento em {{date}}",
       balancedYes: "Balanceado",
       balancedNo: "Desbalanceado",
       details: "Detalhes",
       hideDetails: "Ocultar detalhes",
-      postAction: "Revisar e lançar",
-      reverseAction: "Estornar",
-      discrepancyHeading: "O lote não fecha",
+      postAction: "Conferir e contabilizar",
+      reverseAction: "Desfazer lançamento",
+      discrepancyHeading: "Os valores não batem",
       discrepancyMessage:
-        "Diferença de {{amount}}. Corrija os dados de origem e importe de novo. Um lote desbalanceado não pode ser lançado.",
-      previewHeading: "Prévia do lançamento",
+        "Diferença de {{amount}}. Corrija o arquivo e traga de novo.",
+      previewHeading: "Isto será contabilizado",
       sideDebit: "Débito",
       sideCredit: "Crédito",
       pageInfo: "Página {{page}} de {{total}}",
       previous: "Anterior",
       next: "Próxima",
+      chooseAccounts: "Escolher contas",
     },
   },
   mapping: {
-    title: "Mapeamento de contas da folha",
+    title: "Contas da folha",
     titleShort: "Contas da folha",
-    description:
-      "Escolha as contas do razão usadas quando um lote da folha é lançado.",
+    description: "Escolha uma vez a conta de cada parte da folha.",
     success: {
-      title: "Mapeamento salvo",
+      title: "Contas salvas",
       description: "O mapeamento de contas da folha foi salvo.",
     },
     fields: {
@@ -262,18 +254,31 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Voltar",
-      submit: "Salvar mapeamento",
-      savedMessage:
-        "Os lotes da folha desta empresa serão lançados nas contas salvas.",
-      backToList: "Voltar aos lotes da folha",
-      hint: "As contribuições do empregado e do empregador usam as mesmas contas de passivo previdenciário e de saúde.",
+      submit: "Salvar",
+      savedMessage: "A partir de agora, cada folha vai para estas contas.",
+      backToList: "Todas as folhas",
+      hint: "As partes do funcionário e da empresa vão para a mesma conta.",
     },
   },
   import: {
-    title: "Importar lançamentos da folha",
-    titleShort: "Importar folha",
+    manual: {
+      person: "Pessoa (nome ou número)",
+      costCentre: "Centro de custo (opcional)",
+      gross: "Bruto",
+      incomeTax: "Imposto de renda",
+      employeeSocial: "Previdência, funcionário",
+      employeeHealth: "Saúde, funcionário",
+      otherDeductions: "Outros descontos",
+      netPayable: "Líquido a pagar",
+      employerSocial: "Previdência, empresa",
+      employerHealth: "Saúde, empresa",
+      add: "Adicionar pessoa",
+      remove: "Remover pessoa {{number}}",
+    },
+    title: "Trazer a folha de pagamento",
+    titleShort: "Trazer folha",
     description:
-      "Cole ou envie os lançamentos da folha. Os valores viram centavos exatos e cada linha e o total do lote são conferidos pela equação da folha.",
+      "Envie o arquivo do seu programa de folha ou digite os valores dos holerites. Nada é contabilizado ainda.",
     success: {
       title: "Lote da folha importado",
       description:
@@ -285,34 +290,32 @@ export const translations: typeof enTranslations = {
         description: "Empresa à qual a folha pertence.",
       },
       sourceFormat: {
-        label: "Formato",
-        description: "Formato dos dados da folha.",
+        label: "Como você vai informar?",
+        description: "Envie ou cole um arquivo, ou digite os valores.",
       },
       payrollPeriod: {
-        label: "Competência",
-        description: "Mês da folha no formato AAAA-MM.",
+        label: "Mês da folha",
+        description: "O mês trabalhado.",
         placeholder: "2026-01",
       },
       payDate: {
         label: "Data de pagamento",
-        description: "Data do lançamento no formato AAAA-MM-DD.",
+        description: "A folha é contabilizada neste dia.",
         placeholder: "2026-02-10",
       },
       currency: {
         label: "Moeda",
-        description:
-          "Código ISO de moeda com 3 letras. Padrão: moeda da empresa.",
+        description: "Só se não for a moeda da empresa.",
         placeholder: "EUR",
       },
       sourceFileName: {
-        label: "Nome do arquivo de origem",
-        description: "Nome opcional do arquivo da folha exportado.",
+        label: "Nome do arquivo",
+        description: "Para achar o arquivo depois.",
         placeholder: "folha-2026-01.csv",
       },
       rawPayload: {
-        label: "Dados da folha",
-        description:
-          "Texto CSV ou JSON exatamente como o sistema de folha exportou.",
+        label: "Ou cole o conteúdo aqui",
+        description: "Exatamente como o programa de folha gerou.",
         placeholder: "employeeRef,costCentreCode,gross,...",
       },
       manualLines: {
@@ -338,31 +341,33 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Voltar",
-      submit: "Importar lote",
-      reconciledTitle: "Lote conciliado",
-      draftTitle: "Salvo como rascunho, diferença encontrada",
+      submit: "Conferir e salvar",
+      reconciledTitle: "Salvo. Os valores batem.",
+      draftTitle: "Salvo, mas os valores não batem",
       resultSummary:
-        "{{batchNumber}} · {{status}} · {{employees}} empregados · bruto {{gross}} · líquido {{net}}",
-      reviewAndPost: "Revisar e lançar",
-      backToList: "Voltar aos lotes da folha",
-      insertSample: "Inserir exemplo fictício",
+        "{{batchNumber}} · {{status}} · Funcionários: {{employees}} · bruto {{gross}} · líquido {{net}}",
+      reviewAndPost: "Conferir e contabilizar",
+      backToList: "Todas as folhas",
+      insertSample: "Preencher um exemplo",
       csvHeaderHint:
-        "Cabeçalho: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
-      liveBalanced: "Os dados fecham",
-      liveUnbalanced: "Os dados não fecham",
+        "Primeira linha do CSV: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+      liveBalanced: "Os valores batem",
+      liveUnbalanced: "Os valores não batem",
       liveSummary:
-        "{{employees}} empregados · bruto {{gross}} · líquido {{net}} · diferença {{discrepancy}}",
-      liveInvalid: "Não foi possível ler os dados",
-      liveInvalidMessage: "Confira os dados perto da linha {{line}}.",
+        "Funcionários: {{employees}} · bruto {{gross}} · líquido {{net}} · diferença {{discrepancy}}",
+      liveInvalid: "Ainda incompleto ou ilegível",
+      liveInvalidMessage: "Confira a linha {{line}}.",
+      chooseFile: "Escolher arquivo",
+      otherFile: "Escolher outro arquivo",
+      dropHint: "Solte aqui o arquivo CSV ou JSON.",
     },
   },
   post: {
-    title: "Lançar a folha",
-    titleShort: "Lançar folha",
-    description:
-      "Lance um lote da folha conciliado como um único lançamento balanceado no razão geral, ou estorne um lote lançado.",
+    title: "Contabilizar a folha",
+    titleShort: "Contabilizar folha",
+    description: "Um único lançamento para toda a folha. Dá para desfazer.",
     success: {
-      title: "Lançamento da folha atualizado",
+      title: "Pronto",
       description: "O lançamento da folha foi lançado ou estornado.",
     },
     fields: {
@@ -371,7 +376,7 @@ export const translations: typeof enTranslations = {
         description: "Lote da folha a lançar ou estornar.",
       },
       action: {
-        label: "Ação",
+        label: "O que você quer fazer?",
         description: "Lançar o lote no razão geral ou estorná-lo.",
       },
       idempotencyKey: {
@@ -381,14 +386,13 @@ export const translations: typeof enTranslations = {
         placeholder: "post-pay-2026-01-001",
       },
       reversalDate: {
-        label: "Data do estorno",
-        description:
-          "Padrão: a data de pagamento. Deve ser igual ou posterior e cair em um período aberto.",
+        label: "Desfazer em",
+        description: "Vazio significa a data do pagamento.",
         placeholder: "2026-02-10",
       },
       reversalReason: {
-        label: "Motivo do estorno",
-        description: "Observação opcional salva no estorno.",
+        label: "Por quê?",
+        description: "Fica guardado com o lançamento.",
         placeholder: "Folha calculada errado",
       },
     },
@@ -399,13 +403,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Voltar",
-      submitPost: "Lançar no razão geral",
-      submitReverse: "Estornar o lançamento",
+      submitPost: "Contabilizar agora",
+      submitReverse: "Desfazer lançamento",
       postedSummary: "{{batchNumber}} · {{status}} · bruto {{gross}}",
-      viewList: "Voltar aos lotes da folha",
-      journalHeading: "Linhas do lançamento",
-      glNotice:
-        "Para lançar, você precisa de um período aberto na data de pagamento, de um mapeamento de contas salvo e de um lote que feche centavo por centavo.",
+      viewList: "Todas as folhas",
+      journalHeading: "Nos livros",
+      glNotice: "O mês da data de pagamento ainda precisa estar aberto.",
     },
   },
 };

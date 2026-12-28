@@ -302,7 +302,9 @@ test("definition inputs, all locales and shared widget entry points", async () =
   expect(typeof route.POST).toBe("function");
   const widget = await import("./widget");
   expect(typeof widget.CashBookWidget).toBe("function");
-  expect(typeof widget.CashBookRecordWidget).toBe("function");
+  expect(typeof (await import("./record-widget")).CashBookRecordWidget).toBe(
+    "function",
+  );
 });
 
 test("records accepted carry-in with no duplicate ledger posting and protects the opening basis", async () => {

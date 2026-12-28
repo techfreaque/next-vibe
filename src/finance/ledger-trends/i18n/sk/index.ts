@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
     monthsTitle: "Prognóza po mesiacoch",
   },
   fields: {
+    currencyPlaceholder: "Mena firmy",
+    moreOptions: "Ďalšie možnosti",
     companyId: "Firma",
     endMonth: "Posledný mesiac",
     endMonthHelp:

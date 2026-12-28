@@ -370,7 +370,9 @@ const { POST } = createEndpoint({
   fields: customWidgetObject({
     usage: { request: "data", response: true },
     render: lazyWidget(() =>
-      import("./widget").then((m) => ({ default: m.CashBookRecordWidget })),
+      import("./record-widget").then((m) => ({
+        default: m.CashBookRecordWidget,
+      })),
     ),
     children: {
       companyId,
@@ -390,7 +392,7 @@ const { POST } = createEndpoint({
       }),
       currency: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.CURRENCY_SELECT,
         label: "currency",
         schema: currencySchema,
       }),

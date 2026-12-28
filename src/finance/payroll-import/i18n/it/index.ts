@@ -8,22 +8,22 @@ export const translations: typeof enTranslations = {
     reconciliation: "riconciliazione",
   },
   disclaimer:
-    "Bozza da verificare: prima della registrazione faccia controllare importi delle paghe e abbinamento dei conti al suo consulente del lavoro.",
+    "Faccia controllare importi e conti dal consulente paghe prima di registrare.",
   enums: {
     batchStatus: {
-      DRAFT: "Bozza",
-      RECONCILED: "Riconciliato",
+      DRAFT: "Non torna",
+      RECONCILED: "Pronto da registrare",
       POSTED: "Registrato",
-      REVERSED: "Stornato",
+      REVERSED: "Registrazione annullata",
     },
     importFormat: {
-      CSV_STANDARD: "CSV standard",
-      JSON_V1: "JSON v1",
-      MANUAL_SUMMARY: "Righe riepilogative manuali",
+      CSV_STANDARD: "File (CSV)",
+      JSON_V1: "File (JSON)",
+      MANUAL_SUMMARY: "Inserire a mano",
     },
     postAction: {
-      POST: "Registra le paghe in contabilità generale",
-      REVERSE: "Storna le paghe registrate",
+      POST: "Registrare le paghe",
+      REVERSE: "Annullare la registrazione",
     },
     legKey: {
       GROSS_WAGE_EXPENSE: "Costo salari lordi",
@@ -75,28 +75,24 @@ export const translations: typeof enTranslations = {
       title: "Modifiche non salvate",
       description: "Salvi o annulli le modifiche prima di uscire.",
     },
-    invalidDate: "La data deve essere una data valida nel formato AAAA-MM-GG.",
-    invalidReversalDate:
-      "La data di storno deve essere una data valida (AAAA-MM-GG) uguale o successiva alla data di pagamento.",
+    invalidDate: "Scelga una data valida.",
+    invalidReversalDate: "Scelga un giorno dalla data di pagamento in poi.",
     idempotencyConflict:
       "Questa chiave di idempotenza è già stata usata per un altro lotto paghe.",
-    duplicatePayload:
-      "Questi dati paghe sono già stati importati come lotto {{batchNumber}}.",
+    duplicatePayload: "Queste paghe esistono già come {{batchNumber}}.",
     mappingAccountInvalid:
       "Ogni conto paghe deve essere un conto attivo e movimentabile di questa azienda.",
     mappingAccountTypeMismatch:
       "Il conto {{account}} ha il tipo sbagliato per questa voce paghe (conti di costo per il costo del personale, conti di debito per i versamenti).",
-    mappingMissing:
-      "Prima di registrare, imposti l'abbinamento dei conti paghe per questa azienda.",
+    mappingMissing: "Scelga prima i conti paghe.",
     mappingOtherDeductionsMissing:
       "Il lotto contiene altre trattenute: serve un conto di debito per altre trattenute.",
-    alreadyPosted: "Questo lotto paghe è già registrato.",
+    alreadyPosted: "Queste paghe sono già registrate.",
     alreadyReversed: "Questo lotto paghe è già stornato.",
     notPosted: "Si possono stornare solo lotti paghe registrati.",
     unbalancedBatch:
-      "Il lotto paghe non quadra. Ogni riga e il totale del lotto devono rispettare: lordo = netto + ritenute fiscali + contributi del dipendente + altre trattenute.",
-    periodClosed:
-      "Nessun periodo contabile aperto copre la data di registrazione o di storno.",
+      "Gli importi non tornano: il netto è il lordo meno imposta, contributi e altre trattenute.",
+    periodClosed: "Il mese di questa data è chiuso nei conti.",
     exchangeRateMissing:
       "Nessun tasso di cambio da {{from}} a {{to}} disponibile per la data di pagamento.",
     postingFailed:
@@ -105,27 +101,27 @@ export const translations: typeof enTranslations = {
     bankMatchedEntry:
       "La scrittura paghe è abbinata a un movimento dell'estratto conto e non può essere stornata.",
     parse: {
-      emptyPayload: "I dati paghe sono vuoti.",
+      emptyPayload: "Scelga un file o incolli il contenuto.",
       invalidHeader:
         "L'intestazione CSV deve essere: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
       invalidJson:
         "I dati JSON non sono validi o non seguono il formato paghe JSON v1.",
       invalidRowColumnCount: "La riga {{line}} non ha esattamente 10 colonne.",
       invalidEmployeeRef:
-        "La riga {{line}} ha un codice dipendente vuoto o troppo lungo.",
+        "Riga {{line}}: inserisca nome o numero della persona.",
       invalidAmount:
         "La riga {{line}} ha un importo mancante, negativo o non valido (al massimo 2 decimali).",
-      noLines: "I dati paghe non contengono righe dipendente.",
+      noLines: "Inserisca almeno una persona.",
       tooManyLines:
         "Un lotto paghe può contenere al massimo 5000 righe dipendente.",
       totalTooLarge: "Un totale del lotto supera l'importo massimo supportato.",
     },
   },
   list: {
-    title: "Importazione paghe da software esterno",
-    titleShort: "Importazione paghe",
+    title: "Paghe",
+    titleShort: "Paghe",
     description:
-      "Importi i giornali paghe dal suo software paghe, li riconcili al centesimo e li registri con una sola scrittura in quadratura in contabilità generale.",
+      "Importi le paghe del mese e le registri in un'unica scrittura.",
     success: {
       title: "Lotti paghe caricati",
       description: "Lotti paghe e abbinamento dei conti caricati.",
@@ -170,14 +166,14 @@ export const translations: typeof enTranslations = {
       sourceSha256: "SHA-256 dell'origine",
       currency: "Valuta",
       employeeCount: "Dipendenti",
-      totalGross: "Salari lordi",
+      totalGross: "Lordo",
       totalEmployerSocial: "Contributi previdenziali azienda",
       totalEmployerHealth: "Contributi sanitari azienda",
       totalEmployeeSocial: "Contributi previdenziali dipendente",
       totalEmployeeHealth: "Contributi sanitari dipendente",
       totalIncomeTax: "Ritenute fiscali",
       totalOtherDeductions: "Altre trattenute",
-      totalNetPayable: "Salari netti da pagare",
+      totalNetPayable: "Netto",
       isBalanced: "In quadratura",
       discrepancy: "Differenza",
       status: "Stato",
@@ -190,54 +186,52 @@ export const translations: typeof enTranslations = {
       amount: "Importo",
     },
     widget: {
-      configureAccounts: "Imposta i conti",
+      configureAccounts: "Conti paghe",
       importPayroll: "Importa paghe",
       allStatuses: "Tutti",
-      disclaimerTitle: "Serve la verifica del consulente",
-      profileNotConfiguredTitle: "Non configurato per questo paese",
+      disclaimerTitle: "Faccia controllare",
+      profileNotConfiguredTitle: "Nessun conto suggerito per questo Paese",
       profileNotConfiguredMessage:
-        "Per il paese di questa azienda non esiste ancora un profilo paghe. Può importare, riconciliare e registrare le paghe sui conti che abbina lei. I conti proposti compariranno quando il paese sarà configurato.",
-      profileDraftTitle: "Profilo paese in bozza, serve una verifica",
+        "Scelga lei i conti. Tutto il resto funziona allo stesso modo.",
+      profileDraftTitle: "I conti suggeriti non sono ancora verificati",
       profileDraftMessage:
-        "I conti proposti per questo paese sono una bozza. Prima di registrare, faccia confermare l'abbinamento dei contributi al suo consulente del lavoro.",
-      mappingHeading: "Abbinamento conti paghe",
-      mappingSubtitle:
-        "Conti di contabilità generale usati per ogni riga della scrittura paghe.",
-      mappingEmptyTitle: "Nessun abbinamento conti",
-      mappingEmptyMessage:
-        "Abbini le voci paghe ai suoi conti prima di registrare un lotto.",
+        "Li faccia confermare dal consulente paghe prima di registrare.",
+      mappingHeading: "Conti paghe",
+      mappingSubtitle: "Usati per ogni registrazione delle paghe.",
+      mappingEmptyTitle: "Scelga una volta i conti paghe",
+      mappingEmptyMessage: "Poi registrerà ogni mese con un clic.",
       suggestedLabel: "Proposto: {{code}}",
-      notMapped: "Non abbinato",
-      batchesHeading: "Lotti paghe",
-      emptyTitle: "Nessun lotto paghe",
+      notMapped: "Non scelto",
+      batchesHeading: "Paghe",
+      emptyTitle: "Ancora nessuna paga",
       emptyMessage:
-        "Importi un CSV, un JSON o righe riepilogative dal suo software paghe.",
-      employeesCount: "{{count}} dipendenti",
+        "Carichi il file del programma paghe o inserisca le buste paga.",
+      employeesCount: "Dipendenti: {{count}}",
       payDateLabel: "Pagamento il {{date}}",
       balancedYes: "In quadratura",
       balancedNo: "Non in quadratura",
       details: "Dettagli",
       hideDetails: "Nascondi dettagli",
-      postAction: "Verifica e registra",
-      reverseAction: "Storna",
-      discrepancyHeading: "Il lotto non quadra",
+      postAction: "Controlla e registra",
+      reverseAction: "Annulla registrazione",
+      discrepancyHeading: "Gli importi non tornano",
       discrepancyMessage:
-        "Differenza di {{amount}}. Corregga i dati di origine e importi di nuovo. Un lotto che non quadra non si può registrare.",
-      previewHeading: "Anteprima della scrittura",
+        "Differenza di {{amount}}. Corregga il file e lo importi di nuovo.",
+      previewHeading: "Verrà registrato così",
       sideDebit: "Dare",
       sideCredit: "Avere",
       pageInfo: "Pagina {{page}} di {{total}}",
       previous: "Indietro",
       next: "Avanti",
+      chooseAccounts: "Scegli i conti",
     },
   },
   mapping: {
-    title: "Abbinamento conti paghe",
+    title: "Conti paghe",
     titleShort: "Conti paghe",
-    description:
-      "Scelga i conti di contabilità generale usati quando un lotto paghe viene registrato.",
+    description: "Scelga una volta il conto per ogni parte delle paghe.",
     success: {
-      title: "Abbinamento salvato",
+      title: "Conti salvati",
       description: "L'abbinamento dei conti paghe è stato salvato.",
     },
     fields: {
@@ -263,18 +257,31 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Indietro",
-      submit: "Salva abbinamento",
-      savedMessage:
-        "I lotti paghe di questa azienda verranno registrati sui conti salvati.",
-      backToList: "Torna ai lotti paghe",
-      hint: "Contributi del dipendente e dell'azienda passano dagli stessi conti di debito verso enti previdenziali e sanitari.",
+      submit: "Salva",
+      savedMessage: "D'ora in poi ogni mese viene registrato su questi conti.",
+      backToList: "Tutte le paghe",
+      hint: "La quota del dipendente e quella dell'azienda vanno sullo stesso conto.",
     },
   },
   import: {
-    title: "Importa giornale paghe",
+    manual: {
+      person: "Persona (nome o numero)",
+      costCentre: "Centro di costo (facoltativo)",
+      gross: "Lordo",
+      incomeTax: "Imposta sul reddito",
+      employeeSocial: "Contributi, dipendente",
+      employeeHealth: "Sanità, dipendente",
+      otherDeductions: "Altre trattenute",
+      netPayable: "Netto da pagare",
+      employerSocial: "Contributi, azienda",
+      employerHealth: "Sanità, azienda",
+      add: "Aggiungi persona",
+      remove: "Rimuovi persona {{number}}",
+    },
+    title: "Importare le paghe",
     titleShort: "Importa paghe",
     description:
-      "Incolli o carichi un giornale paghe. Gli importi vengono convertiti al centesimo e ogni riga e il totale del lotto vengono controllati con l'equazione delle paghe.",
+      "Carichi il file del programma paghe o inserisca gli importi delle buste paga. Non si registra ancora nulla.",
     success: {
       title: "Lotto paghe importato",
       description:
@@ -286,35 +293,33 @@ export const translations: typeof enTranslations = {
         description: "Azienda a cui appartengono le paghe.",
       },
       sourceFormat: {
-        label: "Formato",
-        description: "Formato dei dati paghe.",
+        label: "Come lo inserisce?",
+        description:
+          "Carichi o incolli un file, oppure inserisca gli importi a mano.",
       },
       payrollPeriod: {
-        label: "Periodo paghe",
-        description: "Mese delle paghe nel formato AAAA-MM.",
+        label: "Mese delle paghe",
+        description: "Il mese lavorato.",
         placeholder: "2026-01",
       },
       payDate: {
         label: "Data di pagamento",
-        description:
-          "Data di registrazione della scrittura nel formato AAAA-MM-GG.",
+        description: "Le paghe si registrano in questo giorno.",
         placeholder: "2026-02-10",
       },
       currency: {
         label: "Valuta",
-        description:
-          "Codice valuta ISO di 3 lettere. Predefinita la valuta aziendale.",
+        description: "Solo se non è la valuta dell'azienda.",
         placeholder: "EUR",
       },
       sourceFileName: {
-        label: "Nome del file di origine",
-        description: "Nome facoltativo del file paghe esportato.",
+        label: "Nome del file",
+        description: "Per ritrovare il file in seguito.",
         placeholder: "paghe-2026-01.csv",
       },
       rawPayload: {
-        label: "Dati paghe",
-        description:
-          "Testo CSV o JSON esattamente come esportato dal software paghe.",
+        label: "Oppure incolli qui il contenuto",
+        description: "Esattamente come lo produce il programma paghe.",
         placeholder: "employeeRef,costCentreCode,gross,...",
       },
       manualLines: {
@@ -340,31 +345,33 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Indietro",
-      submit: "Importa lotto",
-      reconciledTitle: "Lotto riconciliato",
-      draftTitle: "Salvato come bozza, trovata una differenza",
+      submit: "Controlla e salva",
+      reconciledTitle: "Salvato. Gli importi tornano.",
+      draftTitle: "Salvato, ma gli importi non tornano",
       resultSummary:
-        "{{batchNumber}} · {{status}} · {{employees}} dipendenti · lordo {{gross}} · netto {{net}}",
-      reviewAndPost: "Verifica e registra",
-      backToList: "Torna ai lotti paghe",
-      insertSample: "Inserisci esempio fittizio",
+        "{{batchNumber}} · {{status}} · Dipendenti: {{employees}} · lordo {{gross}} · netto {{net}}",
+      reviewAndPost: "Controlla e registra",
+      backToList: "Tutte le paghe",
+      insertSample: "Inserisci un esempio",
       csvHeaderHint:
-        "Intestazione: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
-      liveBalanced: "I dati quadrano",
-      liveUnbalanced: "I dati non quadrano",
+        "Prima riga del CSV: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+      liveBalanced: "Gli importi tornano",
+      liveUnbalanced: "Gli importi non tornano",
       liveSummary:
-        "{{employees}} dipendenti · lordo {{gross}} · netto {{net}} · differenza {{discrepancy}}",
-      liveInvalid: "Dati non leggibili",
-      liveInvalidMessage: "Controlli i dati intorno alla riga {{line}}.",
+        "Dipendenti: {{employees}} · lordo {{gross}} · netto {{net}} · differenza {{discrepancy}}",
+      liveInvalid: "Non ancora completo o illeggibile",
+      liveInvalidMessage: "Controlli la riga {{line}}.",
+      chooseFile: "Scegli file",
+      otherFile: "Scegli un altro file",
+      dropHint: "Trascini qui il file CSV o JSON.",
     },
   },
   post: {
-    title: "Registra le paghe",
+    title: "Registrare le paghe",
     titleShort: "Registra paghe",
-    description:
-      "Registri un lotto paghe riconciliato con una sola scrittura in quadratura in contabilità generale, oppure storni un lotto registrato.",
+    description: "Un'unica scrittura per tutte le paghe. Si può annullare.",
     success: {
-      title: "Scrittura paghe aggiornata",
+      title: "Fatto",
       description: "La scrittura paghe è stata registrata o stornata.",
     },
     fields: {
@@ -373,7 +380,7 @@ export const translations: typeof enTranslations = {
         description: "Lotto paghe da registrare o stornare.",
       },
       action: {
-        label: "Azione",
+        label: "Cosa vuole fare?",
         description: "Registra il lotto in contabilità generale o stornalo.",
       },
       idempotencyKey: {
@@ -383,14 +390,13 @@ export const translations: typeof enTranslations = {
         placeholder: "post-pay-2026-01-001",
       },
       reversalDate: {
-        label: "Data di storno",
-        description:
-          "Predefinita la data di pagamento. Deve essere uguale o successiva e cadere in un periodo aperto.",
+        label: "Annullare in data",
+        description: "Vuoto significa la data di pagamento.",
         placeholder: "2026-02-10",
       },
       reversalReason: {
-        label: "Motivo dello storno",
-        description: "Nota facoltativa salvata sullo storno.",
+        label: "Perché?",
+        description: "Resta con la registrazione.",
         placeholder: "Elaborazione paghe errata",
       },
     },
@@ -401,13 +407,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Indietro",
-      submitPost: "Registra in contabilità generale",
-      submitReverse: "Storna la scrittura",
+      submitPost: "Registra ora",
+      submitReverse: "Annulla registrazione",
       postedSummary: "{{batchNumber}} · {{status}} · lordo {{gross}}",
-      viewList: "Torna ai lotti paghe",
-      journalHeading: "Righe della scrittura",
-      glNotice:
-        "Per registrare servono un periodo aperto alla data di pagamento, un abbinamento conti salvato e un lotto in quadratura al centesimo.",
+      viewList: "Tutte le paghe",
+      journalHeading: "Nei conti",
+      glNotice: "Il mese della data di pagamento deve essere ancora aperto.",
     },
   },
 };

@@ -17,6 +17,7 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
@@ -108,7 +109,11 @@ export function WithholdingCreateWidget({
           fieldName="gross"
           field={withValue(c.gross, undefined, null)}
         />
-        <TextFieldWidget fieldName="currency" field={c.currency} />
+        <CurrencySelectFieldWidget
+          emptyIsCompanyCurrency
+          fieldName="currency"
+          field={c.currency}
+        />
         <NumberFieldWidget
           fieldName="treatyRatePercent"
           field={withValue(c.treatyRatePercent, undefined, null)}

@@ -16,10 +16,11 @@ import {
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { DateTimeFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/datetime-field/widget";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { IntFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/int-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
+
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 
 import { PerDiemDayTable } from "../../../day-table";
 import { money } from "../../../widget-parts";
@@ -139,13 +140,15 @@ export function TravelOrderSettleWidget({
           fieldName="dinners"
           field={withValue(c.dinners, undefined, null)}
         />
-        <EntityPickerFieldWidget
+        <AccountFieldWidget
           fieldName="perDiemAccountId"
           field={c.perDiemAccountId}
+          prefer={["EXPENSE"]}
         />
-        <EntityPickerFieldWidget
+        <AccountFieldWidget
           fieldName="mileageAccountId"
           field={c.mileageAccountId}
+          prefer={["EXPENSE"]}
         />
       </AdminFormSection>
     </AdminForm>

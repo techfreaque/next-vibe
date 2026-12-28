@@ -91,8 +91,9 @@ const { POST } = createEndpoint({
       }),
       currency: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.CURRENCY_SELECT,
         label: "fields.currency" as const,
+        placeholder: "fields.currencyPlaceholder" as const,
         description: "fields.currencyHelp" as const,
         schema: z
           .string()
@@ -103,10 +104,14 @@ const { POST } = createEndpoint({
       }),
       dimensionId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.dimensionId" as const,
         description: "fields.dimensionHelp" as const,
         schema: z.uuid().optional(),
+        listEndpoint: async () =>
+          (await import("@/chart-of-accounts/dimensions/manage/definition"))
+            .default.GET,
+        labelField: "name",
       }),
 
       reportCompanyName: responseField(scopedTranslation, {

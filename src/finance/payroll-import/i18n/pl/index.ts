@@ -8,22 +8,22 @@ export const translations: typeof enTranslations = {
     reconciliation: "uzgadnianie",
   },
   disclaimer:
-    "Wersja robocza do weryfikacji: przed zaksięgowaniem niech Twój księgowy płacowy sprawdzi kwoty i przypisanie kont.",
+    "Przed księgowaniem poproś księgowego od płac o sprawdzenie kwot i kont.",
   enums: {
     batchStatus: {
-      DRAFT: "Szkic",
-      RECONCILED: "Uzgodniona",
-      POSTED: "Zaksięgowana",
-      REVERSED: "Stornowana",
+      DRAFT: "Nie zgadza się",
+      RECONCILED: "Gotowe do księgowania",
+      POSTED: "Zaksięgowane",
+      REVERSED: "Księgowanie cofnięte",
     },
     importFormat: {
-      CSV_STANDARD: "Standardowy CSV",
-      JSON_V1: "JSON v1",
-      MANUAL_SUMMARY: "Ręczne wiersze zbiorcze",
+      CSV_STANDARD: "Plik (CSV)",
+      JSON_V1: "Plik (JSON)",
+      MANUAL_SUMMARY: "Wpisz ręcznie",
     },
     postAction: {
-      POST: "Zaksięguj listę płac w księdze głównej",
-      REVERSE: "Wystornuj zaksięgowaną listę płac",
+      POST: "Zaksięguj płace",
+      REVERSE: "Cofnij księgowanie",
     },
     legKey: {
       GROSS_WAGE_EXPENSE: "Koszt wynagrodzeń brutto",
@@ -75,28 +75,24 @@ export const translations: typeof enTranslations = {
       title: "Niezapisane zmiany",
       description: "Zapisz lub odrzuć zmiany, zanim opuścisz stronę.",
     },
-    invalidDate: "Data musi być poprawną datą w formacie RRRR-MM-DD.",
-    invalidReversalDate:
-      "Data storna musi być poprawną datą (RRRR-MM-DD) w dniu wypłaty lub później.",
+    invalidDate: "Wybierz poprawną datę.",
+    invalidReversalDate: "Wybierz dzień wypłaty lub późniejszy.",
     idempotencyConflict:
       "Ten klucz idempotencji został już użyty dla innej paczki płacowej.",
-    duplicatePayload:
-      "Dokładnie te dane płacowe zaimportowano już jako paczkę {{batchNumber}}.",
+    duplicatePayload: "Ta lista płac już istnieje jako {{batchNumber}}.",
     mappingAccountInvalid:
       "Każde konto płacowe musi być aktywnym kontem księgowalnym tej firmy.",
     mappingAccountTypeMismatch:
       "Konto {{account}} ma zły typ dla tej pozycji płacowej (konta kosztowe dla kosztów płac, konta zobowiązań dla potrąceń i składek).",
-    mappingMissing:
-      "Przed księgowaniem ustaw przypisanie kont płacowych dla tej firmy.",
+    mappingMissing: "Najpierw wybierz konta płacowe.",
     mappingOtherDeductionsMissing:
       "Paczka zawiera inne potrącenia, więc trzeba przypisać konto zobowiązań z tytułu innych potrąceń.",
-    alreadyPosted: "Ta paczka płacowa jest już zaksięgowana.",
+    alreadyPosted: "Ta lista płac jest już zaksięgowana.",
     alreadyReversed: "Ta paczka płacowa jest już wystornowana.",
     notPosted: "Stornować można tylko zaksięgowane paczki płacowe.",
     unbalancedBatch:
-      "Paczka płacowa się nie bilansuje. Każdy wiersz i suma paczki muszą spełniać: brutto = netto + podatek + składki pracownika + inne potrącenia.",
-    periodClosed:
-      "Brak otwartego okresu księgowego dla daty księgowania lub storna.",
+      "Kwoty się nie zgadzają: netto to brutto minus podatek, składki i inne potrącenia.",
+    periodClosed: "Miesiąc tej daty jest zamknięty w księgach.",
     exchangeRateMissing:
       "Brak kursu wymiany z {{from}} na {{to}} na dzień wypłaty.",
     postingFailed:
@@ -105,27 +101,25 @@ export const translations: typeof enTranslations = {
     bankMatchedEntry:
       "Dowód płacowy jest powiązany z pozycją wyciągu bankowego i nie można go wystornować.",
     parse: {
-      emptyPayload: "Dane płacowe są puste.",
+      emptyPayload: "Wybierz plik albo wklej jego zawartość.",
       invalidHeader:
         "Nagłówek CSV musi brzmieć: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
       invalidJson:
         "Dane JSON są uszkodzone lub nie pasują do formatu płacowego JSON v1.",
       invalidRowColumnCount: "Wiersz {{line}} nie ma dokładnie 10 kolumn.",
-      invalidEmployeeRef:
-        "Wiersz {{line}} ma pusty lub za długi identyfikator pracownika.",
+      invalidEmployeeRef: "Wiersz {{line}}: wpisz nazwisko lub numer osoby.",
       invalidAmount:
         "Wiersz {{line}} ma brakującą, ujemną lub błędną kwotę (najwyżej 2 miejsca po przecinku).",
-      noLines: "Dane płacowe nie zawierają żadnych wierszy pracowników.",
+      noLines: "Wpisz co najmniej jedną osobę.",
       tooManyLines:
         "Paczka płacowa może mieć najwyżej 5000 wierszy pracowników.",
       totalTooLarge: "Suma paczki przekracza obsługiwaną kwotę maksymalną.",
     },
   },
   list: {
-    title: "Import płac z zewnętrznego programu",
-    titleShort: "Import płac",
-    description:
-      "Importuj listy płac z programu kadrowo-płacowego, uzgadniaj je co do grosza i księguj jednym zbilansowanym dowodem w księdze głównej.",
+    title: "Listy płac",
+    titleShort: "Płace",
+    description: "Wczytaj miesięczną listę płac i zaksięguj ją jednym zapisem.",
     success: {
       title: "Wczytano paczki płacowe",
       description: "Wczytano paczki płacowe i przypisanie kont.",
@@ -170,14 +164,14 @@ export const translations: typeof enTranslations = {
       sourceSha256: "SHA-256 źródła",
       currency: "Waluta",
       employeeCount: "Pracownicy",
-      totalGross: "Wynagrodzenia brutto",
+      totalGross: "Brutto",
       totalEmployerSocial: "Składki społeczne pracodawcy",
       totalEmployerHealth: "Składki zdrowotne pracodawcy",
       totalEmployeeSocial: "Składki społeczne pracownika",
       totalEmployeeHealth: "Składka zdrowotna pracownika",
       totalIncomeTax: "Pobrana zaliczka na podatek",
       totalOtherDeductions: "Inne potrącenia",
-      totalNetPayable: "Wynagrodzenia netto do wypłaty",
+      totalNetPayable: "Netto",
       isBalanced: "Zbilansowana",
       discrepancy: "Różnica",
       status: "Status",
@@ -190,54 +184,53 @@ export const translations: typeof enTranslations = {
       amount: "Kwota",
     },
     widget: {
-      configureAccounts: "Ustaw konta",
-      importPayroll: "Importuj płace",
+      configureAccounts: "Konta płacowe",
+      importPayroll: "Wczytaj płace",
       allStatuses: "Wszystkie",
-      disclaimerTitle: "Wymagana weryfikacja księgowego",
-      profileNotConfiguredTitle: "Brak konfiguracji dla tego kraju",
+      disclaimerTitle: "Daj do sprawdzenia",
+      profileNotConfiguredTitle: "Brak podpowiedzi kont dla tego kraju",
       profileNotConfiguredMessage:
-        "Dla kraju tej firmy nie ma jeszcze profilu płacowego. Możesz importować, uzgadniać i księgować płace na kontach przypisanych samodzielnie. Propozycje kont pojawią się po skonfigurowaniu kraju.",
-      profileDraftTitle:
-        "Profil kraju w wersji roboczej, potrzebna weryfikacja",
+        "Wybierz konta samodzielnie. Reszta działa tak samo.",
+      profileDraftTitle: "Podpowiedziane konta nie są jeszcze sprawdzone",
       profileDraftMessage:
-        "Proponowane konta dla tego kraju to wersja robocza. Przed księgowaniem niech księgowy płacowy potwierdzi przypisanie składek.",
-      mappingHeading: "Przypisanie kont płacowych",
-      mappingSubtitle: "Konta księgowe dla każdej pozycji dowodu płacowego.",
-      mappingEmptyTitle: "Brak przypisania kont",
+        "Poproś księgowego od płac o potwierdzenie przed księgowaniem.",
+      mappingHeading: "Konta płacowe",
+      mappingSubtitle: "Używane przy każdym księgowaniu płac.",
+      mappingEmptyTitle: "Wybierz raz konta płacowe",
       mappingEmptyMessage:
-        "Przypisz pozycje płacowe do kont księgowych, zanim zaksięgujesz paczkę.",
+        "Potem każdą listę płac zaksięgujesz jednym kliknięciem.",
       suggestedLabel: "Propozycja: {{code}}",
-      notMapped: "Nie przypisano",
-      batchesHeading: "Paczki płacowe",
-      emptyTitle: "Brak paczek płacowych",
+      notMapped: "Nie wybrano",
+      batchesHeading: "Listy płac",
+      emptyTitle: "Brak list płac",
       emptyMessage:
-        "Zaimportuj CSV, JSON lub wiersze zbiorcze z programu płacowego.",
-      employeesCount: "Pracowników: {{count}}",
+        "Prześlij plik z programu płacowego albo przepisz paski wypłat.",
+      employeesCount: "Pracownicy: {{count}}",
       payDateLabel: "Wypłata {{date}}",
       balancedYes: "Zbilansowana",
       balancedNo: "Niezbilansowana",
       details: "Szczegóły",
       hideDetails: "Ukryj szczegóły",
       postAction: "Sprawdź i zaksięguj",
-      reverseAction: "Wystornuj",
-      discrepancyHeading: "Paczka się nie bilansuje",
+      reverseAction: "Cofnij księgowanie",
+      discrepancyHeading: "Kwoty się nie zgadzają",
       discrepancyMessage:
-        "Różnica {{amount}}. Popraw dane źródłowe i zaimportuj ponownie. Niezbilansowanej paczki nie da się zaksięgować.",
-      previewHeading: "Podgląd dowodu księgowego",
+        "Różnica {{amount}}. Popraw plik i wczytaj go ponownie.",
+      previewHeading: "To zostanie zaksięgowane",
       sideDebit: "Winien",
       sideCredit: "Ma",
       pageInfo: "Strona {{page}} z {{total}}",
       previous: "Wstecz",
       next: "Dalej",
+      chooseAccounts: "Wybierz konta",
     },
   },
   mapping: {
-    title: "Przypisanie kont płacowych",
+    title: "Konta płacowe",
     titleShort: "Konta płacowe",
-    description:
-      "Wybierz konta księgowe, na które trafia paczka płacowa po zaksięgowaniu.",
+    description: "Wybierz raz konto dla każdej części listy płac.",
     success: {
-      title: "Zapisano przypisanie",
+      title: "Konta zapisane",
       description: "Przypisanie kont płacowych zostało zapisane.",
     },
     fields: {
@@ -263,18 +256,31 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Wstecz",
-      submit: "Zapisz przypisanie",
-      savedMessage:
-        "Paczki płacowe tej firmy będą księgowane na zapisanych kontach.",
-      backToList: "Wróć do paczek płacowych",
-      hint: "Składki pracownika i pracodawcy trafiają na te same konta zobowiązań wobec ubezpieczeń społecznych i zdrowotnych.",
+      submit: "Zapisz",
+      savedMessage: "Od teraz każda lista płac trafia na te konta.",
+      backToList: "Wszystkie listy płac",
+      hint: "Składki pracownika i firmy trafiają na to samo konto.",
     },
   },
   import: {
-    title: "Import listy płac",
-    titleShort: "Importuj płace",
+    manual: {
+      person: "Osoba (nazwisko lub numer)",
+      costCentre: "Centrum kosztów (opcjonalnie)",
+      gross: "Brutto",
+      incomeTax: "Podatek dochodowy",
+      employeeSocial: "ZUS, pracownik",
+      employeeHealth: "Zdrowotne, pracownik",
+      otherDeductions: "Inne potrącenia",
+      netPayable: "Netto do wypłaty",
+      employerSocial: "ZUS, firma",
+      employerHealth: "Zdrowotne, firma",
+      add: "Dodaj osobę",
+      remove: "Usuń osobę {{number}}",
+    },
+    title: "Wczytaj listę płac",
+    titleShort: "Wczytaj płace",
     description:
-      "Wklej lub wgraj listę płac. Kwoty są przeliczane co do grosza, a każdy wiersz i suma paczki są sprawdzane wzorem płacowym.",
+      "Prześlij plik z programu płacowego albo przepisz kwoty z pasków wypłat. Nic nie jest jeszcze księgowane.",
     success: {
       title: "Zaimportowano paczkę płacową",
       description:
@@ -286,33 +292,32 @@ export const translations: typeof enTranslations = {
         description: "Firma, do której należy lista płac.",
       },
       sourceFormat: {
-        label: "Format",
-        description: "Format danych płacowych.",
+        label: "Jak to wprowadzasz?",
+        description: "Prześlij lub wklej plik albo wpisz kwoty ręcznie.",
       },
       payrollPeriod: {
-        label: "Okres płacowy",
-        description: "Miesiąc listy płac w formacie RRRR-MM.",
+        label: "Miesiąc listy płac",
+        description: "Miesiąc, za który jest wypłata.",
         placeholder: "2026-01",
       },
       payDate: {
         label: "Dzień wypłaty",
-        description: "Data księgowania dowodu w formacie RRRR-MM-DD.",
+        description: "Płace są księgowane tego dnia.",
         placeholder: "2026-02-10",
       },
       currency: {
         label: "Waluta",
-        description: "Trzyliterowy kod waluty ISO. Domyślnie waluta firmy.",
+        description: "Tylko gdy to nie waluta firmy.",
         placeholder: "EUR",
       },
       sourceFileName: {
-        label: "Nazwa pliku źródłowego",
-        description: "Opcjonalna nazwa wyeksportowanego pliku płacowego.",
+        label: "Nazwa pliku",
+        description: "Aby później łatwo znaleźć plik.",
         placeholder: "place-2026-01.csv",
       },
       rawPayload: {
-        label: "Dane płacowe",
-        description:
-          "Tekst CSV lub JSON dokładnie taki, jak wyeksportował program płacowy.",
+        label: "Albo wklej tu zawartość",
+        description: "Dokładnie tak, jak zapisał program płacowy.",
         placeholder: "employeeRef,costCentreCode,gross,...",
       },
       manualLines: {
@@ -338,31 +343,33 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Wstecz",
-      submit: "Importuj paczkę",
-      reconciledTitle: "Paczka uzgodniona",
-      draftTitle: "Zapisano jako szkic, znaleziono różnicę",
+      submit: "Sprawdź i zapisz",
+      reconciledTitle: "Zapisano. Kwoty się zgadzają.",
+      draftTitle: "Zapisano, ale kwoty się nie zgadzają",
       resultSummary:
         "{{batchNumber}} · {{status}} · pracowników: {{employees}} · brutto {{gross}} · netto {{net}}",
       reviewAndPost: "Sprawdź i zaksięguj",
-      backToList: "Wróć do paczek płacowych",
-      insertSample: "Wstaw przykład testowy",
+      backToList: "Wszystkie listy płac",
+      insertSample: "Wstaw przykład",
       csvHeaderHint:
-        "Nagłówek: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
-      liveBalanced: "Dane się bilansują",
-      liveUnbalanced: "Dane się nie bilansują",
+        "Pierwszy wiersz pliku CSV: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+      liveBalanced: "Kwoty się zgadzają",
+      liveUnbalanced: "Kwoty się nie zgadzają",
       liveSummary:
         "pracowników: {{employees}} · brutto {{gross}} · netto {{net}} · różnica {{discrepancy}}",
-      liveInvalid: "Nie można odczytać danych",
-      liveInvalidMessage: "Sprawdź dane w okolicy wiersza {{line}}.",
+      liveInvalid: "Jeszcze niepełne lub nieczytelne",
+      liveInvalidMessage: "Sprawdź wiersz {{line}}.",
+      chooseFile: "Wybierz plik",
+      otherFile: "Wybierz inny plik",
+      dropHint: "Upuść tu plik CSV lub JSON.",
     },
   },
   post: {
-    title: "Księgowanie listy płac",
+    title: "Zaksięguj płace",
     titleShort: "Zaksięguj płace",
-    description:
-      "Zaksięguj uzgodnioną paczkę płacową jednym zbilansowanym dowodem w księdze głównej albo wystornuj zaksięgowaną paczkę.",
+    description: "Jeden zapis dla całej listy płac. Można go cofnąć.",
     success: {
-      title: "Zaktualizowano dowód płacowy",
+      title: "Gotowe",
       description: "Dowód płacowy został zaksięgowany lub wystornowany.",
     },
     fields: {
@@ -371,7 +378,7 @@ export const translations: typeof enTranslations = {
         description: "Paczka płacowa do zaksięgowania lub storna.",
       },
       action: {
-        label: "Działanie",
+        label: "Co chcesz zrobić?",
         description: "Zaksięguj paczkę w księdze głównej lub ją wystornuj.",
       },
       idempotencyKey: {
@@ -381,14 +388,13 @@ export const translations: typeof enTranslations = {
         placeholder: "post-pay-2026-01-001",
       },
       reversalDate: {
-        label: "Data storna",
-        description:
-          "Domyślnie dzień wypłaty. Musi przypadać w tym dniu lub później i w otwartym okresie.",
+        label: "Data cofnięcia",
+        description: "Puste oznacza dzień wypłaty.",
         placeholder: "2026-02-10",
       },
       reversalReason: {
-        label: "Powód storna",
-        description: "Opcjonalna notatka zapisana przy stornie.",
+        label: "Dlaczego?",
+        description: "Zapisane przy księgowaniu.",
         placeholder: "Błędna lista płac",
       },
     },
@@ -399,13 +405,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Wstecz",
-      submitPost: "Zaksięguj w księdze głównej",
-      submitReverse: "Wystornuj dowód",
+      submitPost: "Zaksięguj teraz",
+      submitReverse: "Cofnij księgowanie",
       postedSummary: "{{batchNumber}} · {{status}} · brutto {{gross}}",
-      viewList: "Wróć do paczek płacowych",
-      journalHeading: "Pozycje dowodu księgowego",
-      glNotice:
-        "Do zaksięgowania potrzebujesz otwartego okresu na dzień wypłaty, zapisanego przypisania kont i paczki zbilansowanej co do grosza.",
+      viewList: "Wszystkie listy płac",
+      journalHeading: "W księgach",
+      glNotice: "Miesiąc dnia wypłaty musi być jeszcze otwarty.",
     },
   },
 };

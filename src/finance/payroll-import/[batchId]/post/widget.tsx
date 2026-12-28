@@ -1,30 +1,45 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatDocMonth,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect } from "react";
+import { type JSX, useEffect, useState } from "react";
+
+import {
+  useToolCompanyId,
+  useWorkspaceCompany,
+} from "@/companies/_shared/workspace-company-context";
 
 import { payrollBatchStatusLabelKey, payrollLegLabelKey } from "../../enum";
+import listDefinition from "../../list/definition";
 import { formatCentsDecimal } from "../../parser";
 import type definition from "./definition";
 
@@ -51,6 +66,19 @@ export function PayrollPostWidget({
       form.setValue("idempotencyKey", crypto.randomUUID());
     }
   }, [form, idempotencyKey, interactive]);
+
+  const toolCompanyId = useToolCompanyId();
+  const activeCompanyId = useWorkspaceCompany()?.active?.id;
+  const companyId = toolCompanyId ?? activeCompanyId;
+  // Opened from the list, the action is already chosen.
+  const [askAction] = useState(() => !batchId);
+  const batch = useApiQuery({
+    endpoint: listDefinition.GET,
+    requestData: { companyId, page: 1, pageSize: 100 },
+    options: { enabled: interactive && !data && Boolean(batchId) },
+    logger: useWidgetLogger(),
+    user: useWidgetUser(),
+  }).data?.batches.find((item) => item.id === batchId);
 
   const openList = (): void => {
     void (async (): Promise<void> => {
@@ -160,12 +188,68 @@ export function PayrollPostWidget({
             />
           )}
 
-          <SelectFieldWidget fieldName="action" field={field.children.action} />
+          {batch && (
+            <DetailGrid>
+              <DetailField
+                label={batch.batchNumber}
+                value={formatDocMonth(batch.payrollPeriod, locale)}
+              />
+              <DetailField
+                label={t("list.response.payDate")}
+                value={formatDocDate(batch.payDate, locale)}
+              />
+              <DetailField
+                label={t("list.response.totalGross")}
+                value={formatMoney(
+                  formatCentsDecimal(batch.totalGrossCents),
+                  batch.currency,
+                  locale,
+                )}
+              />
+              <DetailField
+                label={t("list.response.totalNetPayable")}
+                value={formatMoney(
+                  formatCentsDecimal(batch.totalNetPayableCents),
+                  batch.currency,
+                  locale,
+                )}
+              />
+            </DetailGrid>
+          )}
 
-          <TextFieldWidget
-            fieldName="idempotencyKey"
-            field={field.children.idempotencyKey}
-          />
+          {askAction && (
+            <SelectFieldWidget
+              fieldName="action"
+              field={field.children.action}
+            />
+          )}
+
+          {batch && action === "POST" && batch.glPreview.length > 0 && (
+            <RecordTable
+              compact={null}
+              label={t("list.widget.previewHeading")}
+              columns={[
+                { id: "account", label: t("list.widget.previewHeading") },
+                { id: "debit", label: t("list.widget.sideDebit") },
+                { id: "credit", label: t("list.widget.sideCredit") },
+              ]}
+              rows={batch.glPreview.map((leg) => {
+                const amount = formatMoney(
+                  formatCentsDecimal(leg.amountCents),
+                  batch.currency,
+                  locale,
+                );
+                return {
+                  id: leg.legKey,
+                  cells: {
+                    account: `${leg.accountCode ?? "?"} ${leg.accountName ?? ""} · ${t(payrollLegLabelKey(leg.legKey))}`,
+                    debit: leg.side === "DEBIT" ? amount : "",
+                    credit: leg.side === "CREDIT" ? amount : "",
+                  },
+                };
+              })}
+            />
+          )}
 
           {action === "REVERSE" && (
             <>

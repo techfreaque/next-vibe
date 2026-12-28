@@ -1,16 +1,15 @@
 export const translations = {
   title: "Cash book",
-  description:
-    "Track cash on hand and review numbered cash vouchers by desk and currency.",
+  description: "Cash in the till or cash box, with every payment in and out.",
   company: "Company",
-  desk: "Cash desk code",
+  desk: "Short name of the cash desk",
   deskHelp:
     "Use up to 24 letters, digits or hyphens. Each desk and currency has its own voucher series.",
   desks: "Cash desks",
   currency: "Cash currency",
   account: "Ledger account code",
   cashAccount: "Cash account",
-  counterAccount: "Counter-account",
+  counterAccount: "Booked to",
   openedOn: "Opened on",
   openingAmount: "Opening balance",
   balance: "Cash on hand",
@@ -21,22 +20,22 @@ export const translations = {
   previous: "Previous page",
   next: "Next page",
   number: "Voucher number",
-  date: "Cash movement or opening date",
+  date: "Date",
   recordedAt: "Recorded at (UTC)",
   amount: "Amount",
-  reason: "Reason for the payment",
-  counterparty: "Payer or payee",
-  evidence: "Evidence reference",
+  reason: "What for",
+  counterparty: "Paid by or paid to",
+  evidence: "Receipt number",
   evidenceHelp:
     "Use the cash count reference for opening. For a payment, enter a unique receipt or document reference for this movement.",
   accountant: "External accountant who accepted the opening",
   acceptedOn: "Date accepted",
   acceptance: "External acceptance reference",
   acceptanceTitle: "External accountant acceptance",
-  relationship: "Legal relationship reference",
+  relationship: "Contract or order",
   relationshipHelp:
     "Use the same reference for every cash installment under the same contract or obligation, across all desks and currencies.",
-  relationshipTotal: "Total under the legal relationship (EUR)",
+  relationshipTotal: "Whole amount agreed (EUR)",
   relationshipTotalHelp:
     "Enter the full amount owed under the agreement, including installments and amounts handled outside this cash book.",
   statutoryAmount: "Amount checked against the limit (EUR)",
@@ -52,8 +51,7 @@ export const translations = {
   journal: "Journal entry",
   postedBy: "Recorded by",
   record: "Record cash",
-  recordDescription:
-    "Open a cash desk, post a cash receipt or record a cash payment.",
+  recordDescription: "Write down cash you received or paid out.",
   openHelp:
     "Enter the counted cash at the start of the selected date. It must match your dedicated account’s prior balance. Use zero for an empty desk.",
   confirm: "I checked the cash count and recorded the accountant’s acceptance.",
@@ -61,7 +59,7 @@ export const translations = {
     "I checked the evidence and full agreement amount. The payment and its underlying transaction took place in Slovakia. Any required fiscal receipt has already been issued.",
   saved: "Cash record saved",
   replayed: "Already recorded",
-  emptyDesks: "No cash desks yet",
+  emptyDesks: "No cash desk yet",
   emptyVouchers: "No vouchers on this desk",
   chooseAccount: "Choose an account",
   review: "Review voucher",
@@ -107,4 +105,13 @@ export const translations = {
     posting:
       "The journal could not be posted. Check the accounts, period and exchange rate.",
   },
+  emptyDesksHint:
+    "Count your cash and open a cash desk with that amount. Then record every payment here.",
+  whichDesk: "Cash desk",
+  payment: "Payment",
+  openingSection: "Cash desk",
+  moreSection: "Belongs to an invoice or bill",
+  wholeAmount: "This is the whole amount of the deal, no instalments",
+  wholeHint:
+    "The cash limit counts everything agreed with the same partner, also parts paid another way.",
 };

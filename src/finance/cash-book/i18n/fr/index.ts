@@ -2,17 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Livre de caisse",
-  description:
-    "Suivez les espèces disponibles et consultez les pièces numérotées par caisse et par devise.",
+  description: "L'argent en caisse, avec chaque entrée et sortie.",
   company: "Entreprise",
-  desk: "Code de la caisse",
+  desk: "Nom court de la caisse",
   deskHelp:
     "Saisissez au plus 24 lettres, chiffres ou traits d’union. Chaque caisse dispose d’une série par devise.",
   desks: "Caisses",
   currency: "Devise de la caisse",
   account: "Numéro de compte comptable",
   cashAccount: "Compte de caisse",
-  counterAccount: "Compte de contrepartie",
+  counterAccount: "Imputé à",
   openedOn: "Date d’ouverture",
   openingAmount: "Solde d’ouverture",
   balance: "Espèces disponibles",
@@ -23,22 +22,22 @@ export const translations: typeof enTranslations = {
   previous: "Page précédente",
   next: "Page suivante",
   number: "Numéro de pièce",
-  date: "Date du mouvement ou d’ouverture",
+  date: "Date",
   recordedAt: "Enregistré le (UTC)",
   amount: "Montant",
-  reason: "Motif du paiement",
-  counterparty: "Payeur ou bénéficiaire",
-  evidence: "Référence du justificatif",
+  reason: "Motif",
+  counterparty: "De qui ou à qui",
+  evidence: "Numéro du reçu",
   evidenceHelp:
     "À l’ouverture, indiquez la référence du comptage des espèces. Pour chaque paiement, utilisez une référence de pièce distincte.",
   accountant: "Comptable externe ayant validé l’ouverture",
   acceptedOn: "Date de validation",
   acceptance: "Référence de la validation externe",
   acceptanceTitle: "Validation du comptable externe",
-  relationship: "Référence du contrat ou de l’obligation",
+  relationship: "Contrat ou commande",
   relationshipHelp:
     "Gardez la même référence pour tous les versements liés au même contrat ou à la même obligation, quelles que soient la caisse et la devise.",
-  relationshipTotal: "Montant total du contrat ou de l’obligation (EUR)",
+  relationshipTotal: "Montant total convenu (EUR)",
   relationshipTotalHelp:
     "Saisissez le montant intégral dû, y compris les échéances et les montants réglés hors de ce livre de caisse.",
   statutoryAmount: "Montant retenu pour le plafond (EUR)",
@@ -54,8 +53,7 @@ export const translations: typeof enTranslations = {
   journal: "Écriture comptable",
   postedBy: "Saisi par",
   record: "Enregistrer un mouvement de caisse",
-  recordDescription:
-    "Ouvrez une caisse ou comptabilisez une entrée ou une sortie d’espèces.",
+  recordDescription: "Notez les espèces reçues ou payées.",
   openHelp:
     "Saisissez les espèces comptées au début de la date choisie. Le montant doit correspondre au solde antérieur du compte dédié. Saisissez zéro pour une caisse vide.",
   confirm:
@@ -64,7 +62,7 @@ export const translations: typeof enTranslations = {
     "J’ai vérifié les justificatifs et le montant total dû. Le règlement et l’opération ont eu lieu en Slovaquie. Si un reçu fiscal est obligatoire, il a déjà été émis.",
   saved: "Mouvement de caisse enregistré",
   replayed: "Déjà enregistré",
-  emptyDesks: "Aucune caisse pour le moment",
+  emptyDesks: "Pas encore de caisse",
   emptyVouchers: "Cette caisse ne contient aucune pièce",
   chooseAccount: "Choisir un compte",
   review: "Consulter la pièce",
@@ -111,4 +109,13 @@ export const translations: typeof enTranslations = {
     posting:
       "Impossible de comptabiliser l’écriture. Vérifiez les comptes, la période et le cours de change.",
   },
+  emptyDesksHint:
+    "Comptez les espèces et ouvrez une caisse avec ce montant. Notez ensuite chaque paiement ici.",
+  whichDesk: "Caisse",
+  payment: "Paiement",
+  openingSection: "Caisse",
+  moreSection: "Correspond à une facture",
+  wholeAmount: "C'est le montant total de l'opération, sans échéance",
+  wholeHint:
+    "La limite en espèces compte tout ce qui est convenu avec le même partenaire, même payé autrement.",
 };

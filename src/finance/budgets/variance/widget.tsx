@@ -1,5 +1,6 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   Alert,
   AlertDescription,
@@ -69,7 +70,7 @@ function varianceClass(value: number, isFavorable: boolean): string {
 
 function formatVariancePercent(pct: number | null): string {
   if (pct === null) {
-    return "—";
+    return "";
   }
   const sign = pct > 0 ? "+" : "";
   return `${sign}${pct.toFixed(1)}%`;
@@ -153,6 +154,20 @@ export function BudgetVarianceWidget(): JSX.Element {
     };
   };
 
+  const monthName = (month: number): string =>
+    new Intl.DateTimeFormat(toIntlLocale(locale), {
+      month: "long",
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(2026, month - 1, 1)));
+
+  const openBudget = (id?: string): void => {
+    void import("../manage/definition").then((mod) =>
+      navigation.push(mod.default.POST, {
+        data: { companyId: activeCompanyId, budgetId: id },
+      }),
+    );
+  };
+
   const handleOpenManage = (): void => {
     void import("../manage/definition").then((mod) =>
       navigation.push(mod.default.GET, {
@@ -172,7 +187,7 @@ export function BudgetVarianceWidget(): JSX.Element {
       return null;
     }
     const dimLabel = data.dimensionCode
-      ? `${data.dimensionCode} — ${data.dimensionName ?? ""}`
+      ? `${data.dimensionCode} ${data.dimensionName ?? ""}`
       : t("widget.companyWide");
     return buildBudgetVarianceCsv({
       companyName: data.reportCompanyName,
@@ -286,6 +301,15 @@ export function BudgetVarianceWidget(): JSX.Element {
               >
                 {t("widget.openManage")}
               </Button>
+              {data?.budgetIdOut && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => openBudget(data.budgetIdOut ?? undefined)}
+                >
+                  {t("plan.editTitle")}
+                </Button>
+              )}
             </Div>
           ) : undefined
         }
@@ -338,7 +362,7 @@ export function BudgetVarianceWidget(): JSX.Element {
               <SelectContent>
                 {MONTHS.map((m) => (
                   <SelectItem key={`from-${m}`} value={String(m)}>
-                    {t("widget.monthLabel", { month: m })}
+                    {monthName(m)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -359,7 +383,7 @@ export function BudgetVarianceWidget(): JSX.Element {
               <SelectContent>
                 {MONTHS.map((m) => (
                   <SelectItem key={`to-${m}`} value={String(m)}>
-                    {t("widget.monthLabel", { month: m })}
+                    {monthName(m)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -375,7 +399,18 @@ export function BudgetVarianceWidget(): JSX.Element {
       {ready && data ? (
         !data.budgetIdOut || !data.budgetName || !data.fiscalYear ? (
           <Div className="rounded-md border p-8">
-            <EmptyBlock title={t("widget.noVarianceData")} />
+            <EmptyBlock
+              title={t("widget.noVarianceData")}
+              message={t("plan.emptyHint")}
+              action={
+                showInputs
+                  ? {
+                      label: t("manage.saveTitle"),
+                      onClick: () => openBudget(),
+                    }
+                  : undefined
+              }
+            />
           </Div>
         ) : (
           <Div className="flex flex-col gap-4">
@@ -387,14 +422,14 @@ export function BudgetVarianceWidget(): JSX.Element {
                 <Span>
                   {t("widget.periodLabel", {
                     year: data.fiscalYear,
-                    from: data.fromMonthOut,
-                    to: data.toMonthOut,
+                    from: monthName(data.fromMonthOut),
+                    to: monthName(data.toMonthOut),
                   })}
                 </Span>
                 <Span className="font-mono text-xs">{data.reportCurrency}</Span>
                 <Span className="text-xs">
                   {data.dimensionCode
-                    ? `${data.dimensionCode} — ${data.dimensionName ?? ""}`
+                    ? `${data.dimensionCode} ${data.dimensionName ?? ""}`
                     : t("widget.companyWide")}
                 </Span>
               </Div>
@@ -690,10 +725,7 @@ export function BudgetVarianceWidget(): JSX.Element {
               <Div className="rounded-md border overflow-hidden">
                 <Div className="px-4 py-2.5 bg-muted/50 border-b">
                   <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    {t("widget.monthlySection", {
-                      from: data.fromMonthOut,
-                      to: data.toMonthOut,
-                    })}
+                    {t("widget.monthlySection")}
                   </Span>
                 </Div>
                 <Table>
@@ -715,7 +747,7 @@ export function BudgetVarianceWidget(): JSX.Element {
                     {data.monthlyTotals.map((row) => (
                       <TableRow key={row.month}>
                         <TableCell className="text-xs">
-                          {t("widget.monthLabel", { month: row.month })}
+                          {monthName(row.month)}
                         </TableCell>
                         <TableCell className="text-right tabular-nums text-xs">
                           {formatAmount(row.budgetNetProfit)}

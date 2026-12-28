@@ -52,6 +52,8 @@ export const translations: typeof enTranslations = {
     monthsTitle: "महीने के हिसाब से अनुमान",
   },
   fields: {
+    currencyPlaceholder: "कंपनी की मुद्रा",
+    moreOptions: "और विकल्प",
     companyId: "कंपनी",
     endMonth: "आख़िरी महीना",
     endMonthHelp: "दिखाए जाने वाले आख़िरी महीने का कोई भी दिन। ख़ाली: यह महीना।",

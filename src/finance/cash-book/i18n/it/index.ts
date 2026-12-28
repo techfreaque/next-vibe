@@ -2,17 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Registro di cassa",
-  description:
-    "Controlla i contanti disponibili e i giustificativi numerati per cassa e valuta.",
+  description: "Il contante in cassa, con ogni entrata e uscita.",
   company: "Azienda",
-  desk: "Codice cassa",
+  desk: "Nome breve della cassa",
   deskHelp:
     "Usa fino a 24 lettere, cifre o trattini. Ogni cassa ha una numerazione distinta per valuta.",
   desks: "Casse",
   currency: "Valuta della cassa",
   account: "Codice del conto contabile",
   cashAccount: "Conto cassa",
-  counterAccount: "Contropartita",
+  counterAccount: "Registrato su",
   openedOn: "Data di apertura",
   openingAmount: "Saldo iniziale",
   balance: "Contante in cassa",
@@ -23,22 +22,22 @@ export const translations: typeof enTranslations = {
   previous: "Pagina precedente",
   next: "Pagina successiva",
   number: "Numero del giustificativo",
-  date: "Data del movimento o di apertura",
+  date: "Data",
   recordedAt: "Registrato il (UTC)",
   amount: "Importo",
-  reason: "Causale",
-  counterparty: "Pagatore o beneficiario",
-  evidence: "Riferimento del giustificativo",
+  reason: "Per cosa",
+  counterparty: "Da chi o a chi",
+  evidence: "Numero della ricevuta",
   evidenceHelp:
     "Per aprire la cassa, indica il riferimento della conta. Per ogni pagamento, indica un riferimento univoco al relativo giustificativo.",
   accountant: "Commercialista esterno che ha approvato l’apertura",
   acceptedOn: "Data di approvazione",
   acceptance: "Riferimento dell’approvazione esterna",
   acceptanceTitle: "Approvazione del commercialista esterno",
-  relationship: "Riferimento del contratto o dell’obbligazione",
+  relationship: "Contratto o ordine",
   relationshipHelp:
     "Usa lo stesso riferimento per tutti i pagamenti parziali relativi allo stesso contratto o obbligazione, anche se cambiano cassa e valuta.",
-  relationshipTotal: "Totale del contratto o dell’obbligazione (EUR)",
+  relationshipTotal: "Importo totale concordato (EUR)",
   relationshipTotalHelp:
     "Indica l’intero importo dovuto, comprese le rate e gli importi gestiti fuori da questo registro.",
   statutoryAmount: "Importo considerato per il limite (EUR)",
@@ -54,8 +53,7 @@ export const translations: typeof enTranslations = {
   journal: "Scrittura contabile",
   postedBy: "Registrato da",
   record: "Registra un movimento di cassa",
-  recordDescription:
-    "Apri una cassa o contabilizza un incasso o un pagamento in contanti.",
+  recordDescription: "Annoti il contante ricevuto o pagato.",
   openHelp:
     "Inserisci il contante contato all’inizio della data scelta. Deve corrispondere al saldo precedente del conto dedicato. Per una cassa vuota inserisci zero.",
   confirm:
@@ -64,7 +62,7 @@ export const translations: typeof enTranslations = {
     "Ho verificato i giustificativi e l’intero importo pattuito. Il pagamento e l’operazione sottostante sono avvenuti in Slovacchia. L’eventuale ricevuta fiscale obbligatoria è già stata emessa.",
   saved: "Movimento di cassa salvato",
   replayed: "Già registrato",
-  emptyDesks: "Non ci sono ancora casse",
+  emptyDesks: "Nessuna cassa",
   emptyVouchers: "Nessun giustificativo per questa cassa",
   chooseAccount: "Scegli un conto",
   review: "Controlla il giustificativo",
@@ -111,4 +109,13 @@ export const translations: typeof enTranslations = {
     posting:
       "Non è stato possibile contabilizzare. Controlla conti, periodo e tasso di cambio.",
   },
+  emptyDesksHint:
+    "Conti il contante e apra una cassa con quell'importo. Poi registri qui ogni pagamento.",
+  whichDesk: "Cassa",
+  payment: "Pagamento",
+  openingSection: "Cassa",
+  moreSection: "Riguarda una fattura",
+  wholeAmount: "È l'intero importo dell'operazione, senza rate",
+  wholeHint:
+    "Il limite al contante conta tutto ciò che è concordato con la stessa parte, anche se pagato in altro modo.",
 };

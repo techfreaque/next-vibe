@@ -25,6 +25,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 
 import { financeBudgetLines, financeBudgets } from "../db";
 import { scopedTranslation } from "../i18n";
+import { loadPlanAccounts } from "../ledger";
 import { amountToCents, centsToMajor, resolveAccountKind } from "../model";
 import type {
   BudgetsListRequest,
@@ -371,9 +372,15 @@ export class BudgetsManageRepository {
         ? (linesByBudget.get(selectedId) ?? [])
         : [];
 
+      const planCurrency = company.currency ?? "EUR";
       return success({
         reportCompanyId: company.id,
         reportCompanyName: company.name,
+        planCurrency,
+        planAccounts:
+          data.planYear === undefined
+            ? []
+            : await loadPlanAccounts(company.id, data.planYear, planCurrency),
         canWrite: WRITE_ROLES.has(memberResult.data.role),
         budgets,
         selectedBudgetLines,

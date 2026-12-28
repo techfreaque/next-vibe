@@ -14,7 +14,12 @@ import { z } from "zod";
 
 import { taxAllowedRoles } from "../../allowed-roles";
 import { EXAMPLE_COMPANY_ID, intlTaxErrorTypes } from "../definition-shared";
-import { OssExclusionDB, OssSchemeDB, OssSchemeOptions } from "../enum";
+import {
+  OssExclusionDB,
+  OssScheme,
+  OssSchemeDB,
+  OssSchemeOptions,
+} from "../enum";
 import { scopedTranslation } from "../i18n";
 
 const OssReturnWidgetLazy = lazyWidget(() =>
@@ -64,7 +69,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.SELECT,
         label: "fields.scheme" as const,
         options: OssSchemeOptions,
-        schema: z.enum(OssSchemeDB),
+        schema: z.enum(OssSchemeDB).default(OssScheme.UNION),
       }),
       period: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

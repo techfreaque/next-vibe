@@ -30,6 +30,7 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
@@ -538,7 +539,10 @@ export function TaxRecordForm({
           field={{ ...field.children.classification, options }}
         />
         <TextFieldWidget fieldName="amount" field={field.children.amount} />
-        <TextFieldWidget fieldName="currency" field={field.children.currency} />
+        <CurrencySelectFieldWidget
+          fieldName="currency"
+          field={field.children.currency}
+        />
         <TextFieldWidget
           fieldName="reference"
           field={field.children.reference}

@@ -6,22 +6,22 @@ export const translations = {
     reconciliation: "reconciliation",
   },
   disclaimer:
-    "Draft for accountant review: have your payroll accountant check these payroll figures and the account mapping before you post.",
+    "Have your payroll accountant check the amounts and accounts before you book.",
   enums: {
     batchStatus: {
-      DRAFT: "Draft",
-      RECONCILED: "Reconciled",
-      POSTED: "Posted",
-      REVERSED: "Reversed",
+      DRAFT: "Does not add up",
+      RECONCILED: "Ready to book",
+      POSTED: "Booked",
+      REVERSED: "Booking undone",
     },
     importFormat: {
-      CSV_STANDARD: "Standard CSV",
-      JSON_V1: "JSON v1",
-      MANUAL_SUMMARY: "Manual summary lines",
+      CSV_STANDARD: "File (CSV)",
+      JSON_V1: "File (JSON)",
+      MANUAL_SUMMARY: "Type it by hand",
     },
     postAction: {
-      POST: "Post payroll journal to GL",
-      REVERSE: "Reverse posted payroll journal",
+      POST: "Book the payroll",
+      REVERSE: "Undo the booking",
     },
     legKey: {
       GROSS_WAGE_EXPENSE: "Gross wage expense",
@@ -74,28 +74,24 @@ export const translations = {
       title: "Unsaved changes",
       description: "Save or discard your changes before leaving.",
     },
-    invalidDate: "The date must be a valid YYYY-MM-DD calendar date.",
-    invalidReversalDate:
-      "The reversal date must be a valid YYYY-MM-DD date on or after the pay date.",
+    invalidDate: "Choose a valid date.",
+    invalidReversalDate: "Choose a day on or after the pay date.",
     idempotencyConflict:
       "This idempotency key was already used with a different payroll batch.",
-    duplicatePayload:
-      "This exact payroll payload was already imported as batch {{batchNumber}}.",
+    duplicatePayload: "This payroll is already here as {{batchNumber}}.",
     mappingAccountInvalid:
       "Every payroll account must be an active, postable account of this company.",
     mappingAccountTypeMismatch:
       "Account {{account}} has the wrong account type for this payroll line (expense accounts for wage costs, liability accounts for payables).",
-    mappingMissing:
-      "Configure the payroll account mapping for this company before posting.",
+    mappingMissing: "Choose the payroll accounts first.",
     mappingOtherDeductionsMissing:
       "The batch contains other deductions, so an other deductions payable account must be mapped.",
-    alreadyPosted: "This payroll batch has already been posted.",
+    alreadyPosted: "This payroll is already booked.",
     alreadyReversed: "This payroll batch has already been reversed.",
     notPosted: "Only posted payroll batches can be reversed.",
     unbalancedBatch:
-      "The payroll batch does not balance. Every line and the batch total must satisfy gross = net + income tax + employee insurance + other deductions.",
-    periodClosed:
-      "No open accounting period covers the requested posting or reversal date.",
+      "The amounts do not add up: net must be gross minus tax, employee insurance and other deductions.",
+    periodClosed: "The month of this date is closed in the books.",
     exchangeRateMissing:
       "No exchange rate from {{from}} to {{to}} is available for the pay date.",
     postingFailed:
@@ -104,26 +100,25 @@ export const translations = {
     bankMatchedEntry:
       "The payroll journal entry is matched to a bank statement line and cannot be reversed.",
     parse: {
-      emptyPayload: "The payroll payload is empty.",
+      emptyPayload: "Choose a file or paste its content.",
       invalidHeader:
         "The CSV header must be: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
       invalidJson:
         "The JSON payload is malformed or does not match the JSON v1 payroll format.",
       invalidRowColumnCount: "Line {{line}} does not have exactly 10 columns.",
       invalidEmployeeRef:
-        "Line {{line}} has an empty or oversized employee reference.",
+        "Line {{line}}: enter a name or number for the person.",
       invalidAmount:
         "Line {{line}} has a missing, negative or invalid amount (at most 2 decimals).",
-      noLines: "The payroll payload contains no employee lines.",
+      noLines: "Enter at least one person.",
       tooManyLines: "A payroll batch may contain at most 5000 employee lines.",
       totalTooLarge: "A batch total exceeds the supported maximum amount.",
     },
   },
   list: {
-    title: "External Payroll Import",
-    titleShort: "Payroll Import",
-    description:
-      "Import payroll journals from your external payroll software, reconcile them to the cent and post one balanced journal entry to the general ledger.",
+    title: "Payroll",
+    titleShort: "Payroll",
+    description: "Bring in the monthly payroll and book it in one entry.",
     success: {
       title: "Payroll batches loaded",
       description: "Payroll import batches and account mapping retrieved.",
@@ -168,14 +163,14 @@ export const translations = {
       sourceSha256: "Source SHA-256",
       currency: "Currency",
       employeeCount: "Employees",
-      totalGross: "Gross wages",
+      totalGross: "Gross",
       totalEmployerSocial: "Employer social insurance",
       totalEmployerHealth: "Employer health insurance",
       totalEmployeeSocial: "Employee social insurance",
       totalEmployeeHealth: "Employee health insurance",
       totalIncomeTax: "Income tax withheld",
       totalOtherDeductions: "Other deductions",
-      totalNetPayable: "Net wages payable",
+      totalNetPayable: "Net",
       isBalanced: "Balanced",
       discrepancy: "Discrepancy",
       status: "Status",
@@ -188,54 +183,52 @@ export const translations = {
       amount: "Amount",
     },
     widget: {
-      configureAccounts: "Configure accounts",
-      importPayroll: "Import payroll",
+      configureAccounts: "Payroll accounts",
+      importPayroll: "Bring in payroll",
       allStatuses: "All",
-      disclaimerTitle: "Accountant verification required",
-      profileNotConfiguredTitle: "Not configured for this country",
+      disclaimerTitle: "Have it checked",
+      profileNotConfiguredTitle: "No suggested accounts for this country",
       profileNotConfiguredMessage:
-        "No payroll profile exists for this company's country yet. You can import, reconcile and post payroll with the accounts you map yourself. Suggested accounts appear once the country is configured.",
-      profileDraftTitle: "Draft country profile, accountant review needed",
+        "Choose the accounts yourself. Everything else works the same.",
+      profileDraftTitle: "The suggested accounts are not checked yet",
       profileDraftMessage:
-        "The suggested account codes for this country are a draft. Have your payroll accountant confirm the statutory contribution mapping before you post.",
-      mappingHeading: "Payroll account mapping",
-      mappingSubtitle:
-        "Ledger accounts used for each leg of the payroll journal entry.",
-      mappingEmptyTitle: "No account mapping yet",
-      mappingEmptyMessage:
-        "Map the payroll legs to your ledger accounts before posting a batch.",
+        "Let your payroll accountant confirm them before you book.",
+      mappingHeading: "Payroll accounts",
+      mappingSubtitle: "Used for every payroll you book.",
+      mappingEmptyTitle: "Choose the payroll accounts once",
+      mappingEmptyMessage: "Then you can book every payroll with one click.",
       suggestedLabel: "Suggested: {{code}}",
-      notMapped: "Not mapped",
-      batchesHeading: "Payroll batches",
-      emptyTitle: "No payroll batches yet",
+      notMapped: "Not chosen",
+      batchesHeading: "Payrolls",
+      emptyTitle: "No payroll yet",
       emptyMessage:
-        "Import a CSV, JSON or manual summary from your payroll software to get started.",
-      employeesCount: "{{count}} employees",
+        "Upload the file from your payroll software or type the payslips.",
+      employeesCount: "Employees: {{count}}",
       payDateLabel: "Pay date {{date}}",
       balancedYes: "Balanced",
       balancedNo: "Unbalanced",
       details: "Details",
       hideDetails: "Hide details",
-      postAction: "Review and post",
-      reverseAction: "Reverse",
-      discrepancyHeading: "Batch does not balance",
+      postAction: "Check and book",
+      reverseAction: "Undo booking",
+      discrepancyHeading: "The amounts do not add up",
       discrepancyMessage:
-        "Discrepancy of {{amount}}. Fix the source data and import again; unbalanced batches cannot be posted.",
-      previewHeading: "Journal entry preview",
+        "{{amount}} difference. Correct the file and bring it in again.",
+      previewHeading: "This will be booked",
       sideDebit: "Debit",
       sideCredit: "Credit",
       pageInfo: "Page {{page}} of {{total}}",
       previous: "Previous",
       next: "Next",
+      chooseAccounts: "Choose accounts",
     },
   },
   mapping: {
-    title: "Payroll Account Mapping",
-    titleShort: "Payroll Accounts",
-    description:
-      "Choose the ledger accounts used when a payroll batch is posted to the general ledger.",
+    title: "Payroll accounts",
+    titleShort: "Payroll accounts",
+    description: "Choose once which account each part of the payroll goes to.",
     success: {
-      title: "Mapping saved",
+      title: "Accounts saved",
       description: "The payroll account mapping was saved.",
     },
     fields: {
@@ -261,18 +254,31 @@ export const translations = {
     },
     widget: {
       back: "Back",
-      submit: "Save mapping",
-      savedMessage:
-        "Payroll batches of this company will post with the saved accounts.",
-      backToList: "Back to payroll batches",
-      hint: "Employee withholdings and employer contributions share the social and health fund payable accounts.",
+      submit: "Save",
+      savedMessage: "Every payroll is booked to these accounts from now on.",
+      backToList: "All payrolls",
+      hint: "The employee and company shares of social and health insurance go to the same account.",
     },
   },
   import: {
-    title: "Import Payroll Journal",
-    titleShort: "Import Payroll",
+    manual: {
+      person: "Person (name or number)",
+      costCentre: "Cost centre (optional)",
+      gross: "Gross",
+      incomeTax: "Income tax",
+      employeeSocial: "Social, employee",
+      employeeHealth: "Health, employee",
+      otherDeductions: "Other deductions",
+      netPayable: "Net to pay out",
+      employerSocial: "Social, company",
+      employerHealth: "Health, company",
+      add: "Add person",
+      remove: "Remove person {{number}}",
+    },
+    title: "Bring in payroll",
+    titleShort: "Bring in payroll",
     description:
-      "Paste or upload a payroll journal. Amounts are converted to exact cents and every line and the batch total are checked against the payroll identity.",
+      "Upload the file from your payroll software or type the amounts from the payslips. Nothing is booked yet.",
     success: {
       title: "Payroll batch imported",
       description: "The payroll batch was parsed, fingerprinted and stored.",
@@ -283,33 +289,32 @@ export const translations = {
         description: "Company the payroll belongs to.",
       },
       sourceFormat: {
-        label: "Format",
-        description: "Format of the payroll payload.",
+        label: "How do you enter it?",
+        description: "Upload or paste a file, or type the amounts by hand.",
       },
       payrollPeriod: {
-        label: "Payroll period",
-        description: "Month the payroll covers, as YYYY-MM.",
+        label: "Payroll month",
+        description: "The month the people worked.",
         placeholder: "2026-01",
       },
       payDate: {
         label: "Pay date",
-        description: "Date the journal entry is booked, as YYYY-MM-DD.",
+        description: "The payroll is booked on this day.",
         placeholder: "2026-02-10",
       },
       currency: {
         label: "Currency",
-        description: "3-letter ISO currency. Defaults to the company currency.",
+        description: "Only when it is not the company currency.",
         placeholder: "EUR",
       },
       sourceFileName: {
-        label: "Source file name",
-        description: "Optional name of the exported payroll file.",
+        label: "File name",
+        description: "So you find the file again later.",
         placeholder: "payroll-2026-01.csv",
       },
       rawPayload: {
-        label: "Payroll payload",
-        description:
-          "CSV or JSON text exactly as exported from the payroll software.",
+        label: "Or paste the content here",
+        description: "Exactly as your payroll software wrote it.",
         placeholder: "employeeRef,costCentreCode,gross,...",
       },
       manualLines: {
@@ -335,31 +340,34 @@ export const translations = {
     },
     widget: {
       back: "Back",
-      submit: "Import batch",
-      reconciledTitle: "Batch reconciled",
-      draftTitle: "Batch saved as draft, discrepancy found",
+      submit: "Check and save",
+      reconciledTitle: "Saved. The amounts add up.",
+      draftTitle: "Saved, but the amounts do not add up",
       resultSummary:
-        "{{batchNumber}} · {{status}} · {{employees}} employees · gross {{gross}} · net {{net}}",
-      reviewAndPost: "Review and post",
-      backToList: "Back to payroll batches",
-      insertSample: "Insert synthetic sample",
+        "{{batchNumber}} · {{status}} · Employees: {{employees}} · gross {{gross}} · net {{net}}",
+      reviewAndPost: "Check and book",
+      backToList: "All payrolls",
+      insertSample: "Fill in an example",
       csvHeaderHint:
-        "Header: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
-      liveBalanced: "Payload balances",
-      liveUnbalanced: "Payload does not balance",
+        "First line of a CSV file: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+      liveBalanced: "The amounts add up",
+      liveUnbalanced: "The amounts do not add up",
       liveSummary:
-        "{{employees}} employees · gross {{gross}} · net {{net}} · discrepancy {{discrepancy}}",
-      liveInvalid: "Payload cannot be parsed",
-      liveInvalidMessage: "Check the payload near line {{line}}.",
+        "Employees: {{employees}} · gross {{gross}} · net {{net}} · discrepancy {{discrepancy}}",
+      liveInvalid: "Not complete yet, or not readable",
+      liveInvalidMessage: "Check line {{line}}.",
+      chooseFile: "Choose file",
+      otherFile: "Choose another file",
+      dropHint: "Drop the CSV or JSON file here.",
     },
   },
   post: {
-    title: "Post Payroll Journal",
-    titleShort: "Post Payroll",
+    title: "Book payroll",
+    titleShort: "Book payroll",
     description:
-      "Post a reconciled payroll batch to the general ledger as one balanced multi-leg journal entry, or reverse a posted batch.",
+      "One entry in the books for the whole payroll. It can be undone.",
     success: {
-      title: "Payroll journal updated",
+      title: "Done",
       description: "The payroll journal entry was posted or reversed.",
     },
     fields: {
@@ -368,7 +376,7 @@ export const translations = {
         description: "Payroll batch to post or reverse.",
       },
       action: {
-        label: "Action",
+        label: "What do you want to do?",
         description: "Post the batch to the general ledger or reverse it.",
       },
       idempotencyKey: {
@@ -378,14 +386,13 @@ export const translations = {
         placeholder: "post-pay-2026-01-001",
       },
       reversalDate: {
-        label: "Reversal date",
-        description:
-          "Defaults to the pay date. Must be on or after it and inside an open period.",
+        label: "Undo on",
+        description: "Empty means the pay date.",
         placeholder: "2026-02-10",
       },
       reversalReason: {
-        label: "Reversal reason",
-        description: "Optional memo stored on the reversal entry.",
+        label: "Why?",
+        description: "Kept with the entry in the books.",
         placeholder: "Wrong payroll run",
       },
     },
@@ -396,13 +403,12 @@ export const translations = {
     },
     widget: {
       back: "Back",
-      submitPost: "Post to general ledger",
-      submitReverse: "Reverse journal entry",
+      submitPost: "Book now",
+      submitReverse: "Undo booking",
       postedSummary: "{{batchNumber}} · {{status}} · gross {{gross}}",
-      viewList: "Back to payroll batches",
-      journalHeading: "Journal entry lines",
-      glNotice:
-        "Posting needs an open accounting period for the pay date, a saved account mapping and a batch that balances to the cent.",
+      viewList: "All payrolls",
+      journalHeading: "In the books",
+      glNotice: "The month of the pay date must still be open.",
     },
   },
 };

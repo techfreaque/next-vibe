@@ -8,13 +8,13 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AdminFormSection } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
 
 import { ExpenseActionPage } from "../../../../shared/widget-parts";
@@ -86,22 +86,19 @@ export function ExpenseLineAddWidget({
             fieldName="paidBy"
             field={withValue(c.paidBy, undefined, null)}
           />
-          <EntityPickerFieldWidget
+          <AccountFieldWidget
             fieldName="accountId"
             field={withValue(c.accountId, undefined, null)}
-            listData={{
-              companyId: report.companyId,
-              postableOnly: true,
-              subtypes: [
-                AccountSubtype.OPEX,
-                AccountSubtype.RENT,
-                AccountSubtype.UTILITIES,
-                AccountSubtype.PAYROLL,
-                AccountSubtype.COGS,
-                AccountSubtype.FINANCIAL_EXPENSE,
-                AccountSubtype.TAX_EXPENSE,
-              ],
-            }}
+            companyId={report.companyId}
+            subtypes={[
+              AccountSubtype.OPEX,
+              AccountSubtype.RENT,
+              AccountSubtype.UTILITIES,
+              AccountSubtype.PAYROLL,
+              AccountSubtype.COGS,
+              AccountSubtype.FINANCIAL_EXPENSE,
+              AccountSubtype.TAX_EXPENSE,
+            ]}
           />
         </AdminFormSection>
       )}

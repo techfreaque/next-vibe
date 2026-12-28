@@ -12,7 +12,6 @@ import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { RecordTable } from "next-vibe/ui/components/record-table";
-import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import {
   Select,
@@ -28,7 +27,6 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
-  useWidgetLogger,
   useWidgetNavigation,
   useWidgetOnSubmit,
   useWidgetPlatform,
@@ -37,14 +35,8 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
-import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
-import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef, useState } from "react";
 
 import journalDetail from "@/chart-of-accounts/journal/[entryId]/get/definition";
@@ -63,7 +55,7 @@ function formatCash(amount: string, currency: string, locale: string): string {
   return `${formatJournalUnits(cashUnits(amount), new Intl.NumberFormat(stableIntlLocale(locale), { maximumFractionDigits: 4, minimumFractionDigits: 2 }))} ${currency}`;
 }
 
-function Opening({ desk }: { desk: CashDeskView }): JSX.Element {
+export function Opening({ desk }: { desk: CashDeskView }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const numberLocale = toIntlLocale(locale);
@@ -91,7 +83,7 @@ function Opening({ desk }: { desk: CashDeskView }): JSX.Element {
   );
 }
 
-function Voucher({
+export function Voucher({
   voucher,
   desk,
 }: {
@@ -321,7 +313,20 @@ export function CashBookWidget({
           field={children.companyId}
         />
       )}
-      {data && !desk && <EmptyBlock title={t("emptyDesks")} />}
+      {data && !desk && (
+        <EmptyBlock
+          title={t("emptyDesks")}
+          message={t("emptyDesksHint")}
+          action={
+            recordable
+              ? {
+                  label: t("actions.open"),
+                  onClick: () => openAction(CashAction.OPEN),
+                }
+              : undefined
+          }
+        />
+      )}
       {interactive && desk && data && data.desks.length > 1 && (
         <Select value={desk.id} onValueChange={(id) => pageTo(1, id)}>
           <SelectTrigger aria-label={t("desks")}>
@@ -424,223 +429,6 @@ export function CashBookWidget({
             </Div>
           )}
         </>
-      )}
-    </WidgetShell>
-  );
-}
-
-export function CashBookRecordWidget({
-  field: { children },
-}: {
-  field: typeof definition.POST.fields;
-}): JSX.Element {
-  const t = useWidgetTranslation<typeof definition.POST>();
-  const form = useWidgetForm<typeof definition.POST>();
-  const user = useWidgetUser();
-  const logger = useWidgetLogger();
-  const { push } = useWidgetNavigation();
-  const responseOnly = useWidgetResponseOnly();
-  const interactive = useWidgetIsInteractive() && !responseOnly;
-  const workspaceCompany = useToolCompanyId();
-  const scope = form?.watch("companyId");
-  const companyId = workspaceCompany ?? scope;
-  const action = form?.watch("action");
-  const opening = action === CashAction.OPEN;
-  const accountCode = form?.watch("accountCode");
-  const result = useWidgetValue<typeof definition.POST>();
-  const receipt =
-    result && (!interactive || result.scopeCompanyId === companyId)
-      ? result
-      : undefined;
-  const priorScope = useRef(companyId);
-  const priorAction = useRef(action);
-  const query = useApiQuery({
-    endpoint: definition.GET,
-    requestData: { companyId: companyId ?? "" },
-    options: {
-      enabled: interactive && Boolean(companyId) && !receipt,
-      queryKey: `cash-book-accounts:${companyId ?? ""}`,
-    },
-    user,
-    logger,
-  });
-  const accounts =
-    query.data?.scopeCompanyId === companyId
-      ? query.data?.accounts.filter((account) =>
-          opening
-            ? account.cash &&
-              !query.data?.desks.some(
-                (desk) => desk.accountCode === account.code,
-              )
-            : !account.cash,
-        )
-      : undefined;
-
-  useEffect(() => {
-    if (!interactive || !form || receipt) {
-      return;
-    }
-    if (priorScope.current !== companyId) {
-      priorScope.current = companyId;
-      form.reset({ companyId, action });
-    }
-    if (workspaceCompany && scope !== workspaceCompany) {
-      form.setValue("companyId", workspaceCompany);
-    }
-    if (priorAction.current !== action) {
-      priorAction.current = action;
-      form.setValue("confirmed", false);
-      form.resetField("accountCode");
-    }
-  }, [action, companyId, form, interactive, receipt, scope, workspaceCompany]);
-
-  return (
-    <WidgetShell layout="page">
-      <WidgetHeader
-        title={t("record")}
-        subtitle={opening ? t("openHelp") : t("recordDescription")}
-      />
-      <FormAlertWidget field={{}} />
-      {receipt && (
-        <>
-          <ResultBanner
-            variant="success"
-            title={t(receipt.replayed ? "replayed" : "saved")}
-          />
-          {receipt.voucher ? (
-            <Voucher voucher={receipt.voucher} desk={receipt.desk} />
-          ) : (
-            <Opening desk={receipt.desk} />
-          )}
-          {interactive && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                push(definition.GET, {
-                  data: {
-                    companyId: receipt.scopeCompanyId,
-                    deskId: receipt.desk.id,
-                  },
-                })
-              }
-            >
-              {t("title")}
-            </Button>
-          )}
-        </>
-      )}
-      {interactive && !receipt && (
-        <Div className="grid gap-3 rounded-xl border bg-card p-4 @lg:grid-cols-3 @lg:items-end">
-          {!workspaceCompany && (
-            <EntityPickerFieldWidget
-              fieldName="companyId"
-              field={children.companyId}
-            />
-          )}
-          <SelectFieldWidget fieldName="action" field={children.action} />
-          {action && (
-            <>
-              <TextFieldWidget fieldName="code" field={children.code} />
-              <TextFieldWidget fieldName="currency" field={children.currency} />
-              <DateFieldWidget
-                fieldName="day"
-                field={children.day}
-                utcCalendarDay
-              />
-              <TextFieldWidget
-                fieldName="amount"
-                field={
-                  opening
-                    ? { ...children.amount, label: "openingAmount" }
-                    : children.amount
-                }
-              />
-              <TextFieldWidget
-                fieldName="accountCode"
-                field={{
-                  ...children.accountCode,
-                  label: opening ? "cashAccount" : "counterAccount",
-                }}
-              />
-              {accounts && accounts.length > 0 && (
-                <Select
-                  value={accountCode || undefined}
-                  onValueChange={(code) =>
-                    form?.setValue("accountCode", code, { shouldDirty: true })
-                  }
-                >
-                  <SelectTrigger aria-label={t("chooseAccount")}>
-                    <SelectValue placeholder={t("chooseAccount")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {accounts.map((account) => (
-                      <SelectItem
-                        key={account.id}
-                        value={account.code}
-                      >{`${account.code} · ${account.name}`}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              <TextFieldWidget fieldName="evidence" field={children.evidence} />
-              {opening ? (
-                <SectionGroup title={t("acceptanceTitle")}>
-                  <TextFieldWidget
-                    fieldName="accountant"
-                    field={children.accountant}
-                  />
-                  <DateFieldWidget
-                    fieldName="acceptedOn"
-                    field={children.acceptedOn}
-                    utcCalendarDay
-                  />
-                  <TextFieldWidget
-                    fieldName="acceptanceReference"
-                    field={children.acceptanceReference}
-                  />
-                </SectionGroup>
-              ) : (
-                <>
-                  <TextFieldWidget fieldName="reason" field={children.reason} />
-                  <TextFieldWidget
-                    fieldName="counterparty"
-                    field={children.counterparty}
-                  />
-                  <TextFieldWidget
-                    fieldName="relationship"
-                    field={children.relationship}
-                  />
-                  <TextFieldWidget
-                    fieldName="relationshipTotalEur"
-                    field={children.relationshipTotalEur}
-                  />
-                  <TextFieldWidget
-                    fieldName="documentNumber"
-                    field={children.documentNumber}
-                  />
-                  {action === CashAction.IN && (
-                    <TextFieldWidget
-                      fieldName="fiscalReceipt"
-                      field={children.fiscalReceipt}
-                    />
-                  )}
-                </>
-              )}
-              <BooleanFieldWidget
-                fieldName="confirmed"
-                field={
-                  opening
-                    ? children.confirmed
-                    : { ...children.confirmed, label: "confirmVoucher" }
-                }
-              />
-              <SubmitButtonWidget<typeof definition.POST>
-                field={{ text: "submit" }}
-              />
-            </>
-          )}
-        </Div>
       )}
     </WidgetShell>
   );

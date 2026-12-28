@@ -588,9 +588,43 @@ test("budget CRUD, monthly/YTD variance math, favorability, over-budget/under-ta
     openingPeriodId: ctx.periodId,
     previewToken: "bv-token",
     postedBy: accountantUserId,
-    evidence: {},
-    snapshot: {},
-    postings: [{ entryId: closingJe.entryId, stage: "nominal" }],
+    postedAt: new Date("2026-03-31T00:00:00.000Z"),
+    evidence: {
+      eligibility: "OK",
+      reconciliation: "OK",
+      fx: "OK",
+      depreciation: "OK",
+      provisions: "OK",
+      stocktake: "OK",
+      tax: "OK",
+      assessedTax: "0.0000",
+    },
+    snapshot: {
+      summary: {
+        from: "2026-01-01",
+        through: "2026-03-31",
+        nextFrom: "2026-04-01",
+        currency: "EUR",
+        profile: null,
+        debit: null,
+        credit: null,
+        difference: null,
+        beforeTax: null,
+        currentTax: null,
+        result: null,
+        retainedProfit: null,
+        retainedLoss: null,
+      },
+      accounts: [],
+      plan: [],
+    },
+    postings: [
+      {
+        entryId: closingJe.entryId,
+        entryNumber: "JE-BV-CLOSE-710",
+        stage: "nominal",
+      },
+    ],
   });
 
   // Fetch Q1 (months 1..3) variance report as VIEWER

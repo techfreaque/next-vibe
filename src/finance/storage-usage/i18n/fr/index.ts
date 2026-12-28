@@ -30,6 +30,8 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    currencyPlaceholder: "Devise de l'entreprise",
+    moreOptions: "Plus d'options",
     companyId: "Société",
     pricePerGbMonth: "Prix par GB et par mois",
     pricePerGbMonthHelp:

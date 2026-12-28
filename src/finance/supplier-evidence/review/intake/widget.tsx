@@ -20,6 +20,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
@@ -198,7 +199,7 @@ export function ReviewIntakeWidget({
                 fieldName="documentNumber"
                 field={field.children.documentNumber}
               />
-              <TextFieldWidget
+              <CurrencySelectFieldWidget
                 fieldName="currency"
                 field={field.children.currency}
               />

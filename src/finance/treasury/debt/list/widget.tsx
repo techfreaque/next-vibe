@@ -438,7 +438,7 @@ export function DebtListWidget(): JSX.Element {
                     )}
                   />
                   <DetailField
-                    label={t("fields.termMonths")}
+                    label={t("fields.instalments")}
                     value={t("list.progress", {
                       posted: String(facility.postedCount),
                       total: String(facility.termMonths),

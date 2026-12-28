@@ -13,7 +13,11 @@ import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatDocMonth,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -274,60 +278,23 @@ export function PayrollImportListWidget({
         <LoadingBlock />
       ) : (
         <Div className="flex flex-col gap-6">
-          <ResultBanner
-            variant="info"
-            title={t("list.widget.disclaimerTitle")}
-            message={data.disclaimer}
-          />
-
-          {data.selectedCompanyId &&
-            (data.profileStatus === "NOT_CONFIGURED" ? (
-              <ResultBanner
-                variant="warning"
-                title={t("list.widget.profileNotConfiguredTitle")}
-                message={t("list.widget.profileNotConfiguredMessage")}
-              />
-            ) : (
-              <ResultBanner
-                variant="warning"
-                title={t("list.widget.profileDraftTitle")}
-                message={t("list.widget.profileDraftMessage")}
-              />
-            ))}
-
-          {data.selectedCompanyId && (
-            <SectionGroup
-              title={t("list.widget.mappingHeading")}
-              subtitle={t("list.widget.mappingSubtitle")}
+          {data.selectedCompanyId && !data.mappingConfigured && (
+            <ResultBanner
+              variant="info"
+              title={t("list.widget.mappingEmptyTitle")}
+              message={t("list.widget.mappingEmptyMessage")}
             >
-              {!data.mappingConfigured ? (
-                <EmptyBlock
-                  title={t("list.widget.mappingEmptyTitle")}
-                  message={t("list.widget.mappingEmptyMessage")}
-                />
-              ) : null}
-              <Div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                {data.mappingLegs.map((leg) => (
-                  <Div
-                    key={leg.legKey}
-                    className="flex items-center justify-between gap-3 rounded-md border px-2.5 py-1.5 text-xs"
-                  >
-                    <Span className="font-medium">
-                      {t(payrollLegLabelKey(leg.legKey))}
-                    </Span>
-                    <Span className="text-muted-foreground">
-                      {leg.accountCode
-                        ? `${leg.accountCode} ${leg.accountName ?? ""}`
-                        : leg.suggestedAccountCode
-                          ? t("list.widget.suggestedLabel", {
-                              code: leg.suggestedAccountCode,
-                            })
-                          : t("list.widget.notMapped")}
-                    </Span>
-                  </Div>
-                ))}
-              </Div>
-            </SectionGroup>
+              {interactive && data.canManage && (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="self-start"
+                  onClick={openMapping}
+                >
+                  {t("list.widget.chooseAccounts")}
+                </Button>
+              )}
+            </ResultBanner>
           )}
 
           <SectionGroup title={t("list.widget.batchesHeading")}>
@@ -341,12 +308,9 @@ export function PayrollImportListWidget({
                 {data.batches.map((batch) => {
                   const isOpen = expandedId === batch.id;
                   return (
-                    <Div
-                      key={batch.id}
-                      className="flex flex-col gap-2 rounded-lg border p-3"
-                    >
+                    <Div key={batch.id} className="flex flex-col gap-2">
                       <ListItem
-                        title={`${batch.batchNumber} · ${batch.payrollPeriod}`}
+                        title={`${batch.batchNumber} · ${formatDocMonth(batch.payrollPeriod, locale)}`}
                         subtitle={
                           batch.sourceFileName
                             ? `${batch.sourceFileName} · ${batch.currency}`
@@ -374,7 +338,7 @@ export function PayrollImportListWidget({
                             </Span>
                             <Span>
                               {t("list.widget.payDateLabel", {
-                                date: batch.payDate,
+                                date: formatDocDate(batch.payDate, locale),
                               })}
                             </Span>
                             <Span>
@@ -400,7 +364,8 @@ export function PayrollImportListWidget({
                                   : t("list.widget.details")}
                               </Button>
                               {data.canManage &&
-                                batch.status === "RECONCILED" && (
+                                batch.status === "RECONCILED" &&
+                                data.mappingConfigured && (
                                   <Button
                                     type="button"
                                     size="sm"
@@ -465,6 +430,54 @@ export function PayrollImportListWidget({
               </Div>
             )}
           </SectionGroup>
+
+          {data.mappingLegs.some(
+            (leg) => leg.accountCode ?? leg.suggestedAccountCode,
+          ) && (
+            <SectionGroup
+              title={t("list.widget.mappingHeading")}
+              subtitle={t("list.widget.mappingSubtitle")}
+            >
+              <Div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                {data.mappingLegs.map((leg) => (
+                  <Div
+                    key={leg.legKey}
+                    className="flex items-center justify-between gap-3 rounded-md border px-2.5 py-1.5 text-xs"
+                  >
+                    <Span className="font-medium">
+                      {t(payrollLegLabelKey(leg.legKey))}
+                    </Span>
+                    <Span className="text-muted-foreground">
+                      {leg.accountCode
+                        ? `${leg.accountCode} ${leg.accountName ?? ""}`
+                        : leg.suggestedAccountCode
+                          ? t("list.widget.suggestedLabel", {
+                              code: leg.suggestedAccountCode,
+                            })
+                          : t("list.widget.notMapped")}
+                    </Span>
+                  </Div>
+                ))}
+              </Div>
+            </SectionGroup>
+          )}
+
+          {data.selectedCompanyId &&
+            (data.profileStatus === "NOT_CONFIGURED" ? (
+              <ResultBanner
+                variant="warning"
+                title={t("list.widget.profileNotConfiguredTitle")}
+                message={t("list.widget.profileNotConfiguredMessage")}
+              />
+            ) : (
+              <ResultBanner
+                variant="warning"
+                title={t("list.widget.profileDraftTitle")}
+                message={t("list.widget.profileDraftMessage")}
+              />
+            ))}
+
+          <P className="text-xs text-muted-foreground">{data.disclaimer}</P>
         </Div>
       )}
     </WidgetShell>

@@ -29,6 +29,8 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    currencyPlaceholder: "कंपनी की मुद्रा",
+    moreOptions: "और विकल्प",
     companyId: "कंपनी",
     pricePerGbMonth: "प्रति GB प्रति महीना कीमत",
     pricePerGbMonthHelp:

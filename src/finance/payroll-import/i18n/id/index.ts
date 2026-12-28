@@ -7,23 +7,22 @@ export const translations: typeof enTranslations = {
     import: "impor",
     reconciliation: "rekonsiliasi",
   },
-  disclaimer:
-    "Draf untuk ditinjau: sebelum memposting, minta akuntan penggajian Anda memeriksa angka gaji dan pemetaan akunnya.",
+  disclaimer: "Minta akuntan gaji memeriksa jumlah dan akun sebelum dibukukan.",
   enums: {
     batchStatus: {
-      DRAFT: "Draf",
-      RECONCILED: "Terekonsiliasi",
-      POSTED: "Diposting",
-      REVERSED: "Dibatalkan",
+      DRAFT: "Tidak cocok",
+      RECONCILED: "Siap dibukukan",
+      POSTED: "Dibukukan",
+      REVERSED: "Pembukuan dibatalkan",
     },
     importFormat: {
-      CSV_STANDARD: "CSV standar",
-      JSON_V1: "JSON v1",
-      MANUAL_SUMMARY: "Baris ringkasan manual",
+      CSV_STANDARD: "Berkas (CSV)",
+      JSON_V1: "Berkas (JSON)",
+      MANUAL_SUMMARY: "Ketik sendiri",
     },
     postAction: {
-      POST: "Posting jurnal gaji ke buku besar",
-      REVERSE: "Batalkan jurnal gaji yang sudah diposting",
+      POST: "Bukukan gaji",
+      REVERSE: "Batalkan pembukuan",
     },
     legKey: {
       GROSS_WAGE_EXPENSE: "Beban gaji bruto",
@@ -73,28 +72,24 @@ export const translations: typeof enTranslations = {
       title: "Perubahan belum disimpan",
       description: "Simpan atau buang perubahan sebelum keluar.",
     },
-    invalidDate: "Tanggal harus berupa tanggal valid dengan format YYYY-MM-DD.",
-    invalidReversalDate:
-      "Tanggal pembatalan harus berupa tanggal valid (YYYY-MM-DD) pada atau setelah tanggal pembayaran.",
+    invalidDate: "Pilih tanggal yang benar.",
+    invalidReversalDate: "Pilih hari pada atau setelah tanggal gajian.",
     idempotencyConflict:
       "Kunci idempotensi ini sudah dipakai untuk batch gaji lain.",
-    duplicatePayload:
-      "Data gaji yang sama persis sudah diimpor sebagai batch {{batchNumber}}.",
+    duplicatePayload: "Gaji ini sudah ada sebagai {{batchNumber}}.",
     mappingAccountInvalid:
       "Setiap akun gaji harus akun aktif yang bisa diposting milik perusahaan ini.",
     mappingAccountTypeMismatch:
       "Akun {{account}} jenisnya salah untuk baris gaji ini (akun beban untuk biaya gaji, akun liabilitas untuk utang setoran).",
-    mappingMissing:
-      "Atur pemetaan akun gaji perusahaan ini sebelum memposting.",
+    mappingMissing: "Pilih akun gaji dulu.",
     mappingOtherDeductionsMissing:
       "Batch berisi potongan lainnya, jadi akun utang potongan lainnya harus dipetakan.",
-    alreadyPosted: "Batch gaji ini sudah diposting.",
+    alreadyPosted: "Gaji ini sudah dibukukan.",
     alreadyReversed: "Batch gaji ini sudah dibatalkan.",
     notPosted: "Hanya batch gaji yang sudah diposting yang bisa dibatalkan.",
     unbalancedBatch:
-      "Batch gaji tidak seimbang. Setiap baris dan total batch harus memenuhi: bruto = bersih + pajak + iuran karyawan + potongan lainnya.",
-    periodClosed:
-      "Tidak ada periode akuntansi terbuka untuk tanggal posting atau pembatalan.",
+      "Jumlahnya tidak cocok: bersih = bruto dikurangi pajak, asuransi, dan potongan lain.",
+    periodClosed: "Bulan tanggal ini sudah ditutup di pembukuan.",
     exchangeRateMissing:
       "Tidak ada kurs dari {{from}} ke {{to}} untuk tanggal pembayaran.",
     postingFailed: "Gagal membuat atau memposting jurnal gaji yang seimbang.",
@@ -102,25 +97,23 @@ export const translations: typeof enTranslations = {
     bankMatchedEntry:
       "Jurnal gaji sudah dicocokkan dengan baris rekening koran dan tidak bisa dibatalkan.",
     parse: {
-      emptyPayload: "Data gaji kosong.",
+      emptyPayload: "Pilih berkas atau tempel isinya.",
       invalidHeader:
         "Header CSV harus: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
       invalidJson: "Data JSON rusak atau tidak sesuai format gaji JSON v1.",
       invalidRowColumnCount: "Baris {{line}} tidak punya tepat 10 kolom.",
-      invalidEmployeeRef:
-        "Baris {{line}} punya referensi karyawan yang kosong atau terlalu panjang.",
+      invalidEmployeeRef: "Baris {{line}}: isi nama atau nomor orangnya.",
       invalidAmount:
         "Baris {{line}} punya jumlah yang kosong, negatif, atau tidak valid (maksimal 2 desimal).",
-      noLines: "Data gaji tidak berisi baris karyawan.",
+      noLines: "Isi minimal satu orang.",
       tooManyLines: "Satu batch gaji maksimal berisi 5000 baris karyawan.",
       totalTooLarge: "Total batch melebihi jumlah maksimum yang didukung.",
     },
   },
   list: {
-    title: "Impor Gaji dari Aplikasi Eksternal",
-    titleShort: "Impor Gaji",
-    description:
-      "Impor jurnal gaji dari aplikasi penggajian Anda, rekonsiliasi sampai ke sen, lalu posting satu jurnal seimbang ke buku besar.",
+    title: "Gaji",
+    titleShort: "Gaji",
+    description: "Masukkan gaji bulanan dan bukukan dalam satu jurnal.",
     success: {
       title: "Batch gaji dimuat",
       description: "Batch gaji dan pemetaan akun sudah dimuat.",
@@ -165,14 +158,14 @@ export const translations: typeof enTranslations = {
       sourceSha256: "SHA-256 sumber",
       currency: "Mata uang",
       employeeCount: "Karyawan",
-      totalGross: "Gaji bruto",
+      totalGross: "Bruto",
       totalEmployerSocial: "Jaminan sosial pemberi kerja",
       totalEmployerHealth: "Jaminan kesehatan pemberi kerja",
       totalEmployeeSocial: "Jaminan sosial karyawan",
       totalEmployeeHealth: "Jaminan kesehatan karyawan",
       totalIncomeTax: "Pajak penghasilan dipotong",
       totalOtherDeductions: "Potongan lainnya",
-      totalNetPayable: "Gaji bersih yang harus dibayar",
+      totalNetPayable: "Bersih",
       isBalanced: "Seimbang",
       discrepancy: "Selisih",
       status: "Status",
@@ -185,53 +178,52 @@ export const translations: typeof enTranslations = {
       amount: "Jumlah",
     },
     widget: {
-      configureAccounts: "Atur akun",
-      importPayroll: "Impor gaji",
+      configureAccounts: "Akun gaji",
+      importPayroll: "Masukkan gaji",
       allStatuses: "Semua",
-      disclaimerTitle: "Perlu diperiksa akuntan",
-      profileNotConfiguredTitle: "Belum diatur untuk negara ini",
-      profileNotConfiguredMessage:
-        "Belum ada profil gaji untuk negara perusahaan ini. Anda tetap bisa mengimpor, merekonsiliasi, dan memposting gaji ke akun yang Anda petakan sendiri. Saran akun muncul setelah negara diatur.",
-      profileDraftTitle: "Profil negara masih draf, perlu ditinjau",
+      disclaimerTitle: "Minta diperiksa",
+      profileNotConfiguredTitle: "Tidak ada saran akun untuk negara ini",
+      profileNotConfiguredMessage: "Pilih akunnya sendiri. Selebihnya sama.",
+      profileDraftTitle: "Saran akun belum diperiksa",
       profileDraftMessage:
-        "Saran akun untuk negara ini masih draf. Minta akuntan penggajian Anda mengonfirmasi pemetaan iuran sebelum memposting.",
-      mappingHeading: "Pemetaan akun gaji",
-      mappingSubtitle: "Akun buku besar untuk setiap baris jurnal gaji.",
-      mappingEmptyTitle: "Belum ada pemetaan akun",
+        "Minta akuntan gaji memastikannya sebelum dibukukan.",
+      mappingHeading: "Akun gaji",
+      mappingSubtitle: "Dipakai untuk setiap pembukuan gaji.",
+      mappingEmptyTitle: "Pilih akun gaji sekali saja",
       mappingEmptyMessage:
-        "Petakan baris gaji ke akun buku besar sebelum memposting batch.",
+        "Setelah itu setiap gaji dibukukan dengan satu klik.",
       suggestedLabel: "Saran: {{code}}",
-      notMapped: "Belum dipetakan",
-      batchesHeading: "Batch gaji",
-      emptyTitle: "Belum ada batch gaji",
+      notMapped: "Belum dipilih",
+      batchesHeading: "Daftar gaji",
+      emptyTitle: "Belum ada gaji",
       emptyMessage:
-        "Impor CSV, JSON, atau baris ringkasan dari aplikasi penggajian Anda.",
-      employeesCount: "{{count}} karyawan",
+        "Unggah berkas dari perangkat lunak gaji atau ketik slip gajinya.",
+      employeesCount: "Karyawan: {{count}}",
       payDateLabel: "Dibayar {{date}}",
       balancedYes: "Seimbang",
       balancedNo: "Tidak seimbang",
       details: "Detail",
       hideDetails: "Sembunyikan detail",
-      postAction: "Tinjau dan posting",
-      reverseAction: "Batalkan",
-      discrepancyHeading: "Batch tidak seimbang",
+      postAction: "Periksa dan bukukan",
+      reverseAction: "Batalkan pembukuan",
+      discrepancyHeading: "Jumlahnya tidak cocok",
       discrepancyMessage:
-        "Selisih {{amount}}. Perbaiki data sumber lalu impor ulang. Batch yang tidak seimbang tidak bisa diposting.",
-      previewHeading: "Pratinjau jurnal",
+        "Selisih {{amount}}. Perbaiki berkas lalu masukkan lagi.",
+      previewHeading: "Ini yang akan dibukukan",
       sideDebit: "Debit",
       sideCredit: "Kredit",
       pageInfo: "Halaman {{page}} dari {{total}}",
       previous: "Sebelumnya",
       next: "Berikutnya",
+      chooseAccounts: "Pilih akun",
     },
   },
   mapping: {
-    title: "Pemetaan Akun Gaji",
-    titleShort: "Akun Gaji",
-    description:
-      "Pilih akun buku besar yang dipakai saat batch gaji diposting.",
+    title: "Akun gaji",
+    titleShort: "Akun gaji",
+    description: "Tentukan sekali akun untuk setiap bagian gaji.",
     success: {
-      title: "Pemetaan disimpan",
+      title: "Akun disimpan",
       description: "Pemetaan akun gaji sudah disimpan.",
     },
     fields: {
@@ -257,18 +249,31 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Kembali",
-      submit: "Simpan pemetaan",
-      savedMessage:
-        "Batch gaji perusahaan ini akan diposting ke akun yang disimpan.",
-      backToList: "Kembali ke batch gaji",
-      hint: "Iuran karyawan dan pemberi kerja memakai akun utang jaminan sosial dan kesehatan yang sama.",
+      submit: "Simpan",
+      savedMessage: "Mulai sekarang setiap gaji dibukukan ke akun ini.",
+      backToList: "Semua gaji",
+      hint: "Bagian karyawan dan perusahaan masuk ke akun yang sama.",
     },
   },
   import: {
-    title: "Impor Jurnal Gaji",
-    titleShort: "Impor Gaji",
+    manual: {
+      person: "Orang (nama atau nomor)",
+      costCentre: "Pusat biaya (opsional)",
+      gross: "Bruto",
+      incomeTax: "Pajak penghasilan",
+      employeeSocial: "Jaminan sosial, karyawan",
+      employeeHealth: "Kesehatan, karyawan",
+      otherDeductions: "Potongan lain",
+      netPayable: "Bersih dibayarkan",
+      employerSocial: "Jaminan sosial, perusahaan",
+      employerHealth: "Kesehatan, perusahaan",
+      add: "Tambah orang",
+      remove: "Hapus orang {{number}}",
+    },
+    title: "Masukkan data gaji",
+    titleShort: "Masukkan gaji",
     description:
-      "Tempel atau unggah jurnal gaji. Jumlah diubah ke sen yang tepat, lalu setiap baris dan total batch dicek dengan rumus gaji.",
+      "Unggah berkas dari perangkat lunak gaji Anda atau ketik jumlah dari slip gaji. Belum ada yang dibukukan.",
     success: {
       title: "Batch gaji diimpor",
       description:
@@ -280,34 +285,32 @@ export const translations: typeof enTranslations = {
         description: "Perusahaan pemilik data gaji.",
       },
       sourceFormat: {
-        label: "Format",
-        description: "Format data gaji.",
+        label: "Bagaimana memasukkannya?",
+        description: "Unggah atau tempel berkas, atau ketik jumlahnya.",
       },
       payrollPeriod: {
-        label: "Periode gaji",
-        description: "Bulan gaji dengan format YYYY-MM.",
+        label: "Bulan gaji",
+        description: "Bulan kerja yang digaji.",
         placeholder: "2026-01",
       },
       payDate: {
         label: "Tanggal pembayaran",
-        description: "Tanggal jurnal diposting, format YYYY-MM-DD.",
+        description: "Gaji dibukukan pada hari ini.",
         placeholder: "2026-02-10",
       },
       currency: {
         label: "Mata uang",
-        description:
-          "Kode mata uang ISO 3 huruf. Bawaan: mata uang perusahaan.",
+        description: "Hanya jika bukan mata uang perusahaan.",
         placeholder: "EUR",
       },
       sourceFileName: {
-        label: "Nama file sumber",
-        description: "Nama opsional file gaji yang diekspor.",
+        label: "Nama berkas",
+        description: "Agar berkas mudah ditemukan nanti.",
         placeholder: "gaji-2026-01.csv",
       },
       rawPayload: {
-        label: "Data gaji",
-        description:
-          "Teks CSV atau JSON persis seperti hasil ekspor aplikasi penggajian.",
+        label: "Atau tempel isinya di sini",
+        description: "Persis seperti keluaran perangkat lunak gaji.",
         placeholder: "employeeRef,costCentreCode,gross,...",
       },
       manualLines: {
@@ -332,31 +335,33 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Kembali",
-      submit: "Impor batch",
-      reconciledTitle: "Batch terekonsiliasi",
-      draftTitle: "Disimpan sebagai draf, ada selisih",
+      submit: "Periksa dan simpan",
+      reconciledTitle: "Disimpan. Jumlahnya cocok.",
+      draftTitle: "Disimpan, tetapi jumlahnya tidak cocok",
       resultSummary:
-        "{{batchNumber}} · {{status}} · {{employees}} karyawan · bruto {{gross}} · bersih {{net}}",
-      reviewAndPost: "Tinjau dan posting",
-      backToList: "Kembali ke batch gaji",
-      insertSample: "Sisipkan contoh fiktif",
+        "{{batchNumber}} · {{status}} · Karyawan: {{employees}} · bruto {{gross}} · bersih {{net}}",
+      reviewAndPost: "Periksa dan bukukan",
+      backToList: "Semua gaji",
+      insertSample: "Isi contoh",
       csvHeaderHint:
-        "Header: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
-      liveBalanced: "Data seimbang",
-      liveUnbalanced: "Data tidak seimbang",
+        "Baris pertama CSV: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+      liveBalanced: "Jumlahnya cocok",
+      liveUnbalanced: "Jumlahnya tidak cocok",
       liveSummary:
-        "{{employees}} karyawan · bruto {{gross}} · bersih {{net}} · selisih {{discrepancy}}",
-      liveInvalid: "Data tidak bisa dibaca",
-      liveInvalidMessage: "Periksa data di sekitar baris {{line}}.",
+        "Karyawan: {{employees}} · bruto {{gross}} · bersih {{net}} · selisih {{discrepancy}}",
+      liveInvalid: "Belum lengkap atau tidak terbaca",
+      liveInvalidMessage: "Periksa baris {{line}}.",
+      chooseFile: "Pilih berkas",
+      otherFile: "Pilih berkas lain",
+      dropHint: "Letakkan berkas CSV atau JSON di sini.",
     },
   },
   post: {
-    title: "Posting Jurnal Gaji",
-    titleShort: "Posting Gaji",
-    description:
-      "Posting batch gaji yang sudah terekonsiliasi sebagai satu jurnal seimbang ke buku besar, atau batalkan batch yang sudah diposting.",
+    title: "Bukukan gaji",
+    titleShort: "Bukukan gaji",
+    description: "Satu jurnal untuk seluruh gaji. Bisa dibatalkan.",
     success: {
-      title: "Jurnal gaji diperbarui",
+      title: "Selesai",
       description: "Jurnal gaji sudah diposting atau dibatalkan.",
     },
     fields: {
@@ -365,7 +370,7 @@ export const translations: typeof enTranslations = {
         description: "Batch gaji yang diposting atau dibatalkan.",
       },
       action: {
-        label: "Tindakan",
+        label: "Apa yang ingin dilakukan?",
         description: "Posting batch ke buku besar atau batalkan.",
       },
       idempotencyKey: {
@@ -376,13 +381,12 @@ export const translations: typeof enTranslations = {
       },
       reversalDate: {
         label: "Tanggal pembatalan",
-        description:
-          "Bawaan: tanggal pembayaran. Harus sama atau setelahnya dan berada di periode terbuka.",
+        description: "Kosong berarti tanggal gajian.",
         placeholder: "2026-02-10",
       },
       reversalReason: {
-        label: "Alasan pembatalan",
-        description: "Catatan opsional yang disimpan pada pembatalan.",
+        label: "Mengapa?",
+        description: "Disimpan bersama jurnal.",
         placeholder: "Proses gaji salah",
       },
     },
@@ -393,13 +397,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Kembali",
-      submitPost: "Posting ke buku besar",
-      submitReverse: "Batalkan jurnal",
+      submitPost: "Bukukan sekarang",
+      submitReverse: "Batalkan pembukuan",
       postedSummary: "{{batchNumber}} · {{status}} · bruto {{gross}}",
-      viewList: "Kembali ke batch gaji",
-      journalHeading: "Baris jurnal",
-      glNotice:
-        "Untuk memposting, Anda butuh periode terbuka pada tanggal pembayaran, pemetaan akun yang tersimpan, dan batch yang seimbang sampai ke sen.",
+      viewList: "Semua gaji",
+      journalHeading: "Di pembukuan",
+      glNotice: "Bulan tanggal gajian harus masih terbuka.",
     },
   },
 };

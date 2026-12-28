@@ -104,6 +104,57 @@ export function DebtPostInstalmentWidget({
     contextData?.scopeCompanyId === companyId ? contextData : undefined;
   const accounts = companyScope?.accounts ?? [];
 
+  const facilitiesRead = useEndpoint(
+    debtListDef,
+    useMemo(
+      () => ({
+        read: {
+          initialState: { companyId },
+          queryOptions: { enabled: editing && Boolean(companyId) },
+        },
+      }),
+      [companyId, editing],
+    ),
+    logger,
+    user,
+  ).read;
+  const facilities = (
+    facilitiesRead?.response?.success
+      ? facilitiesRead.response.data.facilities
+      : []
+  ).filter((entry) => entry.status === "ACTIVE");
+  const facilityId = form.watch("facilityId");
+  const facility = facilities.find((entry) => entry.id === facilityId);
+  const openInstalments = (facility?.instalments ?? []).filter(
+    (entry) => entry.status === "SCHEDULED",
+  );
+  const instalmentId = form.watch("instalmentId");
+  const instalmentNumber = form.watch("instalmentNumber");
+  const instalment = openInstalments.find(
+    (entry) =>
+      entry.id === instalmentId || entry.instalmentNumber === instalmentNumber,
+  );
+  const needsRate = Boolean(
+    facility &&
+    companyScope?.currency &&
+    facility.currency !== companyScope.currency,
+  );
+
+  const chooseInstalment = (
+    next: (typeof openInstalments)[number] | undefined,
+  ): void => {
+    form.setValue("instalmentId", next?.id, { shouldDirty: true });
+    form.setValue("instalmentNumber", undefined);
+    form.setValue("postingDate", next?.dueDate, { shouldDirty: true });
+  };
+
+  const savedAccount = (accountId: string | null | undefined): string => {
+    const account = accounts.find((entry) => entry.id === accountId);
+    return account
+      ? `${account.code} · ${account.name}`
+      : t("postInstalment.chooseAccount");
+  };
+
   const openJournal = (entryId: string): void => {
     navigation.push(journalEntryGetDef.GET, {
       urlPathParams: { entryId },
@@ -242,27 +293,108 @@ export function DebtPostInstalmentWidget({
                   }}
                 />
               )}
-              <TextFieldWidget
-                fieldName="facilityId"
-                field={children.facilityId}
-              />
-              <TextFieldWidget
-                fieldName="instalmentId"
-                field={children.instalmentId}
-              />
-              <NumberFieldWidget
-                fieldName="instalmentNumber"
-                field={children.instalmentNumber}
-              />
+              <Div className="flex flex-col gap-1">
+                <Span className="text-sm font-medium">
+                  {t("postInstalment.whichLoan")}
+                </Span>
+                <Select
+                  value={facility?.id ?? ""}
+                  onValueChange={(value) => {
+                    form.setValue("facilityId", value, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
+                    chooseInstalment(
+                      facilities
+                        .find((entry) => entry.id === value)
+                        ?.instalments.find(
+                          (entry) => entry.status === "SCHEDULED",
+                        ),
+                    );
+                  }}
+                >
+                  <SelectTrigger aria-label={t("postInstalment.whichLoan")}>
+                    <SelectValue placeholder={t("postInstalment.chooseLoan")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {facilities.map((entry) => (
+                      <SelectItem key={entry.id} value={entry.id}>
+                        {`${entry.name} · ${entry.lenderName}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Div>
+              <Div className="flex flex-col gap-1">
+                <Span className="text-sm font-medium">
+                  {t("postInstalment.whichInstalment")}
+                </Span>
+                <Select
+                  value={instalment?.id ?? ""}
+                  onValueChange={(value) =>
+                    chooseInstalment(
+                      openInstalments.find((entry) => entry.id === value),
+                    )
+                  }
+                >
+                  <SelectTrigger
+                    aria-label={t("postInstalment.whichInstalment")}
+                  >
+                    <SelectValue
+                      placeholder={t("postInstalment.chooseInstalment")}
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {openInstalments.map((entry) => (
+                      <SelectItem key={entry.id} value={entry.id}>
+                        {`#${entry.instalmentNumber} · ${formatDocDate(entry.dueDate, locale)} · ${formatMoney(entry.totalPayment, facility?.currency ?? "", locale)}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Div>
               <TextFieldWidget
                 fieldName="postingDate"
                 field={children.postingDate}
               />
-              <NumberFieldWidget
-                fieldName="exchangeRate"
-                field={children.exchangeRate}
-              />
+              {needsRate && (
+                <NumberFieldWidget
+                  fieldName="exchangeRate"
+                  presentation="quantity"
+                  field={children.exchangeRate}
+                />
+              )}
             </Div>
+            {facility && instalment && (
+              <Div className="mt-4">
+                <DetailGrid>
+                  <DetailField
+                    label={t("fields.principalPayment")}
+                    value={formatMoney(
+                      instalment.principalPayment,
+                      facility.currency,
+                      locale,
+                    )}
+                  />
+                  <DetailField
+                    label={t("fields.interestPayment")}
+                    value={formatMoney(
+                      instalment.interestPayment,
+                      facility.currency,
+                      locale,
+                    )}
+                  />
+                  <DetailField
+                    label={t("fields.totalPayment")}
+                    value={formatMoney(
+                      instalment.totalPayment,
+                      facility.currency,
+                      locale,
+                    )}
+                  />
+                </DetailGrid>
+              </Div>
+            )}
           </SectionGroup>
 
           <SectionGroup
@@ -284,12 +416,12 @@ export function DebtPostInstalmentWidget({
                     )
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label={t("fields.liabilityAccountId")}>
                     <SelectValue placeholder={t("create.selectAccount")} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={USE_FACILITY_DEFAULT}>
-                      {t("create.noAccountSelected")}
+                      {savedAccount(facility?.liabilityAccountId)}
                     </SelectItem>
                     {accounts.map((acc) => (
                       <SelectItem key={acc.id} value={acc.id}>
@@ -314,12 +446,14 @@ export function DebtPostInstalmentWidget({
                     )
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger
+                    aria-label={t("fields.interestExpenseAccountId")}
+                  >
                     <SelectValue placeholder={t("create.selectAccount")} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={USE_FACILITY_DEFAULT}>
-                      {t("create.noAccountSelected")}
+                      {savedAccount(facility?.interestExpenseAccountId)}
                     </SelectItem>
                     {accounts.map((acc) => (
                       <SelectItem key={acc.id} value={acc.id}>
@@ -344,12 +478,12 @@ export function DebtPostInstalmentWidget({
                     )
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label={t("fields.cashAccountId")}>
                     <SelectValue placeholder={t("create.selectAccount")} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={USE_FACILITY_DEFAULT}>
-                      {t("create.noAccountSelected")}
+                      {savedAccount(facility?.cashAccountId)}
                     </SelectItem>
                     {accounts.map((acc) => (
                       <SelectItem key={acc.id} value={acc.id}>

@@ -7,10 +7,10 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
 
 import { ExpenseActionPage } from "../../../shared/widget-parts";
@@ -43,14 +43,11 @@ export function ExpenseReportReimburseWidget({
     >
       {(report) => (
         <>
-          <EntityPickerFieldWidget
+          <AccountFieldWidget
             fieldName="bankAccountId"
             field={withValue(field.children.bankAccountId, undefined, null)}
-            listData={{
-              companyId: report.companyId,
-              postableOnly: true,
-              subtypes: [AccountSubtype.BANK, AccountSubtype.CASH],
-            }}
+            companyId={report.companyId}
+            subtypes={[AccountSubtype.BANK, AccountSubtype.CASH]}
           />
           <DateFieldWidget
             fieldName="paidAt"

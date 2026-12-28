@@ -27,6 +27,8 @@ export const translations = {
     },
   },
   fields: {
+    currencyPlaceholder: "Company currency",
+    moreOptions: "More options",
     companyId: "Company",
     pricePerGbMonth: "Price per GB and month",
     pricePerGbMonthHelp:

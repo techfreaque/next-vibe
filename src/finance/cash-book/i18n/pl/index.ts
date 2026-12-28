@@ -2,17 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Raport kasowy",
-  description:
-    "Sprawdź stan gotówki i numerowane dowody wpłat oraz wypłat dla każdej kasy i waluty.",
+  description: "Gotówka w kasie, z każdą wpłatą i wypłatą.",
   company: "Firma",
-  desk: "Kod kasy",
+  desk: "Krótka nazwa kasy",
   deskHelp:
     "Użyj maksymalnie 24 liter, cyfr lub łączników. Każda kasa ma osobną numerację dla każdej waluty.",
   desks: "Kasy",
   currency: "Waluta kasy",
   account: "Numer konta księgowego",
   cashAccount: "Konto kasy",
-  counterAccount: "Konto przeciwstawne",
+  counterAccount: "Zaksięguj na",
   openedOn: "Data otwarcia",
   openingAmount: "Stan początkowy",
   balance: "Stan gotówki",
@@ -23,22 +22,22 @@ export const translations: typeof enTranslations = {
   previous: "Poprzednia strona",
   next: "Następna strona",
   number: "Numer dowodu",
-  date: "Data operacji lub otwarcia",
+  date: "Data",
   recordedAt: "Zarejestrowano (UTC)",
   amount: "Kwota",
-  reason: "Tytuł płatności",
-  counterparty: "Wpłacający lub odbiorca",
-  evidence: "Numer dokumentu źródłowego",
+  reason: "Za co",
+  counterparty: "Od kogo lub komu",
+  evidence: "Numer dowodu",
   evidenceHelp:
     "Przy otwarciu podaj numer protokołu przeliczenia gotówki. Dla każdej płatności podaj odrębny numer dowodu.",
   accountant: "Zewnętrzny księgowy zatwierdzający otwarcie",
   acceptedOn: "Data zatwierdzenia",
   acceptance: "Numer dokumentu zatwierdzenia",
   acceptanceTitle: "Zatwierdzenie przez zewnętrznego księgowego",
-  relationship: "Identyfikator umowy lub zobowiązania",
+  relationship: "Umowa lub zamówienie",
   relationshipHelp:
     "Stosuj ten sam identyfikator dla wszystkich wpłat i wypłat z tej samej umowy lub zobowiązania, także w innych kasach i walutach.",
-  relationshipTotal: "Łączna kwota z umowy lub zobowiązania (EUR)",
+  relationshipTotal: "Uzgodniona pełna kwota (EUR)",
   relationshipTotalHelp:
     "Podaj pełną należność, razem z ratami i kwotami rozliczonymi poza tym raportem.",
   statutoryAmount: "Kwota uwzględniona w limicie (EUR)",
@@ -54,7 +53,7 @@ export const translations: typeof enTranslations = {
   journal: "Zapis w dzienniku",
   postedBy: "Zarejestrował",
   record: "Zarejestruj operację kasową",
-  recordDescription: "Otwórz kasę lub zaksięguj wpłatę albo wypłatę.",
+  recordDescription: "Zapisz gotówkę otrzymaną lub wypłaconą.",
   openHelp:
     "Podaj gotówkę przeliczoną na początku wybranego dnia. Kwota musi się zgadzać z wcześniejszym saldem osobnego konta kasy. Wpisz zero, jeśli kasa jest pusta.",
   confirm:
@@ -63,7 +62,7 @@ export const translations: typeof enTranslations = {
     "Sprawdziłem dokumenty i pełną kwotę zobowiązania. Płatność i związana z nią transakcja odbyły się na Słowacji. Wymagany paragon fiskalny został już wystawiony.",
   saved: "Operacja kasowa zapisana",
   replayed: "Już zarejestrowano",
-  emptyDesks: "Nie ma jeszcze żadnej kasy",
+  emptyDesks: "Nie ma jeszcze kasy",
   emptyVouchers: "Brak dowodów w tej kasie",
   chooseAccount: "Wybierz konto",
   review: "Sprawdź dowód",
@@ -105,4 +104,13 @@ export const translations: typeof enTranslations = {
       "Przed zaksięgowaniem wpisz identyfikator wystawionego paragonu fiskalnego.",
     posting: "Nie udało się zaksięgować zapisu. Sprawdź konta, okres i kurs.",
   },
+  emptyDesksHint:
+    "Policz gotówkę i otwórz kasę z tą kwotą. Potem zapisuj tu każdą płatność.",
+  whichDesk: "Kasa",
+  payment: "Płatność",
+  openingSection: "Kasa",
+  moreSection: "Dotyczy faktury",
+  wholeAmount: "To cała kwota transakcji, bez rat",
+  wholeHint:
+    "Limit gotówki obejmuje wszystko, co uzgodniono z tą samą stroną, także zapłacone inaczej.",
 };

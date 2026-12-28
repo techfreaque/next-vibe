@@ -69,8 +69,9 @@ const { POST } = createEndpoint({
       }),
       priceCurrency: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.CURRENCY_SELECT,
         label: "fields.priceCurrency" as const,
+        placeholder: "fields.currencyPlaceholder" as const,
         description: "fields.priceCurrencyHelp" as const,
         schema: z
           .string()

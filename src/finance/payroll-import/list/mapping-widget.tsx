@@ -18,6 +18,8 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
+
 import type definition from "./definition";
 
 export function PayrollMappingWidget({
@@ -99,37 +101,45 @@ export function PayrollMappingWidget({
             field={field.children.companyId}
           />
           <Div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <EntityPickerFieldWidget
+            <AccountFieldWidget
               fieldName="grossWageExpenseAccountId"
               field={field.children.grossWageExpenseAccountId}
+              types={["EXPENSE"]}
             />
-            <EntityPickerFieldWidget
+            <AccountFieldWidget
               fieldName="employerSocialExpenseAccountId"
               field={field.children.employerSocialExpenseAccountId}
+              types={["EXPENSE"]}
             />
-            <EntityPickerFieldWidget
+            <AccountFieldWidget
               fieldName="employerHealthExpenseAccountId"
               field={field.children.employerHealthExpenseAccountId}
+              types={["EXPENSE"]}
             />
-            <EntityPickerFieldWidget
+            <AccountFieldWidget
               fieldName="netWagesPayableAccountId"
               field={field.children.netWagesPayableAccountId}
+              types={["LIABILITY"]}
             />
-            <EntityPickerFieldWidget
+            <AccountFieldWidget
               fieldName="incomeTaxPayableAccountId"
               field={field.children.incomeTaxPayableAccountId}
+              types={["LIABILITY"]}
             />
-            <EntityPickerFieldWidget
+            <AccountFieldWidget
               fieldName="socialFundPayableAccountId"
               field={field.children.socialFundPayableAccountId}
+              types={["LIABILITY"]}
             />
-            <EntityPickerFieldWidget
+            <AccountFieldWidget
               fieldName="healthFundPayableAccountId"
               field={field.children.healthFundPayableAccountId}
+              types={["LIABILITY"]}
             />
-            <EntityPickerFieldWidget
+            <AccountFieldWidget
               fieldName="otherDeductionsPayableAccountId"
               field={field.children.otherDeductionsPayableAccountId}
+              types={["LIABILITY"]}
             />
           </Div>
           <P className="text-xs text-muted-foreground">

@@ -2,17 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Buku kas",
-  description:
-    "Pantau uang tunai dan lihat bukti kas bernomor menurut kas dan mata uang.",
+  description: "Uang tunai di kas, dengan setiap uang masuk dan keluar.",
   company: "Perusahaan",
-  desk: "Kode kas",
+  desk: "Nama singkat kas",
   deskHelp:
     "Gunakan hingga 24 huruf, angka, atau tanda hubung. Setiap kas memiliki seri nomor tersendiri untuk tiap mata uang.",
   desks: "Daftar kas",
   currency: "Mata uang kas",
   account: "Kode akun buku besar",
   cashAccount: "Akun kas",
-  counterAccount: "Akun lawan",
+  counterAccount: "Dibukukan ke",
   openedOn: "Tanggal pembukaan",
   openingAmount: "Saldo awal",
   balance: "Uang tunai tersedia",
@@ -23,22 +22,22 @@ export const translations: typeof enTranslations = {
   previous: "Halaman sebelumnya",
   next: "Halaman berikutnya",
   number: "Nomor bukti kas",
-  date: "Tanggal transaksi atau pembukaan",
+  date: "Tanggal",
   recordedAt: "Waktu pencatatan (UTC)",
   amount: "Jumlah",
-  reason: "Keperluan pembayaran",
-  counterparty: "Pembayar atau penerima",
-  evidence: "Referensi bukti",
+  reason: "Untuk apa",
+  counterparty: "Dari siapa atau kepada siapa",
+  evidence: "Nomor bukti",
   evidenceHelp:
     "Saat membuka kas, isi referensi penghitungan uang tunai. Untuk tiap pembayaran, masukkan referensi bukti yang berbeda.",
   accountant: "Akuntan eksternal yang menyetujui pembukaan",
   acceptedOn: "Tanggal persetujuan",
   acceptance: "Referensi persetujuan eksternal",
   acceptanceTitle: "Persetujuan akuntan eksternal",
-  relationship: "Referensi kontrak atau kewajiban",
+  relationship: "Kontrak atau pesanan",
   relationshipHelp:
     "Gunakan referensi yang sama untuk semua cicilan dari kontrak atau kewajiban yang sama, meskipun kas atau mata uangnya berbeda.",
-  relationshipTotal: "Total nilai kontrak atau kewajiban (EUR)",
+  relationshipTotal: "Jumlah total yang disepakati (EUR)",
   relationshipTotalHelp:
     "Masukkan seluruh jumlah terutang, termasuk cicilan dan jumlah yang diproses di luar buku kas ini.",
   statutoryAmount: "Jumlah yang diperhitungkan dalam batas (EUR)",
@@ -54,7 +53,7 @@ export const translations: typeof enTranslations = {
   journal: "Entri jurnal",
   postedBy: "Dicatat oleh",
   record: "Catat transaksi kas",
-  recordDescription: "Buka kas atau catat uang tunai yang masuk atau keluar.",
+  recordDescription: "Catat uang tunai yang diterima atau dibayar.",
   openHelp:
     "Masukkan jumlah uang tunai yang dihitung pada awal hari yang dipilih. Jumlah harus sesuai dengan saldo sebelumnya di akun khusus kas tersebut. Masukkan nol jika kas kosong.",
   confirm:
@@ -108,4 +107,13 @@ export const translations: typeof enTranslations = {
     posting:
       "Entri jurnal tidak dapat dibukukan. Periksa akun, periode, dan kurs.",
   },
+  emptyDesksHint:
+    "Hitung uang tunai lalu buka kas dengan jumlah itu. Setelah itu catat setiap pembayaran di sini.",
+  whichDesk: "Kas",
+  payment: "Pembayaran",
+  openingSection: "Kas",
+  moreSection: "Terkait faktur atau tagihan",
+  wholeAmount: "Ini jumlah penuh transaksi, bukan cicilan",
+  wholeHint:
+    "Batas tunai menghitung semua yang disepakati dengan pihak yang sama, juga yang dibayar dengan cara lain.",
 };

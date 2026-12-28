@@ -32,6 +32,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
@@ -711,7 +712,7 @@ export function SupplierEvidenceRecordWidget({
                 fieldName="grossAmount"
                 field={field.children.grossAmount}
               />
-              <TextFieldWidget
+              <CurrencySelectFieldWidget
                 fieldName="currency"
                 field={field.children.currency}
               />

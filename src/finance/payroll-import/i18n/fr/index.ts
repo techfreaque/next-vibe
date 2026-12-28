@@ -8,22 +8,22 @@ export const translations: typeof enTranslations = {
     reconciliation: "rapprochement",
   },
   disclaimer:
-    "Brouillon à faire vérifier : avant de comptabiliser, faites contrôler les montants de paie et l'affectation des comptes par votre gestionnaire de paie.",
+    "Faites vérifier montants et comptes par votre gestionnaire de paie avant de comptabiliser.",
   enums: {
     batchStatus: {
-      DRAFT: "Brouillon",
-      RECONCILED: "Rapproché",
+      DRAFT: "Ne concorde pas",
+      RECONCILED: "Prêt à comptabiliser",
       POSTED: "Comptabilisé",
-      REVERSED: "Extourné",
+      REVERSED: "Écriture annulée",
     },
     importFormat: {
-      CSV_STANDARD: "CSV standard",
-      JSON_V1: "JSON v1",
-      MANUAL_SUMMARY: "Lignes récapitulatives saisies",
+      CSV_STANDARD: "Fichier (CSV)",
+      JSON_V1: "Fichier (JSON)",
+      MANUAL_SUMMARY: "Saisir à la main",
     },
     postAction: {
-      POST: "Comptabiliser la paie au grand livre",
-      REVERSE: "Extourner la paie comptabilisée",
+      POST: "Comptabiliser la paie",
+      REVERSE: "Annuler l'écriture",
     },
     legKey: {
       GROSS_WAGE_EXPENSE: "Salaires bruts",
@@ -78,28 +78,24 @@ export const translations: typeof enTranslations = {
       description:
         "Enregistrez ou annulez vos modifications avant de quitter la page.",
     },
-    invalidDate: "La date doit être une date valide au format AAAA-MM-JJ.",
-    invalidReversalDate:
-      "La date d'extourne doit être une date valide (AAAA-MM-JJ) égale ou postérieure à la date de paiement.",
+    invalidDate: "Choisissez une date valide.",
+    invalidReversalDate: "Choisissez un jour à partir de la date de paie.",
     idempotencyConflict:
       "Cette clé d'idempotence a déjà servi pour un autre lot de paie.",
-    duplicatePayload:
-      "Ces données de paie ont déjà été importées dans le lot {{batchNumber}}.",
+    duplicatePayload: "Cette paie existe déjà sous {{batchNumber}}.",
     mappingAccountInvalid:
       "Chaque compte de paie doit être un compte actif et imputable de cette société.",
     mappingAccountTypeMismatch:
       "Le compte {{account}} n'a pas le bon type pour cette ligne de paie (comptes de charges pour les coûts salariaux, comptes de dettes pour les montants à reverser).",
-    mappingMissing:
-      "Définissez l'affectation des comptes de paie de cette société avant de comptabiliser.",
+    mappingMissing: "Choisissez d'abord les comptes de paie.",
     mappingOtherDeductionsMissing:
       "Le lot contient d'autres retenues : un compte de dettes pour autres retenues doit être affecté.",
-    alreadyPosted: "Ce lot de paie est déjà comptabilisé.",
+    alreadyPosted: "Cette paie est déjà comptabilisée.",
     alreadyReversed: "Ce lot de paie est déjà extourné.",
     notPosted: "Seuls les lots de paie comptabilisés peuvent être extournés.",
     unbalancedBatch:
-      "Le lot de paie n'est pas équilibré. Chaque ligne et le total du lot doivent respecter : brut = net + impôt + cotisations salariales + autres retenues.",
-    periodClosed:
-      "Aucune période comptable ouverte ne couvre la date de comptabilisation ou d'extourne.",
+      "Les montants ne concordent pas : le net est le brut moins impôt, cotisations et autres retenues.",
+    periodClosed: "Le mois de cette date est clôturé dans les comptes.",
     exchangeRateMissing:
       "Aucun taux de change de {{from}} vers {{to}} n'est disponible à la date de paiement.",
     postingFailed:
@@ -108,7 +104,7 @@ export const translations: typeof enTranslations = {
     bankMatchedEntry:
       "L'écriture de paie est rapprochée d'une ligne de relevé bancaire et ne peut pas être extournée.",
     parse: {
-      emptyPayload: "Les données de paie sont vides.",
+      emptyPayload: "Choisissez un fichier ou collez son contenu.",
       invalidHeader:
         "L'en-tête CSV doit être : employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
       invalidJson:
@@ -116,20 +112,20 @@ export const translations: typeof enTranslations = {
       invalidRowColumnCount:
         "La ligne {{line}} n'a pas exactement 10 colonnes.",
       invalidEmployeeRef:
-        "La ligne {{line}} a une référence salarié vide ou trop longue.",
+        "Ligne {{line}} : saisissez le nom ou le numéro de la personne.",
       invalidAmount:
         "La ligne {{line}} contient un montant manquant, négatif ou invalide (2 décimales au plus).",
-      noLines: "Les données de paie ne contiennent aucune ligne salarié.",
+      noLines: "Saisissez au moins une personne.",
       tooManyLines: "Un lot de paie peut contenir au plus 5000 lignes salarié.",
       totalTooLarge:
         "Un total du lot dépasse le montant maximal pris en charge.",
     },
   },
   list: {
-    title: "Import de paie externe",
-    titleShort: "Import de paie",
+    title: "Paie",
+    titleShort: "Paie",
     description:
-      "Importez les journaux de paie de votre logiciel de paie, rapprochez-les au centime près et comptabilisez une seule écriture équilibrée au grand livre.",
+      "Reprenez la paie du mois et comptabilisez-la en une seule écriture.",
     success: {
       title: "Lots de paie chargés",
       description:
@@ -175,14 +171,14 @@ export const translations: typeof enTranslations = {
       sourceSha256: "SHA-256 de la source",
       currency: "Devise",
       employeeCount: "Salariés",
-      totalGross: "Salaires bruts",
+      totalGross: "Brut",
       totalEmployerSocial: "Charges sociales patronales",
       totalEmployerHealth: "Cotisations maladie patronales",
       totalEmployeeSocial: "Cotisations sociales salariales",
       totalEmployeeHealth: "Cotisations maladie salariales",
       totalIncomeTax: "Impôt prélevé à la source",
       totalOtherDeductions: "Autres retenues",
-      totalNetPayable: "Salaires nets à payer",
+      totalNetPayable: "Net",
       isBalanced: "Équilibré",
       discrepancy: "Écart",
       status: "Statut",
@@ -195,54 +191,52 @@ export const translations: typeof enTranslations = {
       amount: "Montant",
     },
     widget: {
-      configureAccounts: "Définir les comptes",
-      importPayroll: "Importer la paie",
+      configureAccounts: "Comptes de paie",
+      importPayroll: "Reprendre la paie",
       allStatuses: "Tous",
-      disclaimerTitle: "Vérification par un comptable requise",
-      profileNotConfiguredTitle: "Pas encore configuré pour ce pays",
+      disclaimerTitle: "À faire vérifier",
+      profileNotConfiguredTitle: "Pas de comptes suggérés pour ce pays",
       profileNotConfiguredMessage:
-        "Aucun profil de paie n'existe encore pour le pays de cette société. Vous pouvez importer, rapprocher et comptabiliser la paie sur les comptes que vous affectez vous-même. Les comptes proposés apparaîtront une fois le pays configuré.",
-      profileDraftTitle: "Profil pays en brouillon, vérification requise",
+        "Choisissez les comptes vous-même. Le reste fonctionne pareil.",
+      profileDraftTitle: "Les comptes suggérés ne sont pas encore vérifiés",
       profileDraftMessage:
-        "Les comptes proposés pour ce pays sont un brouillon. Faites confirmer l'affectation des cotisations par votre gestionnaire de paie avant de comptabiliser.",
-      mappingHeading: "Affectation des comptes de paie",
-      mappingSubtitle:
-        "Comptes du grand livre utilisés pour chaque ligne de l'écriture de paie.",
-      mappingEmptyTitle: "Aucune affectation de comptes",
-      mappingEmptyMessage:
-        "Affectez les lignes de paie à vos comptes avant de comptabiliser un lot.",
+        "Faites-les confirmer par votre gestionnaire de paie avant de comptabiliser.",
+      mappingHeading: "Comptes de paie",
+      mappingSubtitle: "Utilisés pour chaque paie comptabilisée.",
+      mappingEmptyTitle: "Choisissez une fois les comptes de paie",
+      mappingEmptyMessage: "Ensuite, chaque paie se comptabilise en un clic.",
       suggestedLabel: "Proposé : {{code}}",
-      notMapped: "Non affecté",
-      batchesHeading: "Lots de paie",
-      emptyTitle: "Aucun lot de paie",
+      notMapped: "Non choisi",
+      batchesHeading: "Paies",
+      emptyTitle: "Aucune paie pour l'instant",
       emptyMessage:
-        "Importez un CSV, un JSON ou des lignes récapitulatives depuis votre logiciel de paie.",
-      employeesCount: "{{count}} salariés",
+        "Déposez le fichier du logiciel de paie ou saisissez les bulletins.",
+      employeesCount: "Salariés : {{count}}",
       payDateLabel: "Paiement le {{date}}",
       balancedYes: "Équilibré",
       balancedNo: "Déséquilibré",
       details: "Détails",
       hideDetails: "Masquer les détails",
       postAction: "Vérifier et comptabiliser",
-      reverseAction: "Extourner",
-      discrepancyHeading: "Le lot n'est pas équilibré",
+      reverseAction: "Annuler l'écriture",
+      discrepancyHeading: "Les montants ne concordent pas",
       discrepancyMessage:
-        "Écart de {{amount}}. Corrigez les données source et réimportez. Un lot déséquilibré ne peut pas être comptabilisé.",
-      previewHeading: "Aperçu de l'écriture",
+        "Écart de {{amount}}. Corrigez le fichier et reprenez-le.",
+      previewHeading: "Ce qui sera comptabilisé",
       sideDebit: "Débit",
       sideCredit: "Crédit",
       pageInfo: "Page {{page}} sur {{total}}",
       previous: "Précédent",
       next: "Suivant",
+      chooseAccounts: "Choisir les comptes",
     },
   },
   mapping: {
-    title: "Affectation des comptes de paie",
+    title: "Comptes de paie",
     titleShort: "Comptes de paie",
-    description:
-      "Choisissez les comptes du grand livre utilisés quand un lot de paie est comptabilisé.",
+    description: "Choisissez une fois le compte de chaque partie de la paie.",
     success: {
-      title: "Affectation enregistrée",
+      title: "Comptes enregistrés",
       description: "L'affectation des comptes de paie a été enregistrée.",
     },
     fields: {
@@ -268,18 +262,31 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Retour",
-      submit: "Enregistrer l'affectation",
-      savedMessage:
-        "Les lots de paie de cette société seront comptabilisés sur les comptes enregistrés.",
-      backToList: "Retour aux lots de paie",
-      hint: "Les cotisations salariales et patronales passent par les mêmes comptes de dettes sociales et maladie.",
+      submit: "Enregistrer",
+      savedMessage: "Désormais, chaque paie est comptabilisée sur ces comptes.",
+      backToList: "Toutes les paies",
+      hint: "Les parts salariale et patronale vont sur le même compte.",
     },
   },
   import: {
-    title: "Importer un journal de paie",
-    titleShort: "Importer la paie",
+    manual: {
+      person: "Personne (nom ou numéro)",
+      costCentre: "Centre de coûts (facultatif)",
+      gross: "Brut",
+      incomeTax: "Impôt sur le revenu",
+      employeeSocial: "Social, salarié",
+      employeeHealth: "Santé, salarié",
+      otherDeductions: "Autres retenues",
+      netPayable: "Net à payer",
+      employerSocial: "Social, entreprise",
+      employerHealth: "Santé, entreprise",
+      add: "Ajouter une personne",
+      remove: "Retirer la personne {{number}}",
+    },
+    title: "Reprendre la paie",
+    titleShort: "Reprendre la paie",
     description:
-      "Collez ou chargez un journal de paie. Les montants sont convertis au centime près, puis chaque ligne et le total du lot sont contrôlés par l'équation de paie.",
+      "Déposez le fichier de votre logiciel de paie ou saisissez les montants des bulletins. Rien n'est encore comptabilisé.",
     success: {
       title: "Lot de paie importé",
       description:
@@ -291,35 +298,33 @@ export const translations: typeof enTranslations = {
         description: "Société à laquelle appartient la paie.",
       },
       sourceFormat: {
-        label: "Format",
-        description: "Format des données de paie.",
+        label: "Comment le saisissez-vous ?",
+        description:
+          "Déposez ou collez un fichier, ou saisissez les montants à la main.",
       },
       payrollPeriod: {
-        label: "Période de paie",
-        description: "Mois couvert par la paie, au format AAAA-MM.",
+        label: "Mois de paie",
+        description: "Le mois travaillé.",
         placeholder: "2026-01",
       },
       payDate: {
         label: "Date de paiement",
-        description:
-          "Date de comptabilisation de l'écriture, au format AAAA-MM-JJ.",
+        description: "La paie est comptabilisée ce jour-là.",
         placeholder: "2026-02-10",
       },
       currency: {
         label: "Devise",
-        description:
-          "Code devise ISO à 3 lettres. Par défaut, la devise de la société.",
+        description: "Seulement si ce n'est pas la devise de l'entreprise.",
         placeholder: "EUR",
       },
       sourceFileName: {
-        label: "Nom du fichier source",
-        description: "Nom facultatif du fichier de paie exporté.",
+        label: "Nom du fichier",
+        description: "Pour retrouver le fichier plus tard.",
         placeholder: "paie-2026-01.csv",
       },
       rawPayload: {
-        label: "Données de paie",
-        description:
-          "Texte CSV ou JSON tel qu'exporté par le logiciel de paie.",
+        label: "Ou collez le contenu ici",
+        description: "Tel que votre logiciel de paie l'a produit.",
         placeholder: "employeeRef,costCentreCode,gross,...",
       },
       manualLines: {
@@ -345,31 +350,34 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Retour",
-      submit: "Importer le lot",
-      reconciledTitle: "Lot rapproché",
-      draftTitle: "Enregistré en brouillon, écart détecté",
+      submit: "Vérifier et enregistrer",
+      reconciledTitle: "Enregistré. Les montants concordent.",
+      draftTitle: "Enregistré, mais les montants ne concordent pas",
       resultSummary:
-        "{{batchNumber}} · {{status}} · {{employees}} salariés · brut {{gross}} · net {{net}}",
+        "{{batchNumber}} · {{status}} · Salariés : {{employees}} · brut {{gross}} · net {{net}}",
       reviewAndPost: "Vérifier et comptabiliser",
-      backToList: "Retour aux lots de paie",
-      insertSample: "Insérer un exemple fictif",
+      backToList: "Toutes les paies",
+      insertSample: "Insérer un exemple",
       csvHeaderHint:
-        "En-tête : employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
-      liveBalanced: "Les données sont équilibrées",
-      liveUnbalanced: "Les données ne sont pas équilibrées",
+        "Première ligne du CSV : employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+      liveBalanced: "Les montants concordent",
+      liveUnbalanced: "Les montants ne concordent pas",
       liveSummary:
-        "{{employees}} salariés · brut {{gross}} · net {{net}} · écart {{discrepancy}}",
-      liveInvalid: "Données illisibles",
-      liveInvalidMessage: "Vérifiez les données autour de la ligne {{line}}.",
+        "Salariés : {{employees}} · brut {{gross}} · net {{net}} · écart {{discrepancy}}",
+      liveInvalid: "Encore incomplet ou illisible",
+      liveInvalidMessage: "Vérifiez la ligne {{line}}.",
+      chooseFile: "Choisir un fichier",
+      otherFile: "Choisir un autre fichier",
+      dropHint: "Déposez ici le fichier CSV ou JSON.",
     },
   },
   post: {
     title: "Comptabiliser la paie",
-    titleShort: "Comptabiliser la paie",
+    titleShort: "Comptabiliser",
     description:
-      "Comptabilisez un lot de paie rapproché en une seule écriture équilibrée au grand livre, ou extournez un lot comptabilisé.",
+      "Une seule écriture pour toute la paie. Elle peut être annulée.",
     success: {
-      title: "Écriture de paie mise à jour",
+      title: "Terminé",
       description: "L'écriture de paie a été comptabilisée ou extournée.",
     },
     fields: {
@@ -378,7 +386,7 @@ export const translations: typeof enTranslations = {
         description: "Lot de paie à comptabiliser ou à extourner.",
       },
       action: {
-        label: "Action",
+        label: "Que voulez-vous faire ?",
         description: "Comptabiliser le lot au grand livre ou l'extourner.",
       },
       idempotencyKey: {
@@ -388,14 +396,13 @@ export const translations: typeof enTranslations = {
         placeholder: "post-pay-2026-01-001",
       },
       reversalDate: {
-        label: "Date d'extourne",
-        description:
-          "Par défaut, la date de paiement. Doit être égale ou postérieure et tomber dans une période ouverte.",
+        label: "Annuler au",
+        description: "Vide : à la date de paie.",
         placeholder: "2026-02-10",
       },
       reversalReason: {
-        label: "Motif de l'extourne",
-        description: "Note facultative enregistrée sur l'extourne.",
+        label: "Pourquoi ?",
+        description: "Conservé avec l'écriture.",
         placeholder: "Mauvais calcul de paie",
       },
     },
@@ -406,13 +413,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Retour",
-      submitPost: "Comptabiliser au grand livre",
-      submitReverse: "Extourner l'écriture",
+      submitPost: "Comptabiliser",
+      submitReverse: "Annuler l'écriture",
       postedSummary: "{{batchNumber}} · {{status}} · brut {{gross}}",
-      viewList: "Retour aux lots de paie",
-      journalHeading: "Lignes de l'écriture",
-      glNotice:
-        "Pour comptabiliser, il faut une période ouverte à la date de paiement, une affectation de comptes enregistrée et un lot équilibré au centime près.",
+      viewList: "Toutes les paies",
+      journalHeading: "Dans les comptes",
+      glNotice: "Le mois de la date de paie doit encore être ouvert.",
     },
   },
 };

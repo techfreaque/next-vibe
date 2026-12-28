@@ -59,7 +59,7 @@ const { POST } = createEndpoint({
       }),
       bookedCurrency: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.CURRENCY_SELECT,
         label: "statement.columns.currency",
         schema: z
           .string()
@@ -68,7 +68,7 @@ const { POST } = createEndpoint({
       }),
       foreignCurrency: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.CURRENCY_SELECT,
         label: "adjustment.foreignCurrency",
         schema: z
           .string()

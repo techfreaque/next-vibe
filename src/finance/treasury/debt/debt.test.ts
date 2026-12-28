@@ -15,7 +15,11 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
-import { JournalEntryStatus, LineType, PeriodStatus } from "@/chart-of-accounts/enum";
+import {
+  JournalEntryStatus,
+  LineType,
+  PeriodStatus,
+} from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { treasuryDebtFacilities, treasuryDebtInstalments } from "./db";
@@ -285,9 +289,8 @@ beforeAll(async () => {
 
   ({ DebtCreateRepository } = await import("./create/repository"));
   ({ DebtListRepository } = await import("./list/repository"));
-  ({ DebtPostInstalmentRepository } = await import(
-    "./[facilityId]/post-instalment/repository"
-  ));
+  ({ DebtPostInstalmentRepository } =
+    await import("./[facilityId]/post-instalment/repository"));
 });
 
 afterAll(async () => {
@@ -617,6 +620,36 @@ describe("Treasury debt endpoints & idempotent GL posting", () => {
       .from(treasuryDebtFacilities)
       .where(eq(treasuryDebtFacilities.id, facilityId));
     expect(dbFacility?.status).toBe("PAID_OFF");
+
+    // Reversing the last booking opens the instalment and the loan again.
+    if (!post3.success) {
+      return;
+    }
+    const [lastEntry] = await testDb
+      .select()
+      .from(journalEntries)
+      .where(eq(journalEntries.id, post3.data.journalEntryId));
+    const { releaseReversedSource } =
+      await import("@/chart-of-accounts/journal/[entryId]/reverse/release-source");
+    const { db: appDb } = await import("next-vibe/database");
+    if (!lastEntry) {
+      return;
+    }
+    expect(
+      await appDb.transaction((tx) => releaseReversedSource(tx, lastEntry)),
+    ).toBe(true);
+    const [reopened] = await testDb
+      .select()
+      .from(treasuryDebtFacilities)
+      .where(eq(treasuryDebtFacilities.id, facilityId));
+    expect(reopened?.status).toBe("ACTIVE");
+    const again = await DebtPostInstalmentRepository.postInstalment(
+      { facilityId, companyId: companyA, instalmentNumber: 3 },
+      accountantA,
+      logger,
+      defaultLocale,
+    );
+    expect(again.success).toBe(true);
   });
 
   it("refuses closed-period posting with 409 CONFLICT and zero partial writes", async () => {
@@ -748,7 +781,9 @@ describe("Treasury debt endpoints & idempotent GL posting", () => {
     const usdLines = await testDb
       .select()
       .from(journalEntryLines)
-      .where(eq(journalEntryLines.journalEntryId, postedUsd.data.journalEntryId))
+      .where(
+        eq(journalEntryLines.journalEntryId, postedUsd.data.journalEntryId),
+      )
       .orderBy(asc(journalEntryLines.sortOrder));
     expect(usdLines).toHaveLength(2);
     expect(usdLines[0]?.type).toBe(LineType.DEBIT);
@@ -778,9 +813,9 @@ describe("Treasury debt endpoints & idempotent GL posting", () => {
     );
     expect(usdBucket?.remainingPrincipal).toBe("500.00");
     expect(usdBucket?.remainingInterest).toBe("0.00");
-    expect(parseDecimalStringToCents(usdBucket?.totalScheduledOutflow ?? "0")).toBe(
-      50_000,
-    );
+    expect(
+      parseDecimalStringToCents(usdBucket?.totalScheduledOutflow ?? "0"),
+    ).toBe(50_000);
   });
 
   it("enforces VIEWER 403 on mutations and foreign company 403/404 isolation", async () => {

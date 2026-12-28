@@ -29,6 +29,8 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    currencyPlaceholder: "Unternehmenswährung",
+    moreOptions: "Weitere Optionen",
     companyId: "Unternehmen",
     pricePerGbMonth: "Preis pro GB und Monat",
     pricePerGbMonthHelp:

@@ -2,17 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Kassenbuch",
-  description:
-    "Verwalten Sie den Bargeldbestand und prüfen Sie fortlaufend nummerierte Kassenbelege je Kasse und Währung.",
+  description: "Bargeld in der Kasse, mit jeder Ein- und Auszahlung.",
   company: "Unternehmen",
-  desk: "Kassenkürzel",
+  desk: "Kurzname der Kasse",
   deskHelp:
     "Bis zu 24 Buchstaben, Ziffern oder Bindestriche. Jede Kasse hat pro Währung eigene Belegnummern.",
   desks: "Kassen",
   currency: "Kassenwährung",
   account: "Sachkontonummer",
   cashAccount: "Kassenkonto",
-  counterAccount: "Gegenkonto",
+  counterAccount: "Gebucht auf",
   openedOn: "Eröffnet am",
   openingAmount: "Anfangsbestand",
   balance: "Kassenbestand",
@@ -23,22 +22,22 @@ export const translations: typeof enTranslations = {
   previous: "Vorherige Seite",
   next: "Nächste Seite",
   number: "Belegnummer",
-  date: "Zahlungs- oder Eröffnungsdatum",
+  date: "Datum",
   recordedAt: "Erfasst um (UTC)",
   amount: "Betrag",
-  reason: "Zahlungsgrund",
-  counterparty: "Einzahler oder Empfänger",
-  evidence: "Belegreferenz",
+  reason: "Wofür",
+  counterparty: "Von wem oder an wen",
+  evidence: "Belegnummer",
   evidenceHelp:
     "Geben Sie zur Eröffnung den Nachweis der Kassenzählung an. Verwenden Sie für jede Zahlung eine eigene Belegreferenz.",
   accountant: "Externe Buchhaltung, die die Eröffnung freigegeben hat",
   acceptedOn: "Freigabedatum",
   acceptance: "Nachweis der externen Freigabe",
   acceptanceTitle: "Freigabe durch die externe Buchhaltung",
-  relationship: "Vertrags- oder Forderungsreferenz",
+  relationship: "Vertrag oder Auftrag",
   relationshipHelp:
     "Verwenden Sie für alle Barzahlungen aus demselben Vertrag oder Schuldverhältnis dieselbe Referenz, auch über Kassen und Währungen hinweg.",
-  relationshipTotal: "Gesamtbetrag des Schuldverhältnisses (EUR)",
+  relationshipTotal: "Vereinbarter Gesamtbetrag (EUR)",
   relationshipTotalHelp:
     "Geben Sie den vollen geschuldeten Betrag an, einschließlich Teilzahlungen und Beträgen außerhalb dieses Kassenbuchs.",
   statutoryAmount: "Für die Obergrenze geprüfter Betrag (EUR)",
@@ -54,8 +53,7 @@ export const translations: typeof enTranslations = {
   journal: "Buchungssatz",
   postedBy: "Erfasst von",
   record: "Kassenvorgang erfassen",
-  recordDescription:
-    "Eröffnen Sie eine Kasse oder buchen Sie eine Bareinzahlung oder Barauszahlung.",
+  recordDescription: "Tragen Sie ein, was Sie bar erhalten oder bezahlt haben.",
   openHelp:
     "Tragen Sie den gezählten Bestand zu Beginn des gewählten Tages ein. Er muss dem bisherigen Saldo des separaten Kassenkontos entsprechen. Eine leere Kasse beginnt bei null.",
   confirm:
@@ -64,7 +62,7 @@ export const translations: typeof enTranslations = {
     "Ich habe die Nachweise und die gesamte Vertragssumme geprüft. Zahlung und zugrunde liegender Vorgang fanden in der Slowakei statt. Ein gegebenenfalls erforderlicher Fiskalbeleg liegt bereits vor.",
   saved: "Kassenvorgang gespeichert",
   replayed: "Bereits erfasst",
-  emptyDesks: "Noch keine Kassen",
+  emptyDesks: "Noch keine Kasse",
   emptyVouchers: "Für diese Kasse gibt es noch keine Belege",
   chooseAccount: "Konto auswählen",
   review: "Kassenbeleg prüfen",
@@ -113,4 +111,13 @@ export const translations: typeof enTranslations = {
     posting:
       "Der Buchungssatz konnte nicht gebucht werden. Prüfen Sie Konten, Periode und Wechselkurs.",
   },
+  emptyDesksHint:
+    "Zählen Sie Ihr Bargeld und eröffnen Sie damit eine Kasse. Danach tragen Sie hier jede Zahlung ein.",
+  whichDesk: "Kasse",
+  payment: "Zahlung",
+  openingSection: "Kasse",
+  moreSection: "Gehört zu einer Rechnung",
+  wholeAmount: "Das ist der ganze Betrag des Geschäfts, keine Rate",
+  wholeHint:
+    "Die Bargeldgrenze zählt alles, was mit demselben Partner vereinbart ist, auch anders bezahlte Teile.",
 };

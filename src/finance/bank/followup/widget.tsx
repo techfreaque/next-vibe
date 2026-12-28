@@ -20,6 +20,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
+
 import { BankPageHeader } from "../page-header";
 import type definition from "./definition";
 
@@ -79,9 +81,10 @@ export function BankFollowupWidget({
                 fieldName="vendorId"
                 field={field.children.vendorId}
               />
-              <EntityPickerFieldWidget
+              <AccountFieldWidget
                 fieldName="expenseAccountId"
                 field={field.children.expenseAccountId}
+                prefer={["EXPENSE"]}
               />
             </>
           )}

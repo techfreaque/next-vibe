@@ -1,5 +1,6 @@
 "use client";
 
+import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -12,18 +13,21 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetPlatform,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { JsonFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/json-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useMemo } from "react";
+
+import { FileDropArea } from "@/finance/file-drop-area";
 
 import { payrollBatchStatusLabelKey } from "../enum";
 import {
@@ -32,6 +36,7 @@ import {
   SAMPLE_SYNTHETIC_PAYROLL_CSV,
 } from "../parser";
 import type definition from "./definition";
+import { ManualPayrollLines } from "./manual-lines";
 
 export function PayrollImportWidget({
   field,
@@ -43,6 +48,11 @@ export function PayrollImportWidget({
   const { push, pop, canGoBack } = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
+  const platform = useWidgetPlatform();
+  const web =
+    platform === Platform.NEXT_PAGE ||
+    platform === Platform.ELECTRON ||
+    platform === Platform.FRAME;
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
 
@@ -74,6 +84,20 @@ export function PayrollImportWidget({
     form.setValue("rawPayload", SAMPLE_SYNTHETIC_PAYROLL_CSV, {
       shouldDirty: true,
     });
+  };
+
+  const readFile = async (file: File | undefined): Promise<void> => {
+    if (!file) {
+      return;
+    }
+    const text = await file.text();
+    form.setValue(
+      "sourceFormat",
+      /^\s*[[{]/.test(text) ? "JSON_V1" : "CSV_STANDARD",
+      { shouldDirty: true },
+    );
+    form.setValue("rawPayload", text, { shouldDirty: true });
+    form.setValue("sourceFileName", file.name, { shouldDirty: true });
   };
 
   const openList = (): void => {
@@ -191,10 +215,6 @@ export function PayrollImportWidget({
               fieldName="companyId"
               field={field.children.companyId}
             />
-            <SelectFieldWidget
-              fieldName="sourceFormat"
-              field={field.children.sourceFormat}
-            />
             <TextFieldWidget
               fieldName="payrollPeriod"
               field={field.children.payrollPeriod}
@@ -203,23 +223,38 @@ export function PayrollImportWidget({
               fieldName="payDate"
               field={field.children.payDate}
             />
-            <TextFieldWidget
+            <SelectFieldWidget
+              fieldName="sourceFormat"
+              field={field.children.sourceFormat}
+            />
+            <CurrencySelectFieldWidget
+              emptyIsCompanyCurrency
               fieldName="currency"
               field={field.children.currency}
-            />
-            <TextFieldWidget
-              fieldName="sourceFileName"
-              field={field.children.sourceFileName}
             />
           </Div>
 
           {sourceFormat === "MANUAL_SUMMARY" ? (
-            <JsonFieldWidget
-              fieldName="manualLines"
-              field={field.children.manualLines}
+            <ManualPayrollLines
+              locale={locale}
+              currency={currency}
+              onChange={(text) => {
+                form.setValue("manualLines", text, { shouldDirty: true });
+                form.setValue("sourceFileName", undefined);
+              }}
             />
           ) : (
-            <Div className="flex flex-col gap-2">
+            <Div className="flex flex-col gap-3">
+              {interactive && web && (
+                <FileDropArea
+                  accept=".csv,.json,.txt,text/csv,text/plain,application/json"
+                  chooseLabel={t("import.widget.chooseFile")}
+                  replaceLabel={t("import.widget.otherFile")}
+                  hint={t("import.widget.dropHint")}
+                  fileName={form.watch("sourceFileName") || undefined}
+                  onFile={(file) => void readFile(file)}
+                />
+              )}
               <TextareaFieldWidget
                 fieldName="rawPayload"
                 field={field.children.rawPayload}
@@ -234,11 +269,15 @@ export function PayrollImportWidget({
                   >
                     {t("import.widget.insertSample")}
                   </Button>
-                  <Span className="text-xs text-muted-foreground">
+                  <Span className="min-w-0 break-words text-xs text-muted-foreground">
                     {t("import.widget.csvHeaderHint")}
                   </Span>
                 </Div>
               )}
+              <TextFieldWidget
+                fieldName="sourceFileName"
+                field={field.children.sourceFileName}
+              />
             </Div>
           )}
 
@@ -280,10 +319,6 @@ export function PayrollImportWidget({
             ))}
 
           <Div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <TextFieldWidget
-              fieldName="idempotencyKey"
-              field={field.children.idempotencyKey}
-            />
             <TextareaFieldWidget
               fieldName="notes"
               field={field.children.notes}

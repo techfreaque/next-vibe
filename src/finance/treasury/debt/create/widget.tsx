@@ -35,7 +35,8 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -455,51 +456,58 @@ export function DebtCreateWidget({
                 fieldName="facilityType"
                 field={children.facilityType}
               />
-              <SelectFieldWidget
-                fieldName="amortizationMethod"
-                field={children.amortizationMethod}
-              />
-              <SelectFieldWidget
-                fieldName="dayCountBasis"
-                field={children.dayCountBasis}
-              />
               <TextFieldWidget fieldName="name" field={children.name} />
               <TextFieldWidget
                 fieldName="lenderName"
                 field={children.lenderName}
               />
-              <TextFieldWidget fieldName="currency" field={children.currency} />
               <NumberFieldWidget
                 fieldName="principalAmount"
+                presentation="money"
+                currency={effectiveCurrency}
                 field={children.principalAmount}
               />
               <NumberFieldWidget
                 fieldName="annualInterestRatePercent"
+                presentation="quantity"
                 field={children.annualInterestRatePercent}
+              />
+              <NumberFieldWidget
+                fieldName="termMonths"
+                presentation="quantity"
+                field={children.termMonths}
               />
               <TextFieldWidget
                 fieldName="startDate"
                 field={children.startDate}
               />
-              <NumberFieldWidget
-                fieldName="termMonths"
-                field={children.termMonths}
+              <SelectFieldWidget
+                fieldName="amortizationMethod"
+                field={children.amortizationMethod}
               />
-              <NumberFieldWidget
-                fieldName="residualValue"
-                field={children.residualValue}
-              />
-            </Div>
-            <Div className="pt-2">
-              <BooleanFieldWidget fieldName="dryRun" field={children.dryRun} />
             </Div>
           </SectionGroup>
 
-          <SectionGroup
-            title={t("create.accountsSection")}
-            subtitle={t("create.accountsHint")}
-          >
-            <Div className="grid gap-3 @md:grid-cols-3">
+          <AdminFormMore title={t("create.moreSection")}>
+            <NumberFieldWidget
+              fieldName="residualValue"
+              presentation="money"
+              currency={effectiveCurrency}
+              field={children.residualValue}
+            />
+            <CurrencySelectFieldWidget
+              emptyIsCompanyCurrency
+              fieldName="currency"
+              field={children.currency}
+            />
+            <SelectFieldWidget
+              fieldName="dayCountBasis"
+              field={children.dayCountBasis}
+            />
+            <Span className="text-xs text-muted-foreground @lg:col-span-2">
+              {t("create.accountsHint")}
+            </Span>
+            <Div className="grid gap-3 @md:grid-cols-3 @lg:col-span-2">
               <Div className="flex flex-col gap-1">
                 <Span className="text-sm font-medium">
                   {t("fields.liabilityAccountId")}
@@ -514,7 +522,7 @@ export function DebtCreateWidget({
                     )
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label={t("fields.liabilityAccountId")}>
                     <SelectValue placeholder={t("create.selectAccount")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -544,7 +552,9 @@ export function DebtCreateWidget({
                     )
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger
+                    aria-label={t("fields.interestExpenseAccountId")}
+                  >
                     <SelectValue placeholder={t("create.selectAccount")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -574,7 +584,7 @@ export function DebtCreateWidget({
                     )
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label={t("fields.cashAccountId")}>
                     <SelectValue placeholder={t("create.selectAccount")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -590,7 +600,7 @@ export function DebtCreateWidget({
                 </Select>
               </Div>
             </Div>
-          </SectionGroup>
+          </AdminFormMore>
 
           <SectionGroup title={t("create.previewSection")}>
             {previewSchedule ? (

@@ -8,12 +8,15 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
+
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 
 import { BankPageHeader } from "../page-header";
 import type definition from "./definition";
@@ -41,15 +44,15 @@ export function BankSettingsWidget({
             fieldName="companyId"
             field={field.children.companyId}
           />
-          <EntityPickerFieldWidget
+          <AccountFieldWidget
             fieldName="accountId"
             field={field.children.accountId}
           />
-          <TextFieldWidget
+          <CurrencySelectFieldWidget
             fieldName="bookedCurrency"
             field={field.children.bookedCurrency}
           />
-          <TextFieldWidget
+          <CurrencySelectFieldWidget
             fieldName="foreignCurrency"
             field={field.children.foreignCurrency}
           />
@@ -65,15 +68,15 @@ export function BankSettingsWidget({
             fieldName="maxDateDistanceDays"
             field={field.children.maxDateDistanceDays}
           />
-          <EntityPickerFieldWidget
+          <AccountFieldWidget
             fieldName="gainAccountId"
             field={field.children.gainAccountId}
           />
-          <EntityPickerFieldWidget
+          <AccountFieldWidget
             fieldName="lossAccountId"
             field={field.children.lossAccountId}
           />
-          <EntityPickerFieldWidget
+          <AccountFieldWidget
             fieldName="feeAccountId"
             field={field.children.feeAccountId}
           />

@@ -29,7 +29,7 @@ const BudgetsManageWidgetLazy = lazyWidget(() =>
 );
 
 const BudgetsSaveWidgetLazy = lazyWidget(() =>
-  import("./widget").then((m) => ({ default: m.BudgetsSaveWidget })),
+  import("./save-widget").then((m) => ({ default: m.BudgetsSaveWidget })),
 );
 
 const allowedRoles = [
@@ -120,6 +120,15 @@ const budgetLineResponseSchema = z.object({
   note: z.string().nullable(),
 });
 
+const planAccountSchema = z.object({
+  accountId: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  accountType: z.enum(BUDGET_ACCOUNT_TYPES),
+  /** Booked amounts of the year before, January to December. */
+  lastYear: z.array(z.number()).length(12),
+});
+
 const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 const EXAMPLE_BUDGET_ID = "00000000-0000-4000-8000-000000000301";
 const EXAMPLE_LINE_ID = "00000000-0000-4000-8000-000000000302";
@@ -186,6 +195,15 @@ const { GET } = createEndpoint({
         schema: z.uuid().optional(),
       }),
 
+      planYear: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        includeInCacheKey: true,
+        label: "fields.planYear" as const,
+        description: "fields.planYearHint" as const,
+        schema: z.coerce.number().int().min(2000).max(2100).optional(),
+      }),
+
       reportCompanyId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.companyId" as const,
@@ -202,6 +220,17 @@ const { GET } = createEndpoint({
         label: "fields.canWrite" as const,
         hidden: true,
         schema: z.boolean(),
+      }),
+      planCurrency: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.currency" as const,
+        hidden: true,
+        schema: z.string(),
+      }),
+      planAccounts: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.planYear" as const,
+        schema: z.array(planAccountSchema),
       }),
       budgets: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -229,6 +258,8 @@ const { GET } = createEndpoint({
         reportCompanyId: EXAMPLE_COMPANY_ID,
         reportCompanyName: "Example company",
         canWrite: true,
+        planCurrency: "EUR",
+        planAccounts: [],
         budgets: [
           {
             id: EXAMPLE_BUDGET_ID,
@@ -271,8 +302,8 @@ const { POST } = createEndpoint({
   path: ["finance", "budgets", "manage"],
   aliases: ["finance-budgets-save"],
   allowedRoles,
-  title: "manage.saveTitle" as const,
-  titleShort: "manage.saveTitleShort" as const,
+  title: "fields.budgetId" as const,
+  titleShort: "fields.budgetId" as const,
   description: "manage.saveDescription" as const,
   category: "finance",
   subCategory: "Monitoring" as const,
@@ -334,7 +365,7 @@ const { POST } = createEndpoint({
       }),
       currency: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.CURRENCY_SELECT,
         label: "fields.currency" as const,
         placeholder: "placeholders.currency" as const,
         schema: z

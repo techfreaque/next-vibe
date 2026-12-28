@@ -2,17 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Libro de caja",
-  description:
-    "Consulta el efectivo disponible y los comprobantes numerados por caja y moneda.",
+  description: "El efectivo en caja, con cada entrada y salida.",
   company: "Empresa",
-  desk: "Código de caja",
+  desk: "Nombre corto de la caja",
   deskHelp:
     "Usa hasta 24 letras, dígitos o guiones. Cada caja tiene su propia serie por moneda.",
   desks: "Cajas",
   currency: "Moneda de la caja",
   account: "Código de cuenta contable",
   cashAccount: "Cuenta de caja",
-  counterAccount: "Contrapartida",
+  counterAccount: "Contabilizar en",
   openedOn: "Fecha de apertura",
   openingAmount: "Saldo inicial",
   balance: "Efectivo disponible",
@@ -23,22 +22,22 @@ export const translations: typeof enTranslations = {
   previous: "Página anterior",
   next: "Página siguiente",
   number: "Número de comprobante",
-  date: "Fecha del movimiento o de apertura",
+  date: "Fecha",
   recordedAt: "Registro (UTC)",
   amount: "Importe",
-  reason: "Motivo del pago",
-  counterparty: "Pagador o beneficiario",
-  evidence: "Referencia del justificante",
+  reason: "Concepto",
+  counterparty: "De quién o a quién",
+  evidence: "Número de recibo",
   evidenceHelp:
     "Para abrir la caja, indica la referencia del arqueo. Para cada pago, indica una referencia de justificante distinta.",
   accountant: "Profesional contable externo que aprobó la apertura",
   acceptedOn: "Fecha de aprobación",
   acceptance: "Referencia de la aprobación externa",
   acceptanceTitle: "Aprobación contable externa",
-  relationship: "Referencia del contrato u obligación",
+  relationship: "Contrato o pedido",
   relationshipHelp:
     "Usa la misma referencia en todos los pagos parciales del mismo contrato u obligación, aunque cambie la caja o la moneda.",
-  relationshipTotal: "Total del contrato u obligación (EUR)",
+  relationshipTotal: "Importe total acordado (EUR)",
   relationshipTotalHelp:
     "Indica todo el importe adeudado, incluidas las cuotas y las sumas registradas fuera de este libro de caja.",
   statutoryAmount: "Importe computado para el límite (EUR)",
@@ -54,8 +53,7 @@ export const translations: typeof enTranslations = {
   journal: "Asiento contable",
   postedBy: "Registrado por",
   record: "Registrar movimiento de caja",
-  recordDescription:
-    "Abre una caja o contabiliza un cobro o un pago en efectivo.",
+  recordDescription: "Anote el efectivo que recibió o pagó.",
   openHelp:
     "Indica el efectivo contado al inicio del día elegido. Debe coincidir con el saldo previo de la cuenta exclusiva de esa caja. Si está vacía, indica cero.",
   confirm:
@@ -64,7 +62,7 @@ export const translations: typeof enTranslations = {
     "He comprobado los justificantes y el importe total del acuerdo. El pago y la operación se realizaron en Eslovaquia. Si se exige recibo fiscal, ya se ha emitido.",
   saved: "Movimiento guardado",
   replayed: "Ya registrado",
-  emptyDesks: "Aún no hay cajas",
+  emptyDesks: "Aún no hay caja",
   emptyVouchers: "Esta caja aún no tiene comprobantes",
   chooseAccount: "Elegir cuenta",
   review: "Revisar comprobante",
@@ -111,4 +109,13 @@ export const translations: typeof enTranslations = {
     posting:
       "No se pudo contabilizar el asiento. Revisa las cuentas, el período y el tipo de cambio.",
   },
+  emptyDesksHint:
+    "Cuente el efectivo y abra una caja con ese importe. Después anote aquí cada pago.",
+  whichDesk: "Caja",
+  payment: "Pago",
+  openingSection: "Caja",
+  moreSection: "Corresponde a una factura",
+  wholeAmount: "Es el importe total de la operación, sin plazos",
+  wholeHint:
+    "El límite de efectivo cuenta todo lo acordado con la misma parte, también lo pagado de otra forma.",
 };

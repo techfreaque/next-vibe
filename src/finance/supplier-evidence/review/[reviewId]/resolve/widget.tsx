@@ -32,6 +32,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
@@ -496,7 +497,7 @@ export function ReviewResolveWidget({
                     fieldName="dueDate"
                     field={field.children.dueDate}
                   />
-                  <TextFieldWidget
+                  <CurrencySelectFieldWidget
                     fieldName="currency"
                     field={field.children.currency}
                   />

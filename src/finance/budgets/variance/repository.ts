@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, lte, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -21,22 +21,14 @@ import {
   accountingDimensions,
   journalLineDimensions,
 } from "@/chart-of-accounts/dimensions/db";
-import {
-  AccountType,
-  ledgerEntryStatuses,
-  LineType,
-} from "@/chart-of-accounts/enum";
+import { AccountType, LineType } from "@/chart-of-accounts/enum";
 import { findLedgerReportCompany } from "@/chart-of-accounts/shared/report-currency";
-import {
-  excludeAnnualClosingJournals,
-  excludeAnnualOpeningBridgeLines,
-} from "@/chart-of-accounts/year-end/report-ledger";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { excludePeriodClosing } from "@/finance/supplier-evidence/monthly";
 
 import { financeBudgetLines, financeBudgets } from "../db";
 import { scopedTranslation } from "../i18n";
+import { profitLineConditions } from "../ledger";
 import {
   type ActualMonthlyAccountInput,
   buildBudgetDateWindow,
@@ -230,20 +222,11 @@ export class BudgetVarianceRepository {
               ),
             );
 
-          const baseGlConditions = [
-            eq(journalEntries.companyId, company.id),
-            eq(accountNodes.companyId, company.id),
-            inArray(journalEntries.status, ledgerEntryStatuses),
-            excludePeriodClosing(),
-            excludeAnnualClosingJournals(),
-            excludeAnnualOpeningBridgeLines(),
-            gte(journalEntries.date, windowStart),
-            lt(journalEntries.date, windowEndExclusive),
-            inArray(accountNodes.type, [
-              AccountType.REVENUE,
-              AccountType.EXPENSE,
-            ]),
-          ];
+          const baseGlConditions = profitLineConditions(
+            company.id,
+            windowStart,
+            windowEndExclusive,
+          );
 
           const currencyMatch = sql`(${journalEntryLines.currency} = ${budget.currency} or (${journalEntryLines.functionalCurrency} = ${budget.currency} and ${journalEntryLines.functionalAmount} is not null))`;
           const currencyMismatch = sql`not (${currencyMatch})`;

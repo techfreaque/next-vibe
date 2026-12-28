@@ -8,22 +8,22 @@ export const translations: typeof enTranslations = {
     reconciliation: "odsúhlasenie",
   },
   disclaimer:
-    "Návrh na kontrolu: pred zaúčtovaním nechajte mzdového účtovníka skontrolovať mzdové sumy a priradenie účtov.",
+    "Pred zaúčtovaním nechajte sumy a účty skontrolovať mzdovú účtovníčku.",
   enums: {
     batchStatus: {
-      DRAFT: "Návrh",
-      RECONCILED: "Odsúhlasená",
-      POSTED: "Zaúčtovaná",
-      REVERSED: "Stornovaná",
+      DRAFT: "Nesedí",
+      RECONCILED: "Pripravené na zaúčtovanie",
+      POSTED: "Zaúčtované",
+      REVERSED: "Zaúčtovanie zrušené",
     },
     importFormat: {
-      CSV_STANDARD: "Štandardné CSV",
-      JSON_V1: "JSON v1",
-      MANUAL_SUMMARY: "Ručné súhrnné riadky",
+      CSV_STANDARD: "Súbor (CSV)",
+      JSON_V1: "Súbor (JSON)",
+      MANUAL_SUMMARY: "Napísať ručne",
     },
     postAction: {
-      POST: "Zaúčtovať mzdy do hlavnej knihy",
-      REVERSE: "Stornovať zaúčtované mzdy",
+      POST: "Zaúčtovať mzdy",
+      REVERSE: "Zrušiť zaúčtovanie",
     },
     legKey: {
       GROSS_WAGE_EXPENSE: "Mzdové náklady v hrubom",
@@ -73,28 +73,24 @@ export const translations: typeof enTranslations = {
       title: "Neuložené zmeny",
       description: "Pred odchodom zmeny uložte alebo zahoďte.",
     },
-    invalidDate: "Dátum musí byť platný dátum vo formáte RRRR-MM-DD.",
-    invalidReversalDate:
-      "Dátum storna musí byť platný dátum (RRRR-MM-DD) v deň výplaty alebo neskôr.",
+    invalidDate: "Vyberte platný dátum.",
+    invalidReversalDate: "Vyberte deň výplaty alebo neskorší.",
     idempotencyConflict:
       "Tento kľúč idempotencie už bol použitý pre inú mzdovú dávku.",
-    duplicatePayload:
-      "Presne tieto mzdové údaje už boli importované ako dávka {{batchNumber}}.",
+    duplicatePayload: "Tieto mzdy už existujú ako {{batchNumber}}.",
     mappingAccountInvalid:
       "Každý mzdový účet musí byť aktívny účtovateľný účet tejto firmy.",
     mappingAccountTypeMismatch:
       "Účet {{account}} má nesprávny typ pre túto mzdovú položku (nákladové účty pre mzdové náklady, účty záväzkov pre odvody).",
-    mappingMissing:
-      "Pred zaúčtovaním nastavte priradenie mzdových účtov pre túto firmu.",
+    mappingMissing: "Najprv vyberte mzdové účty.",
     mappingOtherDeductionsMissing:
       "Dávka obsahuje ostatné zrážky, preto musí byť priradený účet záväzkov z ostatných zrážok.",
-    alreadyPosted: "Táto mzdová dávka je už zaúčtovaná.",
+    alreadyPosted: "Tieto mzdy sú už zaúčtované.",
     alreadyReversed: "Táto mzdová dávka je už stornovaná.",
     notPosted: "Stornovať možno iba zaúčtované mzdové dávky.",
     unbalancedBatch:
-      "Mzdová dávka nie je vyrovnaná. Každý riadok aj súčet dávky musia spĺňať: hrubá mzda = čistá mzda + daň + odvody zamestnanca + ostatné zrážky.",
-    periodClosed:
-      "Pre dátum zaúčtovania alebo storna neexistuje otvorené účtovné obdobie.",
+      "Sumy nesedia: čistá mzda je hrubá mínus daň, poistenie a iné zrážky.",
+    periodClosed: "Mesiac tohto dátumu je v účtovníctve uzavretý.",
     exchangeRateMissing:
       "Pre deň výplaty nie je k dispozícii kurz z {{from}} na {{to}}.",
     postingFailed:
@@ -103,26 +99,24 @@ export const translations: typeof enTranslations = {
     bankMatchedEntry:
       "Mzdový doklad je spárovaný s položkou bankového výpisu a nemožno ho stornovať.",
     parse: {
-      emptyPayload: "Mzdové údaje sú prázdne.",
+      emptyPayload: "Vyberte súbor alebo vložte jeho obsah.",
       invalidHeader:
         "Hlavička CSV musí byť: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
       invalidJson:
         "Údaje JSON sú poškodené alebo nezodpovedajú mzdovému formátu JSON v1.",
       invalidRowColumnCount: "Riadok {{line}} nemá presne 10 stĺpcov.",
-      invalidEmployeeRef:
-        "Riadok {{line}} má prázdny alebo príliš dlhý identifikátor zamestnanca.",
+      invalidEmployeeRef: "Riadok {{line}}: zadajte meno alebo číslo osoby.",
       invalidAmount:
         "Riadok {{line}} má chýbajúcu, zápornú alebo neplatnú sumu (najviac 2 desatinné miesta).",
-      noLines: "Mzdové údaje neobsahujú žiadne riadky zamestnancov.",
+      noLines: "Zadajte aspoň jednu osobu.",
       tooManyLines: "Mzdová dávka môže mať najviac 5000 riadkov zamestnancov.",
       totalTooLarge: "Súčet dávky prekračuje podporovanú maximálnu sumu.",
     },
   },
   list: {
-    title: "Import miezd z externého programu",
-    titleShort: "Import miezd",
-    description:
-      "Importujte mzdové doklady z mzdového programu, odsúhlaste ich na cent a zaúčtujte jedným vyrovnaným dokladom do hlavnej knihy.",
+    title: "Mzdy",
+    titleShort: "Mzdy",
+    description: "Načítajte mesačné mzdy a zaúčtujte ich jedným zápisom.",
     success: {
       title: "Mzdové dávky načítané",
       description: "Mzdové dávky a priradenie účtov boli načítané.",
@@ -167,14 +161,14 @@ export const translations: typeof enTranslations = {
       sourceSha256: "SHA-256 zdroja",
       currency: "Mena",
       employeeCount: "Zamestnanci",
-      totalGross: "Hrubé mzdy",
+      totalGross: "Hrubé",
       totalEmployerSocial: "Sociálne poistenie zamestnávateľa",
       totalEmployerHealth: "Zdravotné poistenie zamestnávateľa",
       totalEmployeeSocial: "Sociálne poistenie zamestnanca",
       totalEmployeeHealth: "Zdravotné poistenie zamestnanca",
       totalIncomeTax: "Zrazený preddavok na daň",
       totalOtherDeductions: "Ostatné zrážky",
-      totalNetPayable: "Čisté mzdy na výplatu",
+      totalNetPayable: "Čisté",
       isBalanced: "Vyrovnaná",
       discrepancy: "Rozdiel",
       status: "Stav",
@@ -187,27 +181,26 @@ export const translations: typeof enTranslations = {
       amount: "Suma",
     },
     widget: {
-      configureAccounts: "Nastaviť účty",
-      importPayroll: "Importovať mzdy",
+      configureAccounts: "Mzdové účty",
+      importPayroll: "Načítať mzdy",
       allStatuses: "Všetky",
-      disclaimerTitle: "Potrebná kontrola účtovníkom",
-      profileNotConfiguredTitle: "Pre túto krajinu nie je nastavené",
+      disclaimerTitle: "Dajte skontrolovať",
+      profileNotConfiguredTitle: "Pre túto krajinu nie sú navrhnuté účty",
       profileNotConfiguredMessage:
-        "Pre krajinu tejto firmy zatiaľ neexistuje mzdový profil. Mzdy môžete importovať, odsúhlasiť a zaúčtovať na účty, ktoré si priradíte sami. Návrhy účtov sa zobrazia po nastavení krajiny.",
-      profileDraftTitle: "Profil krajiny je návrh, potrebná kontrola",
+        "Účty vyberte sami. Všetko ostatné funguje rovnako.",
+      profileDraftTitle: "Navrhnuté účty ešte nie sú skontrolované",
       profileDraftMessage:
-        "Navrhované účty pre túto krajinu sú návrh. Pred zaúčtovaním nechajte mzdového účtovníka potvrdiť priradenie odvodov.",
-      mappingHeading: "Priradenie mzdových účtov",
-      mappingSubtitle: "Účty hlavnej knihy pre každý riadok mzdového dokladu.",
-      mappingEmptyTitle: "Účty zatiaľ nie sú priradené",
-      mappingEmptyMessage:
-        "Pred zaúčtovaním dávky priraďte mzdové položky k účtom.",
+        "Pred zaúčtovaním ich nechajte potvrdiť mzdovej účtovníčke.",
+      mappingHeading: "Mzdové účty",
+      mappingSubtitle: "Použijú sa pri každom zaúčtovaní miezd.",
+      mappingEmptyTitle: "Vyberte raz mzdové účty",
+      mappingEmptyMessage: "Potom zaúčtujete každé mzdy jedným kliknutím.",
       suggestedLabel: "Návrh: {{code}}",
-      notMapped: "Nepriradené",
-      batchesHeading: "Mzdové dávky",
-      emptyTitle: "Zatiaľ žiadne mzdové dávky",
+      notMapped: "Nevybraté",
+      batchesHeading: "Mzdy",
+      emptyTitle: "Zatiaľ žiadne mzdy",
       emptyMessage:
-        "Importujte CSV, JSON alebo súhrnné riadky z mzdového programu.",
+        "Nahrajte súbor z mzdového programu alebo prepíšte výplatné pásky.",
       employeesCount: "Zamestnanci: {{count}}",
       payDateLabel: "Výplata {{date}}",
       balancedYes: "Vyrovnaná",
@@ -215,25 +208,25 @@ export const translations: typeof enTranslations = {
       details: "Detaily",
       hideDetails: "Skryť detaily",
       postAction: "Skontrolovať a zaúčtovať",
-      reverseAction: "Stornovať",
-      discrepancyHeading: "Dávka nie je vyrovnaná",
+      reverseAction: "Zrušiť zaúčtovanie",
+      discrepancyHeading: "Sumy nesedia",
       discrepancyMessage:
-        "Rozdiel {{amount}}. Opravte zdrojové údaje a importujte znova. Nevyrovnanú dávku nemožno zaúčtovať.",
-      previewHeading: "Náhľad účtovného dokladu",
+        "Rozdiel {{amount}}. Opravte súbor a načítajte ho znova.",
+      previewHeading: "Toto sa zaúčtuje",
       sideDebit: "Má dať",
       sideCredit: "Dal",
       pageInfo: "Strana {{page}} z {{total}}",
       previous: "Späť",
       next: "Ďalej",
+      chooseAccounts: "Vybrať účty",
     },
   },
   mapping: {
-    title: "Priradenie mzdových účtov",
+    title: "Mzdové účty",
     titleShort: "Mzdové účty",
-    description:
-      "Vyberte účty hlavnej knihy, na ktoré sa zaúčtuje mzdová dávka.",
+    description: "Raz určte, na ktorý účet pôjde každá časť miezd.",
     success: {
-      title: "Priradenie uložené",
+      title: "Účty uložené",
       description: "Priradenie mzdových účtov bolo uložené.",
     },
     fields: {
@@ -259,17 +252,31 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Späť",
-      submit: "Uložiť priradenie",
-      savedMessage: "Mzdové dávky tejto firmy sa zaúčtujú na uložené účty.",
-      backToList: "Späť na mzdové dávky",
-      hint: "Odvody zamestnanca aj zamestnávateľa idú na rovnaké účty záväzkov voči Sociálnej a zdravotnej poisťovni.",
+      submit: "Uložiť",
+      savedMessage: "Odteraz sa všetky mzdy účtujú na tieto účty.",
+      backToList: "Všetky mzdy",
+      hint: "Podiel zamestnanca aj firmy ide na ten istý účet.",
     },
   },
   import: {
-    title: "Import mzdového dokladu",
-    titleShort: "Importovať mzdy",
+    manual: {
+      person: "Osoba (meno alebo číslo)",
+      costCentre: "Stredisko (voliteľné)",
+      gross: "Hrubá mzda",
+      incomeTax: "Daň z príjmu",
+      employeeSocial: "Sociálne, zamestnanec",
+      employeeHealth: "Zdravotné, zamestnanec",
+      otherDeductions: "Iné zrážky",
+      netPayable: "Čistá mzda na výplatu",
+      employerSocial: "Sociálne, firma",
+      employerHealth: "Zdravotné, firma",
+      add: "Pridať osobu",
+      remove: "Odstrániť osobu {{number}}",
+    },
+    title: "Načítať mzdy",
+    titleShort: "Načítať mzdy",
     description:
-      "Vložte alebo nahrajte mzdový doklad. Sumy sa prevedú presne na centy a každý riadok aj súčet dávky sa overia mzdovým vzorcom.",
+      "Nahrajte súbor z mzdového programu alebo prepíšte sumy z výplatných pások. Zatiaľ sa nič neúčtuje.",
     success: {
       title: "Mzdová dávka importovaná",
       description:
@@ -281,33 +288,32 @@ export const translations: typeof enTranslations = {
         description: "Firma, ku ktorej mzdy patria.",
       },
       sourceFormat: {
-        label: "Formát",
-        description: "Formát mzdových údajov.",
+        label: "Ako to zadáte?",
+        description: "Nahrajte alebo vložte súbor, alebo sumy napíšte ručne.",
       },
       payrollPeriod: {
-        label: "Mzdové obdobie",
-        description: "Mesiac miezd vo formáte RRRR-MM.",
+        label: "Mzdový mesiac",
+        description: "Mesiac, za ktorý sa mzda vypláca.",
         placeholder: "2026-01",
       },
       payDate: {
         label: "Deň výplaty",
-        description: "Dátum zaúčtovania dokladu vo formáte RRRR-MM-DD.",
+        description: "Mzdy sa zaúčtujú v tento deň.",
         placeholder: "2026-02-10",
       },
       currency: {
         label: "Mena",
-        description: "Trojpísmenový kód meny ISO. Predvolene mena firmy.",
+        description: "Len ak to nie je mena firmy.",
         placeholder: "EUR",
       },
       sourceFileName: {
-        label: "Názov zdrojového súboru",
-        description: "Voliteľný názov exportovaného mzdového súboru.",
+        label: "Názov súboru",
+        description: "Aby ste súbor neskôr našli.",
         placeholder: "mzdy-2026-01.csv",
       },
       rawPayload: {
-        label: "Mzdové údaje",
-        description:
-          "Text CSV alebo JSON presne tak, ako ho exportoval mzdový program.",
+        label: "Alebo vložte obsah sem",
+        description: "Presne tak, ako ho vytvoril mzdový program.",
         placeholder: "employeeRef,costCentreCode,gross,...",
       },
       manualLines: {
@@ -333,31 +339,33 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Späť",
-      submit: "Importovať dávku",
-      reconciledTitle: "Dávka odsúhlasená",
-      draftTitle: "Uložené ako návrh, zistený rozdiel",
+      submit: "Skontrolovať a uložiť",
+      reconciledTitle: "Uložené. Sumy sedia.",
+      draftTitle: "Uložené, ale sumy nesedia",
       resultSummary:
         "{{batchNumber}} · {{status}} · zamestnanci: {{employees}} · hrubé {{gross}} · čisté {{net}}",
       reviewAndPost: "Skontrolovať a zaúčtovať",
-      backToList: "Späť na mzdové dávky",
-      insertSample: "Vložiť testovací príklad",
+      backToList: "Všetky mzdy",
+      insertSample: "Vložiť príklad",
       csvHeaderHint:
-        "Hlavička: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
-      liveBalanced: "Údaje sú vyrovnané",
-      liveUnbalanced: "Údaje nie sú vyrovnané",
+        "Prvý riadok CSV: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+      liveBalanced: "Sumy sedia",
+      liveUnbalanced: "Sumy nesedia",
       liveSummary:
         "zamestnanci: {{employees}} · hrubé {{gross}} · čisté {{net}} · rozdiel {{discrepancy}}",
-      liveInvalid: "Údaje sa nedajú načítať",
-      liveInvalidMessage: "Skontrolujte údaje okolo riadku {{line}}.",
+      liveInvalid: "Zatiaľ neúplné alebo nečitateľné",
+      liveInvalidMessage: "Skontrolujte riadok {{line}}.",
+      chooseFile: "Vybrať súbor",
+      otherFile: "Vybrať iný súbor",
+      dropHint: "Pustite sem súbor CSV alebo JSON.",
     },
   },
   post: {
-    title: "Zaúčtovanie miezd",
+    title: "Zaúčtovať mzdy",
     titleShort: "Zaúčtovať mzdy",
-    description:
-      "Zaúčtujte odsúhlasenú mzdovú dávku jedným vyrovnaným dokladom do hlavnej knihy alebo stornujte zaúčtovanú dávku.",
+    description: "Jeden zápis za celé mzdy. Dá sa zrušiť.",
     success: {
-      title: "Mzdový doklad aktualizovaný",
+      title: "Hotovo",
       description: "Mzdový doklad bol zaúčtovaný alebo stornovaný.",
     },
     fields: {
@@ -366,7 +374,7 @@ export const translations: typeof enTranslations = {
         description: "Mzdová dávka na zaúčtovanie alebo storno.",
       },
       action: {
-        label: "Akcia",
+        label: "Čo chcete urobiť?",
         description: "Zaúčtovať dávku do hlavnej knihy alebo ju stornovať.",
       },
       idempotencyKey: {
@@ -376,14 +384,13 @@ export const translations: typeof enTranslations = {
         placeholder: "post-pay-2026-01-001",
       },
       reversalDate: {
-        label: "Dátum storna",
-        description:
-          "Predvolene deň výplaty. Musí byť v ten deň alebo neskôr a v otvorenom období.",
+        label: "Zrušiť k dátumu",
+        description: "Prázdne znamená deň výplaty.",
         placeholder: "2026-02-10",
       },
       reversalReason: {
-        label: "Dôvod storna",
-        description: "Voliteľná poznámka k stornu.",
+        label: "Prečo?",
+        description: "Zostane pri zápise.",
         placeholder: "Chybné spracovanie miezd",
       },
     },
@@ -394,13 +401,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Späť",
-      submitPost: "Zaúčtovať do hlavnej knihy",
-      submitReverse: "Stornovať doklad",
+      submitPost: "Zaúčtovať teraz",
+      submitReverse: "Zrušiť zaúčtovanie",
       postedSummary: "{{batchNumber}} · {{status}} · hrubé {{gross}}",
-      viewList: "Späť na mzdové dávky",
-      journalHeading: "Riadky účtovného dokladu",
-      glNotice:
-        "Na zaúčtovanie potrebujete otvorené obdobie pre deň výplaty, uložené priradenie účtov a dávku vyrovnanú na cent.",
+      viewList: "Všetky mzdy",
+      journalHeading: "V účtovníctve",
+      glNotice: "Mesiac dňa výplaty musí byť ešte otvorený.",
     },
   },
 };

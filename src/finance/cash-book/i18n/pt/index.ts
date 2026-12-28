@@ -2,17 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Livro-caixa",
-  description:
-    "Acompanhe o dinheiro em caixa e consulte os comprovantes numerados por caixa e moeda.",
+  description: "O dinheiro em caixa, com cada entrada e saída.",
   company: "Empresa",
-  desk: "Código do caixa",
+  desk: "Nome curto do caixa",
   deskHelp:
     "Use até 24 letras, dígitos ou hífens. Cada caixa tem uma série própria para cada moeda.",
   desks: "Caixas",
   currency: "Moeda do caixa",
   account: "Código da conta contábil",
   cashAccount: "Conta caixa",
-  counterAccount: "Conta de contrapartida",
+  counterAccount: "Lançado em",
   openedOn: "Data de abertura",
   openingAmount: "Saldo inicial",
   balance: "Dinheiro em caixa",
@@ -23,22 +22,22 @@ export const translations: typeof enTranslations = {
   previous: "Página anterior",
   next: "Próxima página",
   number: "Número do comprovante",
-  date: "Data da movimentação ou da abertura",
+  date: "Data",
   recordedAt: "Registrado em (UTC)",
   amount: "Valor",
-  reason: "Motivo do pagamento",
-  counterparty: "Pagador ou beneficiário",
-  evidence: "Referência do comprovante",
+  reason: "Motivo",
+  counterparty: "De quem ou para quem",
+  evidence: "Número do recibo",
   evidenceHelp:
     "Para abrir o caixa, informe a referência da contagem. Para cada pagamento, informe uma referência única do comprovante.",
   accountant: "Contador externo que aprovou a abertura",
   acceptedOn: "Data da aprovação",
   acceptance: "Referência da aprovação externa",
   acceptanceTitle: "Aprovação do contador externo",
-  relationship: "Referência do contrato ou da obrigação",
+  relationship: "Contrato ou pedido",
   relationshipHelp:
     "Use a mesma referência em todos os pagamentos parciais do mesmo contrato ou obrigação, mesmo que o caixa ou a moeda mude.",
-  relationshipTotal: "Valor total do contrato ou da obrigação (EUR)",
+  relationshipTotal: "Valor total acordado (EUR)",
   relationshipTotalHelp:
     "Informe o valor integral devido, incluindo parcelas e valores processados fora deste livro-caixa.",
   statutoryAmount: "Valor considerado para o limite (EUR)",
@@ -54,8 +53,7 @@ export const translations: typeof enTranslations = {
   journal: "Lançamento contábil",
   postedBy: "Registrado por",
   record: "Registrar movimentação de caixa",
-  recordDescription:
-    "Abra um caixa ou contabilize uma entrada ou saída em dinheiro.",
+  recordDescription: "Anote o dinheiro recebido ou pago.",
   openHelp:
     "Informe o dinheiro contado no início da data escolhida. O valor precisa conferir com o saldo anterior da conta exclusiva do caixa. Se o caixa estiver vazio, informe zero.",
   confirm:
@@ -64,7 +62,7 @@ export const translations: typeof enTranslations = {
     "Conferi os comprovantes e o valor integral do acordo. O pagamento e a operação ocorreram na Eslováquia. Se o cupom fiscal for obrigatório, ele já foi emitido.",
   saved: "Movimentação salva",
   replayed: "Já registrado",
-  emptyDesks: "Ainda não há caixas",
+  emptyDesks: "Nenhum caixa ainda",
   emptyVouchers: "Este caixa ainda não tem comprovantes",
   chooseAccount: "Escolher conta",
   review: "Conferir comprovante",
@@ -110,4 +108,13 @@ export const translations: typeof enTranslations = {
     posting:
       "Não foi possível contabilizar. Confira as contas, o período e a taxa de câmbio.",
   },
+  emptyDesksHint:
+    "Conte o dinheiro e abra um caixa com esse valor. Depois registre aqui cada pagamento.",
+  whichDesk: "Caixa",
+  payment: "Pagamento",
+  openingSection: "Caixa",
+  moreSection: "Refere-se a uma fatura",
+  wholeAmount: "É o valor total do negócio, sem parcelas",
+  wholeHint:
+    "O limite em dinheiro conta tudo o que foi acordado com a mesma parte, mesmo pago de outra forma.",
 };

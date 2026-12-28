@@ -31,6 +31,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect, useRef, useState } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import {
   CustomerPicker,
   type PickedCustomer,
@@ -378,10 +379,11 @@ export function SupplierInvoiceUploadWidget({
                 fieldName="taxAmount"
                 field={field.children.taxAmount}
               />
-              <EntityPickerFieldWidget
+              <AccountFieldWidget
                 fieldName="debitAccountId"
                 field={field.children.debitAccountId}
-                listData={{ companyId, postableOnly: true }}
+                prefer={["EXPENSE"]}
+                companyId={companyId}
               />
             </Div>
           </Div>

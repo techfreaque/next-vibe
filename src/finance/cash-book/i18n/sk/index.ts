@@ -2,17 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Pokladničná kniha",
-  description:
-    "Sledujte stav hotovosti a číslované doklady podľa pokladnice a meny.",
+  description: "Hotovosť v pokladni s každým príjmom a výdajom.",
   company: "Spoločnosť",
-  desk: "Kód pokladnice",
+  desk: "Krátky názov pokladne",
   deskHelp:
     "Použite najviac 24 písmen, číslic alebo spojovníkov. Každá pokladnica má pre každú menu vlastný číselný rad.",
   desks: "Pokladnice",
   currency: "Mena pokladnice",
   account: "Číslo účtu",
   cashAccount: "Pokladničný účet",
-  counterAccount: "Protiúčet",
+  counterAccount: "Zaúčtovať na",
   openedOn: "Dátum otvorenia",
   openingAmount: "Počiatočný stav",
   balance: "Stav pokladnice",
@@ -23,22 +22,22 @@ export const translations: typeof enTranslations = {
   previous: "Predchádzajúca strana",
   next: "Ďalšia strana",
   number: "Číslo dokladu",
-  date: "Dátum pohybu alebo otvorenia",
+  date: "Dátum",
   recordedAt: "Zaúčtované (UTC)",
   amount: "Suma",
-  reason: "Účel platby",
-  counterparty: "Platiteľ alebo príjemca",
-  evidence: "Odkaz na podklad",
+  reason: "Za čo",
+  counterparty: "Od koho alebo komu",
+  evidence: "Číslo dokladu",
   evidenceHelp:
     "Pri otvorení uveďte odkaz na súpis hotovosti. Pri platbe uveďte samostatný odkaz na doklad k tomuto pohybu.",
   accountant: "Externý účtovník, ktorý odsúhlasil otvorenie",
   acceptedOn: "Dátum odsúhlasenia",
   acceptance: "Podklad k externému odsúhlaseniu",
   acceptanceTitle: "Odsúhlasenie externým účtovníkom",
-  relationship: "Označenie právneho vzťahu",
+  relationship: "Zmluva alebo objednávka",
   relationshipHelp:
     "Pri každej čiastkovej platbe z tej istej zmluvy alebo záväzku použite rovnaké označenie, aj keď sa zmení pokladnica alebo mena.",
-  relationshipTotal: "Celková suma z právneho vzťahu (EUR)",
+  relationshipTotal: "Dohodnutá celková suma (EUR)",
   relationshipTotalHelp:
     "Zadajte celú splatnú sumu vrátane splátok a súm evidovaných mimo tejto pokladničnej knihy.",
   statutoryAmount: "Suma započítaná do limitu (EUR)",
@@ -54,8 +53,7 @@ export const translations: typeof enTranslations = {
   journal: "Účtovný zápis",
   postedBy: "Zaúčtoval",
   record: "Zaevidovať hotovosť",
-  recordDescription:
-    "Otvorte pokladnicu alebo zaúčtujte príjem či výdaj hotovosti.",
+  recordDescription: "Zapíšte prijatú alebo vyplatenú hotovosť.",
   openHelp:
     "Zadajte spočítanú hotovosť na začiatku dňa. Musí súhlasiť so zostatkom samostatného pokladničného účtu pred týmto dátumom. Pri prázdnej pokladnici zadajte nulu.",
   confirm: "Overil som stav hotovosti a zaznamenal súhlas externého účtovníka.",
@@ -63,7 +61,7 @@ export const translations: typeof enTranslations = {
     "Overil som podklady a celkovú sumu právneho vzťahu. Platba aj plnenie sa uskutočnili na Slovensku. Ak sa vyžaduje doklad eKasa, už bol vydaný.",
   saved: "Pokladničný záznam uložený",
   replayed: "Už zaevidované",
-  emptyDesks: "Zatiaľ nemáte žiadnu pokladnicu",
+  emptyDesks: "Zatiaľ žiadna pokladňa",
   emptyVouchers: "Pokladnica zatiaľ nemá doklady",
   chooseAccount: "Vybrať účet",
   review: "Skontrolovať doklad",
@@ -108,4 +106,13 @@ export const translations: typeof enTranslations = {
     posting:
       "Zápis sa nepodarilo zaúčtovať. Skontrolujte účty, účtovné obdobie a kurz.",
   },
+  emptyDesksHint:
+    "Spočítajte hotovosť a otvorte s ňou pokladňu. Potom sem zapisujte každú platbu.",
+  whichDesk: "Pokladňa",
+  payment: "Platba",
+  openingSection: "Pokladňa",
+  moreSection: "Patrí k faktúre",
+  wholeAmount: "Je to celá suma obchodu, bez splátok",
+  wholeHint:
+    "Limit hotovosti zahŕňa všetko dohodnuté s tým istým partnerom, aj časti zaplatené inak.",
 };

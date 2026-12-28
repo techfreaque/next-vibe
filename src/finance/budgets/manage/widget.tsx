@@ -4,7 +4,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { Input } from "next-vibe/ui/components/input";
+import { Plus } from "next-vibe/ui/components/icons/Plus";
 import {
   Select,
   SelectContent,
@@ -42,11 +42,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { ReportControls } from "next-vibe/unified-ui/templates/report/controls";
-import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
-import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useState } from "react";
 
 import {
@@ -72,10 +68,6 @@ function statusVariant(status: BudgetStatus): StatusPillVariant {
     return "warning";
   }
   return "muted";
-}
-
-interface BudgetsSaveWidgetProps {
-  field: (typeof definitions.POST)["fields"];
 }
 
 export function BudgetsManageWidget(): JSX.Element {
@@ -114,11 +106,6 @@ export function BudgetsManageWidget(): JSX.Element {
     Boolean(data?.reportCompanyId) &&
     (!companyId || data?.reportCompanyId === companyId);
 
-  const [newName, setNewName] = useState("");
-  const [newYear, setNewYear] = useState<number>(() =>
-    new Date().getUTCFullYear(),
-  );
-  const [newCurrency, setNewCurrency] = useState("EUR");
   const [actionError, setActionError] = useState<string | null>(null);
 
   const saveMutation = useApiMutation(
@@ -128,29 +115,10 @@ export function BudgetsManageWidget(): JSX.Element {
     definitions.POST.options?.mutationOptions,
   );
 
-  const handleCreateBudget = async (): Promise<void> => {
-    if (!activeCompanyId || !newName.trim()) {
-      return;
-    }
-    setActionError(null);
-    const result = await saveMutation.mutateAsync({
-      requestData: {
-        companyId: activeCompanyId,
-        action: "CREATE_BUDGET",
-        name: newName.trim(),
-        fiscalYear: Number.isFinite(newYear)
-          ? newYear
-          : new Date().getUTCFullYear(),
-        currency: newCurrency.trim().toUpperCase() || "EUR",
-        status: "DRAFT",
-      },
+  const openBudget = (budgetId?: string): void =>
+    navigation.push(definitions.POST, {
+      data: { companyId: activeCompanyId, budgetId },
     });
-    if (!result.success) {
-      setActionError(result.message);
-      return;
-    }
-    setNewName("");
-  };
 
   const handleSetStatus = async (
     budgetId: string,
@@ -225,12 +193,18 @@ export function BudgetsManageWidget(): JSX.Element {
               </Button>
               <Button
                 type="button"
-                variant="default"
+                variant="outline"
                 size="sm"
                 onClick={() => handleOpenVariance()}
               >
                 {t("widget.openVariance")}
               </Button>
+              {data?.canWrite !== false && (
+                <Button type="button" size="sm" onClick={() => openBudget()}>
+                  <Plus className="mr-1 h-4 w-4" />
+                  {t("manage.saveTitle")}
+                </Button>
+              )}
             </Div>
           ) : undefined
         }
@@ -292,41 +266,6 @@ export function BudgetsManageWidget(): JSX.Element {
             </Span>
           )}
 
-          {showInputs && data.canWrite && (
-            <Div className="rounded-md border bg-card p-4 flex flex-col gap-3">
-              <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("widget.createBudgetTitle")}
-              </Span>
-              <Div className="grid grid-cols-1 gap-2 @md:grid-cols-4">
-                <Input
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder={t("placeholders.name")}
-                />
-                <Input
-                  type="number"
-                  value={newYear}
-                  onChange={(e) => setNewYear(e.target.value)}
-                  placeholder={t("fields.fiscalYear")}
-                />
-                <Input
-                  value={newCurrency}
-                  onChange={(e) => setNewCurrency(e.target.value.toUpperCase())}
-                  placeholder={t("placeholders.currency")}
-                />
-                <Button
-                  type="button"
-                  disabled={saveMutation.isPending || !newName.trim()}
-                  onClick={() => {
-                    void handleCreateBudget();
-                  }}
-                >
-                  {t("widget.createBudgetBtn")}
-                </Button>
-              </Div>
-            </Div>
-          )}
-
           <Div className="rounded-md border overflow-hidden">
             <Div className="px-4 py-2.5 bg-muted/50 border-b">
               <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -335,7 +274,10 @@ export function BudgetsManageWidget(): JSX.Element {
             </Div>
             {data.budgets.length === 0 ? (
               <Div className="p-6">
-                <EmptyBlock title={t("widget.noBudgets")} />
+                <EmptyBlock
+                  title={t("widget.noBudgets")}
+                  message={t("plan.emptyHint")}
+                />
               </Div>
             ) : (
               <Table>
@@ -362,14 +304,25 @@ export function BudgetsManageWidget(): JSX.Element {
                   {data.budgets.map((budget) => (
                     <TableRow key={budget.id}>
                       <TableCell className="font-medium">
-                        {budget.name}
+                        {showInputs && data.canWrite ? (
+                          <Button
+                            type="button"
+                            variant="link"
+                            className="h-auto p-0"
+                            onClick={() => openBudget(budget.id)}
+                          >
+                            {budget.name}
+                          </Button>
+                        ) : (
+                          budget.name
+                        )}
                       </TableCell>
                       <TableCell className="tabular-nums text-xs">
                         {`${budget.fiscalYear} (${budget.currency})`}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {budget.dimensionCode
-                          ? `${budget.dimensionCode} — ${budget.dimensionName ?? ""}`
+                          ? `${budget.dimensionCode} ${budget.dimensionName ?? ""}`
                           : t("widget.companyWide")}
                       </TableCell>
                       <TableCell>
@@ -404,7 +357,17 @@ export function BudgetsManageWidget(): JSX.Element {
                             >
                               {t("widget.openVariance")}
                             </Button>
-                            {data.canWrite && budget.status === "DRAFT" && (
+                            {data.canWrite && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => openBudget(budget.id)}
+                              >
+                                {t("plan.edit")}
+                              </Button>
+                            )}
+                            {data.canWrite && budget.status !== "ACTIVE" && (
                               <Button
                                 type="button"
                                 size="sm"
@@ -414,7 +377,9 @@ export function BudgetsManageWidget(): JSX.Element {
                                   void handleSetStatus(budget.id, "ACTIVE");
                                 }}
                               >
-                                {t("widget.activateBtn")}
+                                {budget.status === "ARCHIVED"
+                                  ? t("plan.reuse")
+                                  : t("widget.activateBtn")}
                               </Button>
                             )}
                             {data.canWrite && budget.status === "ACTIVE" && (
@@ -440,7 +405,7 @@ export function BudgetsManageWidget(): JSX.Element {
             )}
           </Div>
 
-          {data.selectedBudgetLines.length > 0 && (
+          {!showInputs && data.selectedBudgetLines.length > 0 && (
             <Div className="rounded-md border overflow-hidden">
               <Div className="px-4 py-2.5 bg-muted/50 border-b">
                 <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -491,46 +456,6 @@ export function BudgetsManageWidget(): JSX.Element {
           companyPrompt={t("widget.selectCompany")}
         />
       )}
-    </WidgetShell>
-  );
-}
-
-export function BudgetsSaveWidget({
-  field: { children },
-}: BudgetsSaveWidgetProps): JSX.Element {
-  const t = useWidgetTranslation<typeof definitions.POST>();
-  const navigation = useWidgetNavigation();
-  const interactive = useWidgetIsInteractive();
-
-  return (
-    <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={t("manage.saveTitle")}
-        subtitle={t("manage.saveDescription")}
-        backButton={
-          interactive && navigation.canGoBack ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => navigation.pop()}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t("widget.back")}
-            </Button>
-          ) : undefined
-        }
-      />
-      <FormAlertWidget field={{}} />
-      <Div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
-        <SelectFieldWidget fieldName="action" field={children.action} />
-        <TextFieldWidget fieldName="name" field={children.name} />
-        <NumberFieldWidget fieldName="fiscalYear" field={children.fiscalYear} />
-        <TextFieldWidget fieldName="currency" field={children.currency} />
-        <SelectFieldWidget fieldName="status" field={children.status} />
-      </Div>
-      <SubmitButtonWidget field={{ text: "manage.saveTitleShort" }} />
     </WidgetShell>
   );
 }

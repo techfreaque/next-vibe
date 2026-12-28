@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
     monthsTitle: "Previsione per mese",
   },
   fields: {
+    currencyPlaceholder: "Valuta dell'azienda",
+    moreOptions: "Altre opzioni",
     companyId: "Azienda",
     endMonth: "Ultimo mese",
     endMonthHelp:
