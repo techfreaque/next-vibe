@@ -168,6 +168,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     nothingNew: "Nic nowego, nic nie pobrano",
+    standby: "Wykonane przez serwer rezerwowy",
     runDetails: "Szczegóły wykonania",
     runId: "ID wykonania",
     emptyFiltered:

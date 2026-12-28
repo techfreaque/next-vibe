@@ -104,7 +104,10 @@ beforeAll(async () => {
       occurrences integer NOT NULL,
       PRIMARY KEY (hour, outcome)
     );
-    CREATE TABLE cron_tasks (enabled boolean, last_executed_at timestamp);
+    CREATE TABLE cron_tasks (enabled boolean, last_executed_at timestamp, id text);
+    CREATE TABLE cron_task_executions (
+      id text, task_id text, triggered_by text, started_at timestamp
+    );
     CREATE TABLE error_log_alert_state (
       id text PRIMARY KEY,
       last_attempt_at timestamp NOT NULL
@@ -448,6 +451,32 @@ it("writes one error row for a full day on which a search source never answered"
   ]);
   await reportSilentSearchSources(dayLogger, new Date(dayEnd + oneDay + hour));
   expect(error).toHaveBeenCalledTimes(1);
+});
+
+it("reports a silent main node while the standby node runs its tasks", async () => {
+  const at = (minutes: number): Date =>
+    new Date(startedAt.getTime() + minutes * 60_000);
+  const stamp = (minutes: number): string =>
+    at(minutes).toISOString().replace("Z", "");
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    await pg.query("INSERT INTO cron_tasks VALUES (true, $1, 'covered')", [
+      stamp(4),
+    ]);
+    await pg.query(
+      "INSERT INTO cron_task_executions VALUES ('main', 'covered', 'pulse', $1), ('cover', 'covered', 'standby', $2)",
+      [stamp(0), stamp(4)],
+    );
+    await checkScheduledTaskSilence(logger, at(4.5));
+    expect(errors).not.toHaveBeenCalled();
+    await checkScheduledTaskSilence(logger, at(5));
+    expect(errors).toHaveBeenCalledTimes(1);
+  } finally {
+    errors.mockRestore();
+    await pg.exec(
+      "DELETE FROM cron_tasks; DELETE FROM cron_task_executions; DELETE FROM error_log_alert_state",
+    );
+  }
 });
 
 it("reports once when no scheduled task starts for five minutes", async () => {

@@ -51,6 +51,11 @@ export const translations: typeof enTranslations = {
         description:
           "Datenbankeinrichtung und Migrationen beim Start ausführen",
       },
+      taskStandby: {
+        title: "Bereitschaft für Aufgaben",
+        description:
+          "Geplante Aufgaben übernehmen, die ein anderer Server überfällig liegen lässt. Ohne Wirkung, solange der Task Runner läuft",
+      },
       taskRunner: {
         title: "Task Runner",
         description: "Task-Runner-System starten",

@@ -100,8 +100,12 @@ export interface TaskRunner<TScopedTranslationKey extends string> {
   category: (typeof TaskCategory)[keyof typeof TaskCategory];
   enabled: boolean;
   priority?: (typeof CronTaskPriority)[keyof typeof CronTaskPriority];
+  /** Also runs on a standby node, which only covers for the main one. */
+  onStandby?: true;
   run: (props: {
     signal: AbortSignal;
+    /** This node covers for the main one instead of running every due task. */
+    standby: boolean;
     logger: EndpointLogger;
     /** Fallback locale for the task runner process */
     systemLocale: CountryLanguage;

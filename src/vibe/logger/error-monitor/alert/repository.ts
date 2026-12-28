@@ -1,6 +1,17 @@
 import "server-only";
 
-import { and, desc, eq, gte, inArray, lt, lte, max, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  lte,
+  max,
+  notExists,
+  sql,
+} from "drizzle-orm";
 
 import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
 import { CampaignType } from "@/messenger/accounts/enum";
@@ -13,7 +24,8 @@ import { stableIntlLocale } from "../../../core/i18n/core/language-utils";
 import { ErrorResponseTypes } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
-import { cronTasks } from "../../../tasks/cron/db";
+import { cronTaskExecutions, cronTasks } from "../../../tasks/cron/db";
+import { STANDBY_TRIGGER } from "../../../tasks/cron/history/constants";
 import {
   HOST_CPU_STEAL_DAILY_WARNING,
   OperationalOutcome,
@@ -517,17 +529,49 @@ const TASK_SILENCE_REMINDER_MS = 60 * 60 * 1000;
  * on a timer of the serving process on every node, never as a task: a check
  * that stops together with the tasks cannot report them. The stored claim
  * sends one mail per silence and hour, whichever node notices it first.
+ * Runs the standby node took over do not count: the main node is still silent.
  */
 export async function checkScheduledTaskSilence(
   logger: EndpointLogger,
   now = new Date(),
 ): Promise<void> {
   try {
-    const [row] = await db
-      .select({ lastStart: max(cronTasks.lastExecutedAt) })
-      .from(cronTasks)
-      .where(eq(cronTasks.enabled, true));
-    const lastStart = row?.lastStart;
+    const sinceYesterday = gte(
+      cronTaskExecutions.startedAt,
+      new Date(now.getTime() - 24 * 60 * 60 * 1000),
+    );
+    const [[task], [execution]] = await Promise.all([
+      db
+        .select({ lastStart: max(cronTasks.lastExecutedAt) })
+        .from(cronTasks)
+        .where(
+          and(
+            eq(cronTasks.enabled, true),
+            notExists(
+              db
+                .select({ id: cronTaskExecutions.id })
+                .from(cronTaskExecutions)
+                .where(
+                  and(
+                    eq(cronTaskExecutions.taskId, cronTasks.id),
+                    eq(cronTaskExecutions.triggeredBy, STANDBY_TRIGGER),
+                    gte(cronTaskExecutions.startedAt, cronTasks.lastExecutedAt),
+                    sinceYesterday,
+                  ),
+                ),
+            ),
+          ),
+        ),
+      db
+        .select({ lastStart: max(cronTaskExecutions.startedAt) })
+        .from(cronTaskExecutions)
+        .where(
+          and(eq(cronTaskExecutions.triggeredBy, "pulse"), sinceYesterday),
+        ),
+    ]);
+    const lastStart = [task?.lastStart, execution?.lastStart]
+      .filter((start) => start instanceof Date)
+      .toSorted((a, b) => b.getTime() - a.getTime())[0];
     if (!lastStart) {
       return;
     }

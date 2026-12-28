@@ -168,6 +168,7 @@ export class CronHistoryRepository {
           error: cronTaskExecutions.error,
           result: cronTaskExecutions.result,
           environment: cronTaskExecutions.environment,
+          triggeredBy: cronTaskExecutions.triggeredBy,
           createdAt: cronTaskExecutions.createdAt,
         })
         .from(cronTaskExecutions)
@@ -302,6 +303,7 @@ export class CronHistoryRepository {
                 ? withoutPrivateContent(exec.result)
                 : (exec.result ?? null),
             environment: exec.environment,
+            triggeredBy: exec.triggeredBy,
             createdAt: exec.createdAt.toISOString(),
           };
           return execution;

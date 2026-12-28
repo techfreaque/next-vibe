@@ -166,6 +166,7 @@ export const translations = {
   },
   widget: {
     nothingNew: "Nothing new, nothing charged",
+    standby: "Run by the standby server",
     runDetails: "Run details",
     runId: "Run ID",
     emptyFiltered:

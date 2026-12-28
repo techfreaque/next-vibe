@@ -168,6 +168,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     nothingNew: "Tidak ada yang baru, tidak ada biaya",
+    standby: "Dijalankan server cadangan",
     runDetails: "Detail eksekusi",
     runId: "ID eksekusi",
     emptyFiltered:

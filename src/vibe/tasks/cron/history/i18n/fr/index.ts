@@ -170,6 +170,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     nothingNew: "Rien de nouveau, rien n’a été débité",
+    standby: "Exécutée par le serveur de secours",
     runDetails: "Détail de l’exécution",
     runId: "Identifiant de l’exécution",
     emptyFiltered:

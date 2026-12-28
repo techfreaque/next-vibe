@@ -50,6 +50,11 @@ export const translations: typeof enTranslations = {
         title: "Penyiapan basis data",
         description: "Siapkan dan migrasikan basis data saat startup",
       },
+      taskStandby: {
+        title: "Cadangan tugas",
+        description:
+          "Ambil alih tugas terjadwal yang terlambat dijalankan server lain. Tidak berpengaruh jika task runner aktif",
+      },
       taskRunner: {
         title: "Penjalan tugas",
         description: "Jalankan sistem penjalan tugas",

@@ -50,6 +50,9 @@ export class UnifiedTaskRunnerRepository {
   static environment: "development" | "production" | "serverless" =
     "development";
 
+  /** Set before the start on a node that only covers for the main one. */
+  static standby = false;
+
   private static runningTasks = new Map<string, TaskStatus>();
   private static runningProcesses = new Map<string, AbortController>();
   private static taskRunnersSettled = Promise.resolve();
@@ -292,6 +295,13 @@ export class UnifiedTaskRunnerRepository {
           return;
         }
 
+        if (UnifiedTaskRunnerRepository.standby && !task.onStandby) {
+          UnifiedTaskRunnerRepository.logger!.debug(
+            `Skipping task runner on the standby node: ${task.name}`,
+          );
+          return;
+        }
+
         UnifiedTaskRunnerRepository.logger!.debug(
           `Starting task runner: ${task.name}`,
         );
@@ -314,6 +324,7 @@ export class UnifiedTaskRunnerRepository {
           // Start the task runner
           await task.run({
             signal: runnerSignal.signal,
+            standby: UnifiedTaskRunnerRepository.standby,
             logger: UnifiedTaskRunnerRepository.logger!,
             systemLocale: UnifiedTaskRunnerRepository.systemLocale!,
             userLocale: UnifiedTaskRunnerRepository.systemLocale!,

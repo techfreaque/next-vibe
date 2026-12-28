@@ -1560,7 +1560,7 @@ export class ServerStartRepository {
       );
     }
     ServerStartRepository.log(
-      `  ${formatConfig("Task Runner", runTasks ? "ENABLED" : "DISABLED")}`,
+      `  ${formatConfig("Task Runner", !runTasks ? "DISABLED" : data.taskRunner ? "ENABLED" : "STANDBY")}`,
     );
     ServerStartRepository.log(
       `  ${formatConfig("Next.js", runNext ? "ENABLED" : "DISABLED")}`,
@@ -1766,7 +1766,8 @@ export class ServerStartRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     skipTanstack: boolean,
-    skipDataflowSeed = false,
+    standby: boolean,
+    skipDataflowSeed: boolean,
   ): Promise<void> {
     try {
       logger.debug(formatTask("Starting task runner"));
@@ -1776,6 +1777,7 @@ export class ServerStartRepository {
       );
 
       UnifiedTaskRunnerRepository.environment = "production";
+      UnifiedTaskRunnerRepository.standby = standby;
       const { RunningTaskRegistry } =
         await import("../../../tasks/watchdog/registry");
       // What this process was executing at a stall. The pulse runner itself is
@@ -1902,7 +1904,9 @@ export class ServerStartRepository {
     // Mode-based process splitting: "all" (default), "web", "tasks"
     const mode = data.mode ?? "all";
     const runDb = data.dbSetup && (mode === "all" || mode === "tasks");
-    const runTasks = data.taskRunner && (mode === "all" || mode === "tasks");
+    const standby = !data.taskRunner && data.taskStandby;
+    const runTasks =
+      (data.taskRunner || standby) && (mode === "all" || mode === "tasks");
     const runSeed = data.seed && (mode === "all" || mode === "tasks");
     const runNext = data.nextServer && (mode === "all" || mode === "web");
 
@@ -2009,7 +2013,9 @@ export class ServerStartRepository {
             locale,
             logger,
             data.framework !== ServerFramework.TANSTACK,
-            skipDataflowSeed,
+            standby,
+            // The main node keeps the seeded graphs current.
+            skipDataflowSeed || standby,
           ),
         );
         if (
@@ -3223,7 +3229,10 @@ export class ServerStartRepository {
       const { checkScheduledTaskSilence } =
         await import("../../../logger/error-monitor/alert/repository");
       allowProcessExit(
-        setInterval(() => void checkScheduledTaskSilence(logger), TASK_SILENCE_CHECK_MS),
+        setInterval(
+          () => void checkScheduledTaskSilence(logger),
+          TASK_SILENCE_CHECK_MS,
+        ),
       );
     }
     const { activeLoopCount, activeRunCount } =

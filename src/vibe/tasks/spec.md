@@ -20,6 +20,8 @@ The pulse computes `nextExecutionAt` from each task's cron expression and timezo
 
 Pulse runs as a task-runner process, not as a cron task itself. It is started by the server on boot and polls on a fixed interval.
 
+A second node can cover for the main one: `vibe start --task-runner=false --task-standby=true` runs only tasks the main node has left overdue for its whole pulse interval plus 30 s (`standbyOverdueMs`). Both nodes read `PULSE_INTERVAL_MINUTES` and share one claim, so a task never runs twice. Runs taken over carry `triggeredBy: "standby"`, and the silence alert ignores them: it still reports a stopped main node.
+
 ### Async Completion
 
 Some tasks are not self-contained — they dispatch work to a coding agent and wait for a reply. The flow:

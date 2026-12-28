@@ -59,6 +59,7 @@ import {
   CRON_HISTORY_ALIAS,
   CRON_HISTORY_PAGE_SIZE,
   NOTHING_NEW,
+  STANDBY_TRIGGER,
 } from "./constants";
 import type endpoints from "./definition";
 import type { CronHistoryExecution } from "./definition";
@@ -174,6 +175,9 @@ function ExecutionCard({
           variant={STATUS_VARIANTS[execution.status] ?? "muted"}
         />
         <StatusPill status={tTasks(execution.priority)} variant="muted" />
+        {execution.triggeredBy === STANDBY_TRIGGER && (
+          <StatusPill status={t("widget.standby")} variant="warning" />
+        )}
         {execution.environment && (
           <Span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
             {execution.environment}

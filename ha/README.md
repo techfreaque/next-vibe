@@ -89,6 +89,24 @@ node. The installer validates the assembled settings, reloads and reads them
 back. It restores the prior snippets if a step fails. Check pinned public
 traffic, readiness, local DNS and streaming through the edge before undraining.
 
+## Scheduled tasks on S2
+
+S1 runs the scheduled tasks. With `HA_TASK_STANDBY=true` in the S2 `.env`,
+S2 looks every minute and runs only tasks S1 has left overdue for its whole
+pulse interval plus 30 seconds. Both nodes need the same
+`PULSE_INTERVAL_MINUTES`. Background agents stay on S1. A promotion sets
+`HA_TASK_RUNNER=true`, which makes S2 the full runner and overrides this
+setting.
+
+Set the value and recreate the S2 app to switch it on. Remove the value and
+recreate the app to switch it off. The start log shows `Task Runner STANDBY`
+or `DISABLED`.
+
+Task History (`cron-history`) marks every run S2 took over. Its data field
+`triggeredBy` is `standby` for those runs and `pulse` for runs of the full
+runner. The five-minute silence alert ignores runs S2 took over, so it still
+reports a stopped S1.
+
 ## Failover and rejoin
 
 Use `ha-failover status` for role, replication and peer reachability.

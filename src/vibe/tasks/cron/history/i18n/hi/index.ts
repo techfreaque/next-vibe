@@ -168,6 +168,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     nothingNew: "कुछ नया नहीं था, कोई क्रेडिट नहीं कटा",
+    standby: "स्टैंडबाय सर्वर ने चलाया",
     runDetails: "रन की जानकारी",
     runId: "रन ID",
     emptyFiltered:

@@ -50,6 +50,11 @@ export const translations: typeof enTranslations = {
         title: "Konfiguracja bazy danych",
         description: "Uruchom konfigurację bazy danych i migracje przy starcie",
       },
+      taskStandby: {
+        title: "Rezerwa dla zadań",
+        description:
+          "Przejmuje zaplanowane zadania, z którymi zalega inny serwer. Nie działa, gdy task runner jest włączony",
+      },
       taskRunner: {
         title: "Task Runner",
         description: "Uruchom system Task Runner",
