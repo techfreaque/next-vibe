@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Magazyn",
   shared: {
+    search: "Szukaj",
+    clearFilters: "Wyczyść filtry",
     errors: {
       failedToRecordMovement: "Nie udało się zapisać ruchu magazynowego",
       failedToApplyMovement: "Nie udało się zastosować ruchu magazynowego",
@@ -185,6 +187,10 @@ export const translations: typeof enTranslations = {
         load: "Załaduj",
         viewStock: "Pokaż stan",
         selectCompany: "Podaj ID firmy, aby załadować magazyny.",
+      },
+      search: {
+        placeholder: "Szukaj według nazwy, kodu lub adresu",
+        empty: "Nie znaleziono magazynów pasujących do wyszukiwania.",
       },
       companyId: {
         label: "Firma",
@@ -929,9 +935,9 @@ export const translations: typeof enTranslations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "Szukaj",
-        description: "Numer referencyjny lub nazwa magazynu",
-        placeholder: "Szukaj po numerze lub magazynie",
+        placeholder:
+          "Szukaj według numeru referencyjnego, nazwy lub kodu magazynu",
+        empty: "Żadne przesunięcie nie pasuje do filtrów.",
       },
       companyId: {
         label: "Firma",

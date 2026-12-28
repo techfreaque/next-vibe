@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Inventaris",
   shared: {
+    search: "Cari",
+    clearFilters: "Hapus filter",
     errors: {
       failedToRecordMovement: "Gagal mencatat pergerakan stok",
       failedToApplyMovement: "Gagal menerapkan pergerakan stok",
@@ -186,6 +188,10 @@ export const translations: typeof enTranslations = {
         load: "Muat",
         viewStock: "Lihat stok",
         selectCompany: "Masukkan ID perusahaan untuk memuat daftar gudang.",
+      },
+      search: {
+        placeholder: "Cari dengan nama, kode, atau alamat",
+        empty: "Tidak ada gudang yang sesuai dengan pencarian.",
       },
       companyId: {
         label: "Perusahaan",
@@ -942,9 +948,8 @@ export const translations: typeof enTranslations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "Cari",
-        description: "Referensi atau nama gudang",
-        placeholder: "Cari berdasarkan referensi atau gudang",
+        placeholder: "Cari dengan referensi, nama, atau kode gudang",
+        empty: "Tidak ada transfer yang sesuai dengan filter.",
       },
       companyId: {
         label: "Perusahaan",

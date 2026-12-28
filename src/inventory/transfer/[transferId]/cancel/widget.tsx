@@ -1,11 +1,9 @@
 "use client";
 
-import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -24,12 +22,7 @@ export function InventoryTransferCancelWidget({
       action="cancel"
       transferId={form.watch("transferId")}
       completed={Boolean(result)}
-      picker={
-        <EntityPickerFieldWidget
-          fieldName="transferId"
-          field={withValue(field.children.transferId, undefined, null)}
-        />
-      }
+      picker={field.children.transferId}
       submit={
         <SubmitButtonWidget<typeof definition.POST>
           field={{

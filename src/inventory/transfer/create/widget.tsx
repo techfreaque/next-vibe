@@ -3,6 +3,7 @@
 import { Div } from "next-vibe/ui/components/div";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
@@ -12,6 +13,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
+import { z } from "zod";
 
 import {
   InventoryFormPage,
@@ -26,6 +28,10 @@ export function InventoryTransferCreateWidget({
   field: (typeof definition.POST)["fields"];
 }): JSX.Element {
   const navigation = useWidgetNavigation();
+  const form = useWidgetForm<typeof definition.POST>();
+  const companyId = form.watch("companyId");
+  const sourceId = form.watch("fromWarehouseId");
+  const destinationId = form.watch("toWarehouseId");
   const t = useWidgetTranslation<typeof definition.POST>();
   const result = useWidgetValue<typeof definition.POST>()?.result;
   const openTransfer = (): void => {
@@ -77,17 +83,37 @@ export function InventoryTransferCreateWidget({
       <EntityPickerFieldWidget
         fieldName="companyId"
         field={withValue(field.children.companyId, undefined, null)}
+        onValueChange={() => {
+          form.setValue("fromWarehouseId", "", { shouldDirty: true });
+          form.setValue("toWarehouseId", "", { shouldDirty: true });
+          form.setValue("items", [], { shouldDirty: true });
+        }}
       />
-      <Div className="grid gap-4 @lg:grid-cols-2">
-        <EntityPickerFieldWidget
-          fieldName="fromWarehouseId"
-          field={withValue(field.children.fromWarehouseId, undefined, null)}
-        />
-        <EntityPickerFieldWidget
-          fieldName="toWarehouseId"
-          field={withValue(field.children.toWarehouseId, undefined, null)}
-        />
-      </Div>
+      {z.uuid().safeParse(companyId).success && (
+        <Div className="grid gap-4 @lg:grid-cols-2">
+          <EntityPickerFieldWidget
+            fieldName="fromWarehouseId"
+            field={withValue(field.children.fromWarehouseId, undefined, null)}
+            listData={{
+              companyId,
+              activeOnly: true,
+              excludeWarehouseId: destinationId || undefined,
+            }}
+            onValueChange={() =>
+              form.setValue("items", [], { shouldDirty: true })
+            }
+          />
+          <EntityPickerFieldWidget
+            fieldName="toWarehouseId"
+            field={withValue(field.children.toWarehouseId, undefined, null)}
+            listData={{
+              companyId,
+              activeOnly: true,
+              excludeWarehouseId: sourceId || undefined,
+            }}
+          />
+        </Div>
+      )}
       <TextFieldWidget
         fieldName="reference"
         field={withValue(field.children.reference, undefined, null)}

@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Lagerverwaltung",
   shared: {
+    search: "Suche",
+    clearFilters: "Filter zurücksetzen",
     errors: {
       failedToRecordMovement: "Lagerbewegung konnte nicht erfasst werden",
       failedToApplyMovement: "Lagerbewegung konnte nicht angewendet werden",
@@ -186,6 +188,10 @@ export const translations: typeof enTranslations = {
         load: "Laden",
         viewStock: "Bestand anzeigen",
         selectCompany: "Unternehmens-ID eingeben, um Lagerhäuser zu laden.",
+      },
+      search: {
+        placeholder: "Nach Name, Lagercode oder Adresse suchen",
+        empty: "Keine Lager entsprechen Ihrer Suche.",
       },
       companyId: {
         label: "Unternehmen",
@@ -941,9 +947,8 @@ export const translations: typeof enTranslations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "Suche",
-        description: "Referenz oder Lagername",
-        placeholder: "Nach Referenz oder Lager suchen",
+        placeholder: "Nach Referenz, Lagername oder Lagercode suchen",
+        empty: "Keine Umlagerungen entsprechen den Filtern.",
       },
       companyId: {
         label: "Unternehmen",

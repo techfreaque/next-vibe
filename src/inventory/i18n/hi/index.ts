@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "इन्वेंटरी",
   shared: {
+    search: "खोजें",
+    clearFilters: "फ़िल्टर हटाएँ",
     errors: {
       failedToRecordMovement: "स्टॉक मूवमेंट दर्ज नहीं हो सका",
       failedToApplyMovement: "स्टॉक मूवमेंट लागू नहीं हो सका",
@@ -181,6 +183,10 @@ export const translations: typeof enTranslations = {
         load: "लोड करें",
         viewStock: "स्टॉक देखें",
         selectCompany: "वेयरहाउस लोड करने के लिए कंपनी ID डालें।",
+      },
+      search: {
+        placeholder: "नाम, कोड या पते से खोजें",
+        empty: "इस खोज से कोई गोदाम नहीं मिला।",
       },
       companyId: {
         label: "कंपनी",
@@ -915,9 +921,8 @@ export const translations: typeof enTranslations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "खोजें",
-        description: "संदर्भ या गोदाम का नाम",
-        placeholder: "संदर्भ या गोदाम से खोजें",
+        placeholder: "संदर्भ, गोदाम के नाम या कोड से खोजें",
+        empty: "इन फ़िल्टर से कोई स्थानांतरण नहीं मिला।",
       },
       companyId: {
         label: "कंपनी",

@@ -14,13 +14,18 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
   useWidgetEndpointMutations,
+  useWidgetForm,
   useWidgetIsInteractive,
   useWidgetNavigation,
   useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import type { JSX } from "react";
+
+import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
+import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import type definition from "./definition";
 import type { InventoryWarehouseListGetResponseOutput } from "./definition";
@@ -29,9 +34,17 @@ type WarehouseRow = NonNullable<
   InventoryWarehouseListGetResponseOutput["warehouses"]
 >[number];
 
-export function InventoryWarehouseListWidget(): JSX.Element {
+export function InventoryWarehouseListWidget({
+  field,
+}: {
+  field: (typeof definition.GET)["fields"];
+}): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const navigation = useWidgetNavigation();
+  const form = useWidgetForm<typeof definition.GET>();
+  const toolCompanyId = useToolCompanyId();
+  const companyId = form.watch("companyId");
+  const search = form.watch("search");
   const interactive = useWidgetIsInteractive();
   const response = useWidgetResponse();
   const read = useWidgetEndpointMutations()?.read;
@@ -62,6 +75,7 @@ export function InventoryWarehouseListWidget(): JSX.Element {
       import("../[warehouseId]/get/definition"),
     ]).then(([{ default: write }, { default: get }]) =>
       navigation.push(write.POST, {
+        data: { companyId },
         replaceOnSuccess: {
           endpoint: get.GET,
           getUrlPathParams: (responseData: { result: { id: string } }) => ({
@@ -154,6 +168,19 @@ export function InventoryWarehouseListWidget(): JSX.Element {
           )
         }
       />
+      {interactive && !onPick && !toolCompanyId && (
+        <DocumentScopePicker
+          kind="company"
+          required
+          value={companyId}
+          onSelect={(id) =>
+            form.setValue("companyId", id, { shouldDirty: true })
+          }
+        />
+      )}
+      {interactive && (
+        <TextFieldWidget fieldName="search" field={field.children.search} />
+      )}
       {response?.success === false ? (
         <EmptyBlock
           title={response.message}
@@ -172,15 +199,29 @@ export function InventoryWarehouseListWidget(): JSX.Element {
         <EmptyBlock
           size="page"
           icon={<Archive className="size-6" aria-hidden="true" />}
-          title={t("warehouseList.get.widget.empty")}
-          message={t("warehouseList.get.widget.emptyHint")}
+          title={t(
+            search
+              ? "warehouseList.get.search.empty"
+              : "warehouseList.get.widget.empty",
+          )}
+          message={
+            search || onPick
+              ? undefined
+              : t("warehouseList.get.widget.emptyHint")
+          }
           action={
-            interactive && !onPick
+            interactive && search
               ? {
-                  label: t("warehouseList.get.widget.createWarehouse"),
-                  onClick: create,
+                  label: t("shared.clearFilters"),
+                  onClick: () =>
+                    form.setValue("search", undefined, { shouldDirty: true }),
                 }
-              : undefined
+              : interactive && !onPick
+                ? {
+                    label: t("warehouseList.get.widget.createWarehouse"),
+                    onClick: create,
+                  }
+                : undefined
           }
         />
       ) : (

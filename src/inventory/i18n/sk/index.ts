@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Skladové hospodárstvo",
   shared: {
+    search: "Hľadať",
+    clearFilters: "Vymazať filtre",
     errors: {
       failedToRecordMovement: "Pohyb zásob sa nepodarilo zaznamenať",
       failedToApplyMovement: "Pohyb zásob sa nepodarilo vykonať",
@@ -181,6 +183,10 @@ export const translations: typeof enTranslations = {
         load: "Načítať",
         viewStock: "Zobraziť zásoby",
         selectCompany: "Zadajte ID firmy, ktorej sklady chcete načítať.",
+      },
+      search: {
+        placeholder: "Hľadať podľa názvu, kódu alebo adresy",
+        empty: "Vyhľadávaniu nezodpovedajú žiadne sklady.",
       },
       companyId: {
         label: "Firma",
@@ -942,9 +948,8 @@ export const translations: typeof enTranslations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "Hľadať",
-        description: "Referencia alebo názov skladu",
-        placeholder: "Hľadať podľa referencie alebo skladu",
+        placeholder: "Hľadať podľa referencie, názvu alebo kódu skladu",
+        empty: "Filtrom nezodpovedajú žiadne presuny.",
       },
       companyId: {
         label: "Firma",

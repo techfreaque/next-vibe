@@ -1,6 +1,8 @@
 export const translations = {
   category: "Inventory",
   shared: {
+    search: "Search",
+    clearFilters: "Clear filters",
     errors: {
       failedToRecordMovement: "Failed to record stock movement",
       failedToApplyMovement: "Failed to apply stock movement",
@@ -181,6 +183,10 @@ export const translations = {
         load: "Load",
         viewStock: "View stock",
         selectCompany: "Enter a company ID to load warehouses.",
+      },
+      search: {
+        placeholder: "Search by name, code or address",
+        empty: "No warehouses match your search.",
       },
       companyId: {
         label: "Company",
@@ -923,9 +929,8 @@ export const translations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "Search",
-        description: "Reference or warehouse name",
-        placeholder: "Search by reference or warehouse",
+        placeholder: "Find by reference, warehouse name or code",
+        empty: "No transfers match your filters.",
       },
       companyId: {
         label: "Company",

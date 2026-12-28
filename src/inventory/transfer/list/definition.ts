@@ -57,8 +57,7 @@ const fields = customWidgetObject({
     search: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.TEXT,
-      label: "transferList.get.search.label" as const,
-      description: "transferList.get.search.description" as const,
+      label: "shared.search" as const,
       placeholder: "transferList.get.search.placeholder" as const,
       schema: z.string().trim().max(100).optional(),
     }),
@@ -68,6 +67,14 @@ const fields = customWidgetObject({
       label: "transferList.get.response.status" as const,
       options: TransferStatusOptions,
       schema: z.enum(TransferStatusDB).optional(),
+    }),
+
+    eligibleStatuses: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT_ARRAY,
+      label: "transferList.get.response.status" as const,
+      hidden: true,
+      schema: z.array(z.enum(TransferStatusDB)).min(1).optional(),
     }),
 
     selectedCompanyId: responseField(scopedTranslation, {

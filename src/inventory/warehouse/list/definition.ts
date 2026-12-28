@@ -51,6 +51,8 @@ const { GET } = createEndpoint({
   defaultWebPinned: [UserRole.ADMIN] as const,
   icon: "archive" as const,
 
+  options: { formOptions: { autoSubmit: true, debounceMs: 250 } },
+
   fields: customWidgetObject({
     usage: { request: "data", response: true } as const,
     render: InventoryWarehouseListWidget,
@@ -64,6 +66,28 @@ const { GET } = createEndpoint({
         listEndpoint: async () =>
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
+      }),
+
+      search: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "shared.search" as const,
+        placeholder: "warehouseList.get.search.placeholder" as const,
+        schema: z.string().trim().max(100).optional(),
+      }),
+      activeOnly: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "warehouseList.get.response.isActive" as const,
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
+      excludeWarehouseId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "warehouseList.get.response.name" as const,
+        hidden: true,
+        schema: z.uuid().optional(),
       }),
 
       warehouses: responseArrayField(scopedTranslation, {

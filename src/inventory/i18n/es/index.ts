@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Inventario",
   shared: {
+    search: "Buscar",
+    clearFilters: "Borrar filtros",
     errors: {
       failedToRecordMovement: "No se pudo registrar el movimiento de stock",
       failedToApplyMovement: "No se pudo aplicar el movimiento de stock",
@@ -188,6 +190,10 @@ export const translations: typeof enTranslations = {
         load: "Carga",
         viewStock: "Ver Stock",
         selectCompany: "Introduzca una empresa ID para cargar almacenes.",
+      },
+      search: {
+        placeholder: "Buscar por nombre, código o dirección",
+        empty: "No se encontraron almacenes para esta búsqueda.",
       },
       companyId: {
         label: "Empresa",
@@ -947,9 +953,8 @@ export const translations: typeof enTranslations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "Buscar",
-        description: "Referencia o nombre del almacén",
-        placeholder: "Buscar por referencia o almacén",
+        placeholder: "Buscar por referencia, nombre o código de almacén",
+        empty: "Ningún traslado coincide con los filtros.",
       },
       companyId: {
         label: "Empresa",

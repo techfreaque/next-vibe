@@ -2,7 +2,10 @@
  * Inventory Transfer List Repository
  */
 
-import { and, desc, eq, inArray } from "drizzle-orm";
+import "server-only";
+
+import { and, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -18,70 +21,14 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { documentSearchPattern } from "@/finance/document-list";
 
 import { warehouses, warehouseTransfers } from "../../db";
-import type { TransferStatusDbValue } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type {
   InventoryTransferListGetRequestOutput,
   InventoryTransferListGetResponseOutput,
 } from "./definition";
-
-interface TransferRow {
-  id: string;
-  fromWarehouseId: string;
-  fromWarehouseName: string;
-  toWarehouseId: string;
-  toWarehouseName: string;
-  status: TransferStatusDbValue;
-  reference: string | null;
-  createdAt: Date;
-  completedAt: Date | null;
-}
-
-async function buildTransferRows(
-  rows: {
-    id: string;
-    fromWarehouseId: string;
-    toWarehouseId: string;
-    status: TransferStatusDbValue;
-    reference: string | null;
-    createdAt: Date;
-    completedAt: Date | null;
-  }[],
-): Promise<TransferRow[]> {
-  if (rows.length === 0) {
-    return [];
-  }
-
-  // Collect all unique warehouse IDs and fetch names in one query
-  const warehouseIds = [
-    ...new Set([
-      ...rows.map((r) => r.fromWarehouseId),
-      ...rows.map((r) => r.toWarehouseId),
-    ]),
-  ];
-
-  const warehouseRows = await db
-    .select({ id: warehouses.id, name: warehouses.name })
-    .from(warehouses)
-    .where(inArray(warehouses.id, warehouseIds));
-
-  const warehouseMap = new Map(warehouseRows.map((w) => [w.id, w.name]));
-
-  return rows.map((row) => ({
-    id: row.id,
-    fromWarehouseId: row.fromWarehouseId,
-    fromWarehouseName:
-      warehouseMap.get(row.fromWarehouseId) ?? row.fromWarehouseId,
-    toWarehouseId: row.toWarehouseId,
-    toWarehouseName: warehouseMap.get(row.toWarehouseId) ?? row.toWarehouseId,
-    status: row.status,
-    reference: row.reference,
-    createdAt: row.createdAt,
-    completedAt: row.completedAt ?? null,
-  }));
-}
 
 export class InventoryTransferListRepository {
   static async listTransfers(
@@ -127,44 +74,80 @@ export class InventoryTransferListRepository {
         });
       }
 
+      const source = alias(warehouses, "source_warehouse");
+      const destination = alias(warehouses, "destination_warehouse");
+      const sourceLink = eq(source.id, warehouseTransfers.fromWarehouseId);
+      const destinationLink = eq(
+        destination.id,
+        warehouseTransfers.toWarehouseId,
+      );
+      const search = data.search?.trim();
+      const term = search ? documentSearchPattern(search) : undefined;
+      const scope = and(
+        inArray(warehouseTransfers.companyId, companyIds),
+        data.eligibleStatuses
+          ? inArray(warehouseTransfers.status, data.eligibleStatuses)
+          : undefined,
+        term
+          ? or(
+              ilike(
+                sql`concat_ws(' ', coalesce(${warehouseTransfers.reference}, ''), ${source.name}, ${destination.name})`,
+                term,
+              ),
+              ilike(source.code, term),
+              ilike(destination.code, term),
+            )
+          : undefined,
+      );
       const rows = await db
         .select({
           id: warehouseTransfers.id,
           fromWarehouseId: warehouseTransfers.fromWarehouseId,
+          fromWarehouseName: source.name,
           toWarehouseId: warehouseTransfers.toWarehouseId,
+          toWarehouseName: destination.name,
           status: warehouseTransfers.status,
           reference: warehouseTransfers.reference,
           createdAt: warehouseTransfers.createdAt,
           completedAt: warehouseTransfers.completedAt,
         })
         .from(warehouseTransfers)
-        .where(inArray(warehouseTransfers.companyId, companyIds))
+        .innerJoin(source, sourceLink)
+        .innerJoin(destination, destinationLink)
+        .where(
+          and(
+            scope,
+            data.status
+              ? eq(warehouseTransfers.status, data.status)
+              : undefined,
+          ),
+        )
         .orderBy(
           desc(warehouseTransfers.createdAt),
           desc(warehouseTransfers.id),
         );
-
-      const search = data.search?.toLowerCase();
-      const matching = (await buildTransferRows(rows)).filter(
-        (row) =>
-          !search ||
-          [row.reference ?? "", row.fromWarehouseName, row.toWarehouseName]
-            .join(" ")
-            .toLowerCase()
-            .includes(search),
-      );
-      // Counts ignore the status filter, so every group keeps its count.
       const statusCounts: Record<string, number> = {};
-      for (const row of matching) {
-        statusCounts[row.status] = (statusCounts[row.status] ?? 0) + 1;
+      if (data.status) {
+        const groups = await db
+          .select({ status: warehouseTransfers.status, count: count() })
+          .from(warehouseTransfers)
+          .innerJoin(source, sourceLink)
+          .innerJoin(destination, destinationLink)
+          .where(scope)
+          .groupBy(warehouseTransfers.status);
+        for (const group of groups) {
+          statusCounts[group.status] = group.count;
+        }
+      } else {
+        for (const row of rows) {
+          statusCounts[row.status] = (statusCounts[row.status] ?? 0) + 1;
+        }
       }
 
       return success({
         selectedCompanyId: data.companyId ?? null,
         statusCounts,
-        transfers: data.status
-          ? matching.filter((row) => row.status === data.status)
-          : matching,
+        transfers: rows,
       });
     } catch (error) {
       logger.error("Error listing transfers", parseError(error));
