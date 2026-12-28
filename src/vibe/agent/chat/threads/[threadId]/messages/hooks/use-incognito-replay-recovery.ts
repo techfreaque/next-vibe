@@ -18,14 +18,12 @@ import {
 } from "next-vibe/ui/lib/dom";
 import { useWidgetUser } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { flushCacheWrites } from "next-vibe/unified-ui/hooks/coalesced-cache-writes";
-import { executeMutation } from "next-vibe/unified-ui/hooks/mutation-executor";
 import { onNextNetworkReachable } from "next-vibe/unified-ui/hooks/network-reachable";
 import { buildKey } from "next-vibe/unified-ui/hooks/query-key-builder";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEffect } from "react";
 import { z } from "zod";
 
-import cancelDefinition from "../../../../../ai-stream/cancel/definition";
 import resumeDefinition from "../../../../../ai-stream/resume/definition";
 import { useAIStreamStore } from "../../../../../ai-stream/stream/hooks/store";
 import { ThreadStreamingState } from "../../../../enum";
@@ -367,30 +365,6 @@ export function useIncognitoDeliveryCompletion(
   locale: CountryLanguage,
 ): void {
   const navigation = useChatNavigationStoreApi();
-  useEffect(
-    () =>
-      addWindowListener("pagehide", () => {
-        const { incognitoStreams, unconfirmedSends, isAborting } =
-          useAIStreamStore.getState();
-        for (const threadId of incognitoStreams) {
-          if (isAborting(threadId)) {
-            continue;
-          }
-          // The same small, keepalive request as Stop. If admission is still
-          // in flight, the message ID lets the server honour an early stop.
-          const messageId = unconfirmedSends.get(threadId)?.messageId;
-          void executeMutation({
-            endpoint: cancelDefinition.POST,
-            logger,
-            user,
-            locale,
-            requestData: { threadId, messageId: messageId ?? undefined },
-            pathParams: undefined,
-          });
-        }
-      }),
-    [user, logger, locale],
-  );
   useEffect(
     () =>
       watchIncognitoDeliveryCompletion(user, logger, locale, () => {

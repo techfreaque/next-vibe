@@ -368,8 +368,7 @@ export async function leaveChatAfterSend(
   if (departure === "navigate") {
     await page.goto(new URL(`/${defaultLocale}${NEW_THREAD_PAGE}`, url).href);
   } else {
-    // Chromium's force-close bypasses the document lifecycle. Exercise the
-    // normal close, including the keepalive Stop sent on pagehide.
+    // Let Chromium run the real document lifecycle before reopening the chat.
     await page.close({ runBeforeUnload: incognito });
   }
   if (!incognito) {
@@ -397,12 +396,13 @@ export async function leaveChatAfterSend(
     await returned.goto(url);
   }
   await returned.getByText(PROMPT, { exact: true }).first().waitFor();
+  await returned.getByText("pong", { exact: true }).first().waitFor();
+  expect(await answerBubbles(returned)).toBe(1);
   const returnedStop = returned.getByTitle(t("actions.stopGeneration"), {
     exact: true,
   });
   await returnedStop.waitFor({ state: "detached" });
   if (incognito) {
-    expect(await answerBubbles(returned)).toBe(0);
     expect(await returned.locator('textarea[name="prompt"]').isEnabled()).toBe(
       true,
     );
@@ -411,8 +411,5 @@ export async function leaveChatAfterSend(
       .from(chatThreads)
       .where(eq(chatThreads.id, threadId));
     expect(persisted).toEqual([]);
-  } else {
-    await returned.getByText("pong", { exact: true }).first().waitFor();
-    expect(await answerBubbles(returned)).toBe(1);
   }
 }
