@@ -45,6 +45,13 @@ describe("media download names", () => {
     expect(mediaDownloadHref(URL_MP4, null)).toBe(URL_MP4);
   });
 
+  it("replaces a previous name before the fragment and keeps other query fields", () => {
+    const url = `${URL_MP4}?fileExpires=1&fileSig=example&download=old#t=1`;
+    expect(mediaDownloadHref(url, "new name.mp4")).toBe(
+      `${URL_MP4}?fileExpires=1&fileSig=example&download=new+name.mp4#t=1`,
+    );
+  });
+
   it("builds an attachment header", () => {
     expect(attachmentDisposition("a.mp4")).toBe(
       "attachment; filename=\"a.mp4\"; filename*=UTF-8''a.mp4",

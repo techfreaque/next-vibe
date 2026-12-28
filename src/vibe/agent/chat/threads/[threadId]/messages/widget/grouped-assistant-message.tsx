@@ -18,7 +18,7 @@ import { Copy } from "next-vibe/ui/components/icons/Copy";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
-import { Markdown } from "next-vibe/ui/components/markdown";
+import { ChatAnswerFiles, Markdown } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { Video } from "next-vibe/ui/components/video";
@@ -1468,19 +1468,21 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
         )}
 
         <Div className={cn(chatProse.all, "pl-2 py-2.5 sm:py-3")}>
-          <MessagesList
-            allMessages={allMessages}
-            primaryId={primary.id}
-            primaryThreadId={primary.threadId}
-            locale={locale}
-            user={user}
-            logger={logger}
-            collapseState={collapseState}
-            sendMessage={sendMessage}
-            platformOverride={platformOverride}
-            rootFolderId={rootFolderId}
-            turnInProgress={showStreamProgress === true}
-          />
+          <ChatAnswerFiles enabled={!isGroupStreaming && !hideActions}>
+            <MessagesList
+              allMessages={allMessages}
+              primaryId={primary.id}
+              primaryThreadId={primary.threadId}
+              locale={locale}
+              user={user}
+              logger={logger}
+              collapseState={collapseState}
+              sendMessage={sendMessage}
+              platformOverride={platformOverride}
+              rootFolderId={rootFolderId}
+              turnInProgress={showStreamProgress === true}
+            />
+          </ChatAnswerFiles>
           {showStreamProgress && (
             <LoadingIndicator
               label={scopedTranslation

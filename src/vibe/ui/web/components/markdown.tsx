@@ -1,6 +1,10 @@
 "use client";
 
 import { displayReasoningText } from "next-vibe/agent/chat/reasoning-content";
+import {
+  mediaDownloadHref,
+  sanitizeDownloadName,
+} from "next-vibe/agent/chat/storage/download-name";
 import { withAttachmentLinkVia } from "next-vibe/agent/chat/storage/signed-file-url-params";
 import {
   isStorageUrl,
@@ -17,6 +21,7 @@ import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { Check } from "next-vibe/ui/components/icons/Check";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { Copy } from "next-vibe/ui/components/icons/Copy";
+import { Download } from "next-vibe/ui/components/icons/Download";
 import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
 import { ExternalLink as ExternalLinkComponent } from "next-vibe/ui/components/link";
 import { Video } from "next-vibe/ui/components/video";
@@ -63,6 +68,7 @@ import {
   CortexMarkdownFiles,
   CortexMarkdownLink,
 } from "./markdown-cortex-links";
+import { SaveChatAnswerFiles } from "./save-chat-answer-files";
 
 // Constants for non-translatable values
 const DECORATIVE_QUOTE = String.fromCodePoint(0x201c); // Left double quotation mark
@@ -311,9 +317,29 @@ export function ServerRenderBudget({
 }
 const attachmentThreadIdSchema = z.uuid();
 
+export interface ChatAnswerFilesProps {
+  children: ReactNode;
+  enabled: boolean;
+}
+
+export function ChatAnswerFiles({
+  children,
+  enabled,
+}: ChatAnswerFilesProps): JSX.Element {
+  const content = useRef<HTMLDivElement>(null);
+  const isChat = useContext(MarkdownFileLinkContext);
+  return (
+    <>
+      <div ref={content}>{children}</div>
+      {enabled && isChat && <SaveChatAnswerFiles content={content} />}
+    </>
+  );
+}
+
 export type MarkdownProps = {
   content: string;
   messageId?: string;
+  saveAnswerFiles?: boolean;
   hasContentAfter?: boolean;
   /** When true, this specific message is still streaming. Think tags stay expanded until it becomes false. */
   isMessageStreaming?: boolean;
@@ -418,7 +444,10 @@ function MarkdownBlocks({
   children,
   components,
   rehypePlugins,
-}: Pick<ComponentProps<typeof ReactMarkdown>, "components" | "rehypePlugins"> & {
+}: Pick<
+  ComponentProps<typeof ReactMarkdown>,
+  "components" | "rehypePlugins"
+> & {
   children: string;
 }): JSX.Element {
   return (
@@ -442,6 +471,7 @@ export const Markdown = memo(function Markdown({
   className,
   style,
   messageId,
+  saveAnswerFiles = false,
   hasContentAfter = false,
   isMessageStreaming = false,
   collapseState,
@@ -475,6 +505,7 @@ export const Markdown = memo(function Markdown({
   const hasContent = contentWithoutThinking.length > 0;
 
   // Server render budget (ServerRenderBudget): plain text until mounted.
+  const answerContent = useRef<HTMLDivElement>(null);
   const mounted = useMounted();
   const chatFileLinks = useContext(MarkdownFileLinkContext);
   const origin = mounted && chatFileLinks ? getCurrentOrigin() : undefined;
@@ -923,17 +954,26 @@ export const Markdown = memo(function Markdown({
 
       {/* Render main content */}
       {parseNow ? (
-        <MarkdownBlocks
-          components={mainComponents}
-          rehypePlugins={cortexPlugins}
-        >
-          {contentWithoutThinking}
-        </MarkdownBlocks>
+        <div ref={answerContent}>
+          <MarkdownBlocks
+            components={mainComponents}
+            rehypePlugins={cortexPlugins}
+          >
+            {contentWithoutThinking}
+          </MarkdownBlocks>
+        </div>
       ) : (
         <div className="whitespace-pre-wrap wrap-break-word">
           {contentWithoutThinking}
         </div>
       )}
+      {parseNow &&
+        chatFileLinks &&
+        saveAnswerFiles &&
+        !isMessageStreaming &&
+        contentWithoutThinking.includes("/files/") && (
+          <SaveChatAnswerFiles content={answerContent} />
+        )}
     </div>
   );
 });
@@ -1362,6 +1402,7 @@ const MarkdownImage = memo(function MarkdownImage({
     null,
   );
   const reportedInvalidSrc = useRef<string | null>(null);
+  const chatFileLinks = useContext(MarkdownFileLinkContext);
 
   const trimmedSrc = src?.trim() ?? "";
   // A video player can fetch outside the page's session (iOS/WebKit): it
@@ -1371,6 +1412,10 @@ const MarkdownImage = memo(function MarkdownImage({
   const isLocalStorageUrl =
     trimmedSrc.startsWith("/") && isStorageUrl(trimmedSrc);
   const storageRef = isLocalStorageUrl ? parseStorageFileRef(trimmedSrc) : null;
+  const downloadName =
+    chatFileLinks && storageRef
+      ? sanitizeDownloadName(alt?.trim() || "image", storageRef.filename)
+      : null;
   const invalidStorageThreadLength =
     storageRef &&
     !attachmentThreadIdSchema.safeParse(storageRef.threadId).success
@@ -1611,6 +1656,25 @@ const MarkdownImage = memo(function MarkdownImage({
               />
             </svg>
           </button>
+          {downloadName && (
+            <MarkdownFileLink src={trimmedSrc}>
+              {(link) =>
+                link ? (
+                  <a
+                    href={mediaDownloadHref(link, downloadName)}
+                    download={downloadName}
+                    onClick={(event) => event.stopPropagation()}
+                    className="absolute top-4 right-16 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white/10 px-3 text-xs text-white hover:bg-white/20"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    {mediaHistoryTranslation
+                      .scopedT(locale)
+                      .t("widget.download")}
+                  </a>
+                ) : null
+              }
+            </MarkdownFileLink>
+          )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={trimmedSrc}

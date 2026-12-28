@@ -105,8 +105,16 @@ export function mediaDownloadHref(src: string, name: string | null): string {
   if (!name || !parseStorageFileRef(src)) {
     return src;
   }
-  const joiner = src.includes("?") ? "&" : "?";
-  return `${src}${joiner}${DOWNLOAD_NAME_PARAM}=${encodeURIComponent(name)}`;
+  const hashIndex = src.indexOf("#");
+  const base = hashIndex === -1 ? src : src.slice(0, hashIndex);
+  const hash = hashIndex === -1 ? "" : src.slice(hashIndex);
+  const queryIndex = base.indexOf("?");
+  const query = new URLSearchParams(
+    queryIndex === -1 ? "" : base.slice(queryIndex + 1),
+  );
+  query.set(DOWNLOAD_NAME_PARAM, name);
+  const pathname = queryIndex === -1 ? base : base.slice(0, queryIndex);
+  return `${pathname}?${query.toString()}${hash}`;
 }
 
 /** RFC 6266 attachment header for a sanitized name. */
