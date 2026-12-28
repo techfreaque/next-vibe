@@ -202990,7 +202990,7 @@
           "fieldType": "currency_select",
           "label": "Currency",
           "description": "Currency of the expected revenue.",
-          "placeholder": "EUR",
+          "placeholder": "Company currency",
           "columns": 6,
           "schema": {
             "def": {
@@ -203074,9 +203074,97 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "pipe",
-                  "in": {
+                  "type": "nullable",
+                  "innerType": {
                     "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
                       "type": "union",
                       "options": [
                         {
@@ -203102,97 +203190,15 @@
                         }
                       ]
                     },
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
+                    "out": {
+                      "def": {
+                        "type": "transform"
                       },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "out": {
-                    "def": {
                       "type": "transform"
-                    },
-                    "type": "transform"
+                    }
                   }
                 },
-                "type": "pipe",
-                "in": {
-                  "def": {
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "type": "union",
-                  "options": [
-                    {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    {
-                      "def": {
-                        "type": "date"
-                      },
-                      "type": "date"
-                    },
-                    {
-                      "def": {
-                        "type": "number",
-                        "coerce": true,
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  ]
-                },
-                "out": {
-                  "def": {
-                    "type": "transform"
-                  },
-                  "type": "transform"
-                }
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -203882,6 +203888,7 @@
           "label": "Stage",
           "description": "Pipeline stage.",
           "placeholder": "Choose a stage",
+          "emptyLabel": "fields.stageId.first",
           "columns": 6,
           "schema": {
             "def": {
@@ -204152,7 +204159,7 @@
           "fieldType": "currency_select",
           "label": "Currency",
           "description": "Currency of the expected revenue.",
-          "placeholder": "EUR",
+          "placeholder": "Company currency",
           "columns": 6,
           "schema": {
             "def": {
@@ -204236,9 +204243,97 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "pipe",
-                  "in": {
+                  "type": "nullable",
+                  "innerType": {
                     "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
                       "type": "union",
                       "options": [
                         {
@@ -204264,97 +204359,15 @@
                         }
                       ]
                     },
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
+                    "out": {
+                      "def": {
+                        "type": "transform"
                       },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "out": {
-                    "def": {
                       "type": "transform"
-                    },
-                    "type": "transform"
+                    }
                   }
                 },
-                "type": "pipe",
-                "in": {
-                  "def": {
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "type": "union",
-                  "options": [
-                    {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    {
-                      "def": {
-                        "type": "date"
-                      },
-                      "type": "date"
-                    },
-                    {
-                      "def": {
-                        "type": "number",
-                        "coerce": true,
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  ]
-                },
-                "out": {
-                  "def": {
-                    "type": "transform"
-                  },
-                  "type": "transform"
-                }
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -216632,6 +216645,7 @@
           "fieldType": "currency_select",
           "label": "Currency",
           "description": "Currency of the receipts. Defaults to the company currency.",
+          "placeholder": "Company currency",
           "columns": 4,
           "schema": {
             "def": {
@@ -223656,6 +223670,158 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "waived": {
+          "type": "text",
+          "label": "No answer delivered, not charged",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "reason": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "nothing-delivered": "nothing-delivered",
+                          "provider-refusal": "provider-refusal"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "nothing-delivered": "nothing-delivered",
+                        "provider-refusal": "provider-refusal"
+                      },
+                      "options": ["nothing-delivered", "provider-refusal"]
+                    },
+                    "apiProvider": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "providerLabel": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "modelId": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "absorbedUsd": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "charges": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          {}
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "reason": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "nothing-delivered": "nothing-delivered",
+                        "provider-refusal": "provider-refusal"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "nothing-delivered": "nothing-delivered",
+                      "provider-refusal": "provider-refusal"
+                    },
+                    "options": ["nothing-delivered", "provider-refusal"]
+                  },
+                  "apiProvider": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "providerLabel": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "modelId": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "absorbedUsd": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "charges": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
           },
           "usage": {
             "response": true
@@ -276506,12 +276672,18 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "number",
-                  "coerce": true,
-                  "checks": [{}, {}]
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": [{}, {}]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
                 },
-                "type": "number",
-                "isFinite": true
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -276532,9 +276704,97 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "pipe",
-                  "in": {
+                  "type": "nullable",
+                  "innerType": {
                     "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
                       "type": "union",
                       "options": [
                         {
@@ -276560,97 +276820,15 @@
                         }
                       ]
                     },
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
+                    "out": {
+                      "def": {
+                        "type": "transform"
                       },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "out": {
-                    "def": {
                       "type": "transform"
-                    },
-                    "type": "transform"
+                    }
                   }
                 },
-                "type": "pipe",
-                "in": {
-                  "def": {
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "type": "union",
-                  "options": [
-                    {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    {
-                      "def": {
-                        "type": "date"
-                      },
-                      "type": "date"
-                    },
-                    {
-                      "def": {
-                        "type": "number",
-                        "coerce": true,
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  ]
-                },
-                "out": {
-                  "def": {
-                    "type": "transform"
-                  },
-                  "type": "transform"
-                }
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -276671,9 +276849,97 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "pipe",
-                  "in": {
+                  "type": "nullable",
+                  "innerType": {
                     "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
                       "type": "union",
                       "options": [
                         {
@@ -276699,97 +276965,15 @@
                         }
                       ]
                     },
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
+                    "out": {
+                      "def": {
+                        "type": "transform"
                       },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "out": {
-                    "def": {
                       "type": "transform"
-                    },
-                    "type": "transform"
+                    }
                   }
                 },
-                "type": "pipe",
-                "in": {
-                  "def": {
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "type": "union",
-                  "options": [
-                    {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    {
-                      "def": {
-                        "type": "date"
-                      },
-                      "type": "date"
-                    },
-                    {
-                      "def": {
-                        "type": "number",
-                        "coerce": true,
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  ]
-                },
-                "out": {
-                  "def": {
-                    "type": "transform"
-                  },
-                  "type": "transform"
-                }
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -277213,12 +277397,18 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "number",
-                  "coerce": true,
-                  "checks": [{}, {}]
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": [{}, {}]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
                 },
-                "type": "number",
-                "isFinite": true
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -277602,12 +277792,18 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "number",
-                  "coerce": true,
-                  "checks": [{}, {}]
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": [{}, {}]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
                 },
-                "type": "number",
-                "isFinite": true
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -277628,9 +277824,97 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "pipe",
-                  "in": {
+                  "type": "nullable",
+                  "innerType": {
                     "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
                       "type": "union",
                       "options": [
                         {
@@ -277656,97 +277940,15 @@
                         }
                       ]
                     },
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
+                    "out": {
+                      "def": {
+                        "type": "transform"
                       },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "out": {
-                    "def": {
                       "type": "transform"
-                    },
-                    "type": "transform"
+                    }
                   }
                 },
-                "type": "pipe",
-                "in": {
-                  "def": {
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "type": "union",
-                  "options": [
-                    {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    {
-                      "def": {
-                        "type": "date"
-                      },
-                      "type": "date"
-                    },
-                    {
-                      "def": {
-                        "type": "number",
-                        "coerce": true,
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  ]
-                },
-                "out": {
-                  "def": {
-                    "type": "transform"
-                  },
-                  "type": "transform"
-                }
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -277767,9 +277969,97 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "pipe",
-                  "in": {
+                  "type": "nullable",
+                  "innerType": {
                     "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
                       "type": "union",
                       "options": [
                         {
@@ -277795,97 +278085,15 @@
                         }
                       ]
                     },
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
+                    "out": {
+                      "def": {
+                        "type": "transform"
                       },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "out": {
-                    "def": {
                       "type": "transform"
-                    },
-                    "type": "transform"
+                    }
                   }
                 },
-                "type": "pipe",
-                "in": {
-                  "def": {
-                    "type": "union",
-                    "options": [
-                      {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      },
-                      {
-                        "def": {
-                          "type": "date"
-                        },
-                        "type": "date"
-                      },
-                      {
-                        "def": {
-                          "type": "number",
-                          "coerce": true,
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "type": "union",
-                  "options": [
-                    {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    {
-                      "def": {
-                        "type": "date"
-                      },
-                      "type": "date"
-                    },
-                    {
-                      "def": {
-                        "type": "number",
-                        "coerce": true,
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  ]
-                },
-                "out": {
-                  "def": {
-                    "type": "transform"
-                  },
-                  "type": "transform"
-                }
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -278309,12 +278517,18 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "number",
-                  "coerce": true,
-                  "checks": [{}, {}]
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": [{}, {}]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
                 },
-                "type": "number",
-                "isFinite": true
+                "type": "nullable"
               }
             },
             "type": "optional"
@@ -281568,7 +281782,7 @@
   {
     "toolName": "hr-time-off-request",
     "title": "Request time off",
-    "titleShort": "Request",
+    "titleShort": "Request time off",
     "description": "Pick the type and the dates. You submit it in the next step.",
     "fields": {
       "usage": {
@@ -554655,7 +554869,7 @@
           "fieldType": "currency_select",
           "label": "Currency",
           "description": "Currency of the rate and the invoices.",
-          "placeholder": "EUR",
+          "placeholder": "Company currency",
           "columns": 4,
           "schema": {
             "def": {
@@ -555471,7 +555685,7 @@
           "fieldType": "currency_select",
           "label": "Currency",
           "description": "Currency of the rate and the invoices.",
-          "placeholder": "EUR",
+          "placeholder": "Company currency",
           "columns": 4,
           "schema": {
             "def": {
@@ -756480,7 +756694,7 @@
   },
   {
     "toolName": "cortex-pin",
-    "title": "Pin a rule",
+    "title": "Use a memory file as a rule in every chat",
     "titleShort": "Pin",
     "description": "Load a memory file in every chat as a rule, or stop loading it. The text of the file does not need a header line.",
     "fields": {
@@ -1130621,6 +1130835,30 @@
           "label": "Opt in to the daily production pull that saves matched bank transactions for feeds marked daily. Leave disabled until a dry run has been reviewed.",
           "description": "Opt in to the daily production pull that saves matched bank transactions for feeds marked daily. Leave disabled until a dry run has been reviewed.",
           "placeholder": "false",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "FINANCE_SHARED_PROVIDER_KEYS": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Comma-separated finance source IDs whose inference keys are shared across environments. Alert reconciliation uses only the local usage ledger.",
+          "description": "Comma-separated finance source IDs whose inference keys are shared across environments. Alert reconciliation uses only the local usage ledger.",
+          "placeholder": "enums.source.venice",
           "columns": 12,
           "schema": {
             "def": {

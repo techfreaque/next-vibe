@@ -14100,6 +14100,16 @@ const chunk1: EndpointMeta[] = [
           totalAttempts: 412,
           sharePct: 4.7,
           unsettledAttempts: 38,
+          waived: [
+            {
+              reason: "nothing-delivered",
+              apiProvider: "venice-ai",
+              providerLabel: "Venice",
+              modelId: "kimi-k3",
+              absorbedUsd: 0.0412,
+              charges: 7,
+            },
+          ],
           daily: [
             {
               day: "2026-12-05",
@@ -18536,7 +18546,7 @@ const chunk1: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "action", recordOf: "hr-time-off-request", scope: "company" },
     title: "Solicitar ausência",
-    titleShort: "Solicitar",
+    titleShort: "Solicitar ausência",
     description: "Escolha o tipo e as datas. O envio é no próximo passo.",
     icon: "calendar",
     category: "hr",
@@ -54033,7 +54043,7 @@ const chunk5: EndpointMeta[] = [
     path: ["vibe", "agent", "cortex", "pin"],
     allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],
     aliases: [],
-    title: "Fixar uma regra",
+    title: "Usar um arquivo da memória como regra em todas as conversas",
     titleShort: "Fixar",
     description:
       "Carrega um arquivo de memória como regra em todas as conversas, ou para de fazer isso. Não é preciso escrever nenhum cabeçalho no arquivo.",

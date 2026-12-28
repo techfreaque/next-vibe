@@ -14104,6 +14104,16 @@ const chunk1: EndpointMeta[] = [
           totalAttempts: 412,
           sharePct: 4.7,
           unsettledAttempts: 38,
+          waived: [
+            {
+              reason: "nothing-delivered",
+              apiProvider: "venice-ai",
+              providerLabel: "Venice",
+              modelId: "kimi-k3",
+              absorbedUsd: 0.0412,
+              charges: 7,
+            },
+          ],
           daily: [
             {
               day: "2026-12-05",
@@ -18544,7 +18554,7 @@ const chunk1: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "action", recordOf: "hr-time-off-request", scope: "company" },
     title: "Abwesenheit beantragen",
-    titleShort: "Beantragen",
+    titleShort: "Abwesenheit beantragen",
     description:
       "Wählen Sie Art und Zeitraum. Eingereicht wird im nächsten Schritt.",
     icon: "calendar",
@@ -54007,7 +54017,7 @@ const chunk5: EndpointMeta[] = [
     path: ["vibe", "agent", "cortex", "pin"],
     allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],
     aliases: [],
-    title: "Regel anheften",
+    title: "Eine Datei aus den Erinnerungen als Regel für alle Chats verwenden",
     titleShort: "Anheften",
     description:
       "Lädt eine Datei aus den Erinnerungen als Regel in jedes Gespräch oder beendet das. Eine Kopfzeile in der Datei ist nicht nötig.",

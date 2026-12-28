@@ -14115,6 +14115,16 @@ const chunk1: EndpointMeta[] = [
           totalAttempts: 412,
           sharePct: 4.7,
           unsettledAttempts: 38,
+          waived: [
+            {
+              reason: "nothing-delivered",
+              apiProvider: "venice-ai",
+              providerLabel: "Venice",
+              modelId: "kimi-k3",
+              absorbedUsd: 0.0412,
+              charges: 7,
+            },
+          ],
           daily: [
             {
               day: "2026-12-05",
@@ -18550,7 +18560,7 @@ const chunk1: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "action", recordOf: "hr-time-off-request", scope: "company" },
     title: "Solicitar ausencia",
-    titleShort: "Solicitar",
+    titleShort: "Solicitar ausencia",
     description: "Elija el tipo y las fechas. La envía en el siguiente paso.",
     icon: "calendar",
     category: "hr",
@@ -54047,7 +54057,7 @@ const chunk5: EndpointMeta[] = [
     path: ["vibe", "agent", "cortex", "pin"],
     allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],
     aliases: [],
-    title: "Fijar una regla",
+    title: "Usar un archivo de memoria como regla en todos los chats",
     titleShort: "Fijar",
     description:
       "Carga un archivo de memoria como regla en cada conversación, o deja de hacerlo. No hace falta escribir ninguna cabecera en el archivo.",

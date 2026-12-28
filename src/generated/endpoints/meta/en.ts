@@ -14077,6 +14077,16 @@ const chunk1: EndpointMeta[] = [
           totalAttempts: 412,
           sharePct: 4.7,
           unsettledAttempts: 38,
+          waived: [
+            {
+              reason: "nothing-delivered",
+              apiProvider: "venice-ai",
+              providerLabel: "Venice",
+              modelId: "kimi-k3",
+              absorbedUsd: 0.0412,
+              charges: 7,
+            },
+          ],
           daily: [
             {
               day: "2026-12-05",
@@ -18505,7 +18515,7 @@ const chunk1: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "action", recordOf: "hr-time-off-request", scope: "company" },
     title: "Request time off",
-    titleShort: "Request",
+    titleShort: "Request time off",
     description: "Pick the type and the dates. You submit it in the next step.",
     icon: "calendar",
     category: "hr",
@@ -53915,7 +53925,7 @@ const chunk5: EndpointMeta[] = [
     path: ["vibe", "agent", "cortex", "pin"],
     allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],
     aliases: [],
-    title: "Pin a rule",
+    title: "Use a memory file as a rule in every chat",
     titleShort: "Pin",
     description:
       "Load a memory file in every chat as a rule, or stop loading it. The text of the file does not need a header line.",

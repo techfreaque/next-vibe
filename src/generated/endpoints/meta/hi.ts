@@ -14077,6 +14077,16 @@ const chunk1: EndpointMeta[] = [
           totalAttempts: 412,
           sharePct: 4.7,
           unsettledAttempts: 38,
+          waived: [
+            {
+              reason: "nothing-delivered",
+              apiProvider: "venice-ai",
+              providerLabel: "Venice",
+              modelId: "kimi-k3",
+              absorbedUsd: 0.0412,
+              charges: 7,
+            },
+          ],
           daily: [
             {
               day: "2026-12-05",
@@ -18506,7 +18516,7 @@ const chunk1: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "action", recordOf: "hr-time-off-request", scope: "company" },
     title: "छुट्टी माँगें",
-    titleShort: "माँगें",
+    titleShort: "छुट्टी माँगें",
     description: "प्रकार और तारीखें चुनें। अगले कदम में आप इसे सबमिट करेंगे।",
     icon: "calendar",
     category: "hr",
@@ -53903,7 +53913,7 @@ const chunk5: EndpointMeta[] = [
     path: ["vibe", "agent", "cortex", "pin"],
     allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],
     aliases: [],
-    title: "नियम पिन करें",
+    title: "मेमोरी की फ़ाइल को हर चैट में नियम की तरह इस्तेमाल करें",
     titleShort: "पिन करें",
     description:
       "मेमोरी की किसी फ़ाइल को हर बातचीत में नियम के रूप में लोड करता है, या ऐसा करना बंद करता है। फ़ाइल में कोई हेडर लाइन लिखने की ज़रूरत नहीं।",

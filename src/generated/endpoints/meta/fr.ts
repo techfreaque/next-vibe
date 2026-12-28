@@ -14125,6 +14125,16 @@ const chunk1: EndpointMeta[] = [
           totalAttempts: 412,
           sharePct: 4.7,
           unsettledAttempts: 38,
+          waived: [
+            {
+              reason: "nothing-delivered",
+              apiProvider: "venice-ai",
+              providerLabel: "Venice",
+              modelId: "kimi-k3",
+              absorbedUsd: 0.0412,
+              charges: 7,
+            },
+          ],
           daily: [
             {
               day: "2026-12-05",
@@ -18567,7 +18577,7 @@ const chunk1: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "action", recordOf: "hr-time-off-request", scope: "company" },
     title: "Demander une absence",
-    titleShort: "Demander",
+    titleShort: "Demander une absence",
     description:
       "Choisissez le type et les dates. Vous l'envoyez à l'étape suivante.",
     icon: "calendar",
@@ -54106,7 +54116,8 @@ const chunk5: EndpointMeta[] = [
     path: ["vibe", "agent", "cortex", "pin"],
     allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],
     aliases: [],
-    title: "Épingler une règle",
+    title:
+      "Utiliser un fichier de la mémoire comme règle dans chaque discussion",
     titleShort: "Épingler",
     description:
       "Charge un fichier de mémoire comme règle dans chaque conversation, ou arrête de le faire. Aucune ligne d’en-tête à écrire dans le fichier.",

@@ -14093,6 +14093,16 @@ const chunk1: EndpointMeta[] = [
           totalAttempts: 412,
           sharePct: 4.7,
           unsettledAttempts: 38,
+          waived: [
+            {
+              reason: "nothing-delivered",
+              apiProvider: "venice-ai",
+              providerLabel: "Venice",
+              modelId: "kimi-k3",
+              absorbedUsd: 0.0412,
+              charges: 7,
+            },
+          ],
           daily: [
             {
               day: "2026-12-05",
@@ -18521,7 +18531,7 @@ const chunk1: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "action", recordOf: "hr-time-off-request", scope: "company" },
     title: "Wniosek o wolne",
-    titleShort: "Złóż wniosek",
+    titleShort: "Wniosek o wolne",
     description: "Wybierz rodzaj i daty. Wniosek złożysz w następnym kroku.",
     icon: "calendar",
     category: "hr",
@@ -53943,7 +53953,7 @@ const chunk5: EndpointMeta[] = [
     path: ["vibe", "agent", "cortex", "pin"],
     allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],
     aliases: [],
-    title: "Przypnij regułę",
+    title: "Używaj pliku z pamięci jako reguły w każdym czacie",
     titleShort: "Przypnij",
     description:
       "Wczytuje plik z pamięci jako regułę w każdej rozmowie albo przestaje to robić. W pliku nie trzeba nic dopisywać.",
