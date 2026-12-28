@@ -758265,7 +758265,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Tryb ochrony",
-          "description": "Brak pozwala na edycje AI. Potwierdzenie wymaga zgody na czacie. Blokada calkowicie zabrania edycji AI.",
+          "description": "Wybierz „Bez ochrony”, aby zezwolić na zmiany wprowadzane przez AI, „Potwierdź”, aby zatwierdzać je na czacie, lub „Zablokowane”, aby je uniemożliwić.",
           "options": [
             {
               "value": "enums.protectionMode.none",

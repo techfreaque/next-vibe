@@ -758242,7 +758242,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Schutzmodus",
-          "description": "Kein Schutz erlaubt KI-Bearbeitungen. Bestätigen verlangt Freigabe im Chat. Blockiert verhindert alle KI-Bearbeitungen.",
+          "description": "„Ungeschützt“ erlaubt KI-Änderungen. Bei „Bestätigen“ muss jede Änderung im Chat freigegeben werden. „Gesperrt“ verhindert KI-Änderungen.",
           "options": [
             {
               "value": "enums.protectionMode.none",

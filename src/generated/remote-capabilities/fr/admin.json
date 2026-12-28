@@ -758271,7 +758271,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Mode de protection",
-          "description": "Aucun autorise les modifications IA. Confirmer demande une validation dans le chat. Bloquer interdit toute modification IA.",
+          "description": "Choisissez « Non protégé » pour autoriser les modifications par l’IA, « Confirmer » pour les valider dans le chat ou « Verrouillé » pour les empêcher.",
           "options": [
             {
               "value": "enums.protectionMode.none",

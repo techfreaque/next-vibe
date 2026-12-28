@@ -758230,7 +758230,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Protection Mode",
-          "description": "None allows AI edits. Confirm requires approval in chat. Block denies all AI edits.",
+          "description": "Choose “Unprotected” to allow AI edits, “Confirm” to require approval in chat, or “Locked” to prevent AI edits.",
           "options": [
             {
               "value": "enums.protectionMode.none",

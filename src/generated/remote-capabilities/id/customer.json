@@ -390698,7 +390698,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Mode Perlindungan",
-          "description": "Tidak ada mengizinkan suntingan AI. Konfirmasi memerlukan persetujuan di obrolan. Blokir menolak semua suntingan AI.",
+          "description": "Pilih “Terbuka” untuk mengizinkan AI menyunting, “Konfirmasi” agar setiap suntingan perlu disetujui di obrolan, atau “Terkunci” untuk mencegah suntingan AI.",
           "options": [
             {
               "value": "enums.protectionMode.none",

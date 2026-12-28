@@ -758260,7 +758260,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Modo de proteção",
-          "description": "Nenhum permite edicoes de IA. Confirmar exige aprovacao no chat. Bloquear impede todas as edicoes de IA.",
+          "description": "Escolha “Sem proteção” para permitir alterações da IA, “Confirmar” para aprová-las no chat ou “Bloqueado” para impedi-las.",
           "options": [
             {
               "value": "enums.protectionMode.none",
