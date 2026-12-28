@@ -11,7 +11,10 @@
 
 import type { Metadata } from "next";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
-import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
 import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -178,7 +181,14 @@ export function TanstackPage({
     .toSorted((a, b) => a.average - b.average)[0];
   const count =
     measured === undefined ? 0 : averageUses(guestCredits, measured.average);
-  const stats = us;
+  const cheapest = rows.toSorted(
+    (a, b) => a.creditsPerMessage - b.creditsPerMessage,
+  )[0];
+  const stats = {
+    ...us,
+    cheapestModel: modelFact(cheapest, (m) => m.name),
+    cheapestPrice: modelFact(cheapest, (m) => m.messagePrice),
+  };
   const faq = FAQ_KEYS.map((key) => ({
     key,
     question: t(`faq.${key}.q`, stats),
