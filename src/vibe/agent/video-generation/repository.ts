@@ -1430,7 +1430,7 @@ export class VideoGenerationRepository {
         ) {
           // A fresh probe of an expiring source link can overwrite the
           // explicit policy decision the provider already made.
-          return providerFailure(
+          const refusal = providerFailure(
             generationResult.message,
             t,
             logger,
@@ -1444,6 +1444,12 @@ export class VideoGenerationRepository {
               catalogModel,
             ),
           );
+          if (!refusal.success && denialCode === VENICE_VIDEO_POLICY_REFUSAL) {
+            // The adapter wrote the error row with Venice's job, status and
+            // refund. One decision is one row, as for the other providers.
+            markHttpRefusalReported(refusal);
+          }
+          return refusal;
         }
         // A third-party reference link the provider could not use (a web page,
         // a 404 like the made-up example.com frame of prod 2026-11-27): name

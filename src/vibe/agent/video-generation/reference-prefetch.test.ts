@@ -13,7 +13,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
-import { httpFailureSource } from "next-vibe/logger/security-event";
+import {
+  hasReportedHttpRefusal,
+  httpFailureSource,
+} from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import sharp from "sharp";
@@ -404,6 +407,9 @@ it.each([
       expect(result.success).toBe(false);
       if (!result.success) {
         expect(result.message).toContain(reason);
+        // Venice's adapter wrote the refusal's error row (checked below), so
+        // the tool log adds no second one (prod 12-27, W2PJIOXZYSEGPILw).
+        expect(hasReportedHttpRefusal(result)).toBe(isVenice && !jobFailed);
         if (jobFailed) {
           expect(result.errorType.errorKey).toBe(
             ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
