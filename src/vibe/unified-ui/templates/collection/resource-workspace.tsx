@@ -399,7 +399,9 @@ export function ResourceRecordCard({
           )}
         </Div>
         {(row.reference ?? row.summary) && (
-          <P className="break-words text-xs text-muted-foreground">{row.reference ?? row.summary}</P>
+          <P className="break-words text-xs text-muted-foreground">
+            {row.reference ?? row.summary}
+          </P>
         )}
         {visibleTags.length > 0 && (
           <Div
@@ -761,18 +763,29 @@ export function ResourceWorkspace({
   const toggleAll = (): void =>
     setSelected(allSelected ? new Set() : new Set(rowKeys));
   const visibleColumns = columns.filter(
-    ({ id }) => id !== referenceColumn && (id === titleColumn || !hidden.has(id)),
+    ({ id }) =>
+      id !== referenceColumn && (id === titleColumn || !hidden.has(id)),
   );
-  const secondaryColumns = visibleColumns.filter(({ id }) => id !== titleColumn);
-  const preferred = priorityColumns?.flatMap((key) => secondaryColumns.filter(({ id }) => id === key));
-  const compactColumns = preferred?.length ? preferred : [
-    ...secondaryColumns.filter(({ tag }) => tag),
-    ...secondaryColumns.filter(({ tag, align }) => !tag && align === "end"),
-    ...secondaryColumns.filter(({ tag, align }) => !tag && align !== "end"),
-  ].slice(0, 3);
-  const tableColumns = previewRow && !previewState?.sheet
-    ? visibleColumns.filter(({ id }) => id === titleColumn || compactColumns.some((item) => item.id === id))
-    : visibleColumns;
+  const secondaryColumns = visibleColumns.filter(
+    ({ id }) => id !== titleColumn,
+  );
+  const preferred = priorityColumns?.flatMap((key) =>
+    secondaryColumns.filter(({ id }) => id === key),
+  );
+  const compactColumns = preferred?.length
+    ? preferred
+    : [
+        ...secondaryColumns.filter(({ tag }) => tag),
+        ...secondaryColumns.filter(({ tag, align }) => !tag && align === "end"),
+        ...secondaryColumns.filter(({ tag, align }) => !tag && align !== "end"),
+      ].slice(0, 3);
+  const tableColumns =
+    previewRow && !previewState?.sheet
+      ? visibleColumns.filter(
+          ({ id }) =>
+            id === titleColumn || compactColumns.some((item) => item.id === id),
+        )
+      : visibleColumns;
   const [bulkRun, setBulkRun] = useState<{
     action: ResourceBulkAction<ResourceRowView>;
     selectedCount: number;
@@ -940,7 +953,7 @@ export function ResourceWorkspace({
   );
 
   const previewButton = (row: ResourceRowView, sheet: boolean): ReactNode =>
-    row.open && (
+    (row.open || (sheet && Boolean(row.actions?.length))) && (
       <Button
         type="button"
         variant="ghost"
@@ -960,7 +973,9 @@ export function ResourceWorkspace({
 
   const openPreview = (row: ResourceRowView, sheet: boolean): void => {
     previewTrigger.current = `${previewId}-${row.key}-${sheet}`;
-    setPreviewState((previous) => previous?.key === row.key ? undefined : { key: row.key, sheet });
+    setPreviewState((previous) =>
+      previous?.key === row.key ? undefined : { key: row.key, sheet },
+    );
   };
 
   const runFromPreview = (action: () => void): void => {
@@ -1179,26 +1194,76 @@ export function ResourceWorkspace({
     );
   };
   const renderCompactRow = (row: ResourceRowView): JSX.Element => (
-    <Div key={row.key} className="relative flex min-w-0 items-center gap-1 px-2 py-1 first:rounded-t-xl last:rounded-b-xl" data-resource-card="">
-      <SelectBox checked={selected.has(row.key)} label={t("selectRow", { name: row.title })} onChange={() => toggle(row.key)} className="relative z-10" />
-      <Div className="min-w-0 flex-1">
+    <Div
+      key={row.key}
+      className="relative flex min-w-0 items-center gap-1 px-2 py-1 first:rounded-t-xl last:rounded-b-xl"
+      data-resource-card=""
+    >
+      <SelectBox
+        checked={selected.has(row.key)}
+        label={t("selectRow", { name: row.title })}
+        onChange={() => toggle(row.key)}
+        className="relative z-10"
+      />
+      <Div
+        className={cn(
+          "min-w-0 flex-1",
+          row.open && "flex min-h-11 flex-col justify-center gap-0.5",
+        )}
+      >
         {row.open ? (
-          <Button type="button" variant="ghost" size="unset"
-            aria-label={t("open", { name: row.title })}
-            className="flex h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0.5 p-0 text-start whitespace-normal after:absolute after:inset-0"
-            onClick={row.open}>
-            <Span className="max-w-full font-semibold wrap-anywhere">{row.title}</Span>
-            {row.reference && <Span className="max-w-full wrap-anywhere text-xs text-muted-foreground">{row.reference}</Span>}
-            {(preferred?.length ? preferred : secondaryColumns).filter(({ tag, align, id }) => !tag && align === "start" && !row.empty?.includes(id)).slice(0, 1).map(({ id }) => (
-              <Span key={id} className="text-xs text-muted-foreground [&_*]:text-xs">{row.cells[id]}</Span>
-            ))}
-          </Button>
-        ) : <RowTitle row={row} locale={locale} />}
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="unset"
+              aria-label={t("open", { name: row.title })}
+              className="flex h-auto w-full min-w-0 flex-col items-start justify-center gap-0.5 p-0 text-start whitespace-normal after:absolute after:inset-0"
+              onClick={row.open}
+            >
+              <Span className="max-w-full font-semibold wrap-anywhere">
+                {row.title}
+              </Span>
+              {row.reference && (
+                <Span className="max-w-full wrap-anywhere text-xs text-muted-foreground">
+                  {row.reference}
+                </Span>
+              )}
+            </Button>
+            {(preferred?.length ? preferred : secondaryColumns)
+              .filter(
+                ({ tag, align, id }) =>
+                  !tag && align === "start" && !row.empty?.includes(id),
+              )
+              .slice(0, 1)
+              .map(({ id }) => (
+                <Div
+                  key={id}
+                  className="text-xs text-muted-foreground [&_*]:text-xs [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10"
+                >
+                  {row.cells[id]}
+                </Div>
+              ))}
+          </>
+        ) : (
+          <RowTitle row={row} locale={locale} />
+        )}
       </Div>
-      <Div className="flex min-w-0 shrink-0 flex-col items-end gap-0.5">
-        {compactColumns.filter(({ tag, align, id }) => (tag || align === "end") && !row.empty?.includes(id)).slice(0, 2).map(({ id }) => (
-          <Div key={id} className="text-xs tabular-nums">{row.cells[id]}</Div>
-        ))}
+      <Div className="flex min-w-0 max-w-[45%] shrink-0 flex-col items-end gap-0.5">
+        {compactColumns
+          .filter(
+            ({ tag, align, id }) =>
+              (tag || align === "end") && !row.empty?.includes(id),
+          )
+          .slice(0, 2)
+          .map(({ id }) => (
+            <Div
+              key={id}
+              className="min-w-0 max-w-full text-end text-xs tabular-nums wrap-anywhere [&_*]:max-w-full [&_*]:whitespace-normal"
+            >
+              {row.cells[id]}
+            </Div>
+          ))}
       </Div>
       {previewButton(row, true)}
     </Div>
