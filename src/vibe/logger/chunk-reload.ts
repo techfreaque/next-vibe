@@ -67,6 +67,7 @@ import {
 } from "./chunk-reload-policy";
 import { navigationDataEvidence } from "./navigation-data";
 import { OperationalOutcome } from "./operational-outcomes";
+import { TEARDOWN_LEAD_MS } from "./page-lifecycle";
 import {
   chunkLoadDiagnostics,
   describeUrl,
@@ -722,6 +723,9 @@ function matchesReloadPath(recordPath: string | null): boolean {
   return docPath !== null && recordPath === docPath;
 }
 
+/** The error page caught a failed fetch of the next page's data. */
+export const ROUTE_DATA_SOURCE = "route-error:fetch";
+
 /**
  * When a visitor clicks a link or closes a tab on a healthy page while a lazy
  * webpack chunk is still loading, browsers abort the `<script>` right before
@@ -738,8 +742,14 @@ function matchesReloadPath(recordPath: string | null): boolean {
  * `[chunk] Load failed, page left before the reload`, while keeping HTTP
  * 404/500 errors, timeouts, non-zero waits/transfers, missing `responseStatus`,
  * network-outage failures, and bfcache hides at error level.
+ *
+ * The data of a page change is a fetch and leaves no such transfer behind.
+ * WebKit and Firefox cut it when a navigation starts, and `pagehide` follows
+ * when the next document answers (prod SACf18Zqb-clC__o, rJMW5n07mpUrLk0w,
+ * bGTgsGyWOupUwZho, bNm8H9XTEwROFlBn: 0.2-0.9 s later).
  */
 export function isPagehideAbortedChunkLoad(params: {
+  source: string;
   reloadRequestedAt: number | null;
   persisted: boolean | null;
   failKind: string | null;
@@ -766,6 +776,14 @@ export function isPagehideAbortedChunkLoad(params: {
       params.decodedBodySize === 0 &&
       params.responseWaitMs === 0 &&
       params.responseReadMs === 0);
+  if (params.source === ROUTE_DATA_SOURCE) {
+    return (
+      params.reloadRequestedAt === null &&
+      params.persisted === false &&
+      params.elapsedSinceFailureMs >= 0 &&
+      params.elapsedSinceFailureMs <= TEARDOWN_LEAD_MS
+    );
+  }
   return (
     params.reloadRequestedAt === null &&
     params.persisted === false &&
@@ -1732,6 +1750,7 @@ export function handleChunkLoadFailure(
         if (
           !lateHttpError &&
           isPagehideAbortedChunkLoad({
+            source: stored.source,
             reloadRequestedAt,
             persisted,
             failKind: stored.failKind,

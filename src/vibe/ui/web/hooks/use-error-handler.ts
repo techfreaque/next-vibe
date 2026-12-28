@@ -9,6 +9,7 @@ import { routeRenderTransportEvidence } from "../../../logger/browser-transport-
 import {
   handleChunkLoadFailure,
   isChunkLoadError,
+  ROUTE_DATA_SOURCE,
 } from "../../../logger/chunk-reload";
 import {
   isRouteFetchFailure,
@@ -81,7 +82,7 @@ export default function useErrorHandler(
       // reload as a lost chunk: a page that starts after it is counted, a
       // reload that fails again is still reported.
       handleChunkLoadFailure(logger, {
-        source: "route-error:fetch",
+        source: ROUTE_DATA_SOURCE,
         error,
         context,
       });

@@ -10,6 +10,7 @@ import {
   isPagehideAbortedChunkLoad,
   observeChunkReloadOutcome,
   resetChunkReloadForTests,
+  ROUTE_DATA_SOURCE,
   wasChunkUrlHandledByReload,
 } from "./chunk-reload";
 import { CHUNK_RELOAD_KEY } from "./chunk-reload-policy";
@@ -1004,6 +1005,33 @@ describe("handleChunkLoadFailure", () => {
     ]);
   });
 
+  it.each([
+    [176, "info", OperationalOutcome.CHUNK_ABORTED_ON_PAGEHIDE],
+    // Too long after it: the person saw the failure and gave up.
+    [1_600, "error", "[chunk] Load failed, page left before the reload"],
+  ] as const)(
+    "tells route data cut by a leaving page from a lost one (%d ms, prod bGTgsGyWOupUwZho)",
+    (leftAfterMs, level, message) => {
+      const calls: LoggedCall[] = [];
+      const logger = createCapturingLogger(calls);
+      const failedAt = Date.now();
+      const now = spyOn(Date, "now").mockReturnValue(failedAt);
+      try {
+        handleChunkLoadFailure(logger, {
+          source: ROUTE_DATA_SOURCE,
+          error: new TypeError("Load failed"),
+        });
+        now.mockReturnValue(failedAt + leftAfterMs);
+        pageEvents.dispatchEvent(
+          Object.assign(new Event("pagehide"), { persisted: false }),
+        );
+        expect(calls).toMatchObject([{ level, message }]);
+      } finally {
+        now.mockRestore();
+      }
+    },
+  );
+
   it("resumes the pending reload if a failed page returns from the browser cache", async () => {
     const calls: LoggedCall[] = [];
     const logger = createCapturingLogger(calls);
@@ -1940,6 +1968,7 @@ describe("handleChunkLoadFailure", () => {
   it("counts verified unload-aborted lazy chunks on non-persisted pagehide while keeping real failures at error", () => {
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",
@@ -1955,6 +1984,7 @@ describe("handleChunkLoadFailure", () => {
     // Negative guards: timeout, HTTP 404, edge receipt, bfcache persisted, no nearby edge transfers
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "timeout",
@@ -1969,6 +1999,7 @@ describe("handleChunkLoadFailure", () => {
     ).toBe(false);
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: true,
         failKind: "error",
@@ -1983,6 +2014,7 @@ describe("handleChunkLoadFailure", () => {
     ).toBe(false);
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",
@@ -1997,6 +2029,7 @@ describe("handleChunkLoadFailure", () => {
     ).toBe(false);
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",
@@ -2013,6 +2046,7 @@ describe("handleChunkLoadFailure", () => {
     // with zero bytes, zero wait/read, status 0, and no edge receipt.
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",
@@ -2033,6 +2067,7 @@ describe("handleChunkLoadFailure", () => {
     // Negative guards for Firefox path: real network wait, non-zero bytes, or missing status stay errors
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",
@@ -2052,6 +2087,7 @@ describe("handleChunkLoadFailure", () => {
     ).toBe(false);
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",
@@ -2071,6 +2107,7 @@ describe("handleChunkLoadFailure", () => {
     ).toBe(false);
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",
