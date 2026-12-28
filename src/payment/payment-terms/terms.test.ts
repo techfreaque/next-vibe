@@ -326,6 +326,7 @@ describe("payment terms on documents", () => {
       const sent = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: invoiceSend.POST,
+        data: {},
         urlPathParams: { invoiceId },
         user: admin,
       });
@@ -394,6 +395,7 @@ describe("payment terms on documents", () => {
       const sent = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: invoiceSend.POST,
+        data: {},
         urlPathParams: { invoiceId },
         user: admin,
       });
@@ -459,6 +461,7 @@ describe("payment terms on documents", () => {
       const sent = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: invoiceSend.POST,
+        data: {},
         urlPathParams: { invoiceId },
         user: admin,
       });
