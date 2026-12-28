@@ -697,6 +697,8 @@ export const translations = {
     insufficientCredits: "Not enough credits to complete this request.",
     balanceStoppedBeforeAnswer:
       "Credits ran out before the answer. Writing it needs {{cost}} credits, you have {{balance}}. Top up or pick a cheaper model, then send again.",
+    balanceAnsweredEarly:
+      "Your balance is nearly used up, so the AI stopped running tools and answered from what it had found. Top up, then type “continue” to let it go on from there.",
     connectionFailed:
       "Failed to connect to the AI service. Please check your connection and try again.",
     upstreamConnectionClosed:

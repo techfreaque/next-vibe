@@ -688,6 +688,8 @@ export const translations: typeof enTranslations = {
     insufficientCredits: "Na dokončenie požiadavky nemáš dosť kreditov.",
     balanceStoppedBeforeAnswer:
       "Kredity sa minuli skôr, než prišla odpoveď. Potrebuje {{cost}} kreditov a ty máš {{balance}}. Dobi si kredity alebo vyber lacnejší model a pošli správu znova.",
+    balanceAnsweredEarly:
+      "Kredit sa ti takmer minul, preto AI prestala spúšťať nástroje a odpovedala z toho, čo už našla. Dobi si kredity a potom napíš „pokračuj“, aby pokračovala odtiaľ.",
     connectionFailed:
       "Nepodarilo sa pripojiť k službe AI. Skontroluj pripojenie a skús znova.",
     upstreamConnectionClosed:

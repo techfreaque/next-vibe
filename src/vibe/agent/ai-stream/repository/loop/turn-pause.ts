@@ -15,15 +15,21 @@ export type TurnPause =
   | { kind: "credits"; limit: number; used: number }
   | { kind: "truncated"; toolName: string; outputTokens: number | null };
 
-/** The pause stopWhen recorded on this turn, most specific first. */
+/**
+ * The pause the turn-end owner recorded on this turn, most specific first.
+ * After the answer step a credit limit granted, the pause names the spend the
+ * turn settled with (`settledCredits`), the answer included.
+ */
 export function turnPause(
   ctx: Pick<
     ToolExecutionContextImpl,
+    | "limitAnswer"
     | "nextStepUnavailable"
     | "reachedTruncatedToolCall"
     | "reachedTurnCreditLimit"
     | "reachedTurnStepLimit"
   >,
+  settledCredits?: number,
 ): TurnPause | null {
   if (ctx.reachedTruncatedToolCall) {
     return { kind: "truncated", ...ctx.reachedTruncatedToolCall };
@@ -32,7 +38,14 @@ export function turnPause(
     return { kind: "unavailable" };
   }
   if (ctx.reachedTurnCreditLimit) {
-    return { kind: "credits", ...ctx.reachedTurnCreditLimit };
+    return {
+      kind: "credits",
+      limit: ctx.reachedTurnCreditLimit.limit,
+      used:
+        ctx.limitAnswer === "credits" && settledCredits !== undefined
+          ? Math.max(ctx.reachedTurnCreditLimit.used, settledCredits)
+          : ctx.reachedTurnCreditLimit.used,
+    };
   }
   if (ctx.reachedTurnStepLimit !== null) {
     return { kind: "steps", steps: ctx.reachedTurnStepLimit };

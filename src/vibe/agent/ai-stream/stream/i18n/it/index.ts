@@ -703,6 +703,8 @@ export const translations: typeof enTranslations = {
       "Non bastano i crediti per completare questa richiesta.",
     balanceStoppedBeforeAnswer:
       "I crediti sono finiti prima della risposta. Per scriverla servono {{cost}} crediti, te ne restano {{balance}}. Ricarica o scegli un modello più economico, poi invia di nuovo.",
+    balanceAnsweredEarly:
+      "Il tuo saldo è quasi esaurito, quindi l'IA ha smesso di usare gli strumenti e ha risposto con quello che aveva già trovato. Ricarica, poi scrivi «Continua» per farla ripartire da lì.",
     connectionFailed:
       "Non è riuscito a connettersi al servizio AI. Si prega di controllare la connessione e riprovare.",
     upstreamConnectionClosed:

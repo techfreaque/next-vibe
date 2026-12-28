@@ -38,6 +38,7 @@ import { EndLoopLedger } from "../loop/end-loop";
 import type { EmptyStepAfterTools } from "../loop/helpers";
 import { SearchProgressTracker } from "../loop/search-progress";
 import type { FinishedStep } from "../loop/step-outcome";
+import type { TurnLimit } from "../loop/turn-end";
 import type { WakeUpPayload } from "../revival/revival";
 import { InlineThinkSplitter } from "./inline-think-splitter";
 import { type EmitThreadTitleFn, MessageDbWriter } from "./message-db-writer";
@@ -195,6 +196,9 @@ export class ToolExecutionContextImpl {
   forceAnswerNextStep = false;
   /** SDK side: the forced answer step was already granted once this turn. */
   forcedAnswerStepUsed = false;
+  /** The limit whose text-only answer step the turn-end owner granted
+   *  (turn-end.ts). Its pause follows the answer. */
+  limitAnswer: TurnLimit | null = null;
   /** SDK side: stopWhen ended the turn after the answer because the model's
    *  silent rename was rejected on two steps in a row (its last rejection is
    *  never sent back). The thread keeps its previous title. */

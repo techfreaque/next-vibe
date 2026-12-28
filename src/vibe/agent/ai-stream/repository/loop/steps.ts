@@ -67,6 +67,7 @@ import {
   TokenAccumulator,
   withoutFailoverTokens,
 } from "./token-accumulator";
+import { cancelLimitAnswer, limitAnswerInstructions } from "./turn-end";
 
 export { sanitizeStepMessages } from "./step-message-normalization";
 
@@ -334,17 +335,28 @@ export async function prepareStep(
     messages: ModelMessage[],
   ): { messages: ModelMessage[]; toolChoice: "none" } => {
     state.p.ctx.forcedAnswerStepUsed = true;
+    const { limitAnswer } = state.p.ctx;
     state.p.logger.info(
       "[prepareStep] Forcing a text-only answer step after tool calls",
       {
         stepNumber,
         threadId: state.p.threadId,
         model: state.p.model,
+        limit: limitAnswer,
       },
     );
     return {
       messages: sanitizeStepMessages(
-        [...messages, { role: "system", content: ANSWER_STEP_INSTRUCTIONS }],
+        [
+          ...messages,
+          {
+            role: "system",
+            content:
+              limitAnswer === null
+                ? ANSWER_STEP_INSTRUCTIONS
+                : limitAnswerInstructions(limitAnswer),
+          },
+        ],
         startMessagePhase,
       ),
       toolChoice: "none",
@@ -437,6 +449,8 @@ export async function prepareStep(
     state.p.ctx.sdkTurnHasAnswerText = false;
     state.p.ctx.turnHasAnswerText = false;
     state.p.ctx.forcedAnswerStepUsed = false;
+    // The new turn has its own limits: the old one's answer step and pause go.
+    cancelLimitAnswer(state.p.ctx);
     state.p.ctx.sdkEndLoop.startUserTurn(stepNumber);
     state.p.ctx.consumerEndLoop.startUserTurn(stepNumber);
     // This step answers the user's message, not the tool results before it.

@@ -153,6 +153,7 @@ import {
   claimResultToolCallId,
   type PendingToolData,
   QueueRegistry,
+  type ToolExecutionContextImpl,
 } from "../core/stream";
 import { parseToolResultOutput } from "../core/tool-failure-log";
 import { abortInterruptionMessage } from "../errors/abort-message";
@@ -254,6 +255,17 @@ import {
   toolValidationIssues,
   TruncatedToolCalls,
 } from "./truncated-tool-calls";
+import {
+  afterToolStep,
+  beforeNextStep,
+  estimatedStepCredits,
+  expectedStepOutputTokens,
+  measuredInputShare,
+  type NextStepBudgetFacts,
+  stepCredits,
+  type TurnLimit,
+  type TurnStopReason,
+} from "./turn-end";
 import { turnCreditsUsed } from "./turn-meter";
 
 /** What differs between the tool loop and the text-only answer step. */
@@ -819,17 +831,19 @@ export class StreamLoop implements StreamLoopState {
 
   /**
    * The newest step's tool calls the output limit cut (truncated-tool-calls.ts):
-   * the next step reads why and how to split the work. Returns true when the
-   * same tool was cut in the step before as well: the turn pauses.
+   * the next step reads why and how to split the work. Returns the pause when
+   * the same tool was cut in the step before as well, else null.
    */
-  private noteTruncatedToolCalls(steps: Array<StepResult<ToolSet>>): boolean {
+  private noteTruncatedToolCalls(
+    steps: Array<StepResult<ToolSet>>,
+  ): ToolExecutionContextImpl["reachedTruncatedToolCall"] {
     const step = steps.at(-1);
     if (!step) {
-      return false;
+      return null;
     }
     const { truncated, pause } = this.truncatedToolCalls.recordStep(step);
     if (truncated.length === 0) {
-      return false;
+      return null;
     }
     const { ctx, logger, modelConfig, threadId } = this.p;
     logger.info("[AI Stream] Tool call cut off at the output limit", {
@@ -843,11 +857,96 @@ export class StreamLoop implements StreamLoopState {
       outputTokenCap: ctx.creditBudgetOutputTokens,
       pauses: pause !== null,
     });
-    if (pause === null) {
-      return false;
+    return pause;
+  }
+
+  /** The turn-end owner ended the tool loop (turn-end.ts afterToolStep). */
+  private applyTurnStop(reason: TurnStopReason, steps: number): void {
+    const { ctx } = this.p;
+    if (reason === "aborted") {
+      // The consumer may have ended the loop on an endLoop already: its abort
+      // keeps that reason.
+      ctx.sdkStopReason ??= "aborted";
+      return;
     }
-    ctx.reachedTruncatedToolCall = pause;
-    return true;
+    ctx.sdkStopReason = reason;
+    if (ctx.forceAnswerNextStep) {
+      // A granted answer step that never went out.
+      ctx.forceAnswerNextStep = false;
+      ctx.limitAnswer = null;
+    }
+    if (reason === "rename-repairs-exhausted") {
+      ctx.renameRepairsExhausted = true;
+    } else if (reason === "drain-checkpoint") {
+      const creditLimit = this.p.turnCreditLimit ?? 0;
+      ctx.drainHandoffBudget = {
+        remainingSteps:
+          (this.p.turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT) -
+          (steps - ctx.turnStepOffset),
+        remainingCredits:
+          creditLimit > 0 ? creditLimit - this.turnCreditsUsed() : 0,
+      };
+    } else {
+      this.recordLimitPause(reason, steps);
+    }
+  }
+
+  /** The pause a limit shows below the turn (turn-pause.ts). */
+  private recordLimitPause(
+    reason: TurnStopReason | TurnLimit,
+    steps: number,
+  ): void {
+    const { ctx, logger, modelConfig, threadId } = this.p;
+    if (
+      (reason === "turn-step-limit" || reason === "steps") &&
+      ctx.reachedTurnStepLimit === null
+    ) {
+      ctx.reachedTurnStepLimit =
+        this.p.turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT;
+    } else if (
+      (reason === "turn-credit-limit" || reason === "credits") &&
+      ctx.reachedTurnCreditLimit === null
+    ) {
+      const limit = this.p.turnCreditLimit ?? 0;
+      const used = this.turnCreditsUsed();
+      ctx.reachedTurnCreditLimit = { limit, used };
+      logger.info("[AI Stream] Turn credit limit reached", {
+        model: modelConfig.id,
+        threadId,
+        steps,
+        creditLimit: limit,
+        creditsUsed: used,
+        answerStep: reason === "credits",
+      });
+    }
+  }
+
+  /**
+   * The next step is the turn's last: tools off, the answer from the work so
+   * far (turn-end.ts). `limit` null: the turn owes its answer after silent calls.
+   */
+  private grantAnswerStep(
+    limit: TurnLimit | null,
+    steps: number,
+    truncated?: ToolExecutionContextImpl["reachedTruncatedToolCall"],
+  ): void {
+    const { ctx } = this.p;
+    ctx.forceAnswerNextStep = true;
+    if (limit === null) {
+      return;
+    }
+    ctx.limitAnswer = limit;
+    if (limit === "truncated-tool-calls") {
+      ctx.reachedTruncatedToolCall = truncated ?? null;
+    } else {
+      this.recordLimitPause(limit, steps);
+    }
+    this.p.logger.info("[AI Stream] Limit reached: the next step answers", {
+      model: this.p.modelConfig.id,
+      threadId: this.p.threadId,
+      limit,
+      steps,
+    });
   }
 
   /** Estimated input of a step that sends `messages` (step-input-estimate.ts). */
@@ -1135,6 +1234,99 @@ export class StreamLoop implements StreamLoopState {
     return { cap, inputTokens };
   }
 
+  /** The model meter at the last budget decision (nextStepBudget). */
+  private lastBudgetReading: { steps: number; modelCredits: number } | null =
+    null;
+
+  /**
+   * Model credits the last finished step was charged: the meter's growth
+   * since the decision before it. null when that decision did not read it
+   * (or the turn's tokens were billed already).
+   */
+  private lastStepModelCredits(stepCount: number): number | null {
+    if (this.p.ctx.tokensBilled) {
+      return null;
+    }
+    const modelCredits = accruedModelCreditsForTask(this);
+    const previous = this.lastBudgetReading;
+    this.lastBudgetReading = { steps: stepCount, modelCredits };
+    if (stepCount === 1) {
+      return modelCredits;
+    }
+    return previous?.steps === stepCount - 1
+      ? modelCredits - previous.modelCredits
+      : null;
+  }
+
+  /** What the next request and an answer after it would cost (turn-end.ts). */
+  private nextStepBudget(
+    steps: Array<StepResult<ToolSet>>,
+    inputTokens: number,
+    previousInputTokens: number,
+    budgetModel: ChatModelOption,
+  ): NextStepBudgetFacts {
+    const { ctx, maxToolCalls, modelCost } = this.p;
+    const outputTokens = expectedStepOutputTokens(
+      budgetModel,
+      steps
+        .slice(ctx.turnStepOffset)
+        .map((step) => step.usage.outputTokens ?? 0),
+    );
+    // The answer after the next step also reads that step's results: assume
+    // they grow the prompt as much as the last step's did.
+    const growth = Math.max(0, inputTokens - previousInputTokens);
+    const answerInputTokens = inputTokens + growth;
+    const measured = this.lastStepModelCredits(steps.length);
+    const creditLimit =
+      maxToolCalls === undefined ? this.p.turnCreditLimit : undefined;
+    const lastUsage = steps.at(-1)?.usage;
+    const readTokens = lastUsage?.inputTokens ?? 0;
+    // The credit limit counts what steps are charged: the prompt the last
+    // step read costs what it cost, only the new tokens the worst case.
+    const share = measuredInputShare(budgetModel, {
+      credits: measured,
+      inputTokens: readTokens,
+      outputTokens: lastUsage?.outputTokens ?? 0,
+    });
+    return {
+      creditLimit:
+        creditLimit !== undefined && creditLimit > 0
+          ? {
+              room: creditLimit - this.turnCreditsUsed(),
+              nextStep: estimatedStepCredits(
+                budgetModel,
+                share,
+                readTokens,
+                inputTokens,
+                outputTokens,
+              ),
+              answerAfter: estimatedStepCredits(
+                budgetModel,
+                share,
+                readTokens,
+                answerInputTokens,
+                outputTokens,
+              ),
+            }
+          : null,
+      // modelCost 0: no wallet pays this turn (the wallet gate is open too).
+      // The wallet gate admits at the worst case, so the balance does too.
+      balance:
+        modelCost === 0
+          ? null
+          : {
+              room: this.remainingCredits(),
+              nextStep: stepCredits(budgetModel, inputTokens, outputTokens),
+              answerAfter: stepCredits(
+                budgetModel,
+                answerInputTokens,
+                outputTokens,
+              ),
+            },
+      answering: ctx.forceAnswerNextStep,
+    };
+  }
+
   /**
    * The SDK invokes stopWhen after recording the step and before requesting
    * the next one. Prepare here so a late budget refusal can finish normally.
@@ -1197,6 +1389,23 @@ export class StreamLoop implements StreamLoopState {
     );
     if (beforePrep.cap.kind === "unaffordable") {
       return null;
+    }
+    // A step starts only when the room left covers it, and a tool step only
+    // when the answer after it still fits (turn-end.ts).
+    const budgetDecision = beforeNextStep(
+      this.nextStepBudget(
+        steps,
+        beforePrep.inputTokens,
+        Math.max(priorPromptEstimate, this.p.ctx.lastStepInputTokens),
+        budgetModel,
+      ),
+    );
+    if (budgetDecision?.kind === "stop") {
+      this.applyTurnStop(budgetDecision.reason, stepNumber);
+      return null;
+    }
+    if (budgetDecision?.kind === "answer") {
+      this.grantAnswerStep(budgetDecision.limit, stepNumber);
     }
     const endPrepare = this.p.timing?.stepPreparation(stepNumber, "prepareMs");
     const next = await this.prepareStep(nextMessages, stepNumber).finally(() =>
@@ -2012,140 +2221,96 @@ export class StreamLoop implements StreamLoopState {
                 );
               }
               ctx.turnStillOpenNote = endLoop === "owes-answer";
-              if (endLoop === "force-answer") {
-                ctx.forceAnswerNextStep = true;
-              }
               // endLoop / approve / wait: stop before the next AI turn starts.
               // The current step (tool calls + results) finishes naturally;
               // this predicate prevents the AI SDK from making another API
               // request. (wakeUp results do NOT stop the loop — they are
               // injected into the next step by prepareStep so the model
-              // acknowledges them in-context.)
+              // acknowledges them in-context.) How the turn ends is decided
+              // in one place (turn-end.ts); this collects what it needs.
               const { maxToolCalls, toolExecutionContext } = this.p;
-              if (
-                streamAbortController.signal.aborted ||
-                endLoop === "stop" ||
-                closedAfterRename ||
-                ctx.stepHasToolsAwaitingConfirmation ||
-                toolExecutionContext.stepHasToolsAwaitingConfirmation ===
-                  true ||
-                toolExecutionContext.waitingForRemoteResult === true
-              ) {
-                // The consumer may have ended the loop on this same endLoop
-                // already: its abort keeps that reason.
-                ctx.sdkStopReason = streamAbortController.signal.aborted
-                  ? (ctx.sdkStopReason ?? "aborted")
-                  : endLoop === "stop" || closedAfterRename
-                    ? "end-loop"
-                    : toolExecutionContext.waitingForRemoteResult === true
-                      ? "remote-wait"
-                      : "awaiting-confirmation";
-                return true;
-              }
-              // One repair attempt is enough for a housekeeping rename. If
-              // this turn still owes a reply, spend the next step on that.
-              // Pending user input and completed tools take precedence.
-              if (
-                steps.length - ctx.turnStepOffset >= 2 &&
+              const turnSteps = steps.length - ctx.turnStepOffset;
+              const nothingWaits =
                 ctx.pendingWakeUpInjections.length === 0 &&
-                !QueueRegistry.hasQueued(this.p.threadId) &&
-                steps.slice(-2).every(onlyRejectedRenames)
-              ) {
-                if (
-                  !endLoopNeedsAnswerStep(toolExecutionContext) ||
-                  !ctx.sdkEndLoop.owesAnswer() ||
-                  ctx.forcedAnswerStepUsed
-                ) {
-                  ctx.renameRepairsExhausted = true;
-                  ctx.sdkStopReason = "rename-repairs-exhausted";
-                  return true;
-                }
-                ctx.forceAnswerNextStep = true;
+                !QueueRegistry.hasQueued(this.p.threadId);
+              const renameRepairsDue =
+                turnSteps >= 2 &&
+                nothingWaits &&
+                steps.slice(-2).every(onlyRejectedRenames);
+              const truncatedPause = streamAbortController.signal.aborted
+                ? null
+                : this.noteTruncatedToolCalls(steps);
+              if (maxToolCalls === undefined) {
+                await this.refreshLiveTurnLimits();
               }
-              // Tool arguments cut at the output limit: explain it to the
-              // model, pause when the same tool is cut twice in a row.
-              if (this.noteTruncatedToolCalls(steps)) {
-                ctx.sdkStopReason = "truncated-tool-calls";
+              const creditLimit = this.p.turnCreditLimit;
+              const decision = afterToolStep({
+                aborted: streamAbortController.signal.aborted,
+                endLoop,
+                closedAfterRename,
+                awaitingConfirmation:
+                  ctx.stepHasToolsAwaitingConfirmation ||
+                  toolExecutionContext.stepHasToolsAwaitingConfirmation ===
+                    true,
+                waitingForRemoteResult:
+                  toolExecutionContext.waitingForRemoteResult === true,
+                limitAnswerTaken: ctx.forceAnswerNextStep
+                  ? null
+                  : ctx.limitAnswer,
+                renameRepairsDue,
+                renameAnswerAvailable:
+                  endLoopNeedsAnswerStep(toolExecutionContext) &&
+                  ctx.sdkEndLoop.owesAnswer() &&
+                  !ctx.forcedAnswerStepUsed,
+                answerStepUsed: ctx.forcedAnswerStepUsed,
+                truncatedTwice: truncatedPause !== null,
+                explicitCap:
+                  maxToolCalls === undefined
+                    ? null
+                    : { done: steps.length, cap: maxToolCalls },
+                stepLimit:
+                  maxToolCalls === undefined
+                    ? {
+                        done: turnSteps,
+                        limit: this.p.turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT,
+                      }
+                    : null,
+                creditLimit:
+                  maxToolCalls === undefined &&
+                  creditLimit !== undefined &&
+                  creditLimit > 0
+                    ? { used: this.turnCreditsUsed(), limit: creditLimit }
+                    : null,
+                drainCheckpoint:
+                  this.p.canCheckpointForDrain === true &&
+                  maxToolCalls === undefined &&
+                  lastStep?.finishReason === "tool-calls" &&
+                  lastStep.content.some(
+                    (part) =>
+                      part.type === "tool-result" || part.type === "tool-error",
+                  ) &&
+                  nothingWaits &&
+                  isDrainRequested(),
+              });
+              if (decision.kind === "stop") {
+                this.applyTurnStop(decision.reason, steps.length);
                 return true;
+              }
+              if (decision.kind === "answer") {
+                this.grantAnswerStep(
+                  decision.limit,
+                  steps.length,
+                  truncatedPause,
+                );
               }
               this.noteSearchProgress(steps);
-              if (maxToolCalls !== undefined) {
-                // The text-only answer owed after the silent rename does not
-                // count against an explicit maxTurns: with maxTurns 1 the
-                // rename in step 0 used the whole budget and the run ended
-                // without an answer (prod 2026-12-18). The forced step has
-                // tools disabled, so it cannot extend the run further.
-                if (
-                  steps.length >= maxToolCalls &&
-                  endLoop === "owes-answer" &&
-                  !ctx.forcedAnswerStepUsed
-                ) {
-                  ctx.forceAnswerNextStep = true;
-                }
-                if (
-                  steps.length >= maxToolCalls &&
-                  !(ctx.forceAnswerNextStep && !ctx.forcedAnswerStepUsed)
-                ) {
-                  ctx.sdkStopReason = "max-tool-calls";
-                  return true;
-                }
-              } else {
-                await this.refreshLiveTurnLimits();
-                const limit = this.p.turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT;
-                if (steps.length - ctx.turnStepOffset >= limit) {
-                  ctx.reachedTurnStepLimit = limit;
-                  ctx.sdkStopReason = "turn-step-limit";
-                  return true;
-                }
-                // Per-turn credit limit: pause exactly like the step limit
-                // once this turn's spend (model steps + tools + compacting)
-                // reaches it.
-                const creditLimit = this.p.turnCreditLimit;
-                if (creditLimit !== undefined && creditLimit > 0) {
-                  const used = this.turnCreditsUsed();
-                  if (used >= creditLimit) {
-                    ctx.reachedTurnCreditLimit = { limit: creditLimit, used };
-                    logger.info("[AI Stream] Turn credit limit reached", {
-                      model: modelConfig.id,
-                      threadId: this.p.threadId,
-                      steps: steps.length,
-                      creditLimit,
-                      creditsUsed: used,
-                    });
-                    ctx.sdkStopReason = "turn-credit-limit";
-                    return true;
-                  }
-                }
-              }
-              if (
-                this.p.canCheckpointForDrain &&
-                maxToolCalls === undefined &&
-                lastStep?.finishReason === "tool-calls" &&
-                lastStep.content.some(
-                  (part) =>
-                    part.type === "tool-result" || part.type === "tool-error",
-                ) &&
-                !ctx.forceAnswerNextStep &&
-                ctx.pendingWakeUpInjections.length === 0 &&
-                !QueueRegistry.hasQueued(this.p.threadId) &&
-                isDrainRequested()
-              ) {
-                const creditLimit = this.p.turnCreditLimit ?? 0;
-                ctx.drainHandoffBudget = {
-                  remainingSteps:
-                    (this.p.turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT) -
-                    (steps.length - ctx.turnStepOffset),
-                  remainingCredits:
-                    creditLimit > 0 ? creditLimit - this.turnCreditsUsed() : 0,
-                };
-                ctx.sdkStopReason = "drain-checkpoint";
-                return true;
-              }
               nextStep = await this.prepareAffordableNextStep(steps);
               if (nextStep === null || streamAbortController.signal.aborted) {
                 ctx.sdkStopReason = streamAbortController.signal.aborted
                   ? "aborted"
-                  : "next-step-not-prepared";
+                  : ctx.reachedTurnCreditLimit !== null
+                    ? "turn-credit-limit"
+                    : "next-step-not-prepared";
                 return true;
               }
               return false;

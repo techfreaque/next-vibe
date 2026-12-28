@@ -709,6 +709,8 @@ export const translations: typeof enTranslations = {
     insufficientCredits: "Faltam créditos para concluir esta solicitação.",
     balanceStoppedBeforeAnswer:
       "Seus créditos acabaram antes da resposta. Escrevê-la custa {{cost}} créditos e você tem {{balance}}. Adicione créditos ou escolha um modelo mais barato e envie de novo.",
+    balanceAnsweredEarly:
+      "Seu saldo está quase no fim, então a IA parou de usar ferramentas e respondeu com o que já tinha encontrado. Adicione créditos e depois escreva “continue” para ela seguir dali.",
     connectionFailed:
       "Não foi possível conectar ao serviço de IA. Confira sua conexão e tente de novo.",
     upstreamConnectionClosed:

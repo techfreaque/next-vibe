@@ -654,6 +654,8 @@ export const translations: typeof enTranslations = {
       "Niewystarczająca liczba kredytów do wykonania tego żądania.",
     balanceStoppedBeforeAnswer:
       "Kredyty skończyły się przed odpowiedzią. Potrzeba {{cost}} kredytów, a masz {{balance}}. Doładuj konto albo wybierz tańszy model i wyślij jeszcze raz.",
+    balanceAnsweredEarly:
+      "Twoje saldo prawie się wyczerpało, więc AI przestała uruchamiać narzędzia i odpowiedziała na podstawie tego, co już znalazła. Doładuj konto, a potem napisz „Kontynuuj”, żeby poszła dalej od tego miejsca.",
     connectionFailed:
       "Nie udało się połączyć z usługą AI. Sprawdź połączenie i spróbuj ponownie.",
     upstreamConnectionClosed:

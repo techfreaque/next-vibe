@@ -1227,7 +1227,8 @@ export async function complete(
     !providerFailed &&
     finishReason !== "content-filter" &&
     !ctx.creditBudgetStopped
-      ? (turnPause(ctx) ?? (hitOutputLimit ? { kind: "output" } : null))
+      ? (turnPause(ctx, turnMeter.turnCreditsUsed) ??
+        (hitOutputLimit ? { kind: "output" } : null))
       : null;
   const checkpointedToolStep =
     ctx.drainHandoffBudget !== undefined &&
@@ -1242,20 +1243,29 @@ export async function complete(
   // numbers (prod 2026-11-28..12-04). Credits held by another reply keep the
   // generic line: their balance is not the problem.
   const stoppedStep = ctx.creditBudgetNextStep;
+  // The turn-end owner gave the last step the balance could pay to the answer
+  // (turn-end.ts): the answer is there, the tool work stopped early.
+  const balanceAnswer =
+    ctx.limitAnswer === "balance" && !ctx.creditBudgetStopped;
   const budgetMessage =
     state.p.dailyLimitMessage ??
-    (ctx.creditBudgetStopped &&
-    stoppedStep !== null &&
-    stoppedStep.poolRefusal === undefined &&
-    ctx.tokenStepCount > 0
-      ? t("errors.balanceStoppedBeforeAnswer", {
-          cost: formatCreditAmount(stoppedStep.requiredCredits, state.p.locale),
-          balance: formatCreditAmount(
-            Math.max(0, stoppedStep.remainingCredits),
-            state.p.locale,
-          ),
-        })
-      : t(budgetMessageKey));
+    (balanceAnswer
+      ? t("errors.balanceAnsweredEarly")
+      : ctx.creditBudgetStopped &&
+          stoppedStep !== null &&
+          stoppedStep.poolRefusal === undefined &&
+          ctx.tokenStepCount > 0
+        ? t("errors.balanceStoppedBeforeAnswer", {
+            cost: formatCreditAmount(
+              stoppedStep.requiredCredits,
+              state.p.locale,
+            ),
+            balance: formatCreditAmount(
+              Math.max(0, stoppedStep.remainingCredits),
+              state.p.locale,
+            ),
+          })
+        : t(budgetMessageKey));
   const outputLimitedBeforeAnswer = isEmptyAnswer && finishReason === "length";
   const usage = {
     inputTokens: finalInputTokens,
@@ -1430,7 +1440,7 @@ export async function complete(
     const budgetCut =
       !providerFailed &&
       finishReason !== "content-filter" &&
-      ctx.creditBudgetStopped;
+      (ctx.creditBudgetStopped || balanceAnswer);
     if (budgetCut) {
       logger.info("[AI Stream] Turn cut short by the remaining balance", {
         // Class: where the budget cut and whether an answer survived. The
@@ -1445,7 +1455,7 @@ export async function complete(
         },
         finishReason: finishReason ?? null,
         loopStopped: ctx.creditBudgetStopped,
-        budgetCutStage: "next-step-input",
+        budgetCutStage: balanceAnswer ? "answer-step" : "next-step-input",
         budgetNextInputTokens: ctx.creditBudgetNextStep?.inputTokens ?? null,
         budgetNextRequiredCredits:
           ctx.creditBudgetNextStep?.requiredCredits ?? null,

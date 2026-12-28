@@ -664,6 +664,8 @@ export const translations: typeof enTranslations = {
     insufficientCredits: "Nicht genügend Credits für diese Anfrage.",
     balanceStoppedBeforeAnswer:
       "Für die Antwort reicht das Guthaben nicht mehr: Sie braucht {{cost}} Credits, übrig sind {{balance}}. Laden Sie auf oder wählen Sie ein günstigeres Modell und senden Sie erneut.",
+    balanceAnsweredEarly:
+      "Ihr Guthaben ist fast aufgebraucht. Deshalb hat die KI keine weiteren Tools gestartet und mit dem geantwortet, was sie bis dahin gefunden hatte. Laden Sie auf und schreiben Sie dann „Mach weiter“, damit sie dort weitermacht.",
     connectionFailed:
       "Verbindung zum KI-Dienst fehlgeschlagen. Bitte überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     upstreamConnectionClosed:

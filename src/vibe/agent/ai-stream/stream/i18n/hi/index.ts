@@ -676,6 +676,8 @@ export const translations: typeof enTranslations = {
     insufficientCredits: "इस रिक्वेस्ट को पूरा करने के लिए क्रेडिट कम हैं।",
     balanceStoppedBeforeAnswer:
       "जवाब से पहले ही क्रेडिट खत्म हो गए। जवाब लिखने में {{cost}} क्रेडिट लगेंगे, आपके पास {{balance}} हैं। टॉप अप करें या सस्ता मॉडल चुनें, फिर दोबारा भेजें।",
+    balanceAnsweredEarly:
+      "आपका बैलेंस लगभग खत्म हो गया है, इसलिए AI ने और टूल चलाना बंद किया और अब तक जो मिला उसी से जवाब दिया। टॉप अप करें, फिर “continue” लिखें ताकि वह वहीं से आगे बढ़े।",
     connectionFailed:
       "AI सर्विस से कनेक्ट नहीं हो सका। अपना कनेक्शन जाँचें और दोबारा कोशिश करें।",
     upstreamConnectionClosed:
