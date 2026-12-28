@@ -9,18 +9,7 @@
 
 import "server-only";
 
-import {
-  and,
-  gt,
-  gte,
-  inArray,
-  isNotNull,
-  lt,
-  lte,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNotNull, lt, lte, or, type SQL, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import {
   ErrorResponseTypes,
@@ -33,14 +22,11 @@ import { db } from "next-vibe/database";
 import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { creditTransactions } from "@/credits/db";
-import { CreditTransactionType } from "@/credits/enum";
+import { creditPacks, creditTransactions } from "@/credits/db";
+import { CreditFundingType, CreditPackType, CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryover } from "@/credits/usage-filter";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
-import {
-  PLATFORM_SENDER,
-  sendViaPlatformMailer,
-} from "@/messenger/system-mailbox/platform-send";
+import { PLATFORM_SENDER, sendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send";
 import {
   absorbedCostGroups,
   unconfirmedAttemptCost,
@@ -48,10 +34,7 @@ import {
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import { imageGenModelDefinitions } from "@/vibe/agent/image-generation/models";
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/media-refusal";
-import {
-  ApiProvider,
-  getProviderFundingFactor,
-} from "@/vibe/agent/models/models";
+import { ApiProvider, getProviderFundingFactor } from "@/vibe/agent/models/models";
 import { musicGenModelDefinitions } from "@/vibe/agent/music-generation/models";
 import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
 import { videoGenModelDefinitions } from "@/vibe/agent/video-generation/models";
@@ -66,10 +49,7 @@ import { defaultFinanceDeps } from "../repository";
 import { type FinanceHttp, liveHttp } from "../sources/http";
 import { PROVIDER_ADAPTERS } from "../sources/providers";
 import { walletLedgerDebitAt } from "../wallet-ledger-time";
-import type {
-  FinanceMarginGuardRequest,
-  FinanceMarginGuardResponse,
-} from "./definition";
+import type { FinanceMarginGuardRequest, FinanceMarginGuardResponse } from "./definition";
 import {
   type CutOffCarriedTotals,
   evaluateMargins,
@@ -112,6 +92,7 @@ interface LedgerGroup {
   credits: number;
   costUsd: number;
   jobs: number;
+  paidUsage?: NonNullable<ModelWindowTotals["paidUsage"]>;
   /**
    * Part of the above charged at provider cost by design (provider-billed
    * media refusals, Max 2026-12-13): no markup is expected on these rows.
@@ -151,10 +132,7 @@ export class FinanceMarginGuardRepository {
   }
 
   /** Absorbed attempt cost per UTC hour, provider and model in [from, to). */
-  private static async absorbedGroups(
-    from: Date,
-    to: Date,
-  ): Promise<AbsorbedGroup[]> {
+  private static async absorbedGroups(from: Date, to: Date): Promise<AbsorbedGroup[]> {
     const rows = await absorbedCostGroups({ from, to, bucket: "hour" });
     return rows
       .filter((row) => row.attempts > 0)
@@ -185,12 +163,16 @@ export class FinanceMarginGuardRepository {
         end`;
     const jobKey = sql`coalesce(${creditTransactions.providerJobId}, ${creditTransactions.messageId}::text, ${creditTransactions.id}::text)`;
     const atCost = sql`${creditTransactions.metadata}->>'reason' = ${MEDIA_PROVIDER_REFUSAL_REASON}`;
+    const paidUsage = sql`(
+      ${creditTransactions.fundingType} in (${CreditFundingType.PURCHASED}, ${CreditFundingType.SUBSCRIPTION})
+      or (
+        ${creditTransactions.fundingType} is null
+        and ${creditPacks.type} in (${CreditPackType.PERMANENT}, ${CreditPackType.SUBSCRIPTION})
+      )
+    ) and (${atCost}) is not true`;
     const earliestCapture = coverage
       ?.flatMap(({ periods }) => periods)
-      .reduce(
-        (earliest, period) => (period.from < earliest ? period.from : earliest),
-        from,
-      );
+      .reduce((earliest, period) => (period.from < earliest ? period.from : earliest), from);
     const rows = await db
       .select({
         hour,
@@ -199,27 +181,24 @@ export class FinanceMarginGuardRepository {
         credits: sql<string>`sum(-${creditTransactions.amount})`,
         costUsd: sql<string>`sum(${rowCost})`,
         jobs: sql<string>`count(distinct ${jobKey})`,
+        paidCredits: sql<string>`coalesce(sum(-${creditTransactions.amount}) filter (where ${paidUsage}), 0)`,
+        paidCostUsd: sql<string>`coalesce(sum(${rowCost}) filter (where ${paidUsage}), 0)`,
+        paidJobs: sql<string>`count(distinct ${jobKey}) filter (where ${paidUsage})`,
         atCostCredits: sql<string>`coalesce(sum(-${creditTransactions.amount}) filter (where ${atCost}), 0)`,
         atCostUsd: sql<string>`coalesce(sum(${rowCost}) filter (where ${atCost}), 0)`,
         atCostJobs: sql<string>`count(distinct ${jobKey}) filter (where ${atCost})`,
       })
       .from(creditTransactions)
+      .leftJoin(creditPacks, eq(creditPacks.id, creditTransactions.packId))
       .where(
         and(
           sql`${creditTransactions.type} = ${CreditTransactionType.USAGE}`,
           coverage && earliestCapture
             ? and(
                 gte(creditTransactions.createdAt, earliestCapture),
-                this.walletWindowCondition(
-                  apiProvider,
-                  walletLedgerDebitAt(apiProvider),
-                  coverage,
-                ),
+                this.walletWindowCondition(apiProvider, walletLedgerDebitAt(apiProvider), coverage),
               )
-            : and(
-                gte(creditTransactions.createdAt, from),
-                lt(creditTransactions.createdAt, to),
-              ),
+            : and(gte(creditTransactions.createdAt, from), lt(creditTransactions.createdAt, to)),
           lt(creditTransactions.amount, 0),
           notSignupCarryover,
           sql`${apiProvider} is not null`,
@@ -233,6 +212,11 @@ export class FinanceMarginGuardRepository {
       credits: Number(row.credits),
       costUsd: Number(row.costUsd),
       jobs: Number(row.jobs),
+      paidUsage: {
+        credits: Number(row.paidCredits),
+        ledgerCostUsd: Number(row.paidCostUsd),
+        jobs: Number(row.paidJobs),
+      },
       atCostCredits: Number(row.atCostCredits),
       atCostUsd: Number(row.atCostUsd),
       atCostJobs: Number(row.atCostJobs),
@@ -244,10 +228,7 @@ export class FinanceMarginGuardRepository {
    * Already inside the ledger cost; listed so a provider that bills or
    * generates past a stop shows up.
    */
-  private static async cutOffCarried(
-    from: Date,
-    to: Date,
-  ): Promise<CutOffCarriedTotals[]> {
+  private static async cutOffCarried(from: Date, to: Date): Promise<CutOffCarriedTotals[]> {
     const apiProvider = sql<string>`coalesce(${creditTransactions.metadata}->>'apiProvider', 'unknown')`;
     const carried = sql`(${creditTransactions.metadata}->>'cutOffCarriedUsd')::numeric`;
     const jobKey = sql`coalesce(${creditTransactions.providerJobId}, ${creditTransactions.messageId}::text, ${creditTransactions.id}::text)`;
@@ -289,10 +270,7 @@ export class FinanceMarginGuardRepository {
     return (
       or(
         ...coverage
-          .filter(
-            ({ apiProviders, periods }) =>
-              apiProviders.length > 0 && periods.length > 0,
-          )
+          .filter(({ apiProviders, periods }) => apiProviders.length > 0 && periods.length > 0)
           .map(({ apiProviders, periods }) =>
             and(
               inArray(apiProvider, apiProviders),
@@ -350,9 +328,7 @@ export class FinanceMarginGuardRepository {
       db
         .select({
           provider: ownerProvider,
-          absorbed: sql`sum(${agentUsageLedger.reportedCostUsd})`.mapWith(
-            Number,
-          ),
+          absorbed: sql`sum(${agentUsageLedger.reportedCostUsd})`.mapWith(Number),
         })
         .from(agentUsageLedger)
         .where(
@@ -380,8 +356,8 @@ export class FinanceMarginGuardRepository {
   }
 
   /**
-   * Model totals: every media model with ledger rows, and every model with
-   * absorbed attempts (its ledger rows of the day joined in).
+   * Model totals for paid use, plus the media and absorbed-attempt buckets
+   * used by the existing operating margin check.
    */
   static modelTotals(
     ledger: readonly LedgerGroup[],
@@ -415,14 +391,26 @@ export class FinanceMarginGuardRepository {
       ),
     );
     for (const row of ledger) {
-      if (
-        row.modelId === null ||
-        (!MEDIA_MODEL_IDS.has(row.modelId) &&
-          !absorbedModels.has(modelKey(row.apiProvider, row.modelId)))
-      ) {
+      if (row.modelId === null) {
+        continue;
+      }
+      const operatingMargin =
+        MEDIA_MODEL_IDS.has(row.modelId) ||
+        absorbedModels.has(modelKey(row.apiProvider, row.modelId));
+      const paid = row.paidUsage;
+      if (!operatingMargin && !(paid && paid.credits > 0)) {
         continue;
       }
       const model = entry(row.apiProvider, row.modelId);
+      if (paid && paid.credits > 0) {
+        model.paidUsage ??= { credits: 0, ledgerCostUsd: 0, jobs: 0 };
+        model.paidUsage.credits += paid.credits;
+        model.paidUsage.ledgerCostUsd += paid.ledgerCostUsd;
+        model.paidUsage.jobs += paid.jobs;
+      }
+      if (!operatingMargin) {
+        continue;
+      }
       // At-cost rows earn no markup by design: listed, never judged.
       model.atCostUsd = (model.atCostUsd ?? 0) + row.atCostUsd;
       model.atCostCredits = (model.atCostCredits ?? 0) + row.atCostCredits;
@@ -449,9 +437,7 @@ export class FinanceMarginGuardRepository {
   private static async walletTotals(
     from: Date,
     to: Date,
-  ): Promise<
-    Map<string, { usd: number; hours: number; periods: WalletSpendPeriod[] }>
-  > {
+  ): Promise<Map<string, { usd: number; hours: number; periods: WalletSpendPeriod[] }>> {
     const rows = await db
       .select({
         provider: financeProviderSnapshots.provider,
@@ -464,10 +450,7 @@ export class FinanceMarginGuardRepository {
         and(
           gt(financeProviderSnapshots.bucketAt, from),
           lte(financeProviderSnapshots.bucketAt, to),
-          inArray(financeProviderSnapshots.spendEvidence, [
-            "counter",
-            "balance-delta",
-          ]),
+          inArray(financeProviderSnapshots.spendEvidence, ["counter", "balance-delta"]),
           isNotNull(financeProviderSnapshots.spendUsd),
         ),
       );
@@ -512,9 +495,7 @@ export class FinanceMarginGuardRepository {
       http?: FinanceHttp;
       apiKey?: (source: typeof FinanceSourceValue) => string | undefined;
     },
-  ): Promise<
-    Map<string, { usd: number; hours: number; periods: WalletSpendPeriod[] }>
-  > {
+  ): Promise<Map<string, { usd: number; hours: number; periods: WalletSpendPeriod[] }>> {
     const overrides = new Map<
       string,
       { usd: number; hours: number; periods: WalletSpendPeriod[] }
@@ -530,10 +511,7 @@ export class FinanceMarginGuardRepository {
     const day = from.toISOString().slice(0, 10);
     await Promise.all(
       PROVIDER_ADAPTERS.map(async (adapter) => {
-        if (
-          adapter.spendBasis !== "provider-api" ||
-          !adapter.fetchDaySpendUsd
-        ) {
+        if (adapter.spendBasis !== "provider-api" || !adapter.fetchDaySpendUsd) {
           return;
         }
         const apiKey = getApiKey(adapter.source);
@@ -584,8 +562,7 @@ export class FinanceMarginGuardRepository {
         this.daySpendOverrides(from, to, logger, deps),
       ]);
       const adapters = PROVIDER_ADAPTERS.flatMap((adapter) => {
-        const wallet =
-          dayOverrides.get(adapter.source) ?? wallets.get(adapter.source);
+        const wallet = dayOverrides.get(adapter.source) ?? wallets.get(adapter.source);
         // A dashboard can supply measured spend even when the adapter's
         // fallback is a ledger estimate. walletTotals already checks evidence.
         return wallet ? [{ adapter, wallet }] : [];
@@ -594,26 +571,20 @@ export class FinanceMarginGuardRepository {
         apiProviders: adapter.apiProviders,
         periods: wallet.periods,
       }));
-      const [ledger, absorbed, walletLedger, attemptCosts, cutOffCarried] =
-        await Promise.all([
-          this.ledgerGroups(from, to),
-          this.absorbedGroups(from, to),
-          this.ledgerGroups(from, to, coverage),
-          this.walletCosts(coverage),
-          this.cutOffCarried(from, to),
-        ]);
+      const [ledger, absorbed, walletLedger, attemptCosts, cutOffCarried] = await Promise.all([
+        this.ledgerGroups(from, to),
+        this.absorbedGroups(from, to),
+        this.ledgerGroups(from, to, coverage),
+        this.walletCosts(coverage),
+        this.cutOffCarried(from, to),
+      ]);
       const cutOffLines = cutOffCarried.map(formatCutOffCarried);
 
       const providers: ProviderWindowTotals[] = [];
       for (const { adapter, wallet } of adapters) {
-        const rows = walletLedger.filter((row) =>
-          adapter.apiProviders.includes(row.apiProvider),
-        );
+        const rows = walletLedger.filter((row) => adapter.apiProviders.includes(row.apiProvider));
         const costs = adapter.apiProviders.map((api) => attemptCosts.get(api));
-        const absorbedCostUsd = costs.reduce(
-          (sum, cost) => sum + (cost?.absorbed ?? 0),
-          0,
-        );
+        const absorbedCostUsd = costs.reduce((sum, cost) => sum + (cost?.absorbed ?? 0), 0);
         providers.push({
           label: adapter.label,
           walletUsd: wallet.usd,
@@ -621,10 +592,7 @@ export class FinanceMarginGuardRepository {
           walletCashFactor: walletCashFactor(adapter.apiProviders),
           ledgerCostUsd: rows.reduce((sum, row) => sum + row.costUsd, 0),
           absorbedCostUsd,
-          reportedAttemptCostUsd: costs.reduce(
-            (sum, cost) => sum + (cost?.reported ?? 0),
-            0,
-          ),
+          reportedAttemptCostUsd: costs.reduce((sum, cost) => sum + (cost?.reported ?? 0), 0),
           credits: rows.reduce((sum, row) => sum + row.credits, 0),
           atCostUsd: rows.reduce((sum, row) => sum + row.atCostUsd, 0),
           atCostCredits: rows.reduce((sum, row) => sum + row.atCostCredits, 0),
@@ -636,9 +604,7 @@ export class FinanceMarginGuardRepository {
       const { checked, below } = evaluateMargins({ providers, models });
       const lines = below.map(formatFinding);
       const reconcile = providers
-        .filter(
-          (provider) => provider.walletUsd > 0 || provider.absorbedCostUsd > 0,
-        )
+        .filter((provider) => provider.walletUsd > 0 || provider.absorbedCostUsd > 0)
         .map((provider) => formatReconcile(reconcileProvider(provider)));
       const atCostLines = models.flatMap((model) => {
         const line = formatAtCost(model);
@@ -685,15 +651,10 @@ export class FinanceMarginGuardRepository {
         windowFrom: from.toISOString(),
         windowTo: to.toISOString(),
         providersChecked: checked.filter((f) => f.scope === "provider").length,
-        modelsChecked: checked.filter((f) => f.scope === "model").length,
+        modelsChecked: new Set(checked.filter((f) => f.scope === "model").map((f) => f.key)).size,
         alertsSent,
         belowTarget: lines.join("\n"),
-        reconcile: [
-          ...reconcile,
-          ...absorbedLines,
-          ...atCostLines,
-          ...cutOffLines,
-        ].join("\n"),
+        reconcile: [...reconcile, ...absorbedLines, ...atCostLines, ...cutOffLines].join("\n"),
       });
     } catch (error) {
       logger.error("Margin guard check failed", parseError(error));

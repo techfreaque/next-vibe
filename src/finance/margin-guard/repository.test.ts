@@ -2,7 +2,8 @@
  * Margin guard window and model totals: the guard reconciles the last
  * closed UTC day, checks every media model and any other model with
  * absorbed attempts (its ledger rows joined in), never a chat model
- * without absorbed cost.
+ * without absorbed cost in the operating margin check. The paid margin
+ * check covers every model with recorded paid usage, independently.
  */
 
 import { describe, expect, it } from "bun:test";
@@ -12,12 +13,8 @@ import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import {
-  creditTransactions,
-  creditWallets,
-  type UsageUpstreamCost,
-} from "@/credits/db";
-import { CreditTransactionType } from "@/credits/enum";
+import { creditTransactions, creditWallets, type UsageUpstreamCost } from "@/credits/db";
+import { CreditFundingType, CreditTransactionType } from "@/credits/enum";
 import { ChatModelId } from "@/vibe/agent/ai-stream/models";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import { ApiProvider } from "@/vibe/agent/models/models";
@@ -61,6 +58,54 @@ function expectWalletReconciliation(
 }
 
 describe("margin guard repository", () => {
+  it("reports a small paid chat loss without treating free or grant debits as paid", async () => {
+    await pgliteReady;
+    const walletId = crypto.randomUUID();
+    const createdAt = new Date("2031-07-14T05:00:00Z");
+    try {
+      await db.insert(creditWallets).values({ id: walletId });
+      await db.insert(creditTransactions).values(
+        [
+          { fundingType: CreditFundingType.SUBSCRIPTION, credits: 10, cost: 0.1 },
+          { fundingType: CreditFundingType.FREE_ALLOWANCE, credits: 40, cost: 0.2 },
+          { fundingType: CreditFundingType.ADMIN_GRANT, credits: 200, cost: 0.5 },
+        ].map(({ fundingType, credits, cost }): typeof creditTransactions.$inferInsert => ({
+          walletId,
+          type: CreditTransactionType.USAGE,
+          fundingType,
+          amount: -credits,
+          balanceAfter: 0,
+          modelId: ChatModelId.CLAUDE_OPUS_5_5,
+          createdAt,
+          metadata: {
+            cost: credits,
+            apiProvider: ApiProvider.NANO_GPT,
+            upstreamCostUsd: cost,
+            fallbackCostUsd: 0,
+            upstreamProvider: null,
+            billingBasis: "upstream_cost",
+          },
+        })),
+      );
+      const { t } = scopedTranslation.scopedT(defaultLocale);
+      const result = await FinanceMarginGuardRepository.check(
+        { dryRun: true },
+        createEndpointLogger(false, defaultLocale),
+        t,
+        new Date("2031-07-15T00:00:00Z"),
+      );
+      expect(result.success ? true : result.message).toBe(true);
+      if (result.success) {
+        expect(result.data.modelsChecked).toBe(1);
+        expect(result.data.alertsSent).toBe(0);
+        expect(result.data.belowTarget).toContain("claude-opus-5.5 (nano-gpt) (paid usage)");
+        expect(result.data.belowTarget).toContain("cash $0.10 vs net revenue $0.09, 1 jobs");
+      }
+    } finally {
+      await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
+    }
+  });
+
   it("matches a late video settlement to the wallet capture that contains its queue debit", async () => {
     await pgliteReady;
     const snapshotId = crypto.randomUUID();
@@ -122,17 +167,11 @@ describe("margin guard repository", () => {
         captureEnd,
         "wallet-debit",
       );
-      const bySettlement = await usageBreakdown(
-        [ApiProvider.VENICE_AI],
-        captureStart,
-        captureEnd,
-      );
+      const bySettlement = await usageBreakdown([ApiProvider.VENICE_AI], captureStart, captureEnd);
       expect(byWallet.upstreamCostUsd).toBe(1.3);
       expect(bySettlement.upstreamCostUsd).toBe(0);
     } finally {
-      await db
-        .delete(financeProviderSnapshots)
-        .where(eq(financeProviderSnapshots.id, snapshotId));
+      await db.delete(financeProviderSnapshots).where(eq(financeProviderSnapshots.id, snapshotId));
       await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
     }
   });
@@ -195,12 +234,8 @@ describe("margin guard repository", () => {
       await db
         .delete(providerGenerationAttempts)
         .where(inArray(providerGenerationAttempts.id, [confirmedId, provisionalId]));
-      await db
-        .delete(financeProviderSnapshots)
-        .where(eq(financeProviderSnapshots.id, measuredId));
-      await db
-        .delete(financeProviderSnapshots)
-        .where(eq(financeProviderSnapshots.id, estimatedId));
+      await db.delete(financeProviderSnapshots).where(eq(financeProviderSnapshots.id, measuredId));
+      await db.delete(financeProviderSnapshots).where(eq(financeProviderSnapshots.id, estimatedId));
     }
   });
 
@@ -234,36 +269,38 @@ describe("margin guard repository", () => {
         lookupState: "settled",
       });
       await db.insert(agentUsageLedger).values(
-        [chargedAt, new Date("2031-04-04T01:12:00Z"), capturedAt].map((createdAt): typeof agentUsageLedger.$inferInsert => {
-          const id = crypto.randomUUID();
-          return {
-            id,
-            runId,
-            chargeKey: id,
-            actorId,
-            feature: "fixture",
-            source: `api-key:${ApiProvider.NANO_GPT}`,
-            reportedCostUsd: 3,
-            createdAt,
-            entry: {
+        [chargedAt, new Date("2031-04-04T01:12:00Z"), capturedAt].map(
+          (createdAt): typeof agentUsageLedger.$inferInsert => {
+            const id = crypto.randomUUID();
+            return {
               id,
-              source: { kind: "api-key", provider: ApiProvider.NANO_GPT },
-              cashCost: { basis: "reported", usd: 3 },
-              listValue: { basis: "unavailable" },
-              settlement: "completed-turn",
-              evidence: {
-                provider: ApiProvider.NANO_GPT,
-                providerModel: null,
-                upstreamProvider: null,
-                requestCount: 1,
-                providerRequestIds: [providerRequestId],
-                attempts: [],
-                nativeReportedUsd: null,
-                quotaShare: null,
+              runId,
+              chargeKey: id,
+              actorId,
+              feature: "fixture",
+              source: `api-key:${ApiProvider.NANO_GPT}`,
+              reportedCostUsd: 3,
+              createdAt,
+              entry: {
+                id,
+                source: { kind: "api-key", provider: ApiProvider.NANO_GPT },
+                cashCost: { basis: "reported", usd: 3 },
+                listValue: { basis: "unavailable" },
+                settlement: "completed-turn",
+                evidence: {
+                  provider: ApiProvider.NANO_GPT,
+                  providerModel: null,
+                  upstreamProvider: null,
+                  requestCount: 1,
+                  providerRequestIds: [providerRequestId],
+                  attempts: [],
+                  nativeReportedUsd: null,
+                  quotaShare: null,
+                },
               },
-            },
-          };
-        }),
+            };
+          },
+        ),
       );
       const { t } = scopedTranslation.scopedT(defaultLocale);
       const result = await FinanceMarginGuardRepository.check(
@@ -281,7 +318,9 @@ describe("margin guard repository", () => {
       });
     } finally {
       await db.delete(agentUsageLedger).where(eq(agentUsageLedger.runId, runId));
-      await db.delete(providerGenerationAttempts).where(eq(providerGenerationAttempts.id, attemptId));
+      await db
+        .delete(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, attemptId));
       await db.delete(financeProviderSnapshots).where(eq(financeProviderSnapshots.id, snapshotId));
     }
   });
@@ -339,11 +378,7 @@ describe("margin guard repository", () => {
   });
 
   it("uses the last closed UTC day as its window", () => {
-    expect(
-      FinanceMarginGuardRepository.window(
-        new Date("2026-12-06T07:37:12.000Z"),
-      ),
-    ).toEqual({
+    expect(FinanceMarginGuardRepository.window(new Date("2026-12-06T07:37:12.000Z"))).toEqual({
       from: new Date("2026-12-05T00:00:00.000Z"),
       to: new Date("2026-12-06T00:00:00.000Z"),
     });
@@ -417,13 +452,7 @@ describe("margin guard repository", () => {
     );
     expect(
       models
-        .map((m) => [
-          m.modelId,
-          m.ledgerCostUsd,
-          m.absorbedCostUsd,
-          m.absorbedAttempts,
-          m.credits,
-        ])
+        .map((m) => [m.modelId, m.ledgerCostUsd, m.absorbedCostUsd, m.absorbedAttempts, m.credits])
         .toSorted((a, b) => String(a[0]).localeCompare(String(b[0]))),
     ).toEqual([
       ["grok-imagine-video-1.5-lite", 0, 0.3, 2, 0],
@@ -496,8 +525,7 @@ describe("margin guard repository", () => {
         t,
         new Date("2031-05-05T07:38:00Z"),
         {
-          apiKey: (source) =>
-            source === FinanceSource.NANO_GPT ? "test-nano-key" : undefined,
+          apiKey: (source) => (source === FinanceSource.NANO_GPT ? "test-nano-key" : undefined),
           http: (req) => {
             requestUrls.push(req.url);
             return Promise.resolve({
@@ -524,9 +552,7 @@ describe("margin guard repository", () => {
       await db
         .delete(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.id, attemptId));
-      await db
-        .delete(financeProviderSnapshots)
-        .where(eq(financeProviderSnapshots.id, snapshotId));
+      await db.delete(financeProviderSnapshots).where(eq(financeProviderSnapshots.id, snapshotId));
     }
   });
 
@@ -550,8 +576,7 @@ describe("margin guard repository", () => {
         t,
         new Date("2031-05-07T07:38:00Z"),
         {
-          apiKey: (source) =>
-            source === FinanceSource.NANO_GPT ? "test-nano-key" : undefined,
+          apiKey: (source) => (source === FinanceSource.NANO_GPT ? "test-nano-key" : undefined),
           http: () => Promise.resolve({ status: 503, json: null }),
         },
       );
@@ -563,9 +588,7 @@ describe("margin guard repository", () => {
         unexplainedUsd: 4.5,
       });
     } finally {
-      await db
-        .delete(financeProviderSnapshots)
-        .where(eq(financeProviderSnapshots.id, snapshotId));
+      await db.delete(financeProviderSnapshots).where(eq(financeProviderSnapshots.id, snapshotId));
     }
   });
 });

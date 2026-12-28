@@ -12,6 +12,7 @@
  *    absorbed cost of the model's attempts (billed by the provider, charged
  *    to no user) against the credits charged that day. Media models are
  *    always checked; any other model once it has absorbed attempts.
+ *  - paid model usage: matched cost and paid debit for each model and route.
  * Rows charged at provider cost on purpose (provider-billed media refusals,
  * Max 2026-12-13: "charge the user at cost") carry no markup by design. Both
  * checks leave them out of cost and credits and list them on their own line,
@@ -30,7 +31,7 @@ import {
 
 import { reconcileSpend, type SpendEvidence } from "../spend-evidence";
 
-/** Minimum window volume before a margin is judged (smaller is noise). */
+/** Minimum window volume for an operating margin check. */
 export const MARGIN_GUARD_MIN_PROVIDER_COST_USD = 2;
 export const MARGIN_GUARD_MIN_MODEL_CREDITS = 100;
 /** Wallet hours with spend evidence required out of the 24 in the window. */
@@ -99,6 +100,8 @@ export interface ModelWindowTotals {
   absorbedCostUsd: number;
   absorbedAttempts: number;
   credits: number;
+  /** Paid debit and its share of recorded supplier cost, excluding refusals at cost. */
+  paidUsage?: { credits: number; ledgerCostUsd: number; jobs: number };
   /** Cash per recorded cost USD (the provider's funding fee). */
   costCashFactor: number;
   /** Rows charged at provider cost by design, kept out of the fields above. */
@@ -109,6 +112,7 @@ export interface ModelWindowTotals {
 
 export interface MarginFinding {
   scope: "provider" | "model";
+  paidUsage?: true;
   key: string;
   cashUsd: number;
   /** Part of cashUsd from absorbed attempts. */
@@ -142,38 +146,44 @@ export function evaluateMargins(input: {
   for (const provider of input.providers) {
     if (
       provider.walletHours < MARGIN_GUARD_MIN_WALLET_HOURS ||
-      Math.max(provider.walletUsd, provider.ledgerCostUsd) <
-        MARGIN_GUARD_MIN_PROVIDER_COST_USD
+      Math.max(provider.walletUsd, provider.ledgerCostUsd) < MARGIN_GUARD_MIN_PROVIDER_COST_USD
     ) {
       continue;
     }
     // At-cost rows debit the wallet by their ledger cost and earn no markup
     // by design: both sides of the margin leave them out.
     const cashUsd =
-      Math.max(0, provider.walletUsd - (provider.atCostUsd ?? 0)) *
-      provider.walletCashFactor;
-    const credits = Math.max(
-      0,
-      provider.credits - (provider.atCostCredits ?? 0),
-    );
+      Math.max(0, provider.walletUsd - (provider.atCostUsd ?? 0)) * provider.walletCashFactor;
+    const credits = Math.max(0, provider.credits - (provider.atCostCredits ?? 0));
     checked.push({
       scope: "provider",
       key: provider.label,
       cashUsd,
       // Already inside the wallet debits; shown so the line explains itself.
-      absorbedCashUsd: Math.min(
-        provider.absorbedCostUsd * provider.walletCashFactor,
-        cashUsd,
-      ),
+      absorbedCashUsd: Math.min(provider.absorbedCostUsd * provider.walletCashFactor, cashUsd),
       revenueUsd: credits * PAID_NET_CASH_PER_CREDIT_USD,
       netMargin: netMargin(cashUsd, credits),
       jobs: null,
     });
   }
   for (const model of input.models) {
+    const key = `${model.modelId} (${model.apiProvider})`;
+    const paid = model.paidUsage;
+    if (paid && paid.credits > 0 && paid.ledgerCostUsd > 0) {
+      const cashUsd = paid.ledgerCostUsd * model.costCashFactor;
+      checked.push({
+        scope: "model",
+        paidUsage: true,
+        key,
+        cashUsd,
+        absorbedCashUsd: 0,
+        revenueUsd: paid.credits * PAID_NET_CASH_PER_CREDIT_USD,
+        netMargin: netMargin(cashUsd, paid.credits),
+        jobs: paid.jobs,
+      });
+    }
     const absorbedCashUsd = model.absorbedCostUsd * model.costCashFactor;
-    const cashUsd =
-      model.ledgerCostUsd * model.costCashFactor + absorbedCashUsd;
+    const cashUsd = model.ledgerCostUsd * model.costCashFactor + absorbedCashUsd;
     // A thin model is still judged once its absorbed cost alone is material:
     // that is money lost on calls nobody paid for.
     if (
@@ -185,7 +195,7 @@ export function evaluateMargins(input: {
     }
     checked.push({
       scope: "model",
-      key: `${model.modelId} (${model.apiProvider})`,
+      key,
       cashUsd,
       absorbedCashUsd,
       revenueUsd: model.credits * PAID_NET_CASH_PER_CREDIT_USD,
@@ -203,10 +213,10 @@ export function evaluateMargins(input: {
 export function formatFinding(finding: MarginFinding): string {
   const jobs = finding.jobs === null ? "" : `, ${finding.jobs} jobs`;
   const absorbed =
-    finding.absorbedCashUsd > 0
-      ? ` incl. absorbed $${finding.absorbedCashUsd.toFixed(2)}`
-      : "";
-  return `${finding.scope === "provider" ? "Provider" : "Model"} ${finding.key}: ${(finding.netMargin * 100).toFixed(1)}% net (cash $${finding.cashUsd.toFixed(2)}${absorbed} vs net revenue $${finding.revenueUsd.toFixed(2)}${jobs})`;
+    finding.absorbedCashUsd > 0 ? ` incl. absorbed $${finding.absorbedCashUsd.toFixed(2)}` : "";
+  const label = finding.scope === "provider" ? "Provider" : "Model";
+  const basis = finding.paidUsage ? " (paid usage)" : "";
+  return `${label} ${finding.key}${basis}: ${(finding.netMargin * 100).toFixed(1)}% net (cash $${finding.cashUsd.toFixed(2)}${absorbed} vs net revenue $${finding.revenueUsd.toFixed(2)}${jobs})`;
 }
 
 /**
@@ -237,14 +247,9 @@ export function formatCutOffCarried(totals: CutOffCarriedTotals): string {
 }
 
 /** Use tracked costs as additional evidence when they exceed ledger plus absorbed. */
-export function reconcileProvider(
-  provider: ProviderWindowTotals,
-): ProviderReconcile {
+export function reconcileProvider(provider: ProviderWindowTotals): ProviderReconcile {
   const recorded = provider.ledgerCostUsd + provider.absorbedCostUsd;
-  const additionalAttemptCostUsd = Math.max(
-    0,
-    (provider.reportedAttemptCostUsd ?? 0) - recorded,
-  );
+  const additionalAttemptCostUsd = Math.max(0, (provider.reportedAttemptCostUsd ?? 0) - recorded);
   return {
     ...reconcileSpend({
       debitUsd: provider.walletUsd,
