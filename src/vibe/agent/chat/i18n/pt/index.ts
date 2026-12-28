@@ -294,7 +294,6 @@ export const translations: typeof enTranslations = {
     newChat: "Nova conversa",
     publicThreadCategoryRequired:
       "Escolha uma pasta de categoria para as conversas públicas.",
-    privateChats: "Conversas privadas",
     search: "Buscar",
     delete: "Excluir",
     cancel: "Cancelar",

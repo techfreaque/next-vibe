@@ -291,7 +291,6 @@ export const translations: typeof enTranslations = {
   common: {
     newChat: "Chat baru",
     publicThreadCategoryRequired: "Pilih folder kategori untuk chat publik.",
-    privateChats: "Chat pribadi",
     search: "Cari",
     delete: "Hapus",
     cancel: "Batal",
