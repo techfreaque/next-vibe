@@ -1460,6 +1460,9 @@ export async function middleware(
         routeSegments.length === 7 &&
         (request.method === "GET" || request.method === "HEAD");
       const attachment = attachmentRequest ? parseStorageFileRef(path) : null;
+      const attachmentLinkVia = attachmentRequest
+        ? attachmentLinkViaOf(request.nextUrl.searchParams)
+        : null;
       const fetchUser = request.headers.get("sec-fetch-user");
       const acceptsHtml = /(?:^|,)\s*text\/html\s*(?:[,;]|$)/i.test(
         request.headers.get("accept") ?? "",
@@ -1575,7 +1578,7 @@ export async function middleware(
           fetcher,
           // Which in-app path handed out this unsigned link (null: a link
           // from outside the app).
-          attachmentLinkVia: attachmentLinkViaOf(request.nextUrl.searchParams),
+          attachmentLinkVia,
           httpCaller: externalCaller,
           refusalGuardEvidence: guardEvidence,
           attachmentTargetTag: createHash("sha256")
@@ -1706,6 +1709,21 @@ export async function middleware(
                 ? "single-segment-api-without-fetch-metadata"
                 : "other-api";
       const caller = describeHttpCaller(request, verifiedSession);
+      if (
+        attachment &&
+        request.method === "HEAD" &&
+        fetchMode === "navigate" &&
+        fetchDestination === "document" &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie") &&
+        !mayBeOwnClient(caller) &&
+        caller.requestContext?.apiCredentialPresent !== true
+      ) {
+        // A tab navigates to a file with GET. An HTTP fetcher can copy
+        // navigation headers onto HEAD, but it has no app identity to lose.
+        return refuseExternalAttachmentFetcher("external-head-probe");
+      }
       const browserAutomation = identifyBrowserAutomation(userAgent ?? "");
       const botLikeCaller =
         !caller.userId &&
@@ -1990,7 +2008,14 @@ export async function middleware(
         ),
         requestId,
         // Signals of this occurrence for the row's recent_evidence ring.
-        occurrenceEvidence: refusalOccurrenceEvidence(caller, request.headers),
+        occurrenceEvidence: {
+          ...refusalOccurrenceEvidence(caller, request.headers),
+          ...(attachmentRequest && {
+            attachmentLinkVia,
+            attachmentMethod: request.method,
+            attachmentReferer: caller.requestContext?.referer ?? null,
+          }),
+        },
         path: attachmentRequest
           ? safePath.replace(/\/[^/]+\/[^/]+\/?$/, "/:id/:id")
           : safePath,
@@ -1998,7 +2023,7 @@ export async function middleware(
         // (fallback / md / copy); null on a thread file means a link from
         // outside the app (prod j0n461orP0hAqWSU).
         ...(attachmentRequest && {
-          attachmentLinkVia: attachmentLinkViaOf(request.nextUrl.searchParams),
+          attachmentLinkVia,
         }),
         method: request.method,
         reason,

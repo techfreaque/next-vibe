@@ -1446,6 +1446,48 @@ it("counts cookie-less browser-internal attachment revalidations instead of warn
   ).toEqual([]);
 });
 
+it("keeps a document HEAD probe refused and preserves app-attributed failures", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const error = mock<EndpointLogger["error"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    error,
+  });
+  const head = (ip: string): NextRequest => {
+    const incoming = request(
+      `/api/${defaultLocale}/vibe/agent/chat/threads/files/example-token/example-file.png`,
+      "HEAD",
+    );
+    incoming.headers.delete("cookie");
+    incoming.headers.set("sec-fetch-site", "none");
+    incoming.headers.set("sec-fetch-mode", "navigate");
+    incoming.headers.set("sec-fetch-dest", "document");
+    incoming.headers.set("x-forwarded-for", ip);
+    return incoming;
+  };
+  const external = await middleware(head("192.0.2.77"), options);
+  expect(external.status).toBe(401);
+  expect(external.headers.get("cache-control")).toBe("private, no-store");
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
+    expect.objectContaining({ method: "HEAD", fetcher: "external-head-probe" }),
+  );
+  const app = head("192.0.2.78");
+  app.headers.set(PAGE_BUILD_HEADER_NAME, "fixture-build");
+  expect((await middleware(app, options)).status).toBe(401);
+  expect(error).toHaveBeenCalledWith(
+    "API identity rejected in middleware",
+    expect.objectContaining({
+      occurrenceEvidence: expect.objectContaining({
+        attachmentMethod: "HEAD",
+        attachmentLinkVia: null,
+      }),
+    }),
+  );
+});
+
 it("names the in-app origin of a refused unsigned thread file link", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();
