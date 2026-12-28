@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "SillyTavern के विकल्प (2026): बिना इंस्टॉल ब्राउज़र रोलप्ले",
+    title: "अनसेंसर्ड AI रोलप्ले के लिए SillyTavern के विकल्प",
     description:
-      "Node.js और Termux के झंझट के बिना अनसेंसर्ड AI रोलप्ले। ब्राउज़र और iPhone पर चलने वाले SillyTavern विकल्प, RisuAI, KoboldCpp और {{appName}} की तुलना।",
+      "अनसेंसर्ड AI रोलप्ले के लिए फ़ोन के ब्राउज़र में चलने वाले ऐप और अपने डिवाइस पर इंस्टॉल होने वाले टूल की तुलना करें। जानें कि {{appName}} और दूसरे विकल्पों के साथ कैसे शुरू करें।",
     category: "तुलना",
     imageAlt: "SillyTavern के विकल्प, होस्टेड और लोकल, तुलना",
     keywords:

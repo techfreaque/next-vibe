@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "SillyTavern Alternativen (2026): Browser & lokales RP",
+    title: "SillyTavern-Alternativen für unzensiertes KI-Rollenspiel",
     description:
-      "Ohne Node.js oder Termux: Vergleiche SillyTavern-Alternativen für unzensiertes KI-Rollenspiel im Browser, am iPhone, mit RisuAI, KoboldCpp und {{appName}}.",
+      "Vergleiche Browser-Apps fürs unzensierte KI-Rollenspiel auf dem Handy mit lokal installierbaren Programmen. So unterscheiden sich {{appName}} und die anderen beim Einstieg.",
     category: "Vergleich",
     imageAlt: "SillyTavern Alternativen, gehostet und lokal, im Vergleich",
     keywords:

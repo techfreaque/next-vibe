@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "SillyTavern Alternatives (2026): Browser & Local Roleplay",
+    title: "SillyTavern Alternatives for Uncensored AI Roleplay",
     description:
-      "Skip Node.js and Termux. Compare SillyTavern alternatives for uncensored AI roleplay: browser apps that work on iPhone, RisuAI, KoboldCpp and {{appName}}.",
+      "Compare browser apps for uncensored AI roleplay on your phone with tools you can run locally. See where {{appName}} fits and what each option takes to set up.",
     category: "Comparison",
     imageAlt: "SillyTavern alternatives, hosted and local, compared",
     keywords:
