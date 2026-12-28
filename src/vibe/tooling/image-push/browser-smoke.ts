@@ -214,7 +214,7 @@ async function checkCandidatePage(
   page.on("pageerror", pageError);
   page.on("response", failedResponse);
   try {
-    const response = await page.goto(path, { waitUntil: "load" });
+    const response = await page.goto(path, { waitUntil: "domcontentloaded" });
     const guestRemote = !signedIn && path.endsWith("/subscription/remote");
     if ((guestRemote || expectMissing) && response?.status() === 404) {
       return errors;
