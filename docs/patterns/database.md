@@ -552,6 +552,19 @@ CREATE TABLE IF NOT EXISTS "leads" (
 );
 ```
 
+### Changing a database function's signature (expand, then contract)
+
+Database functions (`defineDbFunction`) are deployed with `CREATE OR REPLACE` at every start. A new parameter list is a new overload: the old one stays and old servers keep calling it. Two servers run different builds during a rolling deploy, and `:rollback` images run old code again, so a signature changes in two releases:
+
+1. **Expand (release N):** add the new signature and move every caller to it. The old overload stays in Postgres.
+2. **Contract (release N+2 at the earliest):** drop the old overload in a migration, in a commit made only after release N+1 runs on every node and the image kept for rollback is N+1 or newer (check with `vibe ops-deploy --mode=verify`, node revisions). A migration runs when the first node starts, so dropping earlier breaks the node that still runs the old code. The migration is a hand-written SQL file with its journal entry and snapshot (as `drizzle/20261202062325_drop_legacy_credits_pool_balance.sql` did), and names the exact old signature:
+
+```sql
+DROP FUNCTION IF EXISTS public.credits_get_pool_balance(uuid, uuid, numeric);
+```
+
+That statement is the pending contract step of `getPoolBalance` (the month became a fourth parameter, `p_period_id`, in 14bdaf700b). Before writing it, grep the repo (`src`, `scripts`, `ha`, `drizzle`) for `credits_get_pool_balance`: only `src/credits/db-functions.ts` and old migrations may name it.
+
 ---
 
 ## Common Patterns
