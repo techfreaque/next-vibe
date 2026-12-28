@@ -34,6 +34,7 @@ import { ApiProvider } from "../../../models/models";
 import { mergeProviderJobIds } from "../../../shared/provider-job-id";
 import type { OpenUncensoredCharge } from "../../providers/openuncensored";
 import type { RouteFailoverCharge } from "../../providers/route-failover";
+import { publicFailureReason } from "../../providers/shared/provider-failure-detail";
 import { isProviderRequestFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import { RESPONSE_SHAPE_METADATA_KEY } from "../../providers/shared/streaming-tool-call-processor";
 import {
@@ -1598,6 +1599,9 @@ export async function complete(
         sequenceId: ctx.lastSequenceId,
         user,
         causeKey: errorKey,
+        refusal: providerFailed
+          ? publicFailureReason(state.p.timing?.latestProviderFailure())
+          : undefined,
       });
     }
   } else {
@@ -1740,6 +1744,9 @@ export async function complete(
         sequenceId: ctx.lastSequenceId,
         user,
         causeKey: emptyKey,
+        refusal: providerFailed
+          ? publicFailureReason(state.p.timing?.latestProviderFailure())
+          : undefined,
       });
     }
   }
