@@ -83,6 +83,11 @@ export const translations: typeof enTranslations = {
         description: "Grund für die Rückerstattung",
         placeholder: "Grund eingeben",
       },
+      confirmationId: {
+        label: "Bestätigungs-ID",
+        description:
+          "Mit derselben ID kannst du eine Anfrage ohne Antwort wiederholen: Erstattet wird nur einmal.",
+      },
       metadata: {
         label: "Metadaten",
         description: "Zusätzliche Rückerstattungsmetadaten",

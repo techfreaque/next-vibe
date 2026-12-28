@@ -26,22 +26,38 @@ const PAID_MINOR = 2000;
 
 /** Refunds one charge; `die` cuts the connection before or after it did. */
 function fakeStripe(): {
-  refunds: { id: string; amount: number; key: string }[];
+  refunds: {
+    id: string;
+    amount: number;
+    key: string;
+    confirmationId: string | null;
+  }[];
   die: { at?: "before" | "after" };
+  state: { status: Stripe.Refund["status"] };
 } {
-  const refunds: { id: string; amount: number; key: string }[] = [];
+  const refunds: ReturnType<typeof fakeStripe>["refunds"] = [];
   const die: { at?: "before" | "after" } = {};
+  const state: { status: Stripe.Refund["status"] } = { status: "succeeded" };
   const refunded = (): number =>
     refunds.reduce((sum, { amount }) => sum + amount, 0);
   const toRefund = ({
     id,
     amount,
+    confirmationId,
   }: {
     id: string;
     amount: number;
+    confirmationId: string | null;
   }): Pick<
     Stripe.Refund,
-    "id" | "amount" | "charge" | "created" | "currency" | "object" | "status"
+    | "id"
+    | "amount"
+    | "charge"
+    | "created"
+    | "currency"
+    | "metadata"
+    | "object"
+    | "status"
   > => ({
     id,
     object: "refund",
@@ -49,7 +65,8 @@ function fakeStripe(): {
     charge: "ch_fixture",
     created: 1_800_000_000,
     currency: "eur",
-    status: "succeeded",
+    status: state.status,
+    metadata: confirmationId ? { confirmationId } : {},
   });
   const answer = async (
     url: string | Request | URL,
@@ -80,10 +97,14 @@ function fakeStripe(): {
     const key = new Headers(init.headers).get("Idempotency-Key") ?? "";
     let refund = refunds.find((known) => known.key === key);
     if (!refund) {
-      const amount =
-        Number(new URLSearchParams(String(init.body)).get("amount")) ||
-        PAID_MINOR - refunded();
-      refund = { id: `re_${refunds.length + 1}`, amount, key };
+      const body = new URLSearchParams(String(init.body));
+      const amount = Number(body.get("amount")) || PAID_MINOR - refunded();
+      refund = {
+        id: `re_${refunds.length + 1}`,
+        amount,
+        key,
+        confirmationId: body.get("metadata[confirmationId]"),
+      };
       refunds.push(refund);
     }
     return die.at === "after"
@@ -98,7 +119,7 @@ function fakeStripe(): {
       ),
     }),
   );
-  return { refunds, die };
+  return { refunds, die, state };
 }
 
 describe("admin refund through Stripe", () => {
@@ -137,10 +158,11 @@ describe("admin refund through Stripe", () => {
 
   const refund = (
     amount?: number,
+    confirmationId?: string,
   ): ReturnType<typeof stripeAdminTools.createRefund> =>
     stripeAdminTools.createRefund(
       userId,
-      { transactionId, amount },
+      { transactionId, amount, confirmationId },
       defaultLocale,
       logger,
     );
@@ -172,6 +194,45 @@ describe("admin refund through Stripe", () => {
     expect((await refund(5)).success).toBe(true);
     expect(stripe.refunds).toHaveLength(2);
     expect(await booked()).toEqual([{ amount: "10.00" }]);
+  });
+
+  it("counts a confirmed refund once and a second confirmed one of the same amount again", async () => {
+    const stripe = fakeStripe();
+    const [first, second] = [crypto.randomUUID(), crypto.randomUUID()];
+    expect((await refund(5, first)).success).toBe(true);
+    // The answer got lost and the same confirmation arrives again.
+    const retried = await refund(7, first);
+    expect(retried.success && retried.data.refund.amount).toBe(5);
+    expect(stripe.refunds).toHaveLength(1);
+    expect((await refund(5, second)).success).toBe(true);
+    expect(stripe.refunds).toHaveLength(2);
+    expect(await booked()).toEqual([{ amount: "10.00" }]);
+  });
+
+  it("only looks up an existing confirmation after a full refund", async () => {
+    const stripe = fakeStripe();
+    const confirmationId = crypto.randomUUID();
+    expect((await refund(undefined, confirmationId)).success).toBe(true);
+    await db
+      .update(paymentTransactions)
+      .set({ status: PaymentStatus.REFUNDED })
+      .where(eq(paymentTransactions.id, transactionId));
+    expect((await refund(undefined, confirmationId)).success).toBe(true);
+    expect((await refund(undefined, crypto.randomUUID())).success).toBe(false);
+    expect(stripe.refunds).toHaveLength(1);
+  });
+
+  it("books the refund only after Stripe confirms it", async () => {
+    const stripe = fakeStripe();
+    const confirmationId = crypto.randomUUID();
+    stripe.state.status = "pending";
+    const pending = await refund(5, confirmationId);
+    expect(pending.success && pending.data.refund.status).toBe("pending");
+    expect(await booked()).toEqual([]);
+    stripe.state.status = "succeeded";
+    expect((await refund(5, confirmationId)).success).toBe(true);
+    expect(await booked()).toEqual([{ amount: "5.00" }]);
+    expect(stripe.refunds).toHaveLength(1);
   });
 
   it("sends two clicks at the same moment once", async () => {

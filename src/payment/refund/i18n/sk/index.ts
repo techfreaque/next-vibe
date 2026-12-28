@@ -82,6 +82,11 @@ export const translations: typeof enTranslations = {
         description: "Dôvod náhrady",
         placeholder: "Zadajte dôvod",
       },
+      confirmationId: {
+        label: "ID potvrdenia",
+        description:
+          "Ak odpoveď neprišla, zopakuj žiadosť s rovnakým ID: peniaze sa vrátia iba raz.",
+      },
       metadata: {
         label: "Metadáta",
         description: "Doplňujúce metadáta o vrátení platby",

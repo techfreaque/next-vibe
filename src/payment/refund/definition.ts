@@ -97,6 +97,16 @@ const { POST } = createEndpoint({
         schema: z.record(z.string(), z.string()).optional(),
       }),
 
+      /** One per confirmed refund: repeating a request never pays twice. */
+      confirmationId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "form.fields.confirmationId.label" as const,
+        description: "form.fields.confirmationId.description" as const,
+        hidden: true,
+        schema: z.uuid().optional(),
+      }),
+
       // RESPONSE FIELDS
       success: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

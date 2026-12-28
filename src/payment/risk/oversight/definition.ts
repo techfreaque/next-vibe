@@ -192,6 +192,21 @@ const { GET } = createEndpoint({
           }),
         ),
       }),
+      cryptoRefunds: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "view.cryptoRefunds",
+        schema: z
+          .array(
+            z.object({
+              paymentTransactionId: z.uuid(),
+              userId: z.uuid().nullable(),
+              amount: z.coerce.number(),
+              currency: z.enum(CurrenciesArr),
+              openedAt: dateSchema,
+            }),
+          )
+          .default([]),
+      }),
     },
   }),
   errorTypes: {
@@ -239,6 +254,7 @@ const { GET } = createEndpoint({
       disputes: { view: OversightView.DISPUTES, page: 1, limit: 20 },
       idAppeals: { view: OversightView.ID_APPEALS, page: 1, limit: 20 },
       refundAppeals: { view: OversightView.REFUND_APPEALS, page: 1, limit: 20 },
+      cryptoRefunds: { view: OversightView.CRYPTO_REFUNDS, page: 1, limit: 20 },
     },
     responses: {
       default: {
@@ -250,6 +266,7 @@ const { GET } = createEndpoint({
         disputes: [],
         idAppeals: [],
         refundAppeals: [],
+        cryptoRefunds: [],
       },
     },
   },

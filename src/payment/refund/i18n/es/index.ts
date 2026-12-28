@@ -84,6 +84,11 @@ export const translations: typeof enTranslations = {
         description: "Motivo del reembolso",
         placeholder: "Introduce el motivo",
       },
+      confirmationId: {
+        label: "ID de confirmación",
+        description:
+          "Si no hubo respuesta, repite la solicitud con el mismo ID: el reembolso se hace una sola vez.",
+      },
       metadata: {
         label: "Metadatos",
         description: "Metadatos adicionales del reembolso",

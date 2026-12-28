@@ -1,6 +1,6 @@
 import "server-only";
 
-import { desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -26,6 +26,11 @@ import { RefundAppealStatus } from "../appeal/enum";
 import { paymentAttemptActivitySchema } from "../attempt-rules";
 import { paymentRiskAssessments } from "../db";
 import { paymentHoldReviews } from "../hold-review/db";
+import {
+  manuallyBookableRefundStatuses,
+  protectiveRefundCases,
+  protectiveRefundPayments,
+} from "../protective-refund/db";
 import {
   oversightDisputeSchema,
   type PaymentRiskOversightRequest,
@@ -91,6 +96,7 @@ export class PaymentRiskOversightRepository {
       disputes: [],
       idAppeals: [],
       refundAppeals: [],
+      cryptoRefunds: [],
     };
 
     try {
@@ -230,6 +236,41 @@ export class PaymentRiskOversightRepository {
             .offset(offset);
           response.hasMore = rows.length > limit;
           response.refundAppeals = rows.slice(0, limit);
+          break;
+        }
+        case OversightView.CRYPTO_REFUNDS: {
+          const refund = protectiveRefundPayments;
+          const payment = paymentTransactions;
+          const rows = await db
+            .select({
+              paymentTransactionId: refund.paymentId,
+              userId: payment.userId,
+              amount: payment.amount,
+              currency: payment.currency,
+              openedAt: protectiveRefundCases.createdAt,
+            })
+            .from(refund)
+            .innerJoin(payment, eq(payment.id, refund.paymentId))
+            .innerJoin(
+              protectiveRefundCases,
+              eq(protectiveRefundCases.id, refund.caseId),
+            )
+            .where(
+              and(
+                eq(payment.provider, PaymentProvider.NOWPAYMENTS),
+                inArray(refund.status, manuallyBookableRefundStatuses),
+              ),
+            )
+            .orderBy(
+              asc(protectiveRefundCases.createdAt),
+              asc(refund.paymentId),
+            )
+            .limit(limit + 1)
+            .offset(offset);
+          response.hasMore = rows.length > limit;
+          response.cryptoRefunds = rows
+            .slice(0, limit)
+            .map((row) => ({ ...row, amount: Number(row.amount) }));
           break;
         }
       }

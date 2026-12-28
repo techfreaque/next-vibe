@@ -28,6 +28,12 @@ export const protectiveRefundPaymentStatuses = [
   "awaiting_balance",
 ] as const;
 
+export const manuallyBookableRefundStatuses = [
+  "pending",
+  "failed",
+  "unsupported",
+] as const;
+
 export const protectiveRefundMembershipStatuses = [
   "pending",
   "dispatching",
@@ -52,6 +58,8 @@ export interface ProtectiveRefundReceipt {
   amountMinor: number;
   currency: string;
   refundedAt: string;
+  /** Admin who sent a crypto refund by hand and entered it. */
+  recordedBy?: string;
 }
 
 export const protectiveRefundCases = pgTable(

@@ -36,6 +36,7 @@ export const translations = {
     disputes: "Disputes and chargebacks",
     idAppeals: "API ID appeals",
     refundAppeals: "Protective refund appeals",
+    cryptoRefunds: "Crypto to refund by hand",
   },
   error: {
     validation: "Check the listing and page parameters.",

@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
     disputes: "विवाद और चार्जबैक",
     idAppeals: "API की पहचान जाँच पर अपील",
     refundAppeals: "एहतियाती रिफ़ंड पर अपील",
+    cryptoRefunds: "हाथ से लौटाने वाले क्रिप्टो भुगतान",
   },
   error: {
     validation: "चुनी हुई सूची और पेज की सेटिंग देखें।",

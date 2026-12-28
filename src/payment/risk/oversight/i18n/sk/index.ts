@@ -39,6 +39,7 @@ export const translations: typeof enTranslations = {
     disputes: "Spory a spätné zúčtovania",
     idAppeals: "Odvolania pri overovaní totožnosti pre API",
     refundAppeals: "Odvolania proti preventívnym refundáciám",
+    cryptoRefunds: "Krypto na ručné vrátenie",
   },
   error: {
     validation: "Skontrolujte zobrazenie a nastavenia stránkovania.",

@@ -22,7 +22,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type Stripe from "stripe";
 
 import { paymentRefunds, paymentTransactions } from "../../db";
-import { InvoiceStatus, PaymentProvider } from "../../enum";
+import { InvoiceStatus, PaymentProvider, PaymentStatus } from "../../enum";
 import type {
   PaymentInvoiceRequestOutput,
   PaymentInvoiceResponseOutput,
@@ -78,16 +78,26 @@ async function refundedMinor(transactionId: string): Promise<number> {
   return rows.reduce((sum, row) => sum + (decimalToMinor(row.amount) ?? 0), 0);
 }
 
-/** The latest refund Stripe holds beyond our records: an earlier request died. */
-async function findUnbookedRefund(
+/** Find the confirmed operation, or an unbooked refund from a legacy caller. */
+async function findExistingRefund(
   stripe: Stripe,
   paymentIntentId: string,
   bookedMinor: number,
+  confirmationId: string | undefined,
 ): Promise<Stripe.Refund | undefined> {
-  const { data } = await stripe.refunds.list({
+  const refunds = stripe.refunds.list({
     payment_intent: paymentIntentId,
     limit: 100,
   });
+  if (confirmationId) {
+    for await (const refund of refunds) {
+      if (refund.metadata?.["confirmationId"] === confirmationId) {
+        return refund;
+      }
+    }
+    return undefined;
+  }
+  const { data } = await refunds;
   const made = data.filter(
     ({ status }) => status !== "failed" && status !== "canceled",
   );
@@ -415,7 +425,15 @@ export class StripeAdminToolsImpl implements StripeAdminTools {
         });
       }
 
-      if (!canStartStripeRefund(transaction)) {
+      const canStart = canStartStripeRefund(transaction);
+      const canRetry =
+        data.confirmationId &&
+        transaction.status === PaymentStatus.REFUNDED &&
+        canStartStripeRefund({
+          ...transaction,
+          status: PaymentStatus.SUCCEEDED,
+        });
+      if (!canStart && !canRetry) {
         return fail({
           message: tRefund("post.errors.validation.ineligible"),
           errorType: ErrorResponseTypes.BAD_REQUEST,
@@ -460,37 +478,50 @@ export class StripeAdminToolsImpl implements StripeAdminTools {
         ? Math.round(data.amount * 100)
         : undefined;
       const bookedMinor = await refundedMinor(transaction.id);
-      const unbooked = await findUnbookedRefund(
+      const existing = await findExistingRefund(
         stripeClient,
         paymentIntentId,
         bookedMinor,
+        data.confirmationId,
       );
-      if (unbooked) {
-        logger.warn("Stripe already made this refund, booking it now", {
-          transactionId: data.transactionId,
-          refundId: unbooked.id,
+      if (!existing && !canStart) {
+        return fail({
+          message: tRefund("post.errors.validation.ineligible"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
+      const reason =
+        data.reason === "duplicate" || data.reason === "fraudulent"
+          ? data.reason
+          : "requested_by_customer";
       const refund =
-        unbooked ??
+        existing ??
         (await stripeClient.refunds.create(
           {
             payment_intent: paymentIntentId,
             amount: amountMinor,
-            reason:
-              data.reason === "duplicate" || data.reason === "fraudulent"
-                ? data.reason
-                : "requested_by_customer",
+            reason,
             metadata: {
               ...(transaction.userId ? { userId: transaction.userId } : {}),
               adminId: userId,
               transactionId: data.transactionId,
+              ...(data.confirmationId && {
+                confirmationId: data.confirmationId,
+              }),
             },
           },
           {
-            // The same request again is the same refund; a further partial
-            // refund starts from a higher booked amount.
-            idempotencyKey: `admin-refund-${transaction.id}-${amountMinor ?? "full"}-${bookedMinor}`,
+            // One key per confirmed refund. A caller without a confirmation
+            // counts as the same one until our records hold more refunded.
+            idempotencyKey: data.confirmationId
+              ? `admin-refund-${transaction.id}-${data.confirmationId}`
+              : [
+                  "admin-refund",
+                  transaction.id,
+                  bookedMinor,
+                  amountMinor ?? "full",
+                  reason,
+                ].join("-"),
           },
         ));
 
@@ -498,7 +529,7 @@ export class StripeAdminToolsImpl implements StripeAdminTools {
       // idempotent against this — cumulative fraction, never double-revoked).
       const chargeId =
         typeof refund.charge === "string" ? refund.charge : refund.charge?.id;
-      if (chargeId) {
+      if (chargeId && refund.status === "succeeded") {
         const charge = await stripeClient.charges.retrieve(chargeId);
         await recordProviderRefund(
           {

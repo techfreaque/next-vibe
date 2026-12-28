@@ -73,6 +73,9 @@ function RefundTransactionReview({
   const logger = useWidgetLogger();
   const { push } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.POST>();
+  // A retry after a lost answer is the same refund; the next refund starts a
+  // new form.
+  const [confirmationId] = useState(() => crypto.randomUUID());
   const onSubmit = useWidgetOnSubmit();
   const { isSubmitting } = useWidgetContext();
   const [review, setReview] = useState<RefundReview | null>(null);
@@ -208,6 +211,7 @@ function RefundTransactionReview({
     }
     confirmed.current = true;
     setReview(null);
+    form.setValue("confirmationId", confirmationId);
     onSubmit?.();
   };
 

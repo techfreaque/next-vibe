@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
     disputes: "Reklamationen und Rückbuchungen",
     idAppeals: "Einsprüche zur API-Identitätsprüfung",
     refundAppeals: "Einsprüche gegen vorsorgliche Erstattungen",
+    cryptoRefunds: "Krypto von Hand erstatten",
   },
   error: {
     validation: "Prüfen Sie die Ansicht und die Seitenangaben.",

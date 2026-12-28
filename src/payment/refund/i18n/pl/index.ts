@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   opsMail: {
     refunded: "Potwierdzono zwrot na kwotę {{amount}}.",
-    disputed: "Zarejestrowano spór dotyczący płatności kartą na kwotę {{amount}}.",
+    disputed:
+      "Zarejestrowano spór dotyczący płatności kartą na kwotę {{amount}}.",
     action: "Co zrobić",
     disputeNext: "Sprawdź spór i termin odpowiedzi.",
     noticeNext: "Sprawdź, czy klient otrzymał powiadomienie.",
@@ -81,6 +82,11 @@ export const translations: typeof enTranslations = {
         label: "Powód zwrotu",
         description: "Powód zwrotu",
         placeholder: "Wprowadź powód",
+      },
+      confirmationId: {
+        label: "Identyfikator potwierdzenia",
+        description:
+          "Gdy nie ma odpowiedzi, powtórz żądanie z tym samym identyfikatorem: zwrot pójdzie tylko raz.",
       },
       metadata: {
         label: "Metadane",

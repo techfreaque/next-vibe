@@ -133,6 +133,14 @@ export function PaymentRiskOversightWidget({
       ...(paymentId && { data: { paymentIds: paymentId } }),
     });
   };
+  const openRefundedByHand = async (
+    paymentId: string,
+    amount: number,
+  ): Promise<void> => {
+    const { default: byHand } =
+      await import("../protective-refund/by-hand/definition");
+    navigation.push(byHand.POST, { data: { paymentId, amount } });
+  };
   const openIdDecision = async (id: string): Promise<void> => {
     const { default: review } =
       await import("@/api-keys/unlock/review/definition");
@@ -161,12 +169,14 @@ export function PaymentRiskOversightWidget({
   const disputes = data?.disputes ?? [];
   const idAppeals = data?.idAppeals ?? [];
   const refundAppeals = data?.refundAppeals ?? [];
+  const cryptoRefunds = data?.cryptoRefunds ?? [];
   const empty =
     data &&
     payments.length +
       disputes.length +
       idAppeals.length +
-      refundAppeals.length ===
+      refundAppeals.length +
+      cryptoRefunds.length ===
       0;
   return (
     <WidgetShell className="gap-4">
@@ -545,6 +555,42 @@ export function PaymentRiskOversightWidget({
                   ? "reviewAppeal"
                   : "viewAppeal",
               )}
+            </Button>
+          )}
+        </SectionGroup>
+      ))}
+      {cryptoRefunds.map((refund) => (
+        <SectionGroup
+          key={refund.paymentTransactionId}
+          title={formatCurrency(refund.amount, refund.currency, locale)}
+          subtitle={formatTimestamp(refund.openedAt, locale)}
+        >
+          <DetailGrid>
+            <DetailField
+              label={t("account")}
+              value={refund.userId ?? ""}
+              mono
+            />
+            <DetailField
+              label={t("payment")}
+              value={refund.paymentTransactionId}
+              mono
+            />
+          </DetailGrid>
+          {interactive && (
+            <Button
+              className="mt-3 self-start"
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                void openRefundedByHand(
+                  refund.paymentTransactionId,
+                  refund.amount,
+                )
+              }
+            >
+              {protectiveRefundT("byHand.title")}
             </Button>
           )}
         </SectionGroup>

@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
     disputes: "Sengketa dan chargeback",
     idAppeals: "Banding verifikasi identitas untuk akses API",
     refundAppeals: "Banding atas pengembalian dana pencegahan",
+    cryptoRefunds: "Kripto untuk dikembalikan manual",
   },
   error: {
     validation: "Periksa tampilan dan pengaturan halaman.",
