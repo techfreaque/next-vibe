@@ -105,3 +105,14 @@ export async function hasNativeChatLease(
     .limit(1);
   return !!lease;
 }
+
+export async function readNativeClaim(
+  ownerId: string,
+  threadId: string,
+): Promise<NativeClaimRow | undefined> {
+  const [row] = await db
+    .select(nativeClaimFields)
+    .from(chatThreads)
+    .where(and(eq(chatThreads.id, threadId), eq(chatThreads.userId, ownerId)));
+  return row;
+}

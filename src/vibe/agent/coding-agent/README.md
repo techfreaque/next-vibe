@@ -35,7 +35,11 @@ vibe coding-agent-say fix-login --message="Also cover logout"
 vibe coding-agent-say check-auth --messageFile=.tmp/briefs/extra-check.md
 ```
 
-Codex and Antigravity accept messages during a turn (`delivered: true`). `coding-agent-say` never starts a turn. When no turn can take the message, and always for Claude Code, it is saved in order and added to the next `vibe coding-agent <name> --prompt=...` call (`queued: true`, `delivered: false`). Sending the same message again does not add a second copy. Interrupting a turn does not clear the queue; the next completed turn does.
+Every provider reads the message during its turn, after the tool call in progress (`delivered: true`). One that arrives as the turn ends still gets an answer in the same run. `coding-agent-say` never starts a run: without a running turn the message is saved in order and added to the next `vibe coding-agent <name> --prompt=...` call (`queued: true`, `delivered: false`). A message sent while an agent starts also answers `queued`, and joins the turn at its first step. Sending the same message again does not add a second copy.
+
+A Claude Code run ends when its background commands have ended too, because Claude continues when they finish. It takes messages and an interrupt until then.
+
+`coding-agent-interrupt` answers after the turn, the provider's process and every command below it have ended. Commands that detached themselves earlier and no longer belong to the agent keep running. A saved message stays for the next run.
 
 ## Monitor an agent or every agent
 

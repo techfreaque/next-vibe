@@ -67,6 +67,21 @@ export const emptyUsage = (): NativeUsage => ({
   cacheWriteTokens: 0,
 });
 
+export function addUsage(sum: NativeUsage, part: NativeUsage): NativeUsage {
+  const hour =
+    sum.cacheWrite1hTokens === undefined &&
+    part.cacheWrite1hTokens === undefined
+      ? undefined
+      : (sum.cacheWrite1hTokens ?? 0) + (part.cacheWrite1hTokens ?? 0);
+  return {
+    inputTokens: sum.inputTokens + part.inputTokens,
+    outputTokens: sum.outputTokens + part.outputTokens,
+    cacheReadTokens: sum.cacheReadTokens + part.cacheReadTokens,
+    cacheWriteTokens: sum.cacheWriteTokens + part.cacheWriteTokens,
+    ...(hour === undefined ? {} : { cacheWrite1hTokens: hour }),
+  };
+}
+
 /** Splits `mcp__<server>__<tool>` into its parts; returns undefined for built-in tool names. */
 export function splitMcpToolName(
   name: string,

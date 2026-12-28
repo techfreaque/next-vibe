@@ -50,7 +50,7 @@ vibe coding-agent-list
 vibe coding-agent-list --name=<name> --lines=30
 vibe coding-agent-list --name=<name> --lines=0
 
-# Steer or stop a running Codex/Antigravity turn
+# Message or stop a running agent
 vibe coding-agent-say --name=<name> --messageFile=<file>
 vibe coding-agent-interrupt --name=<name>
 ```

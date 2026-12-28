@@ -367,10 +367,10 @@ export const translations = {
         title: "Steer Coding Agent",
         titleShort: "Steer Agent",
         description:
-          "Send guidance to a running agent. Codex and Antigravity receive it during the turn. If no turn can take it, and always for Claude Code, it waits for the next run of that name.",
+          "Send a message to a running agent. It reads it after its current tool call and acts on it. Without a running turn the message waits for the next run of that name.",
         success: {
           title: "Message Delivered",
-          description: "Steering message delivered to the running agent.",
+          description: "The running agent has the message.",
         },
         fields: {
           message: {
@@ -382,7 +382,7 @@ export const translations = {
             description:
               "Path to a file containing the steering message, relative to the current working directory.",
           },
-          queued: { label: "Queued for the next turn" },
+          queued: { label: "Waiting for the agent's next step or run" },
           delivered: {
             label: "Delivered",
           },
@@ -394,14 +394,14 @@ export const translations = {
         title: "Interrupt Coding Agent",
         titleShort: "Interrupt Agent",
         description:
-          "Interrupt a running Codex, Antigravity or Claude Code turn. Reuse the name to resume.",
+          "Stop a running agent's turn and every command it is running. Reuse the name to resume.",
         success: {
-          title: "Interrupt Requested",
-          description: "Interrupt signal processed for the coding agent.",
+          title: "Agent Stopped",
+          description: "The turn and its commands have ended.",
         },
         fields: {
           interrupted: {
-            label: "Interrupt Sent",
+            label: "Stopped",
           },
           noInterrupt: {
             label: "No active turn",

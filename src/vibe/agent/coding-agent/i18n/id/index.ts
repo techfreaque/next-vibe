@@ -369,10 +369,10 @@ export const translations: typeof enTranslations = {
         title: "Arahkan agen coding",
         titleShort: "Arahkan agen",
         description:
-          "Kirim arahan ke agen yang sedang berjalan. Codex dan Antigravity menerimanya saat giliran berlangsung. Jika tidak ada giliran yang bisa menerimanya, dan selalu untuk Claude Code, arahan menunggu proses berikutnya dengan nama itu.",
+          "Kirim pesan ke agen yang sedang berjalan. Agen membacanya setelah alat yang sedang dipakai selesai, lalu menindaklanjutinya. Jika tidak ada giliran aktif, pesan menunggu proses berikutnya dengan nama itu.",
         success: {
           title: "Pesan terkirim",
-          description: "Arahan sudah dikirim ke agen yang sedang berjalan.",
+          description: "Agen yang berjalan sudah menerima pesan.",
         },
         fields: {
           message: {
@@ -384,7 +384,7 @@ export const translations: typeof enTranslations = {
             description:
               "Lokasi file berisi arahan, relatif terhadap direktori kerja saat ini.",
           },
-          queued: { label: "Diantrekan untuk giliran berikutnya" },
+          queued: { label: "Menunggu langkah atau proses agen berikutnya" },
           delivered: {
             label: "Terkirim",
           },
@@ -396,14 +396,14 @@ export const translations: typeof enTranslations = {
         title: "Hentikan agen coding",
         titleShort: "Hentikan agen",
         description:
-          "Hentikan giliran Codex, Antigravity, atau Claude Code yang sedang berjalan. Gunakan nama yang sama untuk melanjutkan.",
+          "Hentikan giliran agen beserta semua perintah yang sedang dijalankannya. Gunakan nama yang sama untuk melanjutkan.",
         success: {
-          title: "Penghentian diminta",
-          description: "Sinyal untuk menghentikan agen coding sudah diproses.",
+          title: "Agen dihentikan",
+          description: "Giliran dan semua perintahnya sudah berakhir.",
         },
         fields: {
           interrupted: {
-            label: "Sinyal penghentian terkirim",
+            label: "Dihentikan",
           },
           noInterrupt: {
             label: "Tidak ada giliran aktif",

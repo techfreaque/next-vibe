@@ -67,7 +67,8 @@ export interface ControlServer {
     cwd: string,
     provider?: RunningInfo["provider"],
   ): void;
-  close(): void;
+  /** Resolves once every request in progress has its answer. */
+  close(): Promise<void>;
 }
 
 const liveInfoSchema = z.object({
@@ -96,6 +97,7 @@ export async function serveControl(
     provider: meta.provider,
   };
   const sockets = new Set<Socket>();
+  const answers = new Set<Promise<void>>();
   const server: Server = createServer((socket) => {
     sockets.add(socket);
     socket.once("close", () => sockets.delete(socket));
@@ -116,9 +118,15 @@ export async function serveControl(
         socket.destroy();
         return;
       }
-      void answer(raw, token, handlers, current).then((reply) =>
-        socket.end(`${JSON.stringify(reply)}\n`),
+      const answered = answer(raw, token, handlers, current).then(
+        (reply) =>
+          new Promise<void>((resolve) => {
+            socket.once("close", () => resolve());
+            socket.end(`${JSON.stringify(reply)}\n`, () => resolve());
+          }),
       );
+      answers.add(answered);
+      void answered.finally(() => answers.delete(answered));
     });
   });
   const port = await new Promise<number>((resolve, reject) => {
@@ -164,16 +172,17 @@ export async function serveControl(
     update: (threadId, cwd, provider = current.provider) => {
       current = { threadId, cwd, ...(provider && { provider }) };
     },
-    close: () => {
+    close: async () => {
       if (closed) {
         return;
       }
       closed = true;
       server.close();
+      removeIfUnchanged(file, JSON.stringify(info));
+      await Promise.allSettled(answers);
       for (const socket of sockets) {
         socket.destroy();
       }
-      removeIfUnchanged(file, JSON.stringify(info));
     },
   };
 }

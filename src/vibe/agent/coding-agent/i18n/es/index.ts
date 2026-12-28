@@ -376,10 +376,10 @@ export const translations: typeof enTranslations = {
         title: "Dirigir agente de programación",
         titleShort: "Dirigir agente",
         description:
-          "Envía indicaciones a un agente en marcha. Codex y Antigravity las reciben durante el turno. Si ningún turno puede recibirlas, y siempre con Claude Code, esperan a la próxima ejecución con ese nombre.",
+          "Envía un mensaje a un agente en marcha. Lo lee tras la herramienta que está usando y actúa en consecuencia. Si no hay ningún turno activo, espera a la próxima ejecución con ese nombre.",
         success: {
           title: "Mensaje entregado",
-          description: "Mensaje enviado al agente en ejecución.",
+          description: "El agente en marcha ya tiene el mensaje.",
         },
         fields: {
           message: {
@@ -391,7 +391,9 @@ export const translations: typeof enTranslations = {
             description:
               "Ruta de un archivo con el mensaje, relativa al directorio actual.",
           },
-          queued: { label: "En cola para el próximo turno" },
+          queued: {
+            label: "A la espera del próximo paso o ejecución del agente",
+          },
           delivered: {
             label: "Entregado",
           },
@@ -403,14 +405,14 @@ export const translations: typeof enTranslations = {
         title: "Interrumpir agente de programación",
         titleShort: "Interrumpir agente",
         description:
-          "Interrumpe un turno activo de Codex, Antigravity o Claude Code. Vuelve a usar el mismo nombre para retomar la conversación.",
+          "Detén el turno de un agente en marcha y todos los comandos que esté ejecutando. Usa el mismo nombre para retomarlo.",
         success: {
-          title: "Interrupción solicitada",
-          description: "Señal de interrupción procesada para el agente.",
+          title: "Agente detenido",
+          description: "El turno y sus comandos han terminado.",
         },
         fields: {
           interrupted: {
-            label: "Interrupción enviada",
+            label: "Detenido",
           },
           noInterrupt: {
             label: "Sin turno activo",

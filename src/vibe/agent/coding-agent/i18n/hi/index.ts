@@ -358,10 +358,10 @@ export const translations: typeof enTranslations = {
         title: "कोडिंग एजेंट को स्टीयर करें",
         titleShort: "एजेंट स्टीयर करें",
         description:
-          "चल रहे एजेंट को निर्देश भेजें। Codex और Antigravity को यह उसी टर्न में मिल जाता है। अगर कोई टर्न इसे नहीं ले सकता, और Claude Code में हमेशा, तो यह उसी नाम के अगले रन तक इंतज़ार करता है।",
+          "चल रहे एजेंट को मैसेज भेजें। मौजूदा टूल कॉल खत्म होते ही वह इसे पढ़कर उस पर काम करता है। अगर कोई टर्न नहीं चल रहा, तो मैसेज उसी नाम के अगले रन का इंतज़ार करता है।",
         success: {
           title: "मैसेज पहुँच गया",
-          description: "स्टीयरिंग मैसेज चल रहे एजेंट तक पहुँच गया।",
+          description: "चल रहे एजेंट को मैसेज मिल गया।",
         },
         fields: {
           message: {
@@ -373,7 +373,7 @@ export const translations: typeof enTranslations = {
             description:
               "स्टीयरिंग मैसेज वाली फ़ाइल का पाथ, मौजूदा वर्किंग डायरेक्टरी के सापेक्ष।",
           },
-          queued: { label: "अगले टर्न के लिए कतार में" },
+          queued: { label: "एजेंट के अगले स्टेप या रन का इंतज़ार" },
           delivered: {
             label: "पहुँच गया",
           },
@@ -385,14 +385,14 @@ export const translations: typeof enTranslations = {
         title: "कोडिंग एजेंट को रोकें",
         titleShort: "एजेंट रोकें",
         description:
-          "Codex, Antigravity या Claude Code का मौजूदा टर्न रोकें। बातचीत आगे बढ़ाने के लिए वही नाम दें।",
+          "चल रहे एजेंट का टर्न और उसकी सभी चालू कमांड रोकें। आगे बढ़ाने के लिए वही नाम दें।",
         success: {
-          title: "रोकने का अनुरोध भेजा गया",
-          description: "कोडिंग एजेंट के लिए इंटरप्ट सिग्नल प्रोसेस हो गया।",
+          title: "एजेंट रुक गया",
+          description: "टर्न और उसकी कमांड खत्म हो गई हैं।",
         },
         fields: {
           interrupted: {
-            label: "इंटरप्ट भेजा गया",
+            label: "रुक गया",
           },
           noInterrupt: {
             label: "कोई चालू टर्न नहीं",

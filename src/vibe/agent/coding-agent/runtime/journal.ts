@@ -336,14 +336,16 @@ export function readAgentMessages(
 export function acknowledgeAgentMessages(
   dir: string,
   name: string,
-  through: number,
+  ids: readonly number[],
 ): void {
   const db = openJournal(dir);
   try {
-    write(db, "DELETE FROM claude_queue WHERE name = ? AND id <= ?", [
-      name,
-      through,
-    ]);
+    for (const id of ids) {
+      write(db, "DELETE FROM claude_queue WHERE name = ? AND id = ?", [
+        name,
+        id,
+      ]);
+    }
   } finally {
     db.close();
   }

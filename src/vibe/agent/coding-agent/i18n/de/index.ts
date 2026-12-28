@@ -371,11 +371,10 @@ export const translations: typeof enTranslations = {
         title: "Coding-Agent steuern",
         titleShort: "Agent steuern",
         description:
-          "Gib einem laufenden Agenten Anweisungen. Codex und Antigravity erhalten sie noch im laufenden Durchgang. Kann gerade kein Durchgang sie annehmen, und bei Claude Code immer, warten sie auf den nächsten Start unter diesem Namen.",
+          "Schick einem laufenden Agenten eine Nachricht. Er liest sie nach dem aktuellen Tool-Aufruf und handelt danach. Läuft gerade nichts, wartet sie auf den nächsten Start unter diesem Namen.",
         success: {
           title: "Nachricht zugestellt",
-          description:
-            "Steuerungsnachricht an den laufenden Agenten übergeben.",
+          description: "Der laufende Agent hat die Nachricht.",
         },
         fields: {
           message: {
@@ -387,7 +386,9 @@ export const translations: typeof enTranslations = {
             description:
               "Pfad zu einer Datei mit der Nachricht, relativ zum Arbeitsverzeichnis.",
           },
-          queued: { label: "Für die nächste Runde gespeichert" },
+          queued: {
+            label: "Wartet auf den nächsten Schritt oder Start des Agenten",
+          },
           delivered: {
             label: "Zugestellt",
           },
@@ -399,14 +400,14 @@ export const translations: typeof enTranslations = {
         title: "Coding-Agent unterbrechen",
         titleShort: "Agent unterbrechen",
         description:
-          "Brich eine laufende Runde in Codex, Antigravity oder Claude Code ab. Unter demselben Namen kannst du sie später fortsetzen.",
+          "Stoppt die laufende Runde eines Agenten mit allen Befehlen, die er gerade ausführt. Unter demselben Namen kannst du sie später fortsetzen.",
         success: {
-          title: "Unterbrechung angefordert",
-          description: "Unterbrechungssignal an den Coding-Agent übermittelt.",
+          title: "Agent gestoppt",
+          description: "Die Runde und ihre Befehle sind beendet.",
         },
         fields: {
           interrupted: {
-            label: "Unterbrechung gesendet",
+            label: "Gestoppt",
           },
           noInterrupt: {
             label: "Kein laufender Durchlauf",

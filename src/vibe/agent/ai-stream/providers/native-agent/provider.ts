@@ -9,6 +9,7 @@ import type {
   LanguageModelV4StreamPart,
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
+import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -450,6 +451,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 priorCostUsd,
               });
               const requestId = crypto.randomUUID();
+              const over = Promise.withResolvers<void>();
               interrupt = async (): Promise<boolean> => {
                 await started;
                 return (
@@ -460,6 +462,8 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 );
               };
               const onAbort = (): void => {
+                // A command that exits now would leave the worker running.
+                trackBackgroundWork(over.promise);
                 void interrupt?.().catch((error: Error) => {
                   logger.error("[NativeAgent] Native worker interrupt failed", {
                     error: error.message,
@@ -523,6 +527,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 }
                 return result;
               } finally {
+                over.resolve();
                 abortSignal.removeEventListener("abort", onAbort);
               }
             }

@@ -377,10 +377,10 @@ export const translations: typeof enTranslations = {
         title: "Guider un agent de code",
         titleShort: "Guider l'agent",
         description:
-          "Envoyez une consigne à un agent en cours. Codex et Antigravity la reçoivent pendant le tour. Si aucun tour ne peut la prendre, et toujours avec Claude Code, elle attend le prochain lancement sous ce nom.",
+          "Envoyez un message à un agent en cours. Il le lit après l'outil qu'il utilise et en tient compte aussitôt. Si aucun tour n'est actif, le message attend le prochain lancement sous ce nom.",
         success: {
           title: "Message transmis",
-          description: "Le message a été envoyé à l'agent en cours.",
+          description: "L'agent en cours a reçu le message.",
         },
         fields: {
           message: {
@@ -392,7 +392,9 @@ export const translations: typeof enTranslations = {
             description:
               "Chemin d'un fichier contenant le message, relatif au dossier courant.",
           },
-          queued: { label: "En attente du prochain tour" },
+          queued: {
+            label: "En attente de la prochaine étape ou du prochain lancement",
+          },
           delivered: {
             label: "Transmis",
           },
@@ -404,14 +406,14 @@ export const translations: typeof enTranslations = {
         title: "Interrompre un agent de code",
         titleShort: "Interrompre l'agent",
         description:
-          "Interrompez un tour en cours dans Codex, Antigravity ou Claude Code. Relancez l’agent sous le même nom pour reprendre la conversation.",
+          "Arrêtez le tour d'un agent en cours et toutes les commandes qu'il exécute. Relancez-le sous le même nom pour reprendre.",
         success: {
-          title: "Interruption demandée",
-          description: "Demande d'interruption traitée pour l'agent de code.",
+          title: "Agent arrêté",
+          description: "Le tour et ses commandes sont terminés.",
         },
         fields: {
           interrupted: {
-            label: "Interruption envoyée",
+            label: "Arrêté",
           },
           noInterrupt: {
             label: "Aucun tour en cours",

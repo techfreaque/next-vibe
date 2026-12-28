@@ -372,10 +372,10 @@ export const translations: typeof enTranslations = {
         title: "Guida agente di programmazione",
         titleShort: "Guida agente",
         description:
-          "Invia indicazioni a un agente in esecuzione. Codex e Antigravity le ricevono durante il turno. Se nessun turno può riceverle, e sempre con Claude Code, attendono il prossimo avvio con quel nome.",
+          "Invia un messaggio a un agente in esecuzione. Lo legge dopo lo strumento che sta usando e ne tiene subito conto. Se nessun turno è attivo, il messaggio attende il prossimo avvio con quel nome.",
         success: {
           title: "Messaggio consegnato",
-          description: "Messaggio inviato all'agente in esecuzione.",
+          description: "L'agente in esecuzione ha ricevuto il messaggio.",
         },
         fields: {
           message: {
@@ -387,7 +387,7 @@ export const translations: typeof enTranslations = {
             description:
               "Percorso del file con il messaggio, relativo alla cartella corrente.",
           },
-          queued: { label: "In coda per il prossimo turno" },
+          queued: { label: "In attesa del prossimo passo o avvio dell'agente" },
           delivered: {
             label: "Consegnato",
           },
@@ -399,14 +399,14 @@ export const translations: typeof enTranslations = {
         title: "Interrompi agente di programmazione",
         titleShort: "Interrompi agente",
         description:
-          "Interrompi un turno attivo di Codex, Antigravity o Claude Code. Usa lo stesso nome per riprendere la conversazione.",
+          "Ferma il turno di un agente e tutti i comandi che sta eseguendo. Usa lo stesso nome per riprendere.",
         success: {
-          title: "Interruzione richiesta",
-          description: "Segnale di interruzione elaborato per l'agente.",
+          title: "Agente fermato",
+          description: "Il turno e i suoi comandi sono terminati.",
         },
         fields: {
           interrupted: {
-            label: "Interruzione inviata",
+            label: "Fermato",
           },
           noInterrupt: {
             label: "Nessun turno attivo",

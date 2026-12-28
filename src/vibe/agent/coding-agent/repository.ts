@@ -253,10 +253,7 @@ export const CodingAgentRouteRepository = {
         if (!saved) {
           return missingAgent(data.name);
         }
-        const session =
-          saved.provider === CodingAgentProvider.CLAUDE_CODE
-            ? undefined
-            : await nativeCodingThread(context, saved);
+        const session = await nativeCodingThread(context, saved);
         if (
           session &&
           session.claim.streamingState !== ThreadStreamingState.IDLE

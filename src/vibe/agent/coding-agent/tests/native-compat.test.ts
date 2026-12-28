@@ -3,7 +3,10 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
-import { makeHeadlessContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -21,8 +24,11 @@ import { runWithCreditUsageChannel } from "@/credits/usage-channel-context";
 import { ChatModelId } from "../../ai-stream/models";
 import { nativeProgress } from "../../ai-stream/providers/native-agent/progress";
 import { AiStreamRepository } from "../../ai-stream/repository";
+import * as claims from "../../ai-stream/repository/core/native-chat-lifecycle/claim";
+import * as steering from "../../ai-stream/repository/core/native-chat-lifecycle/steer";
 import * as names from "../../ai-stream/run/names/repository";
 import { scopedTranslation as streamTranslation } from "../../ai-stream/stream/i18n";
+import { ThreadStreamingState } from "../../chat/enum";
 import { isOwnerMetered } from "../../usage-meter/policy";
 import codingEndpoints from "../definition";
 import { CodingAgentProvider, Sandbox } from "../enum";
@@ -113,7 +119,7 @@ beforeEach(() => {
       update: (threadId, cwd, provider) => {
         Object.assign(running, { threadId, cwd, provider });
       },
-      close: () => {
+      close: async () => {
         live.delete(info.name);
       },
     };
@@ -475,6 +481,68 @@ for (const provider of [
     ).toHaveLength(2);
     await submit({ name, prompt: "Third turn" });
     expect(runAi.mock.calls[2]?.[0].data.prompt).toBe("Third turn");
+  });
+}
+
+for (const provider of [
+  CodingAgentProvider.CODEX,
+  CodingAgentProvider.CLAUDE_CODE,
+]) {
+  it(`gives a running ${provider} agent its messages during the turn`, async () => {
+    const name = `${provider}-steered`;
+    const readClaim = spyOn(claims, "readNativeClaim").mockResolvedValue({
+      id: crypto.randomUUID(),
+      userId: user.id,
+      leadId: null,
+      rootFolderId: DefaultFolderId.BACKGROUND,
+      folderId: null,
+      streamingState: ThreadStreamingState.STREAMING,
+      streamingRunId: crypto.randomUUID(),
+      originInstanceId: null,
+      loopInstanceId: null,
+    });
+    // The first message comes before the turn can take one.
+    const steer = spyOn(steering, "steerNativeChat")
+      .mockResolvedValueOnce("queue")
+      .mockResolvedValue("accepted");
+    const say = (message: string) =>
+      CodingAgentRouteRepository.say({
+        ...actor(),
+        data: { name, message },
+        t,
+      });
+    try {
+      runAi.mockImplementationOnce(async (run) => {
+        const id = crypto.randomUUID();
+        await run.toolExecutionContext.emitPartialToolResult?.({
+          threadId: id,
+        });
+        expect(await say("Early")).toMatchObject({
+          success: true,
+          data: { delivered: false, queued: true },
+        });
+        run.nativePolicy?.reportProgress?.("tool", "Bash");
+        while (steer.mock.calls.length < 2) {
+          await Bun.sleep(5);
+        }
+        expect(await say("Later")).toMatchObject({
+          success: true,
+          data: { delivered: true },
+        });
+        return reply(id, "Done");
+      });
+      await submit({ name, provider, prompt: "First turn" });
+      expect(steer.mock.calls.map(([call]) => call.intent.text)).toEqual([
+        "Early",
+        "Early",
+        "Later",
+      ]);
+      await submit({ name, prompt: "Second turn" });
+      expect(runAi.mock.lastCall?.[0].data.prompt).toBe("Second turn");
+    } finally {
+      steer.mockRestore();
+      readClaim.mockRestore();
+    }
   });
 }
 

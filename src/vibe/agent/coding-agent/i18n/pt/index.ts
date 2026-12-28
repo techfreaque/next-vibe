@@ -371,10 +371,10 @@ export const translations: typeof enTranslations = {
         title: "Orientar agente de código",
         titleShort: "Orientar agente",
         description:
-          "Envie orientações a um agente em execução. Codex e Antigravity as recebem durante o turno. Se nenhum turno puder recebê-las, e sempre no Claude Code, elas aguardam a próxima execução com esse nome.",
+          "Envie uma mensagem a um agente em execução. Ele a lê depois da ferramenta que está usando e age na hora. Se nenhum turno estiver ativo, a mensagem aguarda a próxima execução com esse nome.",
         success: {
           title: "Mensagem entregue",
-          description: "O agente em execução recebeu a orientação.",
+          description: "O agente em execução já tem a mensagem.",
         },
         fields: {
           message: {
@@ -386,7 +386,7 @@ export const translations: typeof enTranslations = {
             description:
               "Caminho do arquivo com a orientação, relativo ao diretório de trabalho atual.",
           },
-          queued: { label: "Na fila para o próximo turno" },
+          queued: { label: "Aguardando o próximo passo ou execução do agente" },
           delivered: {
             label: "Entregue",
           },
@@ -398,15 +398,14 @@ export const translations: typeof enTranslations = {
         title: "Interromper agente de código",
         titleShort: "Interromper agente",
         description:
-          "Interrompa um turno em andamento do Codex, Antigravity ou Claude Code. Use o mesmo nome para retomar.",
+          "Pare o turno de um agente e todos os comandos que ele está executando. Use o mesmo nome para retomar.",
         success: {
-          title: "Interrupção solicitada",
-          description:
-            "O sistema processou o sinal de interrupção do agente de código.",
+          title: "Agente parado",
+          description: "O turno e seus comandos terminaram.",
         },
         fields: {
           interrupted: {
-            label: "Sinal de interrupção enviado",
+            label: "Parado",
           },
           noInterrupt: {
             label: "Nenhum turno em andamento",

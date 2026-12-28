@@ -370,10 +370,10 @@ export const translations: typeof enTranslations = {
         title: "Pokieruj agentem kodowania",
         titleShort: "Pokieruj agentem",
         description:
-          "Przekaż wskazówki działającemu agentowi. Codex i Antigravity dostaną je w trakcie tury. Gdy żadna tura nie może ich przyjąć, a w Claude Code zawsze, poczekają na następne uruchomienie pod tą nazwą.",
+          "Wyślij wiadomość do działającego agenta. Przeczyta ją zaraz po bieżącym wywołaniu narzędzia i od razu się do niej zastosuje. Gdy nic nie działa, wiadomość czeka na następne uruchomienie pod tą nazwą.",
         success: {
           title: "Wiadomość dostarczona",
-          description: "Wiadomość została przekazana do uruchomionego agenta.",
+          description: "Działający agent ma już wiadomość.",
         },
         fields: {
           message: {
@@ -385,7 +385,7 @@ export const translations: typeof enTranslations = {
             description:
               "Ścieżka do pliku z wiadomością względem bieżącego katalogu roboczego.",
           },
-          queued: { label: "Zapisano na następną turę" },
+          queued: { label: "Czeka na następny krok lub uruchomienie agenta" },
           delivered: {
             label: "Dostarczono",
           },
@@ -397,14 +397,14 @@ export const translations: typeof enTranslations = {
         title: "Przerwij pracę agenta kodowania",
         titleShort: "Przerwij agenta",
         description:
-          "Przerwij turę w Codex, Antigravity lub Claude Code. Aby wznowić rozmowę, użyj tej samej nazwy agenta.",
+          "Zatrzymaj turę agenta razem z poleceniami, które właśnie wykonuje. Aby ją wznowić, użyj tej samej nazwy.",
         success: {
-          title: "Zlecono przerwanie",
-          description: "Wysłano sygnał przerwania do agenta kodowania.",
+          title: "Agent zatrzymany",
+          description: "Tura i jej polecenia są zakończone.",
         },
         fields: {
           interrupted: {
-            label: "Wysłano przerwanie",
+            label: "Zatrzymano",
           },
           noInterrupt: {
             label: "Brak aktywnej tury",

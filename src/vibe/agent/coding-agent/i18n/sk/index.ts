@@ -369,10 +369,10 @@ export const translations: typeof enTranslations = {
         title: "Usmerniť programátorského agenta",
         titleShort: "Usmerniť agenta",
         description:
-          "Pošlite pokyny bežiacemu agentovi. Codex a Antigravity ich dostanú ešte počas behu. Ak ich práve žiadny beh nemôže prijať, a pri Claude Code vždy, počkajú na ďalšie spustenie s týmto menom.",
+          "Pošlite správu bežiacemu agentovi. Prečíta si ju po aktuálnom volaní nástroja a hneď sa ňou riadi. Ak nič nebeží, správa počká na ďalšie spustenie s týmto menom.",
         success: {
           title: "Správa doručená",
-          description: "Správa bola doručená bežiacemu agentovi.",
+          description: "Bežiaci agent už správu má.",
         },
         fields: {
           message: {
@@ -384,7 +384,7 @@ export const translations: typeof enTranslations = {
             description:
               "Cesta k súboru so správou vzhľadom na aktuálny pracovný priečinok.",
           },
-          queued: { label: "Čaká na ďalšie kolo" },
+          queued: { label: "Čaká na ďalší krok alebo spustenie agenta" },
           delivered: {
             label: "Doručené",
           },
@@ -396,14 +396,14 @@ export const translations: typeof enTranslations = {
         title: "Prerušiť programátorského agenta",
         titleShort: "Prerušiť agenta",
         description:
-          "Preruš prebiehajúce kolo v Codexe, Antigravity alebo Claude Code. Rozhovor obnovíš pod rovnakým názvom.",
+          "Zastavte kolo bežiaceho agenta aj všetky príkazy, ktoré práve vykonáva. Pod rovnakým menom môžete pokračovať.",
         success: {
-          title: "Prerušenie vyžiadané",
-          description: "Požiadavka na prerušenie bola spracovaná.",
+          title: "Agent zastavený",
+          description: "Kolo aj jeho príkazy sa skončili.",
         },
         fields: {
           interrupted: {
-            label: "Prerušenie odoslané",
+            label: "Zastavené",
           },
           noInterrupt: {
             label: "Žiadny aktívny ťah",

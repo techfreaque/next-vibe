@@ -21,7 +21,7 @@ import {
 } from "./client";
 import { NativeRunJournal } from "./journal";
 import { nativeSupervisionPaths } from "./paths";
-import { isProcessLive } from "./process-identity";
+import { isProcessLive, processIdentity } from "./process-identity";
 import type { NativeControl, NativeLaunch, NativeRunRecord } from "./protocol";
 import {
   assertNativeTestWorkersExited,
@@ -278,6 +278,102 @@ describe("detached native supervisor", () => {
       "interrupt\n",
     );
   });
+
+  it("answers a message that arrives as the turn ends in the same run", async () => {
+    const { target, launch } = setup();
+    expect(await startNativeWorker(target, launch)).toBe("ready");
+    const online = collect(target);
+    expect(
+      await controlNativeWorker(target, {
+        type: "steer",
+        requestId: crypto.randomUUID(),
+        text: "TOO_LATE",
+      }),
+    ).toBe("accepted");
+    const entries = (await online).map(({ entry }) => entry);
+    expect(entries.filter(({ type }) => type === "turn-end")).toEqual([
+      expect.objectContaining({
+        status: "completed",
+        finalText: "SECOND_ANSWER",
+      }),
+    ]);
+    // Both answers are paid for.
+    expect(entries.findLast(({ type }) => type === "usage")).toMatchObject({
+      scope: "turn",
+      usage: { inputTokens: 34, outputTokens: 6 },
+    });
+  });
+
+  it("follows the turn that a finished background command starts", async () => {
+    const { target, launch } = setup();
+    const prompt = "Work in the background. Finish it.";
+    expect(await startNativeWorker(target, { ...launch, prompt })).toBe(
+      "ready",
+    );
+    const entries = (await collect(target)).map(({ entry }) => entry);
+    expect(entries.filter(({ type }) => type === "turn-end")).toEqual([
+      expect.objectContaining({ status: "completed", finalText: "ALL_DONE" }),
+    ]);
+  });
+
+  it("interrupts an agent that waits for its background command", async () => {
+    const { target, launch } = setup();
+    const prompt = "Work in the background.";
+    expect(await startNativeWorker(target, { ...launch, prompt })).toBe(
+      "ready",
+    );
+    const waiting = Promise.withResolvers<void>();
+    const online = followNativeWorker(target, {
+      after: 0,
+      onRecord: ({ entry }) => {
+        if (entry.type === "usage") {
+          waiting.resolve();
+        }
+      },
+    });
+    await waiting.promise;
+    expect(
+      await controlNativeWorker(target, {
+        type: "interrupt",
+        requestId: crypto.randomUUID(),
+      }),
+    ).toBe("accepted");
+    expect(await online).toBe("settled");
+    expect((await collect(target)).at(-1)?.entry).toMatchObject({
+      type: "settled",
+      status: "interrupted",
+    });
+  });
+
+  for (const [cli, prompt] of [
+    ["a CLI", "Leave a detached command."],
+    ["a CLI that ignores it", "Leave a detached command. Ignore every stop."],
+  ] as const) {
+    it(`confirms an interrupt of ${cli} only when nothing of the turn runs`, async () => {
+      const { target, launch } = setup();
+      expect(await startNativeWorker(target, { ...launch, prompt })).toBe(
+        "ready",
+      );
+      const online = collect(target);
+      const pidFile = join(launch.workspace, "command-pid");
+      while (!existsSync(pidFile) || !readFileSync(pidFile, "utf8")) {
+        await Bun.sleep(25);
+      }
+      const command = processIdentity(Number(readFileSync(pidFile, "utf8")));
+      expect(isProcessLive(command)).toBe(true);
+      expect(
+        await controlNativeWorker(target, {
+          type: "interrupt",
+          requestId: crypto.randomUUID(),
+        }),
+      ).toBe("accepted");
+      expect(isProcessLive(command)).toBe(false);
+      expect((await online).at(-1)?.entry).toMatchObject({
+        type: "settled",
+        status: "interrupted",
+      });
+    }, 30_000);
+  }
 
   it("repairs a dead worker's EOF exactly once across competing followers", async () => {
     const { target, launch } = setup();

@@ -13,6 +13,7 @@ import {
   type NativeEvent,
   type NativeTurnStatus,
   type NativeUsage,
+  addUsage,
   splitMcpToolName,
 } from "../../runtime/native-events";
 import { settleTurn } from "../../runtime/quota-refusal";
@@ -114,6 +115,14 @@ export class ClaudeNativeMapper {
   private readonly texts: string[] = [];
   private cursor?: string | undefined;
   private ended = false;
+  private turnUsage?: NativeUsage;
+  private priorUsage?: NativeUsage;
+
+  /** Another turn of the same run follows. Its result includes this usage. */
+  nextPrompt(): void {
+    this.ended = false;
+    this.priorUsage = this.turnUsage;
+  }
 
   /** Maps one stdout line. Lines that are not stream-json frames map to nothing. */
   push(line: string): NativeEvent[] {
@@ -318,14 +327,20 @@ export class ClaudeNativeMapper {
             `Claude Code ended with ${frame.subtype ?? "an error"}.`
         : undefined,
     );
+    if (frame.usage) {
+      const usage = toUsage(frame.usage);
+      this.turnUsage = this.priorUsage
+        ? addUsage(this.priorUsage, usage)
+        : usage;
+    }
     return [
       ...this.closeBlocks(),
-      ...(frame.usage
+      ...(this.turnUsage
         ? [
             {
               type: "usage" as const,
               scope: "turn" as const,
-              usage: toUsage(frame.usage),
+              usage: this.turnUsage,
             },
           ]
         : []),

@@ -78,7 +78,7 @@ export const codeArchitectSkill: Skill = {
 
 **Your Tools:**
 - \`coding-agent\` for launching sessions across \`claude-code\`, \`open-code\`, \`codex\`, and \`antigravity\` (named persistent sessions or interactive terminal mode)
-- \`coding-agent-say\` (steers a running Codex/Antigravity agent mid-turn), \`coding-agent-interrupt\` (stops an active turn), \`coding-agent-list\` (status and transcript tail)
+- \`coding-agent-say\` (a running agent reads it after its current tool call), \`coding-agent-interrupt\` (stops the turn and its commands), \`coding-agent-list\` (status and transcript tail)
 - Memories for storing architectural decisions and patterns
 - Tool discovery (\`tool-help\`) for full coding-agent options and additional development tools
 

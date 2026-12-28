@@ -11,6 +11,7 @@ import {
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
+import { drainBackgroundWork } from "next-vibe/core/utils/background-work";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type {
@@ -43,8 +44,8 @@ import {
 } from "../ai-stream/repository/core/constants";
 import { cancelNativeChat } from "../ai-stream/repository/core/native-chat-lifecycle/cancel";
 import {
-  nativeClaimFields,
   type NativeClaimRow,
+  readNativeClaim,
 } from "../ai-stream/repository/core/native-chat-lifecycle/claim";
 import { steerNativeChat } from "../ai-stream/repository/core/native-chat-lifecycle/steer";
 import { mayUseNamedAiRunSession } from "../ai-stream/run/constants";
@@ -250,17 +251,6 @@ export async function nativeCodingThread(
   return thread && claim ? { thread, claim } : undefined;
 }
 
-async function readNativeClaim(
-  ownerId: string,
-  threadId: string,
-): Promise<NativeClaimRow | undefined> {
-  const [row] = await db
-    .select(nativeClaimFields)
-    .from(chatThreads)
-    .where(and(eq(chatThreads.id, threadId), eq(chatThreads.userId, ownerId)));
-  return row;
-}
-
 const preamble = new URL("./preamble.md", import.meta.url);
 
 function appendTranscript(
@@ -442,6 +432,9 @@ function agentErrorCodeForResponseType(
   }
 }
 
+/** Below the 30 seconds a caller waits for an answer. */
+const INTERRUPT_WAIT_MS = 25_000;
+
 const partialThreadSchema = z.object({ threadId: z.uuid() });
 
 export async function runNativeCodingAgent(params: {
@@ -481,6 +474,8 @@ export async function runNativeCodingAgent(params: {
   let cwd = process.cwd();
   let active = true;
   let admitted = false;
+  let waiting = false;
+  const finished = Promise.withResolvers<void>();
   let turn: ReturnType<typeof startJournalTurn> | undefined;
   const control = name
     ? await serveControl(
@@ -489,14 +484,12 @@ export async function runNativeCodingAgent(params: {
         {
           say: async (message) => {
             const claim =
-              admitted &&
-              active &&
-              provider !== CodingAgentProvider.CLAUDE_CODE &&
-              threadId
+              admitted && active && threadId
                 ? await readNativeClaim(user.id, threadId)
                 : undefined;
             if (!claim) {
               queueAgentMessage(dir, name, message);
+              waiting = true;
               return { queued: true };
             }
             const outcome = await steerNativeCodingAgent({
@@ -506,16 +499,28 @@ export async function runNativeCodingAgent(params: {
               dir,
               name,
             });
-            return outcome instanceof AgentError
-              ? Promise.reject(outcome)
-              : outcome;
+            if (outcome instanceof AgentError) {
+              return Promise.reject(outcome);
+            }
+            waiting ||= outcome.queued;
+            return outcome;
           },
           interrupt: async () => {
-            if (active && !signal.aborted) {
-              stop();
-              return true;
+            if (!active && !signal.aborted) {
+              return false;
             }
-            return false;
+            stop();
+            await finished.promise;
+            // The stopped run stays tracked until its worker and every
+            // command below it ended.
+            return (await drainBackgroundWork(INTERRUPT_WAIT_MS))
+              ? true
+              : Promise.reject(
+                  new AgentError(
+                    "unavailable",
+                    `Agent "${name}" has not confirmed the stop yet. Interrupt it again.`,
+                  ),
+                );
           },
           tail: (lines) => transcriptTail(dir, name, lines),
         },
@@ -610,8 +615,34 @@ export async function runNativeCodingAgent(params: {
       appendTranscript(dir, name, "orchestrator", prompt);
     }
     const queued = name ? readAgentMessages(dir, name) : [];
-    const through = queued.at(-1)?.id;
+    const inPrompt = queued.map(({ id }) => id);
     admitted = true;
+    /** A message that came before the turn could take one joins it here. */
+    const deliverWaiting = async (): Promise<void> => {
+      const claim =
+        name && threadId ? await readNativeClaim(user.id, threadId) : undefined;
+      if (!claim || !name) {
+        waiting = active;
+        return;
+      }
+      for (const { id, message } of readAgentMessages(dir, name)) {
+        if (inPrompt.includes(id)) {
+          continue;
+        }
+        const outcome = await steerNativeCodingAgent({
+          context,
+          claim,
+          message,
+          dir,
+          name,
+        });
+        if (outcome instanceof AgentError || outcome.queued) {
+          waiting = active;
+          return;
+        }
+        acknowledgeAgentMessages(dir, name, [id]);
+      }
+    };
 
     const journal = startJournalTurn(
       root,
@@ -636,7 +667,7 @@ export async function runNativeCodingAgent(params: {
           rootFolderId: DefaultFolderId.BACKGROUND,
           excludeMemories: true,
           prompt:
-            through === undefined
+            queued.length === 0
               ? prompt
               : `Queued messages from the orchestrator:\n\n${queued.map((entry) => entry.message).join("\n\n")}\n\nCurrent request:\n\n${prompt}`,
         },
@@ -647,6 +678,16 @@ export async function runNativeCodingAgent(params: {
         nativePolicy: {
           ...policy.policy,
           reportProgress: (type, text) => {
+            if (waiting) {
+              waiting = false;
+              void deliverWaiting().catch((error: Error) => {
+                waiting = true;
+                logger.error("A waiting agent message was not delivered", {
+                  name,
+                  error: error.message,
+                });
+              });
+            }
             if (type === "message") {
               lastMessage = text;
             }
@@ -709,8 +750,8 @@ export async function runNativeCodingAgent(params: {
         ? new AgentError(errorCode, error, errorType)
         : { output: message, durationMs: Date.now() - started };
     }
-    if (status === AgentStatus.COMPLETED && through !== undefined) {
-      acknowledgeAgentMessages(dir, name, through);
+    if (status === AgentStatus.COMPLETED) {
+      acknowledgeAgentMessages(dir, name, inPrompt);
     }
     appendTranscript(dir, name, "agent", message);
     const finalMeta =
@@ -742,7 +783,8 @@ export async function runNativeCodingAgent(params: {
     active = false;
     process.removeListener("SIGTERM", stop);
     turn?.close();
-    control?.close();
+    finished.resolve();
+    await control?.close();
   }
 }
 

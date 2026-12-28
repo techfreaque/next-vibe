@@ -19,6 +19,7 @@ import {
   type NativeEvent,
   type NativeTurnStatus,
   type NativeUsage,
+  addUsage,
 } from "../../../coding-agent/runtime/native-events";
 import { truncate } from "./seed-transcript";
 import { type NativeCli, nativeToolName } from "./tool-name";
@@ -71,21 +72,6 @@ export function toV4Usage(usage: NativeUsage): LanguageModelV4Usage {
             },
           }),
     },
-  };
-}
-
-function addUsage(sum: NativeUsage, part: NativeUsage): NativeUsage {
-  const hour =
-    sum.cacheWrite1hTokens === undefined &&
-    part.cacheWrite1hTokens === undefined
-      ? undefined
-      : (sum.cacheWrite1hTokens ?? 0) + (part.cacheWrite1hTokens ?? 0);
-  return {
-    inputTokens: sum.inputTokens + part.inputTokens,
-    outputTokens: sum.outputTokens + part.outputTokens,
-    cacheReadTokens: sum.cacheReadTokens + part.cacheReadTokens,
-    cacheWriteTokens: sum.cacheWriteTokens + part.cacheWriteTokens,
-    ...(hour === undefined ? {} : { cacheWrite1hTokens: hour }),
   };
 }
 
