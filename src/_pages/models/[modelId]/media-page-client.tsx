@@ -8,6 +8,10 @@ import {
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/i18n";
 import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
+  ModelIcon,
+  TierBadge,
+} from "next-vibe/agent/models/public-catalog/model-badges";
+import {
   formatMoney,
   formatNumber,
   mediaUnitText,
@@ -39,7 +43,6 @@ import {
   ModelApiDocsLink,
   ModelPricingLink,
 } from "../_shared/model-research-links";
-import { ModelIcon, TierBadge } from "../_shared/model-ui";
 
 interface MediaFactRow {
   key: string;

@@ -6,6 +6,7 @@
  */
 
 import { scopedTranslation as changelogTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
+import { TierBadge } from "next-vibe/agent/models/public-catalog/model-badges";
 import type {
   ChangelogEntryView,
   ChangelogMonthView,
@@ -27,7 +28,6 @@ import {
   CONTAINER,
   PageSection,
 } from "../../story/_shared/marketing";
-import { TierBadge } from "./model-ui";
 
 const BADGE_TONES: Record<ChangelogEntryView["type"], string> = {
   added: "border-success/30 bg-success/10 text-success",

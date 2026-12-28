@@ -27,7 +27,7 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { JSX } from "react";
 
-import { TierBadge } from "../../models/_shared/model-ui";
+import { TierBadge } from "next-vibe/agent/models/public-catalog/model-badges";
 import type { SkillLandingPageT } from "./i18n";
 import type { SkillMessagePrice } from "./message-price";
 import type { RelatedSkill, ResolvedVariantInfo } from "./page-client";

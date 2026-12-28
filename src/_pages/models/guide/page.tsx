@@ -30,7 +30,7 @@ import {
   ModelApiDocsLink,
   ModelPricingLink,
 } from "../_shared/model-research-links";
-import { ModelIcon, TierBadge } from "../_shared/model-ui";
+import { ModelIcon, TierBadge } from "next-vibe/agent/models/public-catalog/model-badges";
 import {
   buildModelGuideData,
   MODEL_GUIDE_PATH,

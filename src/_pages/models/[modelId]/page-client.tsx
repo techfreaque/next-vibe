@@ -2,6 +2,10 @@
 
 import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
+  ModelIcon,
+  TierBadge,
+} from "next-vibe/agent/models/public-catalog/model-badges";
+import {
   buildFactRows,
   chatHref,
   compareHref,
@@ -9,6 +13,7 @@ import {
   modelHref,
   priceFootnote,
 } from "next-vibe/agent/models/public-catalog/model-format";
+import { ModelPicker } from "next-vibe/agent/models/public-catalog/model-picker";
 import { Div } from "next-vibe/ui/components/div";
 import { History } from "next-vibe/ui/components/icons/History";
 import { Scale } from "next-vibe/ui/components/icons/Scale";
@@ -25,14 +30,13 @@ import {
   PageSection,
   StatGrid,
 } from "../../story/_shared/marketing";
-import { ModelPicker } from "../_shared/model-picker";
 import {
   ModelApiDocsLink,
   ModelPricingLink,
 } from "../_shared/model-research-links";
-import { ModelIcon, SampleAnswersSlot, TierBadge } from "../_shared/model-ui";
 import { MediaModelPageClient } from "./media-page-client";
 import type { ChatModelPageData, MediaModelPageData } from "./page";
+import { SampleAnswersSlot } from "./sample-answers";
 
 type ChatModelClientData = Omit<
   ChatModelPageData,

@@ -1,5 +1,6 @@
 "use client";
 
+import { TierBadge } from "next-vibe/agent/models/public-catalog/model-badges";
 import { CONTENT_TIER_ORDER } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   formatNumber,
@@ -24,8 +25,6 @@ import {
 import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { type JSX, useMemo, useState } from "react";
-
-import { TierBadge } from "@/_pages/models/_shared/model-ui";
 
 import {
   Callout,
