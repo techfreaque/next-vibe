@@ -101,11 +101,13 @@ const { GET } = createEndpoint({
     children: {
       billId: requestUrlPathParamsField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
         label: "billId.label" as const,
         description: "billId.description" as const,
         schema: z.uuid(),
-        hidden: true,
+        listEndpoint: async () =>
+          (await import("../../list/definition")).default.GET,
+        labelField: "billNumber",
       }),
 
       currency: responseField(scopedTranslation, {
@@ -196,11 +198,13 @@ const { POST } = createEndpoint({
     children: {
       billId: requestUrlPathParamsField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
         label: "billId.label" as const,
         description: "billId.description" as const,
         schema: z.uuid(),
-        hidden: true,
+        listEndpoint: async () =>
+          (await import("../../list/definition")).default.GET,
+        labelField: "billNumber",
       }),
 
       amount: requestField(scopedTranslation, {
