@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
   actionDone: "{{action}}: gotowe",
   actionFailed: "Nie udało się: {{action}}",
   bulkEdit: "Zmień pole",
-  bulkEditTitle: "Zmień {{count}} rekordów",
+  bulkEditTitle: "Zmień zaznaczone pozycje: {{count}}",
   bulkEditField: "Pole",
   bulkEditFieldPlaceholder: "Wybierz pole",
   bulkEditHint:
@@ -111,4 +111,10 @@ export const translations: typeof enTranslations = {
   bulkEditMissing: "Brak odpowiedzi dla tego rekordu",
   customFieldsFilter: "Własne pola",
   customFieldValue: "Wartość pola {{field}}",
+  bulkEditYesNo: "Wybierz tak lub nie",
+  bulkEditKeep: "Zostaw bez zmian",
+  bulkEditNoneTitle: "Nic jeszcze nie wybrano",
+  bulkEditNoneBody:
+    "Zaznacz pozycje na liście, a potem w menu „{{menu}}” wybierz „{{action}}”.",
+  bulkEditOpenList: "Otwórz listę",
 };

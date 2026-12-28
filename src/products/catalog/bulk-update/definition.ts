@@ -111,7 +111,7 @@ const { PATCH } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
         label: "fields.defaultTaxRate" as const,
-        description: "fields.defaultTaxRateHint" as const,
+        presentation: "percent" as const,
         schema: z.number().min(0).max(1).optional(),
       }),
 

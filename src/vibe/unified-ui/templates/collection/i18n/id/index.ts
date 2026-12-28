@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
   actionDone: "{{action}}: selesai",
   actionFailed: "{{action}} gagal",
   bulkEdit: "Ubah satu kolom",
-  bulkEditTitle: "Ubah {{count}} data",
+  bulkEditTitle: "Ubah data terpilih: {{count}}",
   bulkEditField: "Kolom",
   bulkEditFieldPlaceholder: "Pilih kolom",
   bulkEditHint:
@@ -111,4 +111,10 @@ export const translations: typeof enTranslations = {
   bulkEditMissing: "Tidak ada jawaban untuk data ini",
   customFieldsFilter: "Kolom khusus",
   customFieldValue: "Nilai {{field}}",
+  bulkEditYesNo: "Pilih ya atau tidak",
+  bulkEditKeep: "Biarkan apa adanya",
+  bulkEditNoneTitle: "Belum ada yang dipilih",
+  bulkEditNoneBody:
+    "Centang data di daftar, lalu pilih “{{action}}” di menu “{{menu}}”.",
+  bulkEditOpenList: "Buka daftar",
 };

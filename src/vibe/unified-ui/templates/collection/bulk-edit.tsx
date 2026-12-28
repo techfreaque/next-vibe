@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "next-vibe/ui/components/dialog";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { CheckCircle2 } from "next-vibe/ui/components/icons/CheckCircle2";
 import { Label } from "next-vibe/ui/components/label";
@@ -40,7 +41,6 @@ import { Platform } from "../../../platforms/platforms";
 import {
   extractAllFields,
   type ExtractedField,
-  withValueNonStrict,
 } from "../../_shared/field-helpers";
 import {
   useWidgetLogger,
@@ -49,7 +49,7 @@ import {
 import { splitFormValues } from "../../hooks/split-form-values";
 import { apiClient } from "../../hooks/store";
 import { EndpointRenderer } from "../../renderers/web/EndpointRenderer";
-import { LazyWidgetRenderer } from "../../renderers/web/LazyWidgetRenderer";
+import { BulkFieldInput } from "./bulk-field";
 import { scopedTranslation } from "./i18n";
 import { readResourceField, readResourceRecord } from "./projection";
 
@@ -272,22 +272,22 @@ export function ResourceBulkEditDialog({
                     splitFormValues(endpoint, values).data,
                   );
                   const value = readResourceField(data, chosenField[0]);
-                  // An untouched checkbox means "no": send false, not nothing.
-                  const unchecked =
+                  // Nobody decided yes or no: ask, never switch it off.
+                  if (
                     value === undefined &&
                     "fieldType" in chosenField[1] &&
-                    chosenField[1].fieldType === FieldDataType.BOOLEAN;
-                  void apply(unchecked ? false : value);
+                    chosenField[1].fieldType === FieldDataType.BOOLEAN
+                  ) {
+                    setError(t("bulkEditYesNo"));
+                    return;
+                  }
+                  void apply(value);
                 }}
                 widget={
                   <Div className="flex min-w-0 flex-col gap-4">
-                    <LazyWidgetRenderer
-                      fieldName={chosenField[0]}
-                      field={withValueNonStrict(
-                        chosenField[1],
-                        undefined,
-                        null,
-                      )}
+                    <BulkFieldInput
+                      name={chosenField[0]}
+                      field={chosenField[1]}
                     />
                     <Div className="flex flex-row flex-wrap justify-end gap-2">
                       <Button
@@ -320,6 +320,27 @@ export function ResourceBulkEditDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The edit form opened without a selection: records are chosen in the list. */
+export function BulkEditNothingChosen({
+  locale,
+  onOpenList,
+}: {
+  locale: CountryLanguage;
+  onOpenList: () => void;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <EmptyBlock
+      title={t("bulkEditNoneTitle")}
+      message={t("bulkEditNoneBody", {
+        action: t("bulkEdit"),
+        menu: t("bulkActions"),
+      })}
+      action={{ label: t("bulkEditOpenList"), onClick: onOpenList }}
+    />
   );
 }
 

@@ -8,7 +8,6 @@ import vatReturn from "@/tax/vat-return/definition";
 import graphDelete from "@/vibe/dataflow/graphs/[id]/delete/definition";
 
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
-
 import type { ResourceView } from "../../../core/definition/resource-view";
 import { senseViewSchema } from "../../../dataflow/views/saved/schema";
 import { collectionAmounts } from "./model";

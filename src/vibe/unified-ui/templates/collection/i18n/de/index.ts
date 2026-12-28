@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
   actionDone: "{{action}}: erledigt",
   actionFailed: "Fehlgeschlagen: {{action}}",
   bulkEdit: "Feld bearbeiten",
-  bulkEditTitle: "{{count}} Datensätze bearbeiten",
+  bulkEditTitle: "Ausgewählte Datensätze bearbeiten: {{count}}",
   bulkEditField: "Feld",
   bulkEditFieldPlaceholder: "Feld wählen",
   bulkEditHint:
@@ -110,4 +110,10 @@ export const translations: typeof enTranslations = {
   bulkEditMissing: "Keine Rückmeldung zu diesem Datensatz",
   customFieldsFilter: "Eigene Felder",
   customFieldValue: "Wert für {{field}}",
+  bulkEditYesNo: "Ja oder Nein wählen",
+  bulkEditKeep: "Unverändert lassen",
+  bulkEditNoneTitle: "Noch nichts ausgewählt",
+  bulkEditNoneBody:
+    "Haken Sie die Einträge in der Liste an und wählen Sie dann unter „{{menu}}“ den Punkt „{{action}}“.",
+  bulkEditOpenList: "Liste öffnen",
 };

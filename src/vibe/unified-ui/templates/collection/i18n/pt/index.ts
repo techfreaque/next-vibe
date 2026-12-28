@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
   actionDone: "{{action}}: feito",
   actionFailed: "Não deu certo: {{action}}",
   bulkEdit: "Editar um campo",
-  bulkEditTitle: "Editar {{count}} registros",
+  bulkEditTitle: "Editar os registos selecionados: {{count}}",
   bulkEditField: "Campo",
   bulkEditFieldPlaceholder: "Escolha um campo",
   bulkEditHint:
@@ -110,4 +110,10 @@ export const translations: typeof enTranslations = {
   bulkEditMissing: "Sem resposta para este registro",
   customFieldsFilter: "Campos próprios",
   customFieldValue: "Valor de {{field}}",
+  bulkEditYesNo: "Escolha sim ou não",
+  bulkEditKeep: "Manter como está",
+  bulkEditNoneTitle: "Ainda nada selecionado",
+  bulkEditNoneBody:
+    "Marque os registos na lista e depois escolha “{{action}}” em “{{menu}}”.",
+  bulkEditOpenList: "Abrir a lista",
 };

@@ -98,7 +98,9 @@ export function NumberFieldWidget<
   // Business forms type their numbers; the +/- stepper is for settings.
   const inAdminForm = useContext(CompactFieldHelpContext) === "informative";
   const presentation =
-    chosenPresentation ?? (inAdminForm ? "quantity" : undefined);
+    chosenPresentation ??
+    field.presentation ??
+    (inAdminForm ? "quantity" : undefined);
   const theme = getTheme(field.theme);
 
   const label = field.label ? tField(field.label) : undefined;

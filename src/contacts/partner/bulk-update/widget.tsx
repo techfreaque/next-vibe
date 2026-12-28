@@ -1,17 +1,20 @@
 "use client";
 
 import { Div } from "next-vibe/ui/components/div";
+import { extractAllFields } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
-  extractAllFields,
-  withValueNonStrict,
-} from "next-vibe/unified-ui/_shared/field-helpers";
-import {
+  useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { LazyWidgetRenderer } from "next-vibe/unified-ui/renderers/web/LazyWidgetRenderer";
-import { BulkEditSummary } from "next-vibe/unified-ui/templates/collection/bulk-edit";
+import {
+  BulkEditNothingChosen,
+  BulkEditSummary,
+} from "next-vibe/unified-ui/templates/collection/bulk-edit";
+import { BulkFieldInput } from "next-vibe/unified-ui/templates/collection/bulk-field";
 import {
   AdminForm,
   AdminFormSection,
@@ -35,6 +38,16 @@ export function PartnerBulkUpdateWidget({
   const data = useWidgetValue<typeof definition.PATCH>();
   const t = useWidgetTranslation<typeof definition.PATCH>();
   const locale = useWidgetLocale();
+  const interactive = useWidgetIsInteractive();
+  const { push } = useWidgetNavigation();
+  const ids = useWidgetForm<typeof definition.PATCH>()?.watch("ids");
+  const nothingChosen = interactive && !data && !ids?.length;
+  const openList = (): void => {
+    void import("@/contacts/partner/list/definition").then((list) => {
+      push(list.default.GET, {});
+      return undefined;
+    });
+  };
   const editable = extractAllFields(field).filter(([key]) =>
     PARTNER_BULK_FIELDS.some((candidate) => candidate === key),
   );
@@ -44,9 +57,11 @@ export function PartnerBulkUpdateWidget({
       description={t("bulkUpdate.description")}
       alert={<FormAlertWidget field={{}} />}
       primaryAction={
-        <SubmitButtonWidget<typeof definition.PATCH>
-          field={{ text: "bulkUpdate.titleShort" }}
-        />
+        nothingChosen ? undefined : (
+          <SubmitButtonWidget<typeof definition.PATCH>
+            field={{ text: "bulkUpdate.titleShort" }}
+          />
+        )
       }
       result={
         data ? (
@@ -54,16 +69,17 @@ export function PartnerBulkUpdateWidget({
         ) : undefined
       }
     >
-      <AdminFormSection title={t("bulkUpdate.titleShort")} columns={2}>
-        {editable.map(([key, child]) => (
-          <Div key={key} className="min-w-0">
-            <LazyWidgetRenderer
-              fieldName={key}
-              field={withValueNonStrict(child, undefined, null)}
-            />
-          </Div>
-        ))}
-      </AdminFormSection>
+      {nothingChosen ? (
+        <BulkEditNothingChosen locale={locale} onOpenList={openList} />
+      ) : (
+        <AdminFormSection title={t("bulkUpdate.titleShort")} columns={2}>
+          {editable.map(([key, child]) => (
+            <Div key={key} className="min-w-0">
+              <BulkFieldInput name={key} field={child} optional />
+            </Div>
+          ))}
+        </AdminFormSection>
+      )}
     </AdminForm>
   );
 }

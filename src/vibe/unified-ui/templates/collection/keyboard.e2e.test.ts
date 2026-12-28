@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 
 import { inArray } from "drizzle-orm";
-
 import { createE2ECreditUser } from "next-vibe/agent/ai-stream/testing/e2e-credit-user";
 import { db } from "next-vibe/database";
 import { waitForToolsShell } from "next-vibe/help-tool/shell/test-helpers";
@@ -72,7 +71,7 @@ describe("Payment collection keyboard controls", () => {
         await waitForToolsShell(page);
         await page.waitForFunction(
           () =>
-            Array.from(document.querySelectorAll("main [data-collection-workspace]")).filter(
+            [...document.querySelectorAll('main [data-collection-workspace]')].filter(
               (node) => node.getClientRects().length > 0,
             ).length === 1,
         );

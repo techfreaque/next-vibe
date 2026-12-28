@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
   actionDone: "{{action}}: hotovo",
   actionFailed: "Nepodarilo sa: {{action}}",
   bulkEdit: "Upraviť pole",
-  bulkEditTitle: "Upraviť {{count}} záznamov",
+  bulkEditTitle: "Upraviť vybrané záznamy: {{count}}",
   bulkEditField: "Pole",
   bulkEditFieldPlaceholder: "Vyberte pole",
   bulkEditHint:
@@ -111,4 +111,10 @@ export const translations: typeof enTranslations = {
   bulkEditMissing: "K tomuto záznamu neprišla odpoveď",
   customFieldsFilter: "Vlastné polia",
   customFieldValue: "Hodnota poľa {{field}}",
+  bulkEditYesNo: "Vyberte áno alebo nie",
+  bulkEditKeep: "Ponechať bez zmeny",
+  bulkEditNoneTitle: "Zatiaľ nie je nič vybrané",
+  bulkEditNoneBody:
+    "Označte záznamy v zozname a potom v ponuke „{{menu}}“ zvoľte „{{action}}“.",
+  bulkEditOpenList: "Otvoriť zoznam",
 };

@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
   actionDone: "{{action}}: हो गया",
   actionFailed: "{{action}} नहीं हो पाया",
   bulkEdit: "फ़ील्ड बदलें",
-  bulkEditTitle: "{{count}} रिकॉर्ड बदलें",
+  bulkEditTitle: "चुने गए रिकॉर्ड बदलें: {{count}}",
   bulkEditField: "फ़ील्ड",
   bulkEditFieldPlaceholder: "फ़ील्ड चुनें",
   bulkEditHint:
@@ -108,4 +108,10 @@ export const translations: typeof enTranslations = {
   bulkEditMissing: "इस रिकॉर्ड का कोई जवाब नहीं आया",
   customFieldsFilter: "अपने फ़ील्ड",
   customFieldValue: "{{field}} की वैल्यू",
+  bulkEditYesNo: "हाँ या नहीं चुनें",
+  bulkEditKeep: "जैसा है वैसा रहने दें",
+  bulkEditNoneTitle: "अभी कुछ चुना नहीं गया है",
+  bulkEditNoneBody:
+    "सूची में रिकॉर्ड पर निशान लगाएँ, फिर “{{menu}}” में “{{action}}” चुनें।",
+  bulkEditOpenList: "सूची खोलें",
 };

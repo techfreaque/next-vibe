@@ -96,7 +96,7 @@ export const translations = {
   actionDone: "{{action}}: done",
   actionFailed: "{{action}} did not work",
   bulkEdit: "Edit a field",
-  bulkEditTitle: "Edit {{count}} records",
+  bulkEditTitle: "Edit selected records: {{count}}",
   bulkEditField: "Field",
   bulkEditFieldPlaceholder: "Choose a field",
   bulkEditHint:
@@ -106,4 +106,10 @@ export const translations = {
   bulkEditMissing: "No answer for this record",
   customFieldsFilter: "Custom fields",
   customFieldValue: "Value for {{field}}",
+  bulkEditYesNo: "Choose yes or no",
+  bulkEditKeep: "Leave as it is",
+  bulkEditNoneTitle: "Nothing chosen yet",
+  bulkEditNoneBody:
+    "Tick the records in the list, then choose “{{action}}” under “{{menu}}”.",
+  bulkEditOpenList: "Open the list",
 };
