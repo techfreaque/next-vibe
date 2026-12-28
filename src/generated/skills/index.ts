@@ -94,6 +94,7 @@ export const DEFAULT_SKILL_EMBEDDINGS: (SkillEmbedding | undefined)[] = [
   editorSkillEmbedding,
   fanficWriterSkillEmbedding,
   financialAdvisorSkillEmbedding,
+  undefined,
   freeSpeechActivistSkillEmbedding,
   friendlySkillEmbedding,
   gameMasterSkillEmbedding,
