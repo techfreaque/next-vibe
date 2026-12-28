@@ -50,10 +50,10 @@ NextVibe exposes every endpoint across up to 10 platforms from a single definiti
 
 NextVibe supports two frontend frameworks - switch with `--framework=`:
 
-| Framework  | Dev command                 | Build command                     | Notes                                         |
-| ---------- | --------------------------- | --------------------------------- | --------------------------------------------- |
-| `tanstack` | `vibe dev` (default)        | `vibe build --framework=tanstack` | Vite + Nitro SSR, output in `.dist-tanstack/` |
-| `next`     | `vibe dev --framework=next` | `vibe build`                      | Next.js App Router, local output in `.tmp/next-prod/`   |
+| Framework  | Dev command                 | Build command                     | Notes                                                 |
+| ---------- | --------------------------- | --------------------------------- | ----------------------------------------------------- |
+| `tanstack` | `vibe dev` (default)        | `vibe build --framework=tanstack` | Vite + Nitro SSR, output in `.dist-tanstack/`         |
+| `next`     | `vibe dev --framework=next` | `vibe build`                      | Next.js App Router, local output in `.tmp/next-prod/` |
 
 Route files (`route.ts`) and all endpoint logic are shared between both frameworks. Only the server runner changes.
 
