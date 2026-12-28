@@ -2,6 +2,7 @@ import { expect, it, mock, spyOn } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { wrapErrorResponse } from "next-vibe/core/route/next-response";
 import {
   ErrorResponseTypes,
   success,
@@ -451,6 +452,7 @@ it.each([
       const deletionEvidence = {
         threadDeletion: state,
         deletionAgeMs: null,
+        threadTargetTag: expect.stringMatching(/^[0-9a-f]{16}$/u),
       };
       expect(result.success ? null : httpFailureSource(result)).toEqual({
         stage: "handler-result",
@@ -729,9 +731,8 @@ it("counts another account's read of a private thread created in another browser
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
     });
-    const { hasReportedHttpRefusal } = await import(
-      "next-vibe/logger/security-event"
-    );
+    const { hasReportedHttpRefusal } =
+      await import("next-vibe/logger/security-event");
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(hasReportedHttpRefusal(result)).toBe(true);
@@ -773,11 +774,13 @@ it("counts another account's read of a shared-root thread created in another bro
   const ban = spyOn(PublicBanRepository, "activeReason").mockResolvedValue(
     success(null),
   );
-  limit.mockResolvedValueOnce([{
+  limit.mockResolvedValueOnce([
+    {
       ...thread,
       rootFolderId: DefaultFolderId.SHARED,
       leadId: crypto.randomUUID(),
-    }]);
+    },
+  ]);
   try {
     const result = await MessagesRepository.listMessages(
       { threadId: thread.id },
@@ -790,9 +793,8 @@ it("counts another account's read of a shared-root thread created in another bro
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
     });
-    const { hasReportedHttpRefusal } = await import(
-      "next-vibe/logger/security-event"
-    );
+    const { hasReportedHttpRefusal } =
+      await import("next-vibe/logger/security-event");
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(hasReportedHttpRefusal(result)).toBe(true);
@@ -856,12 +858,10 @@ it("counts cross-account private thread reads on thread-get and vote-get with ty
   const { ThreadByIdRepository } = await import("../repository");
   const { ThreadVoteRepository } = await import("../vote/repository");
   const { scopedTranslation: voteT } = await import("../vote/i18n");
-  const { hasReportedHttpRefusal, httpFailureSource } = await import(
-    "next-vibe/logger/security-event"
-  );
-  const { UserRolesRepository } = await import(
-    "next-vibe/identity/roles/repository"
-  );
+  const { hasReportedHttpRefusal, httpFailureSource } =
+    await import("next-vibe/logger/security-event");
+  const { UserRolesRepository } =
+    await import("next-vibe/identity/roles/repository");
   const user: JwtPrivatePayloadType = {
     isPublic: false,
     id: crypto.randomUUID(),
@@ -925,12 +925,10 @@ it("counts cross-account private thread reads on thread-get and vote-get with ty
     );
     expect(warn).not.toHaveBeenCalled();
 
-    const { ChatFileRepository } = await import(
-      "../../files/[threadId]/[filename]/repository"
-    );
-    const { scopedTranslation: fileT } = await import(
-      "../../files/[threadId]/[filename]/i18n"
-    );
+    const { ChatFileRepository } =
+      await import("../../files/[threadId]/[filename]/repository");
+    const { scopedTranslation: fileT } =
+      await import("../../files/[threadId]/[filename]/i18n");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     try {
       limit.mockResolvedValueOnce([foreignPrivateThread]);
@@ -942,7 +940,12 @@ it("counts cross-account private thread reads on thread-get and vote-get with ty
         defaultLocale,
         new NextRequest(
           `https://example.test/api/en-GLOBAL/vibe/agent/chat/threads/files/${thread.id}/clip.png`,
-          { headers: { "sec-fetch-dest": "image", "sec-fetch-site": "same-origin" } },
+          {
+            headers: {
+              "sec-fetch-dest": "image",
+              "sec-fetch-site": "same-origin",
+            },
+          },
         ),
       );
       expect(fileResult).toMatchObject({ success: false });
@@ -963,9 +966,8 @@ it("counts cross-account private thread reads on thread-get and vote-get with ty
 
 it("answers tombstoned private thread-get with gone and counts it as OWN_DELETED_THREAD_REQUESTED (prod b0W3c1W776mVdpyM)", async () => {
   const { ThreadByIdRepository } = await import("../repository");
-  const { hasReportedHttpRefusal, httpFailureSource } = await import(
-    "next-vibe/logger/security-event"
-  );
+  const { hasReportedHttpRefusal, httpFailureSource } =
+    await import("next-vibe/logger/security-event");
   const user: JwtPrivatePayloadType = {
     isPublic: false,
     id: crypto.randomUUID(),
@@ -978,7 +980,9 @@ it("answers tombstoned private thread-get with gone and counts it as OWN_DELETED
   try {
     // 1. Tombstoned private thread -> gone: true + OWN_DELETED_THREAD_REQUESTED
     limit.mockResolvedValueOnce([]);
-    limit.mockResolvedValueOnce([{ deletedAt: new Date(Date.now() - 180_000) }]);
+    limit.mockResolvedValueOnce([
+      { deletedAt: new Date(Date.now() - 180_000) },
+    ]);
     const deletedResult = await ThreadByIdRepository.getThreadById(
       thread.id,
       user,
@@ -1030,15 +1034,42 @@ it("answers tombstoned private thread-get with gone and counts it as OWN_DELETED
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
     if (!unknownResult.success) {
+      const threadTargetTag = new Bun.CryptoHasher("sha256")
+        .update(thread.id)
+        .digest("hex")
+        .slice(0, 16);
       expect(unknownResult.gone).toBeUndefined();
       expect(httpFailureSource(unknownResult)).toMatchObject({
         stage: "handler-result",
         denialCode: "chat-thread-not-found",
-        evidence: expect.objectContaining({
+        evidence: {
           threadDeletion: "no-local-tombstone",
-        }),
+          threadTargetTag,
+        },
       });
       expect(hasReportedHttpRefusal(unknownResult)).toBe(false);
+      const request = new NextRequest(
+        `${coreEnv.NEXT_PUBLIC_APP_URL}/api/${defaultLocale}/vibe/agent/chat/threads/${thread.id}`,
+        {
+          headers: {
+            [PAGE_BUILD_HEADER_NAME]:
+              "51c025510e38b5c565cfef971c87abf3a9bd2736",
+          },
+        },
+      );
+      expect(
+        wrapErrorResponse(unknownResult, logger, defaultLocale, null, request)
+          .status,
+      ).toBe(404);
+      expect(warn.mock.calls).toEqual([
+        [
+          expect.stringContaining("API Error"),
+          expect.objectContaining({
+            occurrenceEvidence: expect.objectContaining({ threadTargetTag }),
+          }),
+        ],
+      ]);
+      expect(JSON.stringify(warn.mock.calls)).not.toContain(thread.id);
     }
     expect(info).not.toHaveBeenCalled();
   } finally {
