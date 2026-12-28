@@ -119,6 +119,13 @@ export function InventoryValuationWidget(): JSX.Element {
     })();
   };
 
+  const openStockLevels = (): void => {
+    void (async (): Promise<void> => {
+      const { default: def } = await import("../stock/list/definition");
+      navigation.push(def.GET, { data: companyId ? { companyId } : undefined });
+    })();
+  };
+
   const openStocktake = (): void => {
     void (async (): Promise<void> => {
       const { default: def } = await import("../stocktake/list/definition");
@@ -239,6 +246,12 @@ export function InventoryValuationWidget(): JSX.Element {
               size="compact"
               icon={<BarChart3 className="h-5 w-5" />}
               title={t("report.empty")}
+              message={t("report.emptyHint")}
+              secondaryAction={
+                showActions
+                  ? { label: t("report.stockLevels"), onClick: openStockLevels }
+                  : undefined
+              }
               action={
                 showActions
                   ? {

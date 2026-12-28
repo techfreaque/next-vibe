@@ -29,10 +29,9 @@ export const translations: typeof enTranslations = {
     title: "Valoración FIFO y antigüedad de inventario",
     titleShort: "Valoración y antigüedad",
     description:
-      "Consulte la valoración FIFO por moneda, tramos de antigüedad (0–30 hasta 180+ días) y capas caducadas o próximas a caducar.",
+      "Cuánto valen sus lotes, cuánto llevan en almacén y cuáles caducan pronto.",
     success: "Informe de valoración de inventario cargado",
-    empty:
-      "No existen capas de coste FIFO abiertas para esta empresa y filtros.",
+    empty: "Todavía no hay mercancía registrada por lotes",
     pickCompany:
       "Seleccione una empresa para ver la valoración FIFO y la antigüedad del inventario.",
     back: "Atrás",
@@ -52,6 +51,9 @@ export const translations: typeof enTranslations = {
     lotSection: "Capas de lotes FIFO abiertas",
     daysLeft: "quedan {{days}}d",
     daysPast: "{{days}}d vencidos",
+    emptyHint:
+      "Este informe muestra la antigüedad de los lotes y cuáles caducan. El valor del resto de las existencias está en los niveles de stock.",
+    stockLevels: "Niveles de stock",
   },
   fields: {
     companyId: "Empresa",

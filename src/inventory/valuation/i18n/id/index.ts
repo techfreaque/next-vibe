@@ -29,10 +29,9 @@ export const translations: typeof enTranslations = {
     title: "Valuasi FIFO & umur inventaris",
     titleShort: "Valuasi & umur",
     description:
-      "Periksa valuasi inventaris FIFO per mata uang, kelompok umur (0–30 hingga 180+ hari), dan lapisan biaya yang kedaluwarsa atau segera kedaluwarsa.",
+      "Nilai batch Anda, berapa lama tersimpan, dan mana yang segera kedaluwarsa.",
     success: "Laporan valuasi inventaris dimuat",
-    empty:
-      "Tidak ada lapisan biaya FIFO terbuka untuk perusahaan dan filter ini.",
+    empty: "Belum ada barang yang dicatat per batch",
     pickCompany:
       "Pilih perusahaan untuk melihat valuasi FIFO dan umur inventaris.",
     back: "Kembali",
@@ -52,6 +51,9 @@ export const translations: typeof enTranslations = {
     lotSection: "Lapisan lot FIFO terbuka",
     daysLeft: "tersisa {{days}}h",
     daysPast: "lewat {{days}}h",
+    emptyHint:
+      "Laporan ini menunjukkan usia batch dan mana yang akan kedaluwarsa. Nilai stok lainnya ada di tingkat stok.",
+    stockLevels: "Tingkat stok",
   },
   fields: {
     companyId: "Perusahaan",

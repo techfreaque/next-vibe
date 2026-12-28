@@ -29,9 +29,9 @@ export const translations: typeof enTranslations = {
     title: "Valorisation FIFO & ancienneté des stocks",
     titleShort: "Valorisation & âge",
     description:
-      "Consultez la valorisation FIFO par devise, les tranches d'ancienneté (0–30 à 180+ jours) et les lots expirés ou proches d'expiration.",
+      "La valeur de vos lots, leur durée en stock et ceux qui expirent bientôt.",
     success: "Rapport de valorisation chargé",
-    empty: "Aucune couche FIFO ouverte pour cette entreprise et ces filtres.",
+    empty: "Aucune marchandise enregistrée par lot",
     pickCompany:
       "Sélectionnez une entreprise pour afficher la valorisation FIFO.",
     back: "Retour",
@@ -50,6 +50,9 @@ export const translations: typeof enTranslations = {
     lotSection: "Couches de lots FIFO ouvertes",
     daysLeft: "{{days}} j restants",
     daysPast: "{{days}} j dépassés",
+    emptyHint:
+      "Ce rapport montre l’âge des lots et ceux qui expirent. La valeur du reste du stock se trouve dans les niveaux de stock.",
+    stockLevels: "Niveaux de stock",
   },
   fields: {
     companyId: "Entreprise",

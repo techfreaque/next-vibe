@@ -29,9 +29,9 @@ export const translations: typeof enTranslations = {
     title: "Wycena FIFO i wiekowanie zapasów",
     titleShort: "Wycena i wiekowanie",
     description:
-      "Analizuj wycenę FIFO w podziale na waluty, przedziały wiekowania (0–30 do 180+ dni) oraz ostrzeżenia o ważności.",
+      "Ile warte są partie, jak długo leżą i które wkrótce tracą ważność.",
     success: "Załadowano raport wyceny zapasów",
-    empty: "Brak otwartych warstw FIFO dla wybranej firmy i filtrów.",
+    empty: "Nie ma jeszcze towarów przyjętych partiami",
     pickCompany: "Wybierz firmę, aby wyświetlić wycenę FIFO i wiekowanie.",
     back: "Wstecz",
     receiveLotAction: "Przyjmij partię",
@@ -50,6 +50,9 @@ export const translations: typeof enTranslations = {
     lotSection: "Otwarte warstwy FIFO",
     daysLeft: "pozostało {{days}} dn.",
     daysPast: "{{days}} dn. po terminie",
+    emptyHint:
+      "Ten raport pokazuje wiek partii i te, które tracą ważność. Wartość pozostałych zapasów znajdziesz w stanach magazynowych.",
+    stockLevels: "Stany magazynowe",
   },
   fields: {
     companyId: "Firma",

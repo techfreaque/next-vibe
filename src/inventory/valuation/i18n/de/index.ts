@@ -29,9 +29,9 @@ export const translations: typeof enTranslations = {
     title: "FIFO-Bewertung & Lageralterung",
     titleShort: "Bewertung & Alter",
     description:
-      "Prüfen Sie FIFO-Bestandswerte je Währung, Altersklassen (0–30 bis 180+ Tage) sowie ablaufende und abgelaufene Chargen.",
+      "Was Ihre Chargen wert sind, wie lange sie liegen und welche bald ablaufen.",
     success: "Bestandsbewertung geladen",
-    empty: "Für dieses Unternehmen gibt es keine offenen FIFO-Kostenschichten.",
+    empty: "Noch keine Waren als Charge gebucht",
     pickCompany:
       "Wählen Sie ein Unternehmen aus, um die FIFO-Bewertung anzuzeigen.",
     back: "Zurück",
@@ -51,6 +51,9 @@ export const translations: typeof enTranslations = {
     lotSection: "Offene FIFO-Chargen",
     daysLeft: "noch {{days}} T.",
     daysPast: "{{days}} T. überfällig",
+    emptyHint:
+      "Dieser Bericht zeigt, wie alt Chargen sind und welche ablaufen. Den Wert des übrigen Bestands finden Sie unter den Beständen.",
+    stockLevels: "Bestände",
   },
   fields: {
     companyId: "Unternehmen",

@@ -27,9 +27,9 @@ export const translations = {
     title: "FIFO valuation & inventory ageing",
     titleShort: "Valuation & ageing",
     description:
-      "Inspect per-currency FIFO inventory valuation, ageing buckets (0–30 to 180+ days), and expiring or expired cost layers.",
+      "What your batches are worth, how long they have been in stock and which ones expire soon.",
     success: "Inventory valuation report loaded",
-    empty: "No open FIFO cost layers exist for this company and filter scope.",
+    empty: "No goods booked in as batches yet",
     pickCompany:
       "Select a company to view FIFO valuation and inventory ageing.",
     back: "Back",
@@ -48,6 +48,9 @@ export const translations = {
     lotSection: "Open FIFO lot layers",
     daysLeft: "{{days}}d left",
     daysPast: "{{days}}d overdue",
+    emptyHint:
+      "This report shows how old batches are and which ones expire. The value of all other stock is under Stock levels.",
+    stockLevels: "Stock levels",
   },
   fields: {
     companyId: "Company",

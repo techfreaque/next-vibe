@@ -29,9 +29,9 @@ export const translations: typeof enTranslations = {
     title: "Valoração FIFO e envelhecimento de estoque",
     titleShort: "Valoração e idade",
     description:
-      "Inspecione a valoração FIFO por moeda, faixas de envelhecimento (0–30 a 180+ dias) e camadas vencidas ou a vencer.",
+      "Quanto valem os lotes, há quanto tempo estão em stock e quais expiram em breve.",
     success: "Relatório de valoração de estoque carregado",
-    empty: "Não há camadas de custo FIFO abertas para esta empresa e filtros.",
+    empty: "Ainda não há mercadoria registada por lotes",
     pickCompany:
       "Selecione uma empresa para visualizar a valoração FIFO e o envelhecimento.",
     back: "Voltar",
@@ -51,6 +51,9 @@ export const translations: typeof enTranslations = {
     lotSection: "Camadas de lotes FIFO abertas",
     daysLeft: "{{days}}d restantes",
     daysPast: "{{days}}d vencidos",
+    emptyHint:
+      "Este relatório mostra a idade dos lotes e quais expiram. O valor do restante stock está nos níveis de stock.",
+    stockLevels: "Níveis de stock",
   },
   fields: {
     companyId: "Empresa",

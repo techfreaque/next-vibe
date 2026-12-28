@@ -28,10 +28,9 @@ export const translations: typeof enTranslations = {
   report: {
     title: "FIFO मूल्यांकन और इन्वेंटरी आयु रिपोर्ट",
     titleShort: "मूल्यांकन और आयु",
-    description:
-      "मुद्रा अनुसार FIFO इन्वेंटरी मूल्यांकन, आयु वर्ग (0–30 से 180+ दिन), और जल्द समाप्त या समाप्त परतें देखें।",
+    description: "आपके बैच का मूल्य, वे कितने समय से स्टॉक में हैं और कौन से जल्द ख़त्म होंगे।",
     success: "इन्वेंटरी मूल्यांकन रिपोर्ट लोड हो गई",
-    empty: "इस कंपनी और फ़िल्टर दायरे के लिए कोई खुली FIFO लागत परत नहीं है।",
+    empty: "अभी तक बैच के रूप में कोई माल दर्ज नहीं",
     pickCompany: "FIFO मूल्यांकन और इन्वेंटरी आयु देखने के लिए कंपनी चुनें।",
     back: "वापस",
     receiveLotAction: "लॉट प्राप्त करें",
@@ -50,6 +49,9 @@ export const translations: typeof enTranslations = {
     lotSection: "खुली FIFO लॉट परतें",
     daysLeft: "{{days}} दिन शेष",
     daysPast: "{{days}} दिन अधिक",
+    emptyHint:
+      "यह रिपोर्ट दिखाती है कि बैच कितने पुराने हैं और कौन से ख़त्म होने वाले हैं। बाकी स्टॉक का मूल्य स्टॉक स्तर में है।",
+    stockLevels: "स्टॉक स्तर",
   },
   fields: {
     companyId: "कंपनी",

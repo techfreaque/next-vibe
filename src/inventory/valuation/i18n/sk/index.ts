@@ -29,9 +29,9 @@ export const translations: typeof enTranslations = {
     title: "FIFO ocenenie a starnutie zásob",
     titleShort: "Ocenenie a vek",
     description:
-      "Prehľad FIFO ocenenia zásob podľa meny, vekových skupín (0–30 až 180+ dní) a upozornení na expiráciu.",
+      "Akú hodnotu majú šarže, ako dlho sú na sklade a ktoré čoskoro exspirujú.",
     success: "Prehľad ocenenia zásob načítaný",
-    empty: "Pre túto spoločnosť a filtre neexistujú otvorené FIFO vrstvy.",
+    empty: "Zatiaľ žiadny tovar prijatý po šaržiach",
     pickCompany:
       "Vyberte spoločnosť na zobrazenie FIFO ocenenia a starnutia zásob.",
     back: "Späť",
@@ -51,6 +51,9 @@ export const translations: typeof enTranslations = {
     lotSection: "Otvorené FIFO šarže",
     daysLeft: "zostáva {{days}} d.",
     daysPast: "{{days}} d. po expirácii",
+    emptyHint:
+      "Tento prehľad ukazuje vek šarží a ktoré exspirujú. Hodnotu ostatných zásob nájdete v stave zásob.",
+    stockLevels: "Stav zásob",
   },
   fields: {
     companyId: "Spoločnosť",

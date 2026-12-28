@@ -29,10 +29,9 @@ export const translations: typeof enTranslations = {
     title: "Valutazione FIFO e anzianità scorte",
     titleShort: "Valutazione e anzianità",
     description:
-      "Consulta la valutazione FIFO per valuta, le fasce di anzianità (0–30 fino a 180+ giorni) e gli strati scaduti o in scadenza.",
+      "Quanto valgono i lotti, da quanto sono in magazzino e quali scadono presto.",
     success: "Report valutazione scorte caricato",
-    empty:
-      "Nessuno strato di costo FIFO aperto per questa azienda e questi filtri.",
+    empty: "Ancora nessuna merce registrata a lotti",
     pickCompany:
       "Seleziona un'azienda per visualizzare la valutazione FIFO e l'anzianità delle scorte.",
     back: "Indietro",
@@ -52,6 +51,9 @@ export const translations: typeof enTranslations = {
     lotSection: "Strati di lotti FIFO aperti",
     daysLeft: "{{days}}g rimasti",
     daysPast: "{{days}}g scaduti",
+    emptyHint:
+      "Questo report mostra l’età dei lotti e quali scadono. Il valore delle altre scorte è nei livelli di magazzino.",
+    stockLevels: "Livelli di magazzino",
   },
   fields: {
     companyId: "Azienda",
