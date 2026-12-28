@@ -76,15 +76,16 @@ done
 
 start_app() {
   local app_root=$1 app_url=$2 port=$3 database=$4 instance=$5 redis_url=$6
+  shift 6
   cd "$app_root"
   exec env DATABASE_URL="$database" VIBE_INSTANCE_ID="$instance" REDIS_URL="$redis_url" \
     NEXT_PUBLIC_APP_URL="$app_url" NEXT_PUBLIC_PROJECT_URL="$app_url" \
-    bun src/vibe/platforms/cli/vibe-runtime.ts dev \
+    bun src/vibe/platforms/cli/vibe-runtime.ts "$@" dev \
       --port="$port" --watch=false --skipTaskRunner=true --skipDbSetup=true
 }
 start_app "$atlas_root" "$VIBE_TEST_ATLAS_URL" 3150 "$DATABASE_URL" atlas "$atlas_redis_url" > "$fixture_root/atlas.log" 2>&1 &
 atlas_pid=$!
-start_app "$hermes_root" "$VIBE_TEST_HERMES_URL" 3160 "$HERMES_DATABASE_URL" hermes "$hermes_redis_url" > "$fixture_root/hermes.log" 2>&1 &
+start_app "$hermes_root" "$VIBE_TEST_HERMES_URL" 3160 "$HERMES_DATABASE_URL" hermes "$hermes_redis_url" --hermes > "$fixture_root/hermes.log" 2>&1 &
 hermes_pid=$!
 
 for url in "$VIBE_TEST_ATLAS_URL" "$VIBE_TEST_HERMES_URL"; do
@@ -98,7 +99,7 @@ for url in "$VIBE_TEST_ATLAS_URL" "$VIBE_TEST_HERMES_URL"; do
   # A static robots response precedes the renderer's first application load.
   curl --fail --silent --show-error "$url/en-GLOBAL/user/login" > /dev/null
 done
-cp "$hermes_root/.tmp/.atlas.pid" "$atlas_root/.tmp/.hermes-dev.pid"
+cp "$hermes_root/.tmp/.hermes-dev.pid" "$atlas_root/.tmp/.hermes-dev.pid"
 cd "$atlas_root"
 export NEXT_PUBLIC_APP_URL="$VIBE_TEST_ATLAS_URL"
 export NEXT_PUBLIC_PROJECT_URL="$VIBE_TEST_ATLAS_URL"

@@ -49,8 +49,6 @@ import {
   cleanupPidFile,
   DEV_VITE_SHUTDOWN_GRACE_MS,
   devPidFileFor,
-  getPidOnPort,
-  killPreviousInstance,
   LOCAL_BASE_PORT,
   writePidFile,
 } from "../pid";
@@ -59,7 +57,7 @@ import { patchPublicUrlPort } from "../public-url";
 import { declaredBunVersion, isBunOlderThan } from "./bun-version";
 import type { DevRequestOutput } from "./definition";
 import { preflightDevPorts } from "./port-preflight";
-import { acquireDevStartupLock } from "./startup-lock";
+import { claimDevSession } from "./session";
 
 /**
  * Dev Repository
@@ -85,6 +83,7 @@ export class DevRepository {
   }
 
   private static shuttingDown = false;
+  private static rendererMarker: string | undefined;
   /** Active PID file — set by execute() to support vibe --hermes dev (HERMES_DEV_PID_FILE) */
   private static activePidFile: string = ATLAS_PID_FILE;
 
@@ -130,42 +129,22 @@ export class DevRepository {
     }
 
     const pidFile = DevRepository.activePidFile;
-    const startupLock = acquireDevStartupLock(pidFile);
-    if (!startupLock.acquired) {
-      if ("ownerPid" in startupLock) {
-        logger.warn("Another development launch is claiming the session", {
-          pidFile,
-          ownerPid: startupLock.ownerPid,
-          port,
-        });
-      } else {
-        logger.error(
-          "Could not claim the development session",
-          startupLock.error,
-          { pidFile, port },
-        );
-      }
-      process.exit(1);
-    }
-
-    let portError: string | undefined;
-    try {
-      // Check before replacing the tracked instance or touching the database.
-      portError = await preflightDevPorts(
-        [...new Set([port, ...requiredPorts])],
-        (message) => logger.vibe(message),
-      );
-      if (!portError) {
-        DevRepository.claimSession(pidFile, port, logger);
-      }
-    } finally {
-      const error = startupLock.release();
-      if (error) {
-        logger.error("Could not release the development startup lock", error, {
-          pidFile,
-        });
-      }
-    }
+    const portError = await claimDevSession({
+      role: isLocalDev ? "hermes" : "atlas",
+      port,
+      checkPorts: (releasingPids) =>
+        preflightDevPorts(
+          [...new Set([port, ...requiredPorts])],
+          releasingPids,
+        ),
+      onClaim: (rendererMarker) => {
+        DevRepository.rendererMarker = rendererMarker;
+        rotateServerLog();
+        truncateClientLogs();
+        writePidFile(pidFile, logger, [], port);
+      },
+      log: (message) => logger.vibe(message),
+    });
     if (portError) {
       logger.error(portError);
       process.exit(1);
@@ -397,35 +376,6 @@ export class DevRepository {
       },
       data.watch,
     );
-  }
-
-  private static claimSession(
-    pidFile: string,
-    port: number,
-    logger: EndpointLogger,
-  ): void {
-    // Let the previous owner finish writing its log before clearing the file.
-    const previousInstanceWarnings: Parameters<EndpointLogger["warn"]>[] = [];
-    killPreviousInstance(
-      pidFile,
-      {
-        ...logger,
-        warn: (...args) => {
-          previousInstanceWarnings.push(args);
-        },
-      },
-      undefined,
-      false,
-      // Leave time for the predecessor to exit after its own shutdown timer.
-      DEV_VITE_SHUTDOWN_GRACE_MS + 1000,
-    );
-    rotateServerLog();
-    truncateClientLogs();
-    for (const args of previousInstanceWarnings) {
-      logger.warn(...args);
-    }
-    // Publish the new owner before terminal setup or any other asynchronous work.
-    writePidFile(pidFile, logger, [], port);
   }
 
   /**
@@ -768,8 +718,6 @@ export class DevRepository {
               currentNext.stderr?.destroy();
               currentNext.kill("SIGTERM");
             }
-            DevRepository.killProcessOnPort(nextPort, logger);
-            DevRepository.killProcessOnPort(wsPort, logger);
             cleanupPidFile(DevRepository.activePidFile);
 
             // Give the process a moment to flush files, then open results
@@ -845,6 +793,7 @@ export class DevRepository {
       disableProxy,
       profile,
       activePidFile: DevRepository.activePidFile,
+      rendererMarker: DevRepository.rendererMarker,
       isShuttingDown: (): boolean => DevRepository.shuttingDown,
       onExit: (code): void => {
         shutdown(code === 0 ? 0 : 1);
@@ -958,73 +907,5 @@ export class DevRepository {
     });
 
     return filtered;
-  }
-
-  /**
-   * Kill a process occupying the given port ONLY if its PID is in our PID file.
-   * This prevents killing processes from other project instances running on the same port.
-   */
-  private static killProcessOnPort(port: number, logger: EndpointLogger): void {
-    const pidOnPort = getPidOnPort(port);
-    if (!pidOnPort) {
-      return;
-    }
-
-    // Only kill if this PID belongs to our project (recorded in our PID file)
-    let ourPids: Set<number> = new Set();
-    if (existsSync(DevRepository.activePidFile)) {
-      try {
-        ourPids = new Set(
-          readFileSync(DevRepository.activePidFile, "utf-8")
-            .trim()
-            .split("\n")
-            .map(Number)
-            .filter((p) => p > 0),
-        );
-      } catch {
-        // ignore
-      }
-    }
-
-    if (!ourPids.has(pidOnPort)) {
-      logger.debug(
-        `Port ${port} in use by PID ${pidOnPort} (not ours - leaving it alone)`,
-      );
-      return;
-    }
-
-    try {
-      process.kill(pidOnPort, "SIGTERM");
-      logger.debug(`Killed stale process on port ${port}`);
-    } catch {
-      // Already dead
-    }
-
-    // Wait up to 2s for graceful shutdown, then SIGKILL
-    const gracePeriod = Date.now() + 2000;
-    while (Date.now() < gracePeriod) {
-      if (getPidOnPort(port) === undefined) {
-        return; // port released
-      }
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
-    }
-
-    // Still alive - force kill
-    try {
-      process.kill(pidOnPort, "SIGKILL");
-    } catch {
-      // Already dead
-    }
-
-    // Wait up to 3 more seconds for port release after SIGKILL
-    const deadline = Date.now() + 3000;
-    while (Date.now() < deadline) {
-      if (getPidOnPort(port) === undefined) {
-        return;
-      }
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
-    }
-
-    logger.warn(`Port ${port} did not free up within 5 seconds`);
   }
 }

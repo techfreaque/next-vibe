@@ -11,6 +11,7 @@ import {
 import { basename, dirname, join } from "node:path";
 
 import { parseError } from "../../../core/utils/parse-error";
+import { readProcess } from "./process-identity";
 
 type DevStartupLock =
   | { acquired: true; release: () => Error | undefined }
@@ -27,7 +28,8 @@ export function acquireDevStartupLock(pidFile: string): DevStartupLock {
   try {
     mkdirSync(dirname(lockPath), { recursive: true });
     const stagedPath = mkdtempSync(`${lockPath}-`);
-    const marker = `${String(process.pid)}-${basename(stagedPath)}`;
+    const startedAt = readProcess(process.pid)?.startedAt;
+    const marker = `${process.pid}-${Buffer.from(startedAt ?? "").toString("hex")}-${basename(stagedPath)}`;
     let published = false;
     try {
       writeFileSync(join(stagedPath, marker), "");
@@ -59,7 +61,8 @@ export function acquireDevStartupLock(pidFile: string): DevStartupLock {
           }
           const existingMarker = entries[0];
           if (existingMarker !== undefined) {
-            const ownerPid = Number(existingMarker.split("-", 1)[0]);
+            const [pid, ownerStart] = existingMarker.split("-", 2);
+            const ownerPid = Number(pid);
             if (
               entries.length !== 1 ||
               !Number.isSafeInteger(ownerPid) ||
@@ -70,7 +73,7 @@ export function acquireDevStartupLock(pidFile: string): DevStartupLock {
                 error: new Error("Invalid development startup lock"),
               };
             }
-            if (isStartupOwnerRunning(ownerPid)) {
+            if (isStartupOwnerRunning(ownerPid, ownerStart)) {
               return { acquired: false, ownerPid };
             }
           }
@@ -94,7 +97,13 @@ export function acquireDevStartupLock(pidFile: string): DevStartupLock {
   }
 }
 
-function isStartupOwnerRunning(pid: number): boolean {
+function isStartupOwnerRunning(pid: number, ownerStart?: string): boolean {
+  const startedAt = readProcess(pid)?.startedAt;
+  if (ownerStart && (startedAt || process.platform === "linux")) {
+    return Boolean(
+      startedAt && Buffer.from(startedAt).toString("hex") === ownerStart,
+    );
+  }
   try {
     process.kill(pid, 0);
     return true;
