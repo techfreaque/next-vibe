@@ -77,8 +77,10 @@ export const translations: typeof enTranslations = {
         candidates:
           "Tidak ada file di {{path}}. File bernama {{name}}: {{candidates}}. Edit lagi dengan jalur lengkap file yang dimaksud.",
       },
+      findNotFoundFile:
+        'Teks tidak ditemukan: "{{snippet}}" di {{path}}. Tidak ada yang diubah. Isi file saat ini:\n{{text}}\nSalin teks yang ingin diubah dari sini ke find.',
       findNotFoundClosest:
-        'Teks tidak ditemukan: "{{snippet}}" di {{path}}. Baris paling mirip di file:\n{{closest}}\nCoba lagi dengan teks persis dari baris ini.',
+        'Teks tidak ditemukan: "{{snippet}}" di {{path}}. Tidak ada yang diubah. Bagian file yang paling mirip:\n{{closest}}\nSalin teks yang ingin diubah dari sini ke find.',
       findMany:
         "Teks ini muncul {{count}} kali di {{path}}. Tidak ada yang diubah. Salin lebih banyak teks di sekitar tempat yang benar ke find agar hanya cocok di sana, atau kirim replaceAll true untuk mengubah semuanya. Tempatnya:\n{{places}}",
       findNotFound:

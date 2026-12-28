@@ -69,8 +69,10 @@ export const translations = {
         candidates:
           "There is no file at {{path}}. Files named {{name}}: {{candidates}}. Edit again with the full path you mean.",
       },
+      findNotFoundFile:
+        'Text not found: "{{snippet}}" in {{path}}. Nothing was changed. The whole file now:\n{{text}}\nCopy the text you want to change from here into find.',
       findNotFoundClosest:
-        'Text not found: "{{snippet}}" in {{path}}. Closest lines in the file now:\n{{closest}}\nRetry with the exact text from these lines.',
+        'Text not found: "{{snippet}}" in {{path}}. Nothing was changed. The closest place in the file now:\n{{closest}}\nCopy the text you want to change from here into find.',
       findMany:
         "This text is in {{path}} {{count}} times. Nothing was changed. Copy more of the text around the right place into find so that it fits only there, or send replaceAll true to change every place. The places:\n{{places}}",
       findNotFound:

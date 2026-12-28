@@ -215,59 +215,84 @@ export function diagnoseFindMiss(
   };
 }
 
+/** What a "text not found" answer shows of the file. */
+const SHOWN_CHARS = 1_500;
+
+const WORD = /[\p{L}\p{N}]{3,}/gu;
+
 /**
- * The lines of `content` closest to `find`, as they stand in the file, for a
- * "text not found" answer: the model's next call copies the real text
- * instead of guessing again. null when no line shares a word with `find`.
+ * What stands in the file now, for a "text not found" answer: a short file
+ * whole, a long one around the place that shares most words with `find`.
+ * Always the file's own characters, never shortened inside, so the next call
+ * can copy them. null when a long file shares no word with `find`.
  */
-export function closestLines(
+export function textToCopy(
   content: string,
   find: string,
-  maxLines = 6,
-): {
-  text: string;
-  /** A line is too long to show whole, so its text cannot be copied. */
-  truncated?: true;
-} | null {
-  const words = new Set(
-    find
-      .toLowerCase()
-      .split(/[^\p{L}\p{N}]+/u)
-      .filter((word) => word.length > 2),
+): { text: string; whole: boolean } | null {
+  if (content.trim().length > 0 && content.length <= SHOWN_CHARS) {
+    return { text: content, whole: true };
+  }
+  const wanted = new Set(find.toLowerCase().match(WORD));
+  const hits = [...content.matchAll(WORD)].filter(([word]) =>
+    wanted.has(word.toLowerCase()),
   );
-  if (words.size === 0) {
+  // The stretch no longer than `find` that holds most of its words, each word
+  // counted once: a word the whole file repeats does not decide the place.
+  const reach = Math.min(Math.max(find.length, 80), SHOWN_CHARS / 2);
+  const inReach = new Map<string, number>();
+  let best: { from: number; to: number } | null = null;
+  let bestWords = 0;
+  let first = 0;
+  for (const hit of hits) {
+    const word = hit[0].toLowerCase();
+    const to = hit.index + hit[0].length;
+    inReach.set(word, (inReach.get(word) ?? 0) + 1);
+    for (
+      let left = hits[first];
+      left && left !== hit && to - left.index > reach;
+      left = hits[first]
+    ) {
+      const leaving = left[0].toLowerCase();
+      const count = (inReach.get(leaving) ?? 1) - 1;
+      if (count === 0) {
+        inReach.delete(leaving);
+      } else {
+        inReach.set(leaving, count);
+      }
+      first++;
+    }
+    if (inReach.size > bestWords) {
+      bestWords = inReach.size;
+      best = { from: hits[first]?.index ?? hit.index, to };
+    }
+  }
+  if (!best) {
     return null;
   }
-  const lines = content.split("\n");
-  const window = Math.max(1, Math.min(maxLines, find.split("\n").length));
-  const lineScore = lines.map(
-    (line) =>
-      line
-        .toLowerCase()
-        .split(/[^\p{L}\p{N}]+/u)
-        .filter((word) => words.has(word)).length,
-  );
-  let best = -1;
-  let bestScore = 0;
-  for (let start = 0; start + window <= lines.length; start++) {
-    let score = 0;
-    for (let offset = 0; offset < window; offset++) {
-      score += lineScore[start + offset] ?? 0;
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      best = start;
-    }
-  }
-  if (best < 0) {
-    return null;
-  }
-  const excerpt = lines.slice(best, best + window);
-  const maxLineChars = 300;
-  return {
-    text: excerpt.map((line) => line.slice(0, maxLineChars)).join("\n"),
-    ...(excerpt.some((line) => line.length > maxLineChars) && {
-      truncated: true,
-    }),
-  };
+  const spare = Math.floor((SHOWN_CHARS - (best.to - best.from)) / 2);
+  const start = Math.max(0, best.from - spare);
+  const end = Math.min(content.length, best.to + spare);
+  // Whole lines where they fit, whole words where a line is longer.
+  const from =
+    start === 0
+      ? 0
+      : cutAfter(content.slice(start, best.from), "\n", " ") + start;
+  const tail = content.slice(best.to, end);
+  const to =
+    end === content.length
+      ? end
+      : best.to + (lastCut(tail, "\n", " ") ?? tail.length);
+  return { text: content.slice(from, to), whole: false };
+}
+
+/** Where the text goes on after its first line break, else its first space. */
+function cutAfter(text: string, ...marks: string[]): number {
+  const mark = marks.find((candidate) => text.includes(candidate));
+  return mark === undefined ? 0 : text.indexOf(mark) + 1;
+}
+
+function lastCut(text: string, ...marks: string[]): number | undefined {
+  const mark = marks.find((candidate) => text.includes(candidate));
+  return mark === undefined ? undefined : text.lastIndexOf(mark);
 }

@@ -210,7 +210,7 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
         if (reason === "cortex-edit-target-not-found") {
           expect(result.message).toContain(CORTEX_LIST_ALIAS);
         } else {
-          // The miss names the closest lines so the next call copies them.
+          // The miss shows the file so the next call copies from it.
           expect(String(result.message)).toContain("\ndocument fixture\n");
         }
         expect(httpFailureSource(result)).toEqual({
@@ -261,7 +261,7 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
     if (!staleEdit.success) {
-      expect(staleEdit.message).toContain("Read the file with cortex-read");
+      expect(String(staleEdit.message)).toContain("\nrevised fixture\n");
       expect(httpFailureSource(staleEdit)?.evidence).toMatchObject({
         previousVersionMatched: true,
       });

@@ -73,8 +73,10 @@ export const translations: typeof enTranslations = {
         candidates:
           "Unter {{path}} liegt keine Datei. Dateien mit dem Namen {{name}}: {{candidates}}. Bearbeite erneut mit dem vollen Pfad der gemeinten Datei.",
       },
+      findNotFoundFile:
+        "Text nicht gefunden: „{{snippet}}“ in {{path}}. Es wurde nichts geändert. So steht es jetzt in der Datei:\n{{text}}\nÜbernimm den Text, den du ändern willst, von hier in find.",
       findNotFoundClosest:
-        "Text nicht gefunden: „{{snippet}}“ in {{path}}. Die ähnlichsten Zeilen der Datei:\n{{closest}}\nVersuch es erneut mit dem genauen Text aus diesen Zeilen.",
+        "Text nicht gefunden: „{{snippet}}“ in {{path}}. Es wurde nichts geändert. Die ähnlichste Stelle in der Datei:\n{{closest}}\nÜbernimm den Text, den du ändern willst, von hier in find.",
       findMany:
         "Dieser Text steht {{count}}-mal in {{path}}. Es wurde nichts geändert. Übernimm mehr Text rund um die richtige Stelle in find, damit er nur dort passt, oder sende replaceAll true, um alle Stellen zu ändern. Die Stellen:\n{{places}}",
       findNotFound:

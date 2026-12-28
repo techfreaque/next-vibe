@@ -38,9 +38,9 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CortexDiff } from "../_shared/content-diff";
 import {
-  closestLines,
   diagnoseFindMiss,
   findReplace,
+  textToCopy,
 } from "../_shared/edit-operations";
 import { listNearbyFilePaths } from "../_shared/nearby-file-paths";
 import { serializeCortexPath } from "../_shared/path-serializer";
@@ -111,9 +111,10 @@ export class CortexEditRepository {
   }
 
   /**
-   * The find text is not in the file: answer with the closest lines, so the
-   * next call copies real text (prod 2026-12-19: 22 of 27 misses had no
-   * whitespace-only fix; the model kept guessing from memory).
+   * The find text is not in the file: answer with what stands there now, so
+   * the next call copies real text. A model told only to read again edited from
+   * memory once more (prod 2026-12-26/27: 73 of 121 failed edits followed an
+   * earlier failure on the same file).
    */
   private static findMissed(
     t: CortexEditT,
@@ -123,20 +124,22 @@ export class CortexEditRepository {
     previousVersionMatched = false,
   ): ErrorResponseType {
     const snippet = `${find.slice(0, 120)}${find.length > 120 ? "…" : ""}`;
-    const closest = closestLines(content, find);
-    return CortexEditRepository.notFound(
-      closest && !closest.truncated && !previousVersionMatched
-        ? t("patch.errors.findNotFoundClosest", {
+    const now = textToCopy(content, find);
+    const message = !now
+      ? t("patch.errors.findNotFound", { snippet, path })
+      : now.whole
+        ? t("patch.errors.findNotFoundFile", { snippet, path, text: now.text })
+        : t("patch.errors.findNotFoundClosest", {
             snippet,
             path,
-            closest: closest.text,
-          })
-        : t("patch.errors.findNotFound", { snippet, path }),
+            closest: now.text,
+          });
+    return CortexEditRepository.notFound(
+      message,
       "cortex-edit-text-not-found",
       {
         ...diagnoseFindMiss(content, find),
-        hasClosestMatch: closest !== null,
-        ...(closest?.truncated && { closestMatchTruncated: true }),
+        hasClosestMatch: now !== null,
         ...(previousVersionMatched && { previousVersionMatched }),
       },
     );

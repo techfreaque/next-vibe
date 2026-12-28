@@ -80,12 +80,14 @@ export const translations: typeof enTranslations = {
         candidates:
           "No hay ningún archivo en {{path}}. Archivos llamados {{name}}: {{candidates}}. Vuelve a editar con la ruta completa del que buscas.",
       },
+      findNotFoundFile:
+        'Texto no encontrado: "{{snippet}}" en {{path}}. No se ha cambiado nada. El archivo completo ahora:\n{{text}}\nCopia de aquí a find el texto que quieres cambiar.',
       findNotFoundClosest:
-        'Texto no encontrado: "{{snippet}}" en {{path}}. Las líneas más parecidas del archivo:\n{{closest}}\nReintenta con el texto exacto de estas líneas.',
+        'Texto no encontrado: "{{snippet}}" en {{path}}. No se ha cambiado nada. La parte más parecida del archivo:\n{{closest}}\nCopia de aquí a find el texto que quieres cambiar.',
       findMany:
         "Este texto aparece {{count}} veces en {{path}}. No se ha cambiado nada. Copia en find más texto de alrededor del sitio correcto para que solo encaje ahí, o envía replaceAll true para cambiarlos todos. Los sitios:\n{{places}}",
       findNotFound:
-        'Texto no encontrado: " {{snippet}}" en {{path}}. Lea el archivo con corteza-read, y luego vuelva a entrar con el texto exacto.',
+        'Texto no encontrado: "{{snippet}}" en {{path}}. Lee el archivo con cortex-read y vuelve a intentarlo con el texto exacto.',
       server: { title: "Error del servidor", description: "Algo rompió." },
       unknown: { title: "Error", description: "Algo salió mal" },
       unsavedChanges: {

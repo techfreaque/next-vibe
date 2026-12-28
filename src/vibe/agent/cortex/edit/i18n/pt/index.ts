@@ -80,8 +80,10 @@ export const translations: typeof enTranslations = {
         candidates:
           "Não há arquivo em {{path}}. Arquivos com o nome {{name}}: {{candidates}}. Edite de novo com o caminho completo do arquivo certo.",
       },
+      findNotFoundFile:
+        'Texto não encontrado: "{{snippet}}" em {{path}}. Nada foi alterado. O arquivo agora:\n{{text}}\nCopie daqui para find o texto que quer alterar.',
       findNotFoundClosest:
-        'Texto não encontrado: "{{snippet}}" em {{path}}. As linhas mais parecidas do arquivo:\n{{closest}}\nTente de novo com o texto exato dessas linhas.',
+        'Texto não encontrado: "{{snippet}}" em {{path}}. Nada foi alterado. O trecho mais parecido do arquivo:\n{{closest}}\nCopie daqui para find o texto que quer alterar.',
       findMany:
         "Este texto aparece {{count}} vezes em {{path}}. Nada foi alterado. Copie para find mais texto ao redor do lugar certo, para que só coincida ali, ou envie replaceAll true para alterar todos. Os lugares:\n{{places}}",
       findNotFound:

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { closestLines, diagnoseFindMiss, findReplace } from "./edit-operations";
+import { diagnoseFindMiss, findReplace, textToCopy } from "./edit-operations";
 
 describe("findReplace", () => {
   it("changes the only place", () => {
@@ -133,22 +133,35 @@ describe("findReplace", () => {
   });
 });
 
-describe("closestLines", () => {
-  it("returns the best window as it stands in the file", () => {
-    const file = [
-      "# Profile",
-      "Name: Sam",
-      "Likes green tea",
-      "Lives in Graz",
-    ].join("\n");
-    expect(closestLines(file, "Likes black tea")).toEqual({
-      text: "Likes green tea",
-    });
-    expect(closestLines(file, "zz")).toBeNull();
+describe("textToCopy", () => {
+  it("shows a short file whole, also when no word matches", () => {
+    const file = "# Profile\nName: Sam\nLikes green tea";
+    expect(textToCopy(file, "zz")).toEqual({ text: file, whole: true });
+    expect(textToCopy("", "Sam")).toBeNull();
+  });
+
+  it("shows the place in a long file with whole lines around it", () => {
+    const lines = Array.from({ length: 200 }, (_, i) => `Row ${i} of the plan`);
+    lines[120] = "Row 120: Marta likes green tea and lives in Graz";
+    const shown = textToCopy(lines.join("\n"), "Marta likes black tea, Graz");
+    expect(shown?.whole).toBe(false);
+    const got = shown?.text.split("\n") ?? [];
+    expect(got).toContain(lines[120]);
+    expect(lines.join("\n")).toContain(shown?.text ?? "-");
+    expect(got.filter((line) => !lines.includes(line) && line !== "")).toEqual(
+      [],
+    );
+    expect(textToCopy(lines.join("\n"), "zzz")).toBeNull();
+  });
+
+  it("gives text that can be copied out of one very long line", () => {
+    const line = `${"filler ".repeat(500)}Marta likes green tea ${"more ".repeat(500)}`;
+    const shown = textToCopy(line, "Marta likes black tea");
+    expect(shown?.text).toContain("Marta likes green tea");
+    expect(line).toContain(shown?.text ?? "-");
+    expect(shown?.text.length).toBeLessThanOrEqual(1_500);
     expect(
-      closestLines(`Profile ${"detail ".repeat(50)}`, "Profile"),
-    ).toMatchObject({
-      truncated: true,
-    });
+      findReplace(line, "Marta likes green tea", "Marta left", false).kind,
+    ).toBe("edited");
   });
 });

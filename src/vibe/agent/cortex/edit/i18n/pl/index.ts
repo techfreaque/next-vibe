@@ -76,8 +76,10 @@ export const translations: typeof enTranslations = {
         candidates:
           "Pod {{path}} nie ma pliku. Pliki o nazwie {{name}}: {{candidates}}. Edytuj ponownie, podając pełną ścieżkę właściwego pliku.",
       },
+      findNotFoundFile:
+        "Nie znaleziono tekstu: „{{snippet}}” w {{path}}. Nic nie zostało zmienione. Obecna treść pliku:\n{{text}}\nSkopiuj stąd do find tekst, który chcesz zmienić.",
       findNotFoundClosest:
-        "Nie znaleziono tekstu: „{{snippet}}” w {{path}}. Najbardziej podobne wiersze pliku:\n{{closest}}\nSpróbuj ponownie z dokładnym tekstem z tych wierszy.",
+        "Nie znaleziono tekstu: „{{snippet}}” w {{path}}. Nic nie zostało zmienione. Najbardziej podobne miejsce w pliku:\n{{closest}}\nSkopiuj stąd do find tekst, który chcesz zmienić.",
       findMany:
         "Liczba wystąpień tego tekstu w {{path}}: {{count}}. Nic nie zostało zmienione. Skopiuj do find więcej tekstu wokół właściwego miejsca, żeby pasował tylko tam, albo wyślij replaceAll true, aby zmienić wszystkie. Miejsca:\n{{places}}",
       findNotFound:

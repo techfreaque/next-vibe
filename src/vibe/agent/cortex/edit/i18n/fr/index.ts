@@ -77,8 +77,10 @@ export const translations: typeof enTranslations = {
         candidates:
           "Aucun fichier à {{path}}. Fichiers nommés {{name}} : {{candidates}}. Modifie à nouveau avec le chemin complet du fichier voulu.",
       },
+      findNotFoundFile:
+        "Texte introuvable : « {{snippet}} » dans {{path}}. Rien n'a été modifié. Contenu actuel du fichier :\n{{text}}\nCopiez d'ici dans find le texte à modifier.",
       findNotFoundClosest:
-        "Texte introuvable : « {{snippet}} » dans {{path}}. Lignes les plus proches du fichier :\n{{closest}}\nRéessayez avec le texte exact de ces lignes.",
+        "Texte introuvable : « {{snippet}} » dans {{path}}. Rien n'a été modifié. Le passage le plus proche du fichier :\n{{closest}}\nCopiez d'ici dans find le texte à modifier.",
       findMany:
         "Ce texte figure {{count}} fois dans {{path}}. Rien n'a été modifié. Copiez dans find davantage de texte autour du bon endroit pour qu'il ne corresponde que là, ou envoyez replaceAll true pour tout modifier. Les endroits :\n{{places}}",
       findNotFound:

@@ -77,8 +77,10 @@ export const translations: typeof enTranslations = {
         candidates:
           "Na ceste {{path}} nie je žiadny súbor. Súbory s názvom {{name}}: {{candidates}}. Uprav znova s celou cestou k správnemu súboru.",
       },
+      findNotFoundFile:
+        "Text sa nenašiel: „{{snippet}}“ v {{path}}. Nič sa nezmenilo. V súbore je teraz:\n{{text}}\nSkopíruj odtiaľto do find text, ktorý chceš zmeniť.",
       findNotFoundClosest:
-        "Text sa nenašiel: „{{snippet}}“ v {{path}}. Najpodobnejšie riadky súboru:\n{{closest}}\nSkús to znova s presným textom z týchto riadkov.",
+        "Text sa nenašiel: „{{snippet}}“ v {{path}}. Nič sa nezmenilo. Najpodobnejšie miesto v súbore:\n{{closest}}\nSkopíruj odtiaľto do find text, ktorý chceš zmeniť.",
       findMany:
         "Počet výskytov tohto textu v {{path}}: {{count}}. Nič sa nezmenilo. Skopíruj do find viac textu okolo správneho miesta, aby sedel len tam, alebo pošli replaceAll true a zmenia sa všetky. Miesta:\n{{places}}",
       findNotFound:
