@@ -558,6 +558,14 @@ export const translations: typeof enTranslations = {
         "A troca: o próprio estudo sobre abliteração mediu uma queda de qualidade em todos os benchmarks, em parte recuperada com treino extra. Modelos sem censura costumam ser menores que os modelos de ponta. Use-os para o que o filtro bloqueia, não para o seu raciocínio mais difícil.",
       sourceName: "Abliteração",
     },
+    sidehop: {
+      summary: "A {{name}} publica tarifas pré-pagas para modelos sem censura em sua API compatível com a OpenAI.",
+      filterShort: "Modelos sem censura",
+      privacyShort: "Retenção varia conforme o provedor",
+      access: "É preciso ter uma conta e saldo pré-pago. A recarga por cartão ou criptomoeda começa em {{minimum}}. A cobrança é por token, sem assinatura. Os preços publicados não incluem impostos.",
+      catalog: "A Sidehop lista {{count}} modelos sem censura. Para {{model}}, por exemplo, a tarifa anunciada é de {{input}} por milhão de tokens de entrada e {{output}} por milhão de tokens de saída.",
+      privacy: "A Sidehop informa que, em geral, não guarda as solicitações nem as respostas após o processamento. Os provedores dos modelos podem guardar esse conteúdo. Nos modelos compatíveis, é possível limitar o encaminhamento a provedores que se comprometem a não armazená-lo.",
+    },
     demonRoute: {
       access:
         "API pré-paga compatível com a OpenAI para modelos de pesos abertos e modelos sem censura. Dá para obter uma chave sem informar o e-mail. Nessa modalidade, a recarga é feita com criptomoeda e não dá para recuperar a conta se você perder os dados de acesso.",

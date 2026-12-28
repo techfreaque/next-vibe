@@ -562,6 +562,14 @@ export const translations: typeof enTranslations = {
         "Le revers : l'étude sur l'ablitération a elle-même mesuré une baisse de qualité sur tous les benchmarks, en partie compensée par un entraînement supplémentaire. Les modèles non censurés sont en général plus petits que les modèles de pointe. Utilisez-les pour ce que le filtre bloque, pas pour vos raisonnements les plus durs.",
       sourceName: "Ablitération",
     },
+    sidehop: {
+      summary: "{{name}} publie des tarifs prépayés pour ses modèles sans censure accessibles via une API compatible avec OpenAI.",
+      filterShort: "Modèles sans censure",
+      privacyShort: "Conservation variable selon l’hébergeur",
+      access: "Il faut un compte et du crédit prépayé. Le montant minimal d’une recharge par carte ou en cryptomonnaie est de {{minimum}}. La facturation se fait au jeton, sans abonnement. Les tarifs affichés sont hors taxes.",
+      catalog: "Sidehop répertorie {{count}} modèles sans censure. Pour {{model}}, il affiche par exemple {{input}} par million de jetons en entrée et {{output}} par million en sortie.",
+      privacy: "Sidehop indique qu’en règle générale, les requêtes et les réponses ne sont pas conservées après traitement. Les hébergeurs de modèles peuvent garder le contenu. Pour les modèles compatibles, une option limite les requêtes aux hébergeurs qui s’engagent à ne pas les conserver.",
+    },
     demonRoute: {
       access:
         "Une API prépayée compatible OpenAI pour des modèles à poids ouverts et des modèles non censurés. L’option sans adresse e-mail se recharge en cryptomonnaie. En cas de perte des identifiants, le compte ne peut pas être récupéré.",

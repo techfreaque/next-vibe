@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     platforms: {
       title: "Melhores plataformas de IA sem censura (2026)",
       description:
-        "Compare 14 plataformas de IA sem censura lado a lado: Venice, NanoGPT, OpenRouter, Janitor AI, apps locais e {{appName}}. Preços reais, filtros e API.",
+        "Compare preços, filtros, privacidade e acesso à API no Venice, NanoGPT, OpenRouter, Sidehop, Janitor AI, em ferramentas locais e no {{appName}}.",
       heading: "Por qual plataforma vale a pena começar?",
       answer:
         "Para testar rápido no navegador, escolha uma plataforma com créditos gratuitos de visitante. Para criar apps, verifique IDs de modelos, preços e suporte à API. Para rodar offline no seu PC, use Ollama ou LM Studio.",

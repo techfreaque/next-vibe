@@ -558,6 +558,14 @@ export const translations: typeof enTranslations = {
         "Kompromi: tulisan tentang abliteration itu sendiri mengukur penurunan kualitas di setiap benchmark, sebagian pulih lewat pelatihan tambahan. Model tanpa sensor biasanya lebih kecil daripada model frontier. Pakai untuk hal yang diblokir filter, bukan untuk penalaran tersulit Anda.",
       sourceName: "Abliteration",
     },
+    sidehop: {
+      summary: "{{name}} memublikasikan tarif prabayar untuk model tanpa sensor di API yang kompatibel dengan OpenAI.",
+      filterShort: "Model tanpa sensor",
+      privacyShort: "Penyimpanan data bergantung pada penyedia",
+      access: "Pengguna perlu membuat akun dan mengisi saldo prabayar. Isi ulang dengan kartu maupun kripto mulai dari {{minimum}}. Biaya dihitung per token tanpa langganan. Harga yang tercantum belum termasuk pajak.",
+      catalog: "Sidehop mencantumkan {{count}} model tanpa sensor. Sebagai contoh, tarif {{model}} adalah {{input}} per juta token masukan dan {{output}} per juta token keluaran.",
+      privacy: "Menurut Sidehop, prompt dan respons umumnya tidak disimpan setelah diproses. Penyedia model mungkin menyimpan konten. Pada model yang mendukungnya, pengguna bisa membatasi permintaan ke penyedia yang berkomitmen untuk tidak menyimpan konten tersebut.",
+    },
     demonRoute: {
       access:
         "API prabayar yang kompatibel dengan OpenAI untuk model berbobot terbuka dan model tanpa sensor. Kunci bisa dibuat tanpa alamat email. Untuk opsi ini, saldo diisi dengan kripto dan akun tidak bisa dipulihkan jika data login hilang.",

@@ -552,6 +552,14 @@ export const translations = {
         "The trade-off: the abliteration write-up itself measured a quality drop on every benchmark, partly recovered by extra training. Uncensored models are usually smaller than frontier models. Use them for what the filter blocks, not for your hardest reasoning.",
       sourceName: "Abliteration",
     },
+    sidehop: {
+      summary: "{{name}} publishes prepaid rates for uncensored models on its OpenAI-compatible API.",
+      filterShort: "Uncensored models",
+      privacyShort: "Upstream retention varies",
+      access: "Create an account and add prepaid credit. Card and crypto top-ups each start at {{minimum}}. Usage is billed per token, with no subscription. Listed prices exclude tax.",
+      catalog: "Sidehop lists {{count}} uncensored models. For example, {{model}} is listed at {{input}} per million input tokens and {{output}} per million output tokens.",
+      privacy: "Sidehop says it generally does not store prompts or responses after serving them. Upstream hosts may retain content. For supported models, Sidehop offers an opt-in setting that routes requests to hosts that commit to zero data retention.",
+    },
     demonRoute: {
       access:
         "A prepaid, OpenAI-compatible API for open-weight and uncensored models. You can get a key without giving an email address. That option is funded with crypto and has no account recovery.",

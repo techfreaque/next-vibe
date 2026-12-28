@@ -558,6 +558,14 @@ export const translations: typeof enTranslations = {
         "Der Haken: Schon die Abliterationsanalyse selbst hat in jedem Benchmark einen Qualitätsverlust gemessen, durch zusätzliches Training teilweise wieder aufgeholt. Unzensierte Modelle sind meist kleiner als Frontier-Modelle. Nutz sie für das, was der Filter blockiert, nicht für deine härtesten Denkaufgaben.",
       sourceName: "Abliteration",
     },
+    sidehop: {
+      summary: "{{name}} veröffentlicht Guthabentarife für unzensierte Modelle über eine OpenAI-kompatible API.",
+      filterShort: "Unzensierte Modelle",
+      privacyShort: "Speicherung hängt vom Modellhost ab",
+      access: "Du brauchst ein Konto und Prepaid-Guthaben. Die Aufladung per Karte oder Kryptowährung beginnt jeweils bei {{minimum}}. Abgerechnet wird pro Token, ohne Abo. Die Listenpreise verstehen sich vor Steuern.",
+      catalog: "Sidehop listet {{count}} unzensierte Modelle. Für {{model}} nennt der Anbieter {{input}} je Million Eingabetokens und {{output}} je Million Ausgabetokens.",
+      privacy: "Laut Sidehop werden Prompts und Antworten nach der Verarbeitung in der Regel nicht gespeichert. Modellhosts können Inhalte aufbewahren. Bei unterstützten Modellen lassen sich Anfragen auf Hosts beschränken, die auf die Speicherung der Inhalte verzichten.",
+    },
     demonRoute: {
       access:
         "Eine OpenAI-kompatible API auf Guthabenbasis für unzensierte Modelle und Modelle mit offenen Gewichten. Wer den Schlüssel ohne E-Mail-Adresse erstellt, lädt das Guthaben mit Krypto auf. Das Konto lässt sich bei Verlust der Zugangsdaten nicht wiederherstellen.",

@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     platforms: {
       title: "Platformy AI bez cenzury (2026): ceny i API",
       description:
-        "Porównaj 14 platform AI bez cenzury: Venice, NanoGPT, OpenRouter, Janitor AI, narzędzia lokalne i {{appName}}. Aktualne ceny, filtry, prywatność i API.",
+        "Porównaj ceny, filtry, prywatność i dostęp do API w Venice, NanoGPT, OpenRouter, Sidehop, Janitor AI, narzędziach lokalnych i {{appName}}.",
       heading: "Od której platformy zacząć?",
       answer:
         "Na szybki start w przeglądarce wybierz serwis z darmowymi kredytami dla gości. Jeśli integrujesz API, sprawdź ID modeli, cennik i obsługiwane formaty. Do pracy całkowicie lokalnej pobierz wagi do Ollama lub LM Studio.",

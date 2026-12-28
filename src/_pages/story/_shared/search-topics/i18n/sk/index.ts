@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     platforms: {
       title: "Najlepšie AI platformy bez cenzúry (2026)",
       description:
-        "Porovnaj 14 AI platforiem bez cenzúry: Venice, NanoGPT, OpenRouter, Janitor AI, lokálne nástroje a {{appName}}. Reálne ceny, filtre, súkromie a API.",
+        "Porovnajte ceny, filtre, súkromie a prístup k API v službách Venice, NanoGPT, OpenRouter, Sidehop, Janitor AI, lokálnych nástrojoch a {{appName}}.",
       heading: "Ktorú platformu vyskúšať ako prvú?",
       answer:
         "Na rýchle vyskúšanie v prehliadači siahni po službe s kreditmi pre hostí zadarmo. Pre vývojárov rozhodujú ID modelov, ceny a podpora API. Ak chceš úplne lokálnu prevádzku, spusti modely cez Ollama alebo LM Studio.",

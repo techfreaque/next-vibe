@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     platforms: {
       title: "Platform AI Tanpa Sensor Terbaik (2026): Harga & API",
       description:
-        "Bandingkan 14 platform AI tanpa sensor berdampingan: Venice, NanoGPT, OpenRouter, Janitor AI, app lokal, dan {{appName}}. Harga asli, filter, privasi, API.",
+        "Bandingkan harga, filter, privasi, dan akses API Venice, NanoGPT, OpenRouter, Sidehop, Janitor AI, aplikasi lokal, dan {{appName}}.",
       heading: "Layanan mana yang sebaiknya dicoba dulu?",
       answer:
         "Untuk mencoba cepat di browser, pilih layanan dengan kredit tamu gratis. Untuk membuat aplikasi, cek ID model, tarif, dan dukungan API. Untuk jalan penuh secara lokal, pakai bobot terbuka di Ollama atau LM Studio.",

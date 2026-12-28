@@ -31,7 +31,7 @@ export const translations = {
     platforms: {
       title: "Best Uncensored AI Platforms (2026): Price & API",
       description:
-        "Compare 14 uncensored AI platforms side by side: Venice, NanoGPT, OpenRouter, Janitor AI, local tools and {{appName}}. Real prices, filters, privacy and API.",
+        "Compare prices, filters, privacy and API access for Venice, NanoGPT, OpenRouter, Sidehop, Janitor AI, local tools and {{appName}}.",
       heading: "Which service should I start with?",
       answer:
         "Start with a browser platform that offers free guest credits if you want to test models fast. Developers should compare model IDs, pricing and native API support. For full offline control, pick local weights in Ollama or LM Studio.",

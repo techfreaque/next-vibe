@@ -558,6 +558,14 @@ export const translations: typeof enTranslations = {
         "Cena za to: sama publikacja o abliteracji zmierzyła spadek jakości w każdym benchmarku, częściowo odrobiony dodatkowym treningiem. Modele bez cenzury są zwykle mniejsze od modeli frontier. Używaj ich do tego, co blokuje filtr, nie do najtrudniejszego rozumowania.",
       sourceName: "Abliteracja",
     },
+    sidehop: {
+      summary: "{{name}} publikuje stawki za korzystanie z modeli bez cenzury przez API zgodne z OpenAI.",
+      filterShort: "Modele bez cenzury",
+      privacyShort: "Zasady przechowywania zależą od dostawcy",
+      access: "Potrzebujesz konta i środków wpłaconych z góry. Minimalne doładowanie kartą lub kryptowalutą to {{minimum}}. Płacisz za tokeny, bez abonamentu. Podane ceny nie obejmują podatków.",
+      catalog: "Katalog Sidehop obejmuje {{count}} modeli bez cenzury. Dla {{model}} podano na przykład {{input}} za milion tokenów wejściowych i {{output}} za milion tokenów wyjściowych.",
+      privacy: "Sidehop deklaruje, że co do zasady nie zachowuje treści zapytań ani odpowiedzi po ich przetworzeniu. Dostawcy modeli mogą je przechowywać. Dla obsługiwanych modeli można kierować zapytania wyłącznie do dostawców, którzy zobowiązują się ich nie przechowywać.",
+    },
     demonRoute: {
       access:
         "Przedpłacone API zgodne z OpenAI, z modelami o otwartych wagach i bez cenzury. Klucz można uzyskać bez adresu e-mail. W tym wariancie saldo doładowuje się kryptowalutą, a po utracie danych logowania nie da się odzyskać konta.",

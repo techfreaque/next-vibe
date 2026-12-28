@@ -563,6 +563,14 @@ export const translations: typeof enTranslations = {
         "El estudio sobre la ablación observó una caída de calidad en todas sus pruebas. El entrenamiento adicional recuperó parte de esa calidad. Los modelos sin censura suelen ser más pequeños que los modelos de punta.",
       sourceName: "Abliteración",
     },
+    sidehop: {
+      summary: "{{name}} publica tarifas de prepago para sus modelos sin censura a través de una API compatible con OpenAI.",
+      filterShort: "Modelos sin censura",
+      privacyShort: "La retención depende del proveedor",
+      access: "Necesitas una cuenta y saldo prepago. Las recargas con tarjeta o criptomonedas parten de {{minimum}}. Se cobra por token, sin suscripción. Los precios no incluyen impuestos.",
+      catalog: "Sidehop lista {{count}} modelos sin censura. Por ejemplo, publica para {{model}} una tarifa de {{input}} por millón de tokens de entrada y {{output}} por millón de tokens de salida.",
+      privacy: "Sidehop afirma que, por lo general, no guarda las solicitudes ni las respuestas una vez procesadas. Otros proveedores pueden conservar el contenido. Para los modelos compatibles se pueden limitar las solicitudes a proveedores que se comprometen a no conservarlo.",
+    },
     demonRoute: {
       access:
         "Una API de prepago compatible con OpenAI para modelos de pesos abiertos y sin censura. Puedes obtener una clave sin indicar tu correo. Esa modalidad se recarga con criptomonedas y no permite recuperar la cuenta si pierdes tus datos de acceso.",

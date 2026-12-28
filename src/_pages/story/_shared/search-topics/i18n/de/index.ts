@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     platforms: {
       title: "Unzensierte KI-Plattformen 2026: Preise & API",
       description:
-        "14 unzensierte KI-Plattformen im direkten Vergleich: Venice, NanoGPT, OpenRouter, Janitor AI, lokale Tools und {{appName}}. Echte Preise, Filter und API.",
+        "Preise, Filter, Datenschutz und API-Zugang im Vergleich: Venice, NanoGPT, OpenRouter, Sidehop, Janitor AI, lokale Tools und {{appName}}.",
       heading: "Welche Plattform passt zu meinem Vorhaben?",
       answer:
         "Zum schnellen Testen im Browser wählst du einen Anbieter mit kostenlosem Gastguthaben. Für eigene Apps zählen Modell-IDs, Abrechnung und API-Unterstützung. Wer komplett lokal bleiben will, lädt offene Gewichte in Ollama oder LM Studio.",

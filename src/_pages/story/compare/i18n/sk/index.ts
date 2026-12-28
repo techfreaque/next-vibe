@@ -559,6 +559,14 @@ export const translations: typeof enTranslations = {
         "Podľa práce o abliterácii kvalita klesla pri každom teste a dodatočné trénovanie ju obnovilo len sčasti. Modely bez cenzúry bývajú menšie než špičkové modely. Hodia sa na témy, ktoré filter blokuje. Najťažšie uvažovanie zver výkonnejšiemu modelu.",
       sourceName: "Abliterácia",
     },
+    sidehop: {
+      summary: "{{name}} zverejňuje sadzby za modely bez cenzúry v rozhraní API kompatibilnom s OpenAI.",
+      filterShort: "Modely bez cenzúry",
+      privacyShort: "Uchovávanie závisí od poskytovateľa",
+      access: "Potrebujete účet a predplatený kredit. Pri platbe kartou aj kryptomenou je minimálne dobitie {{minimum}}. Platí sa za token bez predplatného. Ceny sú uvedené bez dane.",
+      catalog: "Sidehop uvádza {{count}} modelov bez cenzúry. Pri modeli {{model}} je v cenníku napríklad {{input}} za milión vstupných tokenov a {{output}} za milión výstupných tokenov.",
+      privacy: "Sidehop uvádza, že po spracovaní spravidla neuchováva zadania ani odpovede. Poskytovatelia modelov si obsah môžu ponechať. Pri podporovaných modeloch sa dajú požiadavky obmedziť na poskytovateľov, ktorí sa zaviazali obsah neuchovávať.",
+    },
     demonRoute: {
       access:
         "Predplatené API kompatibilné s OpenAI pre modely s otvorenými váhami a modely bez cenzúry. Kľúč môžeš získať bez e-mailu. Pri tejto možnosti sa kredit dobíja kryptomenou a po strate prihlasovacích údajov sa účet nedá obnoviť.",

@@ -54,10 +54,12 @@ import {
   apiText,
   buildCompareArticle,
   formatCompareDate,
+  formatUsd,
   LINK_CLASS,
   mediaText,
   openSourceText,
   platformRow,
+  type TableRowData,
   usRow,
 } from "../_shared/compare-data";
 import {
@@ -76,6 +78,7 @@ import {
   PLATFORM_KEYS,
   platformCheckedDate,
   PLATFORMS,
+  SIDEHOP_COMPARISON,
   VERSUS_KEYS,
   versusPath,
 } from "../_shared/platforms";
@@ -169,9 +172,32 @@ export function TanstackPage({
     href: `/${locale}/story/blog`,
     label: t("common.backToBlog"),
   };
-  const rows = [
+  const sidehopSummary = t("hub.sidehop.summary", { name: SIDEHOP_COMPARISON.name });
+  const faqAnswer = (key: (typeof FAQ_KEYS)[number]): string => {
+    const answer = t(`hub.faq.${key}.a`, stats);
+    return key === "openRouter" ? `${answer} ${sidehopSummary}` : answer;
+  };
+  const rows: TableRowData[] = [
     usRow(locale, t, params),
     ...PLATFORM_KEYS.map((key) => platformRow(PLATFORMS[key], locale, t)),
+    {
+      key: SIDEHOP_COMPARISON.key,
+      name: SIDEHOP_COMPARISON.name,
+      href: null,
+      external: SIDEHOP_COMPARISON.url,
+      isUs: false,
+      sources: [{ kind: "models", url: SIDEHOP_COMPARISON.url }],
+      cells: {
+        kind: t("common.kinds.router"),
+        free: t("common.free.no"),
+        paid: t("common.paid.payg"),
+        filter: t("hub.sidehop.filterShort"),
+        privacy: t("hub.sidehop.privacyShort"),
+        api: t("common.availability.yes"),
+        media: t("common.media.none"),
+        open: t("common.openSource.no"),
+      },
+    },
   ];
   const { title, description } = searchTopicCopy(COMPARE_HUB_PATH, locale);
 
@@ -207,6 +233,12 @@ export function TanstackPage({
               ? pageUrl(locale, versusPath(key))
               : PLATFORMS[key].url,
           })),
+          {
+            "@type": "ListItem",
+            position: rows.length,
+            name: SIDEHOP_COMPARISON.name,
+            url: SIDEHOP_COMPARISON.url,
+          },
         ],
       },
     ],
@@ -266,6 +298,7 @@ export function TanstackPage({
                 </Span>
                 <Span className="text-sm text-muted-foreground">
                   {t(`hub.picks.${key}.body`, stats)}
+                  {key === "developers" && ` ${sidehopSummary}`}
                 </Span>
               </Span>
             ))}
@@ -277,7 +310,7 @@ export function TanstackPage({
           title={t("hub.table.title")}
           intro={t("hub.table.intro", stats)}
         >
-          <CompareTable rows={rows} locale={locale} />
+          <CompareTable rows={rows} locale={locale} showSources />
           <ArticleP>{t("hub.table.footnote", stats)}</ArticleP>
         </ArticleSection>
 
@@ -439,11 +472,42 @@ export function TanstackPage({
               ]}
             />
             <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {t("hub.platforms.sources", { date: checked })}
+              {t("hub.platforms.sources", {
+                date: formatCompareDate(DEMONROUTE_COMPARISON.checkedDate, locale),
+              })}
             </Span>
             <SourceList
               name={DEMONROUTE_COMPARISON.name}
               sources={DEMONROUTE_COMPARISON.sources}
+              locale={locale}
+            />
+          </Div>
+          <Div
+            id="platform-sidehop"
+            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 md:p-6"
+          >
+            <ArticleH3>{SIDEHOP_COMPARISON.name}</ArticleH3>
+            <ArticleList
+              items={[
+                sidehopSummary,
+                t("hub.sidehop.access", {
+                  minimum: formatUsd(SIDEHOP_COMPARISON.minimumTopUpUsd, locale),
+                }),
+                t("hub.sidehop.catalog", {
+                  count: numberFormat.format(SIDEHOP_COMPARISON.listedModels),
+                  model: SIDEHOP_COMPARISON.example.model,
+                  input: formatUsd(SIDEHOP_COMPARISON.example.inputUsd, locale),
+                  output: formatUsd(SIDEHOP_COMPARISON.example.outputUsd, locale),
+                }),
+                t("hub.sidehop.privacy"),
+              ]}
+            />
+            <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("hub.platforms.sources", { date: checked })}
+            </Span>
+            <SourceList
+              name={SIDEHOP_COMPARISON.name}
+              sources={SIDEHOP_COMPARISON.sources}
               locale={locale}
             />
           </Div>
@@ -566,14 +630,14 @@ export function TanstackPage({
             data={buildFaqStructuredData(
               FAQ_KEYS.map((key) => ({
                 question: t(`hub.faq.${key}.q`, stats),
-                answer: t(`hub.faq.${key}.a`, stats),
+                answer: faqAnswer(key),
               })),
             )}
           />
           {FAQ_KEYS.map((key) => (
             <Div key={key} className="flex flex-col gap-2">
               <ArticleH3>{t(`hub.faq.${key}.q`, stats)}</ArticleH3>
-              <ArticleP>{t(`hub.faq.${key}.a`, stats)}</ArticleP>
+              <ArticleP>{faqAnswer(key)}</ArticleP>
             </Div>
           ))}
         </ArticleSection>

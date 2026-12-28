@@ -51,10 +51,32 @@ export const DEMONROUTE_COMPARISON = {
   ] satisfies readonly PlatformSource[],
 };
 
-const ADDITIONAL_PLATFORM_CARDS = [HACKAIGC_COMPARISON, DEMONROUTE_COMPARISON];
+/** Sidehop's signed-out uncensored catalog, payment help, and API policies. */
+export const SIDEHOP_COMPARISON = {
+  key: "sidehop",
+  name: "Sidehop",
+  url: "https://sidehop.com/uncensored-llm-api/",
+  checkedDate: "2026-12-28",
+  listedModels: 16,
+  minimumTopUpUsd: 10,
+  example: { model: "Venice Uncensored 1.2", inputUsd: 0.13, outputUsd: 0.56 },
+  sources: [
+    { kind: "models", url: "https://sidehop.com/uncensored-llm-api/" },
+    { kind: "help", url: "https://sidehop.com/help/" },
+    { kind: "terms", url: "https://sidehop.com/terms/" },
+    { kind: "privacy", url: "https://sidehop.com/privacy/" },
+    { kind: "docs", url: "https://sidehop.com/docs/api/zero-data-retention/" },
+  ] satisfies readonly PlatformSource[],
+};
+
+const ADDITIONAL_PLATFORM_CARDS = [
+  HACKAIGC_COMPARISON,
+  DEMONROUTE_COMPARISON,
+  SIDEHOP_COMPARISON,
+];
 
 /** Latest check of any platform shown on the hub. */
-export const COMPARE_LATEST_CHECK_DATE = DEMONROUTE_COMPARISON.checkedDate;
+export const COMPARE_LATEST_CHECK_DATE = SIDEHOP_COMPARISON.checkedDate;
 
 export const COMPARE_BASE_PATH = "/story/compare";
 export const COMPARE_HUB_PATH = `${COMPARE_BASE_PATH}/uncensored-ai-platforms`;

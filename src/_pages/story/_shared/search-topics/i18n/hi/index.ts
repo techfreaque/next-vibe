@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     platforms: {
       title: "बेस्ट अनसेंसर्ड AI प्लेटफ़ॉर्म (2026): कीमत और API",
       description:
-        "14 अनसेंसर्ड AI प्लेटफ़ॉर्म की सीधी तुलना: Venice, NanoGPT, OpenRouter, Janitor AI, लोकल टूल्स और {{appName}}। असली कीमत, फ़िल्टर, प्राइवेसी और API।",
+        "Venice, NanoGPT, OpenRouter, Sidehop, Janitor AI, लोकल टूल और {{appName}} की कीमत, फ़िल्टर, प्राइवेसी और API की तुलना करें।",
       heading: "किस सेवा से शुरुआत करें?",
       answer:
         "ब्राउज़र में तुरंत आज़माने के लिए फ्री गेस्ट क्रेडिट्स वाला प्लेटफ़ॉर्म चुनें। ऐप बनाने के लिए मॉडल ID, कीमत और API सपोर्ट देखें। पूरी तरह ऑफलाइन चलाने के लिए Ollama या LM Studio इस्तेमाल करें।",
