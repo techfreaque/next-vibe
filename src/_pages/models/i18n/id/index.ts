@@ -343,6 +343,8 @@ export const translations: typeof enTranslations = {
     intro:
       "Jawaban singkat tanpa riwayat dengan {{model}} menghabiskan sekitar {{credits}} kredit ({{money}}).",
     averagePrice: "Pengguna rata-rata memakai {{credits}} kredit per jawaban.",
+    averageModelPrice:
+      "Dengan {{model}}, pengguna rata-rata memakai {{credits}} kredit per jawaban.",
     shortReply: "Jawaban singkat tanpa riwayat",
     membersAverage: "Rata-rata pengguna",
     averageAllowance:

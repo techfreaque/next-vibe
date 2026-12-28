@@ -339,6 +339,8 @@ export const translations = {
     intro:
       "A short reply without history on {{model}} costs about {{credits}} credits ({{money}}).",
     averagePrice: "Members spend an average of {{credits}} credits per answer.",
+    averageModelPrice:
+      "With {{model}}, members spend an average of {{credits}} credits per answer.",
     shortReply: "Short reply without history",
     membersAverage: "Members’ average",
     averageAllowance:

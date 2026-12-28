@@ -350,6 +350,8 @@ export const translations: typeof enTranslations = {
       "Una risposta breve senza cronologia con {{model}} costa circa {{credits}} crediti ({{money}}).",
     averagePrice:
       "Gli utenti spendono in media {{credits}} crediti per risposta.",
+    averageModelPrice:
+      "Con {{model}}, gli utenti spendono in media {{credits}} crediti per risposta.",
     shortReply: "Risposta breve senza cronologia",
     membersAverage: "Media degli utenti",
     averageAllowance:

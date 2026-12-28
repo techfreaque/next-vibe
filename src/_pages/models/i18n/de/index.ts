@@ -348,6 +348,8 @@ export const translations: typeof enTranslations = {
       "Eine kurze Antwort ohne Chatverlauf kostet mit {{model}} etwa {{credits}} Credits ({{money}}).",
     averagePrice:
       "Im Nutzerdurchschnitt kostet eine Antwort {{credits}} Credits.",
+    averageModelPrice:
+      "Mit {{model}} kostet eine Antwort im Nutzerdurchschnitt {{credits}} Credits.",
     shortReply: "Kurze Antwort ohne Chatverlauf",
     membersAverage: "Nutzerdurchschnitt",
     averageAllowance:

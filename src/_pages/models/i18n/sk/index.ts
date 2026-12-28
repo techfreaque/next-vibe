@@ -347,6 +347,8 @@ export const translations: typeof enTranslations = {
       "Krátka odpoveď bez histórie četu s modelom {{model}} stojí približne {{credits}} kreditov ({{money}}).",
     averagePrice:
       "Používatelia minú v priemere {{credits}} kreditov na odpoveď.",
+    averageModelPrice:
+      "Pri modeli {{model}} minú používatelia v priemere {{credits}} kreditov na odpoveď.",
     shortReply: "Krátka odpoveď bez histórie četu",
     membersAverage: "Priemer používateľov",
     averageAllowance:

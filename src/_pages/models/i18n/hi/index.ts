@@ -336,6 +336,8 @@ export const translations: typeof enTranslations = {
     intro:
       "{{model}} में पिछली चैट के बिना एक छोटे जवाब पर करीब {{credits}} क्रेडिट ({{money}}) लगते हैं।",
     averagePrice: "सदस्य एक जवाब पर औसतन {{credits}} क्रेडिट खर्च करते हैं।",
+    averageModelPrice:
+      "{{model}} में सदस्य एक जवाब पर औसतन {{credits}} क्रेडिट खर्च करते हैं।",
     shortReply: "पिछली चैट के बिना छोटा जवाब",
     membersAverage: "सदस्यों का औसत",
     averageAllowance:

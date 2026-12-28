@@ -347,6 +347,8 @@ export const translations: typeof enTranslations = {
       "Krótka odpowiedź bez historii rozmowy w modelu {{model}} kosztuje około {{credits}} kredytów ({{money}}).",
     averagePrice:
       "Średnio użytkownicy płacą {{credits}} kredytów za odpowiedź.",
+    averageModelPrice:
+      "W modelu {{model}} użytkownicy płacą średnio {{credits}} kredytów za odpowiedź.",
     shortReply: "Krótka odpowiedź bez historii rozmowy",
     membersAverage: "Średnia użytkowników",
     averageAllowance:

@@ -237,6 +237,7 @@ export type FactKey =
   | "intelligence"
   | "strengths"
   | "price"
+  | "averagePrice"
   | "tokenPrice"
   | "conditionalPrice"
   | "cacheReadPrice"
@@ -379,6 +380,7 @@ function apiIdRow(facts: ModelFacts, t: ModelsT): FactRow {
 export function buildFactRows(
   facts: ModelFacts,
   locale: CountryLanguage,
+  average?: number,
 ): FactRow[] {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: skillsT } = skillsScopedTranslation.scopedT(locale);
@@ -430,10 +432,23 @@ export function buildFactRows(
     },
     {
       key: "price",
-      label: t("facts.price"),
+      label: t("plans.shortReply"),
       value: priceText(facts, locale, t),
       hint: `${referenceTurnText(facts, locale, t)} ${priceProviderText(facts, locale, t)}`,
       missing: false,
+    },
+    {
+      key: "averagePrice",
+      label: t("plans.membersAverage"),
+      value:
+        average === undefined
+          ? t("facts.notListed")
+          : formatMoney(average, locale),
+      hint:
+        average === undefined
+          ? null
+          : t("plans.averagePrice", { credits: formatNumber(average, locale) }),
+      missing: average === undefined,
     },
     facts.tokenPrice === null
       ? {

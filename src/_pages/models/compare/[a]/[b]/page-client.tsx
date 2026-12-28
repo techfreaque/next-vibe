@@ -201,6 +201,7 @@ export function ComparePageClient({
   left: first,
   right: second,
   pickers,
+  averages,
   verdict,
   moreLeft: firstMore,
   moreRight: secondMore,
@@ -224,8 +225,8 @@ export function ComparePageClient({
     ? [secondMore, firstMore]
     : [firstMore, secondMore];
   const { t } = scopedTranslation.scopedT(locale);
-  const leftRows = buildFactRows(left, locale);
-  const rightRows = buildFactRows(right, locale);
+  const leftRows = buildFactRows(left, locale, averages?.[left.id]);
+  const rightRows = buildFactRows(right, locale, averages?.[right.id]);
 
   return (
     <Div>

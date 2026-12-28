@@ -15,6 +15,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 import { permanentRedirect } from "next-vibe/ui/lib/redirect";
 
+import type { AnswerAverages } from "@/credits/answer-averages";
 import {
   resolveV1ImageModel,
   resolveV1MusicModel,
@@ -309,6 +310,7 @@ export function buildComparePageSeo(
   right: ModelFacts,
   locale: CountryLanguage,
   availability: AgentEnvAvailability,
+  averages: AnswerAverages | null = null,
 ): ComparePageSeo {
   const { t } = scopedTranslation.scopedT(locale);
   const readMore = compareReadMore(left, right);
@@ -321,7 +323,7 @@ export function buildComparePageSeo(
       plans: null,
       nearest: [],
       related: [],
-      faq: compareFaq(left, right, locale),
+      faq: compareFaq(left, right, locale, averages),
       blog: [
         ...readMore.landings.flatMap((key) => landingLink(key, locale)),
         ...blogLinks(readMore.posts, locale),

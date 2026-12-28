@@ -22,6 +22,7 @@ import {
 import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/labels/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
+import type { AnswerAverages } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 
 import type { FaqItem } from "../../_components/faq-structured-data";
@@ -497,13 +498,27 @@ export function compareFaq(
   left: ModelFacts,
   right: ModelFacts,
   locale: CountryLanguage,
+  averages: AnswerAverages | null = null,
 ): FaqItem[] {
   const { t } = scopedTranslation.scopedT(locale);
   const pair = { a: left.name, b: right.name };
   const items: FaqItem[] = [
     {
       question: t("compareFaq.cheaper.q", pair),
-      answer: cheaperAnswer(left, right, locale, t),
+      answer: [
+        cheaperAnswer(left, right, locale, t),
+        ...[left, right].flatMap((model) => {
+          const average = averages?.[model.id];
+          return average === undefined
+            ? []
+            : [
+                t("plans.averageModelPrice", {
+                  model: model.name,
+                  credits: formatNumber(average, locale),
+                }),
+              ];
+        }),
+      ].join(" "),
     },
     {
       question: t("compareFaq.context.q", pair),
