@@ -16,7 +16,7 @@ import { execOpsCommand } from "../../source-reader";
 import { runningNodeSchema } from "../schema";
 import { readDeployActivity } from "./activity";
 import type { DeployStatus } from "./schema";
-import { readLegacySmoke, readSavedSmoke } from "./smoke";
+import { readSavedSmoke } from "./smoke";
 
 export async function readDeployStatus(
   logger: EndpointLogger,
@@ -81,16 +81,15 @@ export async function readDeployStatus(
   ]);
   const nodes = { s1, s2 };
   const directory = root && join(root, ".tmp", "ops-deploy");
-  const [s1Smoke, s2Smoke, combined] = await Promise.all([
+  const [s1Smoke, s2Smoke] = await Promise.all([
     directory ? readSavedSmoke(directory, "s1", s1) : null,
     directory ? readSavedSmoke(directory, "s2", s2) : null,
-    root ? readLegacySmoke(root, nodes) : null,
   ]);
 
   return success({
     head,
     nodes,
     activity: activity ?? { stage: "unavailable", target: null },
-    smoke: { s1: s1Smoke, s2: s2Smoke, combined },
+    smoke: { s1: s1Smoke, s2: s2Smoke },
   });
 }

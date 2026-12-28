@@ -27,9 +27,6 @@ function isDeployment(args: string): boolean {
     ) ||
     /^(?:\S*\/(?:bun|vibe)|bun|vibe)\s+(?:\S*\/vibe\s+)?(?:ops-deploy|image-push)(?:\s|$)/u.test(
       args,
-    ) ||
-    /^(?:\S*\/)?(?:bash|sh)\s+\S*(?:deploy-scripts\/r[\da-z]+|deploy-head)\.sh(?:\s|$)/u.test(
-      args,
     )
   );
 }

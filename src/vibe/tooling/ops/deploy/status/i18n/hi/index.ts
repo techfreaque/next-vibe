@@ -12,7 +12,6 @@ export const translations: typeof enTranslations = {
   smoke: "बुनियादी ब्राउज़र परीक्षणों के सहेजे गए परिणाम",
   s1: "S1",
   s2: "S2",
-  combined: "दोनों नोड",
   unavailable: "उपलब्ध नहीं",
   pending: "लंबित कमिट",
   target: "लक्षित संशोधन",

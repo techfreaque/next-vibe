@@ -12,7 +12,6 @@ export const translations: typeof enTranslations = {
   smoke: "Hasil uji dasar peramban yang tersimpan",
   s1: "S1",
   s2: "S2",
-  combined: "Kedua node",
   unavailable: "Tidak tersedia",
   pending: "Commit yang tertunda",
   target: "Revisi target",

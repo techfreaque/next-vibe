@@ -12,7 +12,6 @@ export const translations: typeof enTranslations = {
   smoke: "Uložené výsledky základných testov v prehliadači",
   s1: "S1",
   s2: "S2",
-  combined: "Oba uzly",
   unavailable: "Nedostupné",
   pending: "Čakajúce commity",
   target: "Cieľová revízia",

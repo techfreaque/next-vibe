@@ -71,7 +71,7 @@ start_database() {
 }
 
 names=(shard-1 shard-2 shard-3 shard-4 gateway app)
-for _ in "${names[@]}"; do
+for _ in "${names[@]}"; do # one each
   start_database || { echo "FAILED setup: a test database did not start"; exit 1; }
 done
 # One database is migrated and seeded, the others are copies of it.
@@ -93,10 +93,10 @@ for id in "${containers[@]:1}"; do
 done
 
 run_job() { # <index> <command...>
-  local index=$1 name=${names[$1]}
+  local index=$1 name=${names[$1]} database=${database_urls[$1]:-}
   shift
   echo "START $name"
-  "${clean[@]}" DATABASE_URL="${database_urls[$index]}" "$@" > "$logs/$name.log" 2>&1 &
+  "${clean[@]}" ${database:+"DATABASE_URL=$database"} "$@" > "$logs/$name.log" 2>&1 &
   jobs_running[index]=$!
 }
 for shard in 1 2 3 4; do
@@ -107,11 +107,29 @@ run_job 4 VIBE_FIXTURE_REPLAY_ONLY=1 VIBE_TEST_ALLOW_PAID=0 \
   ./src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts
 run_job 5 VIBE_RELEASE_TESTS=1 bash src/vibe/tooling/testing/ci/run-app-replays.sh
 
+# What a new user does first: install a fresh clone. Each set of packages is tried once.
+packages=$(cat package.json bun.lock bunfig.toml patches/* | sha256sum | cut -c1-16)
+installed="$(dirname "$logs")/install-$packages.passed"
+if [[ ! -e "$installed" ]]; then
+  names+=(install)
+  run_job 6 env -u CI "BUN_INSTALL_CACHE_DIR=$(bun pm cache)" bash -euo pipefail -c '
+    mkdir "$1"
+    git archive HEAD | tar -xf - -C "$1"
+    cd "$1"
+    git init -q
+    : > .env # without it the setup takes the .env of a folder above
+    bun install --frozen-lockfile
+    # The postinstall step hides its exit code, so look at what it writes.
+    [[ -f .mcp.json ]] || { echo "(fail) the install did not finish its setup"; exit 1; }
+  ' install "$scratch/install"
+fi
+
 failed=0
 for index in "${!names[@]}"; do
   name=${names[$index]}
   if wait "${jobs_running[$index]}"; then
     echo "PASSED $name"
+    if [[ "$name" == install ]]; then : > "$installed"; fi
     continue
   fi
   failed=1

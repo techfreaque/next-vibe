@@ -37,7 +37,6 @@ export const deployStatusSchema = z.object({
   smoke: z.object({
     s1: smokeStatusSchema.nullable(),
     s2: smokeStatusSchema.nullable(),
-    combined: smokeStatusSchema.nullable(),
   }),
 });
 

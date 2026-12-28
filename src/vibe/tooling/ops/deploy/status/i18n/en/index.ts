@@ -10,7 +10,6 @@ export const translations = {
   smoke: "Saved smoke results",
   s1: "S1",
   s2: "S2",
-  combined: "Both nodes",
   unavailable: "Unavailable",
   pending: "Commits pending",
   target: "Target revision",

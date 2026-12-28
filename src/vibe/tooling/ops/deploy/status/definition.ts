@@ -64,7 +64,7 @@ const { GET } = createEndpoint({
           s2: null,
         },
         activity: { stage: "idle", target: null },
-        smoke: { s1: null, s2: null, combined: null },
+        smoke: { s1: null, s2: null },
       },
     },
   },

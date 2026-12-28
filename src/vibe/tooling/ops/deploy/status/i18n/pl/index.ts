@@ -12,7 +12,6 @@ export const translations: typeof enTranslations = {
   smoke: "Zapisane testy przeglądarkowe",
   s1: "S1",
   s2: "S2",
-  combined: "Oba węzły",
   unavailable: "Niedostępne",
   pending: "Oczekujące commity",
   target: "Wersja docelowa",
