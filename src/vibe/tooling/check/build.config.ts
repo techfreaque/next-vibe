@@ -12,7 +12,9 @@
  *   vibe builder --configPath="src/vibe/tooling/check/build.config.ts"
  */
 
-import rootPackage from "../../../../package.json";
+import { readFileSync } from "node:fs";
+
+import { z } from "zod";
 
 import { CHECKER_BUILD_DIR } from "../../working-paths";
 import type { BuildConfig } from "../builder/definition";
@@ -23,6 +25,17 @@ import {
   SourcemapModeEnum,
 } from "../builder/enum";
 import manifest from "./package";
+
+const { dependencies } = z
+  .object({ dependencies: z.object({ vite: z.string() }) })
+  .parse(
+    JSON.parse(
+      readFileSync(
+        new URL("../../../../package.json", import.meta.url),
+        "utf8",
+      ),
+    ),
+  );
 
 const ROOT_PACKAGE_FILES = [
   "check.config.ts",
@@ -174,7 +187,7 @@ const config: BuildConfig = {
     keywords: manifest.publish?.keywords,
     license: manifest.publish?.license,
     repository: manifest.publish?.repository,
-    dependencies: { esbuild: "0.25.12", vite: rootPackage.dependencies.vite },
+    dependencies: { esbuild: "0.25.12", vite: dependencies.vite },
     peerDependencies: {
       oxlint: ">=1.0.0",
       oxfmt: ">=0.40.0",
