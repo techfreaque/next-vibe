@@ -636,6 +636,8 @@ interface CallDiagnostics {
     recoveryRequestId: string | null;
     waitedForVisibleMs: number;
   };
+  /** When sibling connections of this page dropped near this loss. */
+  siblingDrops?: readonly number[];
   /** An online idempotent read aborted strictly during page unload teardown. */
   unloadedReadTeardown?: boolean;
   /**
@@ -1527,7 +1529,7 @@ function reportApiFailure(
   onTransportFailureReported: ((requestId: string) => void) | undefined,
   refetchesOnReconnect = false,
   readKey: string | null = null,
-  writeSignal?: AbortSignal,
+  callerSignal?: AbortSignal,
   asksAboutLostWrite = false,
 ): void {
   const endpointPath = endpoint.path.join("/");
@@ -1994,6 +1996,19 @@ function reportApiFailure(
     status < 300;
   if (
     readKey !== null &&
+    callerSignal?.aborted === true &&
+    (noHttpResponse || lostReadBody) &&
+    lostThrown !== undefined &&
+    isBrowserNetworkLossMessage(lostThrown.message)
+  ) {
+    // Lost, and its view closed before the retry was due: nobody waits for
+    // this read or saw it fail (prod uaFJD3Dx_KpOGALA 12-28 04:33: three reads
+    // lost 0.3 s after a return, never retried, reported when the page left).
+    logger.info(OperationalOutcome.HTTP_READ_LOST_VIEW_CLOSED, context);
+    return;
+  }
+  if (
+    readKey !== null &&
     (noHttpResponse || lostReadBody) &&
     lostThrown !== undefined &&
     !isAbort &&
@@ -2016,6 +2031,27 @@ function reportApiFailure(
         // Lost while the page was hidden, and the page unloaded without
         // being shown again: nobody saw this read fail.
         logger.info(OperationalOutcome.HTTP_READ_LEFT_UNSEEN, settled);
+        onTransportFailureReported?.(diag.requestId);
+        return;
+      }
+      // The browser cuts reads up to a second before pagehide, so the loss
+      // could not be told from a dead line until the page really left (prod
+      // uaFJD3Dx_KpOGALA 12-28 12:20: lost together with the next view's data).
+      if (
+        settlement.reason === "page-left" &&
+        !droppedBeforeTeardown(diag.siblingDrops ?? []) &&
+        isReadTornDownByPageUnload({
+          isIdempotentRead: true,
+          isBrowserNetworkLoss: true,
+          abortedReadBody: false,
+          cause: readFailureLifecycle({
+            diag,
+            failedAt: diag.failedAt ?? diag.startedAt,
+            abortedReadBody: false,
+          }),
+        })
+      ) {
+        logger.info(OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE, settled);
         onTransportFailureReported?.(diag.requestId);
         return;
       }
@@ -2051,7 +2087,7 @@ function reportApiFailure(
       endpoint.method !== Methods.GET &&
       lostWrite !== undefined &&
       holdLostWriteReport(
-        writeSignal,
+        callerSignal,
         (settlement) => {
           const settled = {
             ...context,
@@ -2930,6 +2966,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       (isIdempotentRead || retryableTelemetryFailure) && interruptedResponse
         ? concurrentTransportDrops(failedAt, ownRequestIds, isIdempotentRead)
         : [];
+    diag.siblingDrops = siblingDrops;
     const concurrentTransportDrop = siblingDrops.length > 0;
     const stalledBeforeDispatch =
       (isIdempotentRead ||
