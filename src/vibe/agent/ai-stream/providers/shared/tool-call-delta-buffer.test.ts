@@ -953,6 +953,12 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
         providerRequestId: "req_partial",
         recovered: false,
         retryBlockedBy: "response-bytes-received",
+        occurrenceEvidence: expect.objectContaining({
+          answerChars: 6,
+          reasoningChars: 5,
+          failingOver: false,
+          failoverBlockedBy: "no-failover-route",
+        }),
         streamFailureEvidence: expect.objectContaining({
           providerEdgeId: "0123456789abcdef-FRA",
           nativeErrorCode: null,

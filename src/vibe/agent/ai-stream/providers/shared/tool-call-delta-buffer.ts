@@ -1251,13 +1251,19 @@ async function* transformEvents(
           providerAttempt: failedProgress.attempt,
           attemptElapsedMs: evidence["attemptElapsedMs"],
           previousRequestId: failedAfterRequestId,
+          answerChars: failedProgress.answerChars,
+          reasoningChars: failedProgress.reasoningChars,
+          toolInputEvents: failedProgress.toolInputEvents,
           upstreamFailureKind: evidence["upstreamFailureKind"],
           terminal: failedTerminal?.kind,
           retrying: evidence["retrying"],
           retryBlockedBy: evidence["retryBlockedBy"],
+          retriedWithBrokenCallNote: evidence["retriedWithBrokenCallNote"],
           failingOver: evidence["failingOver"],
           failoverBlockedBy: evidence["failoverBlockedBy"],
           replacementRequestId: replacement?.providerRequestId ?? null,
+          replacementElapsedMs: replacement?.elapsedMs ?? null,
+          replacementAnswerChars: replacement?.answerChars ?? null,
           replacementFinish: replacement?.finishBoundary ?? null,
           replacementTerminal: replacement?.terminal.kind ?? null,
           recovered,
@@ -1902,8 +1908,10 @@ async function* transformEvents(
         // lost its connection at 472 s and again at 898 s on the re-send;
         // the compaction failed and stopped the turn while the model had an
         // OpenUncensored route.
-        const canFailOver =
-          upstreamFailure && failoverBlockedBy(retried) === null;
+        const failoverBlocked = upstreamFailure
+          ? failoverBlockedBy(retried)
+          : null;
+        const canFailOver = upstreamFailure && failoverBlocked === null;
         // Only a failure nobody on our side caused counts as an upstream
         // event; the snapshot says who else failed on this node meanwhile.
         const concurrentFailures =
@@ -1929,6 +1937,8 @@ async function* transformEvents(
           retrying: canRetry,
           alreadyRetried: retried,
           retryBlockedBy,
+          failingOver: canFailOver,
+          failoverBlockedBy: failoverBlocked,
           attemptElapsedMs: Math.round(failedAt - openedAt),
           responseHost,
           providerRequestId,
