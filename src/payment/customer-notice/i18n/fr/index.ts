@@ -144,6 +144,8 @@ export const translations: typeof enTranslations = {
         "{{itemName}} se renouvelle le {{date}}. Pour la garder, vous n'avez rien à faire.",
       headline: "Votre formule se renouvelle bientôt",
       body: "{{itemName}} se renouvelle le {{date}}. Ce jour-là, votre carte est débitée à nouveau et vos crédits mensuels sont rechargés.",
+      bodyWithAmount:
+        "{{itemName}} se renouvelle le {{date}}. Ce jour-là, votre carte est débitée de {{amount}} et vos crédits mensuels sont rechargés.",
       next: "Vous restez ? Rien à faire. Pour arrêter le renouvellement, ouvrez votre page d'abonnement avant le {{date}}.",
       cta: "Ouvrir mon abonnement",
     },

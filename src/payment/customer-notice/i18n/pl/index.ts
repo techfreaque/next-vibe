@@ -142,6 +142,8 @@ export const translations: typeof enTranslations = {
         "{{itemName}} odnowi się {{date}}. Jeśli chcesz go zachować, nic nie musisz robić.",
       headline: "Twój plan wkrótce się odnowi",
       body: "{{itemName}} odnowi się {{date}}. Tego dnia ponownie obciążymy Twoją kartę, a miesięczne kredyty zostaną uzupełnione.",
+      bodyWithAmount:
+        "{{itemName}} odnowi się {{date}}. Tego dnia obciążymy Twoją kartę kwotą {{amount}}, a miesięczne kredyty zostaną uzupełnione.",
       next: "Zostajesz? Nic nie musisz robić. Jeśli chcesz zatrzymać odnowienie, otwórz stronę subskrypcji przed {{date}}.",
       cta: "Otwórz subskrypcję",
     },

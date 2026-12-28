@@ -142,6 +142,8 @@ export const translations: typeof enTranslations = {
         "{{itemName}} diperpanjang pada {{date}}. Kalau mau lanjut, kamu tidak perlu melakukan apa pun.",
       headline: "Paketmu segera diperpanjang",
       body: "{{itemName}} diperpanjang pada {{date}}. Hari itu kartumu ditagih lagi dan kredit bulananmu diisi ulang.",
+      bodyWithAmount:
+        "{{itemName}} diperpanjang pada {{date}}. Hari itu kartumu ditagih {{amount}} dan kredit bulananmu diisi ulang.",
       next: "Mau lanjut? Tidak perlu melakukan apa pun. Untuk menghentikan perpanjangan, buka halaman langgananmu sebelum {{date}}.",
       cta: "Buka langganan",
     },

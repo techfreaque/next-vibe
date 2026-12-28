@@ -140,6 +140,8 @@ export const translations = {
         "{{itemName}} renews on {{date}}. Nothing to do if you want to keep it.",
       headline: "Your plan renews soon",
       body: "{{itemName}} renews on {{date}}. Your card is charged again that day and your monthly credits refill.",
+      bodyWithAmount:
+        "{{itemName}} renews on {{date}}. Your card is charged {{amount}} that day and your monthly credits refill.",
       next: "Keeping it? Nothing to do. To stop the renewal, open your subscription page before {{date}}.",
       cta: "Open your subscription",
     },

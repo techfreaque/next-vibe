@@ -190,6 +190,18 @@ export class RenewalReminderRepository {
       });
       return "failed";
     }
+    const charge =
+      planned && !planned.data && subscription.providerSubscriptionId
+        ? await (
+            await import("@/subscription/renewal-charge")
+          ).readWhopRenewalCharge({
+            userId: subscription.userId,
+            membershipId: subscription.providerSubscriptionId,
+            periodEnd: subscription.currentPeriodEnd,
+            askProvider: true,
+            logger,
+          })
+        : null;
     const [anchor] = await db
       .select({ id: paymentTransactions.id })
       .from(paymentTransactions)
@@ -238,6 +250,7 @@ export class RenewalReminderRepository {
           subscription.currentPeriodEnd,
           logger,
           planned?.data ?? undefined,
+          charge,
         );
     if (!sent) {
       await db

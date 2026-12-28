@@ -143,6 +143,8 @@ export const translations: typeof enTranslations = {
         "{{itemName}} renova em {{date}}. Para continuar, você não precisa fazer nada.",
       headline: "Seu plano renova em breve",
       body: "{{itemName}} renova em {{date}}. Nesse dia cobramos seu cartão de novo e seus créditos mensais são recarregados.",
+      bodyWithAmount:
+        "{{itemName}} renova em {{date}}. Nesse dia cobramos {{amount}} no seu cartão e seus créditos mensais são recarregados.",
       next: "Vai continuar? Não precisa fazer nada. Para interromper a renovação, abra sua página de assinatura antes de {{date}}.",
       cta: "Abrir minha assinatura",
     },

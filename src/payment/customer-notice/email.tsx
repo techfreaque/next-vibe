@@ -64,7 +64,7 @@ const customerNoticePropsSchema = z.object({
   privateName: z.string(),
   /** Plan or pack name in the recipient's locale */
   itemName: z.string(),
-  /** Formatted amount (receipt / refund), empty otherwise */
+  /** Formatted amount (receipt, refund, next charge), empty if unknown */
   amount: z.string(),
   /** Formatted day: payment, refund, grace end, access end or renewal */
   date: z.string(),
@@ -181,7 +181,11 @@ function CustomerNoticeEmail({
           )}
         </>
       ) : (
-        <Span style={text}>{t(`email.${kind}.body`, params)}</Span>
+        <Span style={text}>
+          {kind === CustomerNoticeKind.RENEWAL_REMINDER && props.amount !== ""
+            ? t("email.renewalReminder.bodyWithAmount", params)
+            : t(`email.${kind}.body`, params)}
+        </Span>
       )}
       {props.partialCrypto ? (
         <Span style={text}>

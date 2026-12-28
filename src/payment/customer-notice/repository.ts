@@ -41,8 +41,14 @@ import {
   SubscriptionStatus,
 } from "@/subscription/enum";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
-import { formatPlannedChange } from "@/subscription/planned-change-format";
-import type { PlannedChange } from "@/subscription/planned-change-schema";
+import {
+  formatPlannedChange,
+  formatRenewalCharge,
+} from "@/subscription/planned-change-format";
+import type {
+  PlannedChange,
+  RenewalCharge,
+} from "@/subscription/planned-change-schema";
 
 import { createTrackingContext } from "../../messenger/providers/email/smtp-client/components/tracking_context.email";
 import { EmailSendingRepository } from "../../messenger/providers/email/smtp-client/email-sending/repository";
@@ -441,6 +447,8 @@ export class CustomerNoticeRepository {
     renewsAt: Date,
     logger: EndpointLogger,
     planned?: PlannedChange,
+    /** The real next charge; without it the mail names only the date. */
+    charge?: RenewalCharge | null,
   ): Promise<boolean> {
     const processorName = NOTICE_PROVIDERS[subscription.provider];
     if (processorName === undefined || !subscription.userId) {
@@ -467,7 +475,7 @@ export class CustomerNoticeRepository {
         itemName: subscriptionScopedTranslation
           .scopedT(locale)
           .t(subscription.planId),
-        amount: "",
+        amount: charge ? formatRenewalCharge(charge, locale) : "",
         date: formatDate(renewsAt, locale),
         documentUrl: "",
       }),

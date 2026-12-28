@@ -142,6 +142,8 @@ export const translations: typeof enTranslations = {
         "{{itemName}} sa obnoví {{date}}. Ak si ho chceš nechať, nemusíš nič robiť.",
       headline: "Tvoj plán sa čoskoro obnoví",
       body: "{{itemName}} sa obnoví {{date}}. V ten deň ti znova strhneme platbu z karty a mesačné kredity sa doplnia.",
+      bodyWithAmount:
+        "{{itemName}} sa obnoví {{date}}. V ten deň ti z karty strhneme {{amount}} a mesačné kredity sa doplnia.",
       next: "Zostávaš? Nemusíš nič robiť. Ak chceš obnovenie zastaviť, otvor stránku predplatného pred {{date}}.",
       cta: "Otvoriť predplatné",
     },

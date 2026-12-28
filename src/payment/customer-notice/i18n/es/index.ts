@@ -142,6 +142,8 @@ export const translations: typeof enTranslations = {
         "{{itemName}} se renueva el {{date}}. Si quieres conservarlo, no tienes que hacer nada.",
       headline: "Tu plan se renueva pronto",
       body: "{{itemName}} se renueva el {{date}}. Ese día volvemos a cobrar en tu tarjeta y se recargan tus créditos mensuales.",
+      bodyWithAmount:
+        "{{itemName}} se renueva el {{date}}. Ese día cobramos {{amount}} en tu tarjeta y se recargan tus créditos mensuales.",
       next: "¿Te quedas? No tienes que hacer nada. Para detener la renovación, abre tu página de suscripción antes del {{date}}.",
       cta: "Abrir mi suscripción",
     },

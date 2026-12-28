@@ -143,6 +143,8 @@ export const translations: typeof enTranslations = {
         "{{itemName}} verlängert sich am {{date}}. Willst du es behalten, musst du nichts tun.",
       headline: "Dein Abo verlängert sich bald",
       body: "{{itemName}} verlängert sich am {{date}}. An diesem Tag buchen wir erneut von deiner Karte ab und deine Monats-Credits werden aufgefüllt.",
+      bodyWithAmount:
+        "{{itemName}} verlängert sich am {{date}}. An diesem Tag buchen wir {{amount}} von deiner Karte ab und deine Monats-Credits werden aufgefüllt.",
       next: "Du willst weitermachen? Dann musst du nichts tun. Willst du die Verlängerung stoppen, öffne vor dem {{date}} deine Abo-Seite.",
       cta: "Zur Abo-Seite",
     },
