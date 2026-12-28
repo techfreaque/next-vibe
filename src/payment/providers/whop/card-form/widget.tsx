@@ -16,13 +16,13 @@ import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { H1, P } from "next-vibe/ui/components/typography";
 import { assignUrl } from "next-vibe/ui/lib/location";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import type { JSX } from "react";
 import { useEffect, useRef, useState } from "react";
 
 import { scopedTranslation as productsTranslation } from "@/products/i18n";
 import { productsRepository } from "@/products/repository-client";
-import { formatPlanPrice } from "@/subscription/planned-change-format";
 
 import definitions from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -69,7 +69,7 @@ export function CardForm({
   const [error, setError] = useState<string | null>(null);
   const whop = useRef<{ library: WhopLibrary; payments: WhopPayments }>(null);
   const { id, accountId, variantId, returnUrl, sandbox } = checkout;
-  const price = formatPlanPrice(checkout.amount, checkout.currency, locale);
+  const price = formatMoney(checkout.amount, checkout.currency, locale);
   const product = productsRepository.getProduct(
     checkout.productId,
     locale,
