@@ -95,6 +95,9 @@ export function visionDownloadFailureEvidence(
   transportStage: FixtureDownloadEvidence["transportStage"];
   challengeMarker: FixtureDownloadEvidence["challengeMarker"];
   deadlineFired: boolean | undefined;
+  byteLength: number | undefined;
+  declaredByteLength: number | undefined;
+  elapsedMs: number | undefined;
 } {
   return {
     disposition: evidence.disposition,
@@ -106,6 +109,9 @@ export function visionDownloadFailureEvidence(
     transportStage: evidence.transportStage,
     challengeMarker: evidence.challengeMarker,
     deadlineFired: evidence.deadlineFired,
+    byteLength: evidence.byteLength,
+    declaredByteLength: evidence.declaredByteLength,
+    elapsedMs: evidence.elapsedMs,
   };
 }
 

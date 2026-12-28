@@ -104,7 +104,11 @@ it("reports a timed out image download without claiming the file is absent", asy
     ok: false,
     evidence: {
       disposition: "transport-failure",
-      transportStage: "headers",
+      transportStage: "body",
+      status: 200,
+      byteLength: 4_096,
+      declaredByteLength: 32_768,
+      elapsedMs: 15_000,
       deadlineFired: true,
       callerAborted: false,
     },
@@ -114,7 +118,7 @@ it("reports a timed out image download without claiming the file is absent", asy
     leadId: crypto.randomUUID(),
     roles: [UserPermissionRole.PUBLIC],
   };
-  const toolCallId = "fixture-describe-image-header-deadline";
+  const toolCallId = "fixture-describe-image-body-deadline";
   const result = await DescribeImageRepository.describeImage(
     { fileUrl: "https://example.test/original.png" },
     user,
@@ -136,6 +140,16 @@ it("reports a timed out image download without claiming the file is absent", asy
     }),
   );
   if (!result.success) {
+    expect(httpFailureSource(result)).toMatchObject({
+      denialCode: "describe-image-download-timeout",
+      evidence: {
+        transportStage: "body",
+        status: 200,
+        byteLength: 4_096,
+        declaredByteLength: 32_768,
+        elapsedMs: 15_000,
+      },
+    });
     logToolCallFailure({
       logger,
       toolCallId,

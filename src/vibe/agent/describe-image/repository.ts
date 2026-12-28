@@ -440,7 +440,7 @@ export class DescribeImageRepository {
             }),
             "handler-result",
             "describe-image-download-timeout",
-            { transportStage: evidence.transportStage ?? null },
+            visionDownloadFailureEvidence(evidence),
           );
         }
         if (unresolvedHost || rejectedPublicLink) {
