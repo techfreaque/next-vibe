@@ -5,7 +5,6 @@
 
 import { z } from "zod";
 
-
 import { UserRole } from "../../identity/roles/enum";
 import { lazyWidget } from "../../unified-ui/_shared/lazy-widget";
 import {
@@ -46,6 +45,7 @@ const { POST } = createEndpoint({
     UserRole.PRODUCTION_OFF,
   ],
   aliases: ["generate-all", "gen", "generate"],
+  cli: { staticProviderAvailability: true },
   // A full run takes about a minute; --commit adds a repo export on top.
   timeoutMs: 0,
 

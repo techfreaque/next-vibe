@@ -11,7 +11,10 @@ import { z } from "zod";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
-import { getEnvAvailability } from "../../../../agent/env-availability";
+import {
+  envAvailability,
+  getEnvAvailability,
+} from "../../../../agent/env-availability";
 import { getFullPath } from "../../../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
@@ -272,7 +275,9 @@ export class CliResultFormatter {
 
       // Pre-warm any lazy CLI widgets so they're resolved before sync rendering
       await prewarmLazyWidgets(endpoint);
-      const availability = await getEnvAvailability();
+      const availability = endpoint.cli?.staticProviderAvailability
+        ? envAvailability
+        : await getEnvAvailability();
 
       // Save ContentResponse images to .tmp/screenshots/ for CLI
       const processedData = saveContentResponseImages(data);
