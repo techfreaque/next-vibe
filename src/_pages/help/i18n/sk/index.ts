@@ -27,6 +27,14 @@ export const translations: typeof enTranslations = {
       title: "S čím potrebuješ pomôcť?",
       subtitle:
         "Tu nájdeš rýchlu odpoveď aj podrobný návod. Ak ti nepomôžu, ozvi sa priamo nám.",
+      guide: {
+        title: "Opýtajte sa sprievodcu webom",
+        body: "Otvorte chat s prehľadom stránok. Opýtajte sa, kam prejsť alebo ako začať.",
+        open: "Otvoriť chat so sprievodcom",
+        apiKeys: "Kľúče API",
+        prompt:
+          "Pomôž mi používať {{appName}}. Najprv sa ma opýtaj, čo chcem urobiť. Potom stručne vysvetli ďalší krok a odkáž na vhodnú stránku iba z nižšie uvedeného zoznamu. Povedz, kedy sa obrátiť na podporu.",
+      },
       topics: {
         title: "Vyber si tému",
         models: {
@@ -73,9 +81,7 @@ export const translations: typeof enTranslations = {
         title: "Potrebuješ ešte pomoc? Napíš nám",
         intro:
           "Pošli nám správu cez formulár nižšie alebo sa nám ozvi priamo. Každú správu si prečítame.",
-        supportEmail: "E-mail podpory",
         discord: "Discord",
-        discordUrl: "Pridaj sa k nám na Discorde",
       },
       notAllowed: {
         title: "Čo nie je dovolené",

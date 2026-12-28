@@ -27,6 +27,14 @@ export const translations: typeof enTranslations = {
       title: "Ada yang bisa kami bantu?",
       subtitle:
         "Jawaban cepat dulu. Panduan kalau mau lebih dalam. Manusia sungguhan saat Anda butuh.",
+      guide: {
+        title: "Tanya panduan situs",
+        body: "Buka chat dengan daftar halaman situs. Tanyakan ke mana harus pergi atau cara memulai.",
+        open: "Buka chat panduan",
+        apiKeys: "Kunci API",
+        prompt:
+          "Bantu saya menggunakan {{appName}}. Pertama, tanyakan apa yang ingin saya lakukan. Lalu jelaskan langkah berikutnya secara singkat dan tautkan halaman yang sesuai hanya dari daftar di bawah ini. Beri tahu kapan saya perlu menghubungi dukungan.",
+      },
       topics: {
         title: "Mulai dari sini",
         models: {
@@ -73,9 +81,7 @@ export const translations: typeof enTranslations = {
         title: "Masih buntu? Hubungi kami",
         intro:
           "Kirim pesan di bawah atau hubungi kami langsung. Kami baca setiap pesan.",
-        supportEmail: "Email dukungan",
         discord: "Discord",
-        discordUrl: "Gabung komunitas Discord kami",
       },
       notAllowed: {
         title: "Yang tidak diperbolehkan",

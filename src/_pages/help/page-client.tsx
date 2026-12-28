@@ -5,6 +5,7 @@ import {
   MAX_TURN_STEP_LIMIT,
   MIN_TURN_STEP_LIMIT,
 } from "next-vibe/agent/chat/settings/constants";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -34,6 +35,7 @@ import type { JSX, ReactNode } from "react";
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { ContactFormSection } from "@/_pages/story/_components/contact-form-section";
 import { SITE_CONTAINER } from "@/_pages/story/constants";
+import { API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { getPricingParams } from "@/products/repository-client";
 
@@ -196,6 +198,31 @@ export default function HelpPageClient({
     },
   ];
 
+  const directory = [
+    ...topics.map(({ title, href }) => ({ title, href })),
+    {
+      title: t("pages.help.guide.apiKeys"),
+      href: `/${locale}/${API_KEYS_PAGE_PATH}`,
+    },
+    {
+      title: t("pages.help.directSupport.title"),
+      href: `/${locale}/help#contact`,
+    },
+    {
+      title: t("pages.help.directSupport.statusCta"),
+      href: `/${locale}/status`,
+    },
+  ];
+  const guidePrompt = [
+    t("pages.help.guide.prompt", { appName }),
+    ...directory.map(({ title, href }) => `- [${title}](${href})`),
+  ].join("\n");
+  const guideHref = `/${locale}/threads/${DefaultFolderId.INCOGNITO}/new?${new URLSearchParams(
+    {
+      q: guidePrompt,
+    },
+  )}`;
+
   const notAllowedItems = [
     t("pages.help.notAllowed.items.csam"),
     t("pages.help.notAllowed.items.intimate"),
@@ -215,9 +242,26 @@ export default function HelpPageClient({
         </P>
       </Div>
 
-      {/* Fast direct support bar */}
-      <Section className="mb-12 rounded-xl border border-border bg-card p-6 shadow-sm">
-        <Div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <Section className="mb-12 flex flex-col gap-5 rounded-xl border border-border bg-card p-6 shadow-sm">
+        <Div className="flex flex-wrap items-center justify-between gap-4">
+          <Div>
+            <H2 className="m-0 border-none p-0 text-lg font-semibold">
+              {t("pages.help.guide.title")}
+            </H2>
+            <P className="mt-1 mb-0 text-sm text-muted-foreground">
+              {t("pages.help.guide.body")}
+            </P>
+          </Div>
+          <Link
+            href={guideHref}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            {t("pages.help.guide.open")}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </Div>
+
+        <Div className="flex flex-col gap-4 border-t border-border pt-5 lg:flex-row lg:items-center lg:justify-between">
           <Div className="min-w-0">
             <H2 className="m-0 border-none p-0 text-lg font-semibold text-foreground">
               {t("pages.help.directSupport.title")}
@@ -229,7 +273,7 @@ export default function HelpPageClient({
           <Div className="flex flex-wrap items-center gap-3">
             <Link
               href="#contact"
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
             >
               <MessageSquare className="h-4 w-4" />
               {t("pages.help.directSupport.formCta")}
@@ -363,46 +407,7 @@ export default function HelpPageClient({
         <P className="mt-0 mb-6 text-gray-600 dark:text-gray-300">
           {t("pages.help.info.intro")}
         </P>
-        <Div className="grid md:grid-cols-2 gap-12">
-          <ContactFormSection locale={locale} user={user} platform={platform} />
-
-          <Div className="flex flex-col gap-8">
-            <Div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700 p-8">
-              <Div className="flex flex-col gap-6">
-                <Div>
-                  <Div className="flex items-start mb-2">
-                    <Mail className="h-5 w-5 text-primary mt-0.5 mr-3" />
-                    <H3 className="font-medium">
-                      {t("pages.help.info.supportEmail")}
-                    </H3>
-                  </Div>
-                  <ExternalLink
-                    href={`mailto:${supportEmail}`}
-                    className="text-primary hover:underline ml-8 inline-block"
-                  >
-                    {supportEmail}
-                  </ExternalLink>
-                </Div>
-                <Div>
-                  <Div className="flex items-start mb-2">
-                    <SiDiscord className="h-5 w-5 text-primary mt-0.5 mr-3" />
-                    <H3 className="font-medium">
-                      {t("pages.help.info.discord")}
-                    </H3>
-                  </Div>
-                  <Link
-                    href={configT("social.discordInvite")}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline ml-8"
-                  >
-                    {t("pages.help.info.discordUrl")}
-                  </Link>
-                </Div>
-              </Div>
-            </Div>
-          </Div>
-        </Div>
+        <ContactFormSection locale={locale} user={user} platform={platform} />
       </Section>
     </Div>
   );

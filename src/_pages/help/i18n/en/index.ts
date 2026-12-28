@@ -25,6 +25,14 @@ export const translations = {
       title: "How can we help?",
       subtitle:
         "Quick answers first. Guides for the deep dives. A human when you need one.",
+      guide: {
+        title: "Ask the site guide",
+        body: "Open a chat with a directory of the site. Ask where to go or how to get started.",
+        open: "Open guide chat",
+        apiKeys: "API keys",
+        prompt:
+          "Help me use {{appName}}. First ask what I want to do. Then explain the next step briefly and link to the relevant page using only the directory below. Say when a question needs support.",
+      },
       topics: {
         title: "Find your way",
         models: {
@@ -71,9 +79,7 @@ export const translations = {
         title: "Still stuck? Talk to us",
         intro:
           "Send a message below or reach us directly. We read every request.",
-        supportEmail: "Support Email",
         discord: "Discord",
-        discordUrl: "Join our Discord community",
       },
       notAllowed: {
         title: "What's not allowed",

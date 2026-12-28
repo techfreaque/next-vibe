@@ -27,6 +27,14 @@ export const translations: typeof enTranslations = {
       title: "Como podemos ajudar?",
       subtitle:
         "Primeiro, respostas rápidas. Guias para ir a fundo. E uma pessoa de verdade quando você precisar.",
+      guide: {
+        title: "Pergunte ao guia do site",
+        body: "Abra uma conversa com o mapa do site. Pergunte aonde ir ou como começar.",
+        open: "Abrir conversa com o guia",
+        apiKeys: "Chaves de API",
+        prompt:
+          "Ajude-me a usar o {{appName}}. Primeiro, pergunte o que quero fazer. Depois, explique brevemente o próximo passo e indique a página certa usando apenas a lista abaixo. Diga quando devo entrar em contato com o suporte.",
+      },
       topics: {
         title: "Encontre o caminho",
         models: {
@@ -73,9 +81,7 @@ export const translations: typeof enTranslations = {
         title: "Ainda com dúvida? Fale com a gente",
         intro:
           "Mande uma mensagem abaixo ou fale direto com a gente. Lemos cada pedido.",
-        supportEmail: "E-mail de suporte",
         discord: "Discord",
-        discordUrl: "Entre na nossa comunidade no Discord",
       },
       notAllowed: {
         title: "O que não é permitido",
