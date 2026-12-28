@@ -24,6 +24,10 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import {
+  PRIVATE_ADDRESS_REFUSAL,
+  UNKNOWN_HOST_REFUSAL,
+} from "next-vibe/core/utils/ssrf-guard";
 import { isAgentAccessSuspended } from "next-vibe/identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
 import type {
@@ -481,10 +485,29 @@ export class FetchUrlSaveRepository {
       );
     } else if (direct.evidence.outcome === "ssrf-refused") {
       recordLanes();
-      return fail({
-        message: t("get.errors.saveTo.notPublic"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      const { phase, refusal, robotsUrlChecks, targetUrlChecks } =
+        direct.evidence;
+      const unknownHost = refusal === UNKNOWN_HOST_REFUSAL;
+      return withRouteFailureSource(
+        fail({
+          message: unknownHost
+            ? t("get.errors.target.network.dns")
+            : t("get.errors.saveTo.notPublic"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        unknownHost
+          ? "fetch-save-host-not-found"
+          : refusal === PRIVATE_ADDRESS_REFUSAL
+            ? "fetch-save-private-target"
+            : "fetch-save-address-refused",
+        {
+          phase: phase ?? null,
+          dnsOutcome:
+            (phase === "robots-request" ? robotsUrlChecks : targetUrlChecks)
+              ?.lastDnsOutcome ?? null,
+        },
+      );
     } else if (
       isHostedFetch() &&
       SCRAPER_RETRY_OUTCOMES.has(direct.evidence.outcome)

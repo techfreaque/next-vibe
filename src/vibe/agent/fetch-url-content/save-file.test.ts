@@ -240,6 +240,43 @@ it("names a file over the size limit as such and says that a repeat fails", asyn
   }
 });
 
+it("keeps a rejected redirect separate from saveTo argument validation", async () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const callId = `call_${crypto.randomUUID()}`;
+  const fetchImpl = Object.assign(
+    mock(async (input: string | URL | Request) =>
+      String(input instanceof Request ? input.url : input).endsWith(
+        "/robots.txt",
+      )
+        ? new Response("", { status: 404 })
+        : new Response(null, {
+            status: 302,
+            headers: { location: "https://[" },
+          }),
+    ),
+    { preconnect: globalThis.fetch.preconnect },
+  );
+  const result = await FetchUrlSaveRepository.saveToFile({
+    url: "https://example.org/files/clip.mp4",
+    saveTo: "/documents/",
+    user: createCliBypassUser(),
+    locale: defaultLocale,
+    logger: createEndpointLogger(false, defaultLocale),
+    t,
+    platform: Platform.NEXT_API,
+    toolExecutionContext: incognitoCall(callId),
+    fetchImpl,
+  });
+  takeFetchUrlTurnTiming(callId);
+  expect(result.success).toBe(false);
+  expect(result.success ? null : httpFailureSource(result)).toEqual({
+    stage: "handler-result",
+    denialCode: "fetch-save-address-refused",
+    evidence: { phase: "target-request", dnsOutcome: null },
+  });
+  expect(fetchImpl).toHaveBeenCalledTimes(2);
+});
+
 it("keeps a robots reset distinct from a policy denial and never starts a download", async () => {
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const callId = `call_${crypto.randomUUID()}`;
