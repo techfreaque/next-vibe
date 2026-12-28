@@ -12,6 +12,8 @@
  *   vibe builder --configPath="src/vibe/tooling/check/build.config.ts"
  */
 
+import rootPackage from "../../../../package.json";
+
 import { CHECKER_BUILD_DIR } from "../../working-paths";
 import type { BuildConfig } from "../builder/definition";
 import {
@@ -172,7 +174,7 @@ const config: BuildConfig = {
     keywords: manifest.publish?.keywords,
     license: manifest.publish?.license,
     repository: manifest.publish?.repository,
-    dependencies: { esbuild: "0.25.12" },
+    dependencies: { esbuild: "0.25.12", vite: rootPackage.dependencies.vite },
     peerDependencies: {
       oxlint: ">=1.0.0",
       oxfmt: ">=0.40.0",
