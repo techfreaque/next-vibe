@@ -538,13 +538,14 @@ function nodesIn(parent: Element | null): ChildNode[] {
   );
 }
 
-/** Node names around and inside an element, equal for equal markup. */
-function markupShape(element: Element): string {
-  return JSON.stringify(
-    [element.parentElement, element, ...element.querySelectorAll("*")].map(
+/** Match structure within the same label so another link cannot mask a change. */
+function markupSignature(element: Element): string {
+  return JSON.stringify([
+    element.textContent ?? "",
+    ...[element.parentElement, element, ...element.querySelectorAll("*")].map(
       (parent) => nodesIn(parent).map(({ nodeName }) => nodeName),
     ),
-  );
+  ]);
 }
 
 /** `img[data-x,style]`: the names tell who added a node, values can be private. */
@@ -572,7 +573,7 @@ export function compareRejectedText(
   }
   const servedElements = [...server.querySelectorAll(chain)];
   const served = servedElements.map((element) => element.textContent ?? "");
-  const servedShapes = new Set(servedElements.map(markupShape));
+  const servedMarkup = new Set(servedElements.map(markupSignature));
   const found = rejected.flatMap((root) =>
     [...root.querySelectorAll(chain)].map((element) => ({ element, root })),
   );
@@ -598,7 +599,7 @@ export function compareRejectedText(
       .filter(
         ({ element }) =>
           served.includes(element.textContent ?? "") &&
-          !servedShapes.has(markupShape(element)),
+          !servedMarkup.has(markupSignature(element)),
       )
       .slice(0, MAX_REPORTED)
       .map(({ element, root }) => ({

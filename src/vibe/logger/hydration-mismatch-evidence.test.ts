@@ -91,6 +91,20 @@ describe("compareRejectedText", () => {
       [["tool-icon[]", link], ["svg[]", "#text"]],
     ]);
   });
+
+  it("reports a changed link even if another link has the same structure", () => {
+    const links = (loginIcon: string): string =>
+      `<main><p><a><svg></svg>Log in${loginIcon}</a></p><p><a><svg></svg>Sign up<img data-other="private"></a></p></main>`;
+    const result = compareRejectedText(
+      [...page(links('<img data-added="secret">')).body.children],
+      page(links("")),
+      "\n    at a (<anonymous>)\n    at p (<anonymous>)",
+    );
+    expect(result?.changed).toEqual([]);
+    expect(result?.restructured).toEqual([
+      { path: "p>a", inside: ["svg[]", "#text", "img[data-added]"], beside: ["a[]"] },
+    ]);
+  });
 });
 
 describe("compareHydratedText", () => {
