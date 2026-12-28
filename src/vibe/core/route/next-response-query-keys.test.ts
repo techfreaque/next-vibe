@@ -974,7 +974,7 @@ it("keeps the catalog target through HTTP failure annotation on tool errors", ()
     HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
   );
   expect(warn).toHaveBeenCalledWith(
-    "API Error:\nexternal service error [errorTypes.external_service_error / 500]",
+    "API Error: external service error [errorTypes.external_service_error / 500]",
     expect.objectContaining({
       refusalDetail: expect.objectContaining({
         toolRefusal: {
@@ -1017,7 +1017,7 @@ it("logs a stable message for dynamic EXTERNAL_SERVICE_ERROR chains while preser
   const response = wrapErrorResponse(result, logger, locale, null, request);
   expect(response.status).toBe(500);
   expect(warn).toHaveBeenCalledWith(
-    "API Error:\nexternal service error [errorTypes.external_service_error / 500]",
+    "API Error: external service error [errorTypes.external_service_error / 500]",
     expect.objectContaining({
       refusalDetail: expect.objectContaining({
         chain: expect.stringContaining("2026-12-23 10:41 UTC"),

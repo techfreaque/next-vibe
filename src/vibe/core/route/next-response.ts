@@ -425,7 +425,7 @@ export function wrapErrorResponse(
       (source.denialCode === "speech-wallet-below-text-estimate" ||
         source.denialCode === "speech-pool-credits-held") &&
       requestMeta?.fetchSite === "same-origin";
-    const paymentMessage = `API Error:\npayment refused [${error.errorType.errorKey} / ${String(errorCode)}]`;
+    const paymentMessage = `API Error: payment refused [${error.errorType.errorKey} / ${String(errorCode)}]`;
     const taskRunNowRefusal =
       classMeta.endpointPath === TASK_EXECUTE_ENDPOINT_PATH &&
       requestMeta?.fetchSite === "same-origin";
@@ -451,11 +451,11 @@ export function wrapErrorResponse(
     // full chain stays in refusalDetail.chain and structured cause in
     // httpFailureDetail.
     logger.warn(
-      `API Error:\nexternal service error [${error.errorType.errorKey} / ${String(errorCode)}]`,
+      `API Error: external service error [${error.errorType.errorKey} / ${String(errorCode)}]`,
       logMeta,
     );
   } else if (errorCode >= 500) {
-    logger.error(`API Error:\n${logChain.join("\n")}`, logMeta);
+    logger.error(`API Error: ${logChain.join("\n")}`, logMeta);
   } else {
     // Any other refusal (wrong code, taken email, throwaway inbox, invalid
     // login, CSRF, validation). Same shape as the 402 row: the translated
@@ -464,7 +464,7 @@ export function wrapErrorResponse(
     // error class. The latest sample keeps the response chain and endpoint. The browser no longer
     // re-reports a refusal answered with its request id (callApi).
     logger.warn(
-      `API Error:\nrequest refused [${error.errorType.errorKey} / ${String(errorCode)}]`,
+      `API Error: request refused [${error.errorType.errorKey} / ${String(errorCode)}]`,
       logMeta,
     );
   }

@@ -15,6 +15,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { SkillImportPlatform } from "../enum";
@@ -26,7 +27,7 @@ import type {
   SkillCardImportPostResponseOutput,
 } from "./definition";
 import type { SkillCardImportT } from "./i18n";
-import { cardToCharacter, decodeCard } from "./parser";
+import { cardToCharacter, decodeCard, describeRefusedCard } from "./parser";
 import { validatePngAvatar } from "./png";
 import { consumeCardImportRateLimit } from "./rate-limit";
 
@@ -69,16 +70,25 @@ export class SkillCardImportRepository {
 
       const decoded = decodeCard(data.card);
       if (!decoded.ok) {
-        return fail({
-          message: t(
-            decoded.reason === "tooLarge"
-              ? "post.card.validation.tooLarge"
-              : decoded.reason === "noCard"
-                ? "post.errors.noCardInPng"
-                : "post.errors.invalidCard",
-          ),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t(
+              decoded.reason === "tooLarge"
+                ? "post.card.validation.tooLarge"
+                : decoded.reason === "noCard"
+                  ? "post.errors.noCardInPng"
+                  : "post.errors.invalidCard",
+            ),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+          "handler-result",
+          {
+            tooLarge: "card-too-large",
+            noCard: "card-png-without-card",
+            invalid: "card-not-readable",
+          }[decoded.reason],
+          describeRefusedCard(data.card),
+        );
       }
       const character = cardToCharacter(decoded.card.data);
       if (!character) {

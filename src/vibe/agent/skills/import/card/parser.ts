@@ -191,6 +191,67 @@ export function decodeCard(input: string): DecodeCardResult {
     : { ok: false, reason: "invalid" };
 }
 
+/** The first bytes of files people pick instead of a card. */
+const FILE_KINDS: readonly [kind: string, start: string][] = [
+  ["jpeg", "\u00FF\u00D8\u00FF"],
+  ["gif", "GIF8"],
+  ["webp", "RIFF"],
+  // RisuAI and CCv3 .charx files are ZIP archives.
+  ["zip", "PK\u0003\u0004"],
+  ["pdf", "%PDF"],
+];
+const CARD_SPECS = new Set(["chara_card_v2", "chara_card_v3"]);
+
+/**
+ * What a refused file was, for the log: its kind and which card fields it had.
+ * Never a value or a field name of its own.
+ */
+export function describeRefusedCard(input: string): {
+  fileKind: string;
+  sizeBytes: number;
+  jsonShape: string | null;
+  spec: string | null;
+  cardFields: string;
+} {
+  const trimmed = input.trim();
+  const bytes = trimmed.startsWith("{")
+    ? Buffer.from(trimmed, "utf8")
+    : Buffer.from(
+        trimmed.replace(/^data:[a-z0-9./+;-]{0,48};base64,/i, ""),
+        "base64",
+      );
+  const start = bytes.toString("latin1", 0, 8);
+  const json =
+    bytes.length <= CARD_MAX_JSON_BYTES
+      ? parseJson(bytes.toString("utf8").replace(/^\uFEFF/, ""), z.json())
+      : null;
+  const fields =
+    json !== null && typeof json === "object" && !Array.isArray(json)
+      ? json
+      : null;
+  const spec = fields?.["spec"];
+  return {
+    fileKind: isPng(bytes)
+      ? "png"
+      : (FILE_KINDS.find(([, magic]) => start.startsWith(magic))?.[0] ??
+        (json === null ? "other" : "json")),
+    sizeBytes: bytes.length,
+    jsonShape:
+      json === null ? null : Array.isArray(json) ? "array" : typeof json,
+    spec:
+      typeof spec === "string"
+        ? CARD_SPECS.has(spec)
+          ? spec
+          : "other"
+        : null,
+    cardFields: fields
+      ? Object.keys(cardFileSchema.shape)
+          .filter((field) => Object.hasOwn(fields, field))
+          .join(",")
+      : "",
+  };
+}
+
 // ─── Mapping ─────────────────────────────────────────────────────────────────
 
 /** `{{original}}` is a SillyTavern macro for "the app's own main prompt". */

@@ -87,7 +87,7 @@ describe("RouteExecuteRepository HTTP refusal evidence", () => {
     });
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
-      `API Error:\n${logClass} refused [${errorType.errorKey} / ${errorType.errorCode}]`,
+      `API Error: ${logClass} refused [${errorType.errorKey} / ${errorType.errorCode}]`,
       expect.objectContaining({
         refusalDetail: expect.objectContaining({
           toolRefusal: { targetTool, dispatch: "local-wait", caller: "guest" },

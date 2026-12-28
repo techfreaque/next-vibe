@@ -30,6 +30,7 @@ import {
   cardSourceId,
   cardToCharacter,
   decodeCard,
+  describeRefusedCard,
   parseCardJson,
   readCardGreetings,
 } from "./parser";
@@ -249,6 +250,29 @@ describe("decodeCard", () => {
     expect(decodeCard(b64("hello there"))).toEqual({
       ok: false,
       reason: "invalid",
+    });
+  });
+
+  it("names what a refused file was, never what it held", () => {
+    const upload = (value: string | Uint8Array): string =>
+      Buffer.from(value).toString("base64");
+    expect(
+      describeRefusedCard(upload(JSON.stringify([{ secret: "x" }]))),
+    ).toMatchObject({ fileKind: "json", jsonShape: "array", cardFields: "" });
+    const chat = describeRefusedCard(
+      upload(JSON.stringify({ spec: "my_spec", tags: [], secret: "x" })),
+    );
+    expect(chat).toMatchObject({
+      fileKind: "json",
+      spec: "other",
+      cardFields: "tags,spec",
+    });
+    expect(JSON.stringify(chat)).not.toContain("secret");
+    expect(
+      describeRefusedCard(upload(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))),
+    ).toMatchObject({ fileKind: "jpeg", jsonShape: null });
+    expect(describeRefusedCard(upload("PK\u0003\u0004zip"))).toMatchObject({
+      fileKind: "zip",
     });
   });
 
