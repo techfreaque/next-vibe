@@ -392,9 +392,9 @@ function loggableId(value: string | undefined | null): string | null {
   return value && ID.test(value) ? value.toLowerCase() : null;
 }
 
-/** Link refused requests across peer addresses using the asserted cookie. */
+/** Link refused requests across peer addresses using the asserted lead. */
 export function presentedLeadDiagnosticTag(
-  caller: HttpCaller | undefined,
+  caller: Pick<HttpCaller, "presentedLeadId"> | undefined,
 ): string | undefined {
   const leadId = loggableId(caller?.presentedLeadId);
   return leadId

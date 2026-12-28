@@ -52,9 +52,13 @@ import type {
   ResponseType,
   SuccessResponseType,
 } from "../../core/route/response.schema";
-import { foreignScriptRejectionOutcome } from "../../logger/http-refusal";
+import {
+  foreignScriptRejectionOutcome,
+  presentedLeadDiagnosticTag,
+} from "../../logger/http-refusal";
 import {
   httpCallerForLogger,
+  httpRefusalOccurrenceForLogger,
   httpValidationEvidence,
   setHttpGuestAuthReason,
 } from "../../logger/security-event";
@@ -290,27 +294,38 @@ export class AuthRepository {
       // A lead id made up by a script gets a fresh lead like any other; there
       // is no visitor whose lead was lost (prod dN2gvvVVd9vulOC4 and
       // ONN-l4W_wLrC0x-F 2026-12-25: one address sending random bearer ids).
-      const scriptedOutcome = foreignScriptRejectionOutcome(
-        httpCallerForLogger(logger),
-      );
+      const caller = httpCallerForLogger(logger);
+      const scriptedOutcome = foreignScriptRejectionOutcome(caller);
+      const leadIdSource = headerLeadId ? "bearer-suffix" : "cookie";
+      const refusalDetail = {
+        leadCookiePresent: cookieLeadId !== undefined,
+        leadCookieMatchesBearer:
+          headerLeadId && cookieLeadId ? headerLeadId === cookieLeadId : null,
+        replacementAlreadyPending:
+          AuthRepository.pendingLeadCreations.has(existingLeadId),
+      };
       const evidence = {
-        invalidLeadId: existingLeadId,
         platform,
-        leadIdSource: headerLeadId ? "bearer-suffix" : "cookie",
+        leadIdSource,
         ...httpValidationEvidence(logger),
-        refusalDetail: {
-          leadCookiePresent: cookieLeadId !== undefined,
-          leadCookieMatchesBearer:
-            headerLeadId && cookieLeadId ? headerLeadId === cookieLeadId : null,
-          replacementAlreadyPending:
-            AuthRepository.pendingLeadCreations.has(existingLeadId),
-        },
+        refusalDetail,
       };
       if (scriptedOutcome === null) {
-        logger.warn(
-          "Guest lead reference missing, creating replacement",
-          evidence,
-        );
+        logger.warn("Guest lead reference missing, creating replacement", {
+          ...evidence,
+          occurrenceEvidence: {
+            ...(caller &&
+              httpRefusalOccurrenceForLogger(logger, caller, {
+                stage: "guest-lead-lookup",
+              })),
+            platform: platform ?? null,
+            leadIdSource,
+            staleLeadTag:
+              presentedLeadDiagnosticTag({ presentedLeadId: existingLeadId }) ??
+              null,
+            ...refusalDetail,
+          },
+        });
       } else {
         logger.info(scriptedOutcome, {
           reason: "missing-lead-reference",
