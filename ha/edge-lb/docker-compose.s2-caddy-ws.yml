@@ -8,3 +8,7 @@ services:
       # Proxied Firefox WebSockets can omit Origin and Cookie over RFC 8441.
       # Keep HTTP/2 for ordinary requests and use the HTTP/1.1 WebSocket upgrade.
       GODEBUG: http2xconnect=0
+      # Recreating a label container is a stop and a start. With the default of
+      # 100 ms each one loads its own config, so the edge served no site at all
+      # for about a second. Wait until both are in and load once.
+      CADDY_DOCKER_EVENT_THROTTLE_INTERVAL: 3s
