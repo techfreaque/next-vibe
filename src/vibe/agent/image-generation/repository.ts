@@ -2118,12 +2118,12 @@ export class ImageGenerationRepository {
         const parsed = parseStorageUrl(imageUrl);
         let imageBuffer: Buffer | null = null;
         if (parsed) {
-          const base64 = await storage.readFileAsBase64(
+          const stored = await storage.readFileBytes(
             parsed.fileId,
             parsed.threadId,
           );
-          if (base64) {
-            imageBuffer = Buffer.from(base64, "base64");
+          if (stored?.bytes.byteLength) {
+            imageBuffer = stored.bytes;
           }
         }
         if (!imageBuffer) {
