@@ -484,9 +484,6 @@ export const translations: typeof enTranslations = {
     tts: {
       "endpoint-not-available": "Punkt końcowy tekstu na mowę niedostępny",
       "failed-to-play": "Nie udało się odtworzyć audio",
-      "sound-ready": "Dźwięk jest gotowy",
-      "tap-speaker-again":
-        "Przeglądarka go nie włączyła. Dotknij głośnika jeszcze raz.",
       "conversion-failed": "Konwersja TTS nie powiodła się",
       "failed-to-generate": "Nie udało się wygenerować audio",
     },

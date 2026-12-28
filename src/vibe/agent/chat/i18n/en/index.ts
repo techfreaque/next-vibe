@@ -479,9 +479,6 @@ export const translations = {
     tts: {
       "endpoint-not-available": "Text-to-speech endpoint not available",
       "failed-to-play": "Failed to play audio",
-      "sound-ready": "The sound is ready",
-      "tap-speaker-again":
-        "Your browser did not start it. Tap the speaker again to listen.",
       "conversion-failed": "TTS conversion failed",
       "failed-to-generate": "Failed to generate audio",
     },
