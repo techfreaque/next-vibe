@@ -20,8 +20,8 @@ import { z } from "zod";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import messageDefinition from "../../../chat/threads/[threadId]/messages/[messageId]/definition";
-import { useChatInputStore } from "./input-store";
 import { type Caller, keepIdentity } from "./given-back";
+import { useChatInputStore } from "./input-store";
 import {
   clearDraft,
   loadDraft,

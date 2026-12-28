@@ -1,6 +1,5 @@
 import "server-only";
 
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 /**
  * Sync Virtual Mount to Embedding
  * Upserts a cortex_nodes FILE row for virtual mount content (skills, threads, tasks)
@@ -12,6 +11,7 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
  * never indexed (live, volatile, sensitive).
  */
 import { and, eq, ne, or, type SQL, sql } from "drizzle-orm";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -216,17 +216,19 @@ async function forgetEarlierNames(userId: string, path: string): Promise<void> {
     return;
   }
   const root = path.slice(0, path.indexOf("/", 1));
-  await db.delete(cortexNodes).where(
-    and(
-      eq(cortexNodes.userId, userId),
-      ne(cortexNodes.path, path),
-      sql`cortex_source_key(${cortexNodes.path}) = cortex_source_key(${path})`,
-      sql`starts_with(${cortexNodes.path}, ${`${root}/`})`,
-      root === "/uploads"
-        ? sql`cortex_slug(${fileName(sql`${cortexNodes.path}`)}, 50) = cortex_slug(${fileName(sql`${path}::text`)}, 50)`
-        : undefined,
-    ),
-  );
+  await db
+    .delete(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        ne(cortexNodes.path, path),
+        sql`cortex_source_key(${cortexNodes.path}) = cortex_source_key(${path})`,
+        sql`starts_with(${cortexNodes.path}, ${`${root}/`})`,
+        root === "/uploads"
+          ? sql`cortex_slug(${fileName(sql`${cortexNodes.path}`)}, 50) = cortex_slug(${fileName(sql`${path}::text`)}, 50)`
+          : undefined,
+      ),
+    );
 }
 
 /** The last part of a path, without `.md`. */

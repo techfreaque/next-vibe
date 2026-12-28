@@ -13,7 +13,10 @@ import "server-only";
 import { setTimeout } from "node:timers/promises";
 
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
-import { success, type ResponseType } from "next-vibe/core/route/response.schema";
+import {
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks } from "next-vibe/tasks/cron/db";
@@ -38,7 +41,8 @@ const under = (root: string): SQL => sql`starts_with(${path}, ${`${root}/`})`;
 
 const chat = sql`FROM ${chatThreads} WHERE ${chatThreads.id} = ${id} AND ${chatThreads.userId} = ${cortexNodes.userId}`;
 const files = sql`(CASE WHEN jsonb_typeof(${chatMessages.metadata}->'attachments') = 'array' THEN ${chatMessages.metadata}->'attachments' ELSE '[]'::jsonb END)`;
-const slug = (name: SQL, max: 50 | 60): SQL => sql`cortex_slug(${name}, ${max}::int)`;
+const slug = (name: SQL, max: 50 | 60): SQL =>
+  sql`cortex_slug(${name}, ${max}::int)`;
 const uploadName = slug(fileName(sql`${path}`), 50);
 
 /** Where the row of a chat or upload that still exists belongs today. */
@@ -184,7 +188,9 @@ export class CortexCleanUpRepository {
     const results = await run(mine(STALE.results));
     const skills = await run(mine(STALE.skills));
     const tasks = await run(mine(STALE.tasks));
-    const renamed = dryRun ? await count(mine(TO_RENAME)) : await renameAll(mine(TO_RENAME));
+    const renamed = dryRun
+      ? await count(mine(TO_RENAME))
+      : await renameAll(mine(TO_RENAME));
     // Once the newest row has today's name, all others go.
     const earlierNames = dryRun
       ? (await count(mine(NOT_TODAY))) - renamed

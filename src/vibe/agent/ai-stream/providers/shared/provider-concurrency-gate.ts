@@ -44,7 +44,10 @@
 import "server-only";
 
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { realtimeRedisKv, type SharedExpiryKv } from "next-vibe/realtime/shared-expiry-store";
+import {
+  realtimeRedisKv,
+  type SharedExpiryKv,
+} from "next-vibe/realtime/shared-expiry-store";
 import { z } from "zod";
 
 import {
@@ -153,7 +156,7 @@ export class ProviderConcurrencyGate {
       if (Number.isFinite(stored) && stored >= 1) {
         this.limit = stored;
       }
-      const nodePrefix = NODE_KEY_PREFIX + this.options.provider + ":";
+      const nodePrefix = `${NODE_KEY_PREFIX + this.options.provider}:`;
       await kv.setWithTtl(
         nodePrefix + (this.options.nodeId ?? NODE_ID),
         "1",

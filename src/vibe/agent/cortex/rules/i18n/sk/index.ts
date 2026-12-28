@@ -4,17 +4,26 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Aktívne pravidlá",
     titleShort: "Aktívne pravidlá",
-    description: "Ktoré pripnuté súbory konverzácia naozaj načítala, podľa záznamu jej poslednej správy. Bez konverzácie: čo načíta ďalšia správa.",
+    description:
+      "Ktoré pripnuté súbory konverzácia naozaj načítala, podľa záznamu jej poslednej správy. Bez konverzácie: čo načíta ďalšia správa.",
     tags: { cortex: "Cortex" },
-    status: { loading: "Kontrolujú sa pravidlá...", done: "Pravidlá skontrolované" },
+    status: {
+      loading: "Kontrolujú sa pravidlá...",
+      done: "Pravidlá skontrolované",
+    },
     fields: {
-      threadId: { label: "Konverzácia", description: "ID konverzácie. Nechaj prázdne, ak chceš vidieť, čo načíta nová konverzácia." },
+      threadId: {
+        label: "Konverzácia",
+        description:
+          "ID konverzácie. Nechaj prázdne, ak chceš vidieť, čo načíta nová konverzácia.",
+      },
     },
     state: {
       sent: "Tieto pravidlá boli súčasťou požiadavky.",
       next: "Pre túto konverzáciu ešte nie je nič zaznamenané. Toto načíta ďalšia správa.",
       upcoming: "Toto načíta ďalšia správa.",
-      changed: "Pripnuté súbory sa odvtedy zmenili. Ďalšia správa použije nový stav.",
+      changed:
+        "Pripnuté súbory sa odvtedy zmenili. Ďalšia správa použije nový stav.",
       none: "Žiadne pravidlá. Pripni súbor v Cortexe, aby sa načítal do každej konverzácie.",
       ruleChanged: "Odvtedy zmenené",
     },
@@ -27,7 +36,10 @@ export const translations: typeof enTranslations = {
       fits: { text: "Načítaný celý" },
       chars: { content: "Znaky" },
     },
-    submitButton: { label: "Zobraziť", loadingText: "Kontrolujú sa pravidlá..." },
+    submitButton: {
+      label: "Zobraziť",
+      loadingText: "Kontrolujú sa pravidlá...",
+    },
     errors: {
       validation: {
         title: "Neplatná konverzácia",

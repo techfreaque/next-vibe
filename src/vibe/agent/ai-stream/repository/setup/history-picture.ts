@@ -56,7 +56,7 @@ export async function historyHoldsPicture(params: {
           )
       ) AS found
     `);
-    return rows[0]?.found === true;
+    return rows[0]?.found;
   } catch (error) {
     logger.error(
       "[Setup] Could not look for pictures in the conversation",

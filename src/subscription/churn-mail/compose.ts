@@ -1,12 +1,12 @@
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
+import { isCreateKind } from "next-vibe/agent/media-studio/create-kinds";
 import { scopedTranslation as mediaTranslation } from "next-vibe/agent/media-studio/history/i18n";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { scopedTranslation as frameworkTranslation } from "next-vibe/core/i18n/shared";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 
-import { isCreateKind } from "next-vibe/agent/media-studio/create-kinds";
 import { scopedTranslation as contactTranslation } from "@/contact/i18n";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import {

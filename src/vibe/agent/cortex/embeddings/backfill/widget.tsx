@@ -38,7 +38,9 @@ const COUNTS = [
   "failed",
 ] as const satisfies readonly (keyof CortexBackfillResponseOutput)[];
 
-export function CortexBackfillWidget({ field }: WidgetProps): React.JSX.Element {
+export function CortexBackfillWidget({
+  field,
+}: WidgetProps): React.JSX.Element {
   const value = useWidgetValue<typeof definition.POST>();
   const isDisabled = useWidgetDisabled();
   const { locale } = useTranslation();
@@ -83,7 +85,11 @@ export function CortexBackfillWidget({ field }: WidgetProps): React.JSX.Element 
           {value.state !== "none" && (
             <>
               <Span className="text-xs text-muted-foreground">
-                {t(value.filled ? "post.response.filled" : "post.response.counted")}
+                {t(
+                  value.filled
+                    ? "post.response.filled"
+                    : "post.response.counted",
+                )}
               </Span>
               <Div className="flex justify-between gap-4 text-sm">
                 <Span className="text-muted-foreground">

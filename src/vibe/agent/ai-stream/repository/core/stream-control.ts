@@ -30,7 +30,10 @@ import streamDefinition from "../../stream/definition";
 export type StreamControlAction = "cancel";
 
 export type StreamControlSource =
-  "replacement" | "watchdog" | "cancel-request" | "legacy-control";
+  | "replacement"
+  | "watchdog"
+  | "cancel-request"
+  | "legacy-control";
 
 interface StreamControlSignal {
   source: StreamControlSource;

@@ -5,8 +5,8 @@
 
 import "server-only";
 
+import type { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import {
-  ChatModelId,
   type ChatModelOption,
   chatModelOptionsPool,
   filterChatModels,

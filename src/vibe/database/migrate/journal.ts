@@ -185,7 +185,7 @@ export async function migrationSafetyIssue(
           SELECT 1 FROM ${relation} OFFSET ${risk.plainIndex ? 0 : 9999} LIMIT 1
         ) AS large
       `)
-      ).rows[0]?.large === true;
+      ).rows[0]?.large;
     if (large) {
       return `drizzle/${tag}.sql: blocking DDL on ${risk.relation}. ${risk.alternative}`;
     }

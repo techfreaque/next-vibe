@@ -4,11 +4,16 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Limpar entradas de pesquisa",
     titleShort: "Limpar",
-    description: "Conta ou remove as entradas de pesquisa do Cortex cujo chat, arquivo, skill ou tarefa já não existe.",
+    description:
+      "Conta ou remove as entradas de pesquisa do Cortex cujo chat, arquivo, skill ou tarefa já não existe.",
     status: { loading: "Em andamento...", done: "Concluído" },
     tags: { cortex: "Cortex" },
     fields: {
-      dryRun: { label: "Só contar", description: "Mostra o que seria removido sem mudar nada. Desative para remover." },
+      dryRun: {
+        label: "Só contar",
+        description:
+          "Mostra o que seria removido sem mudar nada. Desative para remover.",
+      },
     },
     submitButton: { label: "Iniciar", loadingText: "Em andamento..." },
     response: {
@@ -63,7 +68,8 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Concluído",
-      description: "Conta ou remove as entradas de pesquisa do Cortex cujo chat, arquivo, skill ou tarefa já não existe.",
+      description:
+        "Conta ou remove as entradas de pesquisa do Cortex cujo chat, arquivo, skill ou tarefa já não existe.",
     },
   },
 };

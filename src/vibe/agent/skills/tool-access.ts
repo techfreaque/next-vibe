@@ -9,7 +9,10 @@ import type { SkillToolConfigItem } from "./constants";
  * fiction skill draws because its page listed an image model it could not use).
  */
 export function skillListAllowsTool(
-  availableTools: readonly Pick<SkillToolConfigItem, "toolId">[] | null | undefined,
+  availableTools:
+    | readonly Pick<SkillToolConfigItem, "toolId">[]
+    | null
+    | undefined,
   toolId: string,
 ): boolean {
   if (!availableTools) {

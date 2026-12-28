@@ -4,17 +4,23 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Regras ativas",
     titleShort: "Regras ativas",
-    description: "Quais arquivos fixados uma conversa realmente carregou, pelo registro da última mensagem. Sem conversa: o que a próxima mensagem vai carregar.",
+    description:
+      "Quais arquivos fixados uma conversa realmente carregou, pelo registro da última mensagem. Sem conversa: o que a próxima mensagem vai carregar.",
     tags: { cortex: "Cortex" },
     status: { loading: "Verificando as regras...", done: "Regras verificadas" },
     fields: {
-      threadId: { label: "Conversa", description: "ID da conversa. Deixe vazio para ver o que uma conversa nova carrega." },
+      threadId: {
+        label: "Conversa",
+        description:
+          "ID da conversa. Deixe vazio para ver o que uma conversa nova carrega.",
+      },
     },
     state: {
       sent: "Estas regras foram incluídas na solicitação.",
       next: "Ainda não há registro para esta conversa. Isto é o que a próxima mensagem vai carregar.",
       upcoming: "Isto é o que a próxima mensagem vai carregar.",
-      changed: "Seus arquivos fixados mudaram desde então. A próxima mensagem usa o estado novo.",
+      changed:
+        "Seus arquivos fixados mudaram desde então. A próxima mensagem usa o estado novo.",
       none: "Nenhuma regra. Fixe um arquivo no Cortex para carregar em todas as conversas.",
       ruleChanged: "Mudou depois",
     },

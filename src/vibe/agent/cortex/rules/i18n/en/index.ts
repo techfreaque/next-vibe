@@ -2,17 +2,23 @@ export const translations = {
   get: {
     title: "Active rules",
     titleShort: "Active rules",
-    description: "Which of your pinned files a chat really loaded, from the record of its last message. Without a chat: what the next message will load.",
+    description:
+      "Which of your pinned files a chat really loaded, from the record of its last message. Without a chat: what the next message will load.",
     tags: { cortex: "Cortex" },
     status: { loading: "Checking rules...", done: "Rules checked" },
     fields: {
-      threadId: { label: "Chat", description: "ID of the chat. Leave empty to see what a new chat loads." },
+      threadId: {
+        label: "Chat",
+        description:
+          "ID of the chat. Leave empty to see what a new chat loads.",
+      },
     },
     state: {
       sent: "These rules were included in the request.",
       next: "Nothing was recorded for this chat yet. This is what the next message will load.",
       upcoming: "This is what the next message will load.",
-      changed: "Your pinned files have changed since. The next message uses the new state.",
+      changed:
+        "Your pinned files have changed since. The next message uses the new state.",
       none: "No rules. Pin a file in Cortex to load it in every chat.",
       ruleChanged: "Changed since",
     },

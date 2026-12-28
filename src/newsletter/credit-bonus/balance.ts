@@ -1,8 +1,8 @@
 import "server-only";
 
 import { sql } from "drizzle-orm";
-import { db } from "next-vibe/database";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -53,5 +53,5 @@ export async function ownsNewsletterSubscription(
       WHERE members.lead_id = ${subscription.leadId}::uuid
     ) AS owned
   `);
-  return rows[0]?.owned === true;
+  return rows[0]?.owned;
 }

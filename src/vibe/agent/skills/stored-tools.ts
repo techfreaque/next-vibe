@@ -9,10 +9,13 @@ import type { ToolConfigItem } from "../chat/settings/definition";
  * reader goes through here.
  */
 export function storedTools(
-  list: ReadonlyArray<{
-    toolId: string;
-    requiresConfirmation?: boolean;
-  }> | null | undefined,
+  list:
+    | ReadonlyArray<{
+        toolId: string;
+        requiresConfirmation?: boolean;
+      }>
+    | null
+    | undefined,
 ): ToolConfigItem[] | null {
   if (!list) {
     return null;

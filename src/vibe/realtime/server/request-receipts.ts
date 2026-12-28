@@ -267,7 +267,8 @@ function receiptKey(requestId: string, scope: RequestReceiptScope): string {
 
 declare global {
   var __vibeRequestReceipts:
-    Map<string, { value: string; expiresAt: number }> | undefined;
+    | Map<string, { value: string; expiresAt: number }>
+    | undefined;
 }
 
 // The endpoints that write and read a receipt can land in different bundles.

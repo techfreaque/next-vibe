@@ -44,7 +44,10 @@ export function CortexCleanUpWidget({ field }: WidgetProps): React.JSX.Element {
           <Span className="text-sm text-muted-foreground">
             {t("post.description")}
           </Span>
-          <BooleanFieldWidget fieldName="dryRun" field={field.children.dryRun} />
+          <BooleanFieldWidget
+            fieldName="dryRun"
+            field={field.children.dryRun}
+          />
           <FormAlertWidget field={{}} />
           <SubmitButtonWidget<typeof definition.POST>
             field={{
@@ -59,9 +62,7 @@ export function CortexCleanUpWidget({ field }: WidgetProps): React.JSX.Element {
       {value && (
         <Div className="flex flex-col gap-2 rounded-lg border bg-card p-4">
           <Span className="text-sm font-medium">
-            {value.done
-              ? t("post.response.done")
-              : t("post.response.counted")}
+            {value.done ? t("post.response.done") : t("post.response.counted")}
           </Span>
           {CLEAN_UP_COUNTS.map((name) => (
             <Div key={name} className="flex justify-between gap-4 text-sm">

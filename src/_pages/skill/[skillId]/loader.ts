@@ -12,7 +12,7 @@ import type {
   SkillFaqItem,
 } from "next-vibe/agent/skills/[id]/landing/types";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import type { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { hreflangFor } from "next-vibe/core/i18n/core/seo-locales";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";

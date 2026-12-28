@@ -37,13 +37,13 @@ import {
   cortexDownloadUrl,
   cortexReadUrlPath,
 } from "../_shared/document-download";
-import { listNearbyFilePaths } from "../_shared/nearby-file-paths";
 import {
   filesLinkingTo,
   linkedFilePath,
   linkToFile,
   resolveFileLinks,
 } from "../_shared/file-links";
+import { listNearbyFilePaths } from "../_shared/nearby-file-paths";
 import { describePin } from "../_shared/pinned-rules";
 import {
   cortexCoverage,

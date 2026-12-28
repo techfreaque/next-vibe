@@ -92,7 +92,7 @@ export function RfqCreateWidget({
           lines={lines}
           companyId={form?.watch("companyId")}
           currency={form?.watch("currency")}
-          showMissing={form?.formState.isSubmitted === true}
+          showMissing={form?.formState.isSubmitted}
           withPrice={false}
           onChange={(next): void => {
             form?.setValue("lines", next, {

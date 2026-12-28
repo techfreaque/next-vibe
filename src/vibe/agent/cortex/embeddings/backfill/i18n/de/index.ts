@@ -1,22 +1,49 @@
 import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   enums: {
-    action: { status: "Ansehen", count: "Zählen", fill: "Nachtragen", stop: "Stoppen" },
+    action: {
+      status: "Ansehen",
+      count: "Zählen",
+      fill: "Nachtragen",
+      stop: "Stoppen",
+    },
   },
   post: {
     title: "Fehlende Sucheinträge ergänzen",
     titleShort: "Suche ergänzen",
-    description: "Findet Chats, Dateien, Suchen und Skills, die die Cortex-Suche noch nicht kennt, nennt die Kosten und trägt sie nach.",
+    description:
+      "Findet Chats, Dateien, Suchen und Skills, die die Cortex-Suche noch nicht kennt, nennt die Kosten und trägt sie nach.",
     status: { loading: "Läuft...", done: "Fertig" },
     tags: { cortex: "Cortex" },
-    widget: { hint: "Erst zählen. Ein Lauf trägt im Hintergrund etwa 100 Einträge pro Minute nach; den Stand siehst du hier. Ein gestoppter Lauf macht dort weiter, wo er war." },
+    widget: {
+      hint: "Erst zählen. Ein Lauf trägt im Hintergrund etwa 100 Einträge pro Minute nach; den Stand siehst du hier. Ein gestoppter Lauf macht dort weiter, wo er war.",
+    },
     fields: {
-      action: { label: "Was tun", description: "Letzten Lauf ansehen, Fehlendes zählen, nachtragen oder den Lauf stoppen." },
-      maxCostUsd: { label: "Kostengrenze in USD", description: "Der Lauf hält an, bevor er mehr ausgibt. Was derselbe Lauf schon ausgegeben hat, zählt mit." },
-      force: { label: "Alles neu aufbauen", description: "Löscht zuerst alle Suchvektoren und berechnet sie neu. Nur nach einem Wechsel des Embedding-Modells." },
+      action: {
+        label: "Was tun",
+        description:
+          "Letzten Lauf ansehen, Fehlendes zählen, nachtragen oder den Lauf stoppen.",
+      },
+      maxCostUsd: {
+        label: "Kostengrenze in USD",
+        description:
+          "Der Lauf hält an, bevor er mehr ausgibt. Was derselbe Lauf schon ausgegeben hat, zählt mit.",
+      },
+      force: {
+        label: "Alles neu aufbauen",
+        description:
+          "Löscht zuerst alle Suchvektoren und berechnet sie neu. Nur nach einem Wechsel des Embedding-Modells.",
+      },
     },
     submitButton: { label: "Starten", loadingText: "Läuft..." },
-    state: { none: "Noch kein Lauf", running: "Läuft", done: "Abgeschlossen", stopped: "Gestoppt. Neu starten, um weiterzumachen.", costLimit: "An der Kostengrenze gestoppt. Grenze erhöhen, um weiterzumachen." },
+    state: {
+      none: "Noch kein Lauf",
+      running: "Läuft",
+      done: "Abgeschlossen",
+      stopped: "Gestoppt. Neu starten, um weiterzumachen.",
+      costLimit:
+        "An der Kostengrenze gestoppt. Grenze erhöhen, um weiterzumachen.",
+    },
     response: {
       state: "Fertig",
       filled: "In die Suche aufgenommen",

@@ -205,12 +205,10 @@ export const translations: typeof enTranslations = {
       neverRun: "Zatiaľ sa nespustilo",
       folderLink: "Otvoriť priečinok Dreams",
       nightCost: {
-        one:
-          "Posledná noc stála {{credits}} kreditov.",
+        one: "Posledná noc stála {{credits}} kreditov.",
         usual:
           "Noc ťa zvyčajne stojí {{credits}} kreditov (počet posledných nocí: {{nights}}).",
-        none:
-          "Cena závisí od toho, koľko toho v ten deň napíšeš. Po prvej noci tu uvidíš, koľko ťa stála.",
+        none: "Cena závisí od toho, koľko toho v ten deň napíšeš. Po prvej noci tu uvidíš, koľko ťa stála.",
         free: "Keď nie je nič nové, neplatíš nič.",
       },
       sessionCost:

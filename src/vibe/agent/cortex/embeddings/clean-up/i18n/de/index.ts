@@ -3,11 +3,16 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Sucheinträge aufräumen",
     titleShort: "Aufräumen",
-    description: "Cortex-Sucheinträge zählen oder entfernen, deren Chat, Datei, Skill oder Aufgabe es nicht mehr gibt.",
+    description:
+      "Cortex-Sucheinträge zählen oder entfernen, deren Chat, Datei, Skill oder Aufgabe es nicht mehr gibt.",
     status: { loading: "Läuft...", done: "Fertig" },
     tags: { cortex: "Cortex" },
     fields: {
-      dryRun: { label: "Nur zählen", description: "Zeigt, was wegfallen würde, und ändert nichts. Zum Entfernen ausschalten." },
+      dryRun: {
+        label: "Nur zählen",
+        description:
+          "Zeigt, was wegfallen würde, und ändert nichts. Zum Entfernen ausschalten.",
+      },
     },
     submitButton: { label: "Starten", loadingText: "Läuft..." },
     response: {
@@ -62,7 +67,8 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Fertig",
-      description: "Cortex-Sucheinträge zählen oder entfernen, deren Chat, Datei, Skill oder Aufgabe es nicht mehr gibt.",
+      description:
+        "Cortex-Sucheinträge zählen oder entfernen, deren Chat, Datei, Skill oder Aufgabe es nicht mehr gibt.",
     },
   },
 };

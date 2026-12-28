@@ -104,7 +104,7 @@ export function RequisitionCreateWidget({
           lines={lines}
           companyId={form?.watch("companyId")}
           currency={form?.watch("currency")}
-          showMissing={form?.formState.isSubmitted === true}
+          showMissing={form?.formState.isSubmitted}
           withPrice
           onChange={(next): void => {
             form?.setValue("lines", next, {

@@ -2,11 +2,16 @@ export const translations = {
   post: {
     title: "Clean Up Search Rows",
     titleShort: "Clean Up",
-    description: "Count or remove Cortex search rows whose chat, file, skill or task no longer exists.",
+    description:
+      "Count or remove Cortex search rows whose chat, file, skill or task no longer exists.",
     status: { loading: "Working...", done: "Done" },
     tags: { cortex: "Cortex" },
     fields: {
-      dryRun: { label: "Only count", description: "Shows what would go and changes nothing. Switch off to remove the rows." },
+      dryRun: {
+        label: "Only count",
+        description:
+          "Shows what would go and changes nothing. Switch off to remove the rows.",
+      },
     },
     submitButton: { label: "Start", loadingText: "Working..." },
     response: {
@@ -61,7 +66,8 @@ export const translations = {
     },
     success: {
       title: "Done",
-      description: "Count or remove Cortex search rows whose chat, file, skill or task no longer exists.",
+      description:
+        "Count or remove Cortex search rows whose chat, file, skill or task no longer exists.",
     },
   },
 };

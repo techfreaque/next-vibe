@@ -270,7 +270,11 @@ export async function* rowsWithoutVector(): AsyncGenerator<{
   text: string;
 }> {
   let lastId: string | undefined;
-  for (let batches = 0; batches < MAX_BATCHES && !isDatabaseClosing(); batches++) {
+  for (
+    let batches = 0;
+    batches < MAX_BATCHES && !isDatabaseClosing();
+    batches++
+  ) {
     const batch = await db
       .select({
         id: cortexNodes.id,

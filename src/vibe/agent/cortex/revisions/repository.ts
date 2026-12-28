@@ -38,8 +38,8 @@ import {
 import {
   buildCortexDiff,
   getCortexRevision,
-  type ListedCortexRevision,
   listCortexRevisions,
+  type ListedCortexRevision,
   readCortexFileContent,
   readRevisionFile,
   revisionText,

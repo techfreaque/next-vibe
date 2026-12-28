@@ -205,12 +205,10 @@ export const translations: typeof enTranslations = {
       neverRun: "Nunca executado",
       folderLink: "Abrir a pasta Sonhos",
       nightCost: {
-        one:
-          "Sua última noite custou {{credits}} créditos.",
+        one: "Sua última noite custou {{credits}} créditos.",
         usual:
           "Uma noite costuma custar {{credits}} créditos para você, pelas suas últimas {{nights}}.",
-        none:
-          "O preço depende de quanto você escreveu no dia. Depois da primeira noite, você vê aqui quanto ela custou.",
+        none: "O preço depende de quanto você escreveu no dia. Depois da primeira noite, você vê aqui quanto ela custou.",
         free: "Se não houver nada novo, você não paga nada.",
       },
       sessionCost:

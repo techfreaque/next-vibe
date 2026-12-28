@@ -42,7 +42,10 @@ export function CortexRulesWidget({
       {/* Opened for a chat, the chat is already chosen. */}
       {!isDisabled && !value?.fromRecord && (
         <Div className="flex flex-col gap-3 px-4">
-          <TextFieldWidget fieldName="threadId" field={field.children.threadId} />
+          <TextFieldWidget
+            fieldName="threadId"
+            field={field.children.threadId}
+          />
           <FormAlertWidget field={{}} />
           <Div className="flex gap-2">
             <SubmitButtonWidget<typeof definition.GET>

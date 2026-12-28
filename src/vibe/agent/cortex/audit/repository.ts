@@ -25,8 +25,8 @@ import {
   unreadFrom,
 } from "../_shared/read-ledger";
 import { CORTEX_AUDIT_ALIAS, CORTEX_READ_ALIAS } from "../constants";
-import { CortexReadRepository } from "../read/repository";
 import { scopedTranslation as readTranslation } from "../read/i18n";
+import { CortexReadRepository } from "../read/repository";
 import { normalizePath, normalizeToCanonicalPath } from "../repository";
 import { type AuditFinding, cortexAuditFindings, cortexAudits } from "./db";
 import type {

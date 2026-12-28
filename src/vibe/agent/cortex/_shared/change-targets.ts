@@ -30,8 +30,8 @@ import {
 import { normalizePath, normalizeToCanonicalPath } from "../repository";
 import { currentRevisionPath, getCortexRevision } from "../revert/revisions";
 import type { CortexTarget } from "../store";
-import { MEMORIES_PREFIX } from "./roots";
 import { requestVersions } from "./change-request";
+import { MEMORIES_PREFIX } from "./roots";
 
 type Input = Record<string, WidgetData>;
 interface Asker {

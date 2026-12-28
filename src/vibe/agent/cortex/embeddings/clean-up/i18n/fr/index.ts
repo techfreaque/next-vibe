@@ -4,11 +4,16 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Nettoyer les entrées de recherche",
     titleShort: "Nettoyer",
-    description: "Compte ou supprime les entrées de recherche Cortex dont le chat, le fichier, le skill ou la tâche n'existe plus.",
+    description:
+      "Compte ou supprime les entrées de recherche Cortex dont le chat, le fichier, le skill ou la tâche n'existe plus.",
     status: { loading: "En cours...", done: "Terminé" },
     tags: { cortex: "Cortex" },
     fields: {
-      dryRun: { label: "Compter seulement", description: "Montre ce qui serait supprimé sans rien changer. Désactivez pour supprimer." },
+      dryRun: {
+        label: "Compter seulement",
+        description:
+          "Montre ce qui serait supprimé sans rien changer. Désactivez pour supprimer.",
+      },
     },
     submitButton: { label: "Démarrer", loadingText: "En cours..." },
     response: {
@@ -63,7 +68,8 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Terminé",
-      description: "Compte ou supprime les entrées de recherche Cortex dont le chat, le fichier, le skill ou la tâche n'existe plus.",
+      description:
+        "Compte ou supprime les entrées de recherche Cortex dont le chat, le fichier, le skill ou la tâche n'existe plus.",
     },
   },
 };

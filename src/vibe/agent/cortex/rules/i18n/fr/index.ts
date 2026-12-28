@@ -4,17 +4,23 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Règles actives",
     titleShort: "Règles actives",
-    description: "Les fichiers épinglés qu’une conversation a vraiment chargés, d’après l’enregistrement de son dernier message. Sans conversation : ce que chargera le prochain message.",
+    description:
+      "Les fichiers épinglés qu’une conversation a vraiment chargés, d’après l’enregistrement de son dernier message. Sans conversation : ce que chargera le prochain message.",
     tags: { cortex: "Cortex" },
     status: { loading: "Vérification des règles...", done: "Règles vérifiées" },
     fields: {
-      threadId: { label: "Conversation", description: "ID de la conversation. Laisse vide pour voir ce que charge une nouvelle conversation." },
+      threadId: {
+        label: "Conversation",
+        description:
+          "ID de la conversation. Laisse vide pour voir ce que charge une nouvelle conversation.",
+      },
     },
     state: {
       sent: "Ces règles faisaient partie de la requête.",
       next: "Rien n’est encore enregistré pour cette conversation. Voici ce que chargera le prochain message.",
       upcoming: "Voici ce que chargera le prochain message.",
-      changed: "Tes fichiers épinglés ont changé depuis. Le prochain message utilisera le nouvel état.",
+      changed:
+        "Tes fichiers épinglés ont changé depuis. Le prochain message utilisera le nouvel état.",
       none: "Aucune règle. Épingle un fichier dans Cortex pour le charger dans chaque conversation.",
       ruleChanged: "Modifié depuis",
     },
@@ -27,7 +33,10 @@ export const translations: typeof enTranslations = {
       fits: { text: "Chargé en entier" },
       chars: { content: "Caractères" },
     },
-    submitButton: { label: "Afficher", loadingText: "Vérification des règles..." },
+    submitButton: {
+      label: "Afficher",
+      loadingText: "Vérification des règles...",
+    },
     errors: {
       validation: {
         title: "Conversation non valide",

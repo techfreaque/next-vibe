@@ -2,22 +2,48 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
-    action: { status: "Voir", count: "Compter", fill: "Ajouter", stop: "Arrêter" },
+    action: {
+      status: "Voir",
+      count: "Compter",
+      fill: "Ajouter",
+      stop: "Arrêter",
+    },
   },
   post: {
     title: "Compléter la recherche",
     titleShort: "Compléter",
-    description: "Trouve les conversations, fichiers, recherches et skills que la recherche Cortex ne connaît pas encore, indique le coût et les ajoute.",
+    description:
+      "Trouve les conversations, fichiers, recherches et skills que la recherche Cortex ne connaît pas encore, indique le coût et les ajoute.",
     status: { loading: "En cours...", done: "Terminé" },
     tags: { cortex: "Cortex" },
-    widget: { hint: "Comptez d'abord. Environ 100 entrées par minute sont ajoutées en arrière-plan ; l'avancement s'affiche ici. Un ajout arrêté reprend là où il en était." },
+    widget: {
+      hint: "Comptez d'abord. Environ 100 entrées par minute sont ajoutées en arrière-plan ; l'avancement s'affiche ici. Un ajout arrêté reprend là où il en était.",
+    },
     fields: {
-      action: { label: "Action", description: "Voir le dernier passage, compter ce qui manque, l'ajouter ou l'arrêter." },
-      maxCostUsd: { label: "Plafond de coût en USD", description: "Le passage s'arrête avant de dépenser plus. Ce qu'il a déjà dépensé compte." },
-      force: { label: "Tout recalculer", description: "Efface d'abord tous les vecteurs de recherche, puis les recalcule. Seulement après un changement de modèle d'embedding." },
+      action: {
+        label: "Action",
+        description:
+          "Voir le dernier passage, compter ce qui manque, l'ajouter ou l'arrêter.",
+      },
+      maxCostUsd: {
+        label: "Plafond de coût en USD",
+        description:
+          "Le passage s'arrête avant de dépenser plus. Ce qu'il a déjà dépensé compte.",
+      },
+      force: {
+        label: "Tout recalculer",
+        description:
+          "Efface d'abord tous les vecteurs de recherche, puis les recalcule. Seulement après un changement de modèle d'embedding.",
+      },
     },
     submitButton: { label: "Lancer", loadingText: "En cours..." },
-    state: { none: "Aucun passage pour l'instant", running: "En cours", done: "Terminé", stopped: "Arrêté. Relancez pour continuer.", costLimit: "Arrêté au plafond de coût. Relevez-le pour continuer." },
+    state: {
+      none: "Aucun passage pour l'instant",
+      running: "En cours",
+      done: "Terminé",
+      stopped: "Arrêté. Relancez pour continuer.",
+      costLimit: "Arrêté au plafond de coût. Relevez-le pour continuer.",
+    },
     response: {
       state: "Terminé",
       filled: "Ajouté à la recherche",

@@ -4,11 +4,15 @@ export const translations: typeof enTranslations = {
   post: {
     title: "खोज प्रविष्टियाँ साफ़ करें",
     titleShort: "सफ़ाई",
-    description: "Cortex की वे खोज प्रविष्टियाँ गिनें या हटाएँ जिनकी चैट, फ़ाइल, स्किल या कार्य अब मौजूद नहीं है।",
+    description:
+      "Cortex की वे खोज प्रविष्टियाँ गिनें या हटाएँ जिनकी चैट, फ़ाइल, स्किल या कार्य अब मौजूद नहीं है।",
     status: { loading: "चल रहा है...", done: "हो गया" },
     tags: { cortex: "Cortex" },
     fields: {
-      dryRun: { label: "केवल गिनें", description: "दिखाता है कि क्या हटेगा, बदलता कुछ नहीं। हटाने के लिए बंद करें।" },
+      dryRun: {
+        label: "केवल गिनें",
+        description: "दिखाता है कि क्या हटेगा, बदलता कुछ नहीं। हटाने के लिए बंद करें।",
+      },
     },
     submitButton: { label: "शुरू करें", loadingText: "चल रहा है..." },
     response: {
@@ -63,7 +67,8 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "हो गया",
-      description: "Cortex की वे खोज प्रविष्टियाँ गिनें या हटाएँ जिनकी चैट, फ़ाइल, स्किल या कार्य अब मौजूद नहीं है।",
+      description:
+        "Cortex की वे खोज प्रविष्टियाँ गिनें या हटाएँ जिनकी चैट, फ़ाइल, स्किल या कार्य अब मौजूद नहीं है।",
     },
   },
 };

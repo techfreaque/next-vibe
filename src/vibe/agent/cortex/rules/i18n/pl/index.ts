@@ -4,17 +4,23 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Aktywne reguły",
     titleShort: "Aktywne reguły",
-    description: "Które przypięte pliki rozmowa naprawdę wczytała, według zapisu jej ostatniej wiadomości. Bez rozmowy: co wczyta następna wiadomość.",
+    description:
+      "Które przypięte pliki rozmowa naprawdę wczytała, według zapisu jej ostatniej wiadomości. Bez rozmowy: co wczyta następna wiadomość.",
     tags: { cortex: "Cortex" },
     status: { loading: "Sprawdzanie reguł...", done: "Reguły sprawdzone" },
     fields: {
-      threadId: { label: "Rozmowa", description: "ID rozmowy. Zostaw puste, aby zobaczyć, co wczyta nowa rozmowa." },
+      threadId: {
+        label: "Rozmowa",
+        description:
+          "ID rozmowy. Zostaw puste, aby zobaczyć, co wczyta nowa rozmowa.",
+      },
     },
     state: {
       sent: "Te reguły zostały uwzględnione w zapytaniu.",
       next: "Dla tej rozmowy nic jeszcze nie zapisano. To wczyta następna wiadomość.",
       upcoming: "To wczyta następna wiadomość.",
-      changed: "Od tego czasu przypięte pliki się zmieniły. Następna wiadomość użyje nowego stanu.",
+      changed:
+        "Od tego czasu przypięte pliki się zmieniły. Następna wiadomość użyje nowego stanu.",
       none: "Brak reguł. Przypnij plik w Cortex, aby był wczytywany w każdej rozmowie.",
       ruleChanged: "Zmienione później",
     },

@@ -46,7 +46,7 @@ function isNoProvider(hostname: string): boolean {
     hostname === "localhost" ||
     hostname === "[::1]" ||
     /\.(localhost|local|test|invalid|example)$/.test(hostname) ||
-    /^127\./.test(hostname)
+    hostname.startsWith("127.")
   );
 }
 

@@ -4,11 +4,16 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Pulisci le voci di ricerca",
     titleShort: "Pulisci",
-    description: "Conta o rimuove le voci di ricerca Cortex di chat, file, skill o attività che non esistono più.",
+    description:
+      "Conta o rimuove le voci di ricerca Cortex di chat, file, skill o attività che non esistono più.",
     status: { loading: "In corso...", done: "Fatto" },
     tags: { cortex: "Cortex" },
     fields: {
-      dryRun: { label: "Conta soltanto", description: "Mostra cosa verrebbe rimosso senza cambiare nulla. Disattiva per rimuovere." },
+      dryRun: {
+        label: "Conta soltanto",
+        description:
+          "Mostra cosa verrebbe rimosso senza cambiare nulla. Disattiva per rimuovere.",
+      },
     },
     submitButton: { label: "Avvia", loadingText: "In corso..." },
     response: {
@@ -63,7 +68,8 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Fatto",
-      description: "Conta o rimuove le voci di ricerca Cortex di chat, file, skill o attività che non esistono più.",
+      description:
+        "Conta o rimuove le voci di ricerca Cortex di chat, file, skill o attività che non esistono più.",
     },
   },
 };

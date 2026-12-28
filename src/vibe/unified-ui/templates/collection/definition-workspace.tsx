@@ -961,7 +961,11 @@ export function DefinitionWorkspace({
     );
   };
   const headingField = presentation?.heading ?? view.title;
-  const referenceField = presentation?.reference && visibleField(rowFields?.get(presentation.reference)) ? presentation.reference : undefined;
+  const referenceField =
+    presentation?.reference &&
+    visibleField(rowFields?.get(presentation.reference))
+      ? presentation.reference
+      : undefined;
   const titleField = visibleField(rowFields?.get(headingField))
     ? headingField
     : columns[0]?.id;
@@ -1025,14 +1029,20 @@ export function DefinitionWorkspace({
     const groupValue = group
       ? scalarCell(readResourceField(row, group.field))
       : undefined;
-    const reference = referenceField ? scalarCell(readResourceField(row, referenceField)) : undefined;
+    const reference = referenceField
+      ? scalarCell(readResourceField(row, referenceField))
+      : undefined;
     const detail = slots.rowDetail?.(row);
-    const referenceLabel = reference === null || reference === undefined ? detail : String(reference);
+    const referenceLabel =
+      reference === null || reference === undefined
+        ? detail
+        : String(reference);
     return {
       key: id,
       title: name ?? panelT("untitled"),
       summary: referenceField ? undefined : detail,
-      reference: referenceField && referenceLabel !== name ? referenceLabel : undefined,
+      reference:
+        referenceField && referenceLabel !== name ? referenceLabel : undefined,
       referenceColumn: referenceField,
       untitled: name === undefined,
       groupKey: group ? JSON.stringify(groupValue) : undefined,
@@ -1252,9 +1262,13 @@ export function DefinitionWorkspace({
     </Div>
   ) : undefined;
   const clearPresetTabs = (): void => {
-    apply(Object.fromEntries(presets.flatMap((preset) =>
-      Object.keys(preset.request).map((key) => [key, undefined]),
-    )));
+    apply(
+      Object.fromEntries(
+        presets.flatMap((preset) =>
+          Object.keys(preset.request).map((key) => [key, undefined]),
+        ),
+      ),
+    );
   };
   const presetTabs = presetsAsTabs ? (
     <Div
@@ -1277,7 +1291,7 @@ export function DefinitionWorkspace({
           role="tab"
           variant="ghost"
           size="unset"
-          aria-selected={preset.active === true}
+          aria-selected={preset.active}
           className={cn(
             "h-10 shrink-0 rounded-none border-b-2 px-3 text-sm @max-2xl/rw:h-11",
             preset.active

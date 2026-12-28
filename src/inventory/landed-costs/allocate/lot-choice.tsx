@@ -83,11 +83,7 @@ export function LotChoice({
                 checked={on}
                 onCheckedChange={(checked) => {
                   const { [lot.id]: before, ...rest } = chosen;
-                  save(
-                    checked === true
-                      ? { ...rest, [lot.id]: before ?? null }
-                      : rest,
-                  );
+                  save(checked ? { ...rest, [lot.id]: before ?? null } : rest);
                 }}
               />
               <Label htmlFor={id} className="min-w-0 flex-1 cursor-pointer">
