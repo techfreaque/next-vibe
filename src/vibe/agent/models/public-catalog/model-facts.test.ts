@@ -1,3 +1,4 @@
+import { roundPrice } from "@/credits/precision";
 import { describe, expect, test } from "bun:test";
 import {
   ChatModelId,
@@ -272,7 +273,7 @@ describe("model page price per message", () => {
           ?.creditsPerMessage ?? 0;
       expect({ id, shown }).toEqual({
         id,
-        shown: Math.round(cheapestEstimate * 100) / 100,
+        shown: roundPrice(cheapestEstimate),
       });
       expect(shown).toBeGreaterThan(cheapestText);
     }

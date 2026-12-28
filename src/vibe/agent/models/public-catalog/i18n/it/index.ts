@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredNamedFlat:
         "Chatta con {{model}} online, senza installare nulla, o via API: circa {{credits}} crediti ({{money}}) a messaggio, contesto di {{context}}. {{hook}}",
       descriptionUncensoredNamedShort:
-        "Chatta con {{model}} online o via API: circa {{credits}} crediti a messaggio, contesto di {{context}}. {{hook}}",
+        "Chatta con {{model}} online o via API: circa {{credits}} crediti a messaggio, contesto {{context}}. {{hook}}",
       descriptionLegacyShort:
         "Usa {{successor}} al posto di {{model}} su {{appName}}: contesto {{context}}, ~{{credits}} crediti/msg e modelli IA senza censura.",
       descriptionLegacyMin:
@@ -515,6 +515,17 @@ export const translations: typeof enTranslations = {
   },
   chatPrompt: "In cosa eccelli? Mostramelo con un esempio breve e concreto.",
   catalog: {
+    membersAverage: "media dei membri",
+    withPicture: "da un’immagine",
+    unit: {
+      text: "Crediti per risposta breve",
+      tts: "Crediti ogni 1000 caratteri",
+      stt: "Crediti al minuto di audio",
+      image: "Crediti per immagine",
+      audio: "Crediti per brano",
+      video: "Crediti per clip",
+      feature: "Crediti",
+    },
     typesLabel: "Tipo di modello",
     types: {
       text: "Chat",

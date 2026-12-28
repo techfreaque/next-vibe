@@ -24,7 +24,7 @@ import { CREDIT_VALUE_USD } from "@/products/constants";
 import { createMessagesEmitter } from "../../../../chat/threads/[threadId]/messages/emitter";
 import {
   ApiProvider,
-  chargeForProviderCredits,
+  upstreamCostToCredits,
 } from "../../../../models/models";
 import { ChatModelId } from "../../../models";
 import { scopedTranslation as streamTranslation } from "../../../stream/i18n";
@@ -356,11 +356,11 @@ describe("deductAndEmitCredits — fail closed", () => {
       locale: defaultLocale,
     };
     expect(await settleInferenceRelay(request)).toBe(
-      chargeForProviderCredits(10),
+      upstreamCostToCredits(10 * CREDIT_VALUE_USD),
     );
     expect(await settleInferenceRelay(request)).toBe(3);
     expect(await settleInferenceRelay(request)).toBe(0);
-    expect(ledger.mock.calls[0]?.[1]).toBe(chargeForProviderCredits(10));
+    expect(ledger.mock.calls[0]?.[1]).toBe(upstreamCostToCredits(10 * CREDIT_VALUE_USD));
   });
 
   it("an inference relay that delivered nothing is never billed the listed estimate", async () => {

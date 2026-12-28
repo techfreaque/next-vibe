@@ -83,7 +83,7 @@ import type { JSX, ReactNode } from "react";
 import { useCallback, useContext, useMemo, useState } from "react";
 
 import { creditPolicyReason } from "@/credits/anti-farming/reason";
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditPrice } from "@/products/credit-money";
 
 import {
   type ChatModelId,
@@ -893,8 +893,7 @@ function PulseSessionCostLine({
   if (!cost) {
     return null;
   }
-  const shown = (credits: number): string =>
-    formatCreditAmount(Math.round(credits * 100) / 100, locale);
+  const shown = (credits: number): string => formatCreditPrice(credits, locale);
   const last = shown(cost.last);
   return (
     <P className="mt-1.5 text-xs text-muted-foreground">
@@ -1003,10 +1002,7 @@ function PulseSectionDreaming({
                 ? "post.dreaming.nightCost.one"
                 : "post.dreaming.nightCost.usual",
               {
-                credits: formatCreditAmount(
-                  Math.round(sessionCost.usual * 100) / 100,
-                  locale,
-                ),
+                credits: formatCreditPrice(sessionCost.usual, locale),
                 nights: sessionCost.sessions,
               },
             )

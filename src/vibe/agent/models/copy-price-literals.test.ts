@@ -12,8 +12,7 @@
  *    or a "N models" count as a literal. Interpolate from the catalog
  *    (getModelPrice, routeRetailCredits, formatModelCountClaim, product
  *    config, formatCreditUnitPrice) instead.
- * 2. Pages: no page re-implements pricing (markup multiplication or a bare
- *    chargeForProviderCredits call that skips route factors). They read
+ * 2. Pages: no page re-implements pricing (markup multiplication). They read
  *    getModelPrice / routeRetailCredits / chargeForRouteCredits /
  *    videoClipCredits from the model catalog.
  *
@@ -168,10 +167,6 @@ const PAGE_RULES: ReadonlyArray<{ name: string; pattern: RegExp }> = [
   {
     name: "own markup math (use routeRetailCredits / getModelPrice)",
     pattern: /\(\s*1\s*\+\s*STANDARD_MARKUP_PERCENTAGE\s*\)/,
-  },
-  {
-    name: "chargeForProviderCredits skips route factors (use chargeForRouteCredits)",
-    pattern: /\bchargeForProviderCredits\(/,
   },
 ];
 

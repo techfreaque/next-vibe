@@ -86,7 +86,7 @@ function mediaModel(
   return (
     model && {
       name: model.name,
-      credits: Math.round(getModelPrice(model) * 10) / 10,
+      credits: getModelPrice(model),
     }
   );
 }

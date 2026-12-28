@@ -45,6 +45,7 @@ import type { JSX } from "react";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+import { formatCreditPrice } from "@/products/credit-money";
 import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
@@ -219,9 +220,9 @@ function UncensoredModelsAnswerSection({
     chatCount: rows.length,
     imageCount: uncensoredImageCount,
     sample,
-    minCredits: formatNumber(cheapest?.creditsPerMessage ?? 0, locale),
+    minCredits: formatCreditPrice(cheapest?.creditsPerMessage ?? 0, locale),
     minMoney: cheapest?.messagePrice ?? "",
-    maxCredits: formatNumber(priciest?.creditsPerMessage ?? 0, locale),
+    maxCredits: formatCreditPrice(priciest?.creditsPerMessage ?? 0, locale),
     maxMoney: priciest?.messagePrice ?? "",
     guestCredits: formatNumber(FREE_CREDIT_ALLOWANCE.guest, locale),
     apiCount,
@@ -323,7 +324,10 @@ function UncensoredModelsAnswerSection({
                     </TableCell>
                     <TableCell className="align-top text-sm tabular-nums text-muted-foreground">
                       {t("uncensoredList.creditsValue", {
-                        credits: formatNumber(row.creditsPerMessage, locale),
+                        credits: formatCreditPrice(
+                          row.creditsPerMessage,
+                          locale,
+                        ),
                         money: row.messagePrice,
                       })}
                     </TableCell>

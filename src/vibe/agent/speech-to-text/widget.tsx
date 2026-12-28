@@ -42,6 +42,8 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { formatCreditPrice } from "@/products/credit-money";
+
 import type { AnyRoleModelSelection } from "../models/selection";
 import {
   ModelSelector,
@@ -392,7 +394,7 @@ export function SpeechToTextContainer(): JSX.Element {
               )}
               {result?.creditCost !== undefined && (
                 <Badge variant="outline" className="text-xs">
-                  {`${t("post.response.creditCost")}: ${String(result.creditCost)}`}
+                  {`${t("post.response.creditCost")}: ${formatCreditPrice(result.creditCost, locale)}`}
                 </Badge>
               )}
             </Div>

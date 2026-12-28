@@ -35,6 +35,8 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { formatCreditPrice } from "@/products/credit-money";
+
 import { audioPlaybackHref } from "../chat/storage/audio-playback-url";
 import { fileExtension } from "../chat/storage/download-name";
 import { resolveMediaSrc } from "../chat/storage/media-src";
@@ -550,7 +552,7 @@ export function TextToSpeechContainer({
               )}
               {result?.creditCost !== undefined && (
                 <Badge variant="outline" className="text-xs">
-                  {`${t("post.response.creditCost")}: ${String(result.creditCost)}`}
+                  {`${t("post.response.creditCost")}: ${formatCreditPrice(result.creditCost, locale)}`}
                 </Badge>
               )}
             </Div>

@@ -26,6 +26,8 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
+import { formatCreditPrice } from "@/products/credit-money";
+
 import {
   settleRefusedJobSoon,
   trackOpenRouterFetch,
@@ -60,7 +62,6 @@ import {
 import { toStudioSettings } from "../media-studio/settings";
 import { scopedTranslation as modelsScopedTranslation } from "../models/i18n";
 import {
-  formatMediaRefusalCredits,
   mediaRefusalCredits,
   mediaRefusalProvider,
 } from "../models/media-refusal";
@@ -1233,10 +1234,7 @@ export class VideoGenerationRepository {
                 .scopedT(locale)
                 .t("mediaRefusal.charged", {
                   provider: mediaRefusalProvider(videoModel) ?? "OpenRouter",
-                  credits: formatMediaRefusalCredits(
-                    deduction.data.charged,
-                    locale,
-                  ),
+                  credits: formatCreditPrice(deduction.data.charged, locale),
                 });
             }
             const refusal = withRouteFailureSource(

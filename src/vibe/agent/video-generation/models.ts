@@ -14,7 +14,6 @@ import {
 import {
   ApiProvider,
   buildModelOptionsIndex,
-  chargeForRouteCredits,
   defaultFeatures,
   filterRoleModels,
   getProviderPrice,
@@ -23,6 +22,8 @@ import {
   type ModelOptionVideoBased,
   type ModelProviderConfig,
   type ModelProviderConfigVideoBased,
+  roundMediaCost,
+  routeRetailCredits,
 } from "../models/models";
 import type { ModelRetirement } from "../models/requested-model";
 import type { FiltersModelSelection } from "../models/selection";
@@ -4166,9 +4167,9 @@ export function resolveVideoClipSeconds(
 
 /**
  * Listed credits of one clip on a route: its per-second rate (a resolution
- * override first) x clip seconds, priced by chargeForRouteCredits (failed-job
- * factor, funding factor, standard markup, rounded up to 0.1). Single source for the generator's
- * pre-flight and the /v1/videos estimate.
+ * override first) x clip seconds, plus the start image where the provider
+ * bills one. Single source for the quote, the generator's pre-flight, the
+ * charge and the /v1/videos estimate.
  */
 export function videoClipCredits(
   route: Pick<
@@ -4180,37 +4181,37 @@ export function videoClipCredits(
   resolution: string | undefined,
   referenceImageCount = 0,
 ): number {
-  return chargeForRouteCredits(
+  const { perSecond, image } = videoProviderRates(
     route,
-    videoClipProviderCredits(
-      route,
-      durationSeconds,
-      resolution,
-      referenceImageCount,
-    ),
+    resolution,
+    referenceImageCount,
+  );
+  return roundMediaCost(
+    routeRetailCredits(route, perSecond) * durationSeconds +
+      routeRetailCredits(route, image),
   );
 }
 
-function videoClipProviderCredits(
+/** Provider credits per second and for the start image of a clip. */
+function videoProviderRates(
   route: Pick<
     VideoGenModelOption,
     "creditCostPerSecond" | "pricingByResolution"
   > &
     Partial<Pick<VideoGenModelOption, "providerModel">>,
-  durationSeconds: number,
   resolution: string | undefined,
   referenceImageCount: number,
-): number {
+): { perSecond: number; image: number } {
   const perSecond =
     (resolution ? route.pricingByResolution?.[resolution] : undefined) ??
     route.creditCostPerSecond;
   // OpenRouter charges $0.01 for the Grok Lite first frame, in addition to
   // the output seconds. Provider prices here are in provider credits.
-  const imageCredits =
+  const image =
     route.providerModel === "x-ai/grok-imagine-video-1.5-lite"
       ? Math.min(referenceImageCount, 1)
       : 0;
-  return perSecond * durationSeconds + imageCredits;
+  return { perSecond, image };
 }
 
 export function cheapestVideoResolution(
@@ -4266,18 +4267,18 @@ export function resolveVideoRequest(
         ? route.supportedResolutions?.[0]
         : undefined);
   const referenceImageCount = request.frameReferences?.length ?? 0;
-  const catalogProviderCredits = videoClipProviderCredits(
-    route,
-    durationSeconds,
-    resolution,
-    referenceImageCount,
-  );
+  const rates = videoProviderRates(route, resolution, referenceImageCount);
   return {
     durationSeconds,
     resolution,
     requiresEightSeconds,
     referenceImageCount,
-    creditCost: chargeForRouteCredits(route, catalogProviderCredits),
-    catalogProviderCredits,
+    creditCost: videoClipCredits(
+      route,
+      durationSeconds,
+      resolution,
+      referenceImageCount,
+    ),
+    catalogProviderCredits: rates.perSecond * durationSeconds + rates.image,
   };
 }

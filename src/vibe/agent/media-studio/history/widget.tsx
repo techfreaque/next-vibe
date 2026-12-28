@@ -75,7 +75,7 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { type JSX, useEffect, useRef, useState } from "react";
 
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditPrice } from "@/products/credit-money";
 
 import { getMediaModelName } from "../model-name";
 import { MEDIA_HISTORY_PAGE_SIZE } from "./constants";
@@ -533,7 +533,7 @@ function HistoryCard({
                 <Dot />
                 <Span className="tabular-nums">
                   {t("widget.credits", {
-                    amount: formatCreditAmount(item.credits, locale),
+                    amount: formatCreditPrice(item.credits, locale),
                   })}
                 </Span>
               </>

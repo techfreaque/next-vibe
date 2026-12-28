@@ -1,10 +1,7 @@
 "use client";
 
 import { StoredFileLink } from "next-vibe/agent/chat/storage/stored-media";
-import {
-  stableIntlLocale,
-  toIntlLocale,
-} from "next-vibe/core/i18n/core/language-utils";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   Accordion,
   AccordionContent,
@@ -48,6 +45,7 @@ import type { JSX } from "react";
 import { useContext, useMemo, useState } from "react";
 
 import creditsDefinitions from "@/credits/definition";
+import { formatCreditPrice } from "@/products/credit-money";
 
 import {
   DeletedMediaPlaceholder,
@@ -324,8 +322,7 @@ export function ImageGenerationContainer({
         )
       : undefined;
   const creditCost = imageQuote?.creditCost;
-  const intlLocale = toIntlLocale(locale);
-  const creditNumber = new Intl.NumberFormat(intlLocale, {
+  const balanceNumber = new Intl.NumberFormat(toIntlLocale(locale), {
     maximumFractionDigits: 1,
   });
   const costLabel =
@@ -333,7 +330,7 @@ export function ImageGenerationContainer({
       ? creditCost === 1
         ? t("models.selector.creditsSingle")
         : t("models.selector.creditsExact", {
-            cost: creditNumber.format(creditCost),
+            cost: formatCreditPrice(creditCost, locale),
           })
       : undefined;
   const submitLabel = isSubmitting
@@ -509,7 +506,7 @@ export function ImageGenerationContainer({
                     className="tabular-nums text-muted-foreground"
                   >
                     {t("post.availableBalance", {
-                      count: creditNumber.format(viewerBalance),
+                      count: balanceNumber.format(viewerBalance),
                     })}
                   </Span>
                 ) : (
@@ -726,12 +723,7 @@ export function ImageGenerationContainer({
                 {latest.creditCost !== undefined && (
                   <Badge variant="outline">
                     {t("post.response.creditCost")}:{" "}
-                    {latest.creditCost.toLocaleString(
-                      stableIntlLocale(locale),
-                      {
-                        maximumFractionDigits: 20,
-                      },
-                    )}
+                    {formatCreditPrice(latest.creditCost, locale)}
                   </Badge>
                 )}
               </Div>

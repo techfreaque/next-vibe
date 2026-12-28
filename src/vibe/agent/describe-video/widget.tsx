@@ -6,6 +6,7 @@ import { Video } from "next-vibe/ui/components/icons/Video";
 import { Span } from "next-vibe/ui/components/span";
 import { H2 } from "next-vibe/ui/components/typography";
 import {
+  useWidgetLocale,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -14,6 +15,8 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
+
+import { formatCreditPrice } from "@/products/credit-money";
 
 import type definition from "./definition";
 
@@ -27,6 +30,7 @@ export function DescribeVideoContainer({
   const children = field.children;
   const result = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
+  const locale = useWidgetLocale();
 
   return (
     <Div className="flex flex-col gap-4 p-4">
@@ -68,7 +72,7 @@ export function DescribeVideoContainer({
             )}
             {result.creditCost !== undefined && (
               <Badge variant="outline" className="text-xs">
-                {`${t("post.response.creditCost")}: ${String(result.creditCost)}`}
+                {`${t("post.response.creditCost")}: ${formatCreditPrice(result.creditCost, locale)}`}
               </Badge>
             )}
           </Div>

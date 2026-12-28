@@ -24,6 +24,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import type { AnswerAverages } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
+import { formatCreditPrice } from "@/products/credit-money";
 import type { BlogPostSlug } from "@/seo/blog-posts";
 import type { FaqItem } from "@/seo/faq-structured-data";
 
@@ -352,15 +353,15 @@ function cheaperAnswer(
   const vars = {
     a: left.name,
     b: right.name,
-    creditsA: formatNumber(left.creditsPerMessage, locale),
+    creditsA: formatCreditPrice(left.creditsPerMessage, locale),
     moneyA: formatMoney(left.creditsPerMessage, locale),
-    creditsB: formatNumber(right.creditsPerMessage, locale),
+    creditsB: formatCreditPrice(right.creditsPerMessage, locale),
     moneyB: formatMoney(right.creditsPerMessage, locale),
     cheap: cheap.name,
     dear: dear.name,
-    cheapCredits: formatNumber(cheap.creditsPerMessage, locale),
+    cheapCredits: formatCreditPrice(cheap.creditsPerMessage, locale),
     cheapMoney: formatMoney(cheap.creditsPerMessage, locale),
-    dearCredits: formatNumber(dear.creditsPerMessage, locale),
+    dearCredits: formatCreditPrice(dear.creditsPerMessage, locale),
     dearMoney: formatMoney(dear.creditsPerMessage, locale),
     times: Number.isFinite(price) ? oneDecimal(price, locale) : "",
   };

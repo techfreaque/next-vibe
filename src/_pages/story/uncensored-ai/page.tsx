@@ -39,6 +39,7 @@ import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
+import { formatCreditPrice } from "@/products/credit-money";
 import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { buildBreadcrumbList } from "@/seo/page-structured-data";
 import { SearchTopicLinks } from "@/seo/search-topics/content";
@@ -223,7 +224,7 @@ export function TanstackPage({
       ? [
           t("faq.cost.cheapest", {
             model: firstModel.name,
-            credits: formatNumber(firstModel.creditsPerMessage, locale),
+            credits: formatCreditPrice(firstModel.creditsPerMessage, locale),
           }),
         ]
       : []),
@@ -431,7 +432,7 @@ export function TanstackPage({
               </P>
               <P className="text-sm text-muted-foreground">
                 {t("price", {
-                  credits: formatNumber(model.creditsPerMessage, locale),
+                  credits: formatCreditPrice(model.creditsPerMessage, locale),
                 })}
               </P>
               <Cta

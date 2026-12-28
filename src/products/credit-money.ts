@@ -10,7 +10,11 @@ import type {
 } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
-import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
+import {
+  CREDIT_DECIMAL_PLACES,
+  roundPrice,
+  toLedgerCredits,
+} from "@/credits/precision";
 
 import {
   OPENROUTER_MARKUP_PERCENTAGE,
@@ -86,6 +90,27 @@ export function formatCreditsAsMoney(
 export function formatCreditUnitPrice(locale: CountryLanguage): string {
   const { amount, currency } = getCreditUnitPrice(locale);
   return formatMoney(amount, currency, locale);
+}
+
+/** From here a sum of charges reads in whole credits, never in tens. */
+const WHOLE_CREDITS_FROM = 1000;
+
+/**
+ * Display a price, a quote or what something cost: "14.2", "0.00517", in the
+ * viewer's language. Prices are rounded at their source already; exact token
+ * charges are rounded the same way here, for reading only.
+ */
+export function formatCreditPrice(
+  credits: number,
+  locale: CountryLanguage,
+): string {
+  const shown =
+    credits < WHOLE_CREDITS_FROM
+      ? roundPrice(credits)
+      : Math.ceil(toLedgerCredits(credits));
+  return new Intl.NumberFormat(toIntlLocale(locale), {
+    maximumFractionDigits: 20,
+  }).format(shown);
 }
 
 /** Display the stored credit amount without padding trailing zeroes. */

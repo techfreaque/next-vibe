@@ -7,7 +7,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import { creditTransactions } from "@/credits/db";
-import { toLedgerCredits } from "@/credits/precision";
+import { formatCreditPrice } from "@/products/credit-money";
 
 import { providerGenerationAttempts } from "../ai-stream/provider-costs/db";
 import {
@@ -128,7 +128,7 @@ it.each([0, 0.31])(
         // The refusal names what left the wallet, not the listed price.
         const charged = rows.reduce((sum, row) => sum - row.amount, 0);
         expect(!result.success && result.message).toContain(
-          `${toLedgerCredits(charged)} credits charged`,
+          `${formatCreditPrice(charged, defaultLocale)} credits charged`,
         );
         for (const { metadata } of rows) {
           expect(metadata).toMatchObject({

@@ -12,6 +12,7 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetIsSubmitting,
+  useWidgetLocale,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -21,6 +22,8 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 import { useState } from "react";
+
+import { formatCreditPrice } from "@/products/credit-money";
 
 import { resolveMediaSrc } from "../chat/storage/media-src";
 import { useSignedChatFileUrl } from "../chat/storage/use-signed-file-url";
@@ -36,6 +39,7 @@ export function VideoUpscaleWidget({
   const form = useWidgetForm<Endpoint>();
   const result = useWidgetValue<Endpoint>();
   const t = useWidgetTranslation<Endpoint>();
+  const locale = useWidgetLocale();
   const { submitAndWait, onSubmit } = useWidgetContext();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
@@ -97,7 +101,11 @@ export function VideoUpscaleWidget({
       )}
       {!busy && result && !outputUrl && (!interactive || quoteIsCurrent) && (
         <Div className="flex flex-col items-start gap-3">
-          <P>{t("quoted", { credits: result.quotedCredits })}</P>
+          <P>
+            {t("quoted", {
+              credits: formatCreditPrice(result.quotedCredits, locale),
+            })}
+          </P>
           {!result.available && <P>{t("unavailable")}</P>}
           {interactive && result.available && (
             <Button
@@ -127,7 +135,11 @@ export function VideoUpscaleWidget({
               {t("dimensions", { width: result.width, height: result.height })}
             </P>
           )}
-          <P>{t("charged", { credits: result.chargedCredits })}</P>
+          <P>
+            {t("charged", {
+              credits: formatCreditPrice(result.chargedCredits, locale),
+            })}
+          </P>
           {src && (
             <ExternalLink href={src} download="upscaled-video.mp4">
               {t("download")}

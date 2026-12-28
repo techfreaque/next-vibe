@@ -44,7 +44,7 @@ import { scopedTranslation as consentScopedTranslation } from "../models/uncenso
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
-import { VideoGenModelId } from "./models";
+import { VideoGenModelId, videoClipCredits, videoGenModelOptions } from "./models";
 import { VideoGenerationRepository } from "./repository";
 
 const PREFIX = "vibe-agent-video-generation-aimlapi";
@@ -206,7 +206,19 @@ describe("AI/ML API Seedance 2.5 Flash Uncensored (recorded)", () => {
 
     const spent = recordedUsdSpent();
     expect(spent).toBeGreaterThan(0);
-    const expected = resolveMediaCharge(spent, 0, ApiProvider.AIMLAPI).credits;
+    // The receipt agrees with the list price: the quote is what is charged.
+    const route = videoGenModelOptions.find(
+      (option) =>
+        option.id === VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED &&
+        option.apiProvider === ApiProvider.AIMLAPI,
+    );
+    if (!route) {
+      expect.unreachable("the route is listed");
+    }
+    const expected = videoClipCredits(route, 5, "480p");
+    expect(resolveMediaCharge(spent, expected, ApiProvider.AIMLAPI).credits).toBe(
+      expected,
+    );
 
     // The test account spends its signup allowance at the free tariff and
     // covers the rest from the funded pack at the paid tariff.

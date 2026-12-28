@@ -32,7 +32,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { CreditRepository } from "@/credits/repository";
-import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
 import { observeMediaProviderFetch } from "../ai-stream/providers/shared/stream-transport";
@@ -62,8 +61,8 @@ import {
 import { recordUndeliveredEdenReceipt } from "../models/eden-ai-receipts";
 import {
   ApiProvider,
-  providerUsdToCredits,
   servableModelNames,
+  sttCreditsPerMinute,
 } from "../models/models";
 import {
   compactAudioForStt,
@@ -827,10 +826,7 @@ export class SpeechToTextRepository {
               }
             },
             insufficientCredits: (available) => {
-              const pricePerSecond = providerUsdToCredits(
-                model.creditCostPerSecond * CREDIT_VALUE_USD,
-                model.apiProvider,
-              );
+              const pricePerSecond = sttCreditsPerMinute(model) / 60;
               const wholeTenths = Math.floor((available + 1e-9) * 10) / 10;
               const seconds = wholeTenths / pricePerSecond;
               const billableSeconds = model.roundUpAudioSeconds
@@ -1098,7 +1094,7 @@ export class SpeechToTextRepository {
       const { text, confidence, duration } = transcriptionResult;
 
       // Bill per chunk: the provider's reported cost when it gave one, else
-      // the model's own per-second rate x duration. One markup + rounding.
+      // the model's own rate x duration, rounded once.
       const charge = calculateSttCharge(
         modelOption,
         results.flatMap((r, index) =>

@@ -60,7 +60,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useId, useRef, useState } from "react";
 
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditPrice } from "@/products/credit-money";
 
 import { resolveMediaSrc } from "../../chat/storage/media-src";
 import { ModelSelectionType } from "../../skills/enum";
@@ -360,10 +360,7 @@ export function MyVoicesWidget(): JSX.Element {
           </Span>
           <Span className="text-xs text-muted-foreground">
             {t("widget.price", {
-              credits: formatCreditAmount(
-                data.creditsPer1000Characters,
-                locale,
-              ),
+              credits: formatCreditPrice(data.creditsPer1000Characters, locale),
             })}
           </Span>
         </Div>
@@ -981,7 +978,7 @@ export function ClonedVoicePicker({
         creditsPer1000Characters !== undefined && (
           <Span className="text-xs text-muted-foreground">
             {t("widget.price", {
-              credits: formatCreditAmount(creditsPer1000Characters, locale),
+              credits: formatCreditPrice(creditsPer1000Characters, locale),
             })}
           </Span>
         )}

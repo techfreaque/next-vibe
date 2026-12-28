@@ -34,7 +34,7 @@ import React from "react";
 
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import type { CreditUsageChannelValue } from "@/credits/usage-channel";
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditPrice } from "@/products/credit-money";
 
 import { mayStreamInRoot } from "../../../../../ai-stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
@@ -305,7 +305,7 @@ export function AssistantMessageActions({
                 ? `${t("widget.common.assistantMessageActions.stopAudio")} (${currentChunk}/${totalChunks})`
                 : t("widget.common.assistantMessageActions.stopAudio")
               : t("widget.common.assistantMessageActions.playAudio", {
-                  cost: formatCreditAmount(ttsCreditCost, locale),
+                  cost: formatCreditPrice(ttsCreditCost, locale),
                 })
         }
         className={cn(
@@ -429,7 +429,7 @@ export function StatsBar({
       {ownerUsage !== null && <OwnerUsageStat summary={ownerUsage} />}
       {creditCost !== null && (
         <Span>
-          {formatCreditAmount(creditCost, locale)}{" "}
+          {formatCreditPrice(creditCost, locale)}{" "}
           {includesEarlierTurns
             ? t("widget.common.assistantMessageActions.creditsAcrossTurns")
             : t("widget.common.assistantMessageActions.credits")}

@@ -26,7 +26,11 @@ import { agentEnv } from "../env";
 import * as providers from "../env-availability";
 import * as ffmpeg from "../shared/ffmpeg";
 import { EDEN_AI_URLS } from "../models/eden-ai";
-import { ApiProvider, upstreamCostToCredits } from "../models/models";
+import {
+  ApiProvider,
+  roundMediaCost,
+  upstreamCostToCredits,
+} from "../models/models";
 import sttEndpoints, {
   type SpeechToTextPostResponseOutput,
 } from "./definition";
@@ -547,7 +551,9 @@ describe("STT NanoGPT rate limit", () => {
   });
 
   it("avoids a confirmed daily key limit until midnight and bills each serving provider", async () => {
-    const edenCharge = upstreamCostToCredits(0.003, ApiProvider.EDEN_AI_STT);
+    const edenCharge = roundMediaCost(
+      upstreamCostToCredits(0.003, ApiProvider.EDEN_AI_STT),
+    );
     let now = Date.UTC(2001, 0, 1, 18);
     spyOn(Date, "now").mockImplementation(() => now);
     const {
@@ -1010,7 +1016,7 @@ describe("STT request cost", () => {
   });
 
   it("records the provider cost behind a Whisper overage and stays within the hold", async () => {
-    const floorCharge = upstreamCostToCredits(0.001, ApiProvider.NANO_GPT);
+    const floorCharge = roundMediaCost(upstreamCostToCredits(0.001, ApiProvider.NANO_GPT));
     const fixture = setup(() =>
       Response.json({
         text: "Fixture transcript.",
@@ -1053,7 +1059,7 @@ describe("STT request cost", () => {
 
   it("holds NanoGPT's $0.001 request floor, so a short clip settles at its real cost", async () => {
     // Prod 2026-12-18: 15.4 s reserved 0.1 credits, NanoGPT billed $0.001.
-    const floorCharge = upstreamCostToCredits(0.001, ApiProvider.NANO_GPT);
+    const floorCharge = roundMediaCost(upstreamCostToCredits(0.001, ApiProvider.NANO_GPT));
     const fixture = setup(() =>
       Response.json({
         text: "Fixture transcript.",
@@ -1107,7 +1113,9 @@ describe("STT request cost", () => {
     );
     expect(result.success).toBe(true);
     expect(fixture.deduction.mock.calls[0]?.[1]).toBeCloseTo(
-      upstreamCostToCredits(0.00008658, ApiProvider.NANO_GPT),
+      roundMediaCost(
+        upstreamCostToCredits(0.00008658, ApiProvider.NANO_GPT),
+      ),
       6,
     );
     expect(fixture.error).not.toHaveBeenCalled();

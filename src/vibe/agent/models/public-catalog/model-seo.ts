@@ -29,6 +29,7 @@ import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
+import { formatCreditPrice } from "@/products/credit-money";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import { getSubscriptionTiers } from "@/products/repository-client";
 import type { BlogPostSlug } from "@/seo/blog-posts";
@@ -190,7 +191,7 @@ export function chatModelMeta(
     lab: facts.labName,
     tier: tierName(facts.content, locale),
     context: formatContextWindow(facts.contextWindow, locale),
-    credits: formatNumber(facts.creditsPerMessage, locale),
+    credits: formatCreditPrice(facts.creditsPerMessage, locale),
     money: formatMoney(facts.creditsPerMessage, locale),
     input:
       facts.tokenPrice === null
@@ -339,7 +340,7 @@ export function mediaModelMeta(
       : t(`meta.model.${hookKey}`);
   const vars = {
     ...base,
-    credits: formatNumber(facts.price.credits, locale),
+    credits: formatCreditPrice(facts.price.credits, locale),
     money: formatMoney(facts.price.credits, locale),
     unit: mediaUnitText(facts.price, t),
     hook: plainHook,
@@ -667,7 +668,7 @@ export function bestForContent(
         lab: facts.labName,
         successor: facts.successor?.name ?? "",
         tokens: formatContextWindow(facts.contextWindow, locale),
-        credits: formatNumber(facts.creditsPerMessage, locale),
+        credits: formatCreditPrice(facts.creditsPerMessage, locale),
       }),
     ),
   };
@@ -888,7 +889,7 @@ export function chatPlanPricing(
     intro: [
       t("plans.intro", {
         model: facts.name,
-        credits: formatNumber(facts.creditsPerMessage, locale),
+        credits: formatCreditPrice(facts.creditsPerMessage, locale),
         money: formatMoney(facts.creditsPerMessage, locale),
       }),
       average === undefined
@@ -935,7 +936,7 @@ export function mediaPlanPricing(
   return {
     intro: t("plans.mediaIntro", {
       model: facts.name,
-      credits: formatNumber(facts.price.credits, locale),
+      credits: formatCreditPrice(facts.price.credits, locale),
       money: formatMoney(facts.price.credits, locale),
       unit: mediaUnitText(facts.price, t),
     }),
@@ -984,7 +985,7 @@ export function nearestRows(
     price:
       model.creditsPerMessage > 0
         ? t("related.perMessage", {
-            credits: formatNumber(model.creditsPerMessage, locale),
+            credits: formatCreditPrice(model.creditsPerMessage, locale),
           })
         : t("facts.priceFree"),
     compare: isSelf
@@ -1061,7 +1062,7 @@ function freeFaqItem(
     average === undefined ? 0 : averageUses(starter.credits, average);
   const vars = {
     model: facts.name,
-    credits: formatNumber(facts.creditsPerMessage, locale),
+    credits: formatCreditPrice(facts.creditsPerMessage, locale),
     guest: formatNumber(FREE_CREDIT_ALLOWANCE.guest, locale),
     account: formatNumber(FREE_CREDIT_SIGNED_IN_TOTAL, locale),
     planPrice: starter.priceLabel,
@@ -1098,8 +1099,8 @@ function versusFaqItem(
       answer: t("faq.versus.a", {
         model: facts.name,
         other: other.name,
-        credits: formatNumber(facts.creditsPerMessage, locale),
-        otherCredits: formatNumber(other.creditsPerMessage, locale),
+        credits: formatCreditPrice(facts.creditsPerMessage, locale),
+        otherCredits: formatCreditPrice(other.creditsPerMessage, locale),
         context: formatContextWindow(facts.contextWindow, locale),
         otherContext: formatContextWindow(other.contextWindow, locale),
         tier: tierName(facts.content, locale),
@@ -1119,7 +1120,7 @@ export function chatModelFaq(
 ): FaqItem[] {
   const { t } = scopedTranslation.scopedT(locale);
   const model = facts.name;
-  const credits = formatNumber(facts.creditsPerMessage, locale);
+  const credits = formatCreditPrice(facts.creditsPerMessage, locale);
   const money = formatMoney(facts.creditsPerMessage, locale);
   const freeItem = freeFaqItem(facts, locale, average);
   const versusItem = versusFaqItem(facts, nearest[0], locale);
@@ -1242,7 +1243,7 @@ export function mediaModelFaq(
     : facts.price === null
       ? t("mediaFaq.price.aNone")
       : t("mediaFaq.price.a", {
-          credits: formatNumber(facts.price.credits, locale),
+          credits: formatCreditPrice(facts.price.credits, locale),
           money: formatMoney(facts.price.credits, locale),
           unit: mediaUnitText(facts.price, t),
           provider: facts.price.provider,

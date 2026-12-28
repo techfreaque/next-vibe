@@ -13,7 +13,6 @@ import {
 } from "next-vibe/agent/models/public-catalog/model-badges";
 import {
   formatMoney,
-  formatNumber,
   mediaUnitText,
   modalityList,
   tierLine,
@@ -32,6 +31,8 @@ import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX, ReactNode } from "react";
+
+import { formatCreditPrice } from "@/products/credit-money";
 
 import {
   Cta,
@@ -109,7 +110,7 @@ export function MediaModelPageClient({
         : facts.price === null
           ? t("facts.notListed")
           : t("media.priceValue", {
-              credits: formatNumber(facts.price.credits, locale),
+              credits: formatCreditPrice(facts.price.credits, locale),
               unit: mediaUnitText(facts.price, t),
             }),
       hint: facts.variablePrice

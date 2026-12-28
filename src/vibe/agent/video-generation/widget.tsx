@@ -3,7 +3,6 @@ import {
   StoredFileLink,
   StoredVideo,
 } from "next-vibe/agent/chat/storage/stored-media";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -28,6 +27,8 @@ import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/n
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 import { useEffect, useMemo, useState } from "react";
+
+import { formatCreditPrice } from "@/products/credit-money";
 
 import { resolveMediaSrc } from "../chat/storage/media-src";
 import { useProviderAvailability } from "../env-availability-store";
@@ -695,9 +696,7 @@ export function VideoGenerationContainer({
               {result.creditCost !== undefined && (
                 <Badge variant="outline" className="text-xs">
                   {t("post.response.creditCost")}:{" "}
-                  {result.creditCost.toLocaleString(stableIntlLocale(locale), {
-                    maximumFractionDigits: 20,
-                  })}
+                  {formatCreditPrice(result.creditCost, locale)}
                 </Badge>
               )}
             </Div>

@@ -10,7 +10,7 @@ import { H2, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import {
-  formatCreditAmount,
+  formatCreditPrice,
   formatCreditsAsMoney,
 } from "@/products/credit-money";
 
@@ -75,7 +75,7 @@ function StudioCard({
                   ? t("hub.from", {
                       price: t(
                         `units.${cheapest.isTokenPriced ? "tokenImage" : kind}`,
-                        { amount: formatCreditAmount(cheapest.rate, locale) },
+                        { amount: formatCreditPrice(cheapest.rate, locale) },
                       ),
                     })
                   : t("hub.free")}

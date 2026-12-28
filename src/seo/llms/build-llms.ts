@@ -68,6 +68,7 @@ import {
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
+import { formatCreditPrice } from "@/products/credit-money";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getSubscriptionTiers,
@@ -181,7 +182,7 @@ export async function buildLlmsTxt(
     const short = `${modelsT("plans.shortReply")} (${modelsT(
       "related.perMessage",
       {
-        credits: formatNumber(model.creditsPerMessage, locale),
+        credits: formatCreditPrice(model.creditsPerMessage, locale),
       },
     )})`;
     return average === undefined

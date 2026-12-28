@@ -19,7 +19,6 @@ import {
 } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   chatHref,
-  formatNumber,
   mediaUnitText,
   modelHref,
   priceText,
@@ -36,6 +35,8 @@ import {
 } from "next-vibe/agent/skills/enum";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
+
+import { formatCreditPrice } from "@/products/credit-money";
 
 export const MODEL_GUIDE_PATH = "/models/guide";
 
@@ -132,7 +133,7 @@ function mediaPriceLabel(
     return t("facts.notListed");
   }
   return t("media.priceValue", {
-    credits: formatNumber(model.price.credits, locale),
+    credits: formatCreditPrice(model.price.credits, locale),
     unit: mediaUnitText(model.price, t),
   });
 }

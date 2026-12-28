@@ -15,7 +15,6 @@ import { ModelUtility } from "../models/enum";
 import {
   ApiProvider,
   calculateTtsCreditCost,
-  chargeForProviderCredits,
   defaultFeatures,
   filterRoleModels,
   getProviderPrice,
@@ -24,6 +23,8 @@ import {
   type ModelOptionTtsBased,
   providerUsdToCredits,
   roundMediaCost,
+  routeRetailCredits,
+  settleReportedCost,
   ttsBilledCharacters,
 } from "../models/models";
 import type { FiltersModelSelection } from "../models/selection";
@@ -16354,8 +16355,8 @@ export function getTtsModelById(
 
 /**
  * Credits for one TTS request: the provider's real cost when it reported one
- * or the voice route's own per-character rate for unpriced text. Standard
- * markup at ledger precision.
+ * or the voice route's own per-character rate for unpriced text. A cost that
+ * agrees with the quoted price charges the quote.
  */
 export function calculateTtsCharge(
   option: Pick<ModelOptionTtsBased, "apiProvider" | "creditCostPerCharacter">,
@@ -16369,11 +16370,15 @@ export function calculateTtsCharge(
     providerCostUsd,
     unpricedCharacters,
   );
+  const quoted = calculateTtsCreditCost(option, characterCount);
   return cost === undefined
-    ? calculateTtsCreditCost(option, characterCount)
-    : chargeForProviderCredits(
-        (cost.upstreamCostUsd + cost.fallbackCostUsd) / CREDIT_VALUE_USD,
-        option.apiProvider,
+    ? quoted
+    : settleReportedCost(
+        providerUsdToCredits(
+          cost.upstreamCostUsd + cost.fallbackCostUsd,
+          option.apiProvider,
+        ),
+        quoted,
       );
 }
 
@@ -16416,10 +16421,13 @@ export function calculateTtsUpstreamCost(
  * Billing for TTS spoken in pieces (call mode / streamed replies). Each chunk
  * adds its upstream cost; addChunk returns only the growth of the rounded
  * total, so a reply split into 20 short chunks costs the same as one request
- * of the same length at ledger precision.
+ * of the same length.
  */
 export class TtsChargeMeter {
-  private unroundedCredits = 0;
+  /** Provider cost plus markup so far. */
+  private exactCredits = 0;
+  /** The same text at the voice's listed price. */
+  private listedCredits = 0;
   private billed = 0;
   private pendingUpstreamCostUsd = 0;
   private pendingFallbackCostUsd = 0;
@@ -16429,15 +16437,23 @@ export class TtsChargeMeter {
     option: Pick<ModelOptionTtsBased, "apiProvider" | "creditCostPerCharacter">,
     characterCount: number,
   ): number {
-    const catalogUsd =
-      option.creditCostPerCharacter *
-      Math.max(0, characterCount) *
-      CREDIT_VALUE_USD;
     return this.creditsDue(
       roundMediaCost(
-        this.unroundedCredits +
-          providerUsdToCredits(catalogUsd, option.apiProvider),
+        Math.max(this.exactCredits, this.listedCredits) +
+          TtsChargeMeter.listedPrice(option, characterCount),
       ),
+    );
+  }
+
+  private static listedPrice(
+    option: Pick<ModelOptionTtsBased, "apiProvider" | "creditCostPerCharacter">,
+    characterCount: number,
+  ): number {
+    return (
+      routeRetailCredits(
+        { apiProvider: option.apiProvider },
+        option.creditCostPerCharacter,
+      ) * Math.max(0, characterCount)
     );
   }
 
@@ -16464,15 +16480,19 @@ export class TtsChargeMeter {
       option.creditCostPerCharacter *
         Math.max(0, characterCount) *
         CREDIT_VALUE_USD;
-    this.unroundedCredits += providerUsdToCredits(
+    this.listedCredits += TtsChargeMeter.listedPrice(option, characterCount);
+    this.exactCredits += providerUsdToCredits(
       upstreamUsd + fallbackUsd,
       option.apiProvider,
     );
     this.pendingUpstreamCostUsd += cost?.upstreamCostUsd ?? 0;
     this.pendingFallbackCostUsd += cost?.fallbackCostUsd ?? 0;
-    const target = roundMediaCost(this.unroundedCredits);
+    const target = settleReportedCost(
+      this.exactCredits,
+      roundMediaCost(this.listedCredits),
+    );
     const due = this.creditsDue(target);
-    this.billed = target;
+    this.billed = Math.max(this.billed, target);
     return due;
   }
 
@@ -16529,8 +16549,8 @@ export function estimateReadAloudCredits(
       sum + calculateTtsCreditCost(option, ttsBilledCharacters(option, chunk)),
     0,
   );
-  // Snap float noise from summing 0.1 steps (0.30000000000000004).
-  return Math.round(total * 10) / 10;
+  // Snap the float noise of the sum (0.30000000000000004).
+  return toLedgerCredits(total);
 }
 
 // ============================================================

@@ -64,7 +64,7 @@ export function isUpscaleFactor(value: number): value is UpscaleFactor {
   return UPSCALE_FACTORS.some((factor) => factor === value);
 }
 
-/** Credits one upscale costs: list price x standard markup, rounded up to 0.1. */
+/** Credits one upscale costs: list price plus markup, rounded like every price. */
 export function upscaleCredits(
   factor: UpscaleFactor,
   model: ImageUpscaleModel = IMAGE_UPSCALER,

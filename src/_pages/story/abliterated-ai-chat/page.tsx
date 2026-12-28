@@ -42,6 +42,7 @@ import {
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
+import { formatCreditPrice } from "@/products/credit-money";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getSubscriptionTiers,
@@ -259,7 +260,7 @@ export function TanstackPage({
             question: t("faq.firstPick.q"),
             answer: t("faq.firstPick.a", {
               model: cheapest.name,
-              credits: formatNumber(cheapest.creditsPerMessage, locale),
+              credits: formatCreditPrice(cheapest.creditsPerMessage, locale),
             }),
           },
         ]
@@ -392,7 +393,7 @@ export function TanstackPage({
                         </Span>
                         <Span className="block text-xs text-muted-foreground">
                           {t("price", {
-                            credits: formatNumber(
+                            credits: formatCreditPrice(
                               model.creditsPerMessage,
                               locale,
                             ),

@@ -33,7 +33,7 @@ import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { PublicCapRepository } from "@/credits/public-cap/repository";
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditAmount, formatCreditPrice } from "@/products/credit-money";
 
 import {
   DefaultFolderId,
@@ -2022,7 +2022,7 @@ async function prepareAiStream(
       message:
         dailyLimitMessage ??
         aiStreamT("route.errors.insufficientCredits", {
-          cost: formatCreditAmount(requiredCredits, locale),
+          cost: formatCreditPrice(requiredCredits, locale),
           balance: formatCreditAmount(walletBalance, locale),
         }),
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,

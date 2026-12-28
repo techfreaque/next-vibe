@@ -7,6 +7,8 @@
  * Client-safe: the Studio price hint and the server bill with the same rates.
  */
 
+import { toLedgerCredits } from "@/credits/precision";
+
 import type { ModelOptionTtsBased } from "../../models/models";
 import { ApiProvider, calculateTtsCreditCost } from "../../models/models";
 import { chunkTextForTTS } from "../chunking";
@@ -65,5 +67,5 @@ export function estimateClonedReadAloudCredits(text: string): number {
     (sum, chunk) => sum + calculateVoiceCloneCredits(chunk.length),
     0,
   );
-  return Math.round(total * 10) / 10;
+  return toLedgerCredits(total);
 }

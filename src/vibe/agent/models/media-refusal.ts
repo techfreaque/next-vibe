@@ -1,13 +1,13 @@
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-
-import { CREDIT_DECIMAL_PLACES, toLedgerCredits } from "@/credits/precision";
 import {
   CREDIT_VALUE_USD,
   PAID_NET_CASH_PER_CREDIT_USD,
 } from "@/products/constants";
 
-import { ApiProvider, getProviderFundingFactor } from "./models";
+import {
+  ApiProvider,
+  getProviderFundingFactor,
+  roundMediaCost,
+} from "./models";
 
 export const MEDIA_PROVIDER_REFUSAL_REASON =
   "provider refusal, billed by provider";
@@ -47,7 +47,7 @@ export function mediaRefusalCredits(
     return 0;
   }
   const cost = upstreamCostUsd * getProviderFundingFactor(apiProvider);
-  return toLedgerCredits(cost / PAID_NET_CASH_PER_CREDIT_USD);
+  return roundMediaCost(cost / PAID_NET_CASH_PER_CREDIT_USD);
 }
 
 /** Before submit, use the provider tariff for the chosen or default settings. */
@@ -69,13 +69,4 @@ export function mediaRefusalQuote(
     route.apiProvider,
   );
   return provider && credits > 0 ? { provider, credits } : undefined;
-}
-
-export function formatMediaRefusalCredits(
-  credits: number,
-  locale: CountryLanguage,
-): string {
-  return credits.toLocaleString(toIntlLocale(locale), {
-    maximumFractionDigits: CREDIT_DECIMAL_PLACES,
-  });
 }

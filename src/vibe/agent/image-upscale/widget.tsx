@@ -28,7 +28,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useId, useRef, useState } from "react";
 import { useWatch } from "react-hook-form";
 
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditPrice } from "@/products/credit-money";
 
 import { ImageResultPreview } from "../chat/storage/image-result-preview";
 import { resolveMediaSrc } from "../chat/storage/media-src";
@@ -76,7 +76,7 @@ export function UpscaleFactorPicker(): JSX.Element {
             </Span>
             <Span className="text-xs font-normal tabular-nums opacity-80">
               {t("widget.perImage", {
-                amount: formatCreditAmount(upscaleCredits(factor), locale),
+                amount: formatCreditPrice(upscaleCredits(factor), locale),
               })}
             </Span>
           </Button>
@@ -122,7 +122,7 @@ export function UpscaleResult({
         {creditCost !== undefined && (
           <Badge variant="outline" className="text-xs">
             {t("post.response.creditCost")}:{" "}
-            {formatCreditAmount(creditCost, locale)}
+            {formatCreditPrice(creditCost, locale)}
           </Badge>
         )}
         <StoredFileLink

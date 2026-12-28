@@ -30,7 +30,7 @@ import {
 import { useCredits } from "@/credits/hooks";
 import { listedSpendable } from "@/credits/spendable";
 import { sendWallBeacon } from "@/leads/tracking/wall-beacon";
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditAmount, formatCreditPrice } from "@/products/credit-money";
 import { getPricingParams } from "@/products/repository-client";
 import { useUser } from "@/user/private/me/hooks";
 
@@ -230,7 +230,7 @@ function passesCreditGuard(
       reportWall();
       toast({
         title: t("input.insufficientCredits.title", {
-          cost: formatCreditAmount(modelCost, locale),
+          cost: formatCreditPrice(modelCost, locale),
           balance: formatCreditAmount(creditsTotal, locale),
         }),
         description: t("input.insufficientCredits.description"),

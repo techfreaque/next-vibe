@@ -12,7 +12,6 @@ import {
 import { ModelUtility } from "../models/enum";
 import {
   ApiProvider,
-  chargeForProviderCredits,
   defaultFeatures,
   filterRoleModels,
   getProviderPrice,
@@ -20,6 +19,11 @@ import {
   type ModelDefinition,
   type ModelOptionSttBased,
   type ModelProviderConfigSttBased,
+  providerUsdToCredits,
+  roundMediaCost,
+  settleReportedCost,
+  type SttPriceRoute,
+  sttRequestCredits,
 } from "../models/models";
 import type { FiltersModelSelection } from "../models/selection";
 import {
@@ -589,17 +593,10 @@ export interface SttChunkUsage {
  * Credits for a transcription. Per chunk the provider's real cost wins (like
  * OpenRouter's usage.cost); otherwise the route's own per-second rate x the
  * reported duration, never below the route's per-request floor; a chunk with
- * neither is charged one second (or the floor). The sum gets
- * the standard markup and the media round-up once.
+ * neither is charged one second (or the floor). The sum is rounded once.
  */
 export function calculateSttCharge(
-  option: Pick<
-    ModelOptionSttBased,
-    | "apiProvider"
-    | "creditCostPerSecond"
-    | "roundUpAudioSeconds"
-    | "minimumCreditsPerRequest"
-  >,
+  option: SttPriceRoute,
   chunks: readonly SttChunkUsage[],
 ): {
   credits: number;
@@ -608,43 +605,44 @@ export function calculateSttCharge(
   upstreamCostUsd: number;
   fallbackCostUsd: number;
 } {
-  let providerCredits = 0;
+  let exactCredits = 0;
+  let listedCredits = 0;
   let providerCostChunks = 0;
   let minimumChunks = 0;
   let upstreamCostUsd = 0;
   let fallbackCostUsd = 0;
   const minimumPerRequest = option.minimumCreditsPerRequest ?? 0;
   for (const chunk of chunks) {
+    // A chunk of unknown length is charged as one second.
+    const seconds = chunk.duration > 0 ? chunk.duration : 1;
+    listedCredits += sttRequestCredits(option, seconds);
     if (
       chunk.providerCostUsd !== undefined &&
       Number.isFinite(chunk.providerCostUsd) &&
       chunk.providerCostUsd > 0
     ) {
-      providerCredits += chunk.providerCostUsd / CREDIT_VALUE_USD;
+      exactCredits += providerUsdToCredits(
+        chunk.providerCostUsd,
+        option.apiProvider,
+      );
       upstreamCostUsd += chunk.providerCostUsd;
       providerCostChunks++;
-    } else if (chunk.duration > 0) {
-      const audioSeconds = option.roundUpAudioSeconds
-        ? Math.ceil(chunk.duration)
-        : chunk.duration;
-      const chunkProviderCredits = Math.max(
-        audioSeconds * option.creditCostPerSecond,
-        minimumPerRequest,
-      );
-      providerCredits += chunkProviderCredits;
-      fallbackCostUsd += chunkProviderCredits * CREDIT_VALUE_USD;
     } else {
-      const chunkProviderCredits = Math.max(
-        option.creditCostPerSecond,
-        minimumPerRequest,
-      );
-      providerCredits += chunkProviderCredits;
-      fallbackCostUsd += chunkProviderCredits * CREDIT_VALUE_USD;
-      minimumChunks++;
+      const audioSeconds = option.roundUpAudioSeconds
+        ? Math.ceil(seconds)
+        : seconds;
+      const chunkCostUsd =
+        Math.max(audioSeconds * option.creditCostPerSecond, minimumPerRequest) *
+        CREDIT_VALUE_USD;
+      exactCredits += providerUsdToCredits(chunkCostUsd, option.apiProvider);
+      fallbackCostUsd += chunkCostUsd;
+      if (!(chunk.duration > 0)) {
+        minimumChunks++;
+      }
     }
   }
   return {
-    credits: chargeForProviderCredits(providerCredits, option.apiProvider),
+    credits: settleReportedCost(exactCredits, roundMediaCost(listedCredits)),
     providerCostChunks,
     minimumChunks,
     upstreamCostUsd,

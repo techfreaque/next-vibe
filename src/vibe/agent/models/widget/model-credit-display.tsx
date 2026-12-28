@@ -30,13 +30,11 @@ import { createContext, type JSX, useContext } from "react";
 import { averageUses } from "@/credits/answer-averages";
 import { AnswerAveragesContext } from "@/credits/answer-averages-context";
 import { usePriceLocale } from "@/products/account-currency";
-import {
-  CREDIT_VALUE_USD,
-  FREE_CREDIT_SIGNED_IN_TOTAL,
-} from "@/products/constants";
+import { FREE_CREDIT_SIGNED_IN_TOTAL } from "@/products/constants";
 import {
   formatCreditColumn,
   formatCreditEstimate,
+  formatCreditPrice,
   formatCreditsAsMoney,
   formatCreditUnitPrice,
 } from "@/products/credit-money";
@@ -66,6 +64,7 @@ import {
   type AnyModelId,
   type AnyModelOption,
   calculateSttCreditCost,
+  calculateTtsCreditCost,
   CHAT_MESSAGE_PRICE_REFERENCE,
   estimateTurnCredits,
   getEstimatedImageOutputTokens,
@@ -76,7 +75,8 @@ import {
   ownerSubscriptionName,
   PRICE_REFERENCE_STT_SECONDS,
   PRICE_REFERENCE_TTS_CHARS,
-  providerUsdToCredits,
+  routeRetailCredits,
+  sttCreditsPerMinute,
 } from "../models";
 import { formatAnswerPriceLabel, formatChatPriceLabel } from "../price-label";
 import { activeTokenRates } from "../token-tariffs";
@@ -244,8 +244,7 @@ export function ModelCreditDisplay({
   const priceLocale = usePriceLocale(locale);
   const numberFormatter = creditNumberFormat(locale);
   const formatNumber = (value: number): string => numberFormatter.format(value);
-  const shown = (value: number): string =>
-    rounded ? formatCreditColumn(value, locale) : formatNumber(value);
+  const shown = (value: number): string => formatCreditPrice(value, locale);
   const chatRoute = useContext(ChatPriceRoute);
   const availability = useKnownProviderAvailability();
   const model =
@@ -364,13 +363,7 @@ export function ModelCreditDisplay({
     // Video generation (cost per second × default duration)
     const duration = model.defaultDurationSeconds;
     const totalCost = getModelPrice(model);
-    const displayCostPerSecond =
-      Math.round(
-        providerUsdToCredits(
-          model.creditCostPerSecond * CREDIT_VALUE_USD,
-          model.apiProvider,
-        ) * 10000,
-      ) / 10000;
+    const costPerSecond = routeRetailCredits(model, model.creditCostPerSecond);
     // Name the clip length: a 4 s and a 10 s default clip are not comparable
     // as bare "per clip" prices.
     costText = t("kind.price.perVideoSeconds", {
@@ -396,9 +389,9 @@ export function ModelCreditDisplay({
         <Div className="space-y-2">
           <Span className="text-xs text-muted-foreground block leading-relaxed">
             {t("creditDisplay.media.videoBreakdown", {
-              costPerSecond: formatNumber(displayCostPerSecond),
+              costPerSecond: shown(costPerSecond),
               duration: formatNumber(duration),
-              total: formatNumber(totalCost),
+              total: shown(totalCost),
             })}
           </Span>
           <Span className="text-xs text-muted-foreground block leading-relaxed">
@@ -417,10 +410,10 @@ export function ModelCreditDisplay({
   } else if (model.creditCostPerCharacter !== undefined) {
     // TTS (cost per character) - badge shows average cost like LLMs
     const avgCost = getModelPrice(model); // average for ~600 chars
-    const costPerCharWithMarkup = providerUsdToCredits(
-      model.creditCostPerCharacter * CREDIT_VALUE_USD,
-      model.apiProvider,
-    );
+    const ttsRoute = {
+      apiProvider: model.apiProvider,
+      creditCostPerCharacter: model.creditCostPerCharacter,
+    };
     const ttsScenarios = [
       { name: "creditDisplay.media.ttsScenarios.short" as const, chars: 200 },
       {
@@ -450,8 +443,8 @@ export function ModelCreditDisplay({
           </Span>
           <Span className="text-sm font-bold">
             {t("creditDisplay.badge.ratePerChar", {
-              rate: formatNumber(
-                Math.round(costPerCharWithMarkup * 10000) / 10000,
+              rate: shown(
+                routeRetailCredits(ttsRoute, model.creditCostPerCharacter),
               ),
             })}
           </Span>
@@ -462,8 +455,7 @@ export function ModelCreditDisplay({
           </Span>
           <Div className="space-y-2">
             {ttsScenarios.map((scenario, idx) => {
-              const cost =
-                Math.round(scenario.chars * costPerCharWithMarkup * 10) / 10;
+              const cost = calculateTtsCreditCost(ttsRoute, scenario.chars);
               return (
                 <Div
                   key={idx}
@@ -480,7 +472,7 @@ export function ModelCreditDisplay({
                   <Span className="font-mono font-semibold text-sm">
                     {cost === 0
                       ? t("creditDisplay.badge.lessThanMin")
-                      : formatNumber(cost)}
+                      : shown(cost)}
                   </Span>
                 </Div>
               );
@@ -514,10 +506,6 @@ export function ModelCreditDisplay({
           : undefined,
     };
     const avgCost = getModelPrice(model); // average for ~30s
-    const costPerSecWithMarkup = providerUsdToCredits(
-      model.creditCostPerSecond * CREDIT_VALUE_USD,
-      model.apiProvider,
-    );
     const sttScenarios = [
       { name: "creditDisplay.media.sttScenarios.short" as const, seconds: 15 },
       {
@@ -551,9 +539,7 @@ export function ModelCreditDisplay({
           </Span>
           <Span className="text-sm font-bold">
             {t("creditDisplay.badge.ratePerSec", {
-              rate: formatNumber(
-                Math.round(costPerSecWithMarkup * 10000) / 10000,
-              ),
+              rate: shown(sttCreditsPerMinute(sttRoute) / 60),
             })}
           </Span>
         </Div>
@@ -580,7 +566,7 @@ export function ModelCreditDisplay({
                   <Span className="font-mono font-semibold text-sm">
                     {cost === 0
                       ? t("creditDisplay.badge.lessThanMin")
-                      : formatNumber(cost)}
+                      : shown(cost)}
                   </Span>
                 </Div>
               );

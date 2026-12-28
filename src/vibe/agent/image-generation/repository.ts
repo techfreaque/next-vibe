@@ -27,6 +27,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import { CREDIT_VALUE_USD } from "@/products/constants";
+import { formatCreditPrice } from "@/products/credit-money";
 
 import { DEFAULT_CHAT_MODEL_ID } from "../ai-stream/constants";
 import { chatModelOptionsIndex } from "../ai-stream/models";
@@ -60,7 +61,6 @@ import { toStudioSettings } from "../media-studio/settings";
 import { ModelUtility } from "../models/enum";
 import { scopedTranslation as modelsScopedTranslation } from "../models/i18n";
 import {
-  formatMediaRefusalCredits,
   mediaRefusalCredits,
   mediaRefusalProvider,
 } from "../models/media-refusal";
@@ -1431,10 +1431,7 @@ export class ImageGenerationRepository {
                   .scopedT(locale)
                   .t("mediaRefusal.charged", {
                     provider,
-                    credits: formatMediaRefusalCredits(
-                      deduction.data.charged,
-                      locale,
-                    ),
+                    credits: formatCreditPrice(deduction.data.charged, locale),
                   }),
               },
             },

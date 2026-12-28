@@ -25,6 +25,7 @@ import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translat
 
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+import { formatCreditPrice } from "@/products/credit-money";
 
 import { scopedTranslation } from "./i18n";
 import { SEARCH_TOPIC_PATHS, type SearchTopicPath } from "./paths";
@@ -53,7 +54,7 @@ function topicVars(
         ? chargeForRouteCredits(option, option.creditCostPerImage)
         : 0;
     return {
-      credits: formatNumber(credits, locale),
+      credits: formatCreditPrice(credits, locale),
       guestCredits: formatNumber(FREE_CREDIT_ALLOWANCE.guest, locale),
     };
   }

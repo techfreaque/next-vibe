@@ -1,3 +1,4 @@
+import { roundPrice } from "@/credits/precision";
 import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -104,10 +105,11 @@ describe("published ModelsLab video prices", () => {
         10,
         undefined,
       ),
-    ).toBeCloseTo(
-      ((HAILUO_FAST_USD_PER_SECOND * 10) / CREDIT_VALUE_USD) *
-        (1 + STANDARD_MARKUP_PERCENTAGE),
-      6,
+    ).toBe(
+      roundPrice(
+        (HAILUO_FAST_USD_PER_SECOND / CREDIT_VALUE_USD) *
+          (1 + STANDARD_MARKUP_PERCENTAGE),
+      ) * 10,
     );
     expect(relay.creditCostPerSecond).toBe(6.0934);
   });

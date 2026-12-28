@@ -44,6 +44,8 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
 
+import { formatCreditPrice } from "@/products/credit-money";
+
 import {
   availableFreeOfferAlternatives,
   freeOfferEndedMessage,
@@ -699,11 +701,16 @@ function ProviderChips({
                 ? t("creditDisplay.subscription.badge")
                 : hasVariableSttPrice(e.id, e.apiProvider)
                   ? t("kind.price.approxPerMinute", {
-                      cost: sttMinuteCredits(e) ?? getModelPrice(e),
+                      cost: formatCreditPrice(
+                        sttMinuteCredits(e) ?? getModelPrice(e),
+                        locale,
+                      ),
                     })
                   : pooled.length > 0 && typeof e.creditCost === "function"
                     ? formatChatPriceLabel(getModelPrice(e), "short", locale)
-                    : t("selector.creditsExact", { cost: getModelPrice(e) });
+                    : t("selector.creditsExact", {
+                        cost: formatCreditPrice(getModelPrice(e), locale),
+                      });
             return `${apiProviderDisplayNames[e.apiProvider]}: ${price}${setup ? ` - ${setup}` : ""}`;
           })
           .join("\n");
@@ -1869,14 +1876,18 @@ export function ModelSelector({
           return {
             value: minute ?? cost,
             label: hasVariableSttPrice(priced.id, priced.apiProvider)
-              ? t("kind.price.approxPerMinute", { cost: minute ?? cost })
+              ? t("kind.price.approxPerMinute", {
+                  cost: formatCreditPrice(minute ?? cost, locale),
+                })
               : typeof priced.creditCost === "function"
                 ? formatAnswerPriceLabel(cost, locale)
                 : cost === 0
                   ? t("selector.free")
                   : cost === 1
                     ? t("selector.creditsSingle")
-                    : t("selector.creditsExact", { cost }),
+                    : t("selector.creditsExact", {
+                        cost: formatCreditPrice(cost, locale),
+                      }),
           };
         }
         case ModelSortField.CONTENT: {

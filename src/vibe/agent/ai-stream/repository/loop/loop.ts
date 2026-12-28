@@ -64,7 +64,7 @@ import { isDrainRequested } from "next-vibe/platforms/web/drain";
 import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
 import { PublicCapRepository } from "@/credits/public-cap/repository";
 import { CREDIT_HOLD_KEEPALIVE_MS } from "@/credits/repository";
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditAmount, formatCreditPrice } from "@/products/credit-money";
 
 import { ChatMessageRole } from "../../../chat/enum";
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
@@ -1856,7 +1856,7 @@ export class StreamLoop implements StreamLoopState {
       const message =
         limitingMessage ??
         t("route.errors.insufficientCredits", {
-          cost: formatCreditAmount(cap.requiredCredits, locale),
+          cost: formatCreditPrice(cap.requiredCredits, locale),
           balance: formatCreditAmount(Math.max(0, spendableCredits), locale),
         });
       const error = fail({

@@ -29,7 +29,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useId } from "react";
 import { useWatch } from "react-hook-form";
 
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditPrice } from "@/products/credit-money";
 
 import { resolveMediaSrc } from "../chat/storage/media-src";
 import {
@@ -77,7 +77,7 @@ export function soundEffectPickerItems(
       addedAt: null,
       price: rate,
       priceLabel: t("widget.perSecond", {
-        amount: formatCreditAmount(rate, locale),
+        amount: formatCreditPrice(rate, locale),
       }),
       commercialUse: model.commercialUse,
       note: t("widget.range", { min: model.minSeconds, max: model.maxSeconds }),
@@ -239,14 +239,14 @@ export function SoundEffectContainer({
               <Div className="ml-auto flex items-center gap-2 text-xs tabular-nums text-muted-foreground">
                 <Span>
                   {t("widget.perSecond", {
-                    amount: formatCreditAmount(
+                    amount: formatCreditPrice(
                       soundEffectRatePerSecond(model),
                       locale,
                     ),
                   })}
                 </Span>
                 <Span className="font-medium text-foreground">
-                  {formatCreditAmount(cost, locale)}
+                  {formatCreditPrice(cost, locale)}
                 </Span>
               </Div>
             </Div>
@@ -293,7 +293,7 @@ export function SoundEffectContainer({
               </Badge>
               <Badge variant="outline" className="text-xs">
                 {t("post.response.creditCost")}:{" "}
-                {formatCreditAmount(result.creditCost, locale)}
+                {formatCreditPrice(result.creditCost, locale)}
               </Badge>
             </Div>
           </Div>

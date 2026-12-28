@@ -37,7 +37,8 @@ export function videoUpscalePrice(
     upstreamUsd,
     credits: chargeForRouteCredits(
       VIDEO_UPSCALE_ROUTE,
-      upstreamUsd / CREDIT_VALUE_USD,
+      USD_PER_SECOND[resolution] / CREDIT_VALUE_USD,
+      billable,
     ),
   };
 }

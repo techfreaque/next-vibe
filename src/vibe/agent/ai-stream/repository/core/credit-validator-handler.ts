@@ -16,7 +16,7 @@ import { protectedBalance } from "@/credits/anti-farming/spending";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 import { creditValidator } from "@/credits/validator";
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditAmount, formatCreditPrice } from "@/products/credit-money";
 
 import {
   DEFAULT_INPUT_TOKENS,
@@ -179,7 +179,7 @@ export class CreditValidatorHandler {
 
       return fail({
         message: t("route.errors.insufficientCredits", {
-          cost: formatCreditAmount(modelCost, locale),
+          cost: formatCreditPrice(modelCost, locale),
           balance: formatCreditAmount(validationResult.data.balance, locale),
         }),
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,

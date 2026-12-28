@@ -38,6 +38,7 @@ import {
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
+import { formatCreditPrice } from "@/products/credit-money";
 import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 const TIER_RANK: Record<typeof ContentLevelValue, number> = {
@@ -96,10 +97,10 @@ export function CreateAnswerSection({
     maxCredits: formatNumber(FREE_CREDIT_MAX_TOTAL, locale),
     subPrice,
     cheapestName: cheapest?.name ?? "",
-    cheapestCredits: formatNumber(cheapest?.rate ?? 0, locale),
+    cheapestCredits: formatCreditPrice(cheapest?.rate ?? 0, locale),
     cheapestPrice: cheapest ? formatPrice(cheapest.rate) : "",
     uncensoredName: cheapestUncensored?.name ?? "",
-    uncensoredCredits: formatNumber(cheapestUncensored?.rate ?? 0, locale),
+    uncensoredCredits: formatCreditPrice(cheapestUncensored?.rate ?? 0, locale),
     uncensoredPrice: cheapestUncensored
       ? formatPrice(cheapestUncensored.rate)
       : "",
@@ -183,7 +184,7 @@ export function CreateAnswerSection({
                           {t(
                             model.isTokenPriced ? "units.tokenImage" : unitKey,
                             {
-                              amount: formatNumber(model.rate, locale),
+                              amount: formatCreditPrice(model.rate, locale),
                             },
                           )}
                         </Span>

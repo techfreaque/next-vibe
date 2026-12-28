@@ -19,7 +19,7 @@ import { Markdown } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
 import { type JSX, useState } from "react";
 
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditPrice } from "@/products/credit-money";
 
 import type { ChatMessage } from "../../../../db";
 import { scopedTranslation } from "../i18n";
@@ -102,7 +102,7 @@ export function CompactingMessage({
 
             {!isStreaming && creditCost !== undefined && (
               <Span className="text-xs text-muted-foreground font-medium">
-                {formatCreditAmount(creditCost, locale)}{" "}
+                {formatCreditPrice(creditCost, locale)}{" "}
                 {t("widget.common.assistantMessageActions.credits")}
               </Span>
             )}

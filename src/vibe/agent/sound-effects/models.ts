@@ -156,7 +156,7 @@ export function soundEffectProviderCredits(
   return Math.ceil(model.creditCostPerSecond * seconds - 1e-9);
 }
 
-/** Credits a clip of `seconds` costs: provider bill plus markup at ledger precision. */
+/** Credits a clip of `seconds` costs: provider bill plus markup, rounded like every price. */
 export function soundEffectCredits(
   model: SoundEffectModel,
   seconds: number,

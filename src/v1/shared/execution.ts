@@ -105,7 +105,7 @@ import {
 } from "@/credits/repository";
 import { runWithApiKeyUsageChannel } from "@/credits/usage-channel-context";
 import { creditValidator } from "@/credits/validator";
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditAmount, formatCreditPrice } from "@/products/credit-money";
 
 import type { V1T } from "../i18n";
 import {
@@ -560,7 +560,7 @@ export async function prepareV1Call(
       error: v1Error(
         402,
         t("openai.insufficientCredits", {
-          cost: formatCreditAmount(outputCap.requiredCredits, locale),
+          cost: formatCreditPrice(outputCap.requiredCredits, locale),
           balance: formatCreditAmount(preflightResult.balance, locale),
         }),
         "insufficient_quota",
@@ -686,7 +686,7 @@ export async function prepareV1Call(
         error: v1Error(
           402,
           t("openai.insufficientCredits", {
-            cost: formatCreditAmount(holdCost.minimum, locale),
+            cost: formatCreditPrice(holdCost.minimum, locale),
             balance: formatCreditAmount(availableBalance ?? available, locale),
           }),
           "insufficient_quota",
@@ -962,7 +962,7 @@ async function preflight(params: {
       error: v1Error(
         402,
         t("openai.insufficientCredits", {
-          cost: formatCreditAmount(estimatedCost, locale),
+          cost: formatCreditPrice(estimatedCost, locale),
           balance: formatCreditAmount(validation.data.balance, locale),
         }),
         "insufficient_quota",

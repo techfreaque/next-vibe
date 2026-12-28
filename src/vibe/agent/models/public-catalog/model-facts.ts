@@ -49,6 +49,8 @@ import {
 } from "next-vibe/agent/skills/enum";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
+import { roundPrice } from "@/credits/precision";
+
 import { canonicalComparisonPathForSlugs } from "./compare-canonical";
 import { EDITORIAL_LEGACY_COMPARISON_PAIRS } from "./editorial-comparison-pairs";
 
@@ -288,10 +290,6 @@ export function resolveSuccessor(
   return null;
 }
 
-function roundCredits(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
 /** USD per 1M tokens (provider list price) → credits per 1M, markup included. */
 function perMillionCredits(usdPerMillion: number, route: PricedRoute): number;
 function perMillionCredits(
@@ -324,7 +322,7 @@ function buildModelFacts(
   }
 
   const { option: serving, cost } = first;
-  const creditsPerMessage = roundCredits(cost);
+  const creditsPerMessage = roundPrice(cost);
   const tokenPrice =
     "inputTokenCost" in serving &&
     typeof serving.inputTokenCost === "number" &&
@@ -377,7 +375,7 @@ function buildModelFacts(
     priceProvider: apiProviderDisplayNames[serving.apiProvider],
     maxCreditsPerMessage:
       options.length > 1
-        ? roundCredits(Math.max(...options.map((entry) => entry.cost)))
+        ? roundPrice(Math.max(...options.map((entry) => entry.cost)))
         : null,
     supportsTools: def.supportsTools,
     creditsPerMessage,

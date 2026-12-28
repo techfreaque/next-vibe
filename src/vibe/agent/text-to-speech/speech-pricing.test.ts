@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "bun:test";
 
-import { toLedgerCredits } from "@/credits/precision";
+import { roundPrice, toLedgerCredits } from "@/credits/precision";
 
 import {
   ApiProvider,
@@ -69,9 +69,9 @@ function sttRate(
   };
 }
 
-/** What a user pays for this many provider credits, at wallet precision. */
+/** What a user pays for this many provider credits, as shown and charged. */
 function retail(providerCredits: number, apiProvider: ApiProvider): number {
-  return toLedgerCredits(
+  return roundPrice(
     providerCredits *
       getProviderFundingFactor(apiProvider) *
       getProviderMarkupFactor(apiProvider),
@@ -333,12 +333,15 @@ describe("OpenRouter audio funding", () => {
     expect(calculateTtsCreditCost(voice, 1000)).toBeCloseTo(price, 5);
     expect(calculateTtsCharge(voice, 1000, 0.01)).toBeCloseTo(price, 5);
     expect(meter.total).toBeCloseTo(price, 5);
-    expect(calculateSttCreditCost(transcription, 100)).toBeCloseTo(price, 5);
+    // Transcription is priced per minute: 100 s at the rounded minute rate.
+    const minute = retail(0.6, ApiProvider.OPENROUTER);
+    const audioPrice = roundPrice((minute * 100) / 60);
+    expect(calculateSttCreditCost(transcription, 100)).toBe(audioPrice);
     expect(
       calculateSttCharge(transcription, [
         { duration: 100, providerCostUsd: 0.01 },
       ]).credits,
-    ).toBeCloseTo(price, 5);
+    ).toBe(audioPrice);
   });
 });
 

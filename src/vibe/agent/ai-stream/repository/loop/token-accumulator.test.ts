@@ -1,3 +1,4 @@
+import { toLedgerCredits } from "@/credits/precision";
 import type { ProviderMetadata } from "ai";
 import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -109,7 +110,7 @@ function expectedCredits(usd: number, funding = 1.134): number {
     funding === 1.134
       ? OPENROUTER_MARKUP_PERCENTAGE
       : STANDARD_MARKUP_PERCENTAGE;
-  return roundMediaCost((usd / CREDIT_VALUE_USD) * funding * (1 + markup));
+  return toLedgerCredits((usd / CREDIT_VALUE_USD) * funding * (1 + markup));
 }
 
 /**
@@ -129,7 +130,7 @@ function expectedReceiptCredits(
     (usd / CREDIT_VALUE_USD) *
     getProviderFundingFactor(apiProvider) *
     (1 + markup);
-  return roundMediaCost(credits);
+  return toLedgerCredits(credits);
 }
 
 /** Flat per-request fee of a fixed-price chat model (0 for token-priced). */
@@ -384,10 +385,10 @@ describe("upstreamCostToCredits", () => {
 });
 
 describe("roundMediaCost (media + fixed-price charges)", () => {
-  it("retains fractional credits down to the ledger scale", () => {
+  it("keeps three significant digits, rounded up", () => {
     expect(roundMediaCost(1.04)).toBe(1.04);
     expect(roundMediaCost(0.000001)).toBe(0.000001);
-    expect(roundMediaCost(2.00010000001)).toBe(2.0001);
+    expect(roundMediaCost(2.0001)).toBe(2.01);
   });
 
   it("keeps exact tenths and whole numbers despite float noise", () => {
@@ -1558,13 +1559,13 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
 });
 
 describe("resolveMediaCharge (image / video / music)", () => {
-  it("bills a reported real cost plus markup at ledger precision", () => {
+  it("bills a reported real cost that differs from the list, rounded like a price", () => {
     expect(resolveMediaCharge(0.014, 4, ApiProvider.OPENROUTER)).toEqual({
-      credits: expectedReceiptCredits(0.014, ApiProvider.OPENROUTER),
+      credits: roundMediaCost(expectedReceiptCredits(0.014, ApiProvider.OPENROUTER)),
       fromUpstreamCost: true,
     });
     expect(resolveMediaCharge(0.5, 40)).toEqual({
-      credits: expectedReceiptCredits(0.5),
+      credits: roundMediaCost(expectedReceiptCredits(0.5)),
       fromUpstreamCost: true,
     });
   });

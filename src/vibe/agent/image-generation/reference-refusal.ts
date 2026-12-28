@@ -1,7 +1,8 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { z } from "zod";
 
-import { formatMediaRefusalCredits } from "../models/media-refusal";
+import { formatCreditPrice } from "@/products/credit-money";
+
 import {
   deduplicateCheapestPerModel,
   getModelPrice,
@@ -50,10 +51,10 @@ export function imageReferenceRefusal(
           : getModelPrice(option);
         const price = isModelOptionImageBased(option)
           ? t("post.errors.referenceEditPrice", {
-              credits: formatMediaRefusalCredits(credits, locale),
+              credits: formatCreditPrice(credits, locale),
             })
           : t("post.errors.referenceEditEstimate", {
-              credits: formatMediaRefusalCredits(credits, locale),
+              credits: formatCreditPrice(credits, locale),
             });
         return `${option.name} (${option.id}, ${price})`;
       })

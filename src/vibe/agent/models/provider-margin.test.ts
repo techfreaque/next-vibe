@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "bun:test";
 
-import { toLedgerCredits } from "@/credits/precision";
+import { roundPrice } from "@/credits/precision";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import { chatModelOptionsPool } from "../ai-stream/models";
@@ -292,7 +292,7 @@ describe("media model net margin guard", () => {
     );
     expect(lite && getRouteFailedJobFactor(lite)).toBe(1);
     // A refusal recovers the funded provider charge of the default clip
-    // (5 s x 3 credits/s) at the net cash rate and ledger precision.
+    // (5 s x 3 credits/s) at the net cash rate, rounded like a price.
     const refusalUsd =
       (lite?.creditCostPerSecond ?? 0) *
       (lite?.defaultDurationSeconds ?? 0) *
@@ -301,7 +301,7 @@ describe("media model net margin guard", () => {
     expect(refusalUsd).toBeGreaterThan(0);
     expect(lite && mediaRefusalQuote(lite)).toEqual({
       provider: "xAI",
-      credits: toLedgerCredits(refusalUsd / PAID_NET_CASH_PER_CREDIT_USD),
+      credits: roundPrice(refusalUsd / PAID_NET_CASH_PER_CREDIT_USD),
     });
     // Seedance rejections are not billed by OpenRouter: no surcharge.
     const seedance = videoGenModelOptions.find(

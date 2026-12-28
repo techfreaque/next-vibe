@@ -11,6 +11,8 @@ import {
 } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
+import { formatCreditPrice } from "@/products/credit-money";
+
 import { formatCompareDate } from "../compare/_shared/compare-data";
 import { PLATFORM_KEYS } from "../compare/_shared/platforms";
 import type { UsParams } from "../compare/_shared/us-facts";
@@ -103,7 +105,10 @@ export function faqVars(data: UncensoredFaqData): UsParams {
     date: formatCompareDate(FAQ_UPDATED_DATE, locale),
     count: models.length,
     platformCount: PLATFORM_KEYS.length,
-    cheapestCredits: formatNumber(models[0]?.creditsPerMessage ?? 0, locale),
+    cheapestCredits: formatCreditPrice(
+      models[0]?.creditsPerMessage ?? 0,
+      locale,
+    ),
     apiBaseUrl: data.apiBaseUrl,
     input: formatNumber(CHAT_MESSAGE_PRICE_REFERENCE.inputTokens, locale),
     output: formatNumber(CHAT_MESSAGE_PRICE_REFERENCE.outputTokens, locale),

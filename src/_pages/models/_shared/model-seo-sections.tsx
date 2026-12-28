@@ -8,7 +8,6 @@
 
 import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
-  formatNumber,
   mediaUnitText,
   modelHref,
 } from "next-vibe/agent/models/public-catalog/model-format";
@@ -43,6 +42,7 @@ import { H3, P } from "next-vibe/ui/components/typography";
 import { Ul } from "next-vibe/ui/components/ul";
 import type { JSX } from "react";
 
+import { formatCreditPrice } from "@/products/credit-money";
 import {
   buildFaqStructuredData,
   type FaqItem,
@@ -294,7 +294,7 @@ function relatedPrice(
   if (model.credits === null) {
     return null;
   }
-  const credits = formatNumber(model.credits, locale);
+  const credits = formatCreditPrice(model.credits, locale);
   if (model.mediaPrice !== null) {
     return t("related.perUse", {
       credits,
