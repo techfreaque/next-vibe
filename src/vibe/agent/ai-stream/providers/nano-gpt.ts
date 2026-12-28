@@ -52,10 +52,10 @@ import {
   parseJsonValue,
 } from "./openrouter/routing";
 import {
-  type UnchargedRequest,
   type RouteChatRequest,
   RouteFailoverAttempts,
   type RouteFailoverCharge,
+  type UnchargedRequest,
 } from "./route-failover";
 import {
   activeProviderAccountHold,
@@ -84,10 +84,10 @@ import {
 import { logProviderRequest } from "./shared/debug-file-logger";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import {
+  forgetPendingProviderReceipt,
   markResponseFailureLogged,
   PROVIDER_FAILURE_LOGGED_HEADER,
   PROVIDER_FAILURE_PENDING_HEADER,
-  forgetPendingProviderReceipt,
   registerPendingProviderReceipt,
 } from "./shared/provider-failure-receipt";
 import {
@@ -323,6 +323,9 @@ interface FailedAttempt {
     attemptElapsedMs: number;
     errorBodyReadMs: number;
     errorBodyInterrupted: boolean;
+    requestBytes?: number | null;
+    inlineImages?: number | null;
+    inlineVideos?: number | null;
   };
 }
 
@@ -930,8 +933,12 @@ export function createNanoGPT(
           failedAttempts,
           ending,
           ...(recovered && {
-            recoveredBy: "sdk-retry",
-            recoveredRoute: `${ApiProvider.NANO_GPT}:${requestModel}`,
+            ...(ending === "taken-over-by-route-failover"
+              ? { recoveredBy: "route-failover" }
+              : {
+                  recoveredBy: "sdk-retry",
+                  recoveredRoute: `${ApiProvider.NANO_GPT}:${requestModel}`,
+                }),
           }),
           ...(replacementReceipt && { replacementReceipt }),
           earlierAttempts: earlierAttempts.map(({ summary }) => ({
@@ -997,7 +1004,11 @@ export function createNanoGPT(
         ({ recovered }) => {
           if (heldFailures.at(-1) === attempt) {
             heldFailures.pop();
-            logFailedRequest(attempt, "taken-over-by-route-failover", recovered);
+            logFailedRequest(
+              attempt,
+              "taken-over-by-route-failover",
+              recovered,
+            );
           }
         },
       );
@@ -1573,6 +1584,10 @@ export function createNanoGPT(
         const rateLimited = response.status === 429;
         const gatewayFailure =
           response.status === 502 || response.status === 503;
+        const gatewayRequestBytes =
+          gatewayFailure && typeof init?.body === "string"
+            ? wireMediaBytes(init.body)
+            : null;
         const emptyGateway =
           gatewayFailure && !body.interrupted && !upstreamError.body.trim();
         const invalidRequest =
@@ -1709,6 +1724,12 @@ export function createNanoGPT(
               upstreamErrorCode,
               retryAfter: response.headers.get("retry-after"),
               providerRequestId: response.headers.get("x-request-id"),
+              ...(gatewayFailure && {
+                requestBytes: gatewayRequestBytes,
+                inlineImages:
+                  requestEvidence.imageTransportCounts?.inline ?? null,
+                inlineVideos: inlineVideoShape?.inline ?? null,
+              }),
             },
             metadata: {
               status: response.status,
@@ -1730,10 +1751,7 @@ export function createNanoGPT(
               ...(gatewayFailure && {
                 gatewayEvidence: {
                   ...gatewayTiming,
-                  requestBytes:
-                    typeof init?.body === "string"
-                      ? wireMediaBytes(init.body)
-                      : null,
+                  requestBytes: gatewayRequestBytes,
                   bodyPresent: body.interrupted ? null : !emptyGateway,
                   server: response.headers
                     .get("server")

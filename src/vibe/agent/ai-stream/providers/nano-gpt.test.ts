@@ -1140,6 +1140,7 @@ describe("NanoGPT upstream errors", () => {
           retryEvidence: expect.objectContaining({
             failedAttempts: 1,
             ending: "taken-over-by-route-failover",
+            recoveredBy: "route-failover",
           }),
         }),
       );
@@ -1902,6 +1903,11 @@ describe("NanoGPT provider account hold", () => {
         expect.objectContaining({
           status: 502,
           upstreamResponseKind: "empty-gateway",
+          occurrenceEvidence: expect.objectContaining({
+            requestBytes: expect.any(Number),
+            inlineImages: 1,
+            inlineVideos: 1,
+          }),
           gatewayEvidence: expect.objectContaining({
             server: "Caddy",
             attemptElapsedMs: expect.any(Number),
