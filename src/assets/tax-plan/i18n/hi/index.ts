@@ -59,6 +59,7 @@ export const translations: typeof enTranslations = {
     reconciliationSummary: "मिलान सारांश",
     assets: "परिसंपत्तियाँ",
     schedule: "कर अनुसूची",
+    taxCostBasis: "कर लागत आधार",
   },
   placeholders: {
     interruptedYears: "अल्पविराम से अलग वर्ष (उदा. 2027, 2028)",
@@ -158,7 +159,7 @@ export const translations: typeof enTranslations = {
       title: "असहेजे गए परिवर्तन",
       description: "कर प्रोफ़ाइल में असहेजे गए परिवर्तन हैं।",
     },
-    invalidCostBasis: "कर लागत आधार सेंट्स में धनात्मक पूर्णांक होना चाहिए।",
+    invalidCostBasis: "0 से बड़ी राशि दर्ज करें।",
     invalidStartYear: "प्रारंभ वर्ष 1900 और 2999 के बीच होना चाहिए।",
     invalidStartMonth: "प्रारंभ माह 1 और 12 के बीच होना चाहिए।",
     invalidUsefulLife: "उपयोगी जीवन 1 से 100 वर्षों के बीच पूर्णांक होना चाहिए।",

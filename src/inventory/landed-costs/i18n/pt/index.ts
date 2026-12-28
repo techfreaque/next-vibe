@@ -31,16 +31,16 @@ export const translations: typeof enTranslations = {
     title: "Somar frete ou imposto ao estoque",
     titleShort: "Lançar custo de aquisição",
     description:
-      "Rateia um custo de frete, alfândega ou manuseio entre os lotes de uma entrega. Calcule primeiro a prévia, depois desligue a prévia para contabilizar.",
+      "Frete, alfândega ou manuseio encarecem o estoque. Escolha a mercadoria a que pertencem.",
     success: "Custo de aquisição salvo",
     submit: "Calcular",
     done: "{{reference}} somado ao estoque",
-    previewTitle: "Prévia: nada contabilizado ainda",
+    previewTitle: "Ainda não contabilizado. Confira a divisão.",
     summary:
       "{{inventory}} no estoque disponível, {{cogs}} no CMV, saindo de {{account}}.",
     sourceSection: "Custo",
-    lotsSection: "Entrega",
-    bookingSection: "Lançamento",
+    lotsSection: "Mercadoria",
+    bookingSection: "Conta, data e nota",
     defaultReference: "Custo de aquisição",
     journalDescription: "Custo de aquisição {{reference}}",
     cogsDescription:
@@ -80,6 +80,14 @@ export const translations: typeof enTranslations = {
         "Crie primeiro no plano de contas uma conta de estoque e uma conta de CMV.",
       postingFailed: "Não foi possível registrar o lançamento.",
     },
+    action: "Somar ao valor do estoque",
+    lotsQuestion: "A qual mercadoria pertence o custo?",
+    lotsSearch: "Produto, lote ou entrega",
+    noLotsYet:
+      "Nenhuma mercadoria recebida por lote. Registre primeiro a entrada com número de lote.",
+    lotLine:
+      "{{lot}}, recebido {{date}}, restam {{left}} de {{received}}, {{value}}",
+    weight: "Peso de {{lot}}",
   },
   fields: {
     companyId: "Empresa",
@@ -92,11 +100,9 @@ export const translations: typeof enTranslations = {
     amount: "Valor",
     amountHint: "Valor líquido na moeda da empresa, sem impostos recuperáveis.",
     method: "Ratear por",
-    methodHint:
-      "Valor: pelo valor de compra de cada lote. Quantidade: por unidade. Peso: pelos pesos que você informar.",
-    receipt: "Referência do recebimento",
-    receiptHint:
-      "Todos os lotes recebidos com esta referência entram no rateio.",
+    methodHint: "Por valor de compra, por unidades ou pelo peso informado.",
+    receipt: "Ou uma entrega inteira",
+    receiptHint: "O número da entrada. Todos os itens recebem uma parte.",
     lotsInput: "Lotes",
     lotsInputHint:
       "Números ou IDs de lote, um por linha. Para ratear por peso, inclua o peso: LOT-001 = 120",
@@ -107,7 +113,7 @@ export const translations: typeof enTranslations = {
     reference: "Referência",
     referenceHint: "Aparece no lançamento. Em branco, usa o número da nota.",
     date: "Data do lançamento",
-    dateHint: "AAAA-MM-DD. Em branco significa hoje.",
+    dateHint: "Vazio significa hoje.",
     datePlaceholder: "2026-12-31",
     note: "Observação",
     preview: "Só prévia",

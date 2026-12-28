@@ -349,15 +349,15 @@ export const translations: typeof enTranslations = {
         submit: "Zarejestruj wypłatę",
         description:
           "Dodaj wypłatę, która już trafiła do osoby polecającej. Kwota pomniejszy jej dostępne saldo prowizji.",
-        userId: "ID osoby polecającej",
+        userId: "Wypłacono dla",
         amountCents: "Kwota w centach USD",
+        amount: "Kwota",
         currency: "Metoda wypłaty",
         reference: "Zewnętrzne oznaczenie płatności",
         referenceHelp:
           "Podaj identyfikator transakcji. Jeśli ponownie używasz tego samego adresu portfela, dopisz unikalny identyfikator płatności.",
         paidOn: "Data wypłaty",
-        paidOnHelp:
-          "Wpisz datę w formacie RRRR-MM-DD. Puste pole oznacza dziś.",
+        paidOnHelp: "Puste pole oznacza dziś.",
         note: "Notatka wewnętrzna",
         allowBelowMinimum: "Zezwól na wypłatę poniżej minimum",
         sendEmail: "Wyślij e-mail do osoby polecającej",

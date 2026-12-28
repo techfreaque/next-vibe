@@ -59,6 +59,7 @@ export const translations: typeof enTranslations = {
     reconciliationSummary: "Ringkasan rekonsiliasi",
     assets: "Aset",
     schedule: "Jadwal pajak",
+    taxCostBasis: "Dasar biaya pajak",
   },
   placeholders: {
     interruptedYears: "Tahun dipisahkan koma (mis. 2027, 2028)",
@@ -161,8 +162,7 @@ export const translations: typeof enTranslations = {
       title: "Perubahan belum disimpan",
       description: "Anda memiliki perubahan profil pajak yang belum disimpan.",
     },
-    invalidCostBasis:
-      "Dasar biaya pajak harus berupa bilangan bulat positif dalam sen.",
+    invalidCostBasis: "Masukkan jumlah lebih dari 0.",
     invalidStartYear: "Tahun mulai harus antara 1900 dan 2999.",
     invalidStartMonth: "Bulan mulai harus antara 1 dan 12.",
     invalidUsefulLife:

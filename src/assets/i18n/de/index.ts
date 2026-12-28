@@ -13,14 +13,18 @@ export const translations: typeof enTranslations = {
       "Sehen Sie Stammdaten, den voraussichtlichen Buchwert und den Stand der Steuerprüfung.",
   },
   create: {
-    title: "Anschaffung erfassen",
+    title: "Anlage hinzufügen",
     description:
-      "Anschaffungskosten erfassen und eine Inventarnummer für das Unternehmen vergeben.",
+      "Halten Sie fest, was Ihr Unternehmen gekauft hat und jahrelang nutzt: Preis, Ort, Person und später die Abschreibung.",
+    submit: "Anlage hinzufügen",
+    next: "Die Anlage steht in Ihrer Liste. Der Kauf ist noch nicht gebucht.",
+    book: "Kauf buchen",
   },
   edit: {
     title: "Anlage bearbeiten",
     description:
       "Anschaffungsdaten können Sie bis zur Inbetriebnahme korrigieren. Name, Standort und Zuständigkeit bleiben im Betrieb änderbar.",
+    submit: "Speichern",
   },
   commission: {
     title: "Anlage in Betrieb nehmen",
@@ -37,9 +41,9 @@ export const translations: typeof enTranslations = {
     id: "Anlagen-ID",
     inventoryNumber: "Inventarnummer",
     name: "Anlagenname",
-    acquisitionCost: "Anschaffungskosten",
-    currency: "Währungscode",
-    acquiredOn: "Anschaffungsdatum",
+    acquisitionCost: "Kaufpreis netto",
+    currency: "Währung",
+    acquiredOn: "Gekauft am",
     location: "Standort",
     responsiblePerson: "Zuständige Person",
     status: "Status",

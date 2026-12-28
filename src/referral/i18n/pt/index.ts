@@ -353,14 +353,15 @@ export const translations: typeof enTranslations = {
         submit: "Registrar repasse",
         description:
           "Registre um pagamento já feito. O valor será descontado do saldo de comissões disponível de quem indicou.",
-        userId: "ID da conta que fez a indicação",
+        userId: "Pago a",
         amountCents: "Valor em centavos de dólar (USD)",
+        amount: "Valor",
         currency: "Forma de pagamento",
         reference: "Referência externa",
         referenceHelp:
           "Informe o ID da transação. Se usar o mesmo endereço de carteira de novo, acrescente um identificador exclusivo do pagamento.",
         paidOn: "Data do pagamento",
-        paidOnHelp: "Use AAAA-MM-DD. Se deixar em branco, vale a data de hoje.",
+        paidOnHelp: "Em branco, vale a data de hoje.",
         note: "Nota interna",
         allowBelowMinimum: "Permitir repasse abaixo do mínimo",
         sendEmail: "Avisar por e-mail",

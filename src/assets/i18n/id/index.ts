@@ -13,14 +13,18 @@ export const translations: typeof enTranslations = {
       "Tinjau data aset, proyeksi nilai buku, dan status verifikasi pajak.",
   },
   create: {
-    title: "Catat perolehan",
+    title: "Tambah aset tetap",
     description:
-      "Masukkan biaya perolehan dan tetapkan nomor inventaris di perusahaan.",
+      "Catat barang yang dibeli perusahaan untuk dipakai bertahun-tahun: harga, lokasi, penanggung jawab, lalu penyusutannya.",
+    submit: "Tambah aset",
+    next: "Aset sudah ada di daftar Anda. Pembeliannya belum dibukukan.",
+    book: "Bukukan pembelian",
   },
   edit: {
     title: "Ubah aset",
     description:
       "Koreksi data perolehan sebelum aset mulai digunakan. Nama, lokasi, dan penanggung jawab masih bisa diubah saat aset digunakan.",
+    submit: "Simpan",
   },
   commission: {
     title: "Mulai gunakan aset",
@@ -37,9 +41,9 @@ export const translations: typeof enTranslations = {
     id: "ID aset",
     inventoryNumber: "Nomor inventaris",
     name: "Nama aset",
-    acquisitionCost: "Biaya perolehan",
-    currency: "Kode mata uang",
-    acquiredOn: "Tanggal perolehan",
+    acquisitionCost: "Harga beli tanpa PPN",
+    currency: "Mata uang",
+    acquiredOn: "Dibeli pada",
     location: "Lokasi",
     responsiblePerson: "Penanggung jawab",
     status: "Status",

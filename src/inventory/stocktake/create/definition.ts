@@ -1,4 +1,5 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -6,6 +7,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -116,21 +118,32 @@ const { POST } = createEndpoint({
       }),
       currency: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.CURRENCY_SELECT,
         label: "fields.currency" as const,
-        schema: z.string().trim().length(3).optional(),
+        placeholder: "placeholders.currency" as const,
+        schema: z.enum(CurrenciesArr).optional(),
       }),
       inventoryAssetAccountId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.inventoryAssetAccountId" as const,
+        emptyLabel: "create.defaultAccount" as const,
         schema: z.uuid().optional(),
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+          (await import("@/chart-of-accounts/account/list/definition")).default
+            .GET,
+        labelField: "name",
       }),
       varianceAccountId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.varianceAccountId" as const,
+        emptyLabel: "create.defaultAccount" as const,
         schema: z.uuid().optional(),
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+          (await import("@/chart-of-accounts/account/list/definition")).default
+            .GET,
+        labelField: "name",
       }),
       notes: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

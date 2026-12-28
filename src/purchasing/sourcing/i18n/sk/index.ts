@@ -227,7 +227,7 @@ export const translations: typeof enTranslations = {
     suggestedVendorHint:
       "Nepovinné. Použije sa, keď sa z požiadavky stane objednávka.",
     currency: "Mena",
-    currencyHint: "Tri písmená, napr. EUR. Prázdne pole znamená menu firmy.",
+    currencyHint: "Prázdne pole znamená menu firmy.",
     lines: "Položky",
     item: "Položka",
     quantity: "Množstvo",

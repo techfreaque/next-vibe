@@ -16,6 +16,8 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
+
 import {
   InventoryFormPage,
   InventoryWriteResult,
@@ -111,7 +113,7 @@ export function InventoryStockAdjustWidget({
         fieldName="reason"
         field={withValue(field.children.reason, undefined, null)}
       />
-      <EntityPickerFieldWidget
+      <AccountFieldWidget
         fieldName="counterAccountId"
         field={withValue(field.children.counterAccountId, undefined, null)}
       />

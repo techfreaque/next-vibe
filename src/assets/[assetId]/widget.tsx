@@ -19,6 +19,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef } from "react";
@@ -30,6 +31,7 @@ import {
   useAssetActionDetail,
   useAssetActionRevision,
 } from "../action-form";
+import { AssetAmountField } from "../amount-field";
 import { AssetStatus } from "../enum";
 import bookPosting from "../post-depreciation/definition";
 import { scopedTranslation as postingTranslation } from "../post-depreciation/i18n";
@@ -210,6 +212,7 @@ export function AssetEditWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definitions.PATCH>();
   const form = useWidgetForm<typeof definitions.PATCH>();
+  const t = useWidgetTranslation<typeof definitions.PATCH>();
   const companyId = form.watch("companyId");
   const assetId = form.watch("assetId");
   const revision = form.watch("revision");
@@ -274,11 +277,18 @@ export function AssetEditWidget({
             />
             {acquired && (
               <>
-                <TextFieldWidget
-                  fieldName="acquisitionCost"
-                  field={children.acquisitionCost}
+                <AssetAmountField
+                  label={t("fields.acquisitionCost")}
+                  value={form.watch("acquisitionCost")}
+                  currency={form.watch("currency")}
+                  invalid={Boolean(form.formState.errors.acquisitionCost)}
+                  onChange={(value) =>
+                    form.setValue("acquisitionCost", value, {
+                      shouldDirty: true,
+                    })
+                  }
                 />
-                <TextFieldWidget
+                <CurrencySelectFieldWidget
                   fieldName="currency"
                   field={children.currency}
                 />
@@ -290,7 +300,7 @@ export function AssetEditWidget({
             )}
           </Div>
           <SubmitButtonWidget<typeof definitions.PATCH>
-            field={{ text: "edit.title", className: "self-start" }}
+            field={{ text: "edit.submit", className: "self-start" }}
           />
         </>
       )}

@@ -226,8 +226,7 @@ export const translations: typeof enTranslations = {
     suggestedVendor: "Pemasok pilihan",
     suggestedVendorHint: "Opsional. Dipakai saat permintaan dijadikan pesanan.",
     currency: "Mata uang",
-    currencyHint:
-      "Tiga huruf, mis. IDR. Kosongkan untuk memakai mata uang perusahaan.",
+    currencyHint: "Kosongkan untuk memakai mata uang perusahaan.",
     lines: "Barang",
     item: "Barang",
     quantity: "Jumlah",

@@ -230,7 +230,7 @@ export const translations: typeof enTranslations = {
     suggestedVendorHint:
       "Facultatif. Repris quand la demande devient une commande.",
     currency: "Devise",
-    currencyHint: "Trois lettres, ex. EUR. Vide : devise de l'entreprise.",
+    currencyHint: "Vide : devise de l'entreprise.",
     lines: "Articles",
     item: "Article",
     quantity: "Quantité",

@@ -227,7 +227,7 @@ export const translations: typeof enTranslations = {
     suggestedVendorHint:
       "Opcjonalnie. Używany, gdy zapotrzebowanie zamienia się w zamówienie.",
     currency: "Waluta",
-    currencyHint: "Trzy litery, np. EUR. Puste pole oznacza walutę firmy.",
+    currencyHint: "Puste pole oznacza walutę firmy.",
     lines: "Pozycje",
     item: "Pozycja",
     quantity: "Ilość",

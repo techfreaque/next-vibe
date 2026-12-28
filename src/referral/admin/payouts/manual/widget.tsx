@@ -13,6 +13,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -59,13 +60,18 @@ export function ManualPayoutWidget({
       }
     >
       <Div className="grid gap-3 @sm:grid-cols-2">
-        <TextFieldWidget
+        <EntityPickerFieldWidget
           fieldName="userId"
           field={withValue(children.userId, undefined, null)}
         />
         <NumberFieldWidget
           fieldName="amountCents"
-          field={withValue(children.amountCents, undefined, null)}
+          presentation="cents"
+          currency="USD"
+          field={{
+            ...withValue(children.amountCents, undefined, null),
+            label: "admin.payouts.manual.amount",
+          }}
         />
         <SelectFieldWidget
           fieldName="currency"

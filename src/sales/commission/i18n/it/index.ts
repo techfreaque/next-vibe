@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
     success: "Piani provvigionali aggiornati",
     companyDefault: "Predefinito aziendale",
     noPlans: "Ancora nessun piano provvigionale.",
+    everyone: "Tutti quelli senza una percentuale propria",
   },
   fields: {
     companyId: "Azienda",

@@ -31,16 +31,16 @@ export const translations: typeof enTranslations = {
     title: "Sumar flete o aranceles al stock",
     titleShort: "Añadir gasto en destino",
     description:
-      "Reparte un gasto de flete, aduana o manipulación entre los lotes de una entrega. Calcula primero la vista previa y después desactívala para contabilizar.",
+      "El transporte, la aduana o la manipulación encarecen su mercancía. Elija a qué artículos corresponden.",
     success: "Gasto en destino guardado",
     submit: "Calcular",
     done: "{{reference}} sumado al stock",
-    previewTitle: "Vista previa: aún no se ha contabilizado nada",
+    previewTitle: "Aún sin contabilizar. Revise el reparto.",
     summary:
       "{{inventory}} al stock disponible, {{cogs}} al coste de ventas, con cargo a {{account}}.",
     sourceSection: "Gasto",
-    lotsSection: "Entrega",
-    bookingSection: "Asiento",
+    lotsSection: "Mercancía",
+    bookingSection: "Cuenta, fecha y nota",
     defaultReference: "Gasto en destino",
     journalDescription: "Gasto en destino {{reference}}",
     cogsDescription:
@@ -80,6 +80,14 @@ export const translations: typeof enTranslations = {
         "Crea primero en el plan de cuentas una cuenta de existencias y una de coste de ventas.",
       postingFailed: "No se pudo contabilizar el asiento.",
     },
+    action: "Sumar al valor del stock",
+    lotsQuestion: "¿A qué mercancía corresponde el coste?",
+    lotsSearch: "Producto, lote o entrega",
+    noLotsYet:
+      "Aún no hay mercancía recibida por lotes. Registre primero la entrada con número de lote.",
+    lotLine:
+      "{{lot}}, recibido {{date}}, quedan {{left}} de {{received}}, {{value}}",
+    weight: "Peso de {{lot}}",
   },
   fields: {
     companyId: "Empresa",
@@ -92,11 +100,10 @@ export const translations: typeof enTranslations = {
     amount: "Importe",
     amountHint: "Importe neto en la moneda de la empresa, sin IVA.",
     method: "Repartir por",
-    methodHint:
-      "Valor: según el valor de compra de cada lote. Cantidad: por unidad. Peso: según los pesos que indiques.",
-    receipt: "Referencia de recepción",
+    methodHint: "Por valor de compra, por unidades o por el peso que indique.",
+    receipt: "O una entrega completa",
     receiptHint:
-      "Todos los lotes recibidos con esta referencia reciben su parte.",
+      "El número de la entrada de mercancía. Todos sus artículos reciben una parte.",
     lotsInput: "Lotes",
     lotsInputHint:
       "Números o ID de lote, uno por línea. Para repartir por peso añade el peso: LOT-001 = 120",
@@ -108,7 +115,7 @@ export const translations: typeof enTranslations = {
     referenceHint:
       "Aparece en el asiento. Si lo dejas vacío, se usa el número de factura.",
     date: "Fecha contable",
-    dateHint: "AAAA-MM-DD. Vacío significa hoy.",
+    dateHint: "Vacío significa hoy.",
     datePlaceholder: "2026-12-31",
     note: "Nota",
     preview: "Solo vista previa",

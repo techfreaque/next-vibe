@@ -11,6 +11,7 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -49,7 +50,7 @@ export function LowValuePolicyWidget({
       <AdminFormSection title={t("lowValue.policy.titleShort")} columns={2}>
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
         <TextFieldWidget fieldName="threshold" field={c.threshold} />
-        <TextFieldWidget fieldName="currency" field={c.currency} />
+        <CurrencySelectFieldWidget fieldName="currency" field={c.currency} />
       </AdminFormSection>
     </AdminForm>
   );

@@ -778,6 +778,7 @@ export class ReferralRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     grantedCredits: number | null = null,
+    paidAt?: Date,
   ): Promise<ResponseType<void>> {
     try {
       logger.debug("Applying referral payout", {
@@ -823,6 +824,7 @@ export class ReferralRepository {
             baseAmountUsdCents: revenueUsdCents,
             currency: "CREDITS", // Paid out as earned credits
             status: ReferralEarningStatus.PENDING,
+            ...(paidAt && { createdAt: paidAt }),
           })
           .onConflictDoNothing(); // Idempotency: one earning per tx/earner/level
       }

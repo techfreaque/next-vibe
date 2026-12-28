@@ -229,7 +229,7 @@ export const translations: typeof enTranslations = {
     suggestedVendor: "Fornecedor preferido",
     suggestedVendorHint: "Opcional. Usado quando a solicitação vira pedido.",
     currency: "Moeda",
-    currencyHint: "Três letras, ex.: BRL. Em branco usa a moeda da empresa.",
+    currencyHint: "Em branco usa a moeda da empresa.",
     lines: "Itens",
     item: "Item",
     quantity: "Quantidade",

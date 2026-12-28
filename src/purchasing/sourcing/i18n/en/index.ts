@@ -221,7 +221,7 @@ export const translations = {
     suggestedVendor: "Preferred supplier",
     suggestedVendorHint: "Optional. Used when the request turns into an order.",
     currency: "Currency",
-    currencyHint: "Three letters, e.g. EUR. Empty uses the company currency.",
+    currencyHint: "Empty uses the company currency.",
     lines: "Items",
     item: "Item",
     quantity: "Quantity",

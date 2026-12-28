@@ -70,8 +70,10 @@ beforeAll(async () => {
       ON fixed_assets (company_id, lower(inventory_number));
     CREATE TABLE fixed_asset_lifecycle_events (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL, asset_id uuid NOT NULL, event_type text NOT NULL
+      company_id uuid NOT NULL, asset_id uuid NOT NULL, event_type text NOT NULL,
+      journal_entry_id uuid
     );
+    CREATE TABLE journal_entries (id uuid PRIMARY KEY, status text);
     CREATE TABLE fixed_asset_assignments (
       asset_id uuid PRIMARY KEY, company_id uuid NOT NULL, department_id uuid,
       custodian_employee_id uuid, updated_at timestamp NOT NULL DEFAULT now()

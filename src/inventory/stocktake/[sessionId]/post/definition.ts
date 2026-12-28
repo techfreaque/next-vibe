@@ -1,4 +1,5 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -88,15 +89,25 @@ const { POST } = createEndpoint({
       }),
       inventoryAssetAccountId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.inventoryAssetAccountId" as const,
+        emptyLabel: "create.defaultAccount" as const,
         schema: z.uuid().optional(),
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+          (await import("@/chart-of-accounts/account/list/definition")).default
+            .GET,
+        labelField: "name",
       }),
       varianceAccountId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.varianceAccountId" as const,
+        emptyLabel: "create.defaultAccount" as const,
         schema: z.uuid().optional(),
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+          (await import("@/chart-of-accounts/account/list/definition")).default
+            .GET,
+        labelField: "name",
       }),
       id: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

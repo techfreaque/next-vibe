@@ -57,6 +57,7 @@ export const translations = {
     reconciliationSummary: "Reconciliation summary",
     assets: "Assets",
     schedule: "Tax schedule",
+    taxCostBasis: "Tax cost basis",
   },
   placeholders: {
     interruptedYears: "Comma-separated years (e.g. 2027, 2028)",
@@ -159,7 +160,7 @@ export const translations = {
       title: "Unsaved changes",
       description: "You have unsaved tax profile changes.",
     },
-    invalidCostBasis: "Tax cost basis must be a positive integer in cents.",
+    invalidCostBasis: "Enter an amount above 0.",
     invalidStartYear: "Tax start year must be between 1900 and 2999.",
     invalidStartMonth: "Tax start month must be between 1 and 12.",
     invalidUsefulLife:

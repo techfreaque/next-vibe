@@ -8,11 +8,12 @@ import {
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
+
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 
 import {
   BindingAccountSelect,
@@ -66,10 +67,11 @@ export function VendorMailBindingEditWidget({
             placeholder={t("widget.chooseAccount")}
           />
         ) : (
-          <EntityPickerFieldWidget
+          <AccountFieldWidget
             fieldName="debitAccountId"
             field={field.children.debitAccountId}
-            listData={{ companyId, postableOnly: true }}
+            prefer={["EXPENSE"]}
+            companyId={companyId}
           />
         )}
         <EmailFieldWidget

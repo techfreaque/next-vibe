@@ -354,14 +354,15 @@ export const translations: typeof enTranslations = {
         submit: "Auszahlung erfassen",
         description:
           "Erfassen Sie eine bereits geleistete Zahlung. Der Betrag wird vom verfügbaren Provisionsguthaben abgezogen.",
-        userId: "Nutzer-ID des Partners",
+        userId: "Bezahlt an",
         amountCents: "Betrag in US-Cent",
+        amount: "Betrag",
         currency: "Zahlungsart",
         reference: "Externe Zahlungsreferenz",
         referenceHelp:
           "Geben Sie die Transaktions-ID an. Wenn Sie dieselbe Wallet-Adresse erneut verwenden, ergänzen Sie eine eindeutige Zahlungskennung.",
         paidOn: "Zahlungsdatum",
-        paidOnHelp: "Format JJJJ-MM-TT. Ohne Angabe gilt das heutige Datum.",
+        paidOnHelp: "Ohne Angabe gilt heute.",
         note: "Interne Notiz",
         allowBelowMinimum: "Auszahlung unter dem Mindestbetrag zulassen",
         sendEmail: "Partner per E-Mail informieren",

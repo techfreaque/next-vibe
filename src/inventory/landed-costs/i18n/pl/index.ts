@@ -31,16 +31,16 @@ export const translations: typeof enTranslations = {
     title: "Dolicz transport lub cło do towaru",
     titleShort: "Dolicz koszt zakupu",
     description:
-      "Rozkłada koszt transportu, cła lub obsługi na partie z jednej dostawy. Najpierw policz podgląd, potem wyłącz podgląd i zaksięguj.",
+      "Transport, cło lub przeładunek podnoszą koszt towaru. Wybierz, którego towaru dotyczą.",
     success: "Koszt zakupu zapisany",
     submit: "Oblicz",
     done: "{{reference}} doliczono do towaru",
-    previewTitle: "Podgląd: nic jeszcze nie zaksięgowano",
+    previewTitle: "Jeszcze nie zaksięgowano. Sprawdź podział.",
     summary:
       "{{inventory}} na towar na stanie, {{cogs}} w koszt własny sprzedaży, z konta {{account}}.",
     sourceSection: "Koszt",
-    lotsSection: "Dostawa",
-    bookingSection: "Księgowanie",
+    lotsSection: "Towar",
+    bookingSection: "Konto, data i notatka",
     defaultReference: "Koszt zakupu",
     journalDescription: "Koszt zakupu {{reference}}",
     cogsDescription: "Koszt zakupu {{reference}} dla towaru już sprzedanego",
@@ -79,6 +79,14 @@ export const translations: typeof enTranslations = {
         "Najpierw załóż w planie kont konto towarów i konto kosztu własnego sprzedaży.",
       postingFailed: "Nie udało się zaksięgować dowodu.",
     },
+    action: "Dodaj do wartości towaru",
+    lotsQuestion: "Którego towaru dotyczy koszt?",
+    lotsSearch: "Produkt, partia lub dostawa",
+    noLotsYet:
+      "Nie przyjęto jeszcze towaru w partiach. Najpierw przyjmij towar z numerem partii.",
+    lotLine:
+      "{{lot}}, przyjęto {{date}}, zostało {{left}} z {{received}}, {{value}}",
+    weight: "Waga {{lot}}",
   },
   fields: {
     companyId: "Firma",
@@ -91,10 +99,9 @@ export const translations: typeof enTranslations = {
     amount: "Kwota",
     amountHint: "Kwota netto w walucie firmy, bez VAT.",
     method: "Rozłóż według",
-    methodHint:
-      "Wartość: według wartości zakupu partii. Ilość: na sztukę. Waga: według wpisanych wag.",
-    receipt: "Numer przyjęcia",
-    receiptHint: "Udział dostaje każda partia przyjęta pod tym numerem.",
+    methodHint: "Według wartości zakupu, liczby sztuk albo podanej wagi.",
+    receipt: "Albo cała dostawa",
+    receiptHint: "Numer przyjęcia towaru. Każdy jego towar dostaje część.",
     lotsInput: "Partie",
     lotsInputHint:
       "Numery lub ID partii, jeden w wierszu. Przy podziale według wagi dopisz wagę: LOT-001 = 120",
@@ -106,7 +113,7 @@ export const translations: typeof enTranslations = {
     referenceHint:
       "Widoczna w dowodzie księgowym. Puste pole bierze numer faktury.",
     date: "Data księgowania",
-    dateHint: "RRRR-MM-DD. Puste pole oznacza dziś.",
+    dateHint: "Puste oznacza dzisiaj.",
     datePlaceholder: "2026-12-31",
     note: "Notatka",
     preview: "Tylko podgląd",

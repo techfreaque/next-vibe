@@ -229,7 +229,7 @@ export const translations: typeof enTranslations = {
     suggestedVendor: "Proveedor preferido",
     suggestedVendorHint: "Opcional. Se usa cuando la solicitud pasa a pedido.",
     currency: "Moneda",
-    currencyHint: "Tres letras, p. ej. EUR. Vacío usa la moneda de la empresa.",
+    currencyHint: "Vacío usa la moneda de la empresa.",
     lines: "Artículos",
     item: "Artículo",
     quantity: "Cantidad",

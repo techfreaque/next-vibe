@@ -31,16 +31,16 @@ export const translations: typeof enTranslations = {
     title: "Fracht oder Zoll auf den Bestand umlegen",
     titleShort: "Nebenkosten umlegen",
     description:
-      "Verteilt Fracht-, Zoll- oder Handlingkosten auf die Chargen einer Lieferung. Zuerst als Vorschau rechnen, dann die Vorschau ausschalten und buchen.",
+      "Fracht, Zoll oder Umschlag verteuern Ihre Ware. Wählen Sie, zu welcher Ware die Kosten gehören.",
     success: "Bezugsnebenkosten gespeichert",
     submit: "Berechnen",
     done: "{{reference}} auf den Bestand umgelegt",
-    previewTitle: "Vorschau: noch nichts gebucht",
+    previewTitle: "Noch nicht gebucht. Prüfen Sie die Aufteilung.",
     summary:
       "{{inventory}} auf den Lagerbestand, {{cogs}} in den Wareneinsatz, gegengebucht auf {{account}}.",
     sourceSection: "Kosten",
-    lotsSection: "Lieferung",
-    bookingSection: "Buchung",
+    lotsSection: "Ware",
+    bookingSection: "Konto, Datum und Notiz",
     defaultReference: "Bezugsnebenkosten",
     journalDescription: "Bezugsnebenkosten {{reference}}",
     cogsDescription:
@@ -83,6 +83,14 @@ export const translations: typeof enTranslations = {
         "Legen Sie zuerst im Kontenplan ein Bestandskonto und ein Konto für den Wareneinsatz an.",
       postingFailed: "Der Buchungssatz konnte nicht gebucht werden.",
     },
+    action: "Auf den Warenwert buchen",
+    lotsQuestion: "Zu welcher Ware gehören die Kosten?",
+    lotsSearch: "Produkt, Charge oder Lieferung",
+    noLotsYet:
+      "Noch keine Ware mit Charge eingegangen. Buchen Sie den Wareneingang zuerst mit einer Chargennummer.",
+    lotLine:
+      "{{lot}}, eingegangen {{date}}, noch {{left}} von {{received}}, {{value}}",
+    weight: "Gewicht von {{lot}}",
   },
   fields: {
     companyId: "Unternehmen",
@@ -96,9 +104,10 @@ export const translations: typeof enTranslations = {
     amountHint: "Nettobetrag in Unternehmenswährung, ohne Umsatzsteuer.",
     method: "Verteilen nach",
     methodHint:
-      "Warenwert: nach Einkaufswert je Charge. Menge: je Stück. Gewicht: nach den eingegebenen Gewichten.",
-    receipt: "Wareneingangsnummer",
-    receiptHint: "Alle Chargen aus diesem Wareneingang erhalten einen Anteil.",
+      "Nach Einkaufswert, Stückzahl oder einem Gewicht, das Sie eingeben.",
+    receipt: "Oder eine ganze Lieferung",
+    receiptHint:
+      "Die Nummer des Wareneingangs. Alle Waren daraus bekommen einen Anteil.",
     lotsInput: "Chargen",
     lotsInputHint:
       "Chargennummern oder IDs, eine pro Zeile. Bei Verteilung nach Gewicht das Gewicht ergänzen: LOT-001 = 120",
@@ -109,7 +118,7 @@ export const translations: typeof enTranslations = {
     reference: "Referenz",
     referenceHint: "Steht im Buchungssatz. Leer übernimmt die Rechnungsnummer.",
     date: "Buchungsdatum",
-    dateHint: "JJJJ-MM-TT. Leer bedeutet heute.",
+    dateHint: "Leer bedeutet heute.",
     datePlaceholder: "2026-12-31",
     note: "Notiz",
     preview: "Nur Vorschau",

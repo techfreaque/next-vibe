@@ -1098,4 +1098,55 @@ describe("Inventory Stocktaking & GL Variance Posting", () => {
       { accountId: inventoryAssetAccA, type: LineType.CREDIT, amount: 50 },
     ]);
   });
+
+  it("books the difference to the standard accounts when none is chosen", async () => {
+    const cogsAccount = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO account_nodes (id, company_id, code, name, type, subtype, is_active, is_postable)
+        VALUES ($1, $2, '100', 'Cost of Goods Sold', 'EXPENSE', $3, true, true)`,
+      [cogsAccount, companyA, AccountSubtype.COGS],
+    );
+    await pg.query(`UPDATE account_nodes SET subtype = $2 WHERE id = $1`, [
+      inventoryAssetAccA,
+      AccountSubtype.INVENTORY,
+    ]);
+    const created = await InventoryStocktakeCreateRepository.createSession(
+      {
+        companyId: companyA,
+        warehouseId: warehouseA,
+        asOfDate: "2026-03-31",
+        lines: [{ productId: productSurplus, countedQty: 500 }],
+      },
+      accountantA,
+      logger,
+      defaultLocale,
+    );
+    if (!created.success) {
+      expect.unreachable(created.message);
+    }
+    const posted = await InventoryStocktakePostRepository.postSession(
+      created.data.id,
+      {},
+      accountantA,
+      logger,
+      defaultLocale,
+    );
+    if (!posted.success || !posted.data.varianceJournalEntryId) {
+      expect.unreachable("The stock count was not booked");
+    }
+    const legs = await testDb
+      .select({ accountId: journalEntryLines.accountId })
+      .from(journalEntryLines)
+      .where(
+        eq(
+          journalEntryLines.journalEntryId,
+          posted.data.varianceJournalEntryId,
+        ),
+      )
+      .orderBy(asc(journalEntryLines.sortOrder));
+    expect(legs.map((leg) => leg.accountId)).toEqual([
+      inventoryAssetAccA,
+      cogsAccount,
+    ]);
+  });
 });

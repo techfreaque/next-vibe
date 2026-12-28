@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
     success: "Provisionspläne aktualisiert",
     companyDefault: "Unternehmensstandard",
     noPlans: "Noch keine Provisionspläne.",
+    everyone: "Alle ohne eigenen Satz",
   },
   fields: {
     companyId: "Unternehmen",

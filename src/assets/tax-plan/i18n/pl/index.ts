@@ -59,6 +59,7 @@ export const translations: typeof enTranslations = {
     reconciliationSummary: "Podsumowanie uzgodnienia",
     assets: "Środki trwałe",
     schedule: "Harmonogram podatkowy",
+    taxCostBasis: "Wartość początkowa podatkowa",
   },
   placeholders: {
     interruptedYears: "Lata oddzielone przecinkami (np. 2027, 2028)",
@@ -160,8 +161,7 @@ export const translations: typeof enTranslations = {
       title: "Niezapisane zmiany",
       description: "Masz niezapisane zmiany profilu podatkowego.",
     },
-    invalidCostBasis:
-      "Wartość początkowa musi być dodatnią liczbą całkowitą w centach.",
+    invalidCostBasis: "Podaj kwotę większą od 0.",
     invalidStartYear: "Rok rozpoczęcia musi mieścić się między 1900 a 2999.",
     invalidStartMonth: "Miesiąc rozpoczęcia musi mieścić się między 1 a 12.",
     invalidUsefulLife:

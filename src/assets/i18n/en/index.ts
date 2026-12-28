@@ -11,14 +11,18 @@ export const translations = {
       "Review the asset, its projected book value and tax verification status.",
   },
   create: {
-    title: "Record acquisition",
+    title: "Add a fixed asset",
     description:
-      "Record the purchase cost and assign an inventory number within the company.",
+      "Keep track of something your company bought and uses for years: price, place, person, and later its write-off.",
+    submit: "Add asset",
+    next: "The asset is on your list. The purchase is not in your books yet.",
+    book: "Enter the purchase in the books",
   },
   edit: {
     title: "Edit asset",
     description:
       "Correct acquisition details before commissioning. The name, location and responsible person can still change in service.",
+    submit: "Save",
   },
   commission: {
     title: "Place in service",
@@ -35,9 +39,9 @@ export const translations = {
     id: "Asset ID",
     inventoryNumber: "Inventory number",
     name: "Asset name",
-    acquisitionCost: "Acquisition cost",
-    currency: "Currency code",
-    acquiredOn: "Acquisition date",
+    acquisitionCost: "Purchase price, excl. VAT",
+    currency: "Currency",
+    acquiredOn: "Bought on",
     location: "Location",
     responsiblePerson: "Responsible person",
     status: "Status",

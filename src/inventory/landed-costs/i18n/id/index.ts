@@ -31,16 +31,16 @@ export const translations: typeof enTranslations = {
     title: "Tambahkan ongkos kirim atau bea ke persediaan",
     titleShort: "Tambah biaya perolehan",
     description:
-      "Membagi biaya pengiriman, bea cukai, atau penanganan ke lot-lot dalam satu pengiriman. Jalankan pratinjau dulu, lalu matikan pratinjau untuk menjurnal.",
+      "Ongkir, bea, atau penanganan membuat stok lebih mahal. Pilih barang yang terkait.",
     success: "Biaya perolehan disimpan",
     submit: "Hitung",
     done: "{{reference}} ditambahkan ke persediaan",
-    previewTitle: "Pratinjau: belum ada yang dijurnal",
+    previewTitle: "Belum dibukukan. Periksa pembagiannya.",
     summary:
       "{{inventory}} ke persediaan yang masih ada, {{cogs}} ke harga pokok penjualan, diambil dari {{account}}.",
     sourceSection: "Biaya",
-    lotsSection: "Pengiriman",
-    bookingSection: "Penjurnalan",
+    lotsSection: "Barang",
+    bookingSection: "Akun, tanggal, dan catatan",
     defaultReference: "Biaya perolehan",
     journalDescription: "Biaya perolehan {{reference}}",
     cogsDescription:
@@ -78,6 +78,14 @@ export const translations: typeof enTranslations = {
         "Buat dulu akun persediaan dan akun harga pokok penjualan di bagan akun.",
       postingFailed: "Jurnal tidak bisa diposting.",
     },
+    action: "Tambahkan ke nilai stok",
+    lotsQuestion: "Biaya ini untuk barang yang mana?",
+    lotsSearch: "Produk, batch, atau pengiriman",
+    noLotsYet:
+      "Belum ada barang masuk per batch. Catat dulu penerimaan dengan nomor batch.",
+    lotLine:
+      "{{lot}}, diterima {{date}}, sisa {{left}} dari {{received}}, {{value}}",
+    weight: "Berat {{lot}}",
   },
   fields: {
     companyId: "Perusahaan",
@@ -90,11 +98,9 @@ export const translations: typeof enTranslations = {
     amount: "Jumlah",
     amountHint: "Nilai neto dalam mata uang perusahaan, tanpa PPN.",
     method: "Bagi berdasarkan",
-    methodHint:
-      "Nilai: menurut nilai beli tiap lot. Jumlah: per unit. Berat: menurut berat yang Anda isi.",
-    receipt: "Nomor penerimaan",
-    receiptHint:
-      "Semua lot yang diterima dengan nomor ini ikut mendapat bagian.",
+    methodHint: "Menurut nilai beli, jumlah, atau berat yang Anda isi.",
+    receipt: "Atau satu pengiriman penuh",
+    receiptHint: "Nomor penerimaan barang. Semua barangnya mendapat bagian.",
     lotsInput: "Lot",
     lotsInputHint:
       "Nomor atau ID lot, satu per baris. Untuk pembagian berdasarkan berat, tambahkan beratnya: LOT-001 = 120",
@@ -105,7 +111,7 @@ export const translations: typeof enTranslations = {
     reference: "Referensi",
     referenceHint: "Tampil di jurnal. Kosong berarti nomor tagihan.",
     date: "Tanggal jurnal",
-    dateHint: "YYYY-MM-DD. Kosong berarti hari ini.",
+    dateHint: "Kosong berarti hari ini.",
     datePlaceholder: "2026-12-31",
     note: "Catatan",
     preview: "Pratinjau saja",

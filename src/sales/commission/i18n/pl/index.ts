@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
     success: "Plany prowizyjne zaktualizowane",
     companyDefault: "Domyślna stawka firmy",
     noPlans: "Nie ma jeszcze planów prowizyjnych.",
+    everyone: "Wszyscy bez własnej stawki",
   },
   fields: {
     companyId: "Firma",

@@ -4,6 +4,7 @@ import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
+  useWidgetForm,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -14,11 +15,12 @@ import {
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { PlanAction } from "../enum";
 import type definition from "./definition";
+import { SalespersonPicker } from "./salesperson-picker";
 
 export function CommissionPlanWidget({
   field,
@@ -28,6 +30,7 @@ export function CommissionPlanWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const c = field.children;
+  const form = useWidgetForm<typeof definition.POST>();
 
   const who = (name: string | null, id: string | null): string =>
     id === null ? t("plan.companyDefault") : (name ?? id);
@@ -85,13 +88,20 @@ export function CommissionPlanWidget({
     >
       <AdminFormSection title={t("plan.titleShort")} columns={2}>
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-        <TextFieldWidget
-          fieldName="salespersonUserId"
-          field={c.salespersonUserId}
-        />
-        <NumberFieldWidget fieldName="ratePercent" field={c.ratePercent} />
-        <SelectFieldWidget fieldName="basis" field={c.basis} />
         <SelectFieldWidget fieldName="action" field={c.action} />
+        <SalespersonPicker
+          companyId={form.watch("companyId")}
+          value={form.watch("salespersonUserId")}
+          onChange={(value) =>
+            form.setValue("salespersonUserId", value, { shouldDirty: true })
+          }
+        />
+        {form.watch("action") === PlanAction.REMOVE ? null : (
+          <>
+            <NumberFieldWidget fieldName="ratePercent" field={c.ratePercent} />
+            <SelectFieldWidget fieldName="basis" field={c.basis} />
+          </>
+        )}
       </AdminFormSection>
     </AdminForm>
   );

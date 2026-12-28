@@ -59,6 +59,7 @@ export const translations: typeof enTranslations = {
     reconciliationSummary: "Resumen de conciliación",
     assets: "Activos",
     schedule: "Plan fiscal",
+    taxCostBasis: "Base fiscal",
   },
   placeholders: {
     interruptedYears: "Años separados por comas (ej. 2027, 2028)",
@@ -160,7 +161,7 @@ export const translations: typeof enTranslations = {
       title: "Cambios sin guardar",
       description: "Tienes cambios sin guardar en el perfil fiscal.",
     },
-    invalidCostBasis: "La base fiscal debe ser un entero positivo en centavos.",
+    invalidCostBasis: "Introduzca un importe mayor que 0.",
     invalidStartYear: "El año de inicio debe estar entre 1900 y 2999.",
     invalidStartMonth: "El mes de inicio debe estar entre 1 y 12.",
     invalidUsefulLife: "La vida útil debe ser un entero entre 1 y 100 años.",

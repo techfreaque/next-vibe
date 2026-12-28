@@ -59,6 +59,7 @@ export const translations: typeof enTranslations = {
     reconciliationSummary: "Resumo da conciliação",
     assets: "Ativos",
     schedule: "Cronograma fiscal",
+    taxCostBasis: "Base fiscal",
   },
   placeholders: {
     interruptedYears: "Anos separados por vírgula (ex.: 2027, 2028)",
@@ -160,7 +161,7 @@ export const translations: typeof enTranslations = {
       title: "Alterações não salvas",
       description: "Você tem alterações não salvas no perfil fiscal.",
     },
-    invalidCostBasis: "A base fiscal deve ser um inteiro positivo em centavos.",
+    invalidCostBasis: "Informe um valor maior que 0.",
     invalidStartYear: "O ano inicial deve estar entre 1900 e 2999.",
     invalidStartMonth: "O mês inicial deve estar entre 1 e 12.",
     invalidUsefulLife: "A vida útil deve ser um inteiro entre 1 e 100 anos.",

@@ -15,6 +15,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
 import {
+  AccountSubtype,
   JournalEntryStatus,
   JournalSourceType,
   LineType,
@@ -38,6 +39,7 @@ import { inventoryCostLots } from "../../../lots/db";
 import { fromQtyUnits, parseIsoDateUtc, toQtyUnits } from "../../../lots/fifo";
 import { applyStockMovement } from "../../../stock/shared-helpers";
 import {
+  findPostableAccountBySubtype,
   postShortfallCatchUp,
   roundUnitCost,
 } from "../../../stock/valuation-posting";
@@ -210,10 +212,24 @@ export class InventoryStocktakePostRepository {
             });
           }
 
+          // Without a choice the difference is booked like a manual stock
+          // adjustment: stock against cost of goods.
           const resolvedAssetAccountId =
-            data.inventoryAssetAccountId ?? session.inventoryAssetAccountId;
+            data.inventoryAssetAccountId ??
+            session.inventoryAssetAccountId ??
+            (await findPostableAccountBySubtype(
+              tx,
+              session.companyId,
+              AccountSubtype.INVENTORY,
+            ));
           const resolvedVarianceAccountId =
-            data.varianceAccountId ?? session.varianceAccountId;
+            data.varianceAccountId ??
+            session.varianceAccountId ??
+            (await findPostableAccountBySubtype(
+              tx,
+              session.companyId,
+              AccountSubtype.COGS,
+            ));
 
           const sessionCurrency = session.currency.toUpperCase();
           const companyCurrency = (company.currency ?? "EUR").toUpperCase();

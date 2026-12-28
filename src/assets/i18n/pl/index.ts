@@ -14,13 +14,18 @@ export const translations: typeof enTranslations = {
       "Sprawdź dane środka, prognozowaną wartość bilansową i stan weryfikacji podatkowej.",
   },
   create: {
-    title: "Zarejestruj nabycie",
-    description: "Wpisz koszt nabycia i nadaj numer inwentarzowy w firmie.",
+    title: "Dodaj środek trwały",
+    description:
+      "Zapisz, co firma kupiła na lata: cenę, miejsce, osobę odpowiedzialną, a później amortyzację.",
+    submit: "Dodaj środek trwały",
+    next: "Środek trwały jest na liście. Zakup nie jest jeszcze zaksięgowany.",
+    book: "Zaksięguj zakup",
   },
   edit: {
     title: "Edytuj kartę środka",
     description:
       "Dane nabycia możesz poprawić przed oddaniem do użytkowania. Później nadal zmienisz nazwę, lokalizację i osobę odpowiedzialną.",
+    submit: "Zapisz",
   },
   commission: {
     title: "Oddaj do użytkowania",
@@ -37,9 +42,9 @@ export const translations: typeof enTranslations = {
     id: "Identyfikator środka",
     inventoryNumber: "Numer inwentarzowy",
     name: "Nazwa środka trwałego",
-    acquisitionCost: "Koszt nabycia",
-    currency: "Kod waluty",
-    acquiredOn: "Data nabycia",
+    acquisitionCost: "Cena zakupu netto",
+    currency: "Waluta",
+    acquiredOn: "Kupiono dnia",
     location: "Lokalizacja",
     responsiblePerson: "Osoba odpowiedzialna",
     status: "Status",

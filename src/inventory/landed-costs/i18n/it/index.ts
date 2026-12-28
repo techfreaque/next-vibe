@@ -31,16 +31,16 @@ export const translations: typeof enTranslations = {
     title: "Carica trasporto o dazi sul magazzino",
     titleShort: "Aggiungi onere accessorio",
     description:
-      "Ripartisce un costo di trasporto, dogana o movimentazione sui lotti di una consegna. Calcola prima l'anteprima, poi disattivala per registrare.",
+      "Trasporto, dogana o movimentazione rendono la merce più cara. Scelga a quale merce si riferiscono.",
     success: "Onere accessorio salvato",
     submit: "Calcola",
     done: "{{reference}} caricato sul magazzino",
-    previewTitle: "Anteprima: ancora nulla di registrato",
+    previewTitle: "Non ancora registrato. Controlli la ripartizione.",
     summary:
       "{{inventory}} sulla merce ancora a magazzino, {{cogs}} al costo del venduto, preso da {{account}}.",
     sourceSection: "Costo",
-    lotsSection: "Consegna",
-    bookingSection: "Registrazione",
+    lotsSection: "Merce",
+    bookingSection: "Conto, data e nota",
     defaultReference: "Onere accessorio",
     journalDescription: "Onere accessorio {{reference}}",
     cogsDescription: "Onere accessorio {{reference}} su merce già venduta",
@@ -79,6 +79,14 @@ export const translations: typeof enTranslations = {
         "Crea prima nel piano dei conti un conto rimanenze e un conto costo del venduto.",
       postingFailed: "Non è stato possibile registrare la scrittura.",
     },
+    action: "Aggiungi al valore della merce",
+    lotsQuestion: "A quale merce si riferisce il costo?",
+    lotsSearch: "Prodotto, lotto o consegna",
+    noLotsYet:
+      "Nessuna merce ricevuta a lotti. Registri prima il carico con un numero di lotto.",
+    lotLine:
+      "{{lot}}, ricevuto {{date}}, restano {{left}} di {{received}}, {{value}}",
+    weight: "Peso di {{lot}}",
   },
   fields: {
     companyId: "Azienda",
@@ -91,10 +99,9 @@ export const translations: typeof enTranslations = {
     amount: "Importo",
     amountHint: "Imponibile nella valuta aziendale, IVA esclusa.",
     method: "Ripartisci in base a",
-    methodHint:
-      "Valore: in base al valore d'acquisto di ogni lotto. Quantità: per unità. Peso: in base ai pesi inseriti.",
-    receipt: "Riferimento di carico",
-    receiptHint: "Ogni lotto ricevuto con questo riferimento riceve una quota.",
+    methodHint: "Per valore d'acquisto, per pezzi o per il peso inserito.",
+    receipt: "Oppure un'intera consegna",
+    receiptHint: "Il numero del carico. Tutta la merce riceve una quota.",
     lotsInput: "Lotti",
     lotsInputHint:
       "Numeri o ID di lotto, uno per riga. Per la ripartizione a peso aggiungi il peso: LOT-001 = 120",
@@ -105,7 +112,7 @@ export const translations: typeof enTranslations = {
     reference: "Riferimento",
     referenceHint: "Compare nella scrittura. Vuoto: il numero della fattura.",
     date: "Data di registrazione",
-    dateHint: "AAAA-MM-GG. Vuoto significa oggi.",
+    dateHint: "Vuoto significa oggi.",
     datePlaceholder: "2026-12-31",
     note: "Nota",
     preview: "Solo anteprima",

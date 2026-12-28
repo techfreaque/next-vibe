@@ -17,6 +17,8 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
+
 import { decimalMoney } from "../../widget-parts";
 import type definition from "./definition";
 
@@ -56,11 +58,12 @@ export function LowValueExpenseWidget({
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
         <EntityPickerFieldWidget fieldName="assetId" field={c.assetId} />
         <TextFieldWidget fieldName="eventDate" field={c.eventDate} />
-        <EntityPickerFieldWidget
+        <AccountFieldWidget
           fieldName="expenseAccountId"
           field={c.expenseAccountId}
+          prefer={["EXPENSE"]}
         />
-        <EntityPickerFieldWidget
+        <AccountFieldWidget
           fieldName="clearingAccountId"
           field={c.clearingAccountId}
         />

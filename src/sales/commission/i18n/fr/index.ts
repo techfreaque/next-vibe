@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
     success: "Barèmes de commission mis à jour",
     companyDefault: "Taux par défaut de la société",
     noPlans: "Aucun barème de commission pour l'instant.",
+    everyone: "Tous ceux sans taux personnel",
   },
   fields: {
     companyId: "Société",

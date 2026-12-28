@@ -4,17 +4,12 @@ import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { Plus } from "next-vibe/ui/components/icons/Plus";
-import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
-import { Input } from "next-vibe/ui/components/input";
-import { Label } from "next-vibe/ui/components/label";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   formatDocDate,
   formatMoney,
@@ -28,17 +23,19 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect } from "react";
-import { useFieldArray } from "react-hook-form";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
+import { CountDate, CountSheet } from "./count-sheet";
 import type definitions from "./definition";
 
 export function InventoryStocktakeCreateWidget({
@@ -57,11 +54,6 @@ export function InventoryStocktakeCreateWidget({
   const editing = showActions && !data?.id;
   const toolCompanyId = useToolCompanyId();
   const companyId = form.watch("companyId") ?? toolCompanyId;
-
-  const lineArray = useFieldArray({
-    control: form.control,
-    name: "lines",
-  });
 
   useEffect(() => {
     if (!editing || !toolCompanyId) {
@@ -220,165 +212,97 @@ export function InventoryStocktakeCreateWidget({
     );
   }
 
+  const warehouseId = form.watch("warehouseId");
+  const counted = form.watch("lines")?.length ?? 0;
+  const { errors } = form.formState;
+
   return (
-    <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={t("create.title")}
-        subtitle={t("create.description")}
-        backButton={
-          showActions && navigation.canGoBack ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => navigation.pop()}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t("list.back")}
-            </Button>
-          ) : undefined
-        }
-      />
-
-      <FormAlertWidget field={{}} />
-
+    <AdminForm
+      title={t("create.title")}
+      description={t("create.description")}
+      width="wide"
+      backButton={
+        showActions && navigation.canGoBack ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => navigation.pop()}
+          >
+            <ChevronLeft className="h-4 w-4" />
+            {t("list.back")}
+          </Button>
+        ) : undefined
+      }
+      primaryAction={
+        editing && counted > 0 ? (
+          <SubmitButtonWidget<typeof definitions.POST>
+            field={{ text: "create.submitAction" as const }}
+          />
+        ) : undefined
+      }
+    >
       {editing && (
-        <Div className="flex flex-col gap-5">
-          <SectionGroup title={t("create.sessionSection")}>
-            <Div className="grid gap-4 @md:grid-cols-2">
-              {!toolCompanyId && (
-                <DocumentScopePicker
-                  kind="company"
-                  required
-                  value={companyId}
-                  onSelect={(next) => {
-                    form.setValue("companyId", next, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                  }}
-                />
-              )}
-              <EntityPickerFieldWidget
-                fieldName="warehouseId"
-                field={children.warehouseId}
-              />
-              <TextFieldWidget
-                fieldName="asOfDate"
-                field={withValue(children.asOfDate, undefined, null)}
-              />
-              <TextFieldWidget
-                fieldName="currency"
-                field={withValue(children.currency, undefined, null)}
-              />
-            </Div>
-            <TextareaFieldWidget fieldName="notes" field={children.notes} />
-          </SectionGroup>
-
-          <SectionGroup title={t("create.accountsSection")}>
-            <Div className="grid gap-4 @md:grid-cols-2">
-              <TextFieldWidget
-                fieldName="inventoryAssetAccountId"
-                field={withValue(
-                  children.inventoryAssetAccountId,
-                  undefined,
-                  null,
-                )}
-              />
-              <TextFieldWidget
-                fieldName="varianceAccountId"
-                field={withValue(children.varianceAccountId, undefined, null)}
-              />
-            </Div>
-          </SectionGroup>
-
-          <SectionGroup title={t("create.linesSection")}>
-            <Div className="flex flex-col gap-3">
-              {lineArray.fields.map((item, index) => (
-                <Div
-                  key={item.id}
-                  className="grid gap-3 rounded-lg border p-3 @md:grid-cols-4"
-                >
-                  <Div className="flex flex-col gap-1">
-                    <Label>{t("fields.productId")}</Label>
-                    <Input
-                      value={form.watch(`lines.${index}.productId`) ?? ""}
-                      onChangeText={(value) => {
-                        form.setValue(`lines.${index}.productId`, value, {
-                          shouldDirty: true,
-                        });
-                      }}
-                    />
-                  </Div>
-                  <Div className="flex flex-col gap-1">
-                    <Label>{t("fields.countedQty")}</Label>
-                    <Input
-                      value={String(
-                        form.watch(`lines.${index}.countedQty`) ?? 0,
-                      )}
-                      onChangeText={(value) => {
-                        const parsed = Number(value);
-                        if (Number.isFinite(parsed)) {
-                          form.setValue(`lines.${index}.countedQty`, parsed, {
-                            shouldDirty: true,
-                          });
-                        }
-                      }}
-                    />
-                  </Div>
-                  <Div className="flex flex-col gap-1">
-                    <Label>{t("fields.reason")}</Label>
-                    <Input
-                      value={form.watch(`lines.${index}.reason`) ?? ""}
-                      onChangeText={(value) => {
-                        form.setValue(
-                          `lines.${index}.reason`,
-                          value || undefined,
-                          { shouldDirty: true },
-                        );
-                      }}
-                    />
-                  </Div>
-                  <Div className="flex items-end">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => lineArray.remove(index)}
-                    >
-                      <Trash2 className="mr-1 h-4 w-4" />
-                      {t("create.removeLine")}
-                    </Button>
-                  </Div>
-                </Div>
-              ))}
-              <Div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    lineArray.append({
-                      productId: "",
-                      countedQty: 0,
-                    })
-                  }
-                >
-                  <Plus className="mr-1 h-4 w-4" />
-                  {t("create.addLine")}
-                </Button>
-              </Div>
-            </Div>
-          </SectionGroup>
-
-          <Div className="flex justify-end">
-            <SubmitButtonWidget<typeof definitions.POST>
-              field={{ text: "create.submitAction" as const }}
+        <>
+          {!toolCompanyId && (
+            <DocumentScopePicker
+              kind="company"
+              required
+              value={companyId}
+              onSelect={(next) => {
+                form.setValue("companyId", next, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+              }}
             />
-          </Div>
-        </Div>
+          )}
+          <EntityPickerFieldWidget
+            fieldName="warehouseId"
+            field={children.warehouseId}
+            listData={companyId ? { companyId } : undefined}
+          />
+          {companyId && warehouseId ? (
+            // Another warehouse is another shelf: start its count empty.
+            <CountSheet
+              key={warehouseId}
+              companyId={companyId}
+              warehouseId={warehouseId}
+            />
+          ) : (
+            <P className="text-sm text-muted-foreground">
+              {t("create.pickWarehouse")}
+            </P>
+          )}
+          <AdminFormMore
+            title={t("create.accountsSection")}
+            expanded={Boolean(
+              errors.asOfDate ||
+              errors.currency ||
+              errors.inventoryAssetAccountId ||
+              errors.varianceAccountId ||
+              errors.notes,
+            )}
+          >
+            <CountDate />
+            <CurrencySelectFieldWidget
+              fieldName="currency"
+              field={children.currency}
+            />
+            <AccountFieldWidget
+              fieldName="inventoryAssetAccountId"
+              field={children.inventoryAssetAccountId}
+            />
+            <AccountFieldWidget
+              fieldName="varianceAccountId"
+              field={children.varianceAccountId}
+            />
+            <Div className="@lg:col-span-2">
+              <TextareaFieldWidget fieldName="notes" field={children.notes} />
+            </Div>
+          </AdminFormMore>
+        </>
       )}
-    </WidgetShell>
+    </AdminForm>
   );
 }

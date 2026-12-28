@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
     success: "Planes de comisiones actualizados",
     companyDefault: "Por defecto de la empresa",
     noPlans: "Aún no hay planes de comisiones.",
+    everyone: "Todos los que no tienen porcentaje propio",
   },
   fields: {
     companyId: "Empresa",

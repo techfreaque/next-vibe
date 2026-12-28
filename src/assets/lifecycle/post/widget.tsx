@@ -41,12 +41,13 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo } from "react";
+import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import journalEntryGetDef from "@/chart-of-accounts/journal/[entryId]/get/definition";
 import draftContextDef from "@/chart-of-accounts/journal/create/context/definition";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 
+import { useAssetActionDetail } from "../../action-form";
 import { buildLifecyclePostingPlan } from "../accounting";
 import listDef from "../list/definition";
 import type definition from "./definition";
@@ -181,6 +182,28 @@ export function AssetLifecyclePostWidget({
     [accounts],
   );
   const currency = contextData?.currency ?? "EUR";
+
+  const assetId = form?.watch("assetId");
+  const { detail: asset } = useAssetActionDetail(companyId, assetId);
+  const filledFor = useRef<string | undefined>(undefined);
+  // The price is known from the asset; an improvement costs something else.
+  useEffect(() => {
+    if (!editing || !form || !asset || eventType === "TECHNICAL_IMPROVEMENT") {
+      return;
+    }
+    if (filledFor.current === asset.id || form.getValues("amountCents")) {
+      return;
+    }
+    filledFor.current = asset.id;
+    form.setValue(
+      "amountCents",
+      Math.round(Number(asset.acquisitionCost) * 100),
+      {
+        shouldDirty: false,
+        shouldValidate: true,
+      },
+    );
+  }, [asset, editing, eventType, form]);
 
   const previewPlan = useMemo(() => {
     if (!assetAccountId || amountCents <= 0) {
@@ -319,7 +342,11 @@ export function AssetLifecyclePostWidget({
               value={formatDocDate(data.eventDateOut, locale)}
             />
             <DetailField
-              label={t("fields.amountCents")}
+              label={t(
+                data.eventTypeOut === "TECHNICAL_IMPROVEMENT"
+                  ? "fields.improvementCost"
+                  : "fields.originalPrice",
+              )}
               value={formatMoney(
                 data.amountCentsOut / 100,
                 data.currency,
@@ -380,7 +407,7 @@ export function AssetLifecyclePostWidget({
       )}
 
       {editing && form && (
-        <Div className="flex flex-col gap-4 @lg:max-w-2xl">
+        <Div className="flex flex-col gap-4">
           {!toolCompanyId && (
             <EntityPickerFieldWidget
               fieldName="companyId"
@@ -407,152 +434,123 @@ export function AssetLifecyclePostWidget({
           <Div className="grid grid-cols-1 gap-3 @md:grid-cols-3">
             <NumberFieldWidget
               fieldName="amountCents"
-              field={children.amountCents}
+              presentation="cents"
+              currency={currency}
+              field={{
+                ...children.amountCents,
+                label: needsDisposal
+                  ? "fields.originalPrice"
+                  : eventType === "TECHNICAL_IMPROVEMENT"
+                    ? "fields.improvementCost"
+                    : "fields.purchasePrice",
+              }}
             />
             {needsDisposal && (
               <NumberFieldWidget
                 fieldName="accumulatedDepreciationCents"
-                field={children.accumulatedDepreciationCents}
+                presentation="cents"
+                currency={currency}
+                field={{
+                  ...children.accumulatedDepreciationCents,
+                  label: "fields.writtenOff",
+                }}
               />
             )}
             {isSale && (
               <NumberFieldWidget
                 fieldName="proceedsCents"
-                field={children.proceedsCents}
+                presentation="cents"
+                currency={currency}
+                field={{ ...children.proceedsCents, label: "fields.salePrice" }}
               />
             )}
           </Div>
 
           <Div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
-            {accounts.length > 0 ? (
-              <>
-                <AccountSelector
-                  label={t("fields.assetAccountId")}
-                  placeholder={t("placeholders.selectAccount")}
-                  value={assetAccountId}
-                  accounts={accounts}
-                  onChange={(value) =>
-                    form.setValue("assetAccountId", value, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    })
-                  }
-                />
-                {needsClearing && (
-                  <AccountSelector
-                    label={t("fields.clearingAccountId")}
-                    placeholder={t("placeholders.selectAccount")}
-                    value={clearingAccountId}
-                    accounts={accounts}
-                    onChange={(value) =>
-                      form.setValue("clearingAccountId", value, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                  />
-                )}
-                {needsDisposal && (
-                  <AccountSelector
-                    label={t("fields.accumulatedDepAccountId")}
-                    placeholder={t("placeholders.selectAccount")}
-                    value={accumulatedDepAccountId}
-                    accounts={accounts}
-                    onChange={(value) =>
-                      form.setValue("accumulatedDepAccountId", value, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                  />
-                )}
-                {isSale && (
-                  <AccountSelector
-                    label={t("fields.receivableOrClearingAccountId")}
-                    placeholder={t("placeholders.selectAccount")}
-                    value={receivableOrClearingAccountId}
-                    accounts={accounts}
-                    onChange={(value) =>
-                      form.setValue("receivableOrClearingAccountId", value, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                  />
-                )}
-                {isSale && (
-                  <AccountSelector
-                    label={t("fields.disposalGainAccountId")}
-                    placeholder={t("placeholders.selectAccount")}
-                    value={disposalGainAccountId}
-                    accounts={accounts}
-                    onChange={(value) =>
-                      form.setValue("disposalGainAccountId", value, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                  />
-                )}
-                {needsDisposal && (
-                  <AccountSelector
-                    label={t("fields.disposalLossAccountId")}
-                    placeholder={t("placeholders.selectAccount")}
-                    value={disposalLossAccountId}
-                    accounts={accounts}
-                    onChange={(value) =>
-                      form.setValue("disposalLossAccountId", value, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                  />
-                )}
-              </>
-            ) : (
-              <>
-                <TextFieldWidget
-                  fieldName="assetAccountId"
-                  field={children.assetAccountId}
-                />
-                {needsClearing && (
-                  <TextFieldWidget
-                    fieldName="clearingAccountId"
-                    field={children.clearingAccountId}
-                  />
-                )}
-                {needsDisposal && (
-                  <TextFieldWidget
-                    fieldName="accumulatedDepAccountId"
-                    field={children.accumulatedDepAccountId}
-                  />
-                )}
-                {isSale && (
-                  <TextFieldWidget
-                    fieldName="receivableOrClearingAccountId"
-                    field={children.receivableOrClearingAccountId}
-                  />
-                )}
-                {isSale && (
-                  <TextFieldWidget
-                    fieldName="disposalGainAccountId"
-                    field={children.disposalGainAccountId}
-                  />
-                )}
-                {needsDisposal && (
-                  <TextFieldWidget
-                    fieldName="disposalLossAccountId"
-                    field={children.disposalLossAccountId}
-                  />
-                )}
-              </>
+            <AccountSelector
+              label={t("fields.assetAccountId")}
+              placeholder={t("placeholders.selectAccount")}
+              value={assetAccountId}
+              accounts={accounts}
+              onChange={(value) =>
+                form.setValue("assetAccountId", value, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            />
+            {needsClearing && (
+              <AccountSelector
+                label={t("fields.clearingAccountId")}
+                placeholder={t("placeholders.selectAccount")}
+                value={clearingAccountId}
+                accounts={accounts}
+                onChange={(value) =>
+                  form.setValue("clearingAccountId", value, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+              />
+            )}
+            {needsDisposal && (
+              <AccountSelector
+                label={t("fields.accumulatedDepAccountId")}
+                placeholder={t("placeholders.selectAccount")}
+                value={accumulatedDepAccountId}
+                accounts={accounts}
+                onChange={(value) =>
+                  form.setValue("accumulatedDepAccountId", value, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+              />
+            )}
+            {isSale && (
+              <AccountSelector
+                label={t("fields.receivableOrClearingAccountId")}
+                placeholder={t("placeholders.selectAccount")}
+                value={receivableOrClearingAccountId}
+                accounts={accounts}
+                onChange={(value) =>
+                  form.setValue("receivableOrClearingAccountId", value, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+              />
+            )}
+            {isSale && (
+              <AccountSelector
+                label={t("fields.disposalGainAccountId")}
+                placeholder={t("placeholders.selectAccount")}
+                value={disposalGainAccountId}
+                accounts={accounts}
+                onChange={(value) =>
+                  form.setValue("disposalGainAccountId", value, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+              />
+            )}
+            {needsDisposal && (
+              <AccountSelector
+                label={t("fields.disposalLossAccountId")}
+                placeholder={t("placeholders.selectAccount")}
+                value={disposalLossAccountId}
+                accounts={accounts}
+                onChange={(value) =>
+                  form.setValue("disposalLossAccountId", value, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+              />
             )}
           </Div>
 
-          <TextFieldWidget
-            fieldName="idempotencyKey"
-            field={children.idempotencyKey}
-          />
           <TextareaFieldWidget fieldName="notes" field={children.notes} />
 
           {previewRows.length > 0 && (
@@ -575,9 +573,11 @@ export function AssetLifecyclePostWidget({
             </SectionGroup>
           )}
 
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "post.submitAction" }}
-          />
+          <Div className="flex justify-end">
+            <SubmitButtonWidget<typeof definition.POST>
+              field={{ text: "post.submitAction" }}
+            />
+          </Div>
         </Div>
       )}
     </WidgetShell>

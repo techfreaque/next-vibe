@@ -59,6 +59,7 @@ export const translations: typeof enTranslations = {
     reconciliationSummary: "Súhrn porovnania",
     assets: "Majetok",
     schedule: "Daňový odpisový plán",
+    taxCostBasis: "Vstupná cena",
   },
   placeholders: {
     interruptedYears: "Roky oddelené čiarkou (napr. 2027, 2028)",
@@ -161,7 +162,7 @@ export const translations: typeof enTranslations = {
       title: "Neuložené zmeny",
       description: "Máte neuložené zmeny v daňovom profile.",
     },
-    invalidCostBasis: "Vstupná cena musí byť kladné celé číslo v centoch.",
+    invalidCostBasis: "Zadajte sumu vyššiu ako 0.",
     invalidStartYear: "Rok začiatku odpisovania musí byť medzi 1900 a 2999.",
     invalidStartMonth: "Mesiac zaradenia musí byť medzi 1 a 12.",
     invalidUsefulLife:

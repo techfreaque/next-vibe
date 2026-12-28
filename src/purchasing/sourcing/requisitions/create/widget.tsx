@@ -15,6 +15,7 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
@@ -87,7 +88,11 @@ export function RequisitionCreateWidget({
           field={c.suggestedVendorId}
           listData={{ companyId: form?.watch("companyId") }}
         />
-        <TextFieldWidget fieldName="currency" field={c.currency} />
+        <CurrencySelectFieldWidget
+          emptyIsCompanyCurrency
+          fieldName="currency"
+          field={c.currency}
+        />
         <TextareaFieldWidget
           fieldName="justification"
           field={c.justification}

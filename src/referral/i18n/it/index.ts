@@ -355,15 +355,15 @@ export const translations: typeof enTranslations = {
         submit: "Registra pagamento",
         description:
           "Registra un pagamento già effettuato. L’importo viene scalato dalle commissioni disponibili di chi ha fatto l’invito.",
-        userId: "ID dell’utente che ha fatto l’invito",
+        userId: "Pagato a",
         amountCents: "Importo in centesimi di USD",
+        amount: "Importo",
         currency: "Metodo di pagamento",
         reference: "Riferimento esterno",
         referenceHelp:
           "Inserisci l’ID della transazione. Se riusi lo stesso indirizzo del portafoglio, aggiungi un identificativo univoco del pagamento.",
         paidOn: "Data del pagamento",
-        paidOnHelp:
-          "Usa il formato AAAA-MM-GG. Lascia vuoto per usare la data di oggi.",
+        paidOnHelp: "Lasci vuoto per la data di oggi.",
         note: "Nota interna",
         allowBelowMinimum: "Consenti un pagamento sotto la soglia minima",
         sendEmail: "Invia un’email al destinatario",

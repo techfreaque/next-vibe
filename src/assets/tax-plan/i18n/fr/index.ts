@@ -59,6 +59,7 @@ export const translations: typeof enTranslations = {
     reconciliationSummary: "Résumé du rapprochement",
     assets: "Immobilisations",
     schedule: "Plan fiscal",
+    taxCostBasis: "Base fiscale",
   },
   placeholders: {
     interruptedYears: "Années séparées par des virgules (ex. 2027, 2028)",
@@ -163,8 +164,7 @@ export const translations: typeof enTranslations = {
       title: "Modifications non enregistrées",
       description: "Vous avez des modifications non enregistrées.",
     },
-    invalidCostBasis:
-      "La base fiscale doit être un entier positif en centimes.",
+    invalidCostBasis: "Saisissez un montant supérieur à 0.",
     invalidStartYear: "L'année de début doit être comprise entre 1900 et 2999.",
     invalidStartMonth: "Le mois de début doit être compris entre 1 et 12.",
     invalidUsefulLife:

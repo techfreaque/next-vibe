@@ -353,15 +353,15 @@ export const translations: typeof enTranslations = {
         submit: "Zaúčtovať výplatu",
         description:
           "Zaúčtujte už vyplatenú províziu. Suma sa odpočíta z dostupného zostatku používateľa, ktorý odporúčal.",
-        userId: "ID používateľa, ktorý odporúčal",
+        userId: "Vyplatené komu",
         amountCents: "Suma v centoch USD",
+        amount: "Suma",
         currency: "Spôsob výplaty",
         reference: "Externá referencia",
         referenceHelp:
           "Zadajte ID transakcie. Pri opätovnom použití tej istej adresy peňaženky pridajte jedinečný identifikátor platby.",
         paidOn: "Dátum výplaty",
-        paidOnHelp:
-          "Použite formát RRRR-MM-DD. Ak pole necháte prázdne, použije sa dnešný dátum.",
+        paidOnHelp: "Prázdne pole znamená dnešok.",
         note: "Interná poznámka",
         allowBelowMinimum: "Povoliť výplatu pod minimom",
         sendEmail: "Poslať príjemcovi e-mail",

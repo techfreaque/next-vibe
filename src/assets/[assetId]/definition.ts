@@ -1,5 +1,6 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
+  FieldDataType,
   LayoutType,
   Methods,
   WidgetType,
@@ -8,6 +9,7 @@ import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
   objectField,
+  requestField,
   responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -220,11 +222,12 @@ const { PATCH } = createEndpoint({
         acquisitionCostSchema.optional(),
         "format.amount",
       ),
-      currency: assetTextInput(
-        "fields.currency",
-        assetCurrencySchema.optional(),
-        "format.currency",
-      ),
+      currency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.CURRENCY_SELECT,
+        label: "fields.currency",
+        schema: assetCurrencySchema.optional(),
+      }),
       acquiredOn: assetTextInput(
         "fields.acquiredOn",
         assetDateSchema.optional(),

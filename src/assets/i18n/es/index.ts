@@ -14,14 +14,18 @@ export const translations: typeof enTranslations = {
       "Consulta los datos del activo, su valor contable previsto y el estado de la verificación fiscal.",
   },
   create: {
-    title: "Registrar adquisición",
+    title: "Añadir un activo fijo",
     description:
-      "Registra el coste de adquisición y asigna un número de inventario de la empresa.",
+      "Registre lo que su empresa compró y usará durante años: precio, lugar, responsable y, más adelante, la amortización.",
+    submit: "Añadir activo",
+    next: "El activo está en su lista. La compra aún no está contabilizada.",
+    book: "Contabilizar la compra",
   },
   edit: {
     title: "Editar activo",
     description:
       "Corrige los datos de adquisición antes de la puesta en servicio. Durante el uso puedes cambiar el nombre, la ubicación y la persona responsable.",
+    submit: "Guardar",
   },
   commission: {
     title: "Poner en servicio",
@@ -38,9 +42,9 @@ export const translations: typeof enTranslations = {
     id: "ID del activo",
     inventoryNumber: "Número de inventario",
     name: "Nombre del activo",
-    acquisitionCost: "Coste de adquisición",
-    currency: "Código de moneda",
-    acquiredOn: "Fecha de adquisición",
+    acquisitionCost: "Precio de compra sin IVA",
+    currency: "Moneda",
+    acquiredOn: "Comprado el",
     location: "Ubicación",
     responsiblePerson: "Persona responsable",
     status: "Estado",

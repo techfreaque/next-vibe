@@ -230,7 +230,7 @@ export const translations: typeof enTranslations = {
     suggestedVendorHint:
       "Optional. Wird übernommen, wenn aus der Anforderung eine Bestellung wird.",
     currency: "Währung",
-    currencyHint: "Drei Buchstaben, z. B. EUR. Leer bedeutet Firmenwährung.",
+    currencyHint: "Leer bedeutet Firmenwährung.",
     lines: "Positionen",
     item: "Position",
     quantity: "Menge",

@@ -356,15 +356,15 @@ export const translations: typeof enTranslations = {
         submit: "Enregistrer le versement",
         description:
           "Consignez un paiement déjà effectué. Le montant sera déduit des commissions disponibles du parrain.",
-        userId: "Identifiant du parrain",
+        userId: "Payé à",
         amountCents: "Montant en cents USD",
+        amount: "Montant",
         currency: "Mode de paiement",
         reference: "Référence externe",
         referenceHelp:
           "Saisissez l’identifiant de la transaction. Si vous réutilisez une adresse de portefeuille, ajoutez un identifiant propre au paiement.",
         paidOn: "Date du paiement",
-        paidOnHelp:
-          "Saisissez la date au format AAAA-MM-JJ. Laissez vide pour retenir la date du jour.",
+        paidOnHelp: "Laissez vide pour la date du jour.",
         note: "Note interne",
         allowBelowMinimum: "Autoriser un versement sous le seuil minimum",
         sendEmail: "Prévenir le parrain par e-mail",

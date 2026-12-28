@@ -46,6 +46,7 @@ export const translations = {
     success: "Commission plans updated",
     companyDefault: "Company default",
     noPlans: "No commission plans yet.",
+    everyone: "Everyone without their own rate",
   },
   fields: {
     companyId: "Company",

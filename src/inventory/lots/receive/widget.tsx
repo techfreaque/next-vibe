@@ -11,6 +11,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
@@ -18,6 +19,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
@@ -25,7 +27,9 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect } from "react";
+
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 
 import { ValuationNotice } from "../../stock/valuation-notice";
 import type definitions from "./definition";
@@ -42,6 +46,14 @@ export function InventoryLotReceiveWidget({
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const showActions = interactive && !responseOnly;
+  const form = useWidgetForm<typeof definitions.POST>();
+  const serial = form.watch("trackingType") === "SERIAL";
+  // A numbered item is always exactly one piece.
+  useEffect(() => {
+    if (serial && form.getValues("quantity") !== 1) {
+      form.setValue("quantity", 1, { shouldDirty: false });
+    }
+  }, [form, serial]);
 
   const openList = (): void => {
     void (async (): Promise<void> => {
@@ -165,16 +177,12 @@ export function InventoryLotReceiveWidget({
           <SectionGroup title={t("receive.sectionTitle")}>
             <Div className="grid gap-4 @md:grid-cols-2">
               <EntityPickerFieldWidget
-                fieldName="warehouseId"
-                field={children.warehouseId}
-              />
-              <EntityPickerFieldWidget
                 fieldName="productId"
                 field={children.productId}
               />
               <EntityPickerFieldWidget
-                fieldName="binId"
-                field={children.binId}
+                fieldName="warehouseId"
+                field={children.warehouseId}
               />
               <SelectFieldWidget
                 fieldName="trackingType"
@@ -184,32 +192,49 @@ export function InventoryLotReceiveWidget({
                 fieldName="lotNumber"
                 field={withValue(children.lotNumber, undefined, null)}
               />
-              <TextFieldWidget
-                fieldName="serialNumber"
-                field={withValue(children.serialNumber, undefined, null)}
-              />
-              <NumberFieldWidget
-                fieldName="quantity"
-                field={withValue(children.quantity, undefined, null)}
-              />
+              {serial ? (
+                <TextFieldWidget
+                  fieldName="serialNumber"
+                  field={{
+                    ...withValue(children.serialNumber, undefined, null),
+                    placeholder: undefined,
+                  }}
+                />
+              ) : (
+                <NumberFieldWidget
+                  fieldName="quantity"
+                  presentation="quantity"
+                  field={withValue(children.quantity, undefined, null)}
+                />
+              )}
               <NumberFieldWidget
                 fieldName="unitCostCents"
-                field={withValue(children.unitCostCents, undefined, null)}
+                presentation="cents"
+                field={{
+                  ...withValue(children.unitCostCents, undefined, null),
+                  label: "fields.unitCost",
+                }}
               />
               <TextFieldWidget
                 fieldName="expiresAt"
                 field={withValue(children.expiresAt, undefined, null)}
               />
+            </Div>
+            <AdminFormMore title={t("receive.moreTitle")}>
+              <EntityPickerFieldWidget
+                fieldName="binId"
+                field={children.binId}
+              />
               <TextFieldWidget
                 fieldName="sourceReference"
                 field={withValue(children.sourceReference, undefined, null)}
               />
-            </Div>
-            <TextareaFieldWidget fieldName="notes" field={children.notes} />
-            <EntityPickerFieldWidget
-              fieldName="counterAccountId"
-              field={withValue(children.counterAccountId, undefined, null)}
-            />
+              <AccountFieldWidget
+                fieldName="counterAccountId"
+                field={withValue(children.counterAccountId, undefined, null)}
+              />
+              <TextareaFieldWidget fieldName="notes" field={children.notes} />
+            </AdminFormMore>
           </SectionGroup>
 
           <Div className="flex justify-end">

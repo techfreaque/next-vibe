@@ -289,7 +289,7 @@ export function AssetTaxPlanConfigureWidget({
               value={String(data.usefulLifeYearsOut)}
             />
             <DetailField
-              label={t("fields.taxCostBasisCents")}
+              label={t("fields.taxCostBasis")}
               value={formatMoney(
                 data.taxCostBasisCentsOut / 100,
                 data.currency,
@@ -326,7 +326,7 @@ export function AssetTaxPlanConfigureWidget({
       )}
 
       {editing && form && (
-        <Div className="flex flex-col gap-4 @lg:max-w-2xl">
+        <Div className="flex flex-col gap-4">
           {!toolCompanyId && (
             <EntityPickerFieldWidget
               fieldName="companyId"
@@ -357,6 +357,7 @@ export function AssetTaxPlanConfigureWidget({
             />
             <NumberFieldWidget
               fieldName="usefulLifeYears"
+              presentation="quantity"
               field={children.usefulLifeYears}
             />
           </Div>
@@ -364,14 +365,20 @@ export function AssetTaxPlanConfigureWidget({
           <Div className="grid grid-cols-1 gap-3 @md:grid-cols-3">
             <NumberFieldWidget
               fieldName="taxCostBasisCents"
-              field={children.taxCostBasisCents}
+              presentation="cents"
+              field={{
+                ...children.taxCostBasisCents,
+                label: "fields.taxCostBasis",
+              }}
             />
             <NumberFieldWidget
               fieldName="taxStartYear"
+              presentation="quantity"
               field={children.taxStartYear}
             />
             <NumberFieldWidget
               fieldName="taxStartMonth"
+              presentation="quantity"
               field={children.taxStartMonth}
             />
           </Div>
@@ -429,9 +436,11 @@ export function AssetTaxPlanConfigureWidget({
             </SectionGroup>
           )}
 
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "configure.submitAction" }}
-          />
+          <Div className="flex justify-end">
+            <SubmitButtonWidget<typeof definition.POST>
+              field={{ text: "configure.submitAction" }}
+            />
+          </Div>
         </Div>
       )}
     </WidgetShell>

@@ -139,11 +139,12 @@ export const acquisitionFields = {
     acquisitionCostSchema,
     "format.amount",
   ),
-  currency: assetTextInput(
-    "fields.currency",
-    assetCurrencySchema,
-    "format.currency",
-  ),
+  currency: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.CURRENCY_SELECT,
+    label: "fields.currency",
+    schema: assetCurrencySchema,
+  }),
   acquiredOn: assetTextInput("fields.acquiredOn", assetDateSchema),
 };
 

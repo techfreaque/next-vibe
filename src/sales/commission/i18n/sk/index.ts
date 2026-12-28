@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
     success: "Provízne plány aktualizované",
     companyDefault: "Predvolené pre firmu",
     noPlans: "Zatiaľ žiadne provízne plány.",
+    everyone: "Všetci bez vlastnej sadzby",
   },
   fields: {
     companyId: "Firma",

@@ -31,16 +31,16 @@ export const translations: typeof enTranslations = {
     title: "Ajouter transport ou douane au stock",
     titleShort: "Ajouter des frais d'approche",
     description:
-      "Répartit des frais de transport, de douane ou de manutention sur les lots d'une livraison. Lancez d'abord l'aperçu, puis désactivez-le pour comptabiliser.",
+      "Le transport, la douane ou la manutention augmentent le coût de votre stock. Choisissez les articles concernés.",
     success: "Frais d'approche enregistrés",
     submit: "Calculer",
     done: "{{reference}} ajouté au stock",
-    previewTitle: "Aperçu : rien n'est encore comptabilisé",
+    previewTitle: "Pas encore comptabilisé. Vérifiez la répartition.",
     summary:
       "{{inventory}} sur le stock restant, {{cogs}} en coût des ventes, pris sur {{account}}.",
     sourceSection: "Frais",
-    lotsSection: "Livraison",
-    bookingSection: "Écriture",
+    lotsSection: "Marchandise",
+    bookingSection: "Compte, date et note",
     defaultReference: "Frais d'approche",
     journalDescription: "Frais d'approche {{reference}}",
     cogsDescription:
@@ -81,6 +81,14 @@ export const translations: typeof enTranslations = {
         "Créez d'abord un compte de stock et un compte de coût des ventes dans le plan comptable.",
       postingFailed: "L'écriture n'a pas pu être comptabilisée.",
     },
+    action: "Ajouter à la valeur du stock",
+    lotsQuestion: "À quelle marchandise correspond ce coût ?",
+    lotsSearch: "Produit, lot ou livraison",
+    noLotsYet:
+      "Aucune marchandise reçue par lot. Enregistrez d'abord la réception avec un numéro de lot.",
+    lotLine:
+      "{{lot}}, reçu le {{date}}, reste {{left}} sur {{received}}, {{value}}",
+    weight: "Poids de {{lot}}",
   },
   fields: {
     companyId: "Société",
@@ -94,9 +102,10 @@ export const translations: typeof enTranslations = {
     amountHint: "Montant HT dans la devise de la société.",
     method: "Répartir",
     methodHint:
-      "Valeur : selon la valeur d'achat de chaque lot. Quantité : par unité. Poids : selon les poids saisis.",
-    receipt: "Référence de réception",
-    receiptHint: "Chaque lot reçu sous cette référence reçoit sa part.",
+      "Par valeur d'achat, par nombre de pièces ou par le poids saisi.",
+    receipt: "Ou une livraison entière",
+    receiptHint:
+      "Le numéro de la réception. Tous ses articles reçoivent une part.",
     lotsInput: "Lots",
     lotsInputHint:
       "Numéros ou ID de lot, un par ligne. Pour une répartition au poids, ajoutez le poids : LOT-001 = 120",
@@ -107,7 +116,7 @@ export const translations: typeof enTranslations = {
     reference: "Référence",
     referenceHint: "Affichée sur l'écriture. Vide : le numéro de facture.",
     date: "Date comptable",
-    dateHint: "AAAA-MM-JJ. Vide : aujourd'hui.",
+    dateHint: "Vide signifie aujourd'hui.",
     datePlaceholder: "2026-12-31",
     note: "Note",
     preview: "Aperçu seulement",

@@ -60,6 +60,7 @@ export const translations: typeof enTranslations = {
     reconciliationSummary: "Überleitungsübersicht",
     assets: "Anlagegüter",
     schedule: "Steuerlicher Plan",
+    taxCostBasis: "Steuerliche Bemessungsgrundlage",
   },
   placeholders: {
     interruptedYears: "Jahre mit Komma trennen (z. B. 2027, 2028)",
@@ -166,8 +167,7 @@ export const translations: typeof enTranslations = {
       title: "Ungespeicherte Änderungen",
       description: "Es liegen ungespeicherte Änderungen am Steuerprofil vor.",
     },
-    invalidCostBasis:
-      "Die steuerliche Bemessungsgrundlage muss eine positive Ganzzahl in Cent sein.",
+    invalidCostBasis: "Geben Sie einen Betrag über 0 ein.",
     invalidStartYear: "Das Startjahr muss zwischen 1900 und 2999 liegen.",
     invalidStartMonth: "Der Startmonat muss zwischen 1 und 12 liegen.",
     invalidUsefulLife:

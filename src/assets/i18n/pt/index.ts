@@ -14,14 +14,18 @@ export const translations: typeof enTranslations = {
       "Confira os dados do bem, o valor contábil projetado e a situação da verificação fiscal.",
   },
   create: {
-    title: "Registrar aquisição",
+    title: "Adicionar um ativo imobilizado",
     description:
-      "Informe o custo de aquisição e atribua um número de patrimônio na empresa.",
+      "Registre o que a empresa comprou para usar por anos: preço, local, responsável e, depois, a depreciação.",
+    submit: "Adicionar ativo",
+    next: "O ativo está na sua lista. A compra ainda não foi contabilizada.",
+    book: "Contabilizar a compra",
   },
   edit: {
     title: "Editar bem",
     description:
       "Corrija os dados da aquisição antes de colocar o bem em uso. Durante o uso, você ainda pode mudar o nome, o local e o responsável.",
+    submit: "Salvar",
   },
   commission: {
     title: "Colocar em uso",
@@ -38,9 +42,9 @@ export const translations: typeof enTranslations = {
     id: "ID do bem",
     inventoryNumber: "Número de patrimônio",
     name: "Nome do bem",
-    acquisitionCost: "Custo de aquisição",
-    currency: "Código da moeda",
-    acquiredOn: "Data de aquisição",
+    acquisitionCost: "Preço de compra sem imposto",
+    currency: "Moeda",
+    acquiredOn: "Comprado em",
     location: "Localização",
     responsiblePerson: "Pessoa responsável",
     status: "Situação",

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -41,12 +42,15 @@ export function AssetActionForm({
   description,
   companyId,
   savedId,
+  next,
   children,
 }: {
   title: ActionTitle;
   description: ActionDescription;
   companyId?: string;
   savedId?: string;
+  /** What still has to happen after saving. */
+  next?: { message: string; action: ReactNode };
   children: ReactNode;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof detail.GET>();
@@ -63,22 +67,24 @@ export function AssetActionForm({
           <ResultBanner
             variant="success"
             title={t("feedback.done")}
-            message={savedId}
+            message={showActions ? next?.message : savedId}
           />
           {showActions && companyId && (
-            <Button
-              type="button"
-              variant="outline"
-              className="self-start"
-              onClick={() =>
-                navigation.push(detail.GET, {
-                  data: { companyId },
-                  urlPathParams: { assetId: savedId },
-                })
-              }
-            >
-              {t("detail.title")}
-            </Button>
+            <Div className="flex flex-wrap gap-2">
+              {next?.action}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  navigation.push(detail.GET, {
+                    data: { companyId },
+                    urlPathParams: { assetId: savedId },
+                  })
+                }
+              >
+                {t("detail.title")}
+              </Button>
+            </Div>
           )}
         </>
       ) : (

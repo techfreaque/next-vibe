@@ -23,8 +23,13 @@ const pg = new PGlite();
 const db = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db }));
 
-const { AssetLifecyclePostRepository } = await import("./post/repository");
-const { AssetLifecycleListRepository } = await import("./list/repository");
+let AssetLifecyclePostRepository: (typeof import("./post/repository"))["AssetLifecyclePostRepository"];
+let AssetLifecycleListRepository: (typeof import("./list/repository"))["AssetLifecycleListRepository"];
+
+beforeAll(async () => {
+  ({ AssetLifecyclePostRepository } = await import("./post/repository"));
+  ({ AssetLifecycleListRepository } = await import("./list/repository"));
+});
 
 const logger = createEndpointLogger(false, defaultLocale);
 const accountantId = crypto.randomUUID();

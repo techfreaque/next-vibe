@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
     success: "कमीशन प्लान अपडेट हो गए",
     companyDefault: "कंपनी का डिफ़ॉल्ट",
     noPlans: "अभी कोई कमीशन प्लान नहीं है।",
+    everyone: "जिनकी अपनी दर नहीं है, वे सभी",
   },
   fields: {
     companyId: "कंपनी",

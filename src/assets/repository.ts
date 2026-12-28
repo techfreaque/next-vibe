@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, ne, type SQL, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
@@ -13,6 +13,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { journalEntries } from "@/chart-of-accounts/db";
+import { JournalEntryStatus } from "@/chart-of-accounts/enum";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyMemberRoleDB } from "@/companies/enum";
 import { ledgerDecimalUnits } from "@/finance/monthly-profit/amount";
@@ -478,11 +480,17 @@ export class AssetRepository {
         const [lowValueExpense] = await tx
           .select({ id: fixedAssetLifecycleEvents.id })
           .from(fixedAssetLifecycleEvents)
+          .innerJoin(
+            journalEntries,
+            eq(journalEntries.id, fixedAssetLifecycleEvents.journalEntryId),
+          )
           .where(
             and(
               eq(fixedAssetLifecycleEvents.companyId, companyId),
               eq(fixedAssetLifecycleEvents.assetId, asset.id),
               eq(fixedAssetLifecycleEvents.eventType, "LOW_VALUE_EXPENSE"),
+              // Reversed in the books: the asset is open again.
+              ne(journalEntries.status, JournalEntryStatus.REVERSED),
             ),
           )
           .limit(1);

@@ -21,6 +21,7 @@ import {
   journalEntryLines,
 } from "@/chart-of-accounts/db";
 import {
+  JournalEntryStatus,
   JournalSourceType,
   LineType,
   PeriodStatus,
@@ -340,11 +341,17 @@ export class AssetLifecyclePostRepository {
         const [lowValueExpense] = await tx
           .select({ id: fixedAssetLifecycleEvents.id })
           .from(fixedAssetLifecycleEvents)
+          .innerJoin(
+            journalEntries,
+            eq(journalEntries.id, fixedAssetLifecycleEvents.journalEntryId),
+          )
           .where(
             and(
               eq(fixedAssetLifecycleEvents.companyId, data.companyId),
               eq(fixedAssetLifecycleEvents.assetId, asset.id),
               eq(fixedAssetLifecycleEvents.eventType, "LOW_VALUE_EXPENSE"),
+              // Reversed in the books: the asset is open again.
+              ne(journalEntries.status, JournalEntryStatus.REVERSED),
             ),
           )
           .limit(1);

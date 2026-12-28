@@ -14,14 +14,18 @@ export const translations: typeof enTranslations = {
       "Consultez les données du bien, sa valeur comptable prévisionnelle et le statut de la vérification fiscale.",
   },
   create: {
-    title: "Enregistrer une acquisition",
+    title: "Ajouter une immobilisation",
     description:
-      "Saisissez le coût d’acquisition et attribuez un numéro d’inventaire dans l’entreprise.",
+      "Gardez la trace de ce que votre entreprise a acheté pour des années : prix, lieu, responsable, puis l'amortissement.",
+    submit: "Ajouter le bien",
+    next: "Le bien figure dans votre liste. L'achat n'est pas encore comptabilisé.",
+    book: "Comptabiliser l'achat",
   },
   edit: {
     title: "Modifier la fiche",
     description:
       "Corrigez les données d’acquisition avant la mise en service. Vous pouvez encore modifier le nom, l’emplacement ou le responsable après la mise en service.",
+    submit: "Enregistrer",
   },
   commission: {
     title: "Mettre en service",
@@ -38,9 +42,9 @@ export const translations: typeof enTranslations = {
     id: "Identifiant du bien",
     inventoryNumber: "Numéro d’inventaire",
     name: "Nom du bien",
-    acquisitionCost: "Coût d’acquisition",
-    currency: "Code devise",
-    acquiredOn: "Date d’acquisition",
+    acquisitionCost: "Prix d'achat hors TVA",
+    currency: "Devise",
+    acquiredOn: "Acheté le",
     location: "Emplacement",
     responsiblePerson: "Responsable",
     status: "Statut",

@@ -29,16 +29,16 @@ export const translations = {
     title: "Add freight or duty to stock",
     titleShort: "Add landed cost",
     description:
-      "Spreads a freight, customs or handling cost over the lots of a delivery. Run it as a preview first, then switch preview off to book it.",
+      "Freight, customs or handling makes your stock more expensive. Choose the goods it belongs to.",
     success: "Landed cost saved",
     submit: "Calculate",
     done: "{{reference}} added to stock",
-    previewTitle: "Preview: nothing booked yet",
+    previewTitle: "Not booked yet. Check the split below.",
     summary:
       "{{inventory}} onto stock still on hand, {{cogs}} to cost of goods sold, taken from {{account}}.",
     sourceSection: "Cost",
-    lotsSection: "Delivery",
-    bookingSection: "Booking",
+    lotsSection: "Goods",
+    bookingSection: "Account, date and note",
     defaultReference: "Landed cost",
     journalDescription: "Landed cost {{reference}}",
     cogsDescription: "Landed cost {{reference}} on goods already sold",
@@ -75,6 +75,14 @@ export const translations = {
         "Set up an inventory account and a cost of goods sold account in the chart of accounts first.",
       postingFailed: "The journal entry could not be posted.",
     },
+    action: "Add to stock value",
+    lotsQuestion: "Which goods did the cost bring in?",
+    lotsSearch: "Product, batch or delivery",
+    noLotsYet:
+      "No goods received as a batch yet. Receive the goods with a batch number first.",
+    lotLine:
+      "{{lot}}, received {{date}}, {{left}} of {{received}} left, {{value}}",
+    weight: "Weight of {{lot}}",
   },
   fields: {
     companyId: "Company",
@@ -88,9 +96,10 @@ export const translations = {
     amountHint: "Net amount in the company currency, without VAT.",
     method: "Split by",
     methodHint:
-      "Value: by purchase value of each lot. Quantity: per unit. Weight: by the weights you enter.",
-    receipt: "Receipt reference",
-    receiptHint: "All lots received under this reference get a share.",
+      "By purchase value, by number of pieces, or by a weight you enter.",
+    receipt: "Or a whole delivery",
+    receiptHint:
+      "The number written on the goods receipt. All its goods get a share.",
     lotsInput: "Lots",
     lotsInputHint:
       "Lot numbers or IDs, one per line. For split by weight add the weight: LOT-001 = 120",
@@ -101,7 +110,7 @@ export const translations = {
     reference: "Reference",
     referenceHint: "Shown on the journal entry. Empty uses the bill number.",
     date: "Booking date",
-    dateHint: "YYYY-MM-DD. Empty means today.",
+    dateHint: "Empty means today.",
     datePlaceholder: "2026-12-31",
     note: "Note",
     preview: "Preview only",

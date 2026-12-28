@@ -63,7 +63,10 @@ const { POST } = createEndpoint({
       }),
       userId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        listEndpoint: async () =>
+          (await import("@/users/list/definition")).default.GET,
+        labelField: "email",
         label: "admin.payouts.manual.userId",
         schema: z.uuid(),
       }),

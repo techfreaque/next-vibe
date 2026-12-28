@@ -14,14 +14,18 @@ export const translations: typeof enTranslations = {
       "Skontrolujte údaje o majetku, plánovanú účtovnú hodnotu a stav daňového overenia.",
   },
   create: {
-    title: "Evidovať obstaranie",
+    title: "Pridať dlhodobý majetok",
     description:
-      "Zadajte obstarávaciu cenu a prideľte majetku inventárne číslo v rámci firmy.",
+      "Zaznamenajte, čo firma kúpila na roky: cenu, miesto, zodpovednú osobu a neskôr odpisy.",
+    submit: "Pridať majetok",
+    next: "Majetok je vo vašom zozname. Kúpa ešte nie je zaúčtovaná.",
+    book: "Zaúčtovať kúpu",
   },
   edit: {
     title: "Upraviť majetok",
     description:
       "Údaje o obstaraní opravte pred zaradením do užívania. Názov, umiestnenie a zodpovednú osobu môžete meniť aj počas používania.",
+    submit: "Uložiť",
   },
   commission: {
     title: "Zaradiť do užívania",
@@ -38,9 +42,9 @@ export const translations: typeof enTranslations = {
     id: "Identifikátor majetku",
     inventoryNumber: "Inventárne číslo",
     name: "Názov majetku",
-    acquisitionCost: "Obstarávacia cena",
-    currency: "Kód meny",
-    acquiredOn: "Dátum obstarania",
+    acquisitionCost: "Kúpna cena bez DPH",
+    currency: "Mena",
+    acquiredOn: "Kúpené dňa",
     location: "Umiestnenie",
     responsiblePerson: "Zodpovedná osoba",
     status: "Stav",

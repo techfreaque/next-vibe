@@ -3,12 +3,13 @@
 import { Div } from "next-vibe/ui/components/div";
 import {
   useWidgetForm,
+  useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect } from "react";
 
 import {
   AssetActionAvailability,
@@ -17,6 +18,7 @@ import {
   useAssetActionDetail,
   useAssetActionRevision,
 } from "../../action-form";
+import { AssetAmountField } from "../../amount-field";
 import { AssetStatus } from "../../enum";
 import type definitions from "./definition";
 
@@ -27,6 +29,7 @@ export function AssetCommissionWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definitions.POST>();
   const form = useWidgetForm<typeof definitions.POST>();
+  const t = useWidgetTranslation<typeof definitions.POST>();
   const companyId = form.watch("companyId");
   const assetId = form.watch("assetId");
   const revision = form.watch("revision");
@@ -34,6 +37,23 @@ export function AssetCommissionWidget({
   useAssetActionRevision(detail, revision, (value) =>
     form.setValue("revision", value),
   );
+
+  // Most assets start on the day they are entered and end at zero.
+  useEffect(() => {
+    if (!detail) {
+      return;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const start = today < detail.acquiredOn ? detail.acquiredOn : today;
+    for (const name of ["commissionedOn", "depreciationStartOn"] as const) {
+      if (!form.getValues(name)) {
+        form.setValue(name, start, { shouldDirty: false });
+      }
+    }
+    if (!form.getValues("residualValue")) {
+      form.setValue("residualValue", "0", { shouldDirty: false });
+    }
+  }, [detail, form]);
 
   const stale = Boolean(detail && revision && detail.revision !== revision);
   const allowed = Boolean(
@@ -67,11 +87,17 @@ export function AssetCommissionWidget({
             />
             <NumberFieldWidget
               fieldName="usefulLifeMonths"
+              presentation="quantity"
               field={children.usefulLifeMonths}
             />
-            <TextFieldWidget
-              fieldName="residualValue"
-              field={children.residualValue}
+            <AssetAmountField
+              label={t("fields.residualValue")}
+              value={form.watch("residualValue")}
+              currency={detail?.currency}
+              invalid={Boolean(form.formState.errors.residualValue)}
+              onChange={(value) =>
+                form.setValue("residualValue", value, { shouldDirty: true })
+              }
             />
           </Div>
           <SubmitButtonWidget<typeof definitions.POST>

@@ -230,8 +230,7 @@ export const translations: typeof enTranslations = {
     suggestedVendorHint:
       "Facoltativo. Viene usato quando la richiesta diventa un ordine.",
     currency: "Valuta",
-    currencyHint:
-      "Tre lettere, es. EUR. Se vuoto, si usa la valuta dell'azienda.",
+    currencyHint: "Se vuoto, si usa la valuta dell'azienda.",
     lines: "Articoli",
     item: "Articolo",
     quantity: "Quantità",

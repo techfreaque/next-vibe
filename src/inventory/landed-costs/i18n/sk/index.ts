@@ -31,16 +31,16 @@ export const translations: typeof enTranslations = {
     title: "Pripočítať dopravu alebo clo k zásobám",
     titleShort: "Pripočítať vedľajší náklad",
     description:
-      "Rozpočíta náklady na dopravu, clo alebo manipuláciu na šarže jednej dodávky. Najprv spustite náhľad, potom ho vypnite a zaúčtujte.",
+      "Doprava, clo alebo manipulácia predražujú tovar. Vyberte, ktorého tovaru sa týkajú.",
     success: "Vedľajší náklad uložený",
     submit: "Vypočítať",
     done: "{{reference}} pripočítané k zásobám",
-    previewTitle: "Náhľad: zatiaľ nič nezaúčtované",
+    previewTitle: "Zatiaľ nezaúčtované. Skontrolujte rozdelenie.",
     summary:
       "{{inventory}} na zásoby na sklade, {{cogs}} do nákladov na predaný tovar, z účtu {{account}}.",
     sourceSection: "Náklad",
-    lotsSection: "Dodávka",
-    bookingSection: "Zaúčtovanie",
+    lotsSection: "Tovar",
+    bookingSection: "Účet, dátum a poznámka",
     defaultReference: "Vedľajší náklad",
     journalDescription: "Vedľajší náklad {{reference}}",
     cogsDescription: "Vedľajší náklad {{reference}} na už predaný tovar",
@@ -78,6 +78,14 @@ export const translations: typeof enTranslations = {
         "Najprv si v účtovom rozvrhu založte účet zásob a účet nákladov na predaný tovar.",
       postingFailed: "Účtovný zápis sa nepodarilo zaúčtovať.",
     },
+    action: "Pripočítať k hodnote tovaru",
+    lotsQuestion: "Ktorého tovaru sa náklady týkajú?",
+    lotsSearch: "Produkt, šarža alebo dodávka",
+    noLotsYet:
+      "Zatiaľ neprišiel tovar so šaržou. Najprv zapíšte príjem s číslom šarže.",
+    lotLine:
+      "{{lot}}, prijaté {{date}}, zostáva {{left}} z {{received}}, {{value}}",
+    weight: "Hmotnosť {{lot}}",
   },
   fields: {
     companyId: "Firma",
@@ -90,10 +98,9 @@ export const translations: typeof enTranslations = {
     amount: "Suma",
     amountHint: "Suma bez DPH v mene firmy.",
     method: "Rozpočítať podľa",
-    methodHint:
-      "Hodnota: podľa nákupnej ceny šarže. Množstvo: na kus. Hmotnosť: podľa zadaných hmotností.",
-    receipt: "Číslo príjemky",
-    receiptHint: "Podiel dostane každá šarža prijatá pod týmto číslom.",
+    methodHint: "Podľa nákupnej hodnoty, počtu kusov alebo zadanej hmotnosti.",
+    receipt: "Alebo celá dodávka",
+    receiptHint: "Číslo príjmu tovaru. Každý jeho tovar dostane podiel.",
     lotsInput: "Šarže",
     lotsInputHint:
       "Čísla alebo ID šarží, jedno na riadok. Pri rozpočítaní podľa hmotnosti pridajte hmotnosť: LOT-001 = 120",
@@ -105,7 +112,7 @@ export const translations: typeof enTranslations = {
     referenceHint:
       "Zobrazí sa v účtovnom zápise. Prázdne použije číslo faktúry.",
     date: "Dátum zaúčtovania",
-    dateHint: "RRRR-MM-DD. Prázdne znamená dnes.",
+    dateHint: "Prázdne znamená dnes.",
     datePlaceholder: "2026-12-31",
     note: "Poznámka",
     preview: "Len náhľad",

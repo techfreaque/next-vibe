@@ -355,15 +355,15 @@ export const translations: typeof enTranslations = {
         submit: "Catat pencairan",
         description:
           "Catat pembayaran yang sudah dilakukan. Jumlahnya akan dipotong dari saldo komisi yang tersedia bagi pemberi referral.",
-        userId: "ID pengguna yang memberi referral",
+        userId: "Dibayarkan kepada",
         amountCents: "Jumlah dalam sen dolar AS",
+        amount: "Jumlah",
         currency: "Metode pembayaran",
         reference: "Referensi eksternal",
         referenceHelp:
           "Masukkan ID transaksi. Jika memakai alamat dompet yang sama lagi, tambahkan penanda unik untuk pembayaran tersebut.",
         paidOn: "Tanggal pembayaran",
-        paidOnHelp:
-          "Gunakan format YYYY-MM-DD. Kosongkan untuk memakai tanggal hari ini.",
+        paidOnHelp: "Kosongkan untuk tanggal hari ini.",
         note: "Catatan internal",
         allowBelowMinimum: "Izinkan pencairan di bawah batas minimum",
         sendEmail: "Kirim email ke penerima",

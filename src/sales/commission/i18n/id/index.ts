@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
     success: "Skema komisi diperbarui",
     companyDefault: "Bawaan perusahaan",
     noPlans: "Belum ada skema komisi.",
+    everyone: "Semua yang belum punya tarif sendiri",
   },
   fields: {
     companyId: "Perusahaan",

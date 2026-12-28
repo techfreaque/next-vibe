@@ -355,15 +355,15 @@ export const translations: typeof enTranslations = {
         submit: "Registrar pago",
         description:
           "Anote un pago que ya haya hecho. El importe se descontará de las comisiones disponibles de la persona que hizo la recomendación.",
-        userId: "ID de la cuenta que hizo la recomendación",
+        userId: "Pagado a",
         amountCents: "Importe en centavos de USD",
+        amount: "Importe",
         currency: "Método de pago",
         reference: "Referencia externa",
         referenceHelp:
           "Indique el ID de la transacción. Si vuelve a usar la misma dirección de monedero, añada un identificador único del pago.",
         paidOn: "Fecha del pago",
-        paidOnHelp:
-          "Use AAAA-MM-DD. Si deja el campo vacío, se registrará con la fecha de hoy.",
+        paidOnHelp: "Si lo deja vacío, se usa la fecha de hoy.",
         note: "Nota interna",
         allowBelowMinimum: "Permitir un pago por debajo del mínimo",
         sendEmail: "Avisar por correo",

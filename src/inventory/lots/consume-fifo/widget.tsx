@@ -15,6 +15,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
@@ -29,7 +30,9 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect } from "react";
+
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 
 import { ValuationNotice } from "../../stock/valuation-notice";
 import type definitions from "./definition";
@@ -46,6 +49,14 @@ export function InventoryLotConsumeFifoWidget({
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const showActions = interactive && !responseOnly;
+  const form = useWidgetForm<typeof definitions.POST>();
+  const requestKey = form.watch("idempotencyKey");
+  // Sent with the form so that a repeated click never takes the goods twice.
+  useEffect(() => {
+    if (showActions && !requestKey) {
+      form.setValue("idempotencyKey", crypto.randomUUID());
+    }
+  }, [form, requestKey, showActions]);
 
   const openList = (): void => {
     void (async (): Promise<void> => {
@@ -132,11 +143,6 @@ export function InventoryLotConsumeFifoWidget({
               data.currency,
               locale,
             )}
-          />
-          <DetailField
-            label={t("fields.idempotencyKey")}
-            value={data.idempotencyKeyOut}
-            mono
           />
         </DetailGrid>
         <SectionGroup title={t("consume.slicesTitle")}>
@@ -248,15 +254,12 @@ export function InventoryLotConsumeFifoWidget({
               />
               <NumberFieldWidget
                 fieldName="quantity"
+                presentation="quantity"
                 field={withValue(children.quantity, undefined, null)}
               />
               <TextFieldWidget
                 fieldName="movementReference"
                 field={withValue(children.movementReference, undefined, null)}
-              />
-              <TextFieldWidget
-                fieldName="idempotencyKey"
-                field={withValue(children.idempotencyKey, undefined, null)}
               />
               <BooleanFieldWidget
                 fieldName="includeExpired"
@@ -264,7 +267,7 @@ export function InventoryLotConsumeFifoWidget({
               />
             </Div>
             <TextareaFieldWidget fieldName="notes" field={children.notes} />
-            <EntityPickerFieldWidget
+            <AccountFieldWidget
               fieldName="counterAccountId"
               field={withValue(children.counterAccountId, undefined, null)}
             />

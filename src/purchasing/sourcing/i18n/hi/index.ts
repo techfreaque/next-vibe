@@ -221,7 +221,7 @@ export const translations: typeof enTranslations = {
     suggestedVendorHint:
       "वैकल्पिक। रिक्वेस्ट ऑर्डर बनने पर इसी सप्लायर का इस्तेमाल होता है।",
     currency: "करेंसी",
-    currencyHint: "तीन अक्षर, जैसे INR। खाली छोड़ने पर कंपनी की करेंसी लगेगी।",
+    currencyHint: "खाली छोड़ने पर कंपनी की करेंसी लगेगी।",
     lines: "आइटम",
     item: "आइटम",
     quantity: "मात्रा",

@@ -350,14 +350,15 @@ export const translations = {
         submit: "Record payout",
         description:
           "Record a payment you already made. The amount comes out of the referrer’s available earnings.",
-        userId: "Referrer user ID",
+        userId: "Paid to",
         amountCents: "Amount in US cents",
+        amount: "Amount",
         currency: "Payment method",
         reference: "External reference",
         referenceHelp:
           "Use a transaction ID. If you only have a wallet address, add a unique payment identifier when you reuse it.",
         paidOn: "Payment date",
-        paidOnHelp: "Use YYYY-MM-DD or leave blank for today.",
+        paidOnHelp: "Leave blank for today.",
         note: "Internal note",
         allowBelowMinimum: "Allow payout below the minimum",
         sendEmail: "Email the referrer",

@@ -14,14 +14,18 @@ export const translations: typeof enTranslations = {
       "Consulta i dati del cespite, il valore contabile previsto e lo stato della verifica fiscale.",
   },
   create: {
-    title: "Registra l’acquisizione",
+    title: "Aggiungi un cespite",
     description:
-      "Indica il costo di acquisto e assegna un numero d’inventario aziendale.",
+      "Tenga traccia di ciò che l'azienda ha comprato per usarlo anni: prezzo, luogo, responsabile e poi l'ammortamento.",
+    submit: "Aggiungi cespite",
+    next: "Il cespite è nell'elenco. L'acquisto non è ancora in contabilità.",
+    book: "Registra l'acquisto in contabilità",
   },
   edit: {
     title: "Modifica cespite",
     description:
       "Correggi i dati di acquisto prima della messa in servizio. Durante l’uso puoi ancora cambiare nome, ubicazione e responsabile.",
+    submit: "Salva",
   },
   commission: {
     title: "Metti in servizio",
@@ -38,9 +42,9 @@ export const translations: typeof enTranslations = {
     id: "ID cespite",
     inventoryNumber: "Numero d’inventario",
     name: "Nome del cespite",
-    acquisitionCost: "Costo di acquisto",
-    currency: "Codice valuta",
-    acquiredOn: "Data di acquisto",
+    acquisitionCost: "Prezzo di acquisto senza IVA",
+    currency: "Valuta",
+    acquiredOn: "Acquistato il",
     location: "Ubicazione",
     responsiblePerson: "Responsabile",
     status: "Stato",
