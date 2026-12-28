@@ -1464,7 +1464,8 @@ export function unwrapSelfToolEnvelope(
   schemaFields: readonly string[],
   args: ArgsRecord,
 ): ArgsRecord {
-  if (!schemaFields.includes("input") && !schemaFields.includes("toolName")) {
+  const ownsToolName = schemaFields.includes("toolName");
+  if (!schemaFields.includes("input") && !ownsToolName) {
     args = findNestedSelfEnvelope(toolName, args) ?? args;
   }
   // glm-5.3 sent cortex-edit { input: "{\"path\": ..., \"newContent\": ...}",
@@ -1479,7 +1480,7 @@ export function unwrapSelfToolEnvelope(
   const target = viaDispatcher ? undefined : rawTarget;
   if (
     rawTarget === toolName &&
-    !schemaFields.includes("toolName") &&
+    !ownsToolName &&
     !Object.hasOwn(args, "input") &&
     Object.keys(outerFields).every(
       (key) => key === "callbackMode" || schemaFields.includes(key),
@@ -1491,7 +1492,9 @@ export function unwrapSelfToolEnvelope(
   }
   if (
     schemaFields.includes("input") ||
-    schemaFields.includes("toolName") ||
+    // A tool lookup can carry its toolName inside input as ordinary data.
+    // A toolName beside input may itself be the lookup, so leave it intact.
+    (ownsToolName && Object.hasOwn(args, "toolName")) ||
     !isRecord(input) ||
     (target !== undefined &&
       target !== toolName &&

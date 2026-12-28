@@ -1611,6 +1611,17 @@ describe("describeExecuteToolValidationStage", () => {
 });
 
 describe("unwrapSelfToolEnvelope", () => {
+  it("lifts a wrapped lookup without treating its toolName as the dispatcher target", () => {
+    const input = { toolName: "web-search" };
+    expect(
+      unwrapSelfToolEnvelope("tool-help", ["toolName"], { input }),
+    ).toEqual(input);
+    const direct = { toolName: "web-search", input };
+    expect(unwrapSelfToolEnvelope("tool-help", ["toolName"], direct)).toBe(
+      direct,
+    );
+  });
+
   it("recognizes the same envelope on a direct tool without discarding fields", () => {
     const toolName = "rename-thread";
     const input = { title: "Work plan", userRequested: true };
