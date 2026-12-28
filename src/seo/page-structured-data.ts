@@ -13,6 +13,12 @@ import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { canonicalSeoLocale } from "next-vibe/core/i18n/core/seo-locales";
 import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 
+import { scopedTranslation as blogScopedTranslation } from "@/_pages/story/blog/i18n";
+import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
+import {
+  BLOG_POST_DATES,
+  type BlogPostSlug,
+} from "@/_pages/story/blog/posts-meta";
 import { FOUNDED_YEAR, GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import {
@@ -29,9 +35,6 @@ import {
 } from "@/products/platform-products";
 import { scopedTranslation } from "@/seo/i18n";
 
-import { scopedTranslation as blogScopedTranslation } from "../story/blog/i18n";
-import { getBlogPostCard } from "../story/blog/posts-cards";
-import { BLOG_POST_DATES, type BlogPostSlug } from "../story/blog/posts-meta";
 import { type BreadcrumbEntry, withHomeBreadcrumb } from "./breadcrumbs";
 
 const SCHEMA_CONTEXT = "https://schema.org";

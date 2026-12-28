@@ -24,10 +24,7 @@ import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import {
-  buildBreadcrumbList,
-  pageUrl,
-} from "@/_pages/_components/structured-data";
+import { buildBreadcrumbList, pageUrl } from "@/seo/page-structured-data";
 
 import {
   ArticleBody,

@@ -47,11 +47,11 @@ import {
   SESSION_HINT_COOKIE_NAME,
 } from "@/env/constants";
 import { scopedTranslation } from "@/seo/i18n";
+import { buildSiteStructuredData } from "@/seo/page-structured-data";
 import { HintedSessionNotice } from "@/user/public/verify-email/hinted-session-notice";
 import { SessionEmailBanner } from "@/user/public/verify-email/session-banner";
 import { sessionNoticeRecipient } from "@/user/public/verify-email/session-notice";
 
-import { buildSiteStructuredData } from "./_components/structured-data";
 import { RootProviders } from "./layout-shared";
 import { rootViewport } from "./layout-viewport";
 

@@ -15,12 +15,12 @@ import { JsonLd } from "next-vibe/ui/components/json-ld";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
-
 import {
   buildBreadcrumbList,
   organizationNode,
   pageUrl,
-} from "../../_components/structured-data";
+} from "@/seo/page-structured-data";
+
 import { scopedTranslation } from "./i18n";
 import { RefusalIndexClient } from "./page-client";
 

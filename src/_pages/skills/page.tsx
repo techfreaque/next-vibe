@@ -33,11 +33,8 @@ import type { JSX } from "react";
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { configScopedTranslation } from "@/env/i18n";
 import { getReferralRateParams } from "@/referral/config";
+import { buildBreadcrumbList, buildItemList } from "@/seo/page-structured-data";
 
-import {
-  buildBreadcrumbList,
-  buildItemList,
-} from "../_components/structured-data";
 import { buildBreadcrumbTrail } from "../story/_shared/breadcrumbs";
 import { GuideCardGrid } from "../story/blog/guide-links";
 import type { BlogPostSlug } from "../story/blog/posts-meta";

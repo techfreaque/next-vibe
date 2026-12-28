@@ -19,7 +19,7 @@ import { getCreditUnitPrice } from "@/products/credit-money";
 import { getSubscriptionTiers } from "@/products/repository-client";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 import {
   getModelFacts,
   isIndexableComparison,

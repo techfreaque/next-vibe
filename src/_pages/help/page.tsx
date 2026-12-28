@@ -20,8 +20,8 @@ import type { JSX } from "react";
 
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
-import { buildBreadcrumbList } from "../_components/structured-data";
 import {
   BreadcrumbTrail,
   buildBreadcrumbTrail,

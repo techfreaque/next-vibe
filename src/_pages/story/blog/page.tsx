@@ -21,11 +21,8 @@ import type { JSX } from "react";
 import { configScopedTranslation } from "@/env/i18n";
 import { NewsletterStatusRepository } from "@/newsletter/status/repository";
 import { getReferralRateParams } from "@/referral/config";
+import { buildBreadcrumbList, buildItemList } from "@/seo/page-structured-data";
 
-import {
-  buildBreadcrumbList,
-  buildItemList,
-} from "../../_components/structured-data";
 import { CONTAINER, Cta, CtaBand, PageHero } from "../_shared/marketing";
 import { formatCompareDate } from "../compare/_shared/compare-data";
 import {

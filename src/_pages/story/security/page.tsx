@@ -10,10 +10,10 @@ import { Strong } from "next-vibe/ui/components/strong";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
 import { contactClientRepository } from "@/contact/repository-client";
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
 import { LegalCard, LegalDocument, LegalList, LegalP } from "../_shared/legal";
 import { PrintButton } from "../_shared/print-button";

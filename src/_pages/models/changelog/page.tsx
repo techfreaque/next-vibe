@@ -24,8 +24,8 @@ import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
-import { buildBreadcrumbList } from "../../_components/structured-data";
 import { buildBreadcrumbTrail } from "../../story/_shared/breadcrumbs";
 import {
   Cta,

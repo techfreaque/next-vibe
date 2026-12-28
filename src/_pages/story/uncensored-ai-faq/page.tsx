@@ -36,9 +36,9 @@ import {
 import type { JSX, ReactNode } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
 import {
   ArticleBody,

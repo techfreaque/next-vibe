@@ -24,7 +24,8 @@ import type { JSX, ReactNode } from "react";
 import {
   blogPostBreadcrumbs,
   buildBlogPostStructuredData,
-} from "../../_components/structured-data";
+} from "@/seo/page-structured-data";
+
 import {
   RelatedGuides,
   RelatedModels,

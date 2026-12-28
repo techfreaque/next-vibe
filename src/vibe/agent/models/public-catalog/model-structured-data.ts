@@ -8,12 +8,12 @@ import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 
+import { getCreditUnitPrice } from "@/products/credit-money";
 import {
   buildBreadcrumbList,
   organizationId,
   pageUrl,
-} from "@/_pages/_components/structured-data";
-import { getCreditUnitPrice } from "@/products/credit-money";
+} from "@/seo/page-structured-data";
 
 import type { ModelFacts } from "./model-facts";
 import { tierPriceText } from "./model-format";

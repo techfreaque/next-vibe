@@ -32,6 +32,13 @@ import {
 import { API_KEY_MAX_ACTIVE, API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { scopedTranslation as apiKeysScopedTranslation } from "@/api-keys/i18n";
 import { configScopedTranslation } from "@/env/i18n";
+import {
+  buildBreadcrumbList,
+  defaultImage,
+  organizationNode,
+  pageUrl,
+  websiteId,
+} from "@/seo/page-structured-data";
 import { type CodeTab, CodeTabs } from "@/v1/reference/_components/code-tabs";
 import {
   autoCode,
@@ -60,13 +67,6 @@ import {
   V1_MAX_SPEECH_CHARACTERS,
 } from "@/v1/shared/constants";
 
-import {
-  buildBreadcrumbList,
-  defaultImage,
-  organizationNode,
-  pageUrl,
-  websiteId,
-} from "../../_components/structured-data";
 import {
   BreadcrumbTrail,
   buildBreadcrumbTrail,

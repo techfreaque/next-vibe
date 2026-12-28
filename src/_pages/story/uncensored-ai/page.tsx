@@ -33,7 +33,6 @@ import { H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { type AnswerAverages, averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
@@ -41,6 +40,7 @@ import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
 import { ArticleList } from "../_shared/article";
 import { buildBreadcrumbTrail } from "../_shared/breadcrumbs";

@@ -29,7 +29,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
 import {
   ArticleBody,

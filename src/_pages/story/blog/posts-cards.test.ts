@@ -5,7 +5,7 @@ import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   buildBlogPostStructuredData,
   pageUrl,
-} from "../../_components/structured-data";
+} from "@/seo/page-structured-data";
 import { buildLlmsTxt } from "@/seo/llms/build-llms";
 import { PRIORITY_SKILL_IDS } from "../../skill/[skillId]/seo-titles";
 import { guideCards, skillCards } from "./guide-cards";

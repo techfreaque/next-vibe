@@ -58,7 +58,7 @@ import {
   organizationId,
   pageUrl,
   websiteId,
-} from "@/_pages/_components/structured-data";
+} from "@/seo/page-structured-data";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

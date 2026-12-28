@@ -10,7 +10,6 @@ import { JsonLd, type JsonLdNode } from "next-vibe/ui/components/json-ld";
 import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
-import { buildPricingStructuredData } from "@/_pages/_components/structured-data";
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { resolveBillingLowCreditPackNudge } from "@/credits/low-credit-pack-nudge";
@@ -27,6 +26,7 @@ import {
 } from "@/payment/providers/whop/local-checkout/state";
 import { LOCAL_WHOP_CHECKOUT_PARAM } from "@/payment/providers/whop/local-checkout/urls";
 import { WhopLocalCheckoutWait } from "@/payment/providers/whop/local-checkout/widget";
+import { buildPricingStructuredData } from "@/seo/page-structured-data";
 
 import { generateSubscriptionMetadata } from "../metadata";
 import { subscriptionLoader } from "../shared-loader";

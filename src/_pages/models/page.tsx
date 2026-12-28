@@ -43,9 +43,9 @@ import type { JSX } from "react";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
 import { buildFaqStructuredData } from "../_components/faq-structured-data";
-import { buildBreadcrumbList } from "../_components/structured-data";
 import {
   CommercialUseOverview,
   type CommercialUseRow,

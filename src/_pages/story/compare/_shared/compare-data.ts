@@ -8,7 +8,8 @@ import {
   organizationNode,
   pageUrl,
   websiteId,
-} from "../../../_components/structured-data";
+} from "@/seo/page-structured-data";
+
 import type { scopedTranslation } from "../i18n";
 import {
   type Availability,

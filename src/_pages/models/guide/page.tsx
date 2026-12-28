@@ -7,6 +7,10 @@
 
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import {
+  ModelIcon,
+  TierBadge,
+} from "next-vibe/agent/models/public-catalog/model-badges";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -21,8 +25,8 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
-import { buildBreadcrumbList } from "../../_components/structured-data";
 import { buildBreadcrumbTrail } from "../../story/_shared/breadcrumbs";
 import { CardLink, PageHero } from "../../story/_shared/marketing";
 import { SITE_CONTAINER } from "../../story/constants";
@@ -30,7 +34,6 @@ import {
   ModelApiDocsLink,
   ModelPricingLink,
 } from "../_shared/model-research-links";
-import { ModelIcon, TierBadge } from "next-vibe/agent/models/public-catalog/model-badges";
 import {
   buildModelGuideData,
   MODEL_GUIDE_PATH,

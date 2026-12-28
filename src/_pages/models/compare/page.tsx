@@ -14,7 +14,8 @@ import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
-import { buildBreadcrumbList } from "../../_components/structured-data";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
+
 import { buildBreadcrumbTrail } from "../../story/_shared/breadcrumbs";
 import { CardLink, PageHero } from "../../story/_shared/marketing";
 import { SITE_CONTAINER } from "../../story/constants";
