@@ -176,7 +176,6 @@ export const resourceViewSchema = z.strictObject({
     heading: fieldKey.optional(),
     reference: fieldKey.optional(),
     priority: fieldList.optional(),
-    compactOpen: z.literal("record").optional(),
   }).optional(),
   columns: fieldList.optional(),
   filters: fieldPathList.optional(),
@@ -477,8 +476,6 @@ type AuthoredView<
     heading?: MatchingKey<TRow, string | number | null | undefined>;
     reference?: VisibleColumnKey<TFields, TRows, TRow>;
     priority?: VisibleColumnKey<TFields, TRows, TRow>[];
-    /** Open the record on a compact title tap, with a separate metadata preview. */
-    compactOpen?: "record";
   };
   columns?: VisibleColumnKey<TFields, TRows, TRow>[];
   filters?: StringPath<TRequest>[];

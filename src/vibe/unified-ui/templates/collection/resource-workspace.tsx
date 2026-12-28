@@ -150,7 +150,6 @@ export interface ResourceWorkspaceProps {
   titleColumn?: string;
   referenceColumn?: string;
   priorityColumns?: readonly string[];
-  openRecordOnCompact?: boolean;
   /** Column of the group field; kanban columns and card badges already show it. */
   groupColumn?: string;
   rows: readonly ResourceRowView[];
@@ -689,7 +688,6 @@ export function ResourceWorkspace({
   titleColumn,
   referenceColumn,
   priorityColumns,
-  openRecordOnCompact,
   groupColumn,
   rows,
   groups,
@@ -932,7 +930,7 @@ export function ResourceWorkspace({
         type="button"
         variant="ghost"
         size="unset"
-        className="size-9 shrink-0 text-muted-foreground hover:text-primary print:hidden"
+        className="relative z-10 size-9 shrink-0 text-muted-foreground hover:text-primary print:hidden"
         id={`${previewId}-${row.key}-${sheet}`}
         aria-label={collectionT("previewRecord", { name: row.title })}
         aria-expanded={previewRow === row}
@@ -1171,14 +1169,9 @@ export function ResourceWorkspace({
       <Div className="min-w-0 flex-1">
         {row.open ? (
           <Button type="button" variant="ghost" size="unset"
-            id={openRecordOnCompact ? undefined : `${previewId}-${row.key}-true`}
-            aria-label={openRecordOnCompact ? t("open", { name: row.title }) : collectionT("previewRecord", { name: row.title })}
-            aria-expanded={openRecordOnCompact ? undefined : previewRow === row}
-            className={cn(
-              "flex h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0.5 whitespace-normal p-0 text-start",
-              !openRecordOnCompact && "after:absolute after:inset-0",
-            )}
-            onClick={openRecordOnCompact ? row.open : () => openPreview(row, true)}>
+            aria-label={t("open", { name: row.title })}
+            className="flex h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0.5 p-0 text-start whitespace-normal after:absolute after:inset-0"
+            onClick={row.open}>
             <Span className="font-semibold break-words">{row.title}</Span>
             {row.reference && <Span className="break-words text-xs text-muted-foreground">{row.reference}</Span>}
             {compactColumns.filter(({ tag, align, id }) => priorityColumns?.includes(id) && !tag && align === "start" && !row.empty?.includes(id)).slice(0, 1).map(({ id }) => (
@@ -1192,7 +1185,7 @@ export function ResourceWorkspace({
           <Div key={id} className="text-xs tabular-nums">{row.cells[id]}</Div>
         ))}
       </Div>
-      {openRecordOnCompact && previewButton(row, true)}
+      {previewButton(row, true)}
     </Div>
   );
 

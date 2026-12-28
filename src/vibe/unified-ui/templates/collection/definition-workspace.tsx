@@ -1777,7 +1777,6 @@ export function DefinitionWorkspace({
       titleColumn={titleField}
       referenceColumn={referenceField}
       priorityColumns={presentation?.priority}
-      openRecordOnCompact={presentation?.compactOpen === "record"}
       groupColumn={group?.field}
       rows={rows}
       groups={columnGroups}
