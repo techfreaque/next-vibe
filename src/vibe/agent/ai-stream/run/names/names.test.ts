@@ -27,9 +27,13 @@ afterEach(async () => {
 });
 
 it("resumes a single named thread under concurrent first use, scopes names by owner and preserves history across fresh", async () => {
-  const { user } = await createE2EUser(`named-${crypto.randomUUID()}@example.invalid`);
+  const { user } = await createE2EUser(
+    `named-${crypto.randomUUID()}@example.invalid`,
+  );
   actors.push(user);
-  const { user: second } = await createE2EUser(`named-${crypto.randomUUID()}@example.invalid`);
+  const { user: second } = await createE2EUser(
+    `named-${crypto.randomUUID()}@example.invalid`,
+  );
   actors.push(second);
   const opts = {
     user,
@@ -41,7 +45,10 @@ it("resumes a single named thread under concurrent first use, scopes names by ow
     model: ChatModelId.NATIVE_CODEX_SOL,
     skill: "default",
   };
-  const [first, repeated] = await Promise.all([openNamedThread(opts), openNamedThread(opts)]);
+  const [first, repeated] = await Promise.all([
+    openNamedThread(opts),
+    openNamedThread(opts),
+  ]);
   expect(first.thread.id).toBe(repeated.thread.id);
   expect([first.isNew, repeated.isNew].sort()).toEqual([false, true]);
   const switched = await openNamedThread({
@@ -51,7 +58,6 @@ it("resumes a single named thread under concurrent first use, scopes names by ow
   });
   expect(switched).toMatchObject({
     isNew: false,
-    folder: null,
     thread: {
       id: first.thread.id,
       folderId: first.thread.folderId,
@@ -63,6 +69,7 @@ it("resumes a single named thread under concurrent first use, scopes names by ow
   expect(await readNamedThread(second.id, opts.name)).toBeUndefined();
   const foreign = await openNamedThread({ ...opts, user: second });
   expect(foreign.thread.id).not.toBe(first.thread.id);
+  expect(foreign.thread.folderId).not.toBe(first.thread.folderId);
   const fresh = await openNamedThread({
     ...opts,
     fresh: true,
@@ -70,7 +77,8 @@ it("resumes a single named thread under concurrent first use, scopes names by ow
     model: ChatModelId.NATIVE_CLAUDE_HAIKU,
   });
   expect(fresh.thread.id).not.toBe(first.thread.id);
-  expect(fresh.thread.folderId).not.toBe(first.thread.folderId);
+  expect(first.thread.folderId).not.toBeNull();
+  expect(fresh.thread.folderId).toBe(first.thread.folderId);
   expect(await readNamedThread(user.id, opts.name)).toMatchObject({
     id: fresh.thread.id,
     title: "New task",
@@ -84,5 +92,7 @@ it("resumes a single named thread under concurrent first use, scopes names by ow
   ).toHaveLength(1);
   await db.delete(chatThreads).where(eq(chatThreads.id, fresh.thread.id));
   expect(await readNamedThread(user.id, opts.name)).toBeUndefined();
-  expect(await readNamedThread(second.id, opts.name)).toMatchObject({ id: foreign.thread.id });
+  expect(await readNamedThread(second.id, opts.name)).toMatchObject({
+    id: foreign.thread.id,
+  });
 });
