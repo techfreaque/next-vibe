@@ -12,7 +12,7 @@ import type { JSX } from "react";
 
 import { scopedTranslation as notificationsTranslation } from "@/notifications/i18n";
 
-import { LocalePicker } from "../../../_components/locale-picker";
+import { LocalePicker } from "@/vibe/ui/locale-picker";
 import {
   HIDE_WHEN_SIGNED_IN,
   SHOW_WHEN_SIGNED_IN,

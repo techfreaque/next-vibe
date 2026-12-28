@@ -686,32 +686,35 @@ export const Markdown = memo(function Markdown({
 
         if (isTaskListItem) {
           return (
-            <li className="flex items-start gap-2.5 my-1.5 list-none -ml-6">
-              {React.Children.map(children, (child, index) => {
-                if (
-                  React.isValidElement<{
-                    type?: string;
-                    checked?: boolean;
-                    disabled?: boolean;
-                  }>(child) &&
-                  child.type === "input"
-                ) {
-                  const props = child.props;
-                  if (props.type === "checkbox") {
-                    return (
-                      <input
-                        key={index}
-                        type="checkbox"
-                        checked={props.checked}
-                        disabled={props.disabled}
-                        className="mt-1 h-4 w-4 rounded border-2 border-slate-300 dark:border-slate-600 text-primary dark:text-primary focus:ring-primary focus:ring-2 cursor-pointer disabled:cursor-not-allowed accent-primary dark:accent-primary transition-colors"
-                        readOnly
-                      />
-                    );
+            <li className="my-1.5 list-none -ml-6">
+              {/* The label names the box after its task. */}
+              <label className="flex items-start gap-2.5">
+                {React.Children.map(children, (child, index) => {
+                  if (
+                    React.isValidElement<{
+                      type?: string;
+                      checked?: boolean;
+                      disabled?: boolean;
+                    }>(child) &&
+                    child.type === "input"
+                  ) {
+                    const props = child.props;
+                    if (props.type === "checkbox") {
+                      return (
+                        <input
+                          key={index}
+                          type="checkbox"
+                          checked={props.checked}
+                          disabled={props.disabled}
+                          className="mt-1 h-4 w-4 rounded border-2 border-slate-300 dark:border-slate-600 text-primary dark:text-primary focus:ring-primary focus:ring-2 cursor-pointer disabled:cursor-not-allowed accent-primary dark:accent-primary transition-colors"
+                          readOnly
+                        />
+                      );
+                    }
                   }
-                }
-                return <span key={index}>{child}</span>;
-              })}
+                  return <span key={index}>{child}</span>;
+                })}
+              </label>
             </li>
           );
         }

@@ -145,6 +145,7 @@ export type InputProps<
   spellCheck?: boolean;
   accept?: string;
   multiple?: boolean;
+  onFileReadError?: (error: Error) => void;
   onChange?: (e: InputChangeEvent<T>) => void;
   onChangeText?: (text: string) => void;
   onBlur?: (e: InputFocusEvent<T>) => void;
@@ -166,6 +167,10 @@ export type InputProps<
   "aria-label"?: string;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
+  role?: string;
+  "aria-expanded"?: boolean;
+  "aria-controls"?: string;
+  "aria-activedescendant"?: string;
 } & StyleType;
 
 const keyboardInputModes = {
@@ -223,6 +228,7 @@ function Input<T extends WebInputType = undefined>({
   spellCheck,
   accept,
   multiple,
+  onFileReadError,
   onChange,
   onChangeText,
   onBlur,
@@ -286,6 +292,10 @@ function Input<T extends WebInputType = undefined>({
       )}
       style={style}
       {...restProps}
+      onError={
+        onFileReadError &&
+        (() => onFileReadError(new Error("Could not read the selected file")))
+      }
       onChange={(e) => {
         const rawValue = e.target.value;
         const typedValue = parseInputValue<T>(type, rawValue);

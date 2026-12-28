@@ -137,20 +137,22 @@ const Footer: React.FC<FooterProps> = ({
                 }
               />
             </P>
-            <P className="text-sm text-muted-foreground max-w-xs">
-              <SiteModelCountText
-                text={t("footer.privacyTagline", {
-                  modelCount: totalModelCount,
-                })}
-                adminText={
-                  adminModelCount === undefined
-                    ? undefined
-                    : t("footer.privacyTagline", {
-                        modelCount: adminModelCount,
-                      })
-                }
-              />
-            </P>
+            {totalModelCount > 0 && (
+              <P className="text-sm text-muted-foreground max-w-xs">
+                <SiteModelCountText
+                  text={t("footer.privacyTagline", {
+                    modelCount: totalModelCount,
+                  })}
+                  adminText={
+                    adminModelCount === undefined
+                      ? undefined
+                      : t("footer.privacyTagline", {
+                          modelCount: adminModelCount,
+                        })
+                  }
+                />
+              </P>
+            )}
           </Div>
 
           {/* Platform Links */}

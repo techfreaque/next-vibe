@@ -66,7 +66,8 @@ export class LiveTextRuns {
   gaps(data: WidgetData): string[] {
     return messageRecords(data).flatMap((message) => {
       const id = message["id"];
-      return typeof id === "string" && this.join(id, message["content"]) === null
+      return typeof id === "string" &&
+        this.join(id, message["content"]) === null
         ? [id]
         : [];
     });

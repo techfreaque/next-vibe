@@ -318,3 +318,31 @@ export function htmlLang(locale: CountryLanguage): string {
   const { language, country } = getLanguageAndCountryFromLocale(locale);
   return country === "GLOBAL" ? language : locale;
 }
+
+/** "3 days ago", "yesterday", "in 2 hours". */
+export function formatRelativeDate(
+  date: Date | string,
+  locale: string,
+): string {
+  const diffMs = new Date(date).getTime() - Date.now();
+  const abs = Math.abs(diffMs);
+  const relative = new Intl.RelativeTimeFormat(stableIntlLocale(locale), {
+    numeric: "auto",
+  });
+  const minute = 60_000;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+  if (abs < hour) {
+    return relative.format(Math.round(diffMs / minute), "minute");
+  }
+  if (abs < day) {
+    return relative.format(Math.round(diffMs / hour), "hour");
+  }
+  if (abs < 30 * day) {
+    return relative.format(Math.round(diffMs / day), "day");
+  }
+  if (abs < 365 * day) {
+    return relative.format(Math.round(diffMs / (30 * day)), "month");
+  }
+  return relative.format(Math.round(diffMs / (365 * day)), "year");
+}

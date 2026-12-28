@@ -7,6 +7,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { JSX } from "react";
 
+import type { subscribeToChannel } from "../../realtime/client/client";
+
 /**
  * Prod report 2026-12-05 (Android Chrome): back from another tab, the answer
  * had finished on the server but the chat still showed it running. When the
@@ -28,35 +30,37 @@ void mock.module("../../realtime/client/client", () => ({
   registerWsTicketProvider: (): (() => void) => (): void => undefined,
   registerEventStreamTransport: (): (() => void) => (): void => undefined,
   subscribeToChannel: (
-    _channel: string,
-    event: string,
-    listener: () => void,
+    ...[
+      ,
+      event,
+      onEvent,
+      onGap,
+      ,
+      ,
+      ,
+      ,
+      ,
+      canReadServerSnapshot = (): boolean => true,
+    ]: Parameters<typeof subscribeToChannel>
   ): (() => void) => {
     subscribeCount++;
-    if (event === "account-collection-changed") {
+    const isCollection = event === "account-collection-changed";
+    const listener = (): void => onEvent({});
+    if (isCollection) {
       collectionListeners.add(listener);
-      return (): void => {
-        collectionListeners.delete(listener);
-      };
     }
-    return (): void => undefined;
-  },
-  hasChannelListener: (): boolean => collectionListeners.size > 0,
-  getChannelCursor: (): number | null => null,
-  onChannelResync: (
-    _channel: string,
-    handler: () => void,
-    canReadServerSnapshot: () => boolean = () => true,
-  ): (() => void) => {
+    const handler = (): void => onGap({ freshReadRequired: true });
     const entry = { handler, canReadServerSnapshot };
     resyncHandlers.push(entry);
     return (): void => {
-      const idx = resyncHandlers.indexOf(entry);
-      if (idx !== -1) {
-        resyncHandlers.splice(idx, 1);
+      if (isCollection) {
+        collectionListeners.delete(listener);
       }
+      resyncHandlers.splice(resyncHandlers.indexOf(entry), 1);
     };
   },
+  hasChannelListener: (): boolean => collectionListeners.size > 0,
+  getChannelCursor: (): number | null => null,
 }));
 void mock.module("../../realtime/core/channel", () => ({
   buildWsChannel: (): string => "ws-path-channel",
@@ -118,12 +122,10 @@ async function mountSubscription(
 }> {
   const { act } = await import("react");
   const { createRoot } = await import("react-dom/client");
-  const { useEndpointSubscription } = await import(
-    "./use-endpoint-subscription"
-  );
-  const { default: messagesDefinition } = await import(
-    "../../agent/chat/threads/[threadId]/messages/definition"
-  );
+  const { useEndpointSubscription } =
+    await import("./use-endpoint-subscription");
+  const { default: messagesDefinition } =
+    await import("../../agent/chat/threads/[threadId]/messages/definition");
   function Subscriber({
     readEnabled,
     threadId,
@@ -222,9 +224,8 @@ describe("useEndpointSubscription resync replays missed side effects", () => {
   });
 
   it("clears a stuck stop state only after a fresh idle response", async () => {
-    const { useAIStreamStore } = await import(
-      "../../agent/ai-stream/stream/hooks/store"
-    );
+    const { useAIStreamStore } =
+      await import("../../agent/ai-stream/stream/hooks/store");
     const { queryClient } = await import("./store");
     const response = (streamingState: string) => ({
       success: true,
@@ -293,7 +294,9 @@ describe("useEndpointSubscription resync replays missed side effects", () => {
     try {
       expect(resyncHandlers.length).toBeGreaterThan(0);
       expect(
-        resyncHandlers.every((entry) => entry.canReadServerSnapshot() === false),
+        resyncHandlers.every(
+          (entry) => entry.canReadServerSnapshot() === false,
+        ),
       ).toBe(true);
 
       // Provisional thread: tab resume or replay gap must not GET the server yet.
@@ -318,9 +321,8 @@ describe("useEndpointSubscription resync replays missed side effects", () => {
   });
 
   it("reuses an already in-flight fetch on tab-resume resync instead of spawning an overlapping duplicate", async () => {
-    const { useAIStreamStore } = await import(
-      "../../agent/ai-stream/stream/hooks/store"
-    );
+    const { useAIStreamStore } =
+      await import("../../agent/ai-stream/stream/hooks/store");
     const { queryClient } = await import("./store");
     const response = {
       success: true,
@@ -418,15 +420,17 @@ describe("useEndpointSubscription resync replays missed side effects", () => {
   });
 });
 
-
 describe("account collection snapshots", () => {
   it("refreshes each mounted query for the collection on a change and gap", async () => {
     const { act } = await import("react");
     const { createRoot } = await import("react-dom/client");
     const { queryClient } = await import("./store");
-    const { useEndpointSubscription } = await import("./use-endpoint-subscription");
-    const { default: notifications } = await import("@/notifications/list/definition");
-    const { default: count } = await import("@/notifications/unread-count/definition");
+    const { useEndpointSubscription } =
+      await import("./use-endpoint-subscription");
+    const { default: notifications } =
+      await import("@/notifications/list/definition");
+    const { default: count } =
+      await import("@/notifications/unread-count/definition");
     const response = { success: true, data: {} };
     const queries = ["collection-inbox", "collection-count"].map((key) => {
       const queryFn = mock(() => Promise.resolve(response));
@@ -441,12 +445,30 @@ describe("account collection snapshots", () => {
 
     function Subscribers(): null {
       useEndpointSubscription(
-        notifications.GET, false, undefined, undefined, logger,
-        "collection-inbox", user, "en-US", true, undefined, "notifications",
+        notifications.GET,
+        false,
+        undefined,
+        undefined,
+        logger,
+        "collection-inbox",
+        user,
+        "en-US",
+        true,
+        undefined,
+        "notifications",
       );
       useEndpointSubscription(
-        count.GET, false, undefined, undefined, logger,
-        "collection-count", user, "en-US", true, undefined, "notifications",
+        count.GET,
+        false,
+        undefined,
+        undefined,
+        logger,
+        "collection-count",
+        user,
+        "en-US",
+        true,
+        undefined,
+        "notifications",
       );
       return null;
     }

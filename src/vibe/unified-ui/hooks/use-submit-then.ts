@@ -27,9 +27,7 @@ export function useSubmitThen(): UseSubmitThenReturn {
   const [isRunning, setIsRunning] = useState(false);
 
   const submitThen = useCallback(
-    async (
-      then: () => void | Promise<void>,
-    ): Promise<boolean | undefined> => {
+    async (then: () => void | Promise<void>): Promise<boolean | undefined> => {
       if (!submitAndWait || running.current) {
         return undefined;
       }

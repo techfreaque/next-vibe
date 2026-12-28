@@ -15,7 +15,7 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { useCallback, useEffect, useState } from "react";
 
-import { ThemeToggleMobile } from "../../../_components/theme-toggle";
+import { ThemeToggleMobile } from "@/vibe/ui/theme-toggle";
 import { scopedTranslation } from "../i18n";
 import { navLabelTranslation } from "../i18n/nav-labels";
 import { useSiteIsPublic } from "../site-session";

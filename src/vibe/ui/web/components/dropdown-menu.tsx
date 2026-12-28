@@ -218,6 +218,7 @@ export function DropdownMenuContent({
   style,
   sideOffset = 4,
   onClick,
+  onCloseAutoFocus,
   stopPropagation,
   ...props
 }: DropdownMenuContentProps): React.JSX.Element {
@@ -239,6 +240,15 @@ export function DropdownMenuContent({
               }
             : onClick
         }
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          // An item opened a dialog and the person types there already.
+          if (
+            document.activeElement?.closest("[role=dialog],[role=alertdialog]")
+          ) {
+            event.preventDefault();
+          }
+        }}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>

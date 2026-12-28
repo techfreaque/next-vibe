@@ -7,7 +7,9 @@ import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
 
-import contactDefinitions from "@/contact/definition";
+import contactDefinitions, {
+  type ContactRequestInput,
+} from "@/contact/definition";
 import { ContactFormWidget } from "@/contact/widget";
 
 export interface ContactFormSectionProps {
@@ -16,6 +18,8 @@ export interface ContactFormSectionProps {
   platform: Platform;
   /** Under a page heading: hide the widget's own title and intro. */
   embedded?: boolean;
+  /** Topic the form opens with; the sender can still change it. */
+  subject?: ContactRequestInput["subject"];
 }
 
 export function ContactFormSectionInner({
@@ -23,6 +27,7 @@ export function ContactFormSectionInner({
   user,
   platform,
   embedded = false,
+  subject,
 }: ContactFormSectionProps): JSX.Element {
   const logger = useLogger();
   return (
@@ -38,6 +43,11 @@ export function ContactFormSectionInner({
       locale={locale}
       user={user}
       platform={platform}
+      endpointOptions={
+        subject === undefined
+          ? undefined
+          : { create: { autoPrefillData: { subject } } }
+      }
     />
   );
 }

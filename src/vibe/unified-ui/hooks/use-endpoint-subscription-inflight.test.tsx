@@ -2,7 +2,15 @@
 /// <reference path="./jsdom.d.ts" />
 
 import { QueryObserver } from "@tanstack/react-query";
-import { afterAll, beforeAll, describe, expect, it, mock, spyOn } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { JSDOM } from "jsdom";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -34,25 +42,19 @@ void mock.module("../../realtime/client/client", () => ({
     channel: string,
     _event: string,
     handler: EventHandler,
+    onGap: (request: ChannelResyncRequest) => void,
   ): (() => void) => {
     const subscription = { channel, handler };
     eventHandlers.push(subscription);
+    resyncHandlers.push(onGap);
     return (): void => {
+      resyncHandlers.splice(resyncHandlers.indexOf(onGap), 1);
       eventHandlers.splice(eventHandlers.indexOf(subscription), 1);
     };
   },
   hasChannelListener: (channel: string): boolean =>
     eventHandlers.some((subscription) => subscription.channel === channel),
   getChannelCursor: (): number | null => null,
-  onChannelResync: (
-    _channel: string,
-    handler: (request: ChannelResyncRequest) => void,
-  ): (() => void) => {
-    resyncHandlers.push(handler);
-    return (): void => {
-      resyncHandlers.splice(resyncHandlers.indexOf(handler), 1);
-    };
-  },
 }));
 void mock.module("../../realtime/core/channel", () => ({
   buildWsChannel: (): string => "ws-path-channel",
@@ -148,7 +150,14 @@ function response(
 function deliver(eventName: string, responseData: WidgetData): void {
   for (const { handler } of [...eventHandlers]) {
     handler({
-      endpointPath: ["vibe", "agent", "chat", "threads", "[threadId]", "messages"],
+      endpointPath: [
+        "vibe",
+        "agent",
+        "chat",
+        "threads",
+        "[threadId]",
+        "messages",
+      ],
       endpointMethod: "GET",
       eventName,
       responseData,
@@ -167,7 +176,14 @@ function deliverOnce(
   payload?: WidgetData,
 ): void {
   eventHandlers[0]?.handler({
-    endpointPath: ["vibe", "agent", "chat", "threads", "[threadId]", "messages"],
+    endpointPath: [
+      "vibe",
+      "agent",
+      "chat",
+      "threads",
+      "[threadId]",
+      "messages",
+    ],
     endpointMethod: "GET",
     eventName,
     responseData,
@@ -186,12 +202,10 @@ async function settle(): Promise<void> {
 async function mountSubscription(): Promise<() => Promise<void>> {
   const { act } = await import("react");
   const { createRoot } = await import("react-dom/client");
-  const { useEndpointSubscription } = await import(
-    "./use-endpoint-subscription"
-  );
-  const { default: messagesDefinition } = await import(
-    "../../agent/chat/threads/[threadId]/messages/definition"
-  );
+  const { useEndpointSubscription } =
+    await import("./use-endpoint-subscription");
+  const { default: messagesDefinition } =
+    await import("../../agent/chat/threads/[threadId]/messages/definition");
   function Subscriber(): JSX.Element | null {
     useEndpointSubscription(
       messagesDefinition.GET,
@@ -225,7 +239,10 @@ function cachedMessages(
     return [];
   }
   return messages.flatMap((message) =>
-    message && typeof message === "object" && !Array.isArray(message) && !(message instanceof Date)
+    message &&
+    typeof message === "object" &&
+    !Array.isArray(message) &&
+    !(message instanceof Date)
       ? [{ id: message["id"], content: message["content"] }]
       : [],
   );
@@ -473,7 +490,8 @@ describe("useEndpointSubscription keeps events that arrive during a read", () =>
       expect(queryFn).toHaveBeenCalledTimes(1);
       expect(
         info.mock.calls.filter(
-          ([message]) => message === OperationalOutcome.WS_DELTA_FOR_UNKNOWN_ITEM,
+          ([message]) =>
+            message === OperationalOutcome.WS_DELTA_FOR_UNKNOWN_ITEM,
         ),
       ).toHaveLength(1);
       const cached = queryClient.getQueryData<{
@@ -524,7 +542,13 @@ describe("useEndpointSubscription keeps events that arrive during a read", () =>
       ).find(({ id }) => id === STEP_ONE_ID)?.content;
     try {
       await act();
-      return { shown: ((value) => () => value)(shown()), reads: () => reads };
+      return {
+        shown: (
+          (value) => () =>
+            value
+        )(shown()),
+        reads: () => reads,
+      };
     } finally {
       stopObserving();
       await unmount();

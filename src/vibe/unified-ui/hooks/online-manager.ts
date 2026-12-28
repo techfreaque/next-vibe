@@ -25,6 +25,7 @@ import {
   addWindowListener,
   getVisibilityState,
 } from "next-vibe/ui/lib/dom";
+import { useSyncExternalStore } from "react";
 
 export const ONLINE_RECONNECT_SETTLE_MS = 250;
 
@@ -36,6 +37,15 @@ export interface VisibilityAwareOnlineEnv {
   /** Schedule a timer and return a cancel function. */
   scheduleTimer: (callback: () => void, delayMs: number) => () => void;
   settleMs?: number;
+}
+
+/** Whether this device reaches the network, for parts that say so. */
+export function useIsOnline(): boolean {
+  return useSyncExternalStore(
+    (changed) => onlineManager.subscribe(changed),
+    () => onlineManager.isOnline(),
+    () => true,
+  );
 }
 
 declare global {

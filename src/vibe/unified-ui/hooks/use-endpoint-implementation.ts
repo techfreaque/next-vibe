@@ -320,11 +320,7 @@ export function useEndpoint<
     );
     const parsed = prefillSchema.safeParse(raw);
     return parsed.success ? parsed.data : undefined;
-  }, [
-    autoPrefillData,
-    options?.create?.autoPrefillData,
-    primaryEndpoint,
-  ]);
+  }, [autoPrefillData, options?.create?.autoPrefillData, primaryEndpoint]);
 
   const createUrlPathParams =
     options?.create?.urlPathParams ?? readUrlPathParams;

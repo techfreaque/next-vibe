@@ -22,6 +22,7 @@ export function ContactFormSection({
   user,
   platform,
   embedded = false,
+  subject,
 }: ContactFormSectionProps): JSX.Element {
   const containerRef = useRef<DivRefObject>(null);
   const [shouldLoad, setShouldLoad] = useState(!embedded);
@@ -63,6 +64,7 @@ export function ContactFormSection({
             user={user}
             platform={platform}
             embedded={embedded}
+            subject={subject}
           />
         </Suspense>
       ) : (

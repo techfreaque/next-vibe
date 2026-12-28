@@ -8,6 +8,7 @@ import { useTranslation } from "../../../core/i18n/core/client";
 import { cn } from "../../../unified-ui/_shared/cn";
 import { FormBoundaryReset } from "../../../unified-ui/_shared/form-nesting";
 import { scopedTranslation } from "../i18n";
+import { useFocusReturn } from "../lib/focus-return";
 import type { StyleType } from "../utils/style-type";
 import { Cross2Icon } from "./icons/Cross2Icon";
 
@@ -159,12 +160,15 @@ export function SheetContent({
   const { locale } = useTranslation();
   const { t } = scopedTranslation.scopedT(locale);
 
+  const focus = useFocusReturn(props);
+
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
         className={cn(sheetVariants({ side }), className)}
         {...props}
+        {...focus}
       >
         <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
           <Cross2Icon className="h-4 w-4" />

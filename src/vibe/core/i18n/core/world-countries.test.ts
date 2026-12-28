@@ -5,7 +5,7 @@ import { parseAcceptLanguage } from "next-vibe/identity/lead/accept-language";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
-import { getLocaleModel } from "@/_pages/_components/locale-picker/model";
+import { getLocaleModel } from "@/vibe/ui/locale-picker/model";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   buildGeoTable,
@@ -43,10 +43,7 @@ import {
   routeLocaleFor,
   toIntlLocale,
 } from "./language-utils";
-import {
-  formatCurrency,
-  getDefaultTimezone,
-} from "./localization-utils";
+import { formatCurrency, getDefaultTimezone } from "./localization-utils";
 import {
   getLocalizedCountryName,
   isCountryOptionSet,
@@ -154,12 +151,7 @@ describe("full world ISO 3166-1 alpha-2 (+ XK) country list", () => {
         const displayName = getLocalizedCountryName(code, language);
         expect(displayName.length, `${language}:${code}`).toBeGreaterThan(0);
         expect(displayName, `${language}:${code}`).not.toBe(code);
-        if (
-          code !== "DE" &&
-          code !== "PL" &&
-          code !== "FR" &&
-          code !== "US"
-        ) {
+        if (code !== "DE" && code !== "PL" && code !== "FR" && code !== "US") {
           const key = code.toLowerCase();
           expect(
             Object.entries(names).find(([k]) => k === key)?.[1],
@@ -244,10 +236,14 @@ describe("country selector models and searchable options", () => {
     expect(enOptions.some((opt) => opt.value === "VN")).toBe(true);
 
     expect(enOptions.map((o) => o.label)).toEqual(
-      enOptions.map((o) => o.label).toSorted((a, b) => a.localeCompare(b, "en")),
+      enOptions
+        .map((o) => o.label)
+        .toSorted((a, b) => a.localeCompare(b, "en")),
     );
     expect(deOptions.map((o) => o.label)).toEqual(
-      deOptions.map((o) => o.label).toSorted((a, b) => a.localeCompare(b, "de")),
+      deOptions
+        .map((o) => o.label)
+        .toSorted((a, b) => a.localeCompare(b, "de")),
     );
 
     expect(filterCountryOptions(deOptions, "Agypten")[0]?.value).toBe("EG");
@@ -257,10 +253,7 @@ describe("country selector models and searchable options", () => {
     // CountriesOptions detection + sorting keeps sentinel ALL first
     expect(isCountryOptionSet(CountriesOptions)).toBe(true);
     expect(
-      isCountryOptionSet([
-        { value: "ALL", label: "all" },
-        ...CountriesOptions,
-      ]),
+      isCountryOptionSet([{ value: "ALL", label: "all" }, ...CountriesOptions]),
     ).toBe(true);
     expect(isCountryOptionSet([{ value: "A", label: "a" }])).toBe(false);
 
@@ -308,9 +301,7 @@ describe("country detection for new and existing ISO codes", () => {
     }
 
     // Accept-Language preserves region tags for all ISO codes
-    expect(
-      parseAcceptLanguage("vi-VN,en-NG;q=0.9,sq-XK;q=0.8"),
-    ).toEqual({
+    expect(parseAcceptLanguage("vi-VN,en-NG;q=0.9,sq-XK;q=0.8")).toEqual({
       primary: "vi",
       top: "vi-VN,en-NG,sq-XK",
     });
@@ -340,7 +331,9 @@ describe("country detection for new and existing ISO codes", () => {
       priorLostFraudDisputes: 0,
     });
     expect(
-      riskMismatch.signals.some((signal) => signal.evidence.accountCountry === "XK"),
+      riskMismatch.signals.some(
+        (signal) => signal.evidence.accountCountry === "XK",
+      ),
     ).toBe(true);
   });
 });
@@ -418,24 +411,34 @@ describe("routing, SEO, defaults and ERP profiles remain unchanged", () => {
       detectLocale(makeReq("/en-XK/story"), middlewareOptions)?.locale,
     ).toBe("en-GLOBAL");
     expect(
-      detectLocale(makeReq("/story", { "cf-ipcountry": "VN" }), middlewareOptions)
-        ?.locale,
+      detectLocale(
+        makeReq("/story", { "cf-ipcountry": "VN" }),
+        middlewareOptions,
+      )?.locale,
     ).toBe("en-GLOBAL");
     expect(
-      detectLocale(makeReq("/story", { "cf-ipcountry": "XK" }), middlewareOptions)
-        ?.locale,
+      detectLocale(
+        makeReq("/story", { "cf-ipcountry": "XK" }),
+        middlewareOptions,
+      )?.locale,
     ).toBe("en-GLOBAL");
     expect(
-      detectLocale(makeReq("/story", { "cf-ipcountry": "NG" }), middlewareOptions)
-        ?.locale,
+      detectLocale(
+        makeReq("/story", { "cf-ipcountry": "NG" }),
+        middlewareOptions,
+      )?.locale,
     ).toBe("en-NG");
     expect(
-      detectLocale(makeReq("/story", { "cf-ipcountry": "KE" }), middlewareOptions)
-        ?.locale,
+      detectLocale(
+        makeReq("/story", { "cf-ipcountry": "KE" }),
+        middlewareOptions,
+      )?.locale,
     ).toBe("en-KE");
     expect(
-      detectLocale(makeReq("/story", { "cf-ipcountry": "AR" }), middlewareOptions)
-        ?.locale,
+      detectLocale(
+        makeReq("/story", { "cf-ipcountry": "AR" }),
+        middlewareOptions,
+      )?.locale,
     ).toBe("es-AR");
 
     const alternates = seoLanguageAlternates("https://unbottled.ai", "story");

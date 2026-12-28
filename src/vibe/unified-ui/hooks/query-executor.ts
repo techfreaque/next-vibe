@@ -1,6 +1,5 @@
+import { scopedTranslation as sharedScopedTranslation } from "next-vibe/core/i18n/shared";
 import { z } from "zod";
-
-import { scopedTranslation as sharedScopedTranslation } from "@/_pages/shared/i18n";
 
 import { type CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { EndpointErrorTypes } from "../../core/definition/enums";

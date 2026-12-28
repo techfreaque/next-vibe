@@ -63,7 +63,6 @@ import {
   type ChannelResyncRequest,
   getChannelCursor,
   hasChannelListener,
-  onChannelResync,
   registerEventStreamTransport,
   registerWsTicketProvider,
   subscribeToChannel,
@@ -773,6 +772,7 @@ export function useEndpointSubscription(
           pathChannel,
           "__event__",
           handleEvent,
+          (request) => catchUp(request),
           locale,
           logger,
           descriptor,
@@ -790,6 +790,7 @@ export function useEndpointSubscription(
           userChannel,
           "__event__",
           handleEvent,
+          (request) => catchUp(request),
           locale,
           logger,
           endpoint.channel?.scope === "resolved" ? descriptor : undefined,
@@ -1101,11 +1102,11 @@ export function useEndpointSubscription(
       // newly mounted filter/count. Its snapshot could predate the last signal.
       const channelAlreadyOpen = hasChannelListener(collectionChannel);
       unsubscribers.push(
-        onChannelResync(collectionChannel, resync, canReadServerSnapshot),
         subscribeToChannel(
           collectionChannel,
           ACCOUNT_COLLECTION_CHANGED,
           () => resync({ freshReadRequired: true }),
+          resync,
           locale,
           logger,
           resourceCollection?.channel === collectionChannel
@@ -1120,16 +1121,6 @@ export function useEndpointSubscription(
       if (channelAlreadyOpen) {
         resync({ freshReadRequired: true });
       }
-    }
-    if (pathChannelLive) {
-      unsubscribers.push(
-        onChannelResync(pathChannel, catchUp, canReadServerSnapshot),
-      );
-    }
-    if (userChannel) {
-      unsubscribers.push(
-        onChannelResync(userChannel, catchUp, canReadServerSnapshot),
-      );
     }
     // BFCache restore (pageshow with persisted=true): refetch server snapshot
     // even if WS had no replay cursor before pagehide or reconnects later.
