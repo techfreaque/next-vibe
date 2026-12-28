@@ -36,7 +36,11 @@ import "server-only";
 import type { JSONValue } from "ai";
 
 import { closedBodyEnd } from "../../provider-costs/body-end";
-import { isJsonRecord, parseJsonValue } from "./routing";
+import {
+  differentUpstreamHosts,
+  isJsonRecord,
+  parseJsonValue,
+} from "./routing";
 
 /** OpenRouter generation ids ("gen-<digits>-<alnum>"). Bounded for logs/URLs. */
 const GENERATION_ID = /^gen-[a-z0-9_-]{1,120}$/i;
@@ -399,6 +403,29 @@ export class OpenRouterGenerationAttempts {
       }
     }
     return hasTrackedAttempt ? null : untrackedId;
+  }
+
+  /** Only earlier attempts from this SDK request can prove a host switch. */
+  switchedHostForGeneration(generationId: string | null | undefined): boolean {
+    if (!generationId) {
+      return false;
+    }
+    const delivered = this.attempts.findLast(
+      (attempt) =>
+        attempt.chatRequest !== null && attempt.generationId === generationId,
+    );
+    return (
+      delivered !== undefined &&
+      this.attempts.some(
+        (previous) =>
+          previous.chatRequest === delivered.chatRequest &&
+          previous.attempt < delivered.attempt &&
+          differentUpstreamHosts(
+            previous.upstreamProvider,
+            delivered.upstreamProvider,
+          ),
+      )
+    );
   }
 
   /** Every body read and write started so far has settled (tests, shutdown). */

@@ -664,6 +664,11 @@ export async function runAbortHandler(
     completedCharge,
     openUncensoredSettled: Boolean(await state.takeWireCharge?.()),
     cutOffStepFailedOver,
+    cutOffStepSwitchedHost:
+      "generationAttempts" in state.p.provider &&
+      state.p.provider.generationAttempts.switchedHostForGeneration(
+        ctx.activeProviderRequestId,
+      ),
     cutOffStepSettled,
     cutWithoutText,
     settledNativeUsage: state.p.nativeMeter?.reading(),

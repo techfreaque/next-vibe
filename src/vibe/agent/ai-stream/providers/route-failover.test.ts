@@ -55,6 +55,35 @@ const OU_API_ERROR = "[OpenUncensored] API Error";
 const DROP_LOG =
   "[OpenUncensored] Stream dropped before any answer: failing over to the next route";
 
+it("settles a NanoGPT quote at its token tariff when OpenUncensored serves the fallback", async () => {
+  expect(OU_ROUTE).toBeDefined();
+  expect(NANO_ROUTE).toBeDefined();
+  if (!OU_ROUTE || !NANO_ROUTE) {
+    return;
+  }
+  const input = 40;
+  const output = 12;
+  const usd = 0.0017;
+  const body = sse({
+    choices: [{ index: 0, delta: { content: "Answer" }, finish_reason: "stop" }],
+    usage: { prompt_tokens: input, completion_tokens: output, cost: usd },
+  }) + "data: [DONE]\n\n";
+  const attempts = new RouteFailoverAttempts(
+    OU_ROUTE,
+    () => Promise.resolve(new Response(body, {
+      headers: { "content-type": "text/event-stream", "x-request-id": "ou_fixture" },
+    })),
+    createEndpointLogger(false, defaultLocale),
+  );
+  const response = await attempts.start("{}", undefined);
+  await response.text();
+
+  expect(attempts.finishedCredits("headless-turn")).toBe(upstreamCostToCredits(usd, OU_ROUTE));
+  const [settled] = attempts.take("headless-turn", [], NANO_ROUTE);
+  expect(settled?.credits).toBe(calculateCreditCost(NANO_ROUTE, input, output));
+  expect(settled?.upstreamCost.upstreamCostUsd).toBe(usd);
+});
+
 afterEach(() => clearRouteStalls());
 
 function sse(...chunks: ReadonlyArray<object>): string {

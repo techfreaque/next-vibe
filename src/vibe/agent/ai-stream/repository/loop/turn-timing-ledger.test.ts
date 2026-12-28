@@ -138,7 +138,7 @@ it("an incognito turn stores its route and first-output timing on the ledger row
   const result = streamText({
     model: providerModel,
     prompt: PROMPT,
-    onStepEnd: (step): void => bookReplayedStep(loop, step),
+    onStepEnd: (step): Promise<void> => bookReplayedStep(loop, step),
     onEnd: (event): void => {
       completion = event;
     },

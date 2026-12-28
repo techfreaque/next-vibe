@@ -273,9 +273,9 @@ function setup(
       streamText({
         model: providerModel,
         prompt: "fixture",
-        onStepEnd: (step): void => {
+        onStepEnd: async (step): Promise<void> => {
           if (bookStep) {
-            bookReplayedStep(loop, step);
+            await bookReplayedStep(loop, step);
           }
         },
       }),

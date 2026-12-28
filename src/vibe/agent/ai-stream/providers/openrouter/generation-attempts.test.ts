@@ -443,6 +443,7 @@ describe("OpenRouterGenerationAttempts", () => {
     await (await next(URL_CHAT, post({ stream: true }))).text();
     await attempts.flush();
     expect(rec.ended.at(-1)?.attempt).toBe(1);
+    expect(attempts.switchedHostForGeneration(FIRST_ID)).toBe(false);
   });
 
   it.each(retryCases)(
@@ -520,6 +521,7 @@ describe("OpenRouterGenerationAttempts", () => {
 
       const paidIds: string[] = [];
       const paidId = retryId === "none" ? undefined : SECOND_ID;
+      expect(attempts.switchedHostForGeneration(paidId)).toBe(paidId !== undefined);
       expect(recordBilledProviderRequestIds(provider, response, paidIds)).toBe(paidId);
       expect(recordBilledProviderRequestIds(provider, response, paidIds, true))
         .toBe(paidId);

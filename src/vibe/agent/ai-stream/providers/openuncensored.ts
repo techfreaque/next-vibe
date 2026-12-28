@@ -66,6 +66,7 @@ import { createNanoGPT } from "./nano-gpt";
 import { ATTEMPT_REPLACE_HEADER } from "./openrouter/replacement-attempts";
 import {
   applyClientCache,
+  differentUpstreamHosts,
   isJsonArray,
   isJsonRecord,
   parseJsonValue,
@@ -491,17 +492,34 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     // [DONE] or failed, a stall or first-token timeout) is never billed to
     // the user: it is stored as absorbed provider cost (ledgered = false) and
     // stays off the ledger row, so it is counted once.
-    const attempts: typeof taken = [];
-    const charges: typeof priced = [];
+    const billable: {
+      attempt: (typeof taken)[number];
+      charge: (typeof priced)[number];
+      switchedHost: boolean;
+    }[] = [];
+    let firstHost: string | null = null;
     for (const [index, charge] of priced.entries()) {
       const attempt = taken[index];
       if (!attempt) {
         continue;
       }
       const waived = unchargedReason(attempt, uncharged);
+      const observedHost =
+        charge.host === ApiProvider.OPENUNCENSORED ? null : charge.host;
+      if (attempt.attempt === 1) {
+        firstHost = observedHost;
+      }
       if (!charge.providerCut && !waived) {
-        attempts.push(attempt);
-        charges.push(charge);
+        billable.push({
+          attempt,
+          charge,
+          switchedHost: differentUpstreamHosts(
+            attempt.routingQuote?.status === "found"
+              ? attempt.routingQuote.rates.name
+              : firstHost,
+            observedHost,
+          ),
+        });
         continue;
       }
       void this.recordAbsorbedCharge?.({
@@ -547,7 +565,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     // Credits over the price shown for the model: this route was our choice.
     let overShownPrice = 0;
     let shownPriceCarriedUsd = 0;
-    for (const [index, charge] of charges.entries()) {
+    for (const { attempt, charge, switchedHost } of billable) {
       providerRequests.push(charge.receipt);
       if (charge.receipt.billingBasis === "no-charge-evidence") {
         continue;
@@ -559,7 +577,6 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         measured = true;
         upstreamCostUsd += charge.receipt.usd;
       }
-      const attempt = attempts[index];
       const billedAttemptUsd = charge.billedUsd;
       billedUsd += billedAttemptUsd;
       const attemptCredits = upstreamCostToCredits(billedAttemptUsd);
@@ -568,6 +585,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           ? capAtShownPrice(this.listedRoute, shownPrice, charge.billedTokens, {
               credits: attemptCredits,
               costUsd: billedAttemptUsd,
+              switchedHost,
             })
           : { credits: attemptCredits, carriedUsd: 0 };
       overShownPrice += attemptCredits - atShownPrice.credits;
@@ -613,7 +631,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       // Zero-cost requests stay in providerRequests for reconciliation. The
       // ledger's job IDs identify the attempts that contributed to its debit.
       providerJob: mergeProviderJobIds(billedRequestIds),
-      requestCount: attempts.length,
+      requestCount: billable.length,
       failoverCharges:
         this.failover?.take(operation, uncharged, shownPrice) ?? [],
     };

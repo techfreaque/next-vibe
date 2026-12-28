@@ -9,15 +9,15 @@ import type { StepResult, ToolSet } from "ai";
 import type { StreamLoop } from "./loop";
 import { onStepFinish } from "./steps";
 
-export function bookReplayedStep(
+export async function bookReplayedStep(
   loop: StreamLoop,
   step: StepResult<ToolSet>,
   finishReason: string = step.finishReason,
-): void {
+): Promise<void> {
   if (loop.p.ctx.lastStep !== null) {
     return;
   }
-  onStepFinish(loop, {
+  await onStepFinish(loop, {
     usage: step.usage,
     finishReason,
     providerMetadata: step.providerMetadata,

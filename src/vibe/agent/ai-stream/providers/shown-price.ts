@@ -1,11 +1,16 @@
-/** Cap each token-priced request at the chat tariff, including a request whose
- * broker chose a different host. Keep the serving cost for reconciliation. */
+/** Cap a substituted token-priced route or host at the original tariff.
+ * Keep the serving cost for reconciliation. */
 import {
+  ApiProvider,
   calculateCreditCost,
   calculateTokenCostUsd,
   getListedSettlementFactor,
   type ModelOptionBase,
 } from "../../models/models";
+import {
+  differentUpstreamHosts,
+  getOpenRouterTariffHost,
+} from "./openrouter/routing";
 
 /** Tokens of one request, the full input with its cached part. */
 export interface PricedTokens {
@@ -41,10 +46,18 @@ export function listedTokenCostUsd(
 
 /** What a request may cost the person, and the provider cost they don't pay. */
 export function capAtShownPrice(
-  route: Pick<ModelOptionBase, "id" | "creditCost">,
+  route: Pick<
+    ModelOptionBase,
+    "id" | "creditCost" | "apiProvider" | "providerModel"
+  >,
   shown: ModelOptionBase | undefined,
   tokens: PricedTokens | undefined,
-  charge: { credits: number; costUsd: number },
+  charge: {
+    credits: number;
+    costUsd: number;
+    servingHost?: string | null;
+    switchedHost?: boolean;
+  },
 ): { credits: number; carriedUsd: number } {
   if (
     !shown ||
@@ -54,6 +67,22 @@ export function capAtShownPrice(
     charge.credits <= 0 ||
     !tokens ||
     tokens.inputTokens + tokens.outputTokens <= 0
+  ) {
+    return { credits: charge.credits, carriedUsd: 0 };
+  }
+  const switchedRoute =
+    route.apiProvider !== shown.apiProvider ||
+    route.providerModel !== shown.providerModel;
+  const switchedFromOpenRouterTariffHost =
+    shown.apiProvider === ApiProvider.OPENROUTER &&
+    differentUpstreamHosts(
+      getOpenRouterTariffHost(shown.providerModel),
+      charge.servingHost,
+    );
+  if (
+    !switchedRoute &&
+    !charge.switchedHost &&
+    !switchedFromOpenRouterTariffHost
   ) {
     return { credits: charge.credits, carriedUsd: 0 };
   }

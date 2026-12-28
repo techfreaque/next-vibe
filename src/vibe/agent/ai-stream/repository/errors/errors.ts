@@ -546,6 +546,7 @@ export function resolveCutOffUpstreamCost(params: {
   stepEstimate: CutOffStepEstimate;
   billsCutOffStep: boolean;
   shownPrice?: ChatModelOption;
+  switchedHost?: boolean;
 }): UsageUpstreamCost | undefined {
   const { modelConfig, costResult, stepEstimate, billsCutOffStep } = params;
   const { carriedUsd, shownPriceCarriedUsd } = chargeCutOffStep(
@@ -553,6 +554,7 @@ export function resolveCutOffUpstreamCost(params: {
     stepEstimate,
     costResult?.kind === "reconciled" ? costResult : null,
     params.shownPrice,
+    params.switchedHost,
   );
   const carried = {
     ...(carriedUsd > 0 && { cutOffCarriedUsd: carriedUsd }),
@@ -655,6 +657,8 @@ export class AbortErrorHandler {
      * request as its own charge row, so no cut-off estimate is billed here.
      */
     cutOffStepFailedOver?: boolean;
+    /** OpenRouter moved this in-flight request between observed hosts. */
+    cutOffStepSwitchedHost?: boolean;
     /**
      * The step in flight had finished its model call and was running tools:
      * it was billed from its real usage with the completed steps.
@@ -908,6 +912,7 @@ export class AbortErrorHandler {
                   stepEstimate,
                   result?.kind === "reconciled" ? result : null,
                   ctx.shownPrice,
+                  params.cutOffStepSwitchedHost,
                 ).credits;
           const modelCreditCost = lateLookupFollows
             ? 0
@@ -1025,6 +1030,7 @@ export class AbortErrorHandler {
                 stepEstimate,
                 billsCutOffStep,
                 shownPrice: ctx.shownPrice,
+                switchedHost: params.cutOffStepSwitchedHost,
               });
               await dbWriter.deductAndEmitCredits({
                 onSettled: (debit) => {

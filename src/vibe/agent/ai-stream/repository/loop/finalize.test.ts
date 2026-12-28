@@ -310,7 +310,7 @@ it.each(completionCases)(
     const result = streamText({
       model: providerModel,
       prompt: "fixture",
-      onStepEnd: (step): void =>
+      onStepEnd: (step): Promise<void> =>
         bookReplayedStep(loop, step, errorFinish ? "error" : undefined),
       onEnd: (event): void => {
         completion = event;

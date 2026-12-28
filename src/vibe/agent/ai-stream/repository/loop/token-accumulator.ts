@@ -97,6 +97,8 @@ export interface StepUpstreamCost {
   /** The provider-metadata usage object as reported (null when absent), for
    *  logging a missing cost. */
   reportedUsage: JSONValue | null;
+  /** A tracked earlier attempt of this request ran on a different host. */
+  switchedHost?: boolean;
   /** Upstream fields the NanoGPT adapter saw without a billable cost. */
   nanoGptCostEvidence?: JSONValue;
   /** Provider key carrying this usage, which may differ from the initial route. */
@@ -385,6 +387,7 @@ export interface CutOffReceipt {
   nativePromptTokens: number | null;
   nativeCompletionTokens: number | null;
   nativeCachedTokens?: number | null;
+  upstreamProvider?: string | null;
 }
 
 /**
@@ -403,6 +406,7 @@ export function chargeCutOffStep(
   estimate: CutOffStepEstimate,
   receipt: CutOffReceipt | null,
   shownPrice?: ChatModelOption,
+  switchedHost?: boolean,
 ): { credits: number; carriedUsd: number; shownPriceCarriedUsd?: number } {
   const atShownPrice = (
     tokens: PricedTokens | undefined,
@@ -412,6 +416,8 @@ export function chargeCutOffStep(
     const capped = capAtShownPrice(modelConfig, shownPrice, tokens, {
       credits,
       costUsd,
+      servingHost: receipt?.upstreamProvider,
+      switchedHost,
     });
     return {
       credits: capped.credits,
@@ -666,7 +672,7 @@ export class TokenAccumulator {
   static recordUpstreamCost(
     ...args: Parameters<typeof TokenAccumulator.recordStepCost>
   ): number | undefined {
-    const [ctx, modelConfig, step] = args;
+    const [ctx, modelConfig, step, upstream] = args;
     const costBefore = ctx.upstreamCostUsd + ctx.upstreamFallbackCostUsd;
     const recordedCredits = TokenAccumulator.recordStepCost(...args);
     if (
@@ -685,6 +691,8 @@ export class TokenAccumulator {
     const charge = capAtShownPrice(modelConfig, ctx.shownPrice, step, {
       credits,
       costUsd,
+      servingHost: upstream.provider,
+      switchedHost: upstream.switchedHost,
     });
     if (charge.credits < credits) {
       ctx.shownPriceWaivedCredits =

@@ -30,6 +30,7 @@ import {
   chatModelOptionsPool,
   getChatModelById,
 } from "../../models";
+import { cutOffPrompt } from "./cut-off-prompt";
 import {
   chargeCutOffStep,
   estimateCutOffStepCost,
@@ -719,6 +720,42 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     );
     expect(charge.upstreamCost?.upstreamCostUsd).toBeCloseTo(reported.reduce((sum, usd) => sum + usd, 0), 10);
     expect(charge.upstreamCost?.shownPriceCarriedUsd).toBeGreaterThan(0);
+  });
+
+  it.each([
+    { host: "Wafer", usd: 0.001198284, input: 3159, output: 34, cache: 0, cap: false },
+    { host: "wafer/us", usd: 0.001198284, input: 3159, output: 34, cache: 0, cap: false },
+    { host: "OpenRouter", usd: 0.001198284, input: 3159, output: 34, cache: 0, cap: false },
+    { host: "Wafer", usd: 0.014689878, input: 7981, output: 1083, cache: 128, cap: false },
+    { host: "Io Net", usd: 0.0101418, input: 2766, output: 270, cache: 0, cap: true },
+  ])("prices a Kimi receipt from $host with reported cost $usd", ({ host, usd, input, output, cache, cap }) => {
+    const model = getChatModelById(ChatModelId.KIMI_K3);
+    const tokens = { inputTokens: input, outputTokens: output, cachedInputTokens: cache, cacheWriteTokens: 0 };
+    const metadata = openRouterMeta(usd, host);
+    const counters = { ...freshCounters(), shownPrice: model };
+    TokenAccumulator.accumulate(counters, tokens);
+    TokenAccumulator.recordUpstreamCost(counters, model, tokens, readStepUpstreamCost(metadata), logger);
+    const settled = TokenAccumulator.resolveCharge(counters, model, tokens);
+    const receiptCredits = upstreamCostToCredits(usd, model);
+    expect(settled.credits).toBe(cap ? calculateCreditCost(model, input, output, cache) : receiptCredits);
+    expect(settled.upstreamCost?.upstreamCostUsd).toBe(usd);
+    expect(Boolean(settled.upstreamCost?.shownPriceCarriedUsd)).toBe(cap);
+    expect(TokenAccumulator.chargeSingleCall(model, tokens, metadata, logger).credits).toBe(receiptCredits);
+  });
+
+  it("keeps the existing cutoff price for a stopped Wafer answer in chat and the single-call API", () => {
+    const model = getChatModelById(ChatModelId.KIMI_K3);
+    const estimate = estimateCutOffStepCost(model, cutOffPrompt(3159), 120, 0);
+    const receipt = {
+      costUsd: 0.001198284,
+      nativePromptTokens: 3159,
+      nativeCompletionTokens: 34,
+      nativeCachedTokens: 0,
+      upstreamProvider: "Wafer",
+    };
+    const charged = chargeCutOffStep(model, estimate, receipt, model);
+    expect(charged).toEqual(chargeCutOffStep(model, estimate, receipt));
+    expect(charged.credits).toBe(calculateCreditCost(model, 3159, 34));
   });
 
   it("uses the reported price of a flat request and the flat fee for missing cost", () => {
