@@ -100,6 +100,11 @@ export const translations: typeof enTranslations = {
     dateHint:
       "Vacío significa hoy. Debe caer en un periodo abierto en ambas empresas.",
     entryDescription: "Anulación: {{text}}",
+    which: "Asiento",
+    choose: "Elija un asiento",
+    noneTitle: "No hay nada que anular",
+    noneBody:
+      "Esta empresa no tiene ningún asiento abierto con otra de sus empresas.",
   },
   elimination: {
     title: "Eliminación intragrupo",
@@ -128,7 +133,7 @@ export const translations: typeof enTranslations = {
     allMatched: "Todos los pares de empresas cuadran",
     scope: "{{count}} empresas, de {{from}} a {{asOf}}",
     hidden:
-      "Quedan fuera {{count}} empresas de este propietario porque no eres miembro.",
+      "Empresas de este propietario que quedan fuera porque no eres miembro: {{count}}",
     noPairs: "No hay pares asignados",
     noPairsHint: "Asigna primero las empresas vinculadas.",
     pair: "Empresas",

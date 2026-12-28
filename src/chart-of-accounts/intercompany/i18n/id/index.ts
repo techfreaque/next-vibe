@@ -100,6 +100,11 @@ export const translations: typeof enTranslations = {
     dateHint:
       "Kosong berarti hari ini. Harus berada di periode terbuka pada kedua perusahaan.",
     entryDescription: "Pembalikan: {{text}}",
+    which: "Pembukuan",
+    choose: "Pilih pembukuan",
+    noneTitle: "Tidak ada yang perlu dibalik",
+    noneBody:
+      "Perusahaan ini tidak punya pembukuan terbuka dengan perusahaan Anda yang lain.",
   },
   elimination: {
     title: "Eliminasi antarperusahaan",
@@ -128,7 +133,7 @@ export const translations: typeof enTranslations = {
     allMatched: "Semua pasangan perusahaan cocok",
     scope: "{{count}} perusahaan, {{from}} sampai {{asOf}}",
     hidden:
-      "{{count}} perusahaan milik pemilik ini tidak dihitung karena Anda bukan anggotanya.",
+      "Perusahaan milik pemilik ini yang tidak dihitung karena Anda bukan anggotanya: {{count}}",
     noPairs: "Belum ada pasangan yang dipetakan",
     noPairsHint: "Petakan dulu mitra antarperusahaan.",
     pair: "Perusahaan",

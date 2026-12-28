@@ -101,6 +101,11 @@ export const translations: typeof enTranslations = {
     dateHint:
       "Vide signifie aujourd'hui. Doit tomber dans une période ouverte des deux sociétés.",
     entryDescription: "Extourne : {{text}}",
+    which: "Écriture",
+    choose: "Choisir une écriture",
+    noneTitle: "Rien à annuler",
+    noneBody:
+      "Cette société n’a aucune écriture ouverte avec une autre de vos sociétés.",
   },
   elimination: {
     title: "Élimination intragroupe",
@@ -129,7 +134,7 @@ export const translations: typeof enTranslations = {
     allMatched: "Toutes les paires de sociétés concordent",
     scope: "{{count}} sociétés, du {{from}} au {{asOf}}",
     hidden:
-      "{{count}} sociétés de ce propriétaire sont exclues car vous n'en êtes pas membre.",
+      "Sociétés de ce propriétaire exclues, car vous n'en êtes pas membre : {{count}}",
     noPairs: "Aucune paire associée",
     noPairsHint: "Associez d'abord les sociétés liées.",
     pair: "Sociétés",

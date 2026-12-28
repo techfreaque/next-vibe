@@ -99,6 +99,10 @@ export const translations: typeof enTranslations = {
     dateHint:
       "Puste oznacza dziś. Musi przypadać na otwarty okres w obu firmach.",
     entryDescription: "Storno: {{text}}",
+    which: "Księgowanie",
+    choose: "Wybierz księgowanie",
+    noneTitle: "Nie ma czego stornować",
+    noneBody: "Ta firma nie ma otwartych księgowań z inną Twoją firmą.",
   },
   elimination: {
     title: "Eliminacja rozrachunków w grupie",
@@ -127,7 +131,7 @@ export const translations: typeof enTranslations = {
     allMatched: "Wszystkie pary firm się zgadzają",
     scope: "Firm: {{count}}, od {{from}} do {{asOf}}",
     hidden:
-      "Pominięto {{count}} firm tego właściciela, bo nie jesteś w nich członkiem.",
+      "Pominięte firmy tego właściciela, w których nie jesteś członkiem: {{count}}",
     noPairs: "Brak przypisanych par firm",
     noPairsHint: "Najpierw przypisz partnerów w grupie.",
     pair: "Firmy",

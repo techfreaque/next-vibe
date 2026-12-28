@@ -100,6 +100,11 @@ export const translations: typeof enTranslations = {
     dateHint:
       "Leer heißt heute. Muss in beiden Firmen in einer offenen Periode liegen.",
     entryDescription: "Storno: {{text}}",
+    which: "Buchung",
+    choose: "Buchung wählen",
+    noneTitle: "Nichts zu stornieren",
+    noneBody:
+      "Diese Firma hat keine offene Buchung mit einer anderen Ihrer Firmen.",
   },
   elimination: {
     title: "Konzernverrechnung eliminieren",
@@ -128,7 +133,7 @@ export const translations: typeof enTranslations = {
     allMatched: "Alle Firmenpaare stimmen überein",
     scope: "{{count}} Firmen, {{from}} bis {{asOf}}",
     hidden:
-      "{{count}} Firmen dieses Eigentümers fehlen, weil du dort kein Mitglied bist.",
+      "Nicht enthaltene Firmen dieses Eigentümers, in denen du kein Mitglied bist: {{count}}",
     noPairs: "Keine zugeordneten Firmenpaare",
     noPairsHint: "Ordne zuerst die Konzernpartner zu.",
     pair: "Firmen",

@@ -100,6 +100,11 @@ export const translations: typeof enTranslations = {
     dateHint:
       "Vuoto significa oggi. Deve cadere in un periodo aperto in entrambe le società.",
     entryDescription: "Storno: {{text}}",
+    which: "Registrazione",
+    choose: "Scelga una registrazione",
+    noneTitle: "Niente da stornare",
+    noneBody:
+      "Questa azienda non ha registrazioni aperte con un’altra delle sue aziende.",
   },
   elimination: {
     title: "Elisione infragruppo",
@@ -128,7 +133,7 @@ export const translations: typeof enTranslations = {
     allMatched: "Tutte le coppie di società quadrano",
     scope: "{{count}} società, dal {{from}} al {{asOf}}",
     hidden:
-      "Escluse {{count}} società di questo proprietario perché non ne sei membro.",
+      "Società di questo proprietario escluse perché non ne sei membro: {{count}}",
     noPairs: "Nessuna coppia abbinata",
     noPairsHint: "Abbina prima le società collegate.",
     pair: "Società",

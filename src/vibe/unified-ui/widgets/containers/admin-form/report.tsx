@@ -34,7 +34,8 @@ export function AdminReport({
   description?: string;
   /** What the report is about. Nothing runs while it is empty. */
   runFor: string | undefined;
-  filters: ReactNode;
+  /** Left out when there is nothing to choose: the report then runs by itself. */
+  filters?: ReactNode;
   /** Filters most people never touch, folded away. */
   more?: { title: string; expanded?: boolean; content: ReactNode };
   submit: ReactNode;
@@ -55,23 +56,25 @@ export function AdminReport({
       />
       <FormAlertWidget field={{}} />
       {notice}
-      <CompactFieldHelpContext.Provider value="informative">
-        <Div className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4">
-          <Div className="flex min-w-0 flex-col gap-3 @lg:flex-row @lg:items-start">
-            <Div className="grid min-w-0 flex-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
-              {filters}
+      {filters ? (
+        <CompactFieldHelpContext.Provider value="informative">
+          <Div className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4">
+            <Div className="flex min-w-0 flex-col gap-3 @lg:flex-row @lg:items-start">
+              <Div className="grid min-w-0 flex-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
+                {filters}
+              </Div>
+              <Div className="shrink-0 @lg:pt-6 [&_button]:w-full @lg:[&_button]:w-auto">
+                {submit}
+              </Div>
             </Div>
-            <Div className="shrink-0 @lg:pt-6 [&_button]:w-full @lg:[&_button]:w-auto">
-              {submit}
-            </Div>
+            {more ? (
+              <AdminFormMore title={more.title} expanded={more.expanded}>
+                {more.content}
+              </AdminFormMore>
+            ) : null}
           </Div>
-          {more ? (
-            <AdminFormMore title={more.title} expanded={more.expanded}>
-              {more.content}
-            </AdminFormMore>
-          ) : null}
-        </Div>
-      </CompactFieldHelpContext.Provider>
+        </CompactFieldHelpContext.Provider>
+      ) : null}
       {children}
     </WidgetShell>
   );

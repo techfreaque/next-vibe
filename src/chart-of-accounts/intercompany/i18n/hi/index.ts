@@ -96,6 +96,10 @@ export const translations: typeof enTranslations = {
     submit: "दोनों एंट्री रिवर्स करें",
     dateHint: "खाली का मतलब आज। दोनों कंपनियों में खुले पीरियड में होनी चाहिए।",
     entryDescription: "रिवर्सल: {{text}}",
+    which: "प्रविष्टि",
+    choose: "प्रविष्टि चुनें",
+    noneTitle: "पलटने के लिए कुछ नहीं",
+    noneBody: "इस कंपनी की आपकी किसी दूसरी कंपनी के साथ कोई खुली प्रविष्टि नहीं है।",
   },
   elimination: {
     title: "इंटरकंपनी एलिमिनेशन",
@@ -122,7 +126,8 @@ export const translations: typeof enTranslations = {
     differences: "{{count}} कंपनी-जोड़ियाँ मेल नहीं खातीं",
     allMatched: "सभी कंपनी-जोड़ियाँ मेल खाती हैं",
     scope: "{{count}} कंपनियाँ, {{from}} से {{asOf}} तक",
-    hidden: "इस मालिक की {{count}} कंपनियाँ शामिल नहीं हैं क्योंकि आप उनके सदस्य नहीं हैं।",
+    hidden:
+      "इस मालिक की वे कंपनियाँ जो शामिल नहीं हैं, क्योंकि आप उनके सदस्य नहीं हैं: {{count}}",
     noPairs: "कोई मैप की हुई जोड़ी नहीं",
     noPairsHint: "पहले इंटरकंपनी पार्टनर मैप करें।",
     pair: "कंपनियाँ",

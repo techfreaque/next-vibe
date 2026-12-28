@@ -99,6 +99,10 @@ export const translations: typeof enTranslations = {
     dateHint:
       "Prázdne znamená dnes. Musí patriť do otvoreného obdobia v oboch firmách.",
     entryDescription: "Storno: {{text}}",
+    which: "Účtovanie",
+    choose: "Vyberte účtovanie",
+    noneTitle: "Nie je čo stornovať",
+    noneBody: "Táto firma nemá otvorené účtovanie s inou vašou firmou.",
   },
   elimination: {
     title: "Eliminácia vnútroskupinových vzťahov",
@@ -127,7 +131,7 @@ export const translations: typeof enTranslations = {
     allMatched: "Všetky dvojice firiem sedia",
     scope: "Firmy: {{count}}, od {{from}} do {{asOf}}",
     hidden:
-      "Vynechaných {{count}} firiem tohto vlastníka, lebo v nich nie ste členom.",
+      "Vynechané firmy tohto vlastníka, v ktorých nie ste členom: {{count}}",
     noPairs: "Žiadne priradené dvojice",
     noPairsHint: "Najprv priraďte partnerov v skupine.",
     pair: "Firmy",

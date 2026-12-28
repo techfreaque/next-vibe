@@ -100,6 +100,11 @@ export const translations: typeof enTranslations = {
     dateHint:
       "Vazio significa hoje. Precisa cair num período aberto nas duas empresas.",
     entryDescription: "Estorno: {{text}}",
+    which: "Lançamento",
+    choose: "Escolha um lançamento",
+    noneTitle: "Nada para estornar",
+    noneBody:
+      "Esta empresa não tem lançamentos em aberto com outra das suas empresas.",
   },
   elimination: {
     title: "Eliminação intragrupo",
@@ -128,7 +133,7 @@ export const translations: typeof enTranslations = {
     allMatched: "Todos os pares de empresas batem",
     scope: "{{count}} empresas, de {{from}} a {{asOf}}",
     hidden:
-      "{{count}} empresas deste dono ficaram de fora porque você não é membro delas.",
+      "Empresas deste dono que ficaram de fora porque você não é membro: {{count}}",
     noPairs: "Nenhum par associado",
     noPairsHint: "Associe primeiro as empresas coligadas.",
     pair: "Empresas",

@@ -98,6 +98,11 @@ export const translations = {
     dateHint:
       "Empty means today. Must fall in an open period in both companies.",
     entryDescription: "Reversal: {{text}}",
+    which: "Posting",
+    choose: "Choose a posting",
+    noneTitle: "Nothing to reverse",
+    noneBody:
+      "This company has no open posting with another of your companies.",
   },
   elimination: {
     title: "Intercompany elimination",
@@ -126,7 +131,7 @@ export const translations = {
     allMatched: "Every company pair agrees",
     scope: "{{count}} companies, {{from}} to {{asOf}}",
     hidden:
-      "{{count}} companies of this owner are left out because you are not a member.",
+      "Companies of this owner left out because you are not a member: {{count}}",
     noPairs: "No mapped company pairs",
     noPairsHint: "Map intercompany partners first.",
     pair: "Companies",
