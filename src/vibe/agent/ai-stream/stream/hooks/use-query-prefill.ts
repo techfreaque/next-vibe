@@ -71,6 +71,28 @@ export function buildPrefillUrl(
   return rest.length > 0 ? `${pathname}?${rest}` : pathname;
 }
 
+/**
+ * Applying a link strips it from the address bar without telling the router, so
+ * the router reports the link for as long as the page lives. Once a chat opened
+ * from it, applying it again would put the address, and the page with it, back
+ * on a new chat. Native has no address bar.
+ */
+export function linkStillInUrl(currentUrl: string, pathname: string): boolean {
+  const url = new URL(currentUrl);
+  if (!url.protocol.startsWith("http")) {
+    return true;
+  }
+  return (
+    url.pathname === pathname &&
+    [
+      PREFILL_QUERY_PARAM,
+      PREFILL_MODEL_PARAM,
+      PREFILL_SKILL_PARAM,
+      PREFILL_REF_PARAM,
+    ].some((param) => url.searchParams.has(param))
+  );
+}
+
 export function useQueryPrefill({
   activeThreadId,
   rootFolderId,
@@ -110,7 +132,8 @@ export function useQueryPrefill({
       (prefill === null &&
         linkedModel === null &&
         linkedSkill === null &&
-        linkedRef === null)
+        linkedRef === null) ||
+      !linkStillInUrl(getCurrentUrl(), pathname)
     ) {
       return;
     }
