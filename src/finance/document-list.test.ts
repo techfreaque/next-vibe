@@ -92,6 +92,7 @@ describe("company document lists", () => {
       companyIds.map((companyId) => ({
         companyId,
         supplierName: marker,
+        total: 1234.5649,
         billDate: new Date("2026-11-01T00:00:00.000Z"),
       })),
     );
@@ -100,6 +101,7 @@ describe("company document lists", () => {
         companyId,
         estimateNumber: `${marker}-${index + 1}`,
         customerName: marker,
+        total: 1234.5649,
       })),
     );
   });
@@ -174,10 +176,63 @@ describe("company document lists", () => {
   it("rejects a credit note for an invoice belonging to another company", async () => {
     const result = await CreditNoteCreateRepository.createCreditNote(
       caller,
-      { companyId: secondCompany, invoiceId: firstInvoice, reason: "Scope fixture" },
+      {
+        companyId: secondCompany,
+        invoiceId: firstInvoice,
+        reason: "Scope fixture",
+      },
       logger,
     );
-    expect(result).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+  });
+
+  it("filters localized amounts before paging scoped document results", async () => {
+    const invoice = await InvoiceListRepository.listInvoices(
+      caller,
+      { page: 2, pageSize: 1, customerId: caller, search: "90,00" },
+      logger,
+      "de-DE",
+    );
+    expect(invoice.success && invoice.data).toMatchObject({
+      total: 2,
+      currentPage: 2,
+      invoices: [{ id: firstInvoice, amount: "90.00" }],
+    });
+
+    const input = { page: 2, pageSize: 1, search: "1.234,56" };
+    const bill = await BillListRepository.listBills(
+      caller,
+      input,
+      logger,
+      "de-DE",
+    );
+    const estimate = await EstimateListRepository.listEstimates(
+      caller,
+      input,
+      logger,
+      "de-DE",
+    );
+    expect(bill.success && bill.data).toMatchObject({
+      totalCount: 2,
+      currentPage: 2,
+      bills: [{ billTotal: 1234.5649 }],
+    });
+    expect(estimate.success && estimate.data).toMatchObject({
+      total: 2,
+      currentPage: 2,
+      estimates: [{ total: 1234.5649 }],
+    });
+
+    const missing = await EstimateListRepository.listEstimates(
+      caller,
+      { ...input, search: "1.234,55" },
+      logger,
+      "de-DE",
+    );
+    expect(missing.success && missing.data).toMatchObject({ total: 0 });
   });
 
   it("uses the same scope for supplier and estimate matches", async () => {
