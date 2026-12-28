@@ -6,15 +6,15 @@ import { after, before, test } from "node:test";
 
 import { spyOn } from "bun:test";
 
-import type { UsageResponse } from "../../../../coding-agent/usage/definition";
 import { defaultSourcePacing } from "../../../../usage-policy/pacing";
+import type { UsageResponse } from "../../../../ai-providers/usage/definition";
 import * as agyRuntime from "../antigravity/run";
 import * as quotaProbes from "../quota/probes";
 import { probeAgyQuota } from "../quota/probes";
 import {
   attachPoliciesToUsageEntries,
   currentQuotaWindows,
-  getCodingAgentUsageWithPacing,
+  getProviderUsageWithPacing,
   readCurrentQuota,
   readSavedQuota,
   recommendProvider,
@@ -83,7 +83,7 @@ test("passive quota reads do not probe an uninstalled Antigravity CLI", async ()
       tmpdir(),
       `absent-agy-${crypto.randomUUID()}.json`,
     );
-    const result = await getCodingAgentUsageWithPacing(
+    const result = await getProviderUsageWithPacing(
       { refresh: false },
       new AbortController().signal,
     );

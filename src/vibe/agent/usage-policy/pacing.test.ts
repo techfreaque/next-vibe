@@ -3,20 +3,21 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import { translations as codingAgentDe } from "../coding-agent/i18n/de";
-import { translations as codingAgentEn } from "../coding-agent/i18n/en";
-import { translations as codingAgentEs } from "../coding-agent/i18n/es";
-import { translations as codingAgentFr } from "../coding-agent/i18n/fr";
-import { translations as codingAgentHi } from "../coding-agent/i18n/hi";
-import { translations as codingAgentId } from "../coding-agent/i18n/id";
-import { translations as codingAgentIt } from "../coding-agent/i18n/it";
-import { translations as codingAgentPl } from "../coding-agent/i18n/pl";
-import { translations as codingAgentPt } from "../coding-agent/i18n/pt";
-import { translations as codingAgentSk } from "../coding-agent/i18n/sk";
+import { translations as providersDe } from "../ai-providers/i18n/de";
+import { translations as providersEn } from "../ai-providers/i18n/en";
+import { translations as providersEs } from "../ai-providers/i18n/es";
+import { translations as providersFr } from "../ai-providers/i18n/fr";
+import { translations as providersHi } from "../ai-providers/i18n/hi";
+import { translations as providersId } from "../ai-providers/i18n/id";
+import { translations as providersIt } from "../ai-providers/i18n/it";
+import { translations as providersPl } from "../ai-providers/i18n/pl";
+import { translations as providersPt } from "../ai-providers/i18n/pt";
+import { translations as providersSk } from "../ai-providers/i18n/sk";
 import {
   classifyRequestActor,
   isDirectOwnerInteractive,
 } from "./classification";
+import { sourcePolicyEntrySchema } from "./fields";
 import { translations as policyDe } from "./i18n/de";
 import { translations as policyEn } from "./i18n/en";
 import { translations as policyEs } from "./i18n/es";
@@ -27,7 +28,6 @@ import { translations as policyIt } from "./i18n/it";
 import { translations as policyPl } from "./i18n/pl";
 import { translations as policyPt } from "./i18n/pt";
 import { translations as policySk } from "./i18n/sk";
-import { sourcePolicyEntrySchema } from "./fields";
 import {
   formatAdmissionBlockMessage,
   formatNoEligibleRouteMessage,
@@ -74,10 +74,7 @@ interface TranslationTree {
   [key: string]: string | TranslationTree;
 }
 
-function collectLeafKeys(
-  node: TranslationTree,
-  prefix = "",
-): string[] {
+function collectLeafKeys(node: TranslationTree, prefix = ""): string[] {
   const keys: string[] = [];
   for (const [k, v] of Object.entries(node)) {
     const next = prefix ? `${prefix}.${k}` : k;
@@ -101,7 +98,10 @@ describe("source window pacing", () => {
         now,
         false,
       );
-    expect(evaluate(20, half)).toMatchObject({ targetPercent: 50, reason: null });
+    expect(evaluate(20, half)).toMatchObject({
+      targetPercent: 50,
+      reason: null,
+    });
     expect(evaluate(50, half).reason).toBe("pace");
     expect(evaluate(49.99, half).reason).toBeNull();
     expect(evaluate(51, half).reason).toBe("pace");
@@ -110,7 +110,9 @@ describe("source window pacing", () => {
 
   it("never paces the five-hour window: only a used-up one blocks", () => {
     const fiveHourReset = new Date(half + 2.5 * hour).toISOString();
-    const fiveHour = (usedPercent: number): ReturnType<typeof evaluatePacingWindow> =>
+    const fiveHour = (
+      usedPercent: number,
+    ): ReturnType<typeof evaluatePacingWindow> =>
       evaluatePacingWindow(
         "fiveHour",
         { usedPercent, resetsAt: fiveHourReset },
@@ -174,7 +176,12 @@ describe("source window pacing", () => {
       evaluatePacingWindow(
         "weekly",
         { ...weekly, usedPercent: 98 },
-        { ...policy, reservePercent: 1, resetDayReservePercent: null, burnHours: 0 },
+        {
+          ...policy,
+          reservePercent: 1,
+          resetDayReservePercent: null,
+          burnHours: 0,
+        },
         null,
         reset - hoursLeft * hour,
         false,
@@ -187,18 +194,37 @@ describe("source window pacing", () => {
     const window = { ...weekly, usedPercent: 94 };
     // Before local midnight on reset day (2026-03-29 21:00 CEST = 19:00Z, reset is 2026-03-30 07:00 CEST = 05:00Z)
     expect(
-      evaluatePacingWindow("weekly", window, policy, null, reset - 10 * hour, false)
-        .reason,
+      evaluatePacingWindow(
+        "weekly",
+        window,
+        policy,
+        null,
+        reset - 10 * hour,
+        false,
+      ).reason,
     ).toBe("reserve");
     expect(
-      evaluatePacingWindow("weekly", window, policy, null, reset - 10 * hour, true)
-        .reason,
+      evaluatePacingWindow(
+        "weekly",
+        window,
+        policy,
+        null,
+        reset - 10 * hour,
+        true,
+      ).reason,
     ).toBeNull();
     // Exact local midnight boundary in Europe/Vienna (CEST = UTC+2 on 2026-03-30 -> 2026-03-29T22:00:00Z)
     const beforeMidnight = Date.parse("2026-03-29T21:59:59.999Z");
     const atMidnight = Date.parse("2026-03-29T22:00:00.000Z");
     expect(
-      evaluatePacingWindow("weekly", window, policy, null, beforeMidnight, false),
+      evaluatePacingWindow(
+        "weekly",
+        window,
+        policy,
+        null,
+        beforeMidnight,
+        false,
+      ),
     ).toMatchObject({ reservePercent: 10, reason: "reserve" });
     expect(
       evaluatePacingWindow("weekly", window, policy, null, atMidnight, false),
@@ -254,7 +280,12 @@ describe("source window pacing", () => {
       ),
     ).toBe(earlyReset);
     expect(
-      overrideExpiry("burn-until-reset", "Europe/Vienna", weekly.resetsAt, half),
+      overrideExpiry(
+        "burn-until-reset",
+        "Europe/Vienna",
+        weekly.resetsAt,
+        half,
+      ),
     ).toBe(weekly.resetsAt);
     expect(overrideExpiry("burn-until-reset", "UTC", null, half)).toBeNull();
   });
@@ -380,46 +411,49 @@ describe("source admission, monetary budgets, user grants, and host tool guards"
     maxValuePerRunUsd: 5,
   };
 
-  it.each([true, false])("enforces configured spend caps for direct owner interactive = %p", (ownerInteractive) => {
-    expect(
-      evaluateSourceAdmission({
-        source: "codex",
-        isAdmin: true,
-        ownerInteractive,
-        windows: healthyWindows,
-        policy: budgetedPolicy,
-        override: null,
-        nowMs: half,
-        budget: { sourceWeeklyUsedUsd: 40, estimatedRunValueUsd: 5 },
-      }).allowed,
-    ).toBe(true);
+  it.each([true, false])(
+    "enforces configured spend caps for direct owner interactive = %p",
+    (ownerInteractive) => {
+      expect(
+        evaluateSourceAdmission({
+          source: "codex",
+          isAdmin: true,
+          ownerInteractive,
+          windows: healthyWindows,
+          policy: budgetedPolicy,
+          override: null,
+          nowMs: half,
+          budget: { sourceWeeklyUsedUsd: 40, estimatedRunValueUsd: 5 },
+        }).allowed,
+      ).toBe(true);
 
-    expect(
-      evaluateSourceAdmission({
-        source: "codex",
-        isAdmin: true,
-        ownerInteractive,
-        windows: healthyWindows,
-        policy: budgetedPolicy,
-        override: null,
-        nowMs: half,
-        budget: { sourceWeeklyUsedUsd: 40, estimatedRunValueUsd: 5.01 },
-      }).reason,
-    ).toBe("source_run_budget");
+      expect(
+        evaluateSourceAdmission({
+          source: "codex",
+          isAdmin: true,
+          ownerInteractive,
+          windows: healthyWindows,
+          policy: budgetedPolicy,
+          override: null,
+          nowMs: half,
+          budget: { sourceWeeklyUsedUsd: 40, estimatedRunValueUsd: 5.01 },
+        }).reason,
+      ).toBe("source_run_budget");
 
-    expect(
-      evaluateSourceAdmission({
-        source: "codex",
-        isAdmin: true,
-        ownerInteractive,
-        windows: healthyWindows,
-        policy: budgetedPolicy,
-        override: null,
-        nowMs: half,
-        budget: { sourceWeeklyUsedUsd: 48, estimatedRunValueUsd: 3 },
-      }).reason,
-    ).toBe("source_weekly_budget");
-  });
+      expect(
+        evaluateSourceAdmission({
+          source: "codex",
+          isAdmin: true,
+          ownerInteractive,
+          windows: healthyWindows,
+          policy: budgetedPolicy,
+          override: null,
+          nowMs: half,
+          budget: { sourceWeeklyUsedUsd: 48, estimatedRunValueUsd: 3 },
+        }).reason,
+      ).toBe("source_weekly_budget");
+    },
+  );
 
   it("enforces per-user grants, weekly value caps, reserve isolation, and never unlocks raw host tools", () => {
     // Missing grant
@@ -617,28 +651,35 @@ describe("10-locale completeness and discriminatory error formatting", () => {
     }
 
     const codingAgentLocales = [
-      codingAgentDe,
-      codingAgentEs,
-      codingAgentFr,
-      codingAgentHi,
-      codingAgentId,
-      codingAgentIt,
-      codingAgentPl,
-      codingAgentPt,
-      codingAgentSk,
+      providersDe,
+      providersEs,
+      providersFr,
+      providersHi,
+      providersId,
+      providersIt,
+      providersPl,
+      providersPt,
+      providersSk,
     ];
-    const expectedCodingKeys = collectLeafKeys(codingAgentEn);
+    const expectedCodingKeys = collectLeafKeys(providersEn);
     for (const localeObj of codingAgentLocales) {
       expect(collectLeafKeys(localeObj)).toEqual(expectedCodingKeys);
     }
   });
 
   it("says when a quota ahead of its pace admits autonomous work again", () => {
-    const pace = (usedPercent: number): ReturnType<typeof evaluatePacingWindow> =>
+    const pace = (
+      usedPercent: number,
+    ): ReturnType<typeof evaluatePacingWindow> =>
       evaluatePacingWindow(
         "weekly",
         { ...weekly, usedPercent },
-        { ...policy, reservePercent: 1, resetDayReservePercent: null, burnHours: 0 },
+        {
+          ...policy,
+          reservePercent: 1,
+          resetDayReservePercent: null,
+          burnHours: 0,
+        },
         null,
         half,
         false,
@@ -673,7 +714,8 @@ describe("10-locale completeness and discriminatory error formatting", () => {
 
   it("accepts a source whose next account keeps no reserve", () => {
     expect(
-      sourcePolicyEntrySchema.shape.effectiveReservePercent.safeParse(0).success,
+      sourcePolicyEntrySchema.shape.effectiveReservePercent.safeParse(0)
+        .success,
     ).toBe(true);
   });
 

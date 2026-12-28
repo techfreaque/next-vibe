@@ -1,7 +1,4 @@
-import {
-  AgentStatus,
-  CodingAgentProvider,
-} from "../../../../coding-agent/enum";
+import { AgentStatus, CodingAgentProvider } from "../../../agents/enum";
 import { startJournalTurn } from "../runtime/journal";
 
 const [dir, name, count] = process.argv.slice(2);

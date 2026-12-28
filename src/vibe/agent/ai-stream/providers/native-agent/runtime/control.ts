@@ -25,7 +25,7 @@ import { createInterface } from "node:readline";
 
 import { z } from "zod";
 
-import { codingAgentProviderSchema } from "../../../../coding-agent/enum";
+import { codingAgentProviderSchema } from "../../../agents/enum";
 import {
   type JsonObject,
   jsonObjectSchema,

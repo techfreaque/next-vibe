@@ -21,7 +21,7 @@ export const NATIVE_WORKSPACE_MODES = ["scratch", "repo"] as const;
 export type NativeWorkspaceMode = (typeof NATIVE_WORKSPACE_MODES)[number];
 export const nativeWorkspaceModeSchema = z.enum(NATIVE_WORKSPACE_MODES);
 
-/** Wire-compatible with `coding-agent/enum.ts` Sandbox values. */
+/** Wire-compatible with `ai-stream/agents/enum.ts` Sandbox values. */
 export const NATIVE_SANDBOX_MODES = [
   "read-only",
   "workspace-write",

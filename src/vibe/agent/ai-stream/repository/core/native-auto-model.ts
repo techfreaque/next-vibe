@@ -10,7 +10,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 
-import type { UsageResponse } from "../../../coding-agent/usage/definition";
+import type { UsageResponse } from "../../../ai-providers/usage/definition";
 import {
   formatNoEligibleRouteMessage,
   type NoEligibleCandidateSummary,
@@ -31,7 +31,7 @@ import {
   currentQuotaWindows,
   entryPacing,
   evaluateProviderPolicySummary,
-  getCodingAgentUsageWithPacing,
+  getProviderUsageWithPacing,
   recommendProvider,
 } from "../../providers/native-agent/quota/repository";
 import { QuotaProvider } from "../../providers/native-agent/quota/schema";
@@ -275,7 +275,7 @@ export async function resolveAutoNativeModelDetailed(
   options?: ResolveAutoNativeModelOptions,
 ): Promise<ResponseType<AutoNativeSelectionResult>> {
   const installed = detectInstalledSubscriptions();
-  const usage = await getCodingAgentUsageWithPacing(
+  const usage = await getProviderUsageWithPacing(
     { refresh: true },
     signal,
     installed,

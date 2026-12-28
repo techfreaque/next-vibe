@@ -5,7 +5,7 @@ import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { codingAgentChildEnv } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
-import { AgentStatus } from "../../../../coding-agent/enum";
+import { AgentStatus } from "../../../agents/enum";
 import type { RunInput } from "../codex/run";
 import type { NativeEventSink } from "../native-events";
 import { recordClaudeQuota } from "../quota/claude-meter";

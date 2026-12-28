@@ -1,4 +1,4 @@
-import { CODING_AGENT_ALIAS } from "../../../../agent/coding-agent/constants";
+import { CODING_AGENT_ALIAS } from "../../../../agent/ai-stream/agents/constants";
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
 import type { WidgetData } from "../../../../core/utils/json";
 

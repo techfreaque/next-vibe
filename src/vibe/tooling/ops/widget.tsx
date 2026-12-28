@@ -1,6 +1,6 @@
 "use client";
 
-import { scopedTranslation as codingAgentTranslation } from "next-vibe/agent/coding-agent/i18n";
+import { scopedTranslation as agentsTranslation } from "next-vibe/agent/ai-stream/agents/i18n";
 import { Div } from "next-vibe/ui/components/div";
 import { Pre } from "next-vibe/ui/components/pre";
 import { Span } from "next-vibe/ui/components/span";
@@ -28,7 +28,7 @@ type Translate = ReturnType<typeof scopedTranslation.scopedT>["t"];
 function snapshotText(
   value: OperationsSnapshot,
   t: Translate,
-  agentT: ReturnType<typeof codingAgentTranslation.scopedT>["t"],
+  agentT: ReturnType<typeof agentsTranslation.scopedT>["t"],
 ): string {
   const { tasks, agents, quota, errors, deploy } = value;
   const unavailable = t("unavailable");
@@ -95,7 +95,7 @@ export default function OperationsWidget({
   const isMcp = useIsMcp();
   const responseOnly = useWidgetResponseOnly();
   const locale = useWidgetLocale();
-  const { t: agentT } = codingAgentTranslation.scopedT(locale);
+  const { t: agentT } = agentsTranslation.scopedT(locale);
   const text = value?.snapshot ? snapshotText(value.snapshot, t, agentT) : null;
 
   if (isMcp && text) {

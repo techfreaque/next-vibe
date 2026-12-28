@@ -84,7 +84,6 @@ import {
   emitThreadCreated,
 } from "../../chat/threads/emitter";
 import { ThreadsRepository } from "../../chat/threads/repository";
-import { isValidAgentName } from "../../coding-agent/constants";
 import { syncThreadRows } from "../../cortex/embeddings/sync-listed";
 import { agentEnv } from "../../env";
 import { getEnvAvailability } from "../../env-availability";
@@ -96,6 +95,7 @@ import { SkillsRepository } from "../../skills/repository";
 import { settledBudgetCredits } from "../../usage-meter/budget";
 import { isDirectOwnerInteractive } from "../../usage-policy/classification";
 import type { VideoGenModelSelection } from "../../video-generation/models";
+import { isValidAgentName } from "../agents/constants";
 import { incognitoPageContactChannel } from "../incognito-page-contact";
 import { getChatModelById } from "../models";
 import type { ResolvedNativeRunPolicy } from "../providers/native-agent/options/policy";

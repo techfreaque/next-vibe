@@ -1,12 +1,12 @@
 import {
+  agentStatusSchema,
+  codingAgentProviderSchema,
+} from "next-vibe/agent/ai-stream/agents/enum";
+import {
   quotaProviderSchema,
   quotaWindowSchema,
   usagePaceReasonSchema,
 } from "next-vibe/agent/ai-stream/providers/native-agent/quota/schema";
-import {
-  agentStatusSchema,
-  codingAgentProviderSchema,
-} from "next-vibe/agent/coding-agent/enum";
 import { z } from "zod";
 
 import { opsErrorCountsSchema } from "./errors/schema";

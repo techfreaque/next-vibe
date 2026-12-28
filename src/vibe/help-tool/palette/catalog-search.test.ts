@@ -417,7 +417,7 @@ test("ranks typos, and looks up secondary and canonical aliases on real entries"
   const canonicalCatalog = catalogFor(
     en.map((tool) =>
       tool === codingAgent
-        ? { ...tool, toolName: "vibe_agent_coding-agent_list_POST" }
+        ? { ...tool, toolName: "vibe_agent_ai-stream_agents_list_POST" }
         : tool,
     ),
     "en-US",
@@ -425,7 +425,7 @@ test("ranks typos, and looks up secondary and canonical aliases on real entries"
     company,
   );
   expect(results(canonicalCatalog, "en-US", "coding agents")[0]?.route).toBe(
-    "vibe/agent/coding-agent/list/POST",
+    "vibe/agent/ai-stream/agents/list/POST",
   );
 });
 

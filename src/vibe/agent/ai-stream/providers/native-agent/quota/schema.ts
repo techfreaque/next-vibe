@@ -1,7 +1,7 @@
 import { createEnumOptions } from "next-vibe/unified-ui/_shared/enum";
 import { z } from "zod";
 
-import { scopedTranslation } from "../../../../coding-agent/i18n";
+import { scopedTranslation } from "../../../../ai-providers/i18n";
 import {
   paceReasons,
   pacingOverrideSchema,

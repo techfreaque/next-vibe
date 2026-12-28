@@ -3,13 +3,13 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { HEALTH_ALIAS } from "next-vibe/platforms/web/health/constants";
 
-import { ChatModelId } from "../../../ai-stream/models";
 import {
   CODING_AGENT_ALIAS,
   CODING_AGENT_INTERRUPT_ALIAS,
   CODING_AGENT_LIST_ALIAS,
   CODING_AGENT_SAY_ALIAS,
-} from "../../../coding-agent/constants";
+} from "../../../ai-stream/agents/constants";
+import { ChatModelId } from "../../../ai-stream/models";
 import { CORTEX_DELETE_ALIAS } from "../../../cortex/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";

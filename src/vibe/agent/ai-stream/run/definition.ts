@@ -38,9 +38,9 @@ import {
   hasPublicThreadCategory,
   publicThreadPlacementErrorMap,
 } from "../../chat/threads/public-placement";
-import { isValidAgentName } from "../../coding-agent/constants";
 import { memoryRunSchema } from "../../cortex/dream/constants";
 import { SKILL_CREATOR_ID, SKILLS_LIST_ALIAS } from "../../skills/constants";
+import { isValidAgentName } from "../agents/constants";
 import { ChatModelId, ChatModelIdOptions, getChatModelById } from "../models";
 import { scopedTranslation } from "../stream/i18n";
 import { AI_RUN_ALIAS, hasAiRunModelSource } from "./constants";

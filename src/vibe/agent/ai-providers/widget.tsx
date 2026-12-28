@@ -43,12 +43,7 @@ import {
   claudeAccountName,
   ClaudeAccountQuota,
   ClaudeAccountStatus,
-} from "../coding-agent/accounts/widget";
-import {
-  type CodingAgentT,
-  scopedTranslation as codingAgentTranslation,
-} from "../coding-agent/i18n";
-import { QuotaWindowBar } from "../coding-agent/usage/quota-window";
+} from "./accounts/widget";
 import type definition from "./definition";
 import type { AiProvidersResponse } from "./definition";
 import type { AiProvidersT } from "./i18n";
@@ -58,6 +53,7 @@ import {
   type ProviderKeyState,
   type ProviderKeyStatus,
 } from "./schema";
+import { QuotaWindowBar } from "./usage/quota-window";
 
 type Quota = AiProvidersResponse["quotas"][number];
 type Locale = ReturnType<typeof useWidgetLocale>;
@@ -213,7 +209,7 @@ function QuotaStatus({
   t,
 }: {
   quota: Quota | undefined;
-  t: CodingAgentT;
+  t: AiProvidersT;
 }): JSX.Element | null {
   if (!quota?.policy) {
     return null;
@@ -229,7 +225,7 @@ function QuotaStatus({
             ? "success"
             : "muted"
       }
-      label={t(`codingAgent.usage.reasons.${reason}`)}
+      label={t(`usage.reasons.${reason}`)}
     />
   );
 }
@@ -247,10 +243,8 @@ function SubscriptionSection({
   onRemove: (account: string) => void;
   t: AiProvidersT;
 }): JSX.Element {
-  const locale = useWidgetLocale();
-  const { t: tAgent } = codingAgentTranslation.scopedT(locale);
   const { provider, installed, signedIn, email } = subscription;
-  const title = tAgent(`codingAgent.accounts.providers.${provider}`);
+  const title = t(`accounts.providers.${provider}`);
   const accounts =
     provider === "claude-code"
       ? (quotas.find((quota) => quota.accounts)?.accounts ?? [])
@@ -274,9 +268,9 @@ function SubscriptionSection({
               <Div className="flex flex-wrap items-center justify-between gap-2">
                 <Div className="flex min-w-0 flex-wrap items-center gap-2">
                   <Span className="min-w-0 break-all text-sm font-medium">
-                    {claudeAccountName(account, tAgent)}
+                    {claudeAccountName(account, t)}
                   </Span>
-                  <ClaudeAccountStatus account={account} t={tAgent} />
+                  <ClaudeAccountStatus account={account} t={t} />
                 </Div>
                 {(account.id !== "main" || !account.signedIn) && (
                   <Div className="flex flex-wrap gap-2">
@@ -295,17 +289,13 @@ function SubscriptionSection({
                         size="sm"
                         onClick={() => onRemove(account.id)}
                       >
-                        {tAgent("codingAgent.accounts.remove.submit")}
+                        {t("accounts.remove.submit")}
                       </Button>
                     )}
                   </Div>
                 )}
               </Div>
-              <ClaudeAccountQuota
-                account={account}
-                withStatus={false}
-                t={tAgent}
-              />
+              <ClaudeAccountQuota account={account} withStatus={false} t={t} />
             </Div>
           ))}
           <Div className="flex">
@@ -338,7 +328,7 @@ function SubscriptionSection({
               label={t(signedIn ? "list.signedIn" : "list.signedOut")}
             />
             {signedIn && quotas.length === 1 && (
-              <QuotaStatus quota={quotas[0]} t={tAgent} />
+              <QuotaStatus quota={quotas[0]} t={t} />
             )}
           </Div>
           <Button
@@ -356,28 +346,28 @@ function SubscriptionSection({
               {quotas.length > 1 && (
                 <Div className="flex flex-wrap items-center gap-2">
                   <Span className="text-sm font-medium">
-                    {tAgent(quota.provider)}
+                    {t(quota.provider)}
                   </Span>
-                  <QuotaStatus quota={quota} t={tAgent} />
+                  <QuotaStatus quota={quota} t={t} />
                 </Div>
               )}
               {quota.weekly && (
                 <QuotaWindowBar
-                  title={tAgent("codingAgent.usage.weekly")}
+                  title={t("usage.weekly")}
                   quota={quota.weekly}
-                  t={tAgent}
+                  t={t}
                 />
               )}
               {quota.fiveHour && (
                 <QuotaWindowBar
-                  title={tAgent("codingAgent.usage.fiveHour")}
+                  title={t("usage.fiveHour")}
                   quota={quota.fiveHour}
-                  t={tAgent}
+                  t={t}
                 />
               )}
               {quota.probeError && (
                 <Span className="text-xs text-destructive">
-                  {tAgent("codingAgent.usage.probeErrorSummary", {
+                  {t("usage.probeErrorSummary", {
                     error: quota.probeError.detail ?? quota.probeError.reason,
                   })}
                 </Span>
@@ -421,7 +411,6 @@ export function AiProvidersWidget(): JSX.Element {
   const mutations = useWidgetEndpointMutations();
   const { push } = useWidgetNavigation();
   const [checking, setChecking] = useState(false);
-  const { t: tAgent } = codingAgentTranslation.scopedT(locale);
   const { t: tProvider } = providerTranslation.scopedT(locale);
 
   if (isMcp && value) {
@@ -447,13 +436,13 @@ export function AiProvidersWidget(): JSX.Element {
   };
   const openSignIn = (provider: Subscription, account?: string): void => {
     void (async (): Promise<void> => {
-      const def = await import("../coding-agent/accounts/definition");
+      const def = await import("./accounts/definition");
       push(def.default.POST, { data: { provider, account } });
     })();
   };
   const openRemove = (account: string): void => {
     void (async (): Promise<void> => {
-      const def = await import("../coding-agent/accounts/definition");
+      const def = await import("./accounts/definition");
       push(def.default.DELETE, {
         data: { account },
         popNavigationOnSuccess: 1,
@@ -509,7 +498,7 @@ export function AiProvidersWidget(): JSX.Element {
             {signedOut.map(({ provider }) => (
               <ProviderRow
                 key={provider}
-                title={tAgent(`codingAgent.accounts.providers.${provider}`)}
+                title={t(`accounts.providers.${provider}`)}
                 pill={
                   <StatusPill
                     status="signed-out"

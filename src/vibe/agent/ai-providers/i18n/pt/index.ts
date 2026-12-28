@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: { providers: "Provedores de IA" },
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  "antigravity-google": "Antigravity (Google)",
+  "antigravity-claude": "Antigravity (Claude)",
   list: {
     title: "Provedores de IA",
     description:
@@ -66,6 +70,137 @@ export const translations: typeof enTranslations = {
       unknownProvider: "Nenhum provedor usa esta configuração.",
       rejected:
         "{{provider}} recusou esta chave. Nada foi alterado. Confira se você copiou a chave inteira.",
+    },
+  },
+  accounts: {
+    title: "Contas Claude",
+    description:
+      "Mostra as contas Claude que os agentes podem usar, a cota de cada uma e qual será usada na próxima execução.",
+    intro:
+      "Cada execução usa a conta que precisa ser gasta mais rápido para chegar a 100% até a renovação semanal. Uma conversa em andamento fica na mesma conta enquanto o cache estiver ativo.",
+    refresh: "Medir de novo",
+    refreshDescription:
+      "Verifica as contas medidas há pelo menos uma hora. Custa uma resposta curta por conta.",
+    account: "Conta",
+    email: "E-mail",
+    main: "Conta principal",
+    numbered: "Conta {{number}}",
+    add: "Adicionar conta",
+    back: "Voltar",
+    next: "Próxima a ser usada",
+    signedOut: "Não conectada",
+    signInAgain: "Entrar de novo",
+    unmeasured: "Sem medição na última hora.",
+    providers: {
+      "claude-code": "Claude Code",
+      codex: "Codex",
+      antigravity: "Antigravity",
+    },
+    signIn: {
+      newLink: "Gerar outro link",
+      titleFor: "Entrar em {{provider}}",
+      provider: "Assinatura",
+      providerDescription:
+        "Em qual assinatura entrar. Se ficar vazio, Claude Code.",
+      finish: "Concluir login",
+      finishDescription:
+        "Para o Codex: ative depois de digitar o código no site.",
+      introSingle:
+        "Você recebe um link para entrar com a sua conta. Se já estiver conectado, o novo login substitui o anterior.",
+      stepOpenSingle: "1. Abra o link e entre na sua conta.",
+      userCode: "Código para o site",
+      stepUserCode: "2. Digite este código na página:",
+      stepReturn: "3. Volte aqui quando a página avisar que terminou.",
+      signedInButton: "Já entrei",
+      title: "Entrar em uma assinatura",
+      description:
+        "Entra no Claude, Codex ou Antigravity, ou adiciona uma conta Claude. Sem código, retorna um link. Depois chame de novo com o código mostrado no navegador ou, no caso do Codex, com finish.",
+      accountDescription:
+        "Número da conta para entrar de novo. Deixe vazio para adicionar uma nova.",
+      intro:
+        "Você recebe um link para entrar com a conta que quer adicionar. As outras continuam conectadas.",
+      getLink: "Obter link",
+      gettingLink: "Obtendo o link…",
+      stepOpen: "1. Abra o link e entre com a conta que quer adicionar.",
+      openLink: "Abrir página de login",
+      stepCode: "2. Copie o código mostrado na página e cole aqui.",
+      code: "Código",
+      codeDescription:
+        "O código do navegador. Vale uma vez e só para o último link.",
+      done: "{{account}} está conectada. As próximas execuções já podem usá-la.",
+    },
+    remove: {
+      title: "Remover conta Claude",
+      description:
+        "Desconecta a conta nesta máquina e apaga as sessões de agente salvas. As conversas ficam.",
+      accountDescription: "Número da conta a remover.",
+      submit: "Remover",
+      done: "Conta removida.",
+    },
+    errors: {
+      waiting:
+        "O login ainda não terminou. Digite o código na página e tente de novo.",
+      unsupported:
+        "O login por aqui não funciona no Windows. Rode o servidor no Linux ou no macOS.",
+      noCli: "{{provider}} não está instalado nesta máquina. Instale primeiro.",
+      mainAccount:
+        "A conta principal já está conectada. Para trocar, rode `claude auth login` no terminal.",
+      unknownAccount: "Esta conta não existe.",
+      noLink: "{{provider}} não retornou um link. {{detail}}",
+      expired: "Este link expirou. Peça um novo.",
+      rejected:
+        "Não foi possível entrar. {{detail}} Peça um novo link e tente outra vez.",
+      duplicate:
+        "{{email}} já está conectada. No navegador, troque antes para a outra conta Claude.",
+    },
+  },
+  usage: {
+    title: "Uso dos agentes de código",
+    description:
+      "Confira as cotas semanais e de cinco horas, os horários de renovação e as metas de consumo regular. Veja qual provedor tem mais cota semanal disponível.",
+    refresh: "Atualizar cotas dos provedores",
+    refreshDescription:
+      "Mede o Antigravity na hora. Claude Code e Codex só são verificados se a última leitura tiver pelo menos uma hora.",
+    weekly: "Semanal",
+    fiveHour: "Cinco horas",
+    capturedAt: "Hora da leitura",
+    snapshotAgeHours: "Idade da leitura em horas",
+    stale: "Leitura desatualizada",
+    probeError: "A última leitura da cota falhou",
+    probeErrorSummary: "Leitura da cota falhou: {{error}}",
+    recommend: "Provedor recomendado",
+    unavailable: "Indisponível",
+    windowSummary:
+      "{{title}} · {{used}}% usados · meta {{target}} · renova {{reset}}",
+    windowSummaryNoTarget: "{{title}} · {{used}}% usados · renova {{reset}}",
+    snapshot: "Leitura em {{at}}",
+    recommended: "Maior saldo na cota semanal: {{provider}}",
+    recommendOwner: "Recomendado para o proprietário",
+    recommendedOwner: "Recomendação interativa do proprietário: {{provider}}",
+    evaluatedAt: "Avaliado em",
+    policy: "Política de ritmo",
+    reserve: "Reserva do proprietário",
+    reserveSummary: "{{percent}}% reserva",
+    override: "Substituição ativa",
+    overrideActive: "{{mode}} até {{expiresAt}}",
+    overrideNone: "Nenhuma",
+    status: "Status",
+    ceiling: "Teto autônomo {{ceiling}}%",
+    manageProviders: "Provedores de IA",
+    managePolicy: "Configurar Políticas",
+    overrideModes: {
+      "free-today": "Livre hoje",
+      "burn-until-reset": "Usar até redefinição",
+      pause: "Pausado",
+    },
+    reasons: {
+      eligible: "Elegível",
+      paused: "Pausado",
+      unknown: "Cota desconhecida",
+      exhausted: "Esgotado",
+      reserve: "Reserva do proprietário",
+      pace: "Acima do ritmo",
+      source_weekly_budget: "Orçamento semanal atingido",
     },
   },
   errors: {

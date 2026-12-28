@@ -1,6 +1,5 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
-  EndpointErrorTypes,
   FieldDataType,
   Methods,
   WidgetType,
@@ -22,9 +21,9 @@ import {
   quotaProviderSchema,
   quotaWindowSchema,
 } from "../ai-stream/providers/native-agent/quota/schema";
-import { codingAgentRoles } from "../coding-agent/fields";
 import { scopedTranslation } from "./i18n";
 import { providerBalanceSchema, providerKeyStatusSchema } from "./schema";
+import { providerErrorTypes, providerRoles } from "./shared";
 
 const AiProvidersWidget = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.AiProvidersWidget })),
@@ -40,45 +39,6 @@ async function refetchProviders(logger: EndpointLogger): Promise<void> {
   await apiClient.refetchEndpointVariants(GET, logger);
 }
 
-const errorTypes = {
-  [EndpointErrorTypes.VALIDATION_FAILED]: {
-    title: "errors.validation.title",
-    description: "errors.validation.description",
-  },
-  [EndpointErrorTypes.NETWORK_ERROR]: {
-    title: "errors.network.title",
-    description: "errors.network.description",
-  },
-  [EndpointErrorTypes.UNAUTHORIZED]: {
-    title: "errors.unauthorized.title",
-    description: "errors.unauthorized.description",
-  },
-  [EndpointErrorTypes.FORBIDDEN]: {
-    title: "errors.forbidden.title",
-    description: "errors.forbidden.description",
-  },
-  [EndpointErrorTypes.NOT_FOUND]: {
-    title: "errors.notFound.title",
-    description: "errors.notFound.description",
-  },
-  [EndpointErrorTypes.SERVER_ERROR]: {
-    title: "errors.server.title",
-    description: "errors.server.description",
-  },
-  [EndpointErrorTypes.UNKNOWN_ERROR]: {
-    title: "errors.unknown.title",
-    description: "errors.unknown.description",
-  },
-  [EndpointErrorTypes.UNSAVED_CHANGES]: {
-    title: "errors.unsavedChanges.title",
-    description: "errors.unsavedChanges.description",
-  },
-  [EndpointErrorTypes.CONFLICT]: {
-    title: "errors.conflict.title",
-    description: "errors.conflict.description",
-  },
-} as const;
-
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -91,7 +51,7 @@ const { GET } = createEndpoint({
   subCategory: "Tools",
   tags: ["tags.providers"],
   icon: "key",
-  allowedRoles: codingAgentRoles,
+  allowedRoles: providerRoles,
   streamTimeoutMs: 90_000,
   fields: customWidgetObject({
     render: AiProvidersWidget,
@@ -138,7 +98,7 @@ const { GET } = createEndpoint({
       }),
     },
   }),
-  errorTypes,
+  errorTypes: providerErrorTypes,
   successTypes: { title: "list.title", description: "list.description" },
   examples: {
     requests: { default: {}, refresh: { refresh: true } },
@@ -202,7 +162,7 @@ const { PATCH } = createEndpoint({
   subCategory: "Tools",
   tags: ["tags.providers"],
   icon: "key",
-  allowedRoles: codingAgentRoles,
+  allowedRoles: providerRoles,
   options: {
     formOptions: { persistForm: false },
     mutationOptions: {
@@ -247,7 +207,7 @@ const { PATCH } = createEndpoint({
       }),
     },
   }),
-  errorTypes,
+  errorTypes: providerErrorTypes,
   successTypes: { title: "key.title", description: "key.saved" },
   examples: {
     requests: {

@@ -14,7 +14,7 @@ import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals"
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import { missingProjectRules } from "../../../coding-agent/project-rules";
+import { missingProjectRules } from "../../agents/project-rules";
 import { LocalStreamRuns } from "../../repository/core/local-stream-runs";
 import {
   type NativeRunMeterPort,

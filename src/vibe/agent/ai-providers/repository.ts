@@ -27,7 +27,6 @@ import {
 
 import { readSubscriptions } from "../ai-stream/providers/native-agent/accounts/subscriptions";
 import { activeProviderAccountRouteHolds } from "../ai-stream/providers/route-stall-breaker";
-import { getCodingAgentUsage } from "../coding-agent/usage/repository";
 import { agentEnv } from "../env";
 import { ApiProvider } from "../models/models";
 import type {
@@ -39,6 +38,7 @@ import type {
 import { scopedTranslation } from "./i18n";
 import type { ProviderKeyStatus } from "./schema";
 import { providerKeyStatus } from "./status";
+import { getProviderUsage } from "./usage/repository";
 
 /** The routes that stop when the account behind a key is refused. */
 const ROUTES: Record<string, readonly string[]> = {
@@ -154,7 +154,7 @@ export async function getAiProviders(
 ): Promise<ResponseType<AiProvidersResponse>> {
   const refresh = data.refresh ?? false;
   const [usage, subscriptions, keys, writable] = await Promise.all([
-    getCodingAgentUsage({ refresh }, signal),
+    getProviderUsage({ refresh }, signal),
     readSubscriptions(),
     Promise.all(PROVIDER_KEYS.map((key) => readKeyStatus(key, refresh))),
     SystemSettingsRepository.checkWritable(),

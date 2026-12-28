@@ -15,7 +15,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import type {
   UsageRequest,
   UsageResponse,
-} from "../../../../coding-agent/usage/definition";
+} from "../../../../ai-providers/usage/definition";
 import {
   defaultSourcePacing,
   evaluateSubscription,
@@ -743,7 +743,7 @@ export async function readCurrentQuota(
 }
 
 /** Use one spend observation for the CLI recommendation and native auto-model routing. */
-export async function getCodingAgentUsageWithPacing(
+export async function getProviderUsageWithPacing(
   data: UsageRequest,
   signal: AbortSignal,
   installed?: ReadonlySet<UsageEntry["provider"]>,

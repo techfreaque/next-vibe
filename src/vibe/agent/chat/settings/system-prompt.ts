@@ -5,10 +5,10 @@ import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { CODING_AGENT_ALIAS } from "../../ai-stream/agents/constants";
 import { AI_RUN_ALIAS } from "../../ai-stream/run/constants";
 import { promptToolFilter } from "../../ai-stream/system-prompt/tool-availability";
 import type { SystemPromptFragment } from "../../ai-stream/system-prompt/types";
-import { CODING_AGENT_ALIAS } from "../../coding-agent/constants";
 import { chatSettings } from "./db";
 
 // ─── Fragment ──────────────────────────────────────────────────────────────────

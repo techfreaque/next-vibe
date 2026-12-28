@@ -16,7 +16,7 @@ import {
   CODING_AGENT_INTERRUPT_ALIAS,
   CODING_AGENT_LIST_ALIAS,
   CODING_AGENT_SAY_ALIAS,
-} from "../coding-agent/constants";
+} from "../ai-stream/agents/constants";
 import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,

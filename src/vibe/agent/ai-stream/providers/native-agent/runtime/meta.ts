@@ -13,7 +13,7 @@ import {
   codingAgentProviderSchema,
   finishedStatusSchema,
   sandboxSchema,
-} from "../../../../coding-agent/enum";
+} from "../../../agents/enum";
 import { agentDir, isValidName } from "./paths";
 
 const schema = z.object({

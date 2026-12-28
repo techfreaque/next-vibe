@@ -176,7 +176,7 @@ const corePrefixes = [
   "subscription",
   "user",
   "users",
-  "vibe/agent/coding-agent",
+  "vibe/agent/ai-stream/agents",
   "vibe/agent/usage-meter",
   "vibe/agent/usage-policy",
   "vibe/core",

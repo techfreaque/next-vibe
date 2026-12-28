@@ -6,8 +6,8 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 
+import { getProviderUsage } from "../../ai-providers/usage/repository";
 import { entryPacing } from "../../ai-stream/providers/native-agent/quota/repository";
-import { getCodingAgentUsage } from "../../coding-agent/usage/repository";
 import type { SourcePolicyEntry } from "../fields";
 import { evaluateSubscription, isSubscriptionPolicySource } from "../pacing";
 import {
@@ -29,7 +29,7 @@ export async function getUsagePolicySettings(
 ): Promise<ResponseType<UsagePolicySettingsGetResponse>> {
   const nowMs = Date.now();
   const [usageResult, storedPolicies, grantsResult] = await Promise.all([
-    getCodingAgentUsage({ refresh: data.refresh ?? false }, signal),
+    getProviderUsage({ refresh: data.refresh ?? false }, signal),
     readAllSourcePolicies(nowMs, locale),
     listUserSourceGrants({}, locale),
   ]);

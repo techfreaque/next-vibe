@@ -7,8 +7,8 @@ import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
 import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { CODING_AGENT_LIST_ALIAS } from "./ai-stream/agents/constants";
 import { AI_STREAM_ALIAS } from "./ai-stream/stream/constants";
-import { CODING_AGENT_LIST_ALIAS } from "./coding-agent/constants";
 
 export const category: CategoryDefinition = {
   toolCopy: {

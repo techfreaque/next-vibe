@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import type { UsageResponse } from "../../../coding-agent/usage/definition";
 import { defaultSourcePacing } from "../../../usage-policy/pacing";
 import type { StoredSourcePolicy } from "../../../usage-policy/repository";
+import type { UsageResponse } from "../../../ai-providers/usage/definition";
 import { ChatModelId } from "../../models";
 import { QuotaProvider } from "../../providers/native-agent/quota/schema";
 import {

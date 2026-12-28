@@ -1,9 +1,9 @@
 "use client";
+import type codingAgentDefinitions from "next-vibe/agent/ai-stream/agents/definition";
 import type { ChatMessage } from "next-vibe/agent/chat/db";
 import { GroupedAssistantMessage } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/grouped-assistant-message";
 import type { MessageGroup } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/message-grouping";
 import { StaticUserMessageBubble } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/user-message-bubble";
-import type codingAgentDefinitions from "next-vibe/agent/coding-agent/definition";
 import type cortexExecDefinitions from "next-vibe/agent/cortex/exec/definition";
 import type cortexSearchDefinitions from "next-vibe/agent/cortex/search/definition";
 import { DefaultFolderId } from "next-vibe/core/execution-context";

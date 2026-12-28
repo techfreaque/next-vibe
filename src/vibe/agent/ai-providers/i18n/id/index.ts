@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: { providers: "Penyedia AI" },
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  "antigravity-google": "Antigravity (Google)",
+  "antigravity-claude": "Antigravity (Claude)",
   list: {
     title: "Penyedia AI",
     description:
@@ -65,6 +69,136 @@ export const translations: typeof enTranslations = {
       unknownProvider: "Tidak ada penyedia dengan pengaturan ini.",
       rejected:
         "{{provider}} menolak kunci ini. Tidak ada yang diubah. Pastikan kuncinya tersalin utuh.",
+    },
+  },
+  accounts: {
+    title: "Akun Claude",
+    description:
+      "Menampilkan akun Claude yang bisa dipakai agen, kuotanya, dan akun untuk tugas berikutnya.",
+    intro:
+      "Setiap tugas memakai akun yang harus dihabiskan paling cepat agar mencapai 100% sebelum reset mingguannya. Percakapan yang berjalan tetap di akunnya selama cache masih aktif.",
+    refresh: "Ukur lagi",
+    refreshDescription:
+      "Memeriksa akun yang terakhir diukur minimal satu jam lalu. Biayanya satu jawaban singkat per akun.",
+    account: "Akun",
+    email: "Email",
+    main: "Akun utama",
+    numbered: "Akun {{number}}",
+    add: "Tambah akun",
+    back: "Kembali",
+    next: "Dipakai berikutnya",
+    signedOut: "Belum masuk",
+    signInAgain: "Masuk lagi",
+    unmeasured: "Belum diukur dalam satu jam terakhir.",
+    providers: {
+      "claude-code": "Claude Code",
+      codex: "Codex",
+      antigravity: "Antigravity",
+    },
+    signIn: {
+      newLink: "Minta tautan baru",
+      titleFor: "Masuk ke {{provider}}",
+      provider: "Langganan",
+      providerDescription:
+        "Langganan yang ingin dimasuki. Jika kosong, Claude Code.",
+      finish: "Selesaikan masuk",
+      finishDescription:
+        "Untuk Codex: aktifkan setelah kode dimasukkan di situs web.",
+      introSingle:
+        "Anda mendapat tautan untuk masuk dengan akun Anda. Jika sudah masuk, sesi baru menggantikan yang lama.",
+      stepOpenSingle: "1. Buka tautan dan masuk.",
+      userCode: "Kode untuk situs web",
+      stepUserCode: "2. Masukkan kode ini di halaman tersebut:",
+      stepReturn: "3. Kembali ke sini setelah halaman menyatakan selesai.",
+      signedInButton: "Saya sudah masuk",
+      title: "Masuk ke langganan",
+      description:
+        "Masuk ke Claude, Codex, atau Antigravity, atau menambahkan akun Claude. Tanpa kode, Anda mendapat tautan. Lalu panggil lagi dengan kode dari browser, atau dengan finish untuk Codex.",
+      accountDescription:
+        "Nomor akun yang ingin dimasuki lagi. Kosongkan untuk menambah akun baru.",
+      intro:
+        "Anda mendapat tautan untuk masuk dengan akun yang ingin ditambahkan. Akun lain tetap masuk.",
+      getLink: "Ambil tautan masuk",
+      gettingLink: "Mengambil tautan…",
+      stepOpen: "1. Buka tautan dan masuk dengan akun yang ingin ditambahkan.",
+      openLink: "Buka halaman masuk",
+      stepCode: "2. Salin kode yang tampil di halaman lalu tempel di sini.",
+      code: "Kode",
+      codeDescription:
+        "Kode dari browser. Berlaku sekali dan hanya untuk tautan terakhir.",
+      done: "{{account}} sudah masuk. Tugas berikutnya bisa memakainya.",
+    },
+    remove: {
+      title: "Hapus akun Claude",
+      description:
+        "Mengeluarkan akun dari komputer ini dan menghapus sesi agen yang tersimpan. Chat tetap ada.",
+      accountDescription: "Nomor akun yang akan dihapus.",
+      submit: "Hapus",
+      done: "Akun dihapus.",
+    },
+    errors: {
+      waiting:
+        "Proses masuk belum selesai. Masukkan kode di halaman tersebut, lalu coba lagi.",
+      unsupported:
+        "Masuk dari sini tidak bisa di Windows. Jalankan server di Linux atau macOS.",
+      noCli: "{{provider}} belum terpasang di komputer ini. Pasang dulu.",
+      mainAccount:
+        "Akun utama sudah masuk. Untuk menggantinya, jalankan `claude auth login` di terminal.",
+      unknownAccount: "Akun ini tidak ada.",
+      noLink: "{{provider}} tidak memberikan tautan masuk. {{detail}}",
+      expired: "Tautan ini sudah kedaluwarsa. Ambil yang baru.",
+      rejected: "Gagal masuk. {{detail}} Ambil tautan baru dan coba lagi.",
+      duplicate:
+        "{{email}} sudah masuk. Di browser, pindah dulu ke akun Claude yang lain.",
+    },
+  },
+  usage: {
+    title: "Penggunaan agen coding",
+    description:
+      "Lihat kuota mingguan dan lima jam, jadwal reset, serta target agar pemakaian merata. Cek penyedia dengan sisa kuota mingguan terbanyak.",
+    refresh: "Perbarui kuota penyedia",
+    refreshDescription:
+      "Ukur Antigravity sekarang juga. Claude Code dan Codex hanya diperiksa jika pengukuran terakhirnya sudah satu jam atau lebih.",
+    weekly: "Mingguan",
+    fiveHour: "Lima jam",
+    capturedAt: "Waktu pencatatan",
+    snapshotAgeHours: "Usia hasil pengukuran dalam jam",
+    stale: "Data kuota kedaluwarsa",
+    probeError: "Pemeriksaan kuota terakhir gagal",
+    probeErrorSummary: "Pemeriksaan kuota gagal: {{error}}",
+    recommend: "Penyedia yang disarankan",
+    unavailable: "Tidak tersedia",
+    windowSummary:
+      "{{title}} · {{used}}% terpakai · target {{target}} · reset {{reset}}",
+    windowSummaryNoTarget: "{{title}} · {{used}}% terpakai · reset {{reset}}",
+    snapshot: "Dicatat {{at}}",
+    recommended: "Sisa kuota mingguan terbanyak: {{provider}}",
+    recommendOwner: "Disarankan untuk pemilik",
+    recommendedOwner: "Rekomendasi interaktif pemilik: {{provider}}",
+    evaluatedAt: "Dievaluasi pada",
+    policy: "Kebijakan laju",
+    reserve: "Cadangan pemilik",
+    reserveSummary: "{{percent}}% cadangan",
+    override: "Pengecualian aktif",
+    overrideActive: "{{mode}} sampai {{expiresAt}}",
+    overrideNone: "Tidak ada",
+    status: "Status",
+    ceiling: "Batas otonom {{ceiling}}%",
+    manageProviders: "Penyedia AI",
+    managePolicy: "Pengaturan Kebijakan",
+    overrideModes: {
+      "free-today": "Bebas hari ini",
+      "burn-until-reset": "Gunakan sampai reset",
+      pause: "Dijeda",
+    },
+    reasons: {
+      eligible: "Memenuhi syarat",
+      paused: "Dijeda",
+      unknown: "Kuota tidak diketahui",
+      exhausted: "Habis",
+      reserve: "Cadangan pemilik",
+      pace: "Melebihi laju",
+      source_weekly_budget: "Anggaran mingguan tercapai",
     },
   },
   errors: {

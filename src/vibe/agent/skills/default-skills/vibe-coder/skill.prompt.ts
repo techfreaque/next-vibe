@@ -7,7 +7,7 @@ import type { SkillPrompts } from "../../prompts";
  * them: `vibe gen` writes AGENTS.md from this text, and it is the system prompt
  * of the vibe-coder skill. Every next-vibe user gets it, so nothing about one
  * installation belongs here. That goes to the gitignored AGENTS.local.md
- * (coding-agent/project-rules.ts).
+ * (ai-stream/agents/project-rules.ts).
  */
 export const PROJECT_INSTRUCTIONS = `# Project Overview
 
@@ -95,7 +95,7 @@ Every fix answers these five points in its report:
 | --------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | \`src/vibe/\`                 | The framework, imported as \`next-vibe/<area>/...\`                                                              |
 | \`src/vibe/core/\`            | Endpoint definitions, route handling, i18n, permissions, generators                                            |
-| \`src/vibe/agent/\`           | AI: \`ai-stream\` (the loop), \`chat\`, \`skills\`, \`cortex\` (memory and files), \`models\`, \`coding-agent\`, media generation |
+| \`src/vibe/agent/\`           | AI: \`ai-stream\` (the loop, coding agents in \`agents/\`), \`chat\`, \`skills\`, \`cortex\` (memory and files), \`models\`, media generation |
 | \`src/vibe/platforms/\`       | Surfaces: \`web\`, \`cli\`, \`mcp\`, \`react-native\`, \`electron\`, \`ai\`, \`vibe-frame\`                                    |
 | \`src/vibe/ui/\`              | Cross-platform components and hooks                                                                            |
 | \`src/vibe/unified-ui/\`      | Renders definitions as UI on every surface                                                                     |

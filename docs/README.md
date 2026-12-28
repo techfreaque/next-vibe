@@ -232,7 +232,7 @@ Endpoint access is controlled by the `allowedRoles` array in `definition.ts`:
 ```
 src/
   vibe/                      - The next-vibe framework (imported as `next-vibe/*`)
-    agent/                   - AI loop (`ai-stream/`), `chat/`, `skills/`, `cortex/`, `models/`, `coding-agent/`
+    agent/                   - AI loop (`ai-stream/`), `chat/`, `skills/`, `cortex/`, `models/`
     core/                    - `definition/`, `route/`, `i18n/`, `permissions/`, `generators/`, `setup/`
     database/                - Drizzle setup, migrations, seeds, `sql/`, PGlite socket proxy
     dataflow/                - Reactive dataflow graphs and nodes
