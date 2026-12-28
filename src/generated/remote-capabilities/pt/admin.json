@@ -1134236,8 +1134236,8 @@
         "WHOP_SANDBOX_API_KEY": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Whop sandbox account API key (sandbox.whop.com), used when WHOP_ENVIRONMENT=sandbox.",
-          "description": "Whop sandbox account API key (sandbox.whop.com), used when WHOP_ENVIRONMENT=sandbox.",
+          "label": "Whop sandbox account API key (sandbox.whop.com). With WHOP_ENVIRONMENT=sandbox, vibe dev starts the localhost webhook listener.",
+          "description": "Whop sandbox account API key (sandbox.whop.com). With WHOP_ENVIRONMENT=sandbox, vibe dev starts the localhost webhook listener.",
           "placeholder": "your_whop_sandbox_api_key",
           "columns": 12,
           "schema": {
@@ -1134260,8 +1134260,8 @@
         "WHOP_SANDBOX_WEBHOOK_SECRET": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Signing secret of the sandbox Whop webhook, used when WHOP_ENVIRONMENT=sandbox.",
-          "description": "Signing secret of the sandbox Whop webhook, used when WHOP_ENVIRONMENT=sandbox.",
+          "label": "Signing secret of the sandbox Whop webhook. The localhost listener uses it to sign events for the local webhook route.",
+          "description": "Signing secret of the sandbox Whop webhook. The localhost listener uses it to sign events for the local webhook route.",
           "placeholder": "ws_your_whop_sandbox_webhook_secret",
           "columns": 12,
           "schema": {

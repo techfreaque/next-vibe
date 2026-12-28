@@ -1199,7 +1199,7 @@ export const ENV_KEYS = [
     key: "WHOP_SANDBOX_API_KEY",
     module: "payment",
     comment:
-      "Whop sandbox account API key (sandbox.whop.com), used when WHOP_ENVIRONMENT=sandbox.",
+      "Whop sandbox account API key (sandbox.whop.com). With WHOP_ENVIRONMENT=sandbox, vibe dev starts the localhost webhook listener.",
     example: "your_whop_sandbox_api_key",
     sensitive: true,
     fieldType: "text",
@@ -1209,7 +1209,7 @@ export const ENV_KEYS = [
     key: "WHOP_SANDBOX_WEBHOOK_SECRET",
     module: "payment",
     comment:
-      "Signing secret of the sandbox Whop webhook, used when WHOP_ENVIRONMENT=sandbox.",
+      "Signing secret of the sandbox Whop webhook. The localhost listener uses it to sign events for the local webhook route.",
     example: "ws_your_whop_sandbox_webhook_secret",
     sensitive: true,
     fieldType: "text",

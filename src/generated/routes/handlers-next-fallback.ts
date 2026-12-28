@@ -207,6 +207,8 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
     (await import("@/payment/providers/nowpayments/cli/route")).tools.POST as GenericHandlerBase,
   "payment_providers_stripe_cli_POST": async () =>
     (await import("@/payment/providers/stripe/cli/route")).tools.POST as GenericHandlerBase,
+  "payment_providers_whop_cli_POST": async () =>
+    (await import("@/payment/providers/whop/cli/route")).tools.POST as GenericHandlerBase,
   "pub": async () =>
     (await import("@/vibe/tooling/release/route")).tools.POST as GenericHandlerBase,
   "publish": async () =>
@@ -285,6 +287,8 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
     (await import("@/vibe/tooling/testing/test/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_vibe-deps_POST": async () =>
     (await import("@/vibe/tooling/vibe-deps/route")).tools.POST as GenericHandlerBase,
+  "whop": async () =>
+    (await import("@/payment/providers/whop/cli/route")).tools.POST as GenericHandlerBase,
 };
 
 export async function getRouteHandler(path: string): Promise<GenericHandlerBase | null> {

@@ -9,6 +9,7 @@ export const NO_DEADLINE_ROUTES: readonly (readonly [string, string])[] = [
   ["POST","leads/tracking/scrub-stored"],
   ["POST","payment/providers/nowpayments/cli"],
   ["POST","payment/providers/stripe/cli"],
+  ["POST","payment/providers/whop/cli"],
   ["POST","v1/audio/speech"],
   ["POST","v1/audio/transcriptions"],
   ["POST","v1/audio/translations"],
