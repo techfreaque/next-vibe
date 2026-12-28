@@ -367,7 +367,7 @@ export default checkConfig.eslint?.buildFlatConfig?.(
       delete settings["typescript.experimental.useTsgo"];
       settings["js/ts.experimental.useTsgo"] = useTsrs;
       if (useTsrs) {
-        // The extension invokes the SDK's tsgo launcher even when it runs tsrs.
+        // Point the editor extension at the language server shipped with tsrs.
         settings["typescript.native-preview.tsdk"] = "node_modules/tsrs/tsdk";
       }
     }
