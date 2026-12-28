@@ -20535,7 +20535,7 @@ const chunk1: EndpointMeta[] = [
     title: "FIFO valuation & inventory ageing",
     titleShort: "Valuation & ageing",
     description:
-      "Inspect per-currency FIFO inventory valuation, ageing buckets (0–30 to 180+ days), and expiring or expired cost layers.",
+      "What your batches are worth, how long they have been in stock and which ones expire soon.",
     icon: "bar-chart-3",
     category: "inventory",
     subCategory: "Inventory: Stock",
@@ -35200,7 +35200,7 @@ const chunk3: EndpointMeta[] = [
       recordOf: "vendor-credit-note",
       scope: "company",
     },
-    title: "Reverse allocation",
+    title: "Undo the use of this credit",
     titleShort: "Reverse",
     description:
       "Undo the use of credit on a bill, or a refund, so the credit is free again.",
@@ -44788,7 +44788,8 @@ const chunk4: EndpointMeta[] = [
     uiHints: { companyInput: true },
     title: "EC sales list",
     titleShort: "EC sales list",
-    description: "Review intra-EU sales by recipient VAT ID and tax category.",
+    description:
+      "Sales to businesses in other EU countries, one line per customer VAT ID.",
     icon: "file-text",
     category: "tax",
     subCategory: "Tax Reports",
@@ -51596,6 +51597,8 @@ const chunk5: EndpointMeta[] = [
           autopilotThreadCount: 0,
           dreamerTaskId: null,
           autopilotTaskId: null,
+          dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+          autopilotSessionCost: null,
           webPinnedTools: null,
         },
       },

@@ -20556,7 +20556,7 @@ const chunk1: EndpointMeta[] = [
     title: "FIFO ocenenie a starnutie zásob",
     titleShort: "Ocenenie a vek",
     description:
-      "Prehľad FIFO ocenenia zásob podľa meny, vekových skupín (0–30 až 180+ dní) a upozornení na expiráciu.",
+      "Akú hodnotu majú šarže, ako dlho sú na sklade a ktoré čoskoro exspirujú.",
     icon: "bar-chart-3",
     category: "inventory",
     subCategory: "Inventory: Stock",
@@ -35227,7 +35227,7 @@ const chunk3: EndpointMeta[] = [
       recordOf: "vendor-credit-note",
       scope: "company",
     },
-    title: "Zrušiť započítanie",
+    title: "Zrušiť použitie dobropisu",
     titleShort: "Zrušiť",
     description:
       "Zrušte započítanie s faktúrou alebo vrátenie peňazí, aby bol zostatok dobropisu opäť voľný.",
@@ -44824,7 +44824,7 @@ const chunk4: EndpointMeta[] = [
     title: "Súhrnný výkaz DPH",
     titleShort: "Súhrnný výkaz DPH",
     description:
-      "Skontrolujte dodania v rámci EÚ podľa IČ DPH odberateľa a druhu plnenia.",
+      "Predaj firmám v iných krajinách EÚ, jeden riadok na IČ DPH zákazníka.",
     icon: "file-text",
     category: "tax",
     subCategory: "Tax Reports",
@@ -51638,6 +51638,8 @@ const chunk5: EndpointMeta[] = [
           autopilotThreadCount: 0,
           dreamerTaskId: null,
           autopilotTaskId: null,
+          dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+          autopilotSessionCost: null,
           webPinnedTools: null,
         },
       },

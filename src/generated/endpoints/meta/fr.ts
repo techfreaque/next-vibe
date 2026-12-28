@@ -20602,7 +20602,7 @@ const chunk1: EndpointMeta[] = [
     title: "Valorisation FIFO & ancienneté des stocks",
     titleShort: "Valorisation & âge",
     description:
-      "Consultez la valorisation FIFO par devise, les tranches d'ancienneté (0–30 à 180+ jours) et les lots expirés ou proches d'expiration.",
+      "La valeur de vos lots, leur durée en stock et ceux qui expirent bientôt.",
     icon: "bar-chart-3",
     category: "inventory",
     subCategory: "Inventory: Stock",
@@ -35336,7 +35336,7 @@ const chunk3: EndpointMeta[] = [
       recordOf: "vendor-credit-note",
       scope: "company",
     },
-    title: "Annuler l'imputation",
+    title: "Annuler l’utilisation de cet avoir",
     titleShort: "Annuler",
     description:
       "Annulez l'imputation sur une facture ou un remboursement pour libérer à nouveau le solde de l'avoir.",
@@ -44956,7 +44956,7 @@ const chunk4: EndpointMeta[] = [
     title: "État récapitulatif de TVA",
     titleShort: "État récapitulatif de TVA",
     description:
-      "Vérifiez les ventes intracommunautaires par numéro de TVA du destinataire et par type d’opération.",
+      "Ventes à des entreprises d’autres pays de l’UE, une ligne par numéro de TVA du client.",
     icon: "file-text",
     category: "tax",
     subCategory: "Tax Reports",
@@ -51786,6 +51786,8 @@ const chunk5: EndpointMeta[] = [
           autopilotThreadCount: 0,
           dreamerTaskId: null,
           autopilotTaskId: null,
+          dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+          autopilotSessionCost: null,
           webPinnedTools: null,
         },
       },

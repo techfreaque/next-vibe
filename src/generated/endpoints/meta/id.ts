@@ -20556,7 +20556,7 @@ const chunk1: EndpointMeta[] = [
     title: "Valuasi FIFO & umur inventaris",
     titleShort: "Valuasi & umur",
     description:
-      "Periksa valuasi inventaris FIFO per mata uang, kelompok umur (0–30 hingga 180+ hari), dan lapisan biaya yang kedaluwarsa atau segera kedaluwarsa.",
+      "Nilai batch Anda, berapa lama tersimpan, dan mana yang segera kedaluwarsa.",
     icon: "bar-chart-3",
     category: "inventory",
     subCategory: "Inventory: Stock",
@@ -35222,7 +35222,7 @@ const chunk3: EndpointMeta[] = [
       recordOf: "vendor-credit-note",
       scope: "company",
     },
-    title: "Batalkan pemotongan",
+    title: "Batalkan pemakaian kredit ini",
     titleShort: "Batalkan",
     description:
       "Batalkan pemotongan ke tagihan atau pengembalian dana agar kreditnya bisa dipakai lagi.",
@@ -44831,7 +44831,7 @@ const chunk4: EndpointMeta[] = [
     title: "Rekap penjualan intra-UE",
     titleShort: "Rekap penjualan intra-UE",
     description:
-      "Tinjau penjualan antarnegara UE berdasarkan nomor PPN penerima dan jenis transaksi.",
+      "Penjualan ke perusahaan di negara UE lain, satu baris per nomor PPN pelanggan.",
     icon: "file-text",
     category: "tax",
     subCategory: "Tax Reports",
@@ -51643,6 +51643,8 @@ const chunk5: EndpointMeta[] = [
           autopilotThreadCount: 0,
           dreamerTaskId: null,
           autopilotTaskId: null,
+          dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+          autopilotSessionCost: null,
           webPinnedTools: null,
         },
       },

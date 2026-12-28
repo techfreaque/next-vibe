@@ -196097,7 +196097,7 @@
     "toolName": "inventory-valuation",
     "title": "Valuasi FIFO & umur inventaris",
     "titleShort": "Valuasi & umur",
-    "description": "Periksa valuasi inventaris FIFO per mata uang, kelompok umur (0–30 hingga 180+ hari), dan lapisan biaya yang kedaluwarsa atau segera kedaluwarsa.",
+    "description": "Nilai batch Anda, berapa lama tersimpan, dan mana yang segera kedaluwarsa.",
     "fields": {
       "usage": {
         "request": "data",
@@ -257857,7 +257857,7 @@
         },
         "allocations": {
           "type": "text",
-          "label": "Pemotongan",
+          "label": "Dipakai untuk",
           "schema": {
             "def": {
               "type": "array",
@@ -260197,7 +260197,7 @@
   },
   {
     "toolName": "vendor-credit-allocation-reverse",
-    "title": "Batalkan pemotongan",
+    "title": "Batalkan pemakaian kredit ini",
     "titleShort": "Batalkan",
     "description": "Batalkan pemotongan ke tagihan atau pengembalian dana agar kreditnya bisa dipakai lagi.",
     "fields": {
@@ -321122,7 +321122,7 @@
         "month": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Bulan (1 sampai 12)",
+          "label": "Bulan",
           "description": "Kosongkan kolom untuk melihat satu tahun kalender penuh.",
           "schema": {
             "def": {
@@ -321272,7 +321272,7 @@
             },
             "month": {
               "type": "text",
-              "label": "Bulan (1 sampai 12)",
+              "label": "Bulan",
               "schema": {
                 "def": {
                   "type": "nullable",
@@ -325199,7 +325199,7 @@
     "toolName": "tax-ec-sales",
     "title": "Rekap penjualan intra-UE",
     "titleShort": "Rekap penjualan intra-UE",
-    "description": "Tinjau penjualan antarnegara UE berdasarkan nomor PPN penerima dan jenis transaksi.",
+    "description": "Penjualan ke perusahaan di negara UE lain, satu baris per nomor PPN pelanggan.",
     "fields": {
       "usage": {
         "request": "data",
@@ -325252,7 +325252,7 @@
         "issuerVatId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nomor PPN penerbit",
+          "label": "Nomor PPN Anda, jika ada beberapa",
           "schema": {
             "def": {
               "type": "optional",
@@ -325392,7 +325392,7 @@
         },
         "filingIssuerVatId": {
           "type": "text",
-          "label": "Nomor PPN penerbit",
+          "label": "Nomor PPN Anda, jika ada beberapa",
           "schema": {
             "def": {
               "type": "nullable",
@@ -325412,7 +325412,7 @@
         },
         "filteredIssuerVatId": {
           "type": "text",
-          "label": "Nomor PPN penerbit",
+          "label": "Nomor PPN Anda, jika ada beberapa",
           "schema": {
             "def": {
               "type": "nullable",
@@ -325432,7 +325432,7 @@
         },
         "viesStatus": {
           "type": "text",
-          "label": "Nomor PPN diambil dari dokumen yang telah diterbitkan. Status VIES belum terverifikasi.",
+          "label": "Nomor PPN diambil dari faktur dan belum dicek di daftar UE (VIES).",
           "schema": {
             "def": {
               "type": "literal",
@@ -326167,7 +326167,7 @@
         "period": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Masa PPN",
+          "label": "Periode",
           "schema": {
             "def": {
               "type": "optional",
@@ -326245,7 +326245,7 @@
         },
         "selectedPeriod": {
           "type": "text",
-          "label": "Masa PPN",
+          "label": "Periode",
           "schema": {
             "def": {
               "type": "nullable",
@@ -326536,7 +326536,7 @@
               },
               "period": {
                 "type": "text",
-                "label": "Masa PPN",
+                "label": "Periode",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -326760,7 +326760,7 @@
               },
               "previousId": {
                 "type": "text",
-                "label": "ID pengajuan sebelumnya",
+                "label": "Memperbaiki atau mengganti pelaporan sebelumnya",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -328689,9 +328689,9 @@
         },
         "counterpartyCountry": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Negara domisili",
-          "description": "Kode dua huruf, misalnya US atau CZ.",
+          "description": "Negara domisili pajak pihak lain, misalnya US atau CZ.",
           "schema": {
             "def": {
               "type": "pipe",
@@ -329456,25 +329456,31 @@
           "label": "Tahun",
           "schema": {
             "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
+              "type": "optional",
+              "innerType": {
+                "def": {
                   "type": "number",
-                  "isFinite": true
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
                 },
-                {},
-                {}
-              ]
+                "type": "number",
+                "isFinite": true
+              }
             },
-            "type": "number",
-            "isFinite": true
+            "type": "optional"
           },
           "includeInCacheKey": true,
           "usage": {
@@ -365639,6 +365645,120 @@
                   "type": "string"
                 },
                 "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerSessionCost": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "last": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "average": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "sessions": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotSessionCost": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "last": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "average": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "sessions": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
               }
             },
             "type": "nullable"

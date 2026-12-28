@@ -297325,7 +297325,7 @@
     "toolName": "inventory-valuation",
     "title": "FIFO मूल्यांकन और इन्वेंटरी आयु रिपोर्ट",
     "titleShort": "मूल्यांकन और आयु",
-    "description": "मुद्रा अनुसार FIFO इन्वेंटरी मूल्यांकन, आयु वर्ग (0–30 से 180+ दिन), और जल्द समाप्त या समाप्त परतें देखें।",
+    "description": "आपके बैच का मूल्य, वे कितने समय से स्टॉक में हैं और कौन से जल्द ख़त्म होंगे।",
     "fields": {
       "usage": {
         "request": "data",
@@ -537978,7 +537978,7 @@
         },
         "allocations": {
           "type": "text",
-          "label": "समायोजन",
+          "label": "कहाँ लगाया गया",
           "schema": {
             "def": {
               "type": "array",
@@ -540318,7 +540318,7 @@
   },
   {
     "toolName": "vendor-credit-allocation-reverse",
-    "title": "समायोजन वापस लें",
+    "title": "क्रेडिट का उपयोग वापस लें",
     "titleShort": "वापस लें",
     "description": "बिल में किया समायोजन या रिफ़ंड वापस लें, ताकि क्रेडिट फिर से इस्तेमाल हो सके।",
     "fields": {
@@ -634526,7 +634526,7 @@
         "month": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "महीना (1 से 12)",
+          "label": "महीना",
           "description": "पूरा वर्ष देखने के लिए यह फ़ील्ड खाली छोड़ें।",
           "schema": {
             "def": {
@@ -634676,7 +634676,7 @@
             },
             "month": {
               "type": "text",
-              "label": "महीना (1 से 12)",
+              "label": "महीना",
               "schema": {
                 "def": {
                   "type": "nullable",
@@ -638603,7 +638603,7 @@
     "toolName": "tax-ec-sales",
     "title": "ईयू बिक्री विवरणी",
     "titleShort": "ईयू बिक्री विवरणी",
-    "description": "प्राप्तकर्ता की VAT आईडी और कर श्रेणी के अनुसार ईयू के भीतर की बिक्री देखें।",
+    "description": "दूसरे EU देशों की कंपनियों को हुई बिक्री, हर ग्राहक VAT ID की एक पंक्ति।",
     "fields": {
       "usage": {
         "request": "data",
@@ -638656,7 +638656,7 @@
         "issuerVatId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "जारीकर्ता की VAT आईडी",
+          "label": "आपकी VAT ID, अगर एक से ज़्यादा हैं",
           "schema": {
             "def": {
               "type": "optional",
@@ -638796,7 +638796,7 @@
         },
         "filingIssuerVatId": {
           "type": "text",
-          "label": "जारीकर्ता की VAT आईडी",
+          "label": "आपकी VAT ID, अगर एक से ज़्यादा हैं",
           "schema": {
             "def": {
               "type": "nullable",
@@ -638816,7 +638816,7 @@
         },
         "filteredIssuerVatId": {
           "type": "text",
-          "label": "जारीकर्ता की VAT आईडी",
+          "label": "आपकी VAT ID, अगर एक से ज़्यादा हैं",
           "schema": {
             "def": {
               "type": "nullable",
@@ -638836,7 +638836,7 @@
         },
         "viesStatus": {
           "type": "text",
-          "label": "VAT आईडी जारी किए गए दस्तावेज़ों से ली गई हैं। VIES में इनकी पुष्टि बाकी है।",
+          "label": "VAT ID इनवॉइस से ली गई हैं। EU रजिस्टर (VIES) में इनकी जाँच नहीं हुई है।",
           "schema": {
             "def": {
               "type": "literal",
@@ -639571,7 +639571,7 @@
         "period": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "वैट अवधि",
+          "label": "अवधि",
           "schema": {
             "def": {
               "type": "optional",
@@ -639649,7 +639649,7 @@
         },
         "selectedPeriod": {
           "type": "text",
-          "label": "वैट अवधि",
+          "label": "अवधि",
           "schema": {
             "def": {
               "type": "nullable",
@@ -639940,7 +639940,7 @@
               },
               "period": {
                 "type": "text",
-                "label": "वैट अवधि",
+                "label": "अवधि",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -640164,7 +640164,7 @@
               },
               "previousId": {
                 "type": "text",
-                "label": "पिछले दाखिले की आईडी",
+                "label": "पहले की किसी फ़ाइलिंग को सुधारती या बदलती है",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -642093,9 +642093,9 @@
         },
         "counterpartyCountry": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "निवास का देश",
-          "description": "दो अक्षरों का कोड, जैसे US या CZ।",
+          "description": "दूसरा पक्ष कर के लिए किस देश का निवासी है, जैसे US या CZ।",
           "schema": {
             "def": {
               "type": "pipe",
@@ -642860,25 +642860,31 @@
           "label": "साल",
           "schema": {
             "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
+              "type": "optional",
+              "innerType": {
+                "def": {
                   "type": "number",
-                  "isFinite": true
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
                 },
-                {},
-                {}
-              ]
+                "type": "number",
+                "isFinite": true
+              }
             },
-            "type": "number",
-            "isFinite": true
+            "type": "optional"
           },
           "includeInCacheKey": true,
           "usage": {
@@ -729855,6 +729861,120 @@
                   "type": "string"
                 },
                 "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerSessionCost": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "last": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "average": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "sessions": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotSessionCost": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "last": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "average": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "sessions": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
               }
             },
             "type": "nullable"

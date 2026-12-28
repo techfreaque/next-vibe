@@ -20579,7 +20579,7 @@ const chunk1: EndpointMeta[] = [
     title: "FIFO-Bewertung & Lageralterung",
     titleShort: "Bewertung & Alter",
     description:
-      "Prüfen Sie FIFO-Bestandswerte je Währung, Altersklassen (0–30 bis 180+ Tage) sowie ablaufende und abgelaufene Chargen.",
+      "Was Ihre Chargen wert sind, wie lange sie liegen und welche bald ablaufen.",
     icon: "bar-chart-3",
     category: "inventory",
     subCategory: "Inventory: Stock",
@@ -35261,7 +35261,7 @@ const chunk3: EndpointMeta[] = [
       recordOf: "vendor-credit-note",
       scope: "company",
     },
-    title: "Verrechnung aufheben",
+    title: "Verwendung rückgängig machen",
     titleShort: "Aufheben",
     description:
       "Verrechnung mit einer Rechnung oder eine Erstattung rückgängig machen, damit das Guthaben wieder frei ist.",
@@ -44873,7 +44873,7 @@ const chunk4: EndpointMeta[] = [
     title: "Zusammenfassende Meldung",
     titleShort: "Zusammenfassende Meldung",
     description:
-      "Prüfen Sie innergemeinschaftliche Umsätze nach Empfänger-USt-IdNr. und Umsatzart.",
+      "Verkäufe an Unternehmen in anderen EU-Ländern, eine Zeile je USt-IdNr. des Kunden.",
     icon: "file-text",
     category: "tax",
     subCategory: "Tax Reports",
@@ -51689,6 +51689,8 @@ const chunk5: EndpointMeta[] = [
           autopilotThreadCount: 0,
           dreamerTaskId: null,
           autopilotTaskId: null,
+          dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+          autopilotSessionCost: null,
           webPinnedTools: null,
         },
       },

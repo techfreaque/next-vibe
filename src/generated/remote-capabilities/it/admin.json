@@ -297338,7 +297338,7 @@
     "toolName": "inventory-valuation",
     "title": "Valutazione FIFO e anzianità scorte",
     "titleShort": "Valutazione e anzianità",
-    "description": "Consulta la valutazione FIFO per valuta, le fasce di anzianità (0–30 fino a 180+ giorni) e gli strati scaduti o in scadenza.",
+    "description": "Quanto valgono i lotti, da quanto sono in magazzino e quali scadono presto.",
     "fields": {
       "usage": {
         "request": "data",
@@ -386123,7 +386123,7 @@
               },
               "completed": {
                 "type": "text",
-                "label": "Completo",
+                "label": "Completato",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -398286,7 +398286,7 @@
         },
         "skipped": {
           "type": "text",
-          "label": "Linee guidate",
+          "label": "Righe saltate",
           "schema": {
             "def": {
               "type": "number",
@@ -538022,7 +538022,7 @@
         },
         "allocations": {
           "type": "text",
-          "label": "Compensazioni",
+          "label": "Usata per",
           "schema": {
             "def": {
               "type": "array",
@@ -540362,7 +540362,7 @@
   },
   {
     "toolName": "vendor-credit-allocation-reverse",
-    "title": "Annulla compensazione",
+    "title": "Annulla l’uso di questa nota",
     "titleShort": "Annulla",
     "description": "Annulla la compensazione con una fattura o un rimborso, così il credito torna libero.",
     "fields": {
@@ -634570,7 +634570,7 @@
         "month": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Mese (da 1 a 12)",
+          "label": "Mese",
           "description": "Lascia il campo vuoto per vedere l’intero anno solare.",
           "schema": {
             "def": {
@@ -634720,7 +634720,7 @@
             },
             "month": {
               "type": "text",
-              "label": "Mese (da 1 a 12)",
+              "label": "Mese",
               "schema": {
                 "def": {
                   "type": "nullable",
@@ -638647,7 +638647,7 @@
     "toolName": "tax-ec-sales",
     "title": "Elenco riepilogativo IVA",
     "titleShort": "Elenco riepilogativo IVA",
-    "description": "Verifica le vendite intra-UE per partita IVA del destinatario e tipo di operazione.",
+    "description": "Vendite a imprese di altri paesi UE, una riga per ogni partita IVA del cliente.",
     "fields": {
       "usage": {
         "request": "data",
@@ -638700,7 +638700,7 @@
         "issuerVatId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Partita IVA dell’emittente",
+          "label": "La sua partita IVA, se ne ha più di una",
           "schema": {
             "def": {
               "type": "optional",
@@ -638840,7 +638840,7 @@
         },
         "filingIssuerVatId": {
           "type": "text",
-          "label": "Partita IVA dell’emittente",
+          "label": "La sua partita IVA, se ne ha più di una",
           "schema": {
             "def": {
               "type": "nullable",
@@ -638860,7 +638860,7 @@
         },
         "filteredIssuerVatId": {
           "type": "text",
-          "label": "Partita IVA dell’emittente",
+          "label": "La sua partita IVA, se ne ha più di una",
           "schema": {
             "def": {
               "type": "nullable",
@@ -638880,7 +638880,7 @@
         },
         "viesStatus": {
           "type": "text",
-          "label": "Le partite IVA provengono dalle fatture emesse. La verifica VIES è ancora da effettuare.",
+          "label": "Le partite IVA vengono dalle fatture. Non sono state verificate nel registro UE (VIES).",
           "schema": {
             "def": {
               "type": "literal",
@@ -639615,7 +639615,7 @@
         "period": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Periodo IVA",
+          "label": "Periodo",
           "schema": {
             "def": {
               "type": "optional",
@@ -639693,7 +639693,7 @@
         },
         "selectedPeriod": {
           "type": "text",
-          "label": "Periodo IVA",
+          "label": "Periodo",
           "schema": {
             "def": {
               "type": "nullable",
@@ -639984,7 +639984,7 @@
               },
               "period": {
                 "type": "text",
-                "label": "Periodo IVA",
+                "label": "Periodo",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -640208,7 +640208,7 @@
               },
               "previousId": {
                 "type": "text",
-                "label": "ID invio precedente",
+                "label": "Corregge o sostituisce una dichiarazione precedente",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -642137,9 +642137,9 @@
         },
         "counterpartyCountry": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Paese di residenza",
-          "description": "Codice a due lettere, es. US o CZ.",
+          "description": "Dove l’altra parte ha la residenza fiscale, per esempio US o CZ.",
           "schema": {
             "def": {
               "type": "pipe",
@@ -642904,25 +642904,31 @@
           "label": "Anno",
           "schema": {
             "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
+              "type": "optional",
+              "innerType": {
+                "def": {
                   "type": "number",
-                  "isFinite": true
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
                 },
-                {},
-                {}
-              ]
+                "type": "number",
+                "isFinite": true
+              }
             },
-            "type": "number",
-            "isFinite": true
+            "type": "optional"
           },
           "includeInCacheKey": true,
           "usage": {
@@ -729899,6 +729905,120 @@
                   "type": "string"
                 },
                 "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerSessionCost": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "last": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "average": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "sessions": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotSessionCost": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "last": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "average": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "sessions": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
               }
             },
             "type": "nullable"
@@ -1160303,8 +1160423,8 @@
   },
   {
     "toolName": "cron-history",
-    "title": "Storia dell'esecuzione del compito",
-    "titleShort": "Storia del lavoro",
+    "title": "Cronologia delle esecuzioni",
+    "titleShort": "Cronologia",
     "description": "Visualizza i record di esecuzione storici per le attività di cron",
     "fields": {
       "usage": {
@@ -1160326,7 +1160446,7 @@
         "taskId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Task ID",
+          "label": "ID dell’attività",
           "description": "Filtra per attività specifica ID",
           "placeholder": "Inserire l'attività ID",
           "schema": {
@@ -1160349,8 +1160469,8 @@
         "taskName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nome del compito",
-          "description": "Filtra per nome dell'attività (campagna parziale)",
+          "label": "Nome dell’attività",
+          "description": "Filtra per nome dell'attività (anche solo una parte)",
           "placeholder": "Inserisci il nome dell'attività",
           "schema": {
             "def": {
@@ -1161961,7 +1162081,7 @@
         },
         "selectedTask": {
           "type": "text",
-          "label": "Task ID",
+          "label": "ID dell’attività",
           "schema": {
             "def": {
               "type": "optional",
@@ -1162169,7 +1162289,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "devTools",
-    "tags": ["Compiti"],
+    "tags": ["Attività"],
     "aliases": ["cron-history"],
     "credits": 0
   },
@@ -1174110,7 +1174230,7 @@
         },
         "executedAt": {
           "type": "text",
-          "label": "Esecuzione",
+          "label": "Eseguito il",
           "schema": {
             "def": {
               "type": "pipe",
@@ -1174277,7 +1174397,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "devTools",
-    "tags": ["Esecuzione"],
+    "tags": ["Esegui"],
     "aliases": ["execute-task", "task-execute"],
     "credits": 0
   },

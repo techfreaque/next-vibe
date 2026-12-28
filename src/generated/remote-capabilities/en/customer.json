@@ -196097,7 +196097,7 @@
     "toolName": "inventory-valuation",
     "title": "FIFO valuation & inventory ageing",
     "titleShort": "Valuation & ageing",
-    "description": "Inspect per-currency FIFO inventory valuation, ageing buckets (0–30 to 180+ days), and expiring or expired cost layers.",
+    "description": "What your batches are worth, how long they have been in stock and which ones expire soon.",
     "fields": {
       "usage": {
         "request": "data",
@@ -214911,7 +214911,7 @@
           "fieldType": "textarea",
           "label": "Review note",
           "description": "Optional audit note explaining your approval or rejection",
-          "placeholder": "Verified vendor IBANs and invoice totals",
+          "placeholder": "Verified supplier IBANs and invoice totals",
           "schema": {
             "def": {
               "type": "optional",
@@ -257845,7 +257845,7 @@
         },
         "allocations": {
           "type": "text",
-          "label": "Allocations",
+          "label": "Used for",
           "schema": {
             "def": {
               "type": "array",
@@ -260185,7 +260185,7 @@
   },
   {
     "toolName": "vendor-credit-allocation-reverse",
-    "title": "Reverse allocation",
+    "title": "Undo the use of this credit",
     "titleShort": "Reverse",
     "description": "Undo the use of credit on a bill, or a refund, so the credit is free again.",
     "fields": {
@@ -321110,7 +321110,7 @@
         "month": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Month (1 to 12)",
+          "label": "Month",
           "description": "Leave blank to see the full calendar year.",
           "schema": {
             "def": {
@@ -321260,7 +321260,7 @@
             },
             "month": {
               "type": "text",
-              "label": "Month (1 to 12)",
+              "label": "Month",
               "schema": {
                 "def": {
                   "type": "nullable",
@@ -325187,7 +325187,7 @@
     "toolName": "tax-ec-sales",
     "title": "EC sales list",
     "titleShort": "EC sales list",
-    "description": "Review intra-EU sales by recipient VAT ID and tax category.",
+    "description": "Sales to businesses in other EU countries, one line per customer VAT ID.",
     "fields": {
       "usage": {
         "request": "data",
@@ -325240,7 +325240,7 @@
         "issuerVatId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Issuer VAT ID",
+          "label": "Your VAT ID, if you have several",
           "schema": {
             "def": {
               "type": "optional",
@@ -325380,7 +325380,7 @@
         },
         "filingIssuerVatId": {
           "type": "text",
-          "label": "Issuer VAT ID",
+          "label": "Your VAT ID, if you have several",
           "schema": {
             "def": {
               "type": "nullable",
@@ -325400,7 +325400,7 @@
         },
         "filteredIssuerVatId": {
           "type": "text",
-          "label": "Issuer VAT ID",
+          "label": "Your VAT ID, if you have several",
           "schema": {
             "def": {
               "type": "nullable",
@@ -325420,7 +325420,7 @@
         },
         "viesStatus": {
           "type": "text",
-          "label": "VAT IDs come from issued documents. VIES status is unverified.",
+          "label": "The VAT IDs come from the invoices. Nobody has checked them against the EU register (VIES).",
           "schema": {
             "def": {
               "type": "literal",
@@ -326155,7 +326155,7 @@
         "period": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "VAT period",
+          "label": "Period",
           "schema": {
             "def": {
               "type": "optional",
@@ -326233,7 +326233,7 @@
         },
         "selectedPeriod": {
           "type": "text",
-          "label": "VAT period",
+          "label": "Period",
           "schema": {
             "def": {
               "type": "nullable",
@@ -326524,7 +326524,7 @@
               },
               "period": {
                 "type": "text",
-                "label": "VAT period",
+                "label": "Period",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -326748,7 +326748,7 @@
               },
               "previousId": {
                 "type": "text",
-                "label": "Previous filing ID",
+                "label": "Corrects or replaces an earlier filing",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -328677,9 +328677,9 @@
         },
         "counterpartyCountry": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Country of residence",
-          "description": "Two-letter code, for example US or CZ.",
+          "description": "Where the other party is resident for tax, for example US or CZ.",
           "schema": {
             "def": {
               "type": "pipe",
@@ -329444,25 +329444,31 @@
           "label": "Year",
           "schema": {
             "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
+              "type": "optional",
+              "innerType": {
+                "def": {
                   "type": "number",
-                  "isFinite": true
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
                 },
-                {},
-                {}
-              ]
+                "type": "number",
+                "isFinite": true
+              }
             },
-            "type": "number",
-            "isFinite": true
+            "type": "optional"
           },
           "includeInCacheKey": true,
           "usage": {
@@ -365627,6 +365633,120 @@
                   "type": "string"
                 },
                 "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerSessionCost": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "last": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "average": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "sessions": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotSessionCost": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "last": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "average": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "sessions": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
               }
             },
             "type": "nullable"

@@ -20549,7 +20549,7 @@ const chunk1: EndpointMeta[] = [
     title: "Wycena FIFO i wiekowanie zapasów",
     titleShort: "Wycena i wiekowanie",
     description:
-      "Analizuj wycenę FIFO w podziale na waluty, przedziały wiekowania (0–30 do 180+ dni) oraz ostrzeżenia o ważności.",
+      "Ile warte są partie, jak długo leżą i które wkrótce tracą ważność.",
     icon: "bar-chart-3",
     category: "inventory",
     subCategory: "Inventory: Stock",
@@ -35215,7 +35215,7 @@ const chunk3: EndpointMeta[] = [
       recordOf: "vendor-credit-note",
       scope: "company",
     },
-    title: "Cofnij rozliczenie",
+    title: "Cofnij wykorzystanie noty",
     titleShort: "Cofnij",
     description:
       "Cofnij rozliczenie z fakturą albo zwrot, aby kwota korekty znów była wolna.",
@@ -44810,7 +44810,7 @@ const chunk4: EndpointMeta[] = [
     title: "Informacja podsumowująca VAT-UE",
     titleShort: "Informacja podsumowująca VAT-UE",
     description:
-      "Sprawdź sprzedaż unijną według numeru VAT odbiorcy i rodzaju transakcji.",
+      "Sprzedaż firmom w innych krajach UE, jeden wiersz na numer VAT klienta.",
     icon: "file-text",
     category: "tax",
     subCategory: "Tax Reports",
@@ -51619,6 +51619,8 @@ const chunk5: EndpointMeta[] = [
           autopilotThreadCount: 0,
           dreamerTaskId: null,
           autopilotTaskId: null,
+          dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+          autopilotSessionCost: null,
           webPinnedTools: null,
         },
       },

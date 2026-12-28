@@ -20533,7 +20533,7 @@ const chunk1: EndpointMeta[] = [
     title: "FIFO मूल्यांकन और इन्वेंटरी आयु रिपोर्ट",
     titleShort: "मूल्यांकन और आयु",
     description:
-      "मुद्रा अनुसार FIFO इन्वेंटरी मूल्यांकन, आयु वर्ग (0–30 से 180+ दिन), और जल्द समाप्त या समाप्त परतें देखें।",
+      "आपके बैच का मूल्य, वे कितने समय से स्टॉक में हैं और कौन से जल्द ख़त्म होंगे।",
     icon: "bar-chart-3",
     category: "inventory",
     subCategory: "Inventory: Stock",
@@ -35187,7 +35187,7 @@ const chunk3: EndpointMeta[] = [
       recordOf: "vendor-credit-note",
       scope: "company",
     },
-    title: "समायोजन वापस लें",
+    title: "क्रेडिट का उपयोग वापस लें",
     titleShort: "वापस लें",
     description:
       "बिल में किया समायोजन या रिफ़ंड वापस लें, ताकि क्रेडिट फिर से इस्तेमाल हो सके।",
@@ -44777,7 +44777,7 @@ const chunk4: EndpointMeta[] = [
     title: "ईयू बिक्री विवरणी",
     titleShort: "ईयू बिक्री विवरणी",
     description:
-      "प्राप्तकर्ता की VAT आईडी और कर श्रेणी के अनुसार ईयू के भीतर की बिक्री देखें।",
+      "दूसरे EU देशों की कंपनियों को हुई बिक्री, हर ग्राहक VAT ID की एक पंक्ति।",
     icon: "file-text",
     category: "tax",
     subCategory: "Tax Reports",
@@ -51580,6 +51580,8 @@ const chunk5: EndpointMeta[] = [
           autopilotThreadCount: 0,
           dreamerTaskId: null,
           autopilotTaskId: null,
+          dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+          autopilotSessionCost: null,
           webPinnedTools: null,
         },
       },

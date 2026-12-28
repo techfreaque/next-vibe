@@ -20567,7 +20567,7 @@ const chunk1: EndpointMeta[] = [
     title: "Valoração FIFO e envelhecimento de estoque",
     titleShort: "Valoração e idade",
     description:
-      "Inspecione a valoração FIFO por moeda, faixas de envelhecimento (0–30 a 180+ dias) e camadas vencidas ou a vencer.",
+      "Quanto valem os lotes, há quanto tempo estão em stock e quais expiram em breve.",
     icon: "bar-chart-3",
     category: "inventory",
     subCategory: "Inventory: Stock",
@@ -35292,7 +35292,7 @@ const chunk3: EndpointMeta[] = [
       recordOf: "vendor-credit-note",
       scope: "company",
     },
-    title: "Estornar abatimento",
+    title: "Anular o uso deste crédito",
     titleShort: "Estornar",
     description:
       "Desfaça o abatimento em uma fatura ou um reembolso para liberar o crédito de novo.",
@@ -44897,7 +44897,7 @@ const chunk4: EndpointMeta[] = [
     title: "Declaração recapitulativa de IVA",
     titleShort: "Declaração recapitulativa de IVA",
     description:
-      "Confira as vendas dentro da UE por número de IVA do destinatário e tipo de operação.",
+      "Vendas a empresas de outros países da UE, uma linha por NIF do cliente.",
     icon: "file-text",
     category: "tax",
     subCategory: "Tax Reports",
@@ -51713,6 +51713,8 @@ const chunk5: EndpointMeta[] = [
           autopilotThreadCount: 0,
           dreamerTaskId: null,
           autopilotTaskId: null,
+          dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+          autopilotSessionCost: null,
           webPinnedTools: null,
         },
       },

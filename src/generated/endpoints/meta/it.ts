@@ -20581,7 +20581,7 @@ const chunk1: EndpointMeta[] = [
     title: "Valutazione FIFO e anzianità scorte",
     titleShort: "Valutazione e anzianità",
     description:
-      "Consulta la valutazione FIFO per valuta, le fasce di anzianità (0–30 fino a 180+ giorni) e gli strati scaduti o in scadenza.",
+      "Quanto valgono i lotti, da quanto sono in magazzino e quali scadono presto.",
     icon: "bar-chart-3",
     category: "inventory",
     subCategory: "Inventory: Stock",
@@ -35309,7 +35309,7 @@ const chunk3: EndpointMeta[] = [
       recordOf: "vendor-credit-note",
       scope: "company",
     },
-    title: "Annulla compensazione",
+    title: "Annulla l’uso di questa nota",
     titleShort: "Annulla",
     description:
       "Annulla la compensazione con una fattura o un rimborso, così il credito torna libero.",
@@ -44918,7 +44918,7 @@ const chunk4: EndpointMeta[] = [
     title: "Elenco riepilogativo IVA",
     titleShort: "Elenco riepilogativo IVA",
     description:
-      "Verifica le vendite intra-UE per partita IVA del destinatario e tipo di operazione.",
+      "Vendite a imprese di altri paesi UE, una riga per ogni partita IVA del cliente.",
     icon: "file-text",
     category: "tax",
     subCategory: "Tax Reports",
@@ -51740,6 +51740,8 @@ const chunk5: EndpointMeta[] = [
           autopilotThreadCount: 0,
           dreamerTaskId: null,
           autopilotTaskId: null,
+          dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+          autopilotSessionCost: null,
           webPinnedTools: null,
         },
       },
@@ -62672,14 +62674,14 @@ const chunk6: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { paged: true },
-    title: "Storia dell'esecuzione del compito",
-    titleShort: "Storia del lavoro",
+    title: "Cronologia delle esecuzioni",
+    titleShort: "Cronologia",
     description:
       "Visualizza i record di esecuzione storici per le attività di cron",
     icon: "clock",
     category: "devTools",
     subCategory: "tasksCron",
-    tags: ["Compiti"],
+    tags: ["Attività"],
     defaultWebPinned: [
       "enums.userRole.partnerAdmin",
       "enums.userRole.partnerEmployee",
@@ -63249,7 +63251,7 @@ const chunk6: EndpointMeta[] = [
     icon: "play",
     category: "devTools",
     subCategory: "tasksCron",
-    tags: ["Esecuzione"],
+    tags: ["Esegui"],
     examples: {
       inputs: { basic: { taskId: "db-health" } },
       responses: {
@@ -63277,7 +63279,7 @@ const chunk6: EndpointMeta[] = [
     icon: "activity",
     category: "devTools",
     subCategory: "tasksPulse",
-    tags: ["Esecuzione"],
+    tags: ["Esegui"],
     examples: {
       inputs: {
         empty: {},

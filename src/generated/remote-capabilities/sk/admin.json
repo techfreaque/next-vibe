@@ -297330,7 +297330,7 @@
     "toolName": "inventory-valuation",
     "title": "FIFO ocenenie a starnutie zásob",
     "titleShort": "Ocenenie a vek",
-    "description": "Prehľad FIFO ocenenia zásob podľa meny, vekových skupín (0–30 až 180+ dní) a upozornení na expiráciu.",
+    "description": "Akú hodnotu majú šarže, ako dlho sú na sklade a ktoré čoskoro exspirujú.",
     "fields": {
       "usage": {
         "request": "data",
@@ -537981,7 +537981,7 @@
         },
         "allocations": {
           "type": "text",
-          "label": "Započítania",
+          "label": "Použité na",
           "schema": {
             "def": {
               "type": "array",
@@ -540321,7 +540321,7 @@
   },
   {
     "toolName": "vendor-credit-allocation-reverse",
-    "title": "Zrušiť započítanie",
+    "title": "Zrušiť použitie dobropisu",
     "titleShort": "Zrušiť",
     "description": "Zrušte započítanie s faktúrou alebo vrátenie peňazí, aby bol zostatok dobropisu opäť voľný.",
     "fields": {
@@ -634529,7 +634529,7 @@
         "month": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Mesiac (1 až 12)",
+          "label": "Mesiac",
           "description": "Na zobrazenie celého kalendárneho roka nechajte pole prázdne.",
           "schema": {
             "def": {
@@ -634679,7 +634679,7 @@
             },
             "month": {
               "type": "text",
-              "label": "Mesiac (1 až 12)",
+              "label": "Mesiac",
               "schema": {
                 "def": {
                   "type": "nullable",
@@ -638606,7 +638606,7 @@
     "toolName": "tax-ec-sales",
     "title": "Súhrnný výkaz DPH",
     "titleShort": "Súhrnný výkaz DPH",
-    "description": "Skontrolujte dodania v rámci EÚ podľa IČ DPH odberateľa a druhu plnenia.",
+    "description": "Predaj firmám v iných krajinách EÚ, jeden riadok na IČ DPH zákazníka.",
     "fields": {
       "usage": {
         "request": "data",
@@ -638659,7 +638659,7 @@
         "issuerVatId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "IČ DPH dodávateľa",
+          "label": "Vaše IČ DPH, ak ich máte viac",
           "schema": {
             "def": {
               "type": "optional",
@@ -638799,7 +638799,7 @@
         },
         "filingIssuerVatId": {
           "type": "text",
-          "label": "IČ DPH dodávateľa",
+          "label": "Vaše IČ DPH, ak ich máte viac",
           "schema": {
             "def": {
               "type": "nullable",
@@ -638819,7 +638819,7 @@
         },
         "filteredIssuerVatId": {
           "type": "text",
-          "label": "IČ DPH dodávateľa",
+          "label": "Vaše IČ DPH, ak ich máte viac",
           "schema": {
             "def": {
               "type": "nullable",
@@ -638839,7 +638839,7 @@
         },
         "viesStatus": {
           "type": "text",
-          "label": "IČ DPH čerpáme z vystavených dokladov. Platnosť vo VIES nie je overená.",
+          "label": "IČ DPH pochádzajú z faktúr. V registri EÚ (VIES) neboli overené.",
           "schema": {
             "def": {
               "type": "literal",
@@ -639574,7 +639574,7 @@
         "period": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Obdobie DPH",
+          "label": "Obdobie",
           "schema": {
             "def": {
               "type": "optional",
@@ -639652,7 +639652,7 @@
         },
         "selectedPeriod": {
           "type": "text",
-          "label": "Obdobie DPH",
+          "label": "Obdobie",
           "schema": {
             "def": {
               "type": "nullable",
@@ -639943,7 +639943,7 @@
               },
               "period": {
                 "type": "text",
-                "label": "Obdobie DPH",
+                "label": "Obdobie",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -640167,7 +640167,7 @@
               },
               "previousId": {
                 "type": "text",
-                "label": "ID predchádzajúceho podania",
+                "label": "Opravuje alebo nahrádza skoršie podanie",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -642096,9 +642096,9 @@
         },
         "counterpartyCountry": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Krajina rezidencie",
-          "description": "Dvojpísmenový kód, napr. US alebo CZ.",
+          "description": "Kde je druhá strana daňovým rezidentom, napríklad US alebo CZ.",
           "schema": {
             "def": {
               "type": "pipe",
@@ -642863,25 +642863,31 @@
           "label": "Rok",
           "schema": {
             "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
+              "type": "optional",
+              "innerType": {
+                "def": {
                   "type": "number",
-                  "isFinite": true
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
                 },
-                {},
-                {}
-              ]
+                "type": "number",
+                "isFinite": true
+              }
             },
-            "type": "number",
-            "isFinite": true
+            "type": "optional"
           },
           "includeInCacheKey": true,
           "usage": {
@@ -729858,6 +729864,120 @@
                   "type": "string"
                 },
                 "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerSessionCost": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "last": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "average": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "sessions": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotSessionCost": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "last": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "average": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "sessions": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
               }
             },
             "type": "nullable"
