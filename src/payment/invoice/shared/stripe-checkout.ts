@@ -43,7 +43,7 @@ import {
 } from "@/payment/db";
 import { InvoiceStatus, PaymentProvider } from "@/payment/enum";
 import { scopedTranslation } from "@/payment/invoice/recurring/i18n";
-import { buildInvoiceViewUrl } from "@/payment/invoice/token";
+import { buildInvoiceViewUrl } from "@/payment/invoice/shared/view-token";
 import { StripeProvider } from "@/payment/providers/stripe/repository";
 import type { WebhookData } from "@/payment/providers/types";
 import { checkCardCheckout } from "@/payment/risk/card-block/state";

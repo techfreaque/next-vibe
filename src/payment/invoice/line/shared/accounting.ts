@@ -17,7 +17,7 @@ import {
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 
-import { type InvoiceLineAccountingT, scopedTranslation } from "./i18n";
+import { type InvoiceLineAccountingT, scopedTranslation } from "../i18n";
 
 /**
  * Checks a line's revenue account and dimension against the document's

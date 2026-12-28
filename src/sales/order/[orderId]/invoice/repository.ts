@@ -30,7 +30,7 @@ import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import { paymentInvoiceLines, paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
-import { calculateInvoiceLine } from "@/payment/invoice/line/amounts";
+import { calculateInvoiceLine } from "@/payment/invoice/line/shared/amounts";
 import {
   LINE_SETTLEMENT_V1,
   supportsLineCentSettlement,

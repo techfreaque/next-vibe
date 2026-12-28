@@ -77,7 +77,6 @@ export const translations: typeof enTranslations = {
       description: "Faktura utworzona w trybie szkicu",
     },
     widget: {
-      linePlaceholder: "Za co wystawiasz fakturę?",
       sendNow: "Wyślij do klienta",
       customerMissing: "Wybierz, kto dostanie tę fakturę.",
       closeDefaults: "Gotowe",
@@ -90,30 +89,13 @@ export const translations: typeof enTranslations = {
       termsStandard: "{{days}} dni",
       draftSaved: "Zapisano wersję roboczą faktury",
       draftSavedNumber: "Zapisano wersję roboczą faktury nr {{number}}",
-      details: "Dane faktury",
       draftHint: "Zapisz szkic i sprawdź go przed wystawieniem.",
       items: "Pozycje",
       itemsDescription:
         "Opcjonalne pozycje szkicu. Podaj stawkę VAT jako ułamek od 0 do 1.",
-      itemsHint: "Dodaj towary lub usługi, aby obliczyć sumę faktury.",
-      item: "Opis",
-      quantity: "Ilość",
-      unitPrice: "Cena jednostkowa",
-      manualTaxRate: "Inna stawka",
-      taxRate: "VAT %",
-      addItem: "Dodaj pozycję",
-      removeItem: "Usuń pozycję",
-      itemError: "Podaj opis, dodatnią ilość, cenę i stawkę VAT od 0 do 100%.",
       itemsTotalError: "Suma jest za wysoka na jedną fakturę.",
-      summary: "Podsumowanie",
-      net: "Netto",
-      tax: "VAT",
-      total: "Razem",
       customerSelected: "Klient wybrany",
       clearCustomer: "Usuń wybór klienta",
-      lineTotal: "Suma pozycji",
-      companyCurrencyValue: "Waluta firmy: {{currency}}",
-      companyCurrency: "Bez wyboru obowiązuje waluta firmy.",
       back: "Wróć",
       submit: "Zapisz szkic",
       saving: "Zapisywanie szkicu…",
@@ -122,6 +104,23 @@ export const translations: typeof enTranslations = {
       saveFailedHint:
         "Wprowadzone dane pozostały w formularzu. Sprawdź je i zapisz szkic ponownie.",
       viewButton: "Zobacz fakturę",
+    },
+  },
+  update: {
+    title: "Edytuj szkic",
+    titleShort: "Edytuj",
+    description:
+      "Zmień klienta, daty, pozycje lub uwagi, zanim faktura trafi do klienta.",
+    submit: "Zapisz zmiany",
+    notFound: "Nie ma takiej faktury.",
+    onlyDrafts:
+      "Ta faktura jest już wystawiona. Anuluj ją albo wystaw korektę.",
+    invoiceId: { label: "Faktura", description: "Szkic do zmiany" },
+    linesDescription:
+      "Pełna lista pozycji. Pozycja z ID zostanie zmieniona, bez ID dodana, a brakująca usunięta.",
+    success: {
+      title: "Szkic zapisany",
+      description: "Faktura zawiera Twoje zmiany.",
     },
   },
   companyId: {

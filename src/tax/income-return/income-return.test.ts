@@ -143,7 +143,7 @@ beforeAll(async () => {
     CREATE TABLE company_members (id uuid PRIMARY KEY, company_id uuid, user_id uuid, role text,
       is_active boolean, invited_by_user_id uuid, joined_at timestamp, created_at timestamp, updated_at timestamp);
     CREATE TABLE accounting_periods (id uuid PRIMARY KEY, company_id uuid,
-      start_date timestamp, end_date timestamp, status text);
+      start_date timestamp, end_date timestamp, status text, name text);
     CREATE TABLE coa_templates (id uuid PRIMARY KEY, country text);
     CREATE TABLE coa_template_nodes (id uuid PRIMARY KEY, template_id uuid, code text);
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, code text, type text, template_node_id uuid);

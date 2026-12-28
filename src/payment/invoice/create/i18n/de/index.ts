@@ -77,7 +77,6 @@ export const translations: typeof enTranslations = {
       description: "Rechnung im Entwurfsstatus erstellt",
     },
     widget: {
-      linePlaceholder: "Was stellen Sie in Rechnung?",
       sendNow: "An den Kunden senden",
       customerMissing: "Wählen Sie, wer die Rechnung bekommt.",
       closeDefaults: "Fertig",
@@ -90,33 +89,14 @@ export const translations: typeof enTranslations = {
       termsStandard: "{{days}} Tage",
       draftSaved: "Rechnungsentwurf gespeichert",
       draftSavedNumber: "Rechnungsentwurf Nr. {{number}} gespeichert",
-      details: "Rechnungsdetails",
       draftHint: "Speichern Sie einen Entwurf zur Prüfung vor der Ausstellung.",
       items: "Positionen",
       itemsDescription:
         "Optionale Positionen für den Entwurf. Geben Sie den Steuersatz als Dezimalzahl von 0 bis 1 an.",
-      itemsHint:
-        "Fügen Sie Waren oder Leistungen hinzu, um den Rechnungsbetrag zu berechnen.",
-      item: "Beschreibung",
-      quantity: "Menge",
-      unitPrice: "Einzelpreis",
-      manualTaxRate: "Anderer Satz",
-      taxRate: "USt. %",
-      addItem: "Position hinzufügen",
-      removeItem: "Position entfernen",
-      itemError:
-        "Geben Sie eine Beschreibung, eine positive Menge, einen Preis und einen USt.-Satz zwischen 0 und 100 % ein.",
       itemsTotalError:
         "Der Gesamtbetrag ist für eine einzelne Rechnung zu hoch.",
-      summary: "Zusammenfassung",
-      net: "Netto",
-      tax: "Umsatzsteuer",
-      total: "Gesamt",
       customerSelected: "Kunde ausgewählt",
       clearCustomer: "Kundenauswahl aufheben",
-      lineTotal: "Positionssumme",
-      companyCurrencyValue: "Unternehmenswährung: {{currency}}",
-      companyCurrency: "Ohne Auswahl gilt die Unternehmenswährung.",
       back: "Zurück",
       submit: "Entwurf speichern",
       saving: "Entwurf wird gespeichert…",
@@ -125,6 +105,26 @@ export const translations: typeof enTranslations = {
       saveFailedHint:
         "Ihre Eingaben sind noch da. Prüfen Sie sie und speichern Sie den Entwurf erneut.",
       viewButton: "Rechnung anzeigen",
+    },
+  },
+  update: {
+    title: "Entwurf bearbeiten",
+    titleShort: "Bearbeiten",
+    description:
+      "Ändern Sie Kunde, Termine, Positionen oder Notizen, bevor die Rechnung rausgeht.",
+    submit: "Änderungen speichern",
+    notFound: "Diese Rechnung gibt es nicht.",
+    onlyDrafts:
+      "Diese Rechnung ist bereits ausgestellt. Stornieren Sie sie oder schreiben Sie eine Gutschrift.",
+    invoiceId: {
+      label: "Rechnung",
+      description: "Der Entwurf, den Sie ändern",
+    },
+    linesDescription:
+      "Die vollständige Liste der Positionen. Mit ID wird eine Position geändert, ohne ID ergänzt, fehlende werden entfernt.",
+    success: {
+      title: "Entwurf gespeichert",
+      description: "Die Rechnung zeigt Ihre Änderungen.",
     },
   },
   companyId: {

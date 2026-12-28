@@ -12,7 +12,7 @@ import {
   documentLineTotals,
   type ProductDocumentLine,
 } from "@/finance/product-document-lines";
-import { calculateInvoiceLine } from "@/payment/invoice/line/amounts";
+import { calculateInvoiceLine } from "@/payment/invoice/line/shared/amounts";
 import { scopedTranslation as productsTranslation } from "@/products/i18n";
 import { TaxCalculator } from "@/tax/calculator";
 import {

@@ -72,7 +72,7 @@ import {
   PaymentStatus,
 } from "../enum";
 import { paymentEnv } from "../env";
-import { findCheckoutDraftForUpdate } from "../invoice/checkout-drafts";
+import { findCheckoutDraftForUpdate } from "../invoice/shared/checkout-drafts";
 import { minorToDecimal } from "../money";
 import { getWhopOfferSku } from "../providers/whop/catalog";
 import { germanSmallBusinessRevenueCode } from "./constants";

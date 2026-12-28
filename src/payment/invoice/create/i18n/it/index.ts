@@ -78,7 +78,6 @@ export const translations: typeof enTranslations = {
       description: "Fattura creata in progetto di stato",
     },
     widget: {
-      linePlaceholder: "Cosa fatturi?",
       sendNow: "Invia al cliente",
       customerMissing: "Scegli chi riceve questa fattura.",
       closeDefaults: "Fatto",
@@ -91,32 +90,13 @@ export const translations: typeof enTranslations = {
       termsStandard: "{{days}} giorni",
       draftSaved: "Bozza della fattura salvata",
       draftSavedNumber: "Bozza della fattura n. {{number}} salvata",
-      details: "Dati della fattura",
       draftHint: "Salva una bozza da rivedere prima dell’emissione.",
       items: "Righe",
       itemsDescription:
         "Righe di bozza facoltative. Usa un’aliquota IVA decimale tra 0 e 1.",
-      itemsHint:
-        "Aggiungi beni o servizi per calcolare il totale della fattura.",
-      item: "Descrizione",
-      quantity: "Quantità",
-      unitPrice: "Prezzo unitario",
-      manualTaxRate: "Altra aliquota",
-      taxRate: "IVA %",
-      addItem: "Aggiungi riga",
-      removeItem: "Rimuovi riga",
-      itemError:
-        "Inserisci una descrizione, una quantità positiva, un prezzo e un’aliquota IVA tra 0 e 100%.",
       itemsTotalError: "Il totale è troppo alto per una sola fattura.",
-      summary: "Riepilogo",
-      net: "Imponibile",
-      tax: "IVA",
-      total: "Totale",
       customerSelected: "Cliente selezionato",
       clearCustomer: "Rimuovi cliente",
-      lineTotal: "Totale riga",
-      companyCurrencyValue: "Valuta aziendale: {{currency}}",
-      companyCurrency: "Se non scegli una valuta, si applica quella aziendale.",
       back: "Indietro",
       submit: "Salva bozza",
       saving: "Salvataggio della bozza…",
@@ -125,6 +105,23 @@ export const translations: typeof enTranslations = {
       saveFailedHint:
         "I dati sono ancora nel modulo. Controllali e salva di nuovo la bozza.",
       viewButton: "Visualizza Fattura",
+    },
+  },
+  update: {
+    title: "Modifica bozza",
+    titleShort: "Modifica",
+    description:
+      "Cambia cliente, date, righe o note prima di inviare la fattura.",
+    submit: "Salva modifiche",
+    notFound: "Questa fattura non esiste.",
+    onlyDrafts:
+      "Questa fattura è già emessa. Annullala o crea una nota di credito per correggerla.",
+    invoiceId: { label: "Fattura", description: "La bozza da modificare" },
+    linesDescription:
+      "L'elenco completo delle righe. Una riga con id viene modificata, senza id viene aggiunta, una mancante viene eliminata.",
+    success: {
+      title: "Bozza salvata",
+      description: "La fattura mostra le tue modifiche.",
     },
   },
   companyId: {

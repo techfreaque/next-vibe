@@ -50,12 +50,12 @@ import { isConfirmedPrepaidSupplierBill } from "@/finance/supplier-evidence/prep
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 import { roundMoney } from "@/inventory/stock/valuation-posting";
 import { scopedTranslation as billDetailTranslation } from "@/payment/bill/[billId]/get/i18n";
+import { scopedTranslation as lineAccountingTranslation } from "@/payment/invoice/line/i18n";
 import {
   activeDimensionIds,
   type DimensionShare,
   tagPostedLines,
-} from "@/payment/invoice/line/accounting";
-import { scopedTranslation as lineAccountingTranslation } from "@/payment/invoice/line/i18n";
+} from "@/payment/invoice/line/shared/accounting";
 import {
   type GrniCleared,
   matchBillLines,

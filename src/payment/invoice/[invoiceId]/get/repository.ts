@@ -33,9 +33,11 @@ import {
   ledgerEntryStatuses,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 import { contactPartners } from "@/contacts/db";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import { VatTreatmentDB } from "@/tax/compliance/enum";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
 import {
@@ -45,13 +47,25 @@ import {
   paymentInvoices,
 } from "../../../db";
 import { EstimateStatus, InvoiceStatus } from "../../../enum";
-import { listSentReminders } from "../../reminders/history";
+import { listSentReminders } from "../../reminders/shared/history";
 import { listInvoiceReminders } from "../send-reminder/history";
 import type {
   InvoiceGetResponseOutput,
   InvoiceGetUrlPathParams,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+
+const supplySchema = z.object({
+  supplyDate: accountingDateSchema.optional().catch(undefined),
+  vatTreatment: z.enum(VatTreatmentDB).optional().catch(undefined),
+});
+
+/** Supply date and VAT treatment as chosen on the draft. */
+function savedSupply(
+  metadata: Parameters<typeof supplySchema.safeParse>[0],
+): Pick<InvoiceGetResponseOutput, "supplyDate" | "vatTreatment"> {
+  return supplySchema.safeParse(metadata).data ?? {};
+}
 
 export class InvoiceGetRepository {
   static async getInvoice(
@@ -236,6 +250,8 @@ export class InvoiceGetRepository {
         dueDate: invoice.dueDate ?? null,
         paidAt: invoice.paidAt ?? null,
         notes: invoice.notes ?? null,
+        paymentTermsId: invoice.paymentTermsId,
+        ...savedSupply(invoice.metadata),
         journalEntryId: invoice.journalEntryId ?? null,
         voidReversal,
         createdAt: invoice.createdAt,

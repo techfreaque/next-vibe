@@ -78,7 +78,6 @@ export const translations: typeof enTranslations = {
       description: "Facture créée à l'état de brouillon",
     },
     widget: {
-      linePlaceholder: "Que facturez-vous ?",
       sendNow: "Envoyer au client",
       customerMissing: "Choisissez qui reçoit cette facture.",
       closeDefaults: "Terminé",
@@ -91,33 +90,14 @@ export const translations: typeof enTranslations = {
       termsStandard: "{{days}} jours",
       draftSaved: "Brouillon de facture enregistré",
       draftSavedNumber: "Brouillon de facture nº {{number}} enregistré",
-      details: "Détails de la facture",
       draftHint:
         "Enregistrez un brouillon pour le vérifier avant de l’émettre.",
       items: "Lignes",
       itemsDescription:
         "Lignes de brouillon facultatives. Utilisez un taux de TVA décimal entre 0 et 1.",
-      itemsHint:
-        "Ajoutez des biens ou des services pour calculer le total de la facture.",
-      item: "Description",
-      quantity: "Quantité",
-      unitPrice: "Prix unitaire",
-      manualTaxRate: "Autre taux",
-      taxRate: "TVA %",
-      addItem: "Ajouter une ligne",
-      removeItem: "Supprimer la ligne",
-      itemError:
-        "Saisissez une description, une quantité positive, un prix et un taux de TVA entre 0 et 100 %.",
       itemsTotalError: "Le total est trop élevé pour une seule facture.",
-      summary: "Récapitulatif",
-      net: "Hors taxe",
-      tax: "TVA",
-      total: "Total",
       customerSelected: "Client sélectionné",
       clearCustomer: "Retirer le client",
-      lineTotal: "Total de la ligne",
-      companyCurrencyValue: "Devise de l’entreprise : {{currency}}",
-      companyCurrency: "La devise de l’entreprise s’applique par défaut.",
       back: "Retour",
       submit: "Enregistrer le brouillon",
       saving: "Enregistrement du brouillon…",
@@ -126,6 +106,23 @@ export const translations: typeof enTranslations = {
       saveFailedHint:
         "Vos saisies sont toujours dans le formulaire. Vérifiez-les, puis enregistrez de nouveau le brouillon.",
       viewButton: "Voir la facture",
+    },
+  },
+  update: {
+    title: "Modifier le brouillon",
+    titleShort: "Modifier",
+    description:
+      "Changez le client, les dates, les lignes ou les notes avant l'envoi de la facture.",
+    submit: "Enregistrer les modifications",
+    notFound: "Cette facture n'existe pas.",
+    onlyDrafts:
+      "Cette facture est déjà émise. Annulez-la ou créez un avoir pour la corriger.",
+    invoiceId: { label: "Facture", description: "Le brouillon à modifier" },
+    linesDescription:
+      "La liste complète des lignes. Une ligne avec identifiant est modifiée, sans identifiant elle est ajoutée, une ligne absente est supprimée.",
+    success: {
+      title: "Brouillon enregistré",
+      description: "La facture affiche vos modifications.",
     },
   },
   companyId: {

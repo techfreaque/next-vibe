@@ -25,6 +25,7 @@ import { contactPartners } from "@/contacts/db";
 import { scopedTranslation as contactCopy } from "@/contacts/i18n";
 import invoiceDetail from "@/payment/invoice/[invoiceId]/get/definition";
 import { scopedTranslation as invoiceListTranslation } from "@/payment/invoice/list/i18n";
+import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../db";
 import { InvoiceStatus } from "../../enum";
@@ -123,6 +124,7 @@ describe("E2E: invoice draft save and retry", () => {
         });
 
         const { t } = scopedTranslation.scopedT(locale);
+        const { t: lineT } = productsTranslation.scopedT(locale);
         const { t: tContacts } = contactCopy.scopedT(locale);
         const createPath = `/api/${locale}/payment/invoice/create`;
         let releaseFailure: (() => void) | undefined;
@@ -205,15 +207,15 @@ describe("E2E: invoice draft save and retry", () => {
           .click();
         // The form opens with one empty line.
         const description = page.getByRole("textbox", {
-          name: t("post.widget.item"),
+          name: lineT("documentLine.item"),
           exact: true,
         });
         await description.fill(item);
         await page
-          .getByLabel(t("post.widget.quantity"), { exact: true })
+          .getByLabel(lineT("documentLine.quantity"), { exact: true })
           .fill("2");
         await page
-          .getByLabel(t("post.widget.unitPrice"), { exact: true })
+          .getByLabel(lineT("documentLine.unitPrice"), { exact: true })
           .fill("45");
         await description.focus();
         const total = page

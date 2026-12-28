@@ -15,8 +15,11 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
-import { type ReminderEmailTransport, runDueInvoiceReminders } from "../engine";
 import { scopedTranslation } from "../i18n";
+import {
+  type ReminderEmailTransport,
+  runDueInvoiceReminders,
+} from "../shared/engine";
 import type {
   InvoiceRemindersRunRequest,
   InvoiceRemindersRunResponse,

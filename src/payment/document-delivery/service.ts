@@ -54,7 +54,7 @@ import {
   paymentInvoices,
 } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
-import { buildInvoiceViewUrl } from "@/payment/invoice/token";
+import { buildInvoiceViewUrl } from "@/payment/invoice/shared/view-token";
 import { invoiceTermsText } from "@/payment/payment-terms/shared";
 import { VatTreatment } from "@/tax/compliance/enum";
 import { readLegalSnapshot } from "@/tax/compliance/legal-snapshot";

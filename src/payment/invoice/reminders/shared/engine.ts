@@ -43,7 +43,7 @@ import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/
 import { systemMailboxEnv } from "@/messenger/system-mailbox/env";
 import { companyPaymentSettings, paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
-import { buildInvoiceViewUrl } from "@/payment/invoice/token";
+import { buildInvoiceViewUrl } from "@/payment/invoice/shared/view-token";
 import {
   openInstalments,
   readStoredSchedule,
@@ -63,9 +63,9 @@ import {
   type ReminderDeliveryStatus,
   type ReminderStage,
   type ReminderStopReason,
-} from "./db";
-import { buildInvoiceReminderEmail } from "./email";
-import { scopedTranslation } from "./i18n";
+} from "../db";
+import { buildInvoiceReminderEmail } from "../email";
+import { scopedTranslation } from "../i18n";
 
 const invoiceMetaSchema = z
   .object({

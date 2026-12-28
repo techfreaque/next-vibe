@@ -8,7 +8,7 @@ import { TaxCalculator } from "@/tax/calculator";
 import type { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import { paymentEstimateLines, paymentEstimates } from "../../db";
-import { calculateInvoiceLine } from "../../invoice/line/amounts";
+import { calculateInvoiceLine } from "../../invoice/line/shared/amounts";
 
 export function estimateLine(
   line: {

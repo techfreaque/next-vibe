@@ -21,7 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { JournalSourceType } from "@/chart-of-accounts/enum";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { scopedTranslation as approveCopy } from "@/payment/bill/[billId]/approve/i18n";
-import { tagPostedLines } from "@/payment/invoice/line/accounting";
+import { tagPostedLines } from "@/payment/invoice/line/shared/accounting";
 import { revalueStock } from "@/purchasing/order/three-way-match";
 
 import { paymentBills } from "../../../db";

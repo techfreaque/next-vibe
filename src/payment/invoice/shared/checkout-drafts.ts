@@ -20,9 +20,9 @@ import "server-only";
 import { and, eq, inArray, isNull, lt, type SQL, sql } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 
-import { paymentAccountingPostings } from "../accounting/db";
-import { paymentInvoices, paymentTransactions } from "../db";
-import { InvoiceStatus, PaymentStatus } from "../enum";
+import { paymentAccountingPostings } from "../../accounting/db";
+import { paymentInvoices, paymentTransactions } from "../../db";
+import { InvoiceStatus, PaymentStatus } from "../../enum";
 
 type Writer = Pick<typeof db, "select" | "update">;
 type Reader = Pick<typeof db, "select">;

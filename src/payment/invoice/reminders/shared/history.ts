@@ -3,7 +3,7 @@ import "server-only";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
-import { paymentInvoiceReminderDeliveries, type ReminderStage } from "./db";
+import { paymentInvoiceReminderDeliveries, type ReminderStage } from "../db";
 
 /** Reminder emails that left for this invoice, newest first. */
 export async function listSentReminders(invoiceId: string): Promise<

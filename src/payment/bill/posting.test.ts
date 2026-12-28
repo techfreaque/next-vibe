@@ -78,7 +78,7 @@ beforeAll(async () => {
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
     CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY, company_id uuid, start_date timestamp, end_date timestamp, status text
+      id uuid PRIMARY KEY, company_id uuid, start_date timestamp, end_date timestamp, status text, name text
     );
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, period_id uuid,

@@ -19,16 +19,13 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getDocumentAccess } from "@/finance/document-company-scope";
-import { estimateProductScope } from "@/payment/estimate/shared/draft";
-import { resolveUnitPrice } from "@/sales/pricelist/shared/pricing";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 import { scopedTranslation as regimeTranslation } from "@/tax/regime/i18n";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../../db";
 import { InvoiceStatus } from "../../../enum";
-import { validateLineAccounting } from "../accounting";
-import { calculateInvoiceLine } from "../amounts";
+import { prepareInvoiceLine } from "../shared/prepare";
 import type {
   InvoiceLineAddRequestOutput,
   InvoiceLineAddResponseOutput,
@@ -84,74 +81,24 @@ export class InvoiceLineAddRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
-        const accountingIssue = await validateLineAccounting(
+        const prepared = await prepareInvoiceLine(
           tx,
           {
             companyId: invoice.companyId,
-            revenueAccountId: data.revenueAccountId,
-            dimensionId: data.dimensionId,
+            userId,
+            partnerId: invoice.partnerId,
+            currency: invoice.currency,
+            lineSettlement: getLineSettlementPolicy(
+              invoice.currency,
+              invoice.metadata,
+            ),
           },
+          { ...data, quantity: data.quantity ?? 1, taxRate: data.taxRate ?? 0 },
           locale,
         );
-        if (accountingIssue) {
+        if (prepared.issue !== undefined) {
           return fail({
-            message: accountingIssue,
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
-        // Only the company's (or the caller's personal) products; checked
-        // before any price lookup so no other company's price is read.
-        if (
-          data.productId &&
-          (!invoice.companyId ||
-            !(await estimateProductScope(tx, invoice.companyId, userId, [
-              data.productId,
-            ])))
-        ) {
-          return fail({
-            message: t("post.errors.validation.title"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
-        // No price typed: the customer's pricelist (or the list price).
-        const requestedPrice =
-          data.unitPrice ??
-          (data.productId && invoice.companyId
-            ? (
-                await resolveUnitPrice(tx, {
-                  companyId: invoice.companyId,
-                  userId,
-                  partnerId: invoice.partnerId,
-                  productId: data.productId,
-                  quantity: data.quantity ?? 1,
-                  currency: invoice.currency,
-                })
-              )?.unitPrice
-            : undefined);
-        if (requestedPrice === undefined) {
-          return fail({
-            message: t("post.errors.validation.title"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
-        const { quantity, unitPrice, taxRate, taxAmount, lineTotal } =
-          calculateInvoiceLine(
-            {
-              quantity: data.quantity ?? 1,
-              unitPrice: requestedPrice,
-              taxRate: data.taxRate ?? 0,
-            },
-            getLineSettlementPolicy(invoice.currency, invoice.metadata),
-          );
-        if (
-          quantity <= 0 ||
-          quantity >= 100_000_000 ||
-          unitPrice >= 100_000_000 ||
-          !Number.isFinite(lineTotal) ||
-          lineTotal >= 100_000_000
-        ) {
-          return fail({
-            message: t("post.errors.validation.title"),
+            message: prepared.issue,
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
@@ -167,7 +114,7 @@ export class InvoiceLineAddRepository {
 
         const grossUnits = existingLines.reduce(
           (sum, item) => sum + Math.round(item.lineTotal * 10_000),
-          Math.round(lineTotal * 10_000),
+          Math.round(prepared.line.lineTotal * 10_000),
         );
         if (Math.round(grossUnits / 100) > 9_999_999_999) {
           return fail({
@@ -184,15 +131,7 @@ export class InvoiceLineAddRepository {
           .insert(paymentInvoiceLines)
           .values({
             invoiceId: data.invoiceId,
-            description: data.description,
-            productId: data.productId ?? null,
-            quantity,
-            unitPrice,
-            taxRate,
-            taxAmount,
-            lineTotal,
-            revenueAccountId: data.revenueAccountId ?? null,
-            dimensionId: data.dimensionId ?? null,
+            ...prepared.line,
             sortOrder: maxSortOrder + 1,
           })
           .returning();
@@ -219,7 +158,7 @@ export class InvoiceLineAddRepository {
         logger.debug("Invoice line added", {
           lineId: line.id,
           invoiceId: data.invoiceId,
-          lineTotal,
+          lineTotal: line.lineTotal,
         });
 
         return success({

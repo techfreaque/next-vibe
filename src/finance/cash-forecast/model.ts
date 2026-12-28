@@ -72,7 +72,7 @@ export function centsToMajor(cents: number): number {
 }
 
 /**
- * Pure date advancement matching `src/payment/invoice/recurring/engine.ts`.
+ * Pure date advancement matching `src/payment/invoice/recurring/shared/engine.ts`.
  * Advances YYYY-MM-DD by 1, 3, or 12 months, clamping to the target month's last day.
  */
 export function advanceScheduleDate(

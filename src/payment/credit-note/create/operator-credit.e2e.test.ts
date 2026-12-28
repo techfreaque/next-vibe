@@ -27,7 +27,7 @@ import { pathToAliasMap } from "@/generated/endpoints/alias-map";
 import { paymentInvoices } from "@/payment/db";
 import invoiceGet from "@/payment/invoice/[invoiceId]/get/definition";
 import invoiceCreate from "@/payment/invoice/create/definition";
-import { scopedTranslation as draftCopy } from "@/payment/invoice/create/i18n";
+import { scopedTranslation as productsTranslation } from "@/products/i18n";
 import creditCreate from "./definition";
 
 describe("Operator invoice credit", () => {
@@ -195,7 +195,7 @@ describe("Operator invoice credit", () => {
           })
           .click();
         const qty = dialog.getByLabel(
-          draftCopy.scopedT(locale).t("post.widget.quantity"),
+          productsTranslation.scopedT(locale).t("documentLine.quantity"),
           { exact: true },
         );
         await qty.fill("1");
@@ -308,13 +308,13 @@ describe("Operator invoice credit", () => {
             }
             await dialog
               .getByRole("button", {
-                name: draftCopy.scopedT(locale).t("post.widget.removeItem"),
+                name: productsTranslation.scopedT(locale).t("documentLine.remove"),
                 exact: true,
               })
               .waitFor();
             await checkEditorBounds(
               qty,
-              draftCopy.scopedT(locale).t("post.widget.quantity"),
+              productsTranslation.scopedT(locale).t("documentLine.quantity"),
             );
           },
         );

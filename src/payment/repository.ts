@@ -830,7 +830,7 @@ export class PaymentRepository {
             break;
           }
           const { isErpInvoiceWebhook, settleErpInvoiceFromStripeWebhook } =
-            await import("./invoice/stripe-checkout");
+            await import("./invoice/shared/stripe-checkout");
           if (isErpInvoiceWebhook(eventData)) {
             const settled = await settleErpInvoiceFromStripeWebhook(
               eventData,
@@ -1899,7 +1899,7 @@ export class PaymentRepository {
 
       // A closed checkout can no longer be paid: its draft never becomes an invoice
       const { voidAbandonedCheckoutDrafts } =
-        await import("./invoice/checkout-drafts");
+        await import("./invoice/shared/checkout-drafts");
       const voided = await voidAbandonedCheckoutDrafts(db, [sessionId]);
 
       logger.info("Checkout session closed without payment", {

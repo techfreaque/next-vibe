@@ -19,7 +19,7 @@ import {
   type ReminderHoldReason,
   type ReminderStage,
   type ReminderStopReason,
-} from "./db";
+} from "../db";
 import { normalizeCustomerEmail } from "./engine";
 
 export interface InvoiceReminderAutomationState {

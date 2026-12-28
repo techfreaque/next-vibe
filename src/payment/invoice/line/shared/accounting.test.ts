@@ -20,7 +20,7 @@ import {
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
-import { BillStatus, InvoiceStatus } from "../enum";
+import { BillStatus, InvoiceStatus } from "../../../enum";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { paymentInvoices } from "@/payment/db";
 import { billMailboxReview } from "@/messenger/system-mailbox/bills/db";
@@ -172,7 +172,7 @@ beforeAll(async () => {
     "20261207002501_accounting_originals.sql",
     "20261207112640_bill_duplicate_review_queue.sql",
   ]) {
-    const file = new URL(`../../../drizzle/${migration}`, import.meta.url);
+    const file = new URL(`../../../../../drizzle/${migration}`, import.meta.url);
     await pg.exec(await Bun.file(file).text());
   }
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
@@ -200,10 +200,10 @@ async function addLine(
   },
 ): Promise<Awaited<
   ReturnType<
-    (typeof import("./line/add/repository"))["InvoiceLineAddRepository"]["addLine"]
+    (typeof import("../add/repository"))["InvoiceLineAddRepository"]["addLine"]
   >
 >> {
-  const { InvoiceLineAddRepository } = await import("./line/add/repository");
+  const { InvoiceLineAddRepository } = await import("../add/repository");
   return await InvoiceLineAddRepository.addLine(
     ownerId,
     { invoiceId, quantity: 1, taxRate: 0.19, ...input },
@@ -234,7 +234,7 @@ async function issuedMixedInvoice(): Promise<string> {
     ).success,
   ).toBe(true);
   const { InvoiceSendRepository } =
-    await import("./[invoiceId]/send/repository");
+    await import("../../[invoiceId]/send/repository");
   const sent = await InvoiceSendRepository.sendInvoice(
     ownerId,
     { invoiceId },
@@ -313,7 +313,7 @@ it("posts a single-account invoice exactly as before, without tags", async () =>
       .success,
   ).toBe(true);
   const { InvoiceSendRepository } =
-    await import("./[invoiceId]/send/repository");
+    await import("../../[invoiceId]/send/repository");
   expect(
     (await InvoiceSendRepository.sendInvoice(ownerId, { invoiceId }, logger))
       .success,
@@ -345,7 +345,7 @@ it("merges an explicit default account with untagged default lines and puts roun
     expect((await addLine(invoiceId, input)).success).toBe(true);
   }
   const { InvoiceSendRepository } =
-    await import("./[invoiceId]/send/repository");
+    await import("../../[invoiceId]/send/repository");
   expect(
     (await InvoiceSendRepository.sendInvoice(ownerId, { invoiceId }, logger))
       .success,
@@ -391,7 +391,7 @@ it("refuses foreign or non-revenue accounts and foreign dimensions", async () =>
 it("credits half of a split invoice back per account with its dimension", async () => {
   const invoiceId = await issuedMixedInvoice();
   const { CreditNoteCreateRepository } =
-    await import("../credit-note/create/repository");
+    await import("../../../credit-note/create/repository");
   const credit = await CreditNoteCreateRepository.createCreditNote(
     ownerId,
     {
@@ -450,13 +450,13 @@ it("credits a returned 19% item only against the revenue of the 19% lines", asyn
     ).success,
   ).toBe(true);
   const { InvoiceSendRepository } =
-    await import("./[invoiceId]/send/repository");
+    await import("../../[invoiceId]/send/repository");
   expect(
     (await InvoiceSendRepository.sendInvoice(ownerId, { invoiceId }, logger))
       .success,
   ).toBe(true);
   const { CreditNoteCreateRepository } =
-    await import("../credit-note/create/repository");
+    await import("../../../credit-note/create/repository");
   const credit = await CreditNoteCreateRepository.createCreditNote(
     ownerId,
     {
@@ -487,7 +487,7 @@ it("credits a returned 19% item only against the revenue of the 19% lines", asyn
 it("voids a split invoice by reversing every line and its dimension tag", async () => {
   const invoiceId = await issuedMixedInvoice();
   const { InvoiceVoidRepository } =
-    await import("./[invoiceId]/void/repository");
+    await import("../../[invoiceId]/void/repository");
   expect(
     (await InvoiceVoidRepository.voidInvoice(ownerId, { invoiceId }, logger))
       .success,
@@ -529,7 +529,7 @@ it("keeps bill lines on one expense account apart by dimension and reports cost 
     [billId, expenseId, projectA, projectB],
   );
   const { BillApproveRepository } =
-    await import("../bill/[billId]/approve/repository");
+    await import("../../../bill/[billId]/approve/repository");
   const approved = await BillApproveRepository.approveBill(
     ownerId,
     { billId },
@@ -598,7 +598,7 @@ it("voids a foreign invoice at its booked rate, not today's", async () => {
      VALUES (NULL, 'USD', 'EUR', 0.95, CURRENT_DATE), (NULL, 'EUR', 'USD', 1.05263158, CURRENT_DATE)`,
   );
   const { InvoiceVoidRepository } =
-    await import("./[invoiceId]/void/repository");
+    await import("../../[invoiceId]/void/repository");
   const voided = await InvoiceVoidRepository.voidInvoice(
     ownerId,
     { invoiceId },

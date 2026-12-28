@@ -18,6 +18,8 @@ import { newLineVatRate, useDocumentVatRates } from "./document-vat-rates";
 import { ProductPicker } from "./product-picker";
 
 export interface ProductDocumentLine {
+  /** The saved line this row changes; a new row has none. */
+  id?: string;
   productId?: string;
   description: string;
   quantity: number;
@@ -40,6 +42,7 @@ export function ProductDocumentLines({
   disabled = false,
   selling = false,
   discounts = selling,
+  vatFree = false,
   maxLines = 200,
   startWithLine = true,
   money,
@@ -54,6 +57,8 @@ export function ProductDocumentLines({
   selling?: boolean;
   /** Whether a line can carry its own discount. */
   discounts?: boolean;
+  /** Reverse charge, export or exempt: every line stays at 0 %. */
+  vatFree?: boolean;
   maxLines?: number;
   /** Opens with one empty line, ready to type. */
   startWithLine?: boolean;
@@ -88,7 +93,7 @@ export function ProductDocumentLines({
   useEffect(() => {
     latest.current = { lines, onChange };
   });
-  const usualRate = newLineVatRate(vatRates, []);
+  const usualRate = vatFree ? 0 : newLineVatRate(vatRates, []);
   const ratesReady = vatRates.length > 0;
   useEffect(() => {
     if (!interactive || !startWithLine) {
@@ -147,7 +152,7 @@ export function ProductDocumentLines({
             value={line.taxRate ?? 0}
             label={t("documentLine.taxRate")}
             manualLabel={t("documentLine.otherRate")}
-            disabled={disabled}
+            disabled={disabled || vatFree}
             invalid={Boolean(lineErrors?.taxRate)}
             onChange={(taxRate) => patch(index, { taxRate })}
           />
@@ -241,7 +246,7 @@ export function ProductDocumentLines({
               description: "",
               quantity: 1,
               unitPrice: 0,
-              taxRate: newLineVatRate(vatRates, lines),
+              taxRate: vatFree ? 0 : newLineVatRate(vatRates, lines),
             },
           ],
           true,

@@ -37,7 +37,7 @@ import {
   type DimensionShare,
   dimensionSharesByLine,
   tagPostedLines,
-} from "../../line/accounting";
+} from "../../line/shared/accounting";
 import type {
   InvoiceVoidResponseOutput,
   InvoiceVoidUrlPathParams,

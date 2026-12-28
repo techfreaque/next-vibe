@@ -77,7 +77,6 @@ export const translations: typeof enTranslations = {
       description: "Factura creada en el proyecto de estatuto",
     },
     widget: {
-      linePlaceholder: "¿Qué facturas?",
       sendNow: "Enviar al cliente",
       customerMissing: "Elige quién recibe esta factura.",
       closeDefaults: "Listo",
@@ -90,32 +89,13 @@ export const translations: typeof enTranslations = {
       termsStandard: "{{days}} días",
       draftSaved: "Borrador de factura guardado",
       draftSavedNumber: "Borrador de factura n.º {{number}} guardado",
-      details: "Datos de la factura",
       draftHint: "Guarda un borrador para revisarlo antes de emitirlo.",
       items: "Líneas",
       itemsDescription:
         "Líneas opcionales del borrador. Usa un tipo de IVA decimal entre 0 y 1.",
-      itemsHint:
-        "Añade bienes o servicios para calcular el total de la factura.",
-      item: "Descripción",
-      quantity: "Cantidad",
-      unitPrice: "Precio unitario",
-      manualTaxRate: "Otro tipo",
-      taxRate: "IVA %",
-      addItem: "Añadir línea",
-      removeItem: "Eliminar línea",
-      itemError:
-        "Introduce una descripción, una cantidad positiva, un precio y un tipo de IVA entre el 0 y el 100 %.",
       itemsTotalError: "El total es demasiado alto para una sola factura.",
-      summary: "Resumen",
-      net: "Base imponible",
-      tax: "IVA",
-      total: "Total",
       customerSelected: "Cliente seleccionado",
       clearCustomer: "Quitar cliente",
-      lineTotal: "Total de la línea",
-      companyCurrencyValue: "Moneda de la empresa: {{currency}}",
-      companyCurrency: "Si no eliges una moneda, se usa la de la empresa.",
       back: "Atrás",
       submit: "Guardar borrador",
       saving: "Guardando el borrador…",
@@ -124,6 +104,26 @@ export const translations: typeof enTranslations = {
       saveFailedHint:
         "Los datos siguen en el formulario. Revísalos y vuelve a guardar el borrador.",
       viewButton: "Ver factura",
+    },
+  },
+  update: {
+    title: "Editar borrador",
+    titleShort: "Editar",
+    description:
+      "Cambia el cliente, las fechas, las líneas o las notas antes de enviar la factura.",
+    submit: "Guardar cambios",
+    notFound: "Esta factura no existe.",
+    onlyDrafts:
+      "Esta factura ya está emitida. Anúlala o crea una nota de crédito para corregirla.",
+    invoiceId: {
+      label: "Factura",
+      description: "El borrador que quieres cambiar",
+    },
+    linesDescription:
+      "La lista completa de líneas. Una línea con id se cambia, sin id se añade y la que falta se elimina.",
+    success: {
+      title: "Borrador guardado",
+      description: "La factura ya muestra tus cambios.",
     },
   },
   companyId: {

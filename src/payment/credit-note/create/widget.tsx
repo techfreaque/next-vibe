@@ -34,8 +34,8 @@ import { z } from "zod";
 
 import { DocumentDraftLines } from "@/finance/document-draft-lines";
 import invoiceDefinition from "@/payment/invoice/[invoiceId]/get/definition";
-import { scopedTranslation as draftCopy } from "@/payment/invoice/create/i18n";
-import { calculateInvoiceLine } from "@/payment/invoice/line/amounts";
+import { calculateInvoiceLine } from "@/payment/invoice/line/shared/amounts";
+import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
 import type definition from "./definition";
 
@@ -56,7 +56,7 @@ export function CreditNoteCreateWidget({
   const submitting = useWidgetIsSubmitting();
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
-  const { t: lineT } = draftCopy.scopedT(locale);
+  const { t: lineT } = productsTranslation.scopedT(locale);
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const responseOnly = useWidgetResponseOnly();
@@ -436,15 +436,15 @@ export function CreditNoteCreateWidget({
                   maxLines={100}
                   labels={{
                     title: t("post.widget.partial"),
-                    description: lineT("post.widget.item"),
-                    quantity: lineT("post.widget.quantity"),
-                    unitPrice: lineT("post.widget.unitPrice"),
-                    taxRate: lineT("post.widget.taxRate"),
-                    total: lineT("post.widget.lineTotal"),
-                    add: lineT("post.widget.addItem"),
-                    remove: lineT("post.widget.removeItem"),
-                    empty: lineT("post.widget.itemsHint"),
-                    invalid: lineT("post.widget.itemError"),
+                    description: lineT("documentLine.item"),
+                    quantity: lineT("documentLine.quantity"),
+                    unitPrice: lineT("documentLine.unitPrice"),
+                    taxRate: lineT("documentLine.taxRate"),
+                    total: lineT("documentLine.total"),
+                    add: lineT("documentLine.add"),
+                    remove: lineT("documentLine.remove"),
+                    empty: lineT("documentLine.empty"),
+                    invalid: lineT("documentLine.invalid"),
                   }}
                   rows={items.map((line, index) => ({
                     ...line,

@@ -47,8 +47,8 @@ import {
   groupRevenue,
   splitProportionally,
   tagPostedLines,
-} from "../../invoice/line/accounting";
-import { calculateInvoiceLine } from "../../invoice/line/amounts";
+} from "../../invoice/line/shared/accounting";
+import { calculateInvoiceLine } from "../../invoice/line/shared/amounts";
 import type {
   CreditNoteCreateRequestOutput,
   CreditNoteCreateResponseOutput,

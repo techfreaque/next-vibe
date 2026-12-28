@@ -48,7 +48,7 @@ import {
   type DimensionShare,
   dimensionSharesByLine,
   tagPostedLines,
-} from "@/payment/invoice/line/accounting";
+} from "@/payment/invoice/line/shared/accounting";
 import { decimalToUnits, unitsToAmount } from "@/payment/settlement";
 import { catalogProducts } from "@/products/db";
 import { calculateSettledTaxLine } from "@/tax/line-settlement";

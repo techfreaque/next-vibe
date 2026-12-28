@@ -49,6 +49,7 @@ import invoiceRecordPaymentDefinitions from "@/payment/invoice/[invoiceId]/recor
 import invoiceReversePaymentDefinitions from "@/payment/invoice/[invoiceId]/reverse-payment/definition";
 import invoiceSendDefinitions from "@/payment/invoice/[invoiceId]/send/definition";
 import invoiceSendReminderDefinitions from "@/payment/invoice/[invoiceId]/send-reminder/definition";
+import invoiceUpdateDefinitions from "@/payment/invoice/[invoiceId]/update/definition";
 import invoiceVoidDefinitions from "@/payment/invoice/[invoiceId]/void/definition";
 import invoiceLineRemoveDefinitions from "@/payment/invoice/line/[lineId]/remove/definition";
 import invoiceLineAddDefinitions from "@/payment/invoice/line/add/definition";
@@ -152,6 +153,12 @@ export function InvoiceGetWidget({
     navigate(invoiceSendDefinitions.POST, {
       urlPathParams: { invoiceId: data.id },
       renderInModal: true,
+    });
+  };
+
+  const handleEdit = (): void => {
+    navigate(invoiceUpdateDefinitions.PATCH, {
+      urlPathParams: { invoiceId: data.id },
     });
   };
 
@@ -277,6 +284,8 @@ export function InvoiceGetWidget({
   const reminderI18n = reminderTranslation.scopedT(locale);
   const deliveryI18n =
     invoicePdfDefinitions.GET.scopedTranslation.scopedT(locale);
+  const updateI18n =
+    invoiceUpdateDefinitions.PATCH.scopedTranslation.scopedT(locale);
   const checkoutI18n =
     invoiceCheckoutDefinitions.POST.scopedTranslation.scopedT(locale);
   const openPdf = (): void => {
@@ -367,6 +376,13 @@ export function InvoiceGetWidget({
   };
   const moreActions: AdminRecordAction[] = [];
   if (isInteractive) {
+    if (isDraft && data.canManage) {
+      moreActions.push({
+        key: "line",
+        label: t("widget.addLine"),
+        onClick: handleAddLine,
+      });
+    }
     if (canShare) {
       moreActions.push(
         {
@@ -547,9 +563,9 @@ export function InvoiceGetWidget({
           isInteractive && isDraft && data.canManage
             ? [
                 {
-                  key: "line",
-                  label: t("widget.addLine"),
-                  onClick: () => handleAddLine(),
+                  key: "edit",
+                  label: updateI18n.t("update.titleShort"),
+                  onClick: handleEdit,
                 },
               ]
             : canRecord && isOverdue

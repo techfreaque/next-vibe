@@ -40,6 +40,7 @@ import { CompanyType } from "@/companies/enum";
 import partnerCreate from "@/contacts/partner/create/definition";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
+import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
 import invoiceApi from "../[invoiceId]/get/definition";
 import paymentApi from "../[invoiceId]/record-payment/definition";
@@ -130,6 +131,7 @@ describe("Fresh-company first invoice browser journey", () => {
         invoiceCreate.POST.scopedTranslation.scopedT(E2E_LOCALE);
       const { t: invoiceT } =
         invoiceApi.GET.scopedTranslation.scopedT(E2E_LOCALE);
+      const { t: lineT } = productsTranslation.scopedT(E2E_LOCALE);
       const { t: issueT } = issueApi.POST.scopedTranslation.scopedT(E2E_LOCALE);
       const { t: paymentT } =
         paymentApi.POST.scopedTranslation.scopedT(E2E_LOCALE);
@@ -235,13 +237,13 @@ describe("Fresh-company first invoice browser journey", () => {
       );
       expect(added.response.success).toBe(true);
       const line = page.getByRole("textbox", {
-        name: createT("post.widget.item"),
+        name: lineT("documentLine.item"),
         exact: true,
       });
       // The form opens with one empty line ready to fill.
       await line.fill("Synthetic consulting session");
       await page
-        .getByLabel(createT("post.widget.unitPrice"), { exact: true })
+        .getByLabel(lineT("documentLine.unitPrice"), { exact: true })
         .fill("120");
       const drafted = await capture(invoiceCreate.POST, () =>
         page

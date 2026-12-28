@@ -24,7 +24,9 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 import { REMINDER_STAGES } from "@/payment/invoice/reminders/enum";
+import { VatTreatmentDB } from "@/tax/compliance/enum";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import {
@@ -199,6 +201,22 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "get.response.notes" as const,
         schema: z.string().nullable(),
+      }),
+      paymentTermsId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.paymentTermsId" as const,
+        hidden: true,
+        schema: z.uuid().nullable().optional(),
+      }),
+      supplyDate: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.supplyDate" as const,
+        schema: accountingDateSchema.optional(),
+      }),
+      vatTreatment: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.vatTreatment" as const,
+        schema: z.enum(VatTreatmentDB).optional(),
       }),
       journalEntryId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

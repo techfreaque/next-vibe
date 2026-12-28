@@ -31,8 +31,8 @@ import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
-import { postAtlasFixture } from "../../accounting/atlas-test-http";
-import { paymentInvoiceLines, paymentInvoices } from "../../db";
+import { postAtlasFixture } from "../../../accounting/atlas-test-http";
+import { paymentInvoiceLines, paymentInvoices } from "../../../db";
 
 describe("E2E: invoice settlement and partial credits", () => {
   const e2e = useE2E("payment/invoice/line/cent-settlement");

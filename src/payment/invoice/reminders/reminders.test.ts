@@ -35,7 +35,7 @@ import {
 import type {
   ReminderEmailTransport,
   ReminderEmailTransportParams,
-} from "./engine";
+} from "./shared/engine";
 
 const pg = new PGlite();
 import { scopedTranslation } from "./i18n";
@@ -46,11 +46,11 @@ import { paymentInvoices } from "@/payment/db";
 const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 
-let buildDeliveryKey: (typeof import("./engine"))["buildDeliveryKey"];
-let buildVariableSymbol: (typeof import("./engine"))["buildVariableSymbol"];
-let diffDaysUtc: (typeof import("./engine"))["diffDaysUtc"];
-let resolveEffectivePolicy: (typeof import("./engine"))["resolveEffectivePolicy"];
-let selectEligibleStage: (typeof import("./engine"))["selectEligibleStage"];
+let buildDeliveryKey: (typeof import("./shared/engine"))["buildDeliveryKey"];
+let buildVariableSymbol: (typeof import("./shared/engine"))["buildVariableSymbol"];
+let diffDaysUtc: (typeof import("./shared/engine"))["diffDaysUtc"];
+let resolveEffectivePolicy: (typeof import("./shared/engine"))["resolveEffectivePolicy"];
+let selectEligibleStage: (typeof import("./shared/engine"))["selectEligibleStage"];
 let InvoiceReminderPolicyRepository: (typeof import("./policy/repository"))["InvoiceReminderPolicyRepository"];
 let InvoiceRemindersRunRepository: (typeof import("./run/repository"))["InvoiceRemindersRunRepository"];
 let reminderCronTasks: (typeof import("./run/task"))["tasks"];
@@ -116,7 +116,7 @@ beforeAll(async () => {
     diffDaysUtc,
     resolveEffectivePolicy,
     selectEligibleStage,
-  } = await import("./engine"));
+  } = await import("./shared/engine"));
   ({ InvoiceReminderPolicyRepository } = await import("./policy/repository"));
   ({ InvoiceRemindersRunRepository } = await import("./run/repository"));
   ({ tasks: reminderCronTasks } = await import("./run/task"));

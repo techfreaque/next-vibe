@@ -39,7 +39,7 @@ import {
   splitAmount,
   splitCostAdjustment,
 } from "@/inventory/stock/cost-adjustment";
-import type { DimensionShare } from "@/payment/invoice/line/accounting";
+import type { DimensionShare } from "@/payment/invoice/line/shared/accounting";
 import { decimalToUnits } from "@/payment/settlement";
 import {
   purchaseOrderLines,

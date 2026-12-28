@@ -30,8 +30,8 @@ const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 
 // Loaded in beforeAll, after the database mock is registered.
-let engine: typeof import("./engine");
-let checkout: typeof import("../stripe-checkout");
+let engine: typeof import("./shared/engine");
+let checkout: typeof import("../shared/stripe-checkout");
 
 const logger = createEndpointLogger(false, defaultLocale);
 const userId = crypto.randomUUID();
@@ -41,8 +41,8 @@ const bankAccountId = crypto.randomUUID();
 const arAccountId = crypto.randomUUID();
 
 beforeAll(async () => {
-  engine = await import("./engine");
-  checkout = await import("../stripe-checkout");
+  engine = await import("./shared/engine");
+  checkout = await import("../shared/stripe-checkout");
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY);
     CREATE TABLE companies (

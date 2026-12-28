@@ -13,8 +13,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
-import { runDueRecurringInvoices } from "../engine";
 import { scopedTranslation } from "../i18n";
+import { runDueRecurringInvoices } from "../shared/engine";
 import type { RecurringRunRequest, RecurringRunResponse } from "./definition";
 
 export class RecurringRunRepository {

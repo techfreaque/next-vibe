@@ -77,7 +77,6 @@ export const translations: typeof enTranslations = {
       description: "A fatura está em rascunho",
     },
     widget: {
-      linePlaceholder: "O que você está cobrando?",
       sendNow: "Enviar ao cliente",
       customerMissing: "Escolha quem recebe esta fatura.",
       closeDefaults: "Pronto",
@@ -90,33 +89,13 @@ export const translations: typeof enTranslations = {
       termsStandard: "{{days}} dias",
       draftSaved: "Rascunho da fatura salvo",
       draftSavedNumber: "Rascunho da fatura nº {{number}} salvo",
-      details: "Dados da fatura",
       draftHint: "Salve o rascunho para revisar antes de emitir a fatura.",
       items: "Itens da fatura",
       itemsDescription:
         "Os itens são opcionais. Informe a alíquota de IVA como um decimal de 0 a 1.",
-      itemsHint:
-        "Adicione produtos ou serviços para calcular o total da fatura.",
-      item: "Descrição",
-      quantity: "Quantidade",
-      unitPrice: "Preço unitário",
-      manualTaxRate: "Outra alíquota",
-      taxRate: "IVA (%)",
-      addItem: "Adicionar item",
-      removeItem: "Remover item",
-      itemError:
-        "Informe uma descrição, uma quantidade maior que zero, um preço e uma alíquota de IVA de 0 a 100%.",
       itemsTotalError: "O total excede o limite para uma única fatura.",
-      summary: "Resumo",
-      net: "Valor líquido",
-      tax: "IVA",
-      total: "Total",
       customerSelected: "Cliente selecionado",
       clearCustomer: "Limpar seleção de cliente",
-      lineTotal: "Total do item",
-      companyCurrencyValue: "Moeda da empresa: {{currency}}",
-      companyCurrency:
-        "A fatura usa a moeda da empresa se você não escolher outra.",
       back: "Voltar",
       submit: "Salvar rascunho",
       saving: "Salvando rascunho…",
@@ -125,6 +104,23 @@ export const translations: typeof enTranslations = {
       saveFailedHint:
         "Os dados continuam no formulário. Confira-os e tente salvar o rascunho de novo.",
       viewButton: "Ver fatura",
+    },
+  },
+  update: {
+    title: "Editar rascunho",
+    titleShort: "Editar",
+    description:
+      "Altere cliente, datas, itens ou observações antes de enviar a fatura.",
+    submit: "Salvar alterações",
+    notFound: "Esta fatura não existe.",
+    onlyDrafts:
+      "Esta fatura já foi emitida. Anule-a ou crie uma nota de crédito para corrigi-la.",
+    invoiceId: { label: "Fatura", description: "O rascunho a alterar" },
+    linesDescription:
+      "A lista completa de linhas. Uma linha com ID é alterada, sem ID é adicionada e a que faltar é removida.",
+    success: {
+      title: "Rascunho salvo",
+      description: "A fatura já mostra suas alterações.",
     },
   },
   companyId: {

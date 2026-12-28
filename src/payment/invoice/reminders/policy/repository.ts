@@ -22,12 +22,12 @@ import {
   paymentInvoiceReminderHolds,
   paymentInvoiceReminderPolicies,
 } from "../db";
+import { scopedTranslation } from "../i18n";
 import {
   extractInvoiceNumber,
   normalizeCustomerEmail,
   runDueInvoiceReminders,
-} from "../engine";
-import { scopedTranslation } from "../i18n";
+} from "../shared/engine";
 import type {
   InvoiceReminderPolicyGetRequest,
   InvoiceReminderPolicyGetResponse,

@@ -7,5 +7,8 @@ export const translations: typeof enTranslations = {
     revenueAccount:
       "Escolha uma conta de receita ativa e movimentável desta empresa.",
     dimension: "Escolha um centro de custo ou projeto ativo desta empresa.",
+    product: "Escolha um produto da lista desta empresa.",
+    noPrice: "“{{item}}” ainda não tem preço. Digite um.",
+    amount: "Confira a quantidade e o preço desta linha.",
   },
 };

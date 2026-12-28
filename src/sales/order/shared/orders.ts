@@ -29,7 +29,7 @@ import { contactPartners } from "@/contacts/db";
 import { warehouses } from "@/inventory/db";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
-import { calculateInvoiceLine } from "@/payment/invoice/line/amounts";
+import { calculateInvoiceLine } from "@/payment/invoice/line/shared/amounts";
 import { catalogProducts } from "@/products/db";
 import { ProductType } from "@/products/enum";
 import { TaxCalculator } from "@/tax/calculator";

@@ -17,8 +17,8 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
 
-import { paymentInvoices } from "../db";
-import { InvoiceStatus, ManualPaymentMethod } from "../enum";
+import { paymentInvoices } from "../../db";
+import { InvoiceStatus, ManualPaymentMethod } from "../../enum";
 import { eq } from "drizzle-orm";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -89,7 +89,7 @@ beforeAll(async () => {
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
     CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid,
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, name text,
       start_date timestamp, end_date timestamp, status text
     );
     CREATE TABLE journal_entries (
@@ -173,11 +173,11 @@ async function invoiceBalance(invoiceId: string) {
 
 it("books issued cents and applies partial payments and credits against the remaining receivable", async () => {
   const { InvoiceSendRepository } =
-    await import("./[invoiceId]/send/repository");
+    await import("../[invoiceId]/send/repository");
   const { InvoiceRecordPaymentRepository } =
-    await import("./[invoiceId]/record-payment/repository");
+    await import("../[invoiceId]/record-payment/repository");
   const { InvoiceVoidRepository } =
-    await import("./[invoiceId]/void/repository");
+    await import("../[invoiceId]/void/repository");
   const invoiceId = await insertDraft();
   const send = () =>
     InvoiceSendRepository.sendInvoice(ownerId, { invoiceId }, logger);
@@ -250,9 +250,9 @@ it("books issued cents and applies partial payments and credits against the rema
 
 it("voids an unapplied invoice with a linked journal reversal", async () => {
   const { InvoiceSendRepository } =
-    await import("./[invoiceId]/send/repository");
+    await import("../[invoiceId]/send/repository");
   const { InvoiceVoidRepository } =
-    await import("./[invoiceId]/void/repository");
+    await import("../[invoiceId]/void/repository");
   const invoiceId = await insertDraft();
   expect(
     (await InvoiceSendRepository.sendInvoice(ownerId, { invoiceId }, logger))
@@ -286,9 +286,9 @@ it("voids an unapplied invoice with a linked journal reversal", async () => {
 
 it("books the original VAT and receivable when crediting, rejects excess credits and rolls back failures", async () => {
   const { CreditNoteCreateRepository } =
-    await import("../credit-note/create/repository");
+    await import("../../credit-note/create/repository");
   const { InvoiceSendRepository } =
-    await import("./[invoiceId]/send/repository");
+    await import("../[invoiceId]/send/repository");
   const invoiceId = await insertDraft();
   expect(
     (await InvoiceSendRepository.sendInvoice(ownerId, { invoiceId }, logger))
@@ -355,7 +355,7 @@ it("books the original VAT and receivable when crediting, rejects excess credits
 });
 
 it("creates draft lines, totals and unique company references together", async () => {
-  const { InvoiceCreateRepository } = await import("./create/repository");
+  const { InvoiceCreateRepository } = await import("../create/repository");
   const create = () =>
     InvoiceCreateRepository.createInvoice(
       accountantId,
@@ -403,20 +403,20 @@ it("creates draft lines, totals and unique company references together", async (
 });
 
 it("uses active company roles for invoice reads and writes regardless of the creator", async () => {
-  const { InvoiceGetRepository } = await import("./[invoiceId]/get/repository");
-  const { InvoiceListRepository } = await import("./list/repository");
-  const { InvoiceLineAddRepository } = await import("./line/add/repository");
+  const { InvoiceGetRepository } = await import("../[invoiceId]/get/repository");
+  const { InvoiceListRepository } = await import("../list/repository");
+  const { InvoiceLineAddRepository } = await import("../line/add/repository");
   const { InvoiceLineRemoveRepository } =
-    await import("./line/[lineId]/remove/repository");
+    await import("../line/[lineId]/remove/repository");
   const { InvoiceDuplicateRepository } =
-    await import("./[invoiceId]/duplicate/repository");
+    await import("../[invoiceId]/duplicate/repository");
   const { InvoiceSendRepository } =
-    await import("./[invoiceId]/send/repository");
+    await import("../[invoiceId]/send/repository");
   const { InvoiceVoidRepository } =
-    await import("./[invoiceId]/void/repository");
+    await import("../[invoiceId]/void/repository");
   const { InvoiceRecordPaymentRepository } =
-    await import("./[invoiceId]/record-payment/repository");
-  const { InvoiceCreateRepository } = await import("./create/repository");
+    await import("../[invoiceId]/record-payment/repository");
+  const { InvoiceCreateRepository } = await import("../create/repository");
 
   const invoiceId = await insertDraft(revokedCreatorId);
   await pg.query(
@@ -588,7 +588,7 @@ it("uses active company roles for invoice reads and writes regardless of the cre
 
 it("persists the issued company reference and rejects a duplicate before posting", async () => {
   const { InvoiceSendRepository } =
-    await import("./[invoiceId]/send/repository");
+    await import("../[invoiceId]/send/repository");
   const [first, duplicate, external] = await Promise.all([
     insertDraft(),
     insertDraft(),
@@ -636,8 +636,8 @@ it("persists the issued company reference and rejects a duplicate before posting
 });
 
 it("searches linked and snapshotted customer names and paginates positive overdue balances", async () => {
-  const { InvoiceListRepository } = await import("./list/repository");
-  const { OVERDUE_INVOICE_FILTER } = await import("./list/filters");
+  const { InvoiceListRepository } = await import("../list/repository");
+  const { OVERDUE_INVOICE_FILTER } = await import("../list/filters");
   const customerId = crypto.randomUUID();
   await pg.query(
     "INSERT INTO users (id, public_name, private_name) VALUES ($1, 'Mlyn Studio', 'Monika Mlynova')",
@@ -767,11 +767,11 @@ it("searches linked and snapshotted customer names and paginates positive overdu
 });
 
 it("credits two separately rounded invoice lines, and reverses full credit at the stored amounts", async () => {
-  const { InvoiceCreateRepository } = await import("./create/repository");
+  const { InvoiceCreateRepository } = await import("../create/repository");
   const { InvoiceSendRepository } =
-    await import("./[invoiceId]/send/repository");
+    await import("../[invoiceId]/send/repository");
   const { CreditNoteCreateRepository } =
-    await import("../credit-note/create/repository");
+    await import("../../credit-note/create/repository");
   const line = {
     description: "Catalogue page",
     quantity: 1,
@@ -837,11 +837,11 @@ it("credits two separately rounded invoice lines, and reverses full credit at th
 });
 
 it("carries the issued §19 notice into an exact zero-VAT full credit", async () => {
-  const { InvoiceCreateRepository } = await import("./create/repository");
+  const { InvoiceCreateRepository } = await import("../create/repository");
   const { InvoiceSendRepository } =
-    await import("./[invoiceId]/send/repository");
+    await import("../[invoiceId]/send/repository");
   const { CreditNoteCreateRepository } =
-    await import("../credit-note/create/repository");
+    await import("../../credit-note/create/repository");
   await pg.query(
     "INSERT INTO company_tax_regimes (company_id, effective_from, regime) VALUES ($1, $2, $3)",
     [companyId, today, CompanyTaxRegime.DE_SMALL_BUSINESS],

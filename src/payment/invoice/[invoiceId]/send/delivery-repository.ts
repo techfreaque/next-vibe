@@ -26,7 +26,7 @@ import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 
-import { buildInvoiceViewUrl } from "../../token";
+import { buildInvoiceViewUrl } from "../../shared/view-token";
 import type definitions from "./definition";
 import {
   type InvoiceMailClaim,

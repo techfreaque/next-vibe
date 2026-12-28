@@ -66,7 +66,7 @@ import {
   type PaymentProviderValue,
   PaymentStatus,
 } from "../enum";
-import { buildInvoiceViewUrl } from "../invoice/token";
+import { buildInvoiceViewUrl } from "../invoice/shared/view-token";
 import type { PartialCreditReceipt } from "../providers/nowpayments/payment-record";
 import {
   canClaimProviderDocumentNotice,
