@@ -1,12 +1,40 @@
 # Sense read and view foundations
 
+## Dashboards are lists of blocks
+
+A dashboard never draws a number itself. One **block** is a figure of a source, optional steps, a display and a width. Everyone can add, remove, move and resize blocks. The stored layout is looked up in this order: own, company, shipped default.
+
+| Part      | Where it lives                                                                                                        |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| Source    | `<area>/figures/`: a normal read endpoint. Each response field is one figure made with `senseFigureField`             |
+| Dashboard | `<area>/dashboard/`: `layout.ts` holds the shipped blocks, `repository.ts` the access, the buttons and the links      |
+| Shapes    | `next-vibe/dataflow/views/contracts/schema`: scalar, series, groups, records, funnel, cohort, status, goal            |
+| Displays  | `next-vibe/dataflow/dashboard/schema` says which display accepts which shape, `dashboard/widget/results.tsx` draws it |
+
+Blocks run as the person who looks at them, with the roles of the source endpoint. A block nobody may read shows that, never a number.
+
+## Move a dashboard onto blocks
+
+Examples: `src/sales/{figures,dashboard}` and `src/payment/{figures,dashboard}`.
+
+1. Save the old response as JSON for a company with real data, and take pictures (1440 and 390, light and dark). List every number, link and button of the old page.
+2. Create `<area>/figures/`: `constants.ts` (the alias), `definition.ts` with `senseSourceRequestFields` plus the scope such as `companyId`, `repository.ts` and `i18n/`. Move the queries there. Compute only what `figures` asks for: a dashboard asks for one or two.
+3. Choose the shape by the meaning. An amount "as of now" is a scalar with a snapshot basis, an amount "in this period" has a flow basis and follows the range. Never add up different currencies: the company currency leads, the others follow in the same figure.
+4. Give scalars and rows a `link` or `actions` where the old page had them.
+5. Rebuild `<area>/dashboard/`: the definition uses `SenseDashboardWidgetLazy` and `dashboardFields`, `layout.ts` lists the blocks, the repository checks access and calls `SenseDashboardRepository.open`. Delete the old widget with its translations.
+6. Move or write the test of the numbers in `figures/repository.test.ts`: access, currencies, empty company.
+7. A new folder of an optional module goes into `src/vibe/core/installation-modules/catalog.ts`. Changes to the data refresh the dashboard with `apiClient.refetchEndpointVariants`.
+8. Run `vibe gen`, restart the dev server (new route), compare the new figures with the saved JSON and look at the pictures side by side.
+
+A display that is missing belongs in the framework, never in the area. A legal report with a fixed form stays a report and offers its key figures as a source.
+
 ## Metric adapters
 
 Use the schemas in `next-vibe/dataflow/views/contracts/schema` for stable metric IDs, versions, grain, time basis, units, allowed dimensions and typed filters. A query has an inclusive start, exclusive end, IANA timezone, granularity and comparison. A comparison can identify a second period or a second set of filters. A source should advertise and enforce only the combinations it supports.
 
 Keep metric formulas in the domain repository. Bind the typed input, result schema and a pure adapter to `readSenseMetric` in `next-vibe/dataflow/views/query/metric`. Pass the current authenticated viewer, platform and any applicable company or instance. Authorize the current grant in `canRead` before reading source data, including for evidence and CSV. Resolve the adapter statically from trusted code. Use the existing endpoint definition and generated entry points to expose it.
 
-`senseResultSchema` covers scalars with optional baselines, timestamped series, bounded groups and paged evidence records. Preserve null measurements and their coverage state. Use decimal strings for exact major-unit money or integer minor units with currency and precision. Hold an as-of snapshot apart from period flows. For prior periods with zero baselines, `senseDelta` returns the absolute difference and a null relative change. `senseBucketInterval` clips a selected bucket to the report range. `senseSeriesFromLegacyPoints` projects already-authorized graph points and leaves gaps empty.
+`senseResultSchema` covers scalars with optional baselines, timestamped series, bounded groups and paged evidence records. Preserve null measurements and their coverage state. Use decimal strings for exact major-unit money or integer minor units with currency and precision. Hold an as-of snapshot apart from period flows. For prior periods with zero baselines, `senseDelta` returns the absolute difference and a null relative change. `senseBucketInterval` clips a selected bucket to the report range.
 
 ## Table reads
 
