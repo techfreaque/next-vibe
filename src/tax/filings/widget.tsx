@@ -531,11 +531,12 @@ export function FilingDraftWidget({
   const interactive = useWidgetIsInteractive();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
+  const navigation = useWidgetNavigation();
   const previousInputId = useId();
   const earlier =
     useApiQuery({
       endpoint: definition.GET,
-      requestData: { companyId, page: 1 },
+      requestData: { companyId, period: period || undefined, page: 1 },
       options: { enabled: interactive && Boolean(companyId) },
       logger,
       user,
@@ -548,8 +549,19 @@ export function FilingDraftWidget({
         title={t("draft.saved")}
         backButton={<FilingBackButton />}
       />
-      <Fact label={t("fields.filing")} value={result.filingId} />
       <P>{t(result.state)}</P>
+      <Fact label={t("fields.filing")} value={result.filingId} />
+      <Button
+        type="button"
+        className="self-start"
+        onClick={() =>
+          navigation.push(definition.GET, {
+            data: { companyId, period: period || undefined, page: 1 },
+          })
+        }
+      >
+        {t("list.title")}
+      </Button>
     </WidgetShell>
   ) : (
     <AdminForm
@@ -586,12 +598,16 @@ export function FilingDraftWidget({
             emptyLabel={t("draft.choosePeriod")}
             locale={locale}
             value={period}
-            onChange={(next) =>
+            onChange={(next) => {
               form.setValue("period", next, {
                 shouldDirty: true,
                 shouldValidate: form.formState.isSubmitted,
-              })
-            }
+              });
+              if (next !== period && previousId) {
+                form.setValue("previousId", undefined, { shouldDirty: true });
+                form.setValue("relation", undefined, { shouldDirty: true });
+              }
+            }}
           />
         )}
         <TextChoice
@@ -599,10 +615,12 @@ export function FilingDraftWidget({
           label={t("fields.previous")}
           emptyLabel={t("draft.firstFiling")}
           value={previousId ?? undefined}
-          options={earlier.map((filing) => ({
-            value: filing.id,
-            label: `${t(filing.kind)} ${filing.period ? taxPeriodName(filing.period, locale) : `${formatDocDate(filing.periodFrom, locale)} - ${formatDocDate(filing.periodTo, locale)}`}, ${formatDocDate(filing.createdAt, locale)}`,
-          }))}
+          options={earlier
+            .filter((filing) => filing.kind === kind && filing.mode === mode)
+            .map((filing) => ({
+              value: filing.id,
+              label: `${t(filing.kind)} ${filing.period ? taxPeriodName(filing.period, locale) : `${formatDocDate(filing.periodFrom, locale)} - ${formatDocDate(filing.periodTo, locale)}`}, ${formatDocDate(filing.createdAt, locale)}`,
+            }))}
           onChange={(next) => {
             form.setValue("previousId", next, { shouldDirty: true });
             if (!next) {
