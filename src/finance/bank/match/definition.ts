@@ -15,6 +15,7 @@ import { z } from "zod";
 
 import { bankErrorTypes } from "../endpoint-errors";
 import { scopedTranslation } from "../i18n";
+import { bankLinePickerField } from "../line-picker-field";
 
 const BankMatchWidgetLazy = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.BankMatchWidget })),
@@ -45,12 +46,7 @@ const { POST } = createEndpoint({
     render: BankMatchWidgetLazy,
     usage: { request: "data", response: true },
     children: {
-      lineId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "fields.line",
-        schema: z.uuid(),
-      }),
+      lineId: requestField(scopedTranslation, bankLinePickerField),
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,

@@ -4,6 +4,13 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -25,13 +32,13 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { type JSX, useMemo } from "react";
+import { type JSX, useMemo, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import candidatesDefinition from "../candidates/definition";
+import { bankLineLabel, BankLinePicker } from "../line-picker";
 import { BankPageHeader } from "../page-header";
 import type definition from "./definition";
 
@@ -51,6 +58,7 @@ export function BankMatchWidget({
     control: form.control,
     name: ["lineId", "journalLineId", "companyId"],
   });
+  const [pickedInForm] = useState(() => !z.uuid().safeParse(lineId).success);
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const responseOnly = useWidgetResponseOnly();
@@ -127,20 +135,66 @@ export function BankMatchWidget({
               field={field.children.companyId}
             />
           )}
-          {!z.uuid().safeParse(lineId).success && (
-            <TextFieldWidget fieldName="lineId" field={field.children.lineId} />
-          )}
-          {!z.uuid().safeParse(journalLineId).success && (
-            <TextFieldWidget
-              fieldName="journalLineId"
-              field={field.children.journalLineId}
+          {interactive &&
+            companyId &&
+            (pickedInForm || candidateRead?.isError) && (
+              <BankLinePicker
+                key={companyId}
+                companyId={companyId}
+                value={lineId}
+                status="open"
+                onSelect={(id) => {
+                  form.setValue("lineId", id, { shouldDirty: true });
+                  form.setValue("journalLineId", "", { shouldDirty: true });
+                }}
+              />
+            )}
+          {candidateRead?.isError && (
+            <ResultBanner
+              variant="warning"
+              title={candidateRead.error?.message ?? t("errors.network.title")}
             />
           )}
+          {review && !review.canMatch && (
+            <ResultBanner variant="info" title={t("ui.alreadyMatched")} />
+          )}
+          {review?.canMatch &&
+            (review.matches.length === 0 ? (
+              <ResultBanner
+                variant="info"
+                title={t("ui.noCandidates")}
+                message={t("ui.noCandidatesHint")}
+              />
+            ) : (
+              <Select
+                value={journal?.id}
+                onValueChange={(id) => {
+                  if (review.matches.some((entry) => entry.id === id)) {
+                    form.setValue("journalLineId", id, { shouldDirty: true });
+                  }
+                }}
+              >
+                <SelectTrigger aria-label={t("fields.journalLine")}>
+                  <SelectValue placeholder={t("fields.journalLine")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {review.matches.map((entry) => (
+                    <SelectItem key={entry.id} value={entry.id}>
+                      {[
+                        entry.entryNumber,
+                        entry.description,
+                        formatDocDate(entry.journalDate, locale),
+                      ].join(" · ")}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ))}
           {review && journal && (
             <DetailGrid columns={3}>
               <DetailField
-                label={t("fields.transactionId")}
-                value={review.statementLine.transactionId}
+                label={t("fields.line")}
+                value={bankLineLabel(review.statementLine, locale)}
               />
               <DetailField
                 label={t("fields.entryNumber")}
