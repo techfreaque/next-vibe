@@ -93,7 +93,14 @@ function message(id: string, parentId: string | null = null): ChatMessage {
 it("keeps the files of a sent message when the server's bare echo replaces it", async () => {
   const { getMessagesForThread, saveMessage } = storage;
   const attachments = [
-    { id: "a", url: "", filename: "beach.png", mimeType: "image/png", size: 3, data: "YWJj" },
+    {
+      id: "a",
+      url: "",
+      filename: "beach.png",
+      mimeType: "image/png",
+      size: 3,
+      data: "YWJj",
+    },
   ];
   await saveMessage({ ...message("sent"), metadata: { attachments } }, logger);
   const stored = await saveMessage(message("sent"), logger);
@@ -101,7 +108,10 @@ it("keeps the files of a sent message when the server's bare echo replaces it", 
   const [row] = await getMessagesForThread("thread", logger);
   expect(row?.metadata?.attachments).toEqual(attachments);
   // Taking the files off on purpose says so.
-  await saveMessage({ ...message("sent"), metadata: { attachments: [] } }, logger);
+  await saveMessage(
+    { ...message("sent"), metadata: { attachments: [] } },
+    logger,
+  );
   const [cleared] = await getMessagesForThread("thread", logger);
   expect(cleared?.metadata?.attachments).toEqual([]);
 });
@@ -377,7 +387,10 @@ it("trims on write so the stored blob stays under the budget", async () => {
     },
   };
   await storage.saveMessage(big, logger);
-  await storage.saveMessage({ ...message("next"), createdAt: new Date(2_000) }, logger);
+  await storage.saveMessage(
+    { ...message("next"), createdAt: new Date(2_000) },
+    logger,
+  );
   const raw = stored.get("incognito_messages:thread") ?? "";
   expect(raw.length).toBeLessThan(storage.INCOGNITO_MESSAGES_BUDGET_CHARS);
   expect(raw).toContain("a.png");
@@ -393,28 +406,48 @@ const legacyBlob = (messages: ChatMessage[]): string =>
 it("moves the old single blob to one key per thread without losing a message", async () => {
   stored.set(
     "incognito_messages",
-    legacyBlob([inThread("a1", "t1"), inThread("a2", "t1"), inThread("b1", "t2")]),
+    legacyBlob([
+      inThread("a1", "t1"),
+      inThread("a2", "t1"),
+      inThread("b1", "t2"),
+    ]),
   );
-  expect((await storage.getMessagesForThread("t1", logger)).map((row) => row.id)).toEqual(["a1", "a2"]);
-  expect((await storage.getMessagesForThread("t2", logger)).map((row) => row.id)).toEqual(["b1"]);
+  expect(
+    (await storage.getMessagesForThread("t1", logger)).map((row) => row.id),
+  ).toEqual(["a1", "a2"]);
+  expect(
+    (await storage.getMessagesForThread("t2", logger)).map((row) => row.id),
+  ).toEqual(["b1"]);
   expect(stored.has("incognito_messages")).toBe(false);
-  expect(Object.keys(JSON.parse(stored.get("incognito_messages:t1") ?? "{}"))).toEqual(["a1", "a2"]);
-  expect(JSON.parse(stored.get("incognito_message_threads") ?? "{}")).toHaveProperty("t2");
+  expect(
+    Object.keys(JSON.parse(stored.get("incognito_messages:t1") ?? "{}")),
+  ).toEqual(["a1", "a2"]);
+  expect(
+    JSON.parse(stored.get("incognito_message_threads") ?? "{}"),
+  ).toHaveProperty("t2");
 });
 
 it("keeps the old blob when a per-thread write is lost, then migrates on the next load", async () => {
   const blob = legacyBlob([inThread("a1", "t1"), inThread("b1", "t2")]);
   stored.set("incognito_messages", blob);
   failWrites.add("incognito_messages:t2");
-  expect((await storage.getMessagesForThread("t2", logger)).map((row) => row.id)).toEqual(["b1"]);
+  expect(
+    (await storage.getMessagesForThread("t2", logger)).map((row) => row.id),
+  ).toEqual(["b1"]);
   expect(stored.get("incognito_messages")).toBe(blob);
   // A write while the blob is still the source of truth lands in the blob.
   await storage.saveMessage(inThread("b2", "t2"), logger);
-  expect(JSON.parse(stored.get("incognito_messages") ?? "{}")).toHaveProperty("b2");
+  expect(JSON.parse(stored.get("incognito_messages") ?? "{}")).toHaveProperty(
+    "b2",
+  );
   failWrites.clear();
-  expect((await storage.getMessagesForThread("t2", logger)).map((row) => row.id)).toEqual(["b1", "b2"]);
+  expect(
+    (await storage.getMessagesForThread("t2", logger)).map((row) => row.id),
+  ).toEqual(["b1", "b2"]);
   expect(stored.has("incognito_messages")).toBe(false);
-  expect(JSON.parse(stored.get("incognito_messages:t2") ?? "{}")).toHaveProperty("b2");
+  expect(
+    JSON.parse(stored.get("incognito_messages:t2") ?? "{}"),
+  ).toHaveProperty("b2");
 });
 
 it("does not touch the old blob while the page is hidden", async () => {
@@ -425,7 +458,9 @@ it("does not touch the old blob while the page is hidden", async () => {
     configurable: true,
   });
   try {
-    expect((await storage.getMessagesForThread("t1", logger)).map((row) => row.id)).toEqual(["a1"]);
+    expect(
+      (await storage.getMessagesForThread("t1", logger)).map((row) => row.id),
+    ).toEqual(["a1"]);
     expect(stored.get("incognito_messages")).toBe(blob);
     expect(stored.has("incognito_messages:t1")).toBe(false);
   } finally {
@@ -439,15 +474,28 @@ it("writes only the touched thread and deletes a thread's key with it", async ()
   const t1Before = stored.get("incognito_messages:t1");
   await storage.saveMessage(inThread("b2", "t2"), logger);
   expect(stored.get("incognito_messages:t1")).toBe(t1Before);
-  expect((await storage.loadIncognitoState(logger)).messages).toHaveProperty("b2");
+  expect((await storage.loadIncognitoState(logger)).messages).toHaveProperty(
+    "b2",
+  );
   await storage.updateIncognitoMessage("b2", { content: "edited" }, logger);
-  expect((await storage.getMessagesForThread("t2", logger)).at(-1)?.content).toBe("edited");
+  expect(
+    (await storage.getMessagesForThread("t2", logger)).at(-1)?.content,
+  ).toBe("edited");
   await storage.deleteMessage("b1", logger);
-  expect((await storage.getMessagesForThread("t2", logger)).map((row) => row.id)).toEqual(["b2"]);
+  expect(
+    (await storage.getMessagesForThread("t2", logger)).map((row) => row.id),
+  ).toEqual(["b2"]);
   await storage.deleteThread("t2", logger);
+  // A page that still shows the chat leaves it instead of reading it again.
+  const { useChatStore } = await import("../hooks/store");
+  expect([...useChatStore.getState().deletedThreadIds]).toEqual(["t2"]);
   expect(stored.has("incognito_messages:t2")).toBe(false);
-  expect(JSON.parse(stored.get("incognito_message_threads") ?? "{}")).not.toHaveProperty("t2");
-  expect((await storage.getMessagesForThread("t1", logger)).map((row) => row.id)).toEqual(["a1"]);
+  expect(
+    JSON.parse(stored.get("incognito_message_threads") ?? "{}"),
+  ).not.toHaveProperty("t2");
+  expect(
+    (await storage.getMessagesForThread("t1", logger)).map((row) => row.id),
+  ).toEqual(["a1"]);
 });
 
 it("merges an old blob an older tab writes after the move, dropping nothing", async () => {
@@ -459,11 +507,19 @@ it("merges an old blob an older tab writes after the move, dropping nothing", as
   await storage.saveMessage(inThread("a2", "t1"), logger);
   stored.set(
     "incognito_messages",
-    legacyBlob([inThread("a1", "t1"), inThread("old-only", "t1"), inThread("c1", "t3")]),
+    legacyBlob([
+      inThread("a1", "t1"),
+      inThread("old-only", "t1"),
+      inThread("c1", "t3"),
+    ]),
   );
-  const ids = (await storage.getMessagesForThread("t1", logger)).map((row) => row.id).toSorted();
+  const ids = (await storage.getMessagesForThread("t1", logger))
+    .map((row) => row.id)
+    .toSorted();
   expect(ids).toEqual(["a1", "a2", "old-only"]);
-  expect((await storage.getMessagesForThread("t3", logger)).map((row) => row.id)).toEqual(["c1"]);
+  expect(
+    (await storage.getMessagesForThread("t3", logger)).map((row) => row.id),
+  ).toEqual(["c1"]);
   expect(stored.has("incognito_messages")).toBe(false);
 });
 
@@ -478,19 +534,33 @@ it("two tabs moving the same blob converge on one copy of every message", async 
   expect(first.map((row) => row.id)).toEqual(["a1"]);
   expect(second.map((row) => row.id)).toEqual(["b1"]);
   stored.set("incognito_messages", blob);
-  expect((await storage.getMessagesForThread("t1", logger)).map((row) => row.id)).toEqual(["a1"]);
+  expect(
+    (await storage.getMessagesForThread("t1", logger)).map((row) => row.id),
+  ).toEqual(["a1"]);
   const state = await storage.loadIncognitoState(logger);
   expect(Object.keys(state.messages).toSorted()).toEqual(["a1", "b1"]);
 });
 
 it("keeps the newer copy of a message both stores hold", async () => {
-  const stale = { ...inThread("m", "t1"), content: "stale", updatedAt: new Date(1_000) };
-  const fresh = { ...inThread("m", "t1"), content: "fresh", updatedAt: new Date(2_000) };
+  const stale = {
+    ...inThread("m", "t1"),
+    content: "stale",
+    updatedAt: new Date(1_000),
+  };
+  const fresh = {
+    ...inThread("m", "t1"),
+    content: "fresh",
+    updatedAt: new Date(2_000),
+  };
   stored.set("incognito_messages", legacyBlob([stale]));
   await storage.getMessagesForThread("t1", logger);
   await storage.saveMessage(fresh, logger);
   stored.set("incognito_messages", legacyBlob([stale]));
-  expect((await storage.getMessagesForThread("t1", logger)).map((row) => row.content)).toEqual(["fresh"]);
+  expect(
+    (await storage.getMessagesForThread("t1", logger)).map(
+      (row) => row.content,
+    ),
+  ).toEqual(["fresh"]);
 });
 
 const PASS_A = "a".repeat(64);

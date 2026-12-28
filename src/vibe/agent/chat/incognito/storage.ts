@@ -981,12 +981,16 @@ export async function updateIncognitoFolder(
 }
 
 /**
- * Delete thread from storage
+ * Delete thread from storage. The open page hears of it here, before the chat
+ * is gone, whoever deletes it: a page that still showed the chat read it again
+ * and got "not found" (prod eQflTHe4BVsqLUQ9, TekMwa0uzlESe6Ur).
  */
 export async function deleteThread(
   threadId: string,
   logger: EndpointLogger,
 ): Promise<void> {
+  const { useChatStore } = await import("../hooks/store");
+  useChatStore.getState().markThreadDeleted(threadId);
   const threads = await getItem(
     STORAGE_KEYS.THREADS,
     threadsMapSchema,
