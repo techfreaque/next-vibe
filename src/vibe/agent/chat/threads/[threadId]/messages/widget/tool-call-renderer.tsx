@@ -59,6 +59,7 @@ import { Pre } from "next-vibe/ui/components/pre";
 import { Span } from "next-vibe/ui/components/span";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { requestFormValues } from "next-vibe/unified-ui/_shared/request-form-values";
 import { scopedTranslation as reactScopedTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { NavigationStackProvider } from "next-vibe/unified-ui/hooks/use-navigation-stack";
@@ -266,9 +267,17 @@ export function ToolCallRenderer({
     : toolArgs;
   // The definition is loaded at runtime, so the form has dynamic field names.
   // `values`: a call that is still streaming in gets its arguments later.
+  // It is only drawn once its definition is here, which says what fits a field.
+  const formDefinition = askedDefinition ?? definition;
+  const askedValues =
+    (formDefinition &&
+      readResourceRecord(
+        requestFormValues(formDefinition.formSchema, askedArgs),
+      )) ??
+    {};
   const confirmationFormOptions: UseFormProps = {
-    defaultValues: askedArgs ?? {},
-    values: askedArgs ?? {},
+    defaultValues: askedValues,
+    values: askedValues,
   };
   const confirmationForm = useForm(confirmationFormOptions);
 
@@ -1631,7 +1640,7 @@ export function ToolCallRenderer({
                           endpointOptions={{
                             read: {
                               urlPathParams,
-                              initialState: toolArgs,
+                              initialState: askedValues,
                             },
                           }}
                         />
