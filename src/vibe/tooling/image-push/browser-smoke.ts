@@ -258,22 +258,27 @@ async function checkCandidatePage(
       );
       return errors;
     }
-    await page.waitForFunction(() =>
-      // oxlint-disable-next-line restricted/no-browser-globals -- evaluated by the release browser
-      [...document.querySelectorAll("body *")].some((element) =>
-        Object.keys(element).some((key) => key.startsWith("__reactFiber$")),
-      ),
+    const isBuy = path.endsWith("/subscription/buy");
+    await page.waitForFunction(
+      (selector) =>
+        // oxlint-disable-next-line restricted/no-browser-globals -- evaluated by the release browser
+        [...document.querySelectorAll(selector)].some((element) =>
+          Object.keys(element).some((key) => key.startsWith("__reactFiber$")),
+        ),
+      isBuy ? '[data-testid="plan-tier-subscription"]' : "body *",
     );
     if (path.includes("/subscription")) {
       const finalPath = new URL(page.url()).pathname;
-      const expected = path.endsWith("/subscription")
-        ? finalPath.endsWith("/subscription/overview")
-        : finalPath === path;
+      const requestedPage = path.split("/").slice(2).join("/");
+      const finalPage = finalPath.split("/").slice(2).join("/");
+      const expected = requestedPage === "subscription"
+        ? finalPage === "subscription/overview"
+        : finalPage === requestedPage;
       if (!expected) {
         errors.push(`Unexpected subscription destination ${finalPath}`);
       }
     }
-    if (path.endsWith("/subscription/buy")) {
+    if (isBuy) {
       const firstPlan = page.getByTestId("plan-tier-subscription").first();
       await firstPlan.click();
       await firstPlan
