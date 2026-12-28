@@ -39,6 +39,7 @@ import {
 } from "../models/widget/model-selector";
 import { ModelSelectionType } from "../skills/enum";
 import { VideoFrameAction } from "../video-frame/frame-action";
+import { VideoUpscaleAction } from "../video-upscale/action";
 import {
   videoCapabilityLabels,
   videoFramesConflict,
@@ -642,6 +643,10 @@ export function VideoGenerationContainer({
                 <VideoFrameAction
                   videoUrl={result.videoUrl}
                   name={form?.getValues("prompt") || undefined}
+                  className="shadow-lg"
+                />
+                <VideoUpscaleAction
+                  videoUrl={result.videoUrl}
                   className="shadow-lg"
                 />
                 <ExternalLink

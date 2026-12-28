@@ -38,6 +38,7 @@ import type {
 } from "../vibe/agent/models/models";
 import type { SoundEffectModelId } from "../vibe/agent/sound-effects/models";
 import type { VoiceCloneModelId } from "../vibe/agent/text-to-speech/voices/clone-models";
+import type { VideoUpscaleModelId } from "../vibe/agent/video-upscale/pricing";
 import { CreditRevokeReasonDB } from "./admin-revoke/enum";
 import type { ChargeWaiver } from "./charge-waiver";
 import {
@@ -256,6 +257,7 @@ export interface UsageAttribution {
     | VoiceCloneModelId
     | SoundEffectModelId
     | ImageUpscaleModelId
+    | VideoUpscaleModelId
     | ToolChargeAttribution["modelId"];
   /** API that billed the instance, as distinct from an API's upstream endpoint. */
   apiProvider: ApiProvider | ToolChargeAttribution["apiProvider"];
