@@ -306,7 +306,7 @@ describe("OpenRouter audio funding", () => {
     const secondHold = meter.estimateCatalogCharge(voice, 3);
     const combined = calculateTtsCreditCost(voice, 6);
     expect(combined).toBe(
-      retail(6 * voice.creditCostPerCharacter, voice.apiProvider),
+      roundPrice(6 * retail(voice.creditCostPerCharacter, voice.apiProvider)),
     );
     expect(combined).toBeGreaterThan(singleChunk);
     expect(secondHold).toBe(toLedgerCredits(combined - singleChunk));
