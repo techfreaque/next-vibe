@@ -313,8 +313,8 @@ export const translations: typeof enTranslations = {
       sttHeader: "Costo de transcripción de voz",
     },
     creditValue: "1 crédito = {{value}}",
-    freePlanMessages:
-      "Plan gratis ({{credits}} créditos al mes): unos {{count}} mensajes",
+    freePlanAnswers:
+      "Plan gratuito ({{credits}} créditos al mes): unas {{count}} respuestas según el promedio de los usuarios.",
   },
   modelUtilities: {
     adultExplicit: "Contenido explícito para adultos",

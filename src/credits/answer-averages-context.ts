@@ -1,6 +1,12 @@
 "use client";
 
-import { type Context, createContext } from "react";
+import {
+  type Context,
+  createContext,
+  createElement,
+  type JSX,
+  type ReactNode,
+} from "react";
 
 import type { AnswerAverages } from "./answer-averages";
 
@@ -12,3 +18,13 @@ declare global {
 /** From the page loader; null when the averages could not be read. */
 export const AnswerAveragesContext = (globalThis.__vibeAnswerAveragesContext ??=
   createContext<AnswerAverages | null>(null));
+
+export function AnswerAveragesProvider({
+  value,
+  children,
+}: {
+  value: AnswerAverages | null;
+  children: ReactNode;
+}): JSX.Element {
+  return createElement(AnswerAveragesContext.Provider, { value }, children);
+}

@@ -318,8 +318,8 @@ export const translations: typeof enTranslations = {
       sttHeader: "Sprache-zu-Text-Kosten",
     },
     creditValue: "1 Credit = {{value}}",
-    freePlanMessages:
-      "Gratis-Tarif ({{credits}} Credits/Monat): ≈ {{count}} Nachrichten",
+    freePlanAnswers:
+      "Gratis-Tarif ({{credits}} Credits im Monat): rund {{count}} Antworten im Nutzerdurchschnitt.",
   },
   modelUtilities: {
     adultExplicit: "Explizite Erwachseneninhalte",

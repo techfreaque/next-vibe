@@ -27,13 +27,16 @@ import { Strong } from "next-vibe/ui/components/strong";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { createContext, type JSX, useContext } from "react";
 
-import { CREDIT_VALUE_USD } from "@/products/constants";
+import { averageUses } from "@/credits/answer-averages";
+import { AnswerAveragesContext } from "@/credits/answer-averages-context";
+import {
+  CREDIT_VALUE_USD,
+  FREE_CREDIT_SIGNED_IN_TOTAL,
+} from "@/products/constants";
 import {
   formatCreditEstimate,
   formatCreditsAsMoney,
   formatCreditUnitPrice,
-  FREE_PLAN_MONTHLY_CREDITS,
-  freePlanMessageCount,
 } from "@/products/credit-money";
 
 import {
@@ -197,6 +200,7 @@ export function ModelCreditDisplay({
 }: ModelCreditDisplayProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const chatPrice = useContext(ChatPriceContext);
+  const average = useContext(AnswerAveragesContext)?.[modelId];
   const numberFormatter = creditNumberFormat(locale);
   const formatNumber = (value: number): string => numberFormatter.format(value);
   const chatRoute = useContext(ChatPriceRoute);
@@ -219,7 +223,7 @@ export function ModelCreditDisplay({
   let popoverContent: JSX.Element;
   /** Credits charged per unit shown in costText - drives the money hint */
   let costCredits = 0;
-  /** Chat models: cost is per message, so the free-plan message count applies */
+  /** The primary price is for a chat answer. */
   let perMessage = false;
   const subscription =
     viewerIsOwner && model ? ownerSubscriptionName(model) : null;
@@ -690,7 +694,10 @@ export function ModelCreditDisplay({
       {moneyText}
     </Span>
   ) : null;
-  const freeMessages = perMessage ? freePlanMessageCount(costCredits) : null;
+  const freeAnswers =
+    perMessage && average !== undefined
+      ? averageUses(FREE_CREDIT_SIGNED_IN_TOTAL, average)
+      : 0;
 
   const baseContent =
     variant === "badge" ? (
@@ -739,11 +746,11 @@ export function ModelCreditDisplay({
             locale={locale}
             className="mt-2"
           />
-          {freeMessages !== null && (
+          {freeAnswers > 0 && (
             <Span className="mt-1 block text-xs text-muted-foreground">
-              {t("creditDisplay.freePlanMessages", {
-                count: formatNumber(freeMessages),
-                credits: formatNumber(FREE_PLAN_MONTHLY_CREDITS),
+              {t("creditDisplay.freePlanAnswers", {
+                count: formatNumber(freeAnswers),
+                credits: formatNumber(FREE_CREDIT_SIGNED_IN_TOTAL),
               })}
             </Span>
           )}

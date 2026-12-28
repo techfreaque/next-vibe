@@ -313,8 +313,8 @@ export const translations: typeof enTranslations = {
       sttHeader: "Koszt zamiany mowy na tekst",
     },
     creditValue: "1 kredyt = {{value}}",
-    freePlanMessages:
-      "Plan darmowy ({{credits}} kredytów/mies.): ≈ {{count}} wiadomości",
+    freePlanAnswers:
+      "Darmowy plan ({{credits}} kredytów miesięcznie): około {{count}} odpowiedzi według średniej użytkowników.",
   },
   modelUtilities: {
     adultExplicit: "Treści dla dorosłych/Jednoznaczne",

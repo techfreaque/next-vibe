@@ -301,7 +301,8 @@ export const translations: typeof enTranslations = {
       sttHeader: "स्पीच-टू-टेक्स्ट का खर्च",
     },
     creditValue: "1 क्रेडिट = {{value}}",
-    freePlanMessages: "फ़्री प्लान ({{credits}} क्रेडिट/महीना): लगभग {{count}} मैसेज",
+    freePlanAnswers:
+      "मुफ़्त प्लान (हर महीने {{credits}} क्रेडिट): सदस्यों के औसत के हिसाब से करीब {{count}} जवाब।",
   },
   modelUtilities: {
     adultExplicit: "एडल्ट/एक्सप्लिसिट कंटेंट",

@@ -313,8 +313,8 @@ export const translations: typeof enTranslations = {
       sttHeader: "Cena za prepis reči na text",
     },
     creditValue: "1 kredit = {{value}}",
-    freePlanMessages:
-      "Bezplatný plán. Kredity mesačne: {{credits}}. Odhad správ: {{count}}.",
+    freePlanAnswers:
+      "Bezplatný plán ({{credits}} kreditov mesačne): asi {{count}} odpovedí podľa priemeru používateľov.",
   },
   modelUtilities: {
     adultExplicit: "Explicitný obsah pre dospelých",

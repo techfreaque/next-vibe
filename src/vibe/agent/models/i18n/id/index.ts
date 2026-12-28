@@ -310,8 +310,8 @@ export const translations: typeof enTranslations = {
       sttHeader: "Biaya suara ke teks",
     },
     creditValue: "1 kredit = {{value}}",
-    freePlanMessages:
-      "Paket gratis ({{credits}} kredit/bulan): ≈ {{count}} pesan",
+    freePlanAnswers:
+      "Paket gratis ({{credits}} kredit per bulan): sekitar {{count}} jawaban berdasarkan rata-rata pengguna.",
   },
   modelUtilities: {
     adultExplicit: "Konten dewasa/eksplisit",

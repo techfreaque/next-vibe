@@ -316,8 +316,8 @@ export const translations: typeof enTranslations = {
       sttHeader: "Coût de la transcription",
     },
     creditValue: "1 crédit = {{value}}",
-    freePlanMessages:
-      "Formule gratuite ({{credits}} crédits/mois) : ≈ {{count}} messages",
+    freePlanAnswers:
+      "Offre gratuite ({{credits}} crédits par mois) : environ {{count}} réponses selon la moyenne des membres.",
   },
   modelUtilities: {
     adultExplicit: "Contenu adulte explicite",

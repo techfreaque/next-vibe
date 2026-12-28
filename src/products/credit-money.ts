@@ -13,7 +13,6 @@ import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 
 import {
-  FREE_CREDIT_SIGNED_IN_TOTAL,
   OPENROUTER_MARKUP_PERCENTAGE,
   STANDARD_MARKUP_PERCENTAGE,
 } from "./constants";
@@ -126,18 +125,3 @@ export function formatCreditBalance(
     maximumFractionDigits: Math.abs(credits) >= 1 ? 2 : CREDIT_DECIMAL_PLACES,
   }).format(credits);
 }
-
-/**
- * How many messages at this per-message cost the signed-in free allowance covers.
- * null when the cost is zero (unlimited) or the allowance can't cover one message.
- */
-export function freePlanMessageCount(creditsPerMessage: number): number | null {
-  if (creditsPerMessage <= 0) {
-    return null;
-  }
-  const count = Math.floor(FREE_CREDIT_SIGNED_IN_TOTAL / creditsPerMessage);
-  return count > 0 ? count : null;
-}
-
-/** Signed-in free allowance per month (credits), before the newsletter bonus. */
-export const FREE_PLAN_MONTHLY_CREDITS = FREE_CREDIT_SIGNED_IN_TOTAL;

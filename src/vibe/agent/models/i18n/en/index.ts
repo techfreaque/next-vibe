@@ -304,8 +304,8 @@ export const translations = {
       sttHeader: "Speech-to-Text Cost",
     },
     creditValue: "1 credit = {{value}}",
-    freePlanMessages:
-      "Free plan ({{credits}} credits/month): ≈ {{count}} messages",
+    freePlanAnswers:
+      "Free plan ({{credits}} credits a month): about {{count}} answers at the members’ average.",
   },
   modelUtilities: {
     adultExplicit: "Adult/Explicit Content",
