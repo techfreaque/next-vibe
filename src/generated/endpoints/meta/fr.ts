@@ -8099,10 +8099,11 @@ const chunk0: EndpointMeta[] = [
         title: "title",
         presentation: {
           reference: "requesterName",
-          priority: ["waitingSince", "status", "lastActivityAt"],
+          priority: ["ticketRef", "waitingSince", "status", "lastActivityAt"],
         },
         columns: [
           "title",
+          "ticketRef",
           "requesterName",
           "waitingSince",
           "status",
@@ -8168,13 +8169,13 @@ const chunk0: EndpointMeta[] = [
         open: {
           method: "GET",
           path: ["contact", "tickets", "admin", "[ticketId]"],
-          bind: { urlPathParams: { ticketId: "id" } },
+          bind: { urlPathParams: { ticketId: "ticketRef" } },
         },
         actions: [
           {
             method: "POST",
             path: ["contact", "tickets", "admin", "[ticketId]", "reply"],
-            bind: { urlPathParams: { ticketId: "id" } },
+            bind: { urlPathParams: { ticketId: "ticketRef" } },
             ask: ["body"],
             placement: "button",
             when: { field: "waitingOnSupport", in: [true] },

@@ -386669,8 +386669,8 @@
               "type": "form_field",
               "fieldType": "text",
               "label": "खोजें",
-              "description": "ईमेल या बिज़नेस नाम से लीड्स खोजें",
-              "placeholder": "ईमेल या बिज़नेस नाम लिखें...",
+              "description": "संभावित ग्राहकों को नाम, कंपनी, ईमेल या फ़ोन नंबर से खोजें",
+              "placeholder": "नाम, कंपनी, ईमेल या फ़ोन",
               "columns": 6,
               "schema": {
                 "def": {
@@ -530138,6 +530138,29 @@
           },
           "schemaType": "primitive"
         },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "खाते का नाम, ईमेल, विवाद नंबर या रकम",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "page": {
           "type": "form_field",
           "fieldType": "number",
@@ -533656,6 +533679,42 @@
                       },
                       "type": "nullable"
                     },
+                    "customer": {
+                      "def": {
+                        "type": "default",
+                        "innerType": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "id": {
+                                    "def": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "check": "string_format",
+                                      "abort": false,
+                                      "pattern": {}
+                                    },
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      },
+                      "type": "default"
+                    },
                     "provider": {
                       "def": {
                         "type": "enum",
@@ -534035,6 +534094,42 @@
                       }
                     },
                     "type": "nullable"
+                  },
+                  "customer": {
+                    "def": {
+                      "type": "default",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "object",
+                              "shape": {
+                                "id": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "check": "string_format",
+                                    "abort": false,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "default"
                   },
                   "provider": {
                     "def": {
@@ -616481,8 +616576,8 @@
               "type": "form_field",
               "fieldType": "text",
               "label": "खोजें",
-              "description": "यूज़र के ईमेल से खोजें",
-              "placeholder": "खरीद खोजें...",
+              "description": "खाते के नाम, ईमेल या क्रेडिट की संख्या से खोजें",
+              "placeholder": "नाम, ईमेल या क्रेडिट",
               "columns": 12,
               "schema": {
                 "def": {

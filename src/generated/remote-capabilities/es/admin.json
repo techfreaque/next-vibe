@@ -386702,8 +386702,8 @@
               "type": "form_field",
               "fieldType": "text",
               "label": "Buscar",
-              "description": "Buscar guías por correo electrónico o nombre comercial",
-              "placeholder": "Escriba correo electrónico o nombre de empresa...",
+              "description": "Busca contactos por persona, empresa, correo o teléfono",
+              "placeholder": "Persona, empresa, correo o teléfono",
               "columns": 6,
               "schema": {
                 "def": {
@@ -530188,6 +530188,29 @@
           },
           "schemaType": "primitive"
         },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nombre de cuenta, correo, número de disputa o importe",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "page": {
           "type": "form_field",
           "fieldType": "number",
@@ -533706,6 +533729,42 @@
                       },
                       "type": "nullable"
                     },
+                    "customer": {
+                      "def": {
+                        "type": "default",
+                        "innerType": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "id": {
+                                    "def": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "check": "string_format",
+                                      "abort": false,
+                                      "pattern": {}
+                                    },
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      },
+                      "type": "default"
+                    },
                     "provider": {
                       "def": {
                         "type": "enum",
@@ -534085,6 +534144,42 @@
                       }
                     },
                     "type": "nullable"
+                  },
+                  "customer": {
+                    "def": {
+                      "type": "default",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "object",
+                              "shape": {
+                                "id": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "check": "string_format",
+                                    "abort": false,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "default"
                   },
                   "provider": {
                     "def": {
@@ -616535,8 +616630,8 @@
               "type": "form_field",
               "fieldType": "text",
               "label": "Buscar",
-              "description": "Buscar por correo electrónico del usuario",
-              "placeholder": "Compras de búsqueda...",
+              "description": "Busca por nombre de cuenta, correo o número de créditos",
+              "placeholder": "Nombre, correo o créditos",
               "columns": 12,
               "schema": {
                 "def": {

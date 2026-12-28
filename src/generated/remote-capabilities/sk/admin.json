@@ -386674,8 +386674,8 @@
               "type": "form_field",
               "fieldType": "text",
               "label": "Hľadať",
-              "description": "Vyhľadajte kontakty podľa e-mailu alebo názvu firmy",
-              "placeholder": "Zadajte e-mail alebo názov firmy…",
+              "description": "Vyhľadajte kontakty podľa osoby, firmy, e-mailu alebo telefónneho čísla",
+              "placeholder": "Osoba, firma, e-mail alebo telefón",
               "columns": 6,
               "schema": {
                 "def": {
@@ -530137,6 +530137,29 @@
           },
           "schemaType": "primitive"
         },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Názov účtu, e-mail, číslo sporu alebo suma",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "page": {
           "type": "form_field",
           "fieldType": "number",
@@ -533655,6 +533678,42 @@
                       },
                       "type": "nullable"
                     },
+                    "customer": {
+                      "def": {
+                        "type": "default",
+                        "innerType": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "id": {
+                                    "def": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "check": "string_format",
+                                      "abort": false,
+                                      "pattern": {}
+                                    },
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      },
+                      "type": "default"
+                    },
                     "provider": {
                       "def": {
                         "type": "enum",
@@ -534034,6 +534093,42 @@
                       }
                     },
                     "type": "nullable"
+                  },
+                  "customer": {
+                    "def": {
+                      "type": "default",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "object",
+                              "shape": {
+                                "id": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "check": "string_format",
+                                    "abort": false,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "default"
                   },
                   "provider": {
                     "def": {
@@ -616484,8 +616579,8 @@
               "type": "form_field",
               "fieldType": "text",
               "label": "Vyhľadať",
-              "description": "Hľadajte podľa e-mailu používateľa",
-              "placeholder": "Vyhľadať nákupy…",
+              "description": "Vyhľadajte podľa názvu účtu, e-mailu alebo počtu kreditov",
+              "placeholder": "Názov, e-mail alebo kredity",
               "columns": 12,
               "schema": {
                 "def": {
