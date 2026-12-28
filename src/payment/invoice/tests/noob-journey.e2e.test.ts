@@ -1,4 +1,5 @@
 import { mkdir } from "node:fs/promises";
+
 import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { UserRole } from "next-vibe/identity/roles/enum";
@@ -9,6 +10,7 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
+import { scopedTranslation as phoneCopy } from "next-vibe/ui/i18n";
 import type { Locator } from "playwright";
 import { describe, expect } from "vitest";
 
@@ -32,10 +34,10 @@ import {
   getAtlasFixture,
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import onboarding from "@/companies/[companyId]/onboard/definition";
-import { scopedTranslation as phoneCopy } from "next-vibe/ui/i18n";
 import companyCreate from "@/companies/create/definition";
 import { companies } from "@/companies/db";
 import { CompanyType } from "@/companies/enum";
+import partnerCreate from "@/contacts/partner/create/definition";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
 
@@ -59,7 +61,9 @@ describe("Fresh-company first invoice browser journey", () => {
           .select({ id: users.id })
           .from(users)
           .where(eq(users.email, email));
-        if (!owner) return;
+        if (!owner) {
+          return;
+        }
         const [company] = await db
           .select({ id: companies.id })
           .from(companies)
@@ -96,7 +100,9 @@ describe("Fresh-company first invoice browser journey", () => {
       });
       const owner = await createTestUser(email);
       expect(owner.success).toBe(true);
-      if (!owner.success) return;
+      if (!owner.success) {
+        return;
+      }
       await db
         .insert(userRoles)
         .values({ userId: owner.data.user.id, role: UserRole.ADMIN })
@@ -114,6 +120,12 @@ describe("Fresh-company first invoice browser journey", () => {
         companyCreate.POST.scopedTranslation.scopedT(E2E_LOCALE);
       const { t: onboardT } =
         onboarding.POST.scopedTranslation.scopedT(E2E_LOCALE);
+      const { t: contactT } =
+        partnerCreate.POST.scopedTranslation.scopedT(E2E_LOCALE);
+      const customerName = "First Customer Ltd";
+      // A German company charges its customer 19 % VAT by itself.
+      const total = 142.8;
+      const rest = 102.8;
       const { t: createT } =
         invoiceCreate.POST.scopedTranslation.scopedT(E2E_LOCALE);
       const { t: invoiceT } =
@@ -127,13 +139,16 @@ describe("Fresh-company first invoice browser journey", () => {
         details: {
           name: companyName,
           type: CompanyType.B2B,
-          country: "DE",
-          currency: "EUR",
           email: undefined,
           phone: undefined,
           website: undefined,
         },
       });
+      const choose = async (label: string, option: RegExp): Promise<void> => {
+        await page.getByRole("combobox", { name: label, exact: true }).click();
+        await page.getByRole("option", { name: option }).first().click();
+      };
+      await choose(companyT("post.country.label"), /Germany/u);
       const callingCode = page.getByRole("combobox", {
         name: phoneCopy
           .scopedT(E2E_LOCALE)
@@ -150,12 +165,17 @@ describe("Fresh-company first invoice browser journey", () => {
         .fill("900123456");
       const create = await capture(companyCreate.POST, () =>
         page
-          .getByRole("button", { name: companyT("post.title"), exact: true })
+          .getByRole("button", {
+            name: companyT("post.titleShort"),
+            exact: true,
+          })
           .last()
           .click(),
       );
       expect(create.response.success).toBe(true);
-      if (!create.response.success) return;
+      if (!create.response.success) {
+        return;
+      }
       const companyId = create.response.data.result.id;
       expect(
         await db
@@ -195,18 +215,30 @@ describe("Fresh-company first invoice browser journey", () => {
       await page
         .getByText(onboardT("post.widget.invoice"), { exact: true })
         .click();
+      // An invoice needs its customer: added here without leaving the form.
+      await page
+        .getByRole("button", { name: contactT("widget.pickCustomer") })
+        .click();
+      await page
+        .getByPlaceholder(contactT("widget.pickSearch"))
+        .fill(customerName);
+      await page
+        .getByRole("option", {
+          name: contactT("widget.pickNewNamed", { name: customerName }),
+        })
+        .click();
+      const added = await capture(partnerCreate.POST, () =>
+        page
+          .getByRole("dialog")
+          .getByRole("button", { name: contactT("widget.save"), exact: true })
+          .click(),
+      );
+      expect(added.response.success).toBe(true);
       const line = page.getByRole("textbox", {
         name: createT("post.widget.item"),
         exact: true,
       });
-      if (!(await line.isVisible())) {
-        await page
-          .getByRole("button", {
-            name: createT("post.widget.addItem"),
-            exact: true,
-          })
-          .click();
-      }
+      // The form opens with one empty line ready to fill.
       await line.fill("Synthetic consulting session");
       await page
         .getByLabel(createT("post.widget.unitPrice"), { exact: true })
@@ -225,7 +257,9 @@ describe("Fresh-company first invoice browser journey", () => {
           invoice: { companyId, currency: "EUR", status: InvoiceStatus.DRAFT },
         },
       });
-      if (!drafted.response.success) return;
+      if (!drafted.response.success) {
+        return;
+      }
       const invoiceId = drafted.response.data.invoice.id;
       const viewed = await capture(invoiceApi.GET, () =>
         page
@@ -241,28 +275,33 @@ describe("Fresh-company first invoice browser journey", () => {
       });
       await page
         .getByRole("button", {
-          name: invoiceT("widget.issueInvoice"),
+          name: invoiceT("widget.sendInvoice"),
           exact: true,
         })
         .click();
       await page
-        .getByRole("button", { name: issueT("widget.submit"), exact: true })
+        .getByRole("button", { name: issueT("widget.issueOnly"), exact: true })
         .waitFor();
       await shot("02-issue-confirmation");
       const issued = await capture(issueApi.POST, () =>
         page
-          .getByRole("button", { name: issueT("widget.submit"), exact: true })
+          .getByRole("button", {
+            name: issueT("widget.issueOnly"),
+            exact: true,
+          })
           .click(),
       );
       expect(issued.response.success).toBe(true);
-      if (!issued.response.success) return;
+      if (!issued.response.success) {
+        return;
+      }
       const viewUrl = issued.response.data.viewUrl;
       expect(Boolean(viewUrl)).toBe(true);
-      if (!viewUrl) return;
+      if (!viewUrl) {
+        return;
+      }
       expect(new URL(viewUrl).pathname).toBe(`/invoice/${invoiceId}`);
       expect(Boolean(new URL(viewUrl).searchParams.get("token"))).toBe(true);
-      const signedLink = page.getByText(viewUrl, { exact: true });
-      await signedLink.waitFor();
       await fixtures.context.grantPermissions([
         "clipboard-read",
         "clipboard-write",
@@ -273,14 +312,17 @@ describe("Fresh-company first invoice browser journey", () => {
       await page
         .getByRole("button", { name: issueT("widget.copied"), exact: true })
         .waitFor();
+      const copied = await page.evaluate(() =>
+        // oxlint-disable-next-line restricted/no-browser-globals -- reads back what the button copied
+        navigator.clipboard.readText(),
+      );
+      expect(copied).toBe(viewUrl);
       await page.screenshot({
         path: `${directory}/02b-issued-link.png`,
         fullPage: true,
-        mask: [signedLink],
-        maskColor: "#364152",
       });
       await page
-        .getByRole("button", { name: issueT("widget.back"), exact: true })
+        .getByRole("button", { name: "Close", exact: true })
         .last()
         .click();
 
@@ -297,7 +339,9 @@ describe("Fresh-company first invoice browser journey", () => {
       const invoiceNumber = openInvoice?.invoiceNumber;
       const invoiceEntryId = openInvoice?.journalEntryId;
       expect(Boolean(invoiceNumber && invoiceEntryId)).toBe(true);
-      if (!invoiceNumber || !invoiceEntryId) return;
+      if (!invoiceNumber || !invoiceEntryId) {
+        return;
+      }
 
       const api = `${fixtures.baseUrl}/api/${E2E_LOCALE}`;
       const agingParams = { companyId, currency: "EUR" };
@@ -311,7 +355,7 @@ describe("Fresh-company first invoice browser journey", () => {
       expect(firstAging.ok).toBe(true);
       expect(await firstAging.json()).toMatchObject({
         success: true,
-        data: { totalsTotal: 120 },
+        data: { totalsTotal: total },
       });
       const retry = page
         .getByRole("button", { name: "Try again", exact: true })
@@ -390,17 +434,15 @@ describe("Fresh-company first invoice browser journey", () => {
       const partial = await agingRequest();
       expect(await partial.json()).toMatchObject({
         success: true,
-        data: { totalsTotal: 80, reportCompanyId: companyId },
+        data: { totalsTotal: rest, reportCompanyId: companyId },
       });
 
+      // The report is there when the page opens, without pressing Run.
       await open(agingApi.GET, {
         query: agingParams,
         ready: () =>
           page
-            .getByRole("button", {
-              name: agingT("reports.widget.run"),
-              exact: true,
-            })
+            .getByRole("button", { name: customerName, exact: true })
             .last()
             .waitFor(),
       });
@@ -415,13 +457,13 @@ describe("Fresh-company first invoice browser journey", () => {
       );
       expect(aging.response).toMatchObject({
         success: true,
-        data: { totalsTotal: 80, reportCompanyId: companyId },
+        data: { totalsTotal: rest, reportCompanyId: companyId },
       });
-      const groupedInvoice = page.getByRole("button", {
-        name: invoiceNumber,
+      const customerRow = page.getByRole("button", {
+        name: customerName,
         exact: true,
       });
-      await groupedInvoice.click();
+      await customerRow.click();
       const agingInvoice = page
         .getByText(invoiceNumber, { exact: true })
         .filter({ visible: true })
@@ -433,10 +475,10 @@ describe("Fresh-company first invoice browser journey", () => {
       );
       expect(drilldown.response).toMatchObject({
         success: true,
-        data: { amountDue: 80 },
+        data: { amountDue: rest },
       });
 
-      await record("80", ManualPaymentMethod.CASH);
+      await record(String(rest), ManualPaymentMethod.CASH);
       const [paid] = await inspectInvoice();
       expect(paid).toMatchObject({ status: InvoiceStatus.PAID });
       const emptyAging = await agingRequest();
@@ -465,7 +507,8 @@ describe("Fresh-company first invoice browser journey", () => {
           eq(accountNodes.id, journalEntryLines.accountId),
         )
         .where(eq(journalEntries.companyId, companyId));
-      expect(audit).toHaveLength(6);
+      // Receivable, revenue and VAT, then two lines for each payment.
+      expect(audit).toHaveLength(7);
       expect(
         audit.every(({ status }) => status === JournalEntryStatus.POSTED),
       ).toBe(true);
@@ -475,7 +518,7 @@ describe("Fresh-company first invoice browser journey", () => {
             id: invoiceEntryId,
             source: JournalSourceType.AR_INVOICE,
             type: LineType.DEBIT,
-            amount: 120,
+            amount: total,
             account: AccountSubtype.ACCOUNTS_RECEIVABLE,
           }),
           expect.objectContaining({
@@ -487,7 +530,7 @@ describe("Fresh-company first invoice browser journey", () => {
           expect.objectContaining({
             source: JournalSourceType.AR_PAYMENT,
             type: LineType.DEBIT,
-            amount: 80,
+            amount: rest,
             account: AccountSubtype.CASH,
           }),
         ]),
@@ -508,7 +551,9 @@ describe("Fresh-company first invoice browser journey", () => {
         .last()
         .waitFor();
       await shot("05-audit-journal");
-      if (!journal.response.success) return;
+      if (!journal.response.success) {
+        return;
+      }
       const receivable = audit.find(
         ({ source, account }) =>
           source === JournalSourceType.AR_INVOICE &&
@@ -518,7 +563,9 @@ describe("Fresh-company first invoice browser journey", () => {
         ({ accountId }) => accountId === receivable?.accountId,
       );
       expect(accountLink).toBeDefined();
-      if (!accountLink) return;
+      if (!accountLink) {
+        return;
+      }
       const accountLabel =
         [accountLink.accountCode, accountLink.accountName]
           .filter(Boolean)
@@ -527,14 +574,18 @@ describe("Fresh-company first invoice browser journey", () => {
         page.getByRole("button", { name: accountLabel, exact: true }).click(),
       );
       expect(ledger.response.success).toBe(true);
-      if (!ledger.response.success) return;
+      if (!ledger.response.success) {
+        return;
+      }
       expect(ledger.response.data.totalCount).toBe(3);
       const ledgerLines = ledger.response.data.lines;
       const postedInvoice = ledgerLines.find(
         ({ entryId }) => entryId === invoiceEntryId,
       );
-      expect(postedInvoice?.amount).toBe(120);
-      if (!postedInvoice) return;
+      expect(postedInvoice?.amount).toBe(total);
+      if (!postedInvoice) {
+        return;
+      }
       expect(
         ledgerLines.some(
           ({ amount, type }) => amount === 40 && type === LineType.CREDIT,
@@ -542,7 +593,7 @@ describe("Fresh-company first invoice browser journey", () => {
       ).toBe(true);
       expect(
         ledgerLines.some(
-          ({ amount, type }) => amount === 80 && type === LineType.CREDIT,
+          ({ amount, type }) => amount === rest && type === LineType.CREDIT,
         ),
       ).toBe(true);
       expect(
