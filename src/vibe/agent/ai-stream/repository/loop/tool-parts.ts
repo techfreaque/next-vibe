@@ -508,6 +508,9 @@ async function logValidationFailure(
   const wrapperInputEncoding = isExecuteWrapper
     ? describeExecuteToolInputEncoding(input)
     : undefined;
+  const wrapperInputShape = isExecuteWrapper
+    ? describeToolArgShape(input)
+    : undefined;
   const referenceFormat = invalidJson
     ? undefined
     : (mediaReferenceFormat(targetInput, "fileUrl") ??
@@ -567,6 +570,10 @@ async function logValidationFailure(
       validationCause,
       validationSource: evidence.source,
       argumentStructure,
+      wrapperInputShape,
+      wrapperInputEncoding,
+      wireSource: wire ? (wire.promptSource ?? "native") : undefined,
+      wireBoundary: wire?.streamBoundary,
       wrappedTargetOffered,
       referenceFormat,
       aspectRatioFormat,
@@ -630,9 +637,7 @@ async function logValidationFailure(
         : {}),
       targetFields,
       wrapperInputEncoding,
-      wrapperInputShape: isExecuteWrapper
-        ? describeToolArgShape(input)
-        : undefined,
+      wrapperInputShape,
       ...(isExecuteWrapper ? describeNestedExecuteToolArgs(input) : {}),
       // The arguments are redacted, so this alone tells a mode this chat does
       // not offer from an invented one (prod 9F7vgmv3).

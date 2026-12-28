@@ -128,6 +128,13 @@ describe("media a tool call left out or misnamed", () => {
     expect(input).toEqual({ prompt: "add a hat", inputMediaUrl: cat.path });
   });
 
+  it("does not override the media type explicitly requested by a latest alias", async () => {
+    const sent = { fileUrl: "latest audio" };
+    const result = await resolveChatMedia("describe_image", sent, lists(cat, song));
+    expect(result.input).toBe(sent);
+    expect(result.issues[0]?.message).toContain(cat.path);
+  });
+
   it("answers a made-up example.com link with the chat's real picture", async () => {
     const { issues } = await resolveChatMedia(
       "generate_image",
@@ -232,6 +239,32 @@ describe("media a tool call left out or misnamed", () => {
       lists(),
     );
     expect(none.issues[0]?.message).toContain("leave frameReferences out");
+  });
+
+  it("uses the latest eligible file for each video frame role and typed alias", async () => {
+    const clip = file("clip.mp4", "video/mp4");
+    const sent = {
+      frameReferences: [
+        { url: "latest", role: "first" },
+        { url: "latest", role: "reference" },
+        { url: "latest photo", role: "reference" },
+        { url: "latest clip", role: "reference" },
+        { url: clip.name, role: "last" },
+      ],
+    };
+    const listFiles = lists(clip, dog, cat);
+    expect(await resolveChatMedia("generate_video", sent, listFiles)).toEqual({
+      input: {
+        frameReferences: [
+          { url: dog.path, role: "first" },
+          { url: dog.path, role: "reference" },
+          { url: dog.path, role: "reference" },
+          { url: clip.path, role: "reference" },
+          { url: clip.name, role: "last" },
+        ],
+      },
+      issues: [{ field: "frameReferences", message: expect.stringContaining(dog.path) }],
+    });
   });
 });
 

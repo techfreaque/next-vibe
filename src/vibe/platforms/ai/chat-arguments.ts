@@ -304,16 +304,31 @@ export function normalizeChatMediaLink(value: WidgetData): WidgetData {
 
 /** "latest", also the way a model writes it out ("latest image"). */
 const LATEST_REFERENCE = new RegExp(
-  `^(?:the )?${LATEST_CHAT_MEDIA}(?:[ _-](?:image|picture|photo|video|clip|audio|file))?$`,
+  `^(?:the )?${LATEST_CHAT_MEDIA}(?:[ _-](image|picture|photo|video|clip|audio|file))?$`,
   "i",
 );
+
+const LATEST_REFERENCE_KINDS: ReadonlyMap<string, MediaKind> = new Map([
+  ["image", "image"],
+  ["picture", "image"],
+  ["photo", "image"],
+  ["video", "video"],
+  ["clip", "video"],
+  ["audio", "audio"],
+]);
 
 function fileNamed(
   name: string,
   files: readonly ChatMediaFile[],
 ): string | undefined {
-  if (LATEST_REFERENCE.test(name.trim())) {
-    return files.find((file) => file.sharedHere !== false)?.path;
+  const latest = LATEST_REFERENCE.exec(name.trim());
+  if (latest) {
+    const kind = LATEST_REFERENCE_KINDS.get(latest[1]?.toLowerCase() ?? "");
+    return files.find(
+      (file) =>
+        file.sharedHere !== false &&
+        (!kind || file.mimeType.startsWith(`${kind}/`)),
+    )?.path;
   }
   const wanted = name.trim().split("/").at(-1)?.toLowerCase();
   if (!wanted) {
@@ -341,7 +356,10 @@ export interface ChatMediaIssue {
   noFile?: boolean;
 }
 
-function filesHint(kind: MediaKind, files: readonly ChatMediaFile[]): string {
+function filesHint(
+  kind: MediaKind | "image or video",
+  files: readonly ChatMediaFile[],
+): string {
   if (files.length === 0) {
     return `This chat holds no ${kind} file. Ask the user to upload it or to send a public link; never make one up.`;
   }
@@ -547,23 +565,36 @@ export async function resolveChatMedia(
       issues: [],
     };
   }
-  // A reference may be a picture or a clip.
-  const files = [...(await ofKind("image")), ...(await ofKind("video"))];
+  // Opening and closing frames take images only. Guides can also use clips.
+  // An unqualified "latest" still prefers images, as the schema describes.
+  const chatFiles = await listFiles();
+  const images = chatFiles.filter((file) => file.mimeType.startsWith("image/"));
+  const files = [
+    ...images,
+    ...chatFiles.filter((file) => file.mimeType.startsWith("video/")),
+  ];
+  const unresolvedKinds = new Set<"image" | "image or video">();
   const resolved = frames.map((frame) => {
-    const url = isBareFrame(frame) ? frame["url"] : undefined;
-    const found = typeof url === "string" ? fileNamed(url, files) : undefined;
-    return found && isFields(frame) ? { ...frame, url: found } : frame;
+    if (!isBareFrame(frame) || typeof frame["url"] !== "string") {
+      return frame;
+    }
+    const bookend = frame["role"] === "first" || frame["role"] === "last";
+    const found = fileNamed(frame["url"], bookend ? images : files);
+    if (found) {
+      return { ...frame, url: found };
+    }
+    unresolvedKinds.add(bookend ? "image" : "image or video");
+    return frame;
   });
   return {
     input: { ...input, frameReferences: resolved },
-    issues: resolved.some(isBareFrame)
-      ? [
-          {
-            field: "frameReferences",
-            message: `${filesHint("image", files)}${files.length === 0 ? " If the video model accepts a prompt alone, leave frameReferences out for a new video." : ""}`,
-          },
-        ]
-      : [],
+    issues: [...unresolvedKinds].map((kind) => {
+      const candidates = kind === "image" ? images : files;
+      return {
+        field: "frameReferences",
+        message: `${filesHint(kind, candidates)}${candidates.length === 0 ? " If the video model accepts a prompt alone, leave frameReferences out for a new video." : ""}`,
+      };
+    }),
   };
 }
 
