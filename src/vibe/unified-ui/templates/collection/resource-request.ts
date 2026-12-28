@@ -1,5 +1,6 @@
 "use client";
 
+import { copyCatalogSearchParams } from "next-vibe/help-tool/shell/initial-state";
 import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import {
   getCurrentPathname,
@@ -8,8 +9,6 @@ import {
 } from "next-vibe/ui/lib/location";
 import { useMemo, useState } from "react";
 import { z } from "zod";
-
-import { copyCatalogSearchParams } from "@/_pages/tools/initial-state";
 
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import type { ResourceView } from "../../../core/definition/resource-view";

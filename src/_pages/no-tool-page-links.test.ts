@@ -1,13 +1,4 @@
-/**
- * Guard: no user-facing link to a /tools/* page, ever (Max, 2026-11-17).
- * Tool pages are the admin console, not a destination. Link the proper page
- * instead: API keys -> /user/api-keys, models -> /models, generation ->
- * /create/<kind>, notifications -> /user/notifications.
- *
- * Scans every source file under src/ (pages, widgets, emails, i18n strings,
- * llms.txt, docs, blog posts) for a path that points at /tools/<something>.
- * Only the tools framework itself and admin-only entry points are exempt.
- */
+/** Guard public pages and customer mail against links into the tools workspace. */
 
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -41,20 +32,39 @@ const ALLOWED_FILES: Record<string, string> = {
     "callback",
     "repository.ts",
   )]: "admin-only",
-  // Conversion mail: internal ops mail to hi@/thea@ linking the admin user view.
-  [join("leads", "growth", "conversion-mail", "context.ts")]:
-    "internal ops mail",
-  // API unlock: the person-review notice to the ops inbox links the admin
-  // review; the user decision mails in the same file link /user/api-keys.
-  [join("api-keys", "unlock", "review-mail.ts")]: "internal ops mail",
-  // Payment risk alert: the ops inboxes decide with the admin dossier.
-  [join("payment", "risk", "review-alert.ts")]: "internal ops mail",
   // This guard.
   [join("_pages", "no-tool-page-links.test.ts")]: "this file",
   // AGENTS.md generator: tells coding agents how to test endpoints.
   [join("vibe", "agent", "skills", "default-skills", "vibe-coder", "skill.ts")]:
     "agent instructions",
 };
+
+/** These call sites send operator notifications. Check their public links too. */
+const ADMIN_MAIL_FILES = new Set([
+  join("analytics", "api-reliability", "provider-cap-alert", "repository.ts"),
+  join("api-keys", "unlock", "review-mail.ts"),
+  join("api-keys", "unlock", "status.ts"),
+  join("contact", "email.tsx"),
+  join("credits", "admin-add", "grant-audit.ts"),
+  join("credits", "anti-farming", "alerts.ts"),
+  join("credits", "public-cap", "alert", "repository.ts"),
+  join("finance", "alert-mail.ts"),
+  join("finance", "margin-guard", "mail.ts"),
+  join("leads", "growth", "conversion-mail", "context.ts"),
+  join("leads", "growth", "conversion-mail", "layout.ts"),
+  join("newsletter", "subscribe", "email.tsx"),
+  join("newsletter", "unsubscribe", "email.tsx"),
+  join("payment", "risk", "hold-review", "sweep", "mail.ts"),
+  join("payment", "risk", "review-alert.ts"),
+  join("subscription", "churn-mail", "compose.ts"),
+  join("subscription", "duplicate-membership.ts"),
+  join("user", "public", "signup", "bounces", "provider-block.ts"),
+  join("vibe", "agent", "chat", "moderation", "report-alert.ts"),
+  join("vibe", "agent", "models", "model-catalog-scan", "report-email.tsx"),
+  join("vibe", "logger", "error-monitor", "alert", "repository.ts"),
+]);
+
+const ADMIN_TOOL_URL_CALL = /\badminToolUrl\s*\(/;
 
 /**
  * A path into our own /tools pages: `/${locale}/tools/x`, `/en-US/tools/x`,
@@ -76,7 +86,10 @@ function hasToolLink(line: string): boolean {
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".md", ".txt", ".html"];
 
 function isTestFile(path: string): boolean {
-  return /\.(e2e\.)?test\.tsx?$/.test(path) && !path.endsWith("no-tool-page-links.test.ts");
+  return (
+    /\.(e2e\.)?test\.tsx?$/.test(path) &&
+    !path.endsWith("no-tool-page-links.test.ts")
+  );
 }
 
 function collectFiles(dir: string, out: string[]): void {
@@ -97,9 +110,11 @@ function collectFiles(dir: string, out: string[]): void {
 
 /** Import specifiers mention folders named "tools" - not links. */
 function isImportLine(line: string): boolean {
-  return /^\s*(?:import|export)\b.*from\s+["']/.test(line) ||
+  return (
+    /^\s*(?:import|export)\b.*from\s+["']/.test(line) ||
     /^\s*}\s*from\s+["']/.test(line) ||
-    /(?:import|require)\(\s*["']/.test(line);
+    /(?:import|require)\(\s*["']/.test(line)
+  );
 }
 
 function isCommentLine(line: string): boolean {
@@ -123,7 +138,10 @@ describe("no user-facing links to /tools/*", () => {
         if (isImportLine(line) || isCommentLine(line)) {
           return;
         }
-        if (hasToolLink(line)) {
+        if (
+          hasToolLink(line) ||
+          (!ADMIN_MAIL_FILES.has(rel) && ADMIN_TOOL_URL_CALL.test(line))
+        ) {
           offenders.push(`src${sep}${rel}:${index + 1}: ${line.trim()}`);
         }
       });

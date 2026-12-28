@@ -440,7 +440,7 @@ it("reports provider prices and ranks cap spenders without including IP or paid 
     `Estimated provider cost: ${expectedUsedUsd} (${formatUsd(5000 * usdPerCredit)} at the full daily limit)`,
   );
   expect(body).toMatch(
-    /Update cap: https?:\/\/[^\s]+\/ops\/free-allowance\?edit=1/,
+    /Update cap: https?:\/\/[^\s]+\/tools\/credits\/public-cap\/POST/,
   );
   expect(body).toContain("Signed-in accounts · user-1");
   expect(body).not.toMatch(/prior-pool|user:pool-1|lead-1|private-ip-hash/);

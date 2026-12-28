@@ -109,7 +109,7 @@ describe("churn alert rules", () => {
     expect(alert.subject).not.toContain("Customer Request");
     expect(alert.body).not.toContain("sub_fixture");
     expect(new URL(alert.actions[0]?.href ?? "").pathname).toContain(
-      `/ops/account/${subscription.userId}`,
+      `/tools/users-view?arg.userId=${subscription.userId}`,
     );
     expect(new URL(alert.actions[1]?.href ?? "").searchParams.get("tab")).toBe(
       "billing",
@@ -250,7 +250,7 @@ describe("churn alert rules", () => {
     expect(alert.body).toContain("Model changes within chats: 3");
     expect(alert.body).toContain("Additional answers to the same prompt: 2");
     expect(alert.body).toContain("Projects task for T-42");
-    expect(alert.body).toContain(`/ops/project-task/${taskId}`);
+    expect(alert.body).toContain(`/tools/projects-task?arg.taskId=${taskId}`);
   });
 
   it("uses net revenue and keeps issuer refund references out of the notice", () => {

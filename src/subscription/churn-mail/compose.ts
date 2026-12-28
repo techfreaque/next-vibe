@@ -1,3 +1,4 @@
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { scopedTranslation as mediaTranslation } from "next-vibe/agent/media-studio/history/i18n";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -445,22 +446,32 @@ export function composeChurnMail(
     ].flatMap(({ label, value }) => (value ? [{ label, value }] : [])),
   };
   const id = subscription.userId;
-  const root = `${coreEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}/${locale}`;
-  const userLink = `${root}/ops/account/${encodeURIComponent(id ?? "")}`;
+  const appUrl = coreEnv.NEXT_PUBLIC_APP_URL;
   const projectT = projectsTranslation.scopedT(locale).t;
   const bugTasks =
     experience?.bugTasks?.map((task) => ({
       label: t("bugTask", { ticket: `T-${task.ticketNumber}` }),
-      href: `${root}/ops/project-task/${encodeURIComponent(task.id)}`,
+      href: adminToolUrl(appUrl, locale, "projects-task", { taskId: task.id }),
       status: projectT(task.status),
     })) ?? [];
   const actions = id
     ? [
-        { label: t("openUser"), href: userLink },
-        { label: t("openBilling"), href: `${userLink}?tab=billing` },
+        {
+          label: t("openUser"),
+          href: adminToolUrl(appUrl, locale, "users-view", { userId: id }),
+        },
+        {
+          label: t("openBilling"),
+          href: adminToolUrl(appUrl, locale, "users-view", {
+            userId: id,
+            tab: "billing",
+          }),
+        },
         {
           label: t("openTickets"),
-          href: `${root}/ops/support?customer=${encodeURIComponent(id)}`,
+          href: adminToolUrl(appUrl, locale, "support-tickets-admin", {
+            customerId: id,
+          }),
         },
       ]
     : [];

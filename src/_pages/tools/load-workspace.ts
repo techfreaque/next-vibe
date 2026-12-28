@@ -14,6 +14,7 @@ import { Environment } from "next-vibe/env/env-util";
 import type { HelpGetResponseOutput } from "next-vibe/help-tool/definition";
 import type { HelpGetRequestInput } from "next-vibe/help-tool/definition";
 import { resolveToolsRouteName } from "next-vibe/help-tool/route-access";
+import { parseToolsPageState } from "next-vibe/help-tool/shell/initial-state";
 import type {
   JwtPayloadType,
   JWTPublicPayloadType,
@@ -34,7 +35,6 @@ import {
 import { DEMO_COMPANY_NAME } from "@/companies/demo-company";
 import { featuredPublicTools } from "@/generated/endpoints/meta/featured-public-tools";
 
-import { parseToolsPageState } from "./initial-state";
 import type { ToolsPublicEntry } from "./page-client";
 
 export interface ToolsPageData {

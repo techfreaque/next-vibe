@@ -54,12 +54,18 @@ it("mails both ops inboxes once per payment, and again after a held mail", async
     expect(mail?.ccEmail).toBe(ccEmail);
     expect(mail?.subject).toBe("[risk review] [clear-score] review");
     expect(mail?.text).toContain(paymentId);
-    expect(mail?.text).toContain(`/ops/payment-risk/${userId}`);
+    expect(mail?.text).toContain(
+      `/tools/payment-attempt-dossier?arg.userId=${userId}`,
+    );
     expect(await alert("issuerFlag")).toBe(true);
     expect(await alert("issuerFlag")).toBe(false);
-    expect(send.mock.calls[2]?.[0].subject).toBe("[risk review] [issuer-flag] review");
+    expect(send.mock.calls[2]?.[0].subject).toBe(
+      "[risk review] [issuer-flag] review",
+    );
   } finally {
     send.mockRestore();
-    await db.delete(paymentTransactions).where(inArray(paymentTransactions.id, [paymentId]));
+    await db
+      .delete(paymentTransactions)
+      .where(inArray(paymentTransactions.id, [paymentId]));
   }
 }, 30_000);

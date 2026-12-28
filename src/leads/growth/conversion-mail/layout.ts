@@ -2,6 +2,7 @@ import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatLocaleAndCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 
 import { formatIpNetwork } from "@/leads/geo/asn/network-type";
 import { scopedTranslation as geoTranslation } from "@/leads/geo/i18n";
@@ -108,7 +109,9 @@ export function renderConversionLayout(
     [t("row.timeline"), props.timeline],
   ].filter(([, value]) => value);
   const app = coreClientEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
-  const account = `${app}/${locale}/ops/account/${encodeURIComponent(props.userId)}`;
+  const account = adminToolUrl(app, locale, "users-view", {
+    userId: props.userId,
+  });
   return renderInternalMail({
     locale,
     headline: summary,
@@ -165,7 +168,9 @@ export function renderConversionLayout(
         ? [
             {
               label: t("section.risk"),
-              href: `${app}/${locale}/ops/payment-risk/${encodeURIComponent(props.userId)}`,
+              href: adminToolUrl(app, locale, "payment-attempt-dossier", {
+                userId: props.userId,
+              }),
             },
           ]
         : []),

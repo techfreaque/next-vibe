@@ -5,6 +5,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatLocaleDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { success } from "next-vibe/core/route/response.schema";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { isValidEnumValue } from "next-vibe/unified-ui/_shared/enum";
 import type { ReactElement, ReactNode } from "react";
 import { z } from "zod";
@@ -28,7 +29,6 @@ import {
   formatTicketSubjectTag,
   parseTicketRef,
 } from "./tickets/constants";
-import { ticketPageUrl } from "./tickets/email";
 
 const contactFormPropsSchema = z.object({
   name: z.string(),
@@ -247,13 +247,22 @@ function AdminContactEmail({
           : t("email.admin_notification.title"),
         href:
           props.ticketUrl ??
-          `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/support`,
+          adminToolUrl(
+            coreClientEnv.NEXT_PUBLIC_APP_URL,
+            locale,
+            "support-tickets-admin",
+          ),
       },
       ...(props.userId
         ? [
             {
               label: t("email.admin_notification.userId"),
-              href: `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/account/${encodeURIComponent(props.userId)}`,
+              href: adminToolUrl(
+                coreClientEnv.NEXT_PUBLIC_APP_URL,
+                locale,
+                "users-view",
+                { userId: props.userId },
+              ),
             },
           ]
         : []),
@@ -520,7 +529,12 @@ export const adminContactFormEmailTemplate: EmailTemplateDefinition<
           ticketUrl:
             requestData.ticketNumber === undefined
               ? undefined
-              : ticketPageUrl(requestData.ticketNumber, locale),
+              : adminToolUrl(
+                  coreClientEnv.NEXT_PUBLIC_APP_URL,
+                  locale,
+                  "support-ticket-admin",
+                  { ticketId: formatTicketRef(requestData.ticketNumber) },
+                ),
           threadId: requestData.threadAttachment?.threadId,
           threadTitle: requestData.threadAttachment?.title,
           threadMessageCount: requestData.threadAttachment?.messageCount,

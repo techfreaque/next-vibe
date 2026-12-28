@@ -21,6 +21,7 @@ import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { renderInternalMail } from "@/messenger/internal-mail";
@@ -35,6 +36,7 @@ import {
 } from "@/payment/enum";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 import { getWhopPayment } from "@/payment/providers/whop/api";
+import { OversightView } from "@/payment/risk/oversight/enum";
 import { loadWhopEvidence } from "@/payment/risk/provider-evidence";
 
 import {
@@ -408,7 +410,11 @@ export async function sendReviewMail(
 export function personReviewUrl(
   locale: CountryLanguage = defaultLocale,
 ): string {
-  return `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/payment-review`;
+  return adminToolUrl(
+    coreClientEnv.NEXT_PUBLIC_APP_URL,
+    locale,
+    "api-unlock-review",
+  );
 }
 
 /** Lines after the account and payment details in the person notice. */
@@ -489,7 +495,12 @@ export async function sendRefundAppealReviewNotice(
         buttons: [
           {
             label: t("reviewMail.open"),
-            href: `${personReviewUrl(locale)}?refund=1`,
+            href: adminToolUrl(
+              coreClientEnv.NEXT_PUBLIC_APP_URL,
+              locale,
+              "payment-risk-oversight",
+              { view: OversightView.REFUND_APPEALS },
+            ),
           },
         ],
       }),

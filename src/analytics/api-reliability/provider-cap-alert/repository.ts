@@ -27,6 +27,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditTransactions } from "@/credits/db";
@@ -36,7 +37,10 @@ import { notSignupCarryover } from "@/credits/usage-filter";
 import { listedCreditsToProviderCostUsd } from "@/finance/cost-providers";
 import { financeEnv } from "@/finance/env";
 import { scopedTranslation as financeTranslation } from "@/finance/i18n";
-import { type InternalMailContent, renderInternalMail } from "@/messenger/internal-mail";
+import {
+  type InternalMailContent,
+  renderInternalMail,
+} from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   PLATFORM_SENDER,
@@ -181,7 +185,11 @@ export class ProviderCapAlertRepository {
       buttons: [
         {
           label: t("category"),
-          href: new URL(`/${locale}/ops/finance`, coreEnv.NEXT_PUBLIC_APP_URL).href,
+          href: adminToolUrl(
+            coreEnv.NEXT_PUBLIC_APP_URL,
+            locale,
+            "finance-status",
+          ),
         },
       ],
     });
@@ -208,7 +216,10 @@ export class ProviderCapAlertRepository {
     return allSent;
   }
 
-  private static capAction(cap: number | undefined, locale: CountryLanguage): string {
+  private static capAction(
+    cap: number | undefined,
+    locale: CountryLanguage,
+  ): string {
     const { t } = scopedTranslation.scopedT(locale);
     return cap === undefined
       ? t("providerOpsMail.unexpected")
@@ -304,29 +315,47 @@ export class ProviderCapAlertRepository {
             })
           : null;
       const spendCap = reason === "spend-cap";
-      const headline = t(spendCap ? "providerOpsMail.capHit" : "providerOpsMail.lowBalance", { provider: label });
+      const headline = t(
+        spendCap ? "providerOpsMail.capHit" : "providerOpsMail.lowBalance",
+        { provider: label },
+      );
       await this.send(
         `[unbottled] ${headline}`,
         {
           locale,
           headline,
-          ...(spent === null ? {} : {
-            figures: [{ label: t("providerOpsMail.dailySpend"), value: usd.format(spent) }],
-          }),
-          sections: [{
-            title: t("providerOpsMail.impact"),
-            paragraphs: spendCap
-              ? [t("providerOpsMail.consequence"), spendLine]
-              : [
-                  ...(reportedBalanceLine ? [reportedBalanceLine] : []),
-                  ...(gabBalanceAlert ? [gabBalanceLine, spendLine] : [t("providerOpsMail.retry", { provider: label })]),
+          ...(spent === null
+            ? {}
+            : {
+                figures: [
+                  {
+                    label: t("providerOpsMail.dailySpend"),
+                    value: usd.format(spent),
+                  },
                 ],
-          }],
+              }),
+          sections: [
+            {
+              title: t("providerOpsMail.impact"),
+              paragraphs: spendCap
+                ? [t("providerOpsMail.consequence"), spendLine]
+                : [
+                    ...(reportedBalanceLine ? [reportedBalanceLine] : []),
+                    ...(gabBalanceAlert
+                      ? [gabBalanceLine, spendLine]
+                      : [t("providerOpsMail.retry", { provider: label })]),
+                  ],
+            },
+          ],
           action: {
             title: t("providerOpsMail.action"),
             text: spendCap
               ? this.capAction(cap, locale)
-              : t(gabBalanceAlert ? "providerOpsMail.compare" : "providerOpsMail.topup"),
+              : t(
+                  gabBalanceAlert
+                    ? "providerOpsMail.compare"
+                    : "providerOpsMail.topup",
+                ),
           },
           details: [
             { label: t("providerOpsMail.zone"), value: timeZone },
@@ -379,7 +408,8 @@ export class ProviderCapAlertRepository {
         const label = apiProviderDisplayNames[cap.apiProvider];
         const mailLocale = getInternalMailLocale();
         const { t } = scopedTranslation.scopedT(mailLocale);
-        const { intlLocale, usd, timestamp, timeZone } = mailFormatting(mailLocale);
+        const { intlLocale, usd, timestamp, timeZone } =
+          mailFormatting(mailLocale);
         const formatPercent = (value: number, precision: number): string =>
           (value / 100).toLocaleString(intlLocale, {
             style: "percent",
@@ -406,23 +436,33 @@ export class ProviderCapAlertRepository {
               }),
             },
             figures: [
-              { label: t("providerOpsMail.dailySpend"), value: usd.format(spent) },
+              {
+                label: t("providerOpsMail.dailySpend"),
+                value: usd.format(spent),
+              },
               { label: t("providerOpsMail.dailyCap"), value: capAmount },
               {
                 label: t("providerOpsMail.remaining"),
                 value: usd.format(Math.max(0, cap.capUsd - spent)),
               },
             ],
-            sections: [{
-              title: t("providerOpsMail.impact"),
-              paragraphs: [t("providerOpsMail.consequence")],
-            }],
+            sections: [
+              {
+                title: t("providerOpsMail.impact"),
+                paragraphs: [t("providerOpsMail.consequence")],
+              },
+            ],
             action: {
               title: t("providerOpsMail.action"),
               text: this.capAction(cap.capUsd, mailLocale),
             },
             details: [
-              { label: "", value: t("providerOpsMail.checked", { date: timestamp.format(now) }) },
+              {
+                label: "",
+                value: t("providerOpsMail.checked", {
+                  date: timestamp.format(now),
+                }),
+              },
               { label: t("providerOpsMail.zone"), value: timeZone },
               { label: "", value: t("providerOpsMail.ledger") },
             ],

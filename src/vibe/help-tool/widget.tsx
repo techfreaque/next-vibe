@@ -6,6 +6,18 @@
  */
 
 "use client";
+import {
+  clearLegacyLibraryLink,
+  clearToolsPalette,
+  copyToolDestinationSearchParams,
+  parseLegacyLibraryLink,
+  parseToolsPageState,
+  parseToolsShellState,
+  readEndpointSearchParams,
+  toolAliasFromPathname,
+  withEndpointSearchParams,
+  writeCatalogFilter,
+} from "next-vibe/help-tool/shell/initial-state";
 import { Badge } from "next-vibe/ui/components/badge";
 import type { ButtonMouseEvent } from "next-vibe/ui/components/button";
 import { Button } from "next-vibe/ui/components/button";
@@ -95,18 +107,6 @@ import { z } from "zod";
 import { LocalePickerDialog } from "@/_pages/_components/locale-picker";
 import { getLocaleLabel } from "@/_pages/_components/locale-picker/model";
 import { ThemeToggleDropdown } from "@/_pages/_components/theme-toggle";
-import {
-  clearLegacyLibraryLink,
-  clearToolsPalette,
-  copyToolDestinationSearchParams,
-  parseLegacyLibraryLink,
-  parseToolsPageState,
-  parseToolsShellState,
-  readEndpointSearchParams,
-  toolAliasFromPathname,
-  withEndpointSearchParams,
-  writeCatalogFilter,
-} from "@/_pages/tools/initial-state";
 import {
   ToolCompanyContext,
   useWorkspaceCompany,

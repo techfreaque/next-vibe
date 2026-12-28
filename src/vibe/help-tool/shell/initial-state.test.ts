@@ -10,7 +10,7 @@ import {
   readEndpointSearchParams,
   toolAliasFromPathname,
   withEndpointSearchParams,
-} from "@/_pages/tools/initial-state";
+} from "next-vibe/help-tool/shell/initial-state";
 
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
@@ -108,9 +108,7 @@ test("retired Library links resolve to the launcher, the job's app or the job vi
     });
   }
   for (const search of ["", "shell=you", "shell=menu", "cat=accounting"]) {
-    expect(
-      parseLegacyLibraryLink(new URLSearchParams(search)),
-    ).toBeUndefined();
+    expect(parseLegacyLibraryLink(new URLSearchParams(search))).toBeUndefined();
   }
   const cleaned = new URLSearchParams(
     "shell=library&job=close-month&jobView=coa-profit-loss&palette=1&arg.from=2026-01-01",

@@ -23,7 +23,9 @@ it("reports the observed void with its duration and no operator action", async (
     "en-US",
     "https://example.invalid",
   );
-  expect(mail.subject).toBe("[finance] Reserved card payment of $20.00: Voided, nothing charged.");
+  expect(mail.subject).toBe(
+    "[finance] Reserved card payment of $20.00: Voided, nothing charged.",
+  );
   expect(mail.text).toContain("Time reserved: 2 hr 22 min");
   expect(mail.text).toContain("Risk score: 91 / 100");
   expect(mail.text).toContain("Account: 1234abcd\n");
@@ -33,16 +35,29 @@ it("reports the observed void with its duration and no operator action", async (
   expect(mail.text).toContain("No further action");
   expect(mail.text).not.toContain(payment.paymentId);
   expect(mail.text).not.toContain("Needs you");
-  expect(await render(mail.jsx)).toContain("/ops/payment-risk/");
+  expect(await render(mail.jsx)).toContain(
+    "/tools/payment-attempt-dossier?arg.userId=",
+  );
 });
 
 it("asks for an operator only if the authorization remains open or a decision failed", () => {
-  for (const outcome of [HoldOutcome.HELD, HoldOutcome.PENDING, "decision-failed"]) {
-    const mail = buildOverdueHoldMail({ ...payment, holdOutcome: outcome }, "en-US");
+  for (const outcome of [
+    HoldOutcome.HELD,
+    HoldOutcome.PENDING,
+    "decision-failed",
+  ]) {
+    const mail = buildOverdueHoldMail(
+      { ...payment, holdOutcome: outcome },
+      "en-US",
+    );
     expect(mail.text).toContain("Needs you");
     expect(mail.text).not.toContain("nothing charged");
     expect(mail.text).not.toContain(payment.paymentId);
   }
-  expect(buildOverdueHoldMail({ ...payment, holdOutcome: HoldOutcome.VOIDED }, "de-DE").text)
-    .toContain("Es wurde nichts abgebucht.");
+  expect(
+    buildOverdueHoldMail(
+      { ...payment, holdOutcome: HoldOutcome.VOIDED },
+      "de-DE",
+    ).text,
+  ).toContain("Es wurde nichts abgebucht.");
 });

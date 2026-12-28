@@ -14,6 +14,7 @@ import {
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { ReactElement } from "react";
 import { z } from "zod";
 
@@ -408,7 +409,11 @@ function AdminNotificationEmailContent({
     buttons: [
       {
         label: t("emailTemplate.admin_notification.trends"),
-        href: `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/newsletter`,
+        href: adminToolUrl(
+          coreEnv.NEXT_PUBLIC_APP_URL,
+          locale,
+          "newsletter-subscriptions-new",
+        ),
       },
     ],
     details: requesterLocale

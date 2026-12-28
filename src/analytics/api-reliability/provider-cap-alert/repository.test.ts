@@ -59,7 +59,9 @@ beforeAll(async () => {
 beforeEach(async () => {
   enabled.mockReturnValue(true);
   send.mockClear();
-  await pg.exec("DELETE FROM credit_transactions; DELETE FROM provider_cap_alert_state");
+  await pg.exec(
+    "DELETE FROM credit_transactions; DELETE FROM provider_cap_alert_state",
+  );
 });
 
 afterAll(async () => {
@@ -74,7 +76,13 @@ async function spendUsd(
 ): Promise<void> {
   await pg.query(
     "INSERT INTO credit_transactions (amount, created_at, metadata, wallet_id, type, balance_after) VALUES ($1, $2, $3, $4, $5, 0)",
-    [-1, at, JSON.stringify({ apiProvider, upstreamCostUsd: usd }), walletId, CreditTransactionType.USAGE],
+    [
+      -1,
+      at,
+      JSON.stringify({ apiProvider, upstreamCostUsd: usd }),
+      walletId,
+      CreditTransactionType.USAGE,
+    ],
   );
 }
 
@@ -167,20 +175,28 @@ it("mails a cap 429 once per provider and UTC day and shares the 100% claim", as
 });
 
 it("reports Gab's authorization, current balance split and recorded quota credits", async () => {
-  const account = spyOn(quotaRoutes, "readGabAccountCredits").mockResolvedValue({
-    plan: 42.6,
-    purchased: 35,
-    total: 77.6,
-  });
+  const account = spyOn(quotaRoutes, "readGabAccountCredits").mockResolvedValue(
+    {
+      plan: 42.6,
+      purchased: 35,
+      total: 77.6,
+    },
+  );
   try {
     await spendUsd(0, "2026-12-03 10:00", ApiProvider.GAB_AI);
     await pg.query(
       "INSERT INTO credit_transactions (amount, created_at, metadata, wallet_id, type, balance_after) VALUES ($1, $2, $3, $4, $5, 0)",
-      [-1, "2026-12-03 11:00", JSON.stringify({
-        apiProvider: ApiProvider.GAB_AI,
-        upstreamCostUsd: 0,
-        gabQuotaCredits: [0.25, 0.125],
-      }), walletId, CreditTransactionType.USAGE],
+      [
+        -1,
+        "2026-12-03 11:00",
+        JSON.stringify({
+          apiProvider: ApiProvider.GAB_AI,
+          upstreamCostUsd: 0,
+          gabQuotaCredits: [0.25, 0.125],
+        }),
+        walletId,
+        CreditTransactionType.USAGE,
+      ],
     );
     await ProviderCapAlertRepository.notifyExhausted(
       ApiProvider.GAB_AI,
@@ -194,8 +210,10 @@ it("reports Gab's authorization, current balance split and recorded quota credit
       "[unbottled] Gab AI balance could not cover a request",
     );
     const email = send.mock.calls[0]?.[0].text;
-    expect(email).toContain("/ops/finance");
-    expect(email).toContain("Reported Gab AI balance: 42 credits available (request required up to 43 credits).");
+    expect(email).toContain("/tools/finance-status");
+    expect(email).toContain(
+      "Reported Gab AI balance: 42 credits available (request required up to 43 credits).",
+    );
     expect(email).toContain("77.60 total (42.60 monthly + 35.00 purchased)");
     expect(email).toContain("Recorded Gab quota use today: 0.38 credits.");
     expect(email).not.toContain("Ledger spend");

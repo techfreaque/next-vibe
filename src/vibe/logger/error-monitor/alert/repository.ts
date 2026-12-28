@@ -12,6 +12,7 @@ import {
   notExists,
   sql,
 } from "drizzle-orm";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 
 import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
 import { CampaignType } from "@/messenger/accounts/enum";
@@ -216,14 +217,12 @@ async function sendOperationalAlert(
   fingerprint?: string,
 ): Promise<void> {
   const { t } = scopedTranslation.scopedT(locale);
-  const target = new URL(
-    `/${locale}/ops/error-log`,
+  const href = adminToolUrl(
     coreEnv.NEXT_PUBLIC_APP_URL,
+    locale,
+    "error-logs",
+    fingerprint ? { fingerprint } : {},
   );
-  if (fingerprint) {
-    target.searchParams.set("fingerprint", fingerprint);
-  }
-  const href = target.href;
   const label = t("get.titleShort");
   const action = t("monitorOpsMail.nextStep");
   const html = renderBurstAlertEmailHtml({

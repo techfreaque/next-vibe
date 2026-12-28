@@ -10,6 +10,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -20,10 +21,10 @@ import {
   sendViaPlatformMailer,
 } from "@/messenger/system-mailbox/platform-send";
 
-import { PUBLIC_CAP_WAIT_KINDS } from "../constants";
 import { creditTransactions, creditWallets } from "../../db";
 import { CreditTransactionType } from "../../enum";
 import { notSignupCarryover } from "../../usage-filter";
+import { PUBLIC_CAP_WAIT_KINDS } from "../constants";
 import {
   publicCapEvents,
   publicCapSpenders,
@@ -37,8 +38,8 @@ import type { PublicCapAlertT } from "./i18n";
 import {
   buildDailyFreeTierMail,
   buildHourlyFreeTierMail,
-  type WaitFollowUp,
   WAIT_FOLLOW_UP_HOURS,
+  type WaitFollowUp,
 } from "./mail";
 import { loadFreeTierMailBreakdown } from "./mail-breakdown";
 
@@ -259,7 +260,7 @@ export class PublicCapAlertRepository {
       latest,
       hours,
       locale,
-      `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/free-allowance`,
+      adminToolUrl(coreEnv.NEXT_PUBLIC_APP_URL, locale, "credits-public-cap"),
       followUp,
     );
     const sent = await sendViaPlatformMailer(
@@ -382,7 +383,11 @@ export class PublicCapAlertRepository {
           details,
           breakdown,
           locale,
-          `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/free-allowance?edit=1`,
+          adminToolUrl(
+            coreEnv.NEXT_PUBLIC_APP_URL,
+            locale,
+            "credits/public-cap/POST",
+          ),
         );
         const sent = await sendViaPlatformMailer(
           {

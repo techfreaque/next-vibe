@@ -1,6 +1,7 @@
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
@@ -246,7 +247,11 @@ export function composeFinanceAlertMail(
       buttons: [
         {
           label: t("category"),
-          href: `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/finance`,
+          href: adminToolUrl(
+            coreEnv.NEXT_PUBLIC_APP_URL,
+            locale,
+            "finance-status",
+          ),
         },
       ],
       details: figures.slice(5),

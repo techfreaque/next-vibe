@@ -206,7 +206,7 @@ describe("rendering", () => {
     expect(body).toContain("ja***@gmail.com");
     expect(body).toContain("English (United States) / Germany");
     expect(body).not.toContain("en-US / DE");
-    expect(body).toContain("/ops/account/");
+    expect(body).toContain("/tools/users-view?arg.userId=");
     expect(body).toContain("Most used model");
     // The operator layout loads no external assets.
     expect(body).not.toMatch(/src="https?:/);

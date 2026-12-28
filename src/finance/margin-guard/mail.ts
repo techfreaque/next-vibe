@@ -4,6 +4,7 @@ import {
 } from "next-vibe/agent/models/provider-margin";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
@@ -12,8 +13,8 @@ import { scopedTranslation } from "../i18n";
 import { spendEvidenceCopy } from "../spend-evidence";
 import {
   type CutOffCarriedTotals,
-  type MarginFinding,
   marginBreachCause,
+  type MarginFinding,
   type ModelWindowTotals,
   type ProviderWindowTotals,
   reconcileProvider,
@@ -126,7 +127,7 @@ export function buildMarginGuardMail(
       buttons: [
         {
           label: mailT("status.titleShort"),
-          href: `${appUrl}/${locale}/ops/finance`,
+          href: adminToolUrl(appUrl, locale, "finance-status"),
         },
       ],
       sections: [

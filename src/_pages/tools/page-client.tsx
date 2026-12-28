@@ -6,6 +6,7 @@ import type {
   HelpGetResponseOutput,
 } from "next-vibe/help-tool/definition";
 import helpDefinitions from "next-vibe/help-tool/definition";
+import { parseToolsPageState } from "next-vibe/help-tool/shell/initial-state";
 import { ToolsShellPageContext } from "next-vibe/help-tool/shell/page-context";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -16,17 +17,19 @@ import { Wrench } from "next-vibe/ui/components/icons/Wrench";
 import { Link } from "next-vibe/ui/components/link";
 import { H1, H2, P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
-import { useRouter, useSearchParams } from "next-vibe/ui/hooks/use-navigation";
-import { ToolUnavailableState } from "next-vibe/unified-ui/_shared/tool-unavailable-state";
+import {
+  usePathname,
+  useSearchParams,
+} from "next-vibe/ui/hooks/use-navigation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
 
 import type { WorkspaceCompany } from "@/companies/_shared/workspace-company";
 import { WorkspaceCompanyProvider } from "@/companies/_shared/workspace-company-provider";
+import { authPageHref } from "@/user/public/login/callback-url";
 
 import { scopedTranslation } from "next-vibe/help-tool/shell/i18n";
-import { parseToolsPageState } from "./initial-state";
 
 export interface ToolsPublicEntry {
   path: "models" | "threads/public" | "story/refusal-index";
@@ -35,29 +38,17 @@ export interface ToolsPublicEntry {
 
 export function ToolsSignedOut({
   locale,
-  toolPath,
   publicEntries,
 }: {
   locale: CountryLanguage;
   toolPath?: string;
   publicEntries?: readonly ToolsPublicEntry[];
 }): JSX.Element {
-  const router = useRouter();
   const { t } = scopedTranslation.scopedT(locale);
-  const signInPath = `/${locale}/user/login`;
-
-  if (toolPath) {
-    return (
-      <ToolUnavailableState
-        reason="unknown"
-        locale={locale}
-        back={{
-          label: t("loadError.signIn"),
-          onClick: () => router.push(signInPath),
-        }}
-      />
-    );
-  }
+  const pathname = usePathname();
+  const search = useSearchParams()?.toString();
+  const callbackUrl = search ? `${pathname}?${search}` : pathname;
+  const signInPath = authPageHref(locale, "login", callbackUrl);
 
   return (
     <Div className="min-h-dvh bg-background px-4 py-8 sm:px-8 sm:py-12">
@@ -78,11 +69,7 @@ export function ToolsSignedOut({
             asChild
             className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-left"
           >
-            <Link
-              href={`${signInPath}?callbackUrl=${encodeURIComponent(`/${locale}/tools`)}`}
-            >
-              {t("guest.signIn")}
-            </Link>
+            <Link href={signInPath}>{t("guest.signIn")}</Link>
           </Button>
         </Div>
 

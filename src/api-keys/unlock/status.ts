@@ -25,6 +25,7 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -752,7 +753,12 @@ export async function reportLockedCapReached(
     buttons: [
       {
         label: t("reviewMail.open"),
-        href: `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/payment-risk/${user.id}`,
+        href: adminToolUrl(
+          coreClientEnv.NEXT_PUBLIC_APP_URL,
+          locale,
+          "payment-attempt-dossier",
+          { userId: user.id },
+        ),
       },
     ],
     details: [{ label: t("lockedOpsMail.user"), value: user.id.slice(0, 8) }],

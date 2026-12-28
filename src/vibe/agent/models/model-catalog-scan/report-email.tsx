@@ -1,9 +1,11 @@
-import { renderInternalMail } from "@/messenger/internal-mail";
-import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { coreClientEnv } from "next-vibe/core/env-client";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
+
+import { renderInternalMail } from "@/messenger/internal-mail";
+import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
 
 import { apiProviderDisplayNames } from "../models";
 import { composeReportText, isUnderPriced } from "./diff";
@@ -13,7 +15,10 @@ import type { CatalogReport } from "./schema";
 const MAIL_ROWS = 5;
 
 function providerNameOf(id: string): string {
-  return Object.entries(apiProviderDisplayNames).find(([key]) => key === id)?.[1] ?? "";
+  return (
+    Object.entries(apiProviderDisplayNames).find(([key]) => key === id)?.[1] ??
+    ""
+  );
 }
 
 export function buildModelCatalogScanMail(
@@ -44,14 +49,32 @@ export function buildModelCatalogScanMail(
   const { subject } = composeReportText(report, scannedAt, locale);
   const failed = report.sources.filter(({ ok }) => !ok).length;
   const figures = [
-    { label: t("widget.metrics.newModels"), value: number.format(report.newModels.length) },
-    { label: t("widget.metrics.priceChanges"), value: number.format(report.priceChanges.length) },
-    { label: t("widget.metrics.missing"), value: number.format(report.missingUpstream.length) },
-    { label: t("widget.metrics.deprecations"), value: number.format(report.deprecations.length) },
-    { label: t("widget.metrics.sourceErrors"), value: number.format(failed), comparison: number.format(report.sources.length) },
+    {
+      label: t("widget.metrics.newModels"),
+      value: number.format(report.newModels.length),
+    },
+    {
+      label: t("widget.metrics.priceChanges"),
+      value: number.format(report.priceChanges.length),
+    },
+    {
+      label: t("widget.metrics.missing"),
+      value: number.format(report.missingUpstream.length),
+    },
+    {
+      label: t("widget.metrics.deprecations"),
+      value: number.format(report.deprecations.length),
+    },
+    {
+      label: t("widget.metrics.sourceErrors"),
+      value: number.format(failed),
+      comparison: number.format(report.sources.length),
+    },
   ];
   const displayName = (id: string, provider: string): string =>
-    [getInternalMailModelName(id), providerNameOf(provider)].filter(Boolean).join(" · ") || t("get.title");
+    [getInternalMailModelName(id), providerNameOf(provider)]
+      .filter(Boolean)
+      .join(" · ") || t("get.title");
   const priceChanges = report.priceChanges.toSorted(
     (left, right) => Number(isUnderPriced(right)) - Number(isUnderPriced(left)),
   );
@@ -65,11 +88,23 @@ export function buildModelCatalogScanMail(
         {
           title: t("widget.sections.newModels"),
           columns: ["", t("reportEmail.input"), t("reportEmail.output")],
-          rows: report.newModels.slice(0, MAIL_ROWS).map((model) => [
-            [model.name, providerNameOf(model.apiProvider), model.uncensored && t("widget.uncensored")].filter(Boolean).join(" · "),
-            model.inputUsdPer1M === null ? "" : `${usd.format(model.inputUsdPer1M)} ${t("widget.perMillion")}`,
-            model.outputUsdPer1M === null ? "" : `${usd.format(model.outputUsdPer1M)} ${t("widget.perMillion")}`,
-          ]),
+          rows: report.newModels
+            .slice(0, MAIL_ROWS)
+            .map((model) => [
+              [
+                model.name,
+                providerNameOf(model.apiProvider),
+                model.uncensored && t("widget.uncensored"),
+              ]
+                .filter(Boolean)
+                .join(" · "),
+              model.inputUsdPer1M === null
+                ? ""
+                : `${usd.format(model.inputUsdPer1M)} ${t("widget.perMillion")}`,
+              model.outputUsdPer1M === null
+                ? ""
+                : `${usd.format(model.outputUsdPer1M)} ${t("widget.perMillion")}`,
+            ]),
         },
         {
           title: t("widget.sections.priceChanges"),
@@ -83,51 +118,76 @@ export function buildModelCatalogScanMail(
                 change.field === "contextWindow" ? t("widget.context") : "",
                 change.suspect ? t("widget.suspect") : "",
                 isUnderPriced(change) ? t("reportEmail.belowLive") : "",
-              ].filter(Boolean).join("\n"),
+              ]
+                .filter(Boolean)
+                .join("\n"),
             ];
           }),
         },
         {
           title: t("reportEmail.observed"),
           columns: ["", t("reportEmail.observed")],
-          rows: (report.observedCostGaps ?? []).slice(0, MAIL_ROWS).map((gap) => [
-            displayName(gap.modelId, gap.apiProvider),
-            t("reportEmail.observedRow", {
-              ratio: number.format(gap.medianRatio),
-              samples: number.format(gap.samples),
-              listed: usd.format(gap.listedUsd),
-              observed: usd.format(gap.observedUsd),
-            }),
-          ]),
+          rows: (report.observedCostGaps ?? [])
+            .slice(0, MAIL_ROWS)
+            .map((gap) => [
+              displayName(gap.modelId, gap.apiProvider),
+              t("reportEmail.observedRow", {
+                ratio: number.format(gap.medianRatio),
+                samples: number.format(gap.samples),
+                listed: usd.format(gap.listedUsd),
+                observed: usd.format(gap.observedUsd),
+              }),
+            ]),
         },
         {
           title: t("widget.sections.missing"),
           columns: ["", t("widget.sections.missing")],
-          rows: report.missingUpstream.slice(0, MAIL_ROWS).map((model) => [
-            displayName(model.modelId, model.apiProvider),
-            model.legacy ? t("widget.legacy") : "",
-          ]),
+          rows: report.missingUpstream
+            .slice(0, MAIL_ROWS)
+            .map((model) => [
+              displayName(model.modelId, model.apiProvider),
+              model.legacy ? t("widget.legacy") : "",
+            ]),
         },
         {
           title: t("widget.sections.deprecations"),
           columns: ["", t("widget.scannedAt")],
-          rows: report.deprecations.slice(0, MAIL_ROWS).map((model) => [
-            displayName(model.modelId, model.apiProvider),
-            Number.isNaN(Date.parse(model.expiresAt)) ? "" : day.format(new Date(model.expiresAt)),
-          ]),
+          rows: report.deprecations
+            .slice(0, MAIL_ROWS)
+            .map((model) => [
+              displayName(model.modelId, model.apiProvider),
+              Number.isNaN(Date.parse(model.expiresAt))
+                ? ""
+                : day.format(new Date(model.expiresAt)),
+            ]),
         },
       ],
-      ...(!Number.isNaN(Date.parse(report.newSince)) ? {
-        action: {
-          title: t("get.titleShort"),
-          text: t("reportEmail.since", { date: day.format(new Date(report.newSince)) }),
+      ...(!Number.isNaN(Date.parse(report.newSince))
+        ? {
+            action: {
+              title: t("get.titleShort"),
+              text: t("reportEmail.since", {
+                date: day.format(new Date(report.newSince)),
+              }),
+            },
+          }
+        : {}),
+      buttons: [
+        {
+          label: t("get.title"),
+          href: adminToolUrl(
+            coreClientEnv.NEXT_PUBLIC_APP_URL,
+            locale,
+            "model-catalog-scan",
+          ),
         },
-      } : {}),
-      buttons: [{
-        label: t("get.title"),
-        href: `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/model-catalog`,
-      }],
-      details: [{ label: t("widget.scannedAt"), value: `${time.format(scannedAt)} · ${timeZone}` }],
+      ],
+      details: [
+        {
+          label: t("widget.scannedAt"),
+          value: `${time.format(scannedAt)} · ${timeZone}`,
+        },
+      ],
     }),
   };
 }

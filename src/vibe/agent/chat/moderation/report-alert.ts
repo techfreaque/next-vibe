@@ -4,6 +4,7 @@ import { coreEnv } from "next-vibe/core/env";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { Environment } from "next-vibe/env/env-util";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
@@ -37,7 +38,7 @@ export function buildSevereReportEmail(
   const subject = t("message.alertSubject");
   const action = t("message.alertBody");
   const body = reportId;
-  const href = new URL(`/${locale}/ops/moderation`, appUrl).href;
+  const href = adminToolUrl(appUrl, locale, "chat-moderation");
   const label = moderationTranslation.scopedT(locale).t("get.titleShort");
   const buttons = [
     { label, href },

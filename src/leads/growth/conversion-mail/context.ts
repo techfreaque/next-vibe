@@ -20,6 +20,7 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { DeviceType } from "next-vibe/identity/lead/enum";
 import { scopedTranslation as leadsScopedTranslation } from "next-vibe/identity/lead/i18n";
@@ -495,8 +496,12 @@ export function adminUserUrl(
   tab?: "billing",
   locale: CountryLanguage = defaultLocale,
 ): string {
-  const url = `${appUrl}/${locale}/tools/${USERS_VIEW_ALIAS}?arg.userId=${userId}`;
-  return tab ? `${url}&arg.tab=${tab}` : url;
+  return adminToolUrl(
+    appUrl,
+    locale,
+    USERS_VIEW_ALIAS,
+    tab ? { userId, tab } : { userId },
+  );
 }
 
 /** Load and format the props of one conversion mail. */

@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { toolAliasFromPathname } from "@/_pages/tools/initial-state";
+import {
+  readEndpointSearchParams,
+  toolAliasFromPathname,
+} from "next-vibe/help-tool/shell/initial-state";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { pathToAliasMap as productionAliases } from "@/generated/endpoints/alias-map";
 import { pathToAliasMap as developmentAliases } from "@/generated/endpoints/alias-map-dev";
 import { endpointsMeta } from "@/generated/endpoints/meta/en";
@@ -197,4 +201,52 @@ test("opens authorized account links and keeps protected links unavailable", () 
       viewAsRole: UserPermissionRole.CUSTOMER,
     }),
   ).toBe(false);
+});
+
+test("operator mail links resolve to the protected tools with their input", () => {
+  const links: Record<string, Record<string, string>> = {
+    "users-view": { userId: "account/1", tab: "billing" },
+    "projects-task": { taskId: "task-1" },
+    "support-ticket-admin": { ticketId: "T-42" },
+    "support-tickets-admin": { customerId: "account-1" },
+    "payment-attempt-dossier": { userId: "account-1" },
+    "payment-risk-oversight": { view: "view.refundAppeals" },
+    "api-unlock-review": {},
+    "system-mail-inbox": { search: "mailer+daemon" },
+    "error-logs": { fingerprint: "group 1" },
+    "finance-status": {},
+    "credits-public-cap": {},
+    "credits/public-cap/POST": {},
+    "anti-farming-report": {},
+    "chat-moderation": {},
+    "model-catalog-scan": {},
+    "newsletter-subscriptions-new": {},
+    "newsletter-unsubscribes": {},
+  };
+
+  for (const [route, args] of Object.entries(links)) {
+    const url = new URL(
+      adminToolUrl("https://example.com", "de-DE", route, args),
+    );
+    expect(url.pathname, route).toStartWith("/de-DE/tools/");
+    expect(readEndpointSearchParams(url.searchParams), route).toEqual(args);
+    const name = resolveToolsRouteName(toolAliasFromPathname(url.pathname));
+    const endpoint = name ? byName.get(name) : undefined;
+    expect(endpoint, route).toBeDefined();
+    if (endpoint) {
+      expect(
+        canOpenToolsRoute(endpoint, admin, Platform.NEXT_PAGE, {}),
+        route,
+      ).toBe(true);
+      expect(
+        canOpenToolsRoute(endpoint, guest, Platform.NEXT_PAGE, {}),
+        route,
+      ).toBe(false);
+      // Project members can open the same tool. The repository checks task access.
+      expect(
+        canOpenToolsRoute(endpoint, customer, Platform.NEXT_PAGE, {}),
+        route,
+      ).toBe(route === "projects-task");
+    }
+  }
 });
