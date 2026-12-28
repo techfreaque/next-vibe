@@ -102,3 +102,7 @@ export const AUTOPILOT_MAX_TURNS = 12;
  * every minute to refuse on credits.
  */
 export const PULSE_MIN_INTERVAL_MINUTES = 60;
+
+/** Default user message to kick off a dreaming session */
+export const DREAM_DEFAULT_PROMPT =
+  "Run your dreaming session. Reorganize and consolidate the cortex - memories, documents, threads. Leave everything cleaner and more organized.";

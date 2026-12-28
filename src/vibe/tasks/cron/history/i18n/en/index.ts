@@ -165,6 +165,7 @@ export const translations = {
     unknownTask: "Unknown Task",
   },
   widget: {
+    nothingNew: "Nothing new, nothing charged",
     runDetails: "Run details",
     runId: "Run ID",
     emptyFiltered:

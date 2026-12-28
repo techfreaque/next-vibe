@@ -174,6 +174,7 @@ export const translations: typeof enTranslations = {
     unknownTask: "Attività sconosciute",
   },
   widget: {
+    nothingNew: "Nessuna novità, nessun addebito",
     runDetails: "Dettagli dell’esecuzione",
     runId: "Correre ID",
     emptyFiltered:

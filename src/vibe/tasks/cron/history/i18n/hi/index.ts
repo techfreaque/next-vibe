@@ -167,6 +167,7 @@ export const translations: typeof enTranslations = {
     unknownTask: "अज्ञात टास्क",
   },
   widget: {
+    nothingNew: "कुछ नया नहीं था, कोई क्रेडिट नहीं कटा",
     runDetails: "रन की जानकारी",
     runId: "रन ID",
     emptyFiltered:

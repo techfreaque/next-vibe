@@ -21,6 +21,7 @@ import {
   TaskCategory,
   TaskOutputMode,
 } from "../enum";
+import { NOTHING_NEW } from "../cron/history/constants";
 import { TASK_WATCHDOG_SELF_ID } from "../watchdog/config";
 import { TASK_WATCHDOG_SWEEP_ALIAS } from "../watchdog/constants";
 import { pulseExecutions, pulseHealth } from "./db";
@@ -71,7 +72,11 @@ const slowTask = mock(async () => {
   return success({ ran: true });
 });
 
+const idleTaskId = "pulse-nothing-new";
 mock.module("../../database", () => ({ db }));
+mock.module("../../agent/chat/settings/pulse/new-input", () => ({
+  hasNothingNew: async ({ id }: { id: string }) => id === idleTaskId,
+}));
 mock.module("../../identity/auth/repository", () => ({
   AuthRepository: { authenticateUserByEmail: async () => success(admin) },
 }));
@@ -621,5 +626,56 @@ test("pulse bounds concurrent due tasks to prevent post-boot event-loop stampede
       .delete(cronTaskExecutions)
       .where(inArray(cronTaskExecutions.taskId, ids));
     await db.delete(cronTasks).where(inArray(cronTasks.id, ids));
+  }
+});
+
+test("a scheduled AI run with nothing new is recorded without asking a model", async () => {
+  const { PulseHealthRepository } = await import("./repository");
+  await db.insert(cronTasks).values({
+    id: idleTaskId,
+    shortId: idleTaskId,
+    routeId: AI_RUN_ALIAS,
+    displayName: "Dreaming",
+    category: TaskCategory.SYSTEM,
+    priority: CronTaskPriority.LOW,
+    schedule: "* * * * *",
+    userId: admin.id,
+    outputMode: TaskOutputMode.NOTIFY_ALWAYS,
+  });
+  try {
+    const result = await PulseHealthRepository.executePulse(
+      { taskNames: [AI_RUN_ALIAS], systemLocale: defaultLocale },
+      logger,
+      defaultLocale,
+    );
+    // The handler of this route fails in this file: it was not called.
+    expect(result.success && result.data.summary).toMatchObject({
+      tasksSucceeded: [idleTaskId],
+      tasksFailed: [],
+    });
+    const rows = await db
+      .select()
+      .from(cronTaskExecutions)
+      .where(eq(cronTaskExecutions.taskId, idleTaskId));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      status: CronTaskStatus.COMPLETED,
+      result: { outcome: NOTHING_NEW },
+      error: null,
+    });
+    const [after] = await db
+      .select()
+      .from(cronTasks)
+      .where(eq(cronTasks.id, idleTaskId));
+    expect(after).toMatchObject({
+      lastExecutionStatus: CronTaskStatus.COMPLETED,
+      runStartedAt: null,
+    });
+    expect(after?.lastExecutedAt).not.toBeNull();
+  } finally {
+    await db
+      .delete(cronTaskExecutions)
+      .where(eq(cronTaskExecutions.taskId, idleTaskId));
+    await db.delete(cronTasks).where(eq(cronTasks.id, idleTaskId));
   }
 });

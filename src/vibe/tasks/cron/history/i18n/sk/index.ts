@@ -167,6 +167,7 @@ export const translations: typeof enTranslations = {
     unknownTask: "Neznáma úloha",
   },
   widget: {
+    nothingNew: "Nič nové, nič sa neúčtovalo",
     runDetails: "Podrobnosti spustenia",
     runId: "ID spustenia",
     emptyFiltered:

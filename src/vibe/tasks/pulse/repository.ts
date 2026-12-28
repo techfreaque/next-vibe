@@ -4,12 +4,13 @@
  * Following interface + implementation pattern
  */
 
-import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 
 import { NotificationType } from "@/notifications/enum";
 import { NotificationsRepository } from "@/notifications/repository";
 
+import { AI_RUN_ALIAS } from "../../agent/ai-stream/run/constants";
 import { PUBLIC_RULES_VERSION } from "../../agent/models/uncensored-consent/constants";
 import { getFullPath } from "../../core/core-utils/path";
 import type { CountryLanguage } from "../../core/i18n/core/config";
@@ -42,6 +43,7 @@ import {
   dbUserIdToOwner,
 } from "../cron/db";
 import { createTaskEmitters } from "../cron/emitter";
+import { NOTHING_NEW } from "../cron/history/constants";
 import { isStuckTask } from "../cron/health-summary";
 import { publishTaskListChanges } from "../cron/list-invalidation";
 import { resolveTaskOwnerUser } from "../cron/resolve-task-user";
@@ -59,6 +61,7 @@ import {
 import {
   scopedTranslation,
   scopedTranslation as tasksScopedTranslation,
+  type TasksT,
 } from "../i18n";
 import { TASK_WATCHDOG_SELF_ID } from "../watchdog/config";
 import { TaskIncidentType } from "../watchdog/enum";
@@ -733,6 +736,23 @@ export class PulseHealthRepository {
       resolvedTaskName = await translateTaskName(dbTask, userLocale);
       const startedAt = new Date();
 
+      if (dbTask.routeId === AI_RUN_ALIAS) {
+        const { hasNothingNew } =
+          await import("../../agent/chat/settings/pulse/new-input");
+        if (await hasNothingNew(dbTask, startedAt)) {
+          await PulseHealthRepository.finishWithoutRun(
+            dbTask,
+            startedAt,
+            claimFilter,
+            cronUser,
+            tTask,
+            logger,
+          );
+          results.tasksSucceeded.push(dbTask.id);
+          return;
+        }
+      }
+
       // Emit task-updated (RUNNING) to WS subscribers
       {
         const { emitTaskList, emitTaskQueue } = createTaskEmitters(
@@ -1286,6 +1306,66 @@ export class PulseHealthRepository {
     } finally {
       endTaskPhase();
     }
+  }
+
+  /** Nothing to work on: the history says so, no model was asked. */
+  private static async finishWithoutRun(
+    dbTask: CronTaskRow,
+    startedAt: Date,
+    claimFilter: SQL | undefined,
+    cronUser: JwtPrivatePayloadType,
+    tTask: TasksT,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const completedAt = new Date();
+    const durationMs = completedAt.getTime() - startedAt.getTime();
+    const logged = await createCronExecution(
+      {
+        taskId: dbTask.id,
+        taskName: dbTask.routeId,
+        executionId: crypto.randomUUID(),
+        status: CronTaskStatus.COMPLETED,
+        priority: dbTask.priority,
+        startedAt,
+        completedAt,
+        durationMs,
+        config: dbTask.taskInput,
+        result: { outcome: NOTHING_NEW },
+        triggeredBy: "pulse",
+      },
+      tTask,
+      logger,
+    );
+    await db
+      .update(cronTasksTable)
+      .set({
+        lastExecutedAt: startedAt,
+        lastExecutionStatus: CronTaskStatus.COMPLETED,
+        lastExecutionDuration: durationMs,
+        runStartedAt: null,
+        executionCount: sql`${cronTasksTable.executionCount} + 1`,
+        successCount: sql`${cronTasksTable.successCount} + 1`,
+        ...(logged.success ? { lastHistoryLoggedAt: completedAt } : {}),
+        updatedAt: completedAt,
+      })
+      .where(claimFilter);
+    publishTaskListChanges([dbTask], logger);
+    const { emitTaskList, emitTaskQueue } = createTaskEmitters(
+      logger,
+      cronUser,
+    );
+    const payload = {
+      tasks: [
+        {
+          id: dbTask.id,
+          lastExecutionStatus: CronTaskStatus.COMPLETED,
+          lastExecutedAt: startedAt.toISOString(),
+          lastExecutionDuration: durationMs,
+        },
+      ],
+    };
+    emitTaskList("task-updated", { responseData: payload });
+    emitTaskQueue("task-updated", { responseData: payload });
   }
 
   /**

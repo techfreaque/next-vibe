@@ -23,6 +23,7 @@ import {
   AUTOPILOT_MAX_TURNS,
   defaultAutopilotScheduleForUser,
   defaultDreamerScheduleForUser,
+  DREAM_DEFAULT_PROMPT,
   DREAM_DEFAULT_SCHEDULE,
   DREAM_MAX_TURNS,
   MAMA_DEFAULT_SCHEDULE,
@@ -152,10 +153,6 @@ function pulseEnableWatermark(
   }
   return undefined;
 }
-
-/** Default user message to kick off a dreaming session */
-const DREAM_DEFAULT_PROMPT =
-  "Run your dreaming session. Reorganize and consolidate the cortex - memories, documents, threads. Leave everything cleaner and more organized.";
 
 /** Default user message to kick off an autopilot session */
 const AUTOPILOT_DEFAULT_PROMPT =

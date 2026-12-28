@@ -52,7 +52,11 @@ import { FormAlertWidget } from "../../../unified-ui/widgets/interactive/form-al
 import { NavigateButtonWidget } from "../../../unified-ui/widgets/interactive/navigate-button/widget";
 import { CronTaskPriorityOptions, CronTaskStatus } from "../../enum";
 import { scopedTranslation as tasksScopedTranslation } from "../../i18n";
-import { CRON_HISTORY_ALIAS, CRON_HISTORY_PAGE_SIZE } from "./constants";
+import {
+  CRON_HISTORY_ALIAS,
+  CRON_HISTORY_PAGE_SIZE,
+  NOTHING_NEW,
+} from "./constants";
 import type endpoints from "./definition";
 import type { CronHistoryExecution } from "./definition";
 
@@ -145,8 +149,11 @@ function ExecutionCard({
     new Date(value).toLocaleString(stableIntlLocale(locale), {
       timeZoneName: "short",
     });
+  const nothingNew = execution.result?.outcome === NOTHING_NEW;
   const result =
-    execution.result && Object.keys(execution.result).length > 0
+    !nothingNew &&
+    execution.result &&
+    Object.keys(execution.result).length > 0
       ? execution.result
       : null;
 
@@ -193,6 +200,11 @@ function ExecutionCard({
           />
         )}
       </DetailGrid>
+      {nothingNew && (
+        <Span className="text-sm text-muted-foreground">
+          {t("widget.nothingNew")}
+        </Span>
+      )}
       {execution.error && (
         <Span className="text-sm text-destructive [overflow-wrap:anywhere]">
           {execution.error.message}
