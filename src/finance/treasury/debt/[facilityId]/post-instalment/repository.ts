@@ -136,9 +136,13 @@ export class DebtPostInstalmentRepository {
             });
           }
 
-          if (facility.status === "CANCELLED") {
+          if (facility.status !== "ACTIVE") {
             return fail({
-              message: t("errors.facilityCancelled"),
+              message: t(
+                facility.status === "CANCELLED"
+                  ? "errors.facilityCancelled"
+                  : "errors.conflict.description",
+              ),
               errorType: ErrorResponseTypes.CONFLICT,
             });
           }
@@ -427,9 +431,9 @@ export class DebtPostInstalmentRepository {
             );
           const remainingInstalments = remainingRow?.count ?? 0;
 
-          let nextFacilityStatus = facility.status;
-          if (remainingInstalments === 0 && facility.status === "ACTIVE") {
-            nextFacilityStatus = "PAID_OFF";
+          const nextFacilityStatus =
+            remainingInstalments === 0 ? "PAID_OFF" : "ACTIVE";
+          if (nextFacilityStatus === "PAID_OFF") {
             await tx
               .update(treasuryDebtFacilities)
               .set({ status: "PAID_OFF", updatedAt: now })

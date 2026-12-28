@@ -187,7 +187,17 @@ export class DebtListRepository {
 
       const facilityItems: DebtListResponse["facilities"] = facilities.map(
         (facility) => {
-          const rows = instalmentsByFacility.get(facility.id) ?? [];
+          const active = facility.status === "ACTIVE";
+          const rows = (instalmentsByFacility.get(facility.id) ?? []).map(
+            (row): typeof row =>
+              row.status === "SCHEDULED" && !active
+                ? {
+                    ...row,
+                    status:
+                      facility.status === "CANCELLED" ? "CANCELLED" : "SKIPPED",
+                  }
+                : row,
+          );
           const principalCents = parseDecimalStringToCents(
             facility.principalAmount,
           );
@@ -219,29 +229,26 @@ export class DebtListRepository {
               );
             } else if (row.status === "SCHEDULED") {
               scheduledCount += 1;
-              if (facility.status !== "CANCELLED") {
-                remainingPrincipalCents += pCents;
-                remainingInterestCents += iCents;
-                if (!nextDueInstalment) {
-                  nextDueInstalment = {
-                    id: row.id,
-                    instalmentNumber: row.instalmentNumber,
-                    dueDate: row.dueDate,
-                    principalPayment: row.principalPayment,
-                    interestPayment: row.interestPayment,
-                    totalPayment: row.totalPayment,
-                  };
-                }
+              remainingPrincipalCents += pCents;
+              remainingInterestCents += iCents;
+              if (!nextDueInstalment) {
+                nextDueInstalment = {
+                  id: row.id,
+                  instalmentNumber: row.instalmentNumber,
+                  dueDate: row.dueDate,
+                  principalPayment: row.principalPayment,
+                  interestPayment: row.interestPayment,
+                  totalPayment: row.totalPayment,
+                };
               }
             }
           }
 
-          const remainingBalanceCents =
-            facility.status === "CANCELLED"
-              ? 0
-              : lastPostedClosingCents !== null
-                ? lastPostedClosingCents
-                : principalCents;
+          const remainingBalanceCents = !active
+            ? 0
+            : lastPostedClosingCents !== null
+              ? lastPostedClosingCents
+              : principalCents;
 
           const currency = facility.currency.toUpperCase();
           const bucket = currencyBuckets.get(currency) ?? {

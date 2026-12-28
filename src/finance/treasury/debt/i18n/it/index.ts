@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
     CANCELLED: "Annullato",
   },
   instalmentStatus: {
+    CANCELLED: "Annullato",
     SCHEDULED: "In programma",
     POSTED: "Registrata",
     SKIPPED: "Saltata",

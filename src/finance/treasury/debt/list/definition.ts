@@ -91,7 +91,7 @@ const instalmentItemSchema = z.object({
   interestPayment: z.string(),
   totalPayment: z.string(),
   closingBalance: z.string(),
-  status: z.enum(DEBT_INSTALMENT_STATUSES),
+  status: z.enum([...DEBT_INSTALMENT_STATUSES, "CANCELLED"]),
   journalEntryId: z.uuid().nullable(),
   journalEntryNumber: z.string().nullable(),
   postedAt: z.string().nullable(),

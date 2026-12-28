@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
     CANCELLED: "रद्द",
   },
   instalmentStatus: {
+    CANCELLED: "रद्द",
     SCHEDULED: "आगे देय",
     POSTED: "बुक",
     SKIPPED: "छोड़ा गया",

@@ -77,7 +77,7 @@ function facilityStatusVariant(
 }
 
 function instalmentStatusVariant(
-  status: DebtInstalmentStatus,
+  status: DebtInstalmentStatus | "CANCELLED",
 ): "success" | "warning" | "muted" {
   if (status === "POSTED") {
     return "success";

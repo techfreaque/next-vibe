@@ -27,6 +27,7 @@ export const translations = {
     CANCELLED: "Cancelled",
   },
   instalmentStatus: {
+    CANCELLED: "Cancelled",
     SCHEDULED: "Due later",
     POSTED: "Booked",
     SKIPPED: "Skipped",
