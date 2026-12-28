@@ -230,7 +230,7 @@ const { GET } = createEndpoint({
         "status",
         "createdAt",
       ],
-      filters: ["search", "status", "overdue"],
+      filters: ["search", "status", "overdue", "readyToBill"],
       paging: { kind: "complete", max: 2000 },
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "status", filter: "status", counts: "statusCounts" },
