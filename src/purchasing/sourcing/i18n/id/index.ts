@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       title: "Permintaan pembelian",
       titleShort: "Permintaan",
       description:
-        "Setujui, lalu pesan langsung ke satu pemasok atau minta penawaran dari beberapa pemasok.",
+        "Pesan dari satu pemasok, atau tanyakan harga ke beberapa dulu.",
       success: "Permintaan pembelian dimuat",
       toOrder: "Buat pesanan pembelian",
       toRfq: "Minta penawaran",
@@ -171,6 +171,7 @@ export const translations: typeof enTranslations = {
         "Belum ada penawaran yang mencantumkan harga semua barang, jadi belum bisa diurutkan.",
       empty: "Belum ada jawaban",
       emptyMessage: "Isi dulu penawaran dari pemasok di permintaan penawaran.",
+      changeWeights: "Ubah hal yang paling diperhitungkan",
     },
     award: {
       title: "Tetapkan pemenang",
@@ -316,6 +317,7 @@ export const translations: typeof enTranslations = {
     quotePriceWeight: "Bobot harga",
     quoteLeadTimeWeight: "Bobot waktu kirim",
     quotePerformanceWeight: "Bobot rekam jejak",
+    fromProducts: "Dari produk Anda",
   },
   errors: {
     validation: {

@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       title: "Požiadavka na nákup",
       titleShort: "Požiadavka",
       description:
-        "Najprv schváľte, potom objednajte priamo u jedného dodávateľa alebo si vyžiadajte ponuky od viacerých.",
+        "Objednajte u jedného dodávateľa alebo sa najprv opýtajte viacerých na ceny.",
       success: "Požiadavka na nákup načítaná",
       toOrder: "Vytvoriť nákupnú objednávku",
       toRfq: "Vyžiadať ponuky",
@@ -171,6 +171,7 @@ export const translations: typeof enTranslations = {
         "Žiadna ponuka zatiaľ neoceňuje všetky položky, preto ich nemožno zoradiť.",
       empty: "Zatiaľ žiadne odpovede",
       emptyMessage: "Najprv zapíšte ponuky dodávateľov do dopytu.",
+      changeWeights: "Zmeniť, na čom záleží najviac",
     },
     award: {
       title: "Vybrať ponuku",
@@ -315,6 +316,7 @@ export const translations: typeof enTranslations = {
     quotePriceWeight: "Váha ceny",
     quoteLeadTimeWeight: "Váha dodacej lehoty",
     quotePerformanceWeight: "Váha doterajšieho hodnotenia",
+    fromProducts: "Z vašich produktov",
   },
   errors: {
     validation: {

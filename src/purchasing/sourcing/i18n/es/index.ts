@@ -71,8 +71,7 @@ export const translations: typeof enTranslations = {
     detail: {
       title: "Solicitud de compra",
       titleShort: "Solicitud",
-      description:
-        "Apruébala y después pide directamente a un proveedor o solicita presupuestos a varios.",
+      description: "Pida a un proveedor o pregunte antes precios a varios.",
       success: "Solicitud de compra cargada",
       toOrder: "Crear pedido de compra",
       toRfq: "Pedir presupuestos",
@@ -173,6 +172,7 @@ export const translations: typeof enTranslations = {
       empty: "Aún no hay respuestas",
       emptyMessage:
         "Primero introduce los presupuestos de los proveedores en la solicitud de presupuesto.",
+      changeWeights: "Cambiar qué cuenta más",
     },
     award: {
       title: "Adjudicar presupuesto",
@@ -319,6 +319,7 @@ export const translations: typeof enTranslations = {
     quotePriceWeight: "Peso del precio",
     quoteLeadTimeWeight: "Peso del plazo de entrega",
     quotePerformanceWeight: "Peso del historial",
+    fromProducts: "De sus productos",
   },
   errors: {
     validation: {

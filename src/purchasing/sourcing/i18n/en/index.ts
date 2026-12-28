@@ -68,8 +68,7 @@ export const translations = {
     detail: {
       title: "Purchase request",
       titleShort: "Request",
-      description:
-        "Approve it, then order straight from one supplier or ask several for quotes.",
+      description: "Order from one supplier, or ask several for prices first.",
       success: "Purchase request loaded",
       toOrder: "Create purchase order",
       toRfq: "Ask for quotes",
@@ -166,6 +165,7 @@ export const translations = {
       noneComplete: "No quote prices every item yet, so nothing can be ranked.",
       empty: "No answers yet",
       emptyMessage: "Enter the suppliers' quotes on the quote request first.",
+      changeWeights: "Change what counts most",
     },
     award: {
       title: "Award quote",
@@ -309,6 +309,7 @@ export const translations = {
     quotePriceWeight: "Price weight",
     quoteLeadTimeWeight: "Delivery time weight",
     quotePerformanceWeight: "Track record weight",
+    fromProducts: "From your products",
   },
   errors: {
     validation: {

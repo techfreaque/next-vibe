@@ -2,9 +2,14 @@
 
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetLogger,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import {
   AdminForm,
   AdminFormSection,
@@ -12,9 +17,22 @@ import {
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect } from "react";
 
+import performanceDefinition from "../definition";
 import type definition from "./definition";
+
+const RULE_FIELDS = [
+  "onTimeWeight",
+  "fillRateWeight",
+  "billAccuracyWeight",
+  "responseWeight",
+  "atRiskBelow",
+  "watchBelow",
+  "quotePriceWeight",
+  "quoteLeadTimeWeight",
+  "quotePerformanceWeight",
+] as const;
 
 export function ScoreRulesWidget({
   field,
@@ -24,6 +42,29 @@ export function ScoreRulesWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const c = field.children;
+  const form = useWidgetForm<typeof definition.POST>();
+  const interactive = useWidgetIsInteractive();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const companyId = form?.watch("companyId");
+  // Opened from the menu nothing is filled in: start with the rules in force.
+  const current = useApiQuery({
+    endpoint: performanceDefinition.GET,
+    requestData: { companyId: companyId ?? "" },
+    options: { enabled: interactive && Boolean(companyId) },
+    logger,
+    user,
+  }).data?.rules;
+  useEffect(() => {
+    if (!form || !current) {
+      return;
+    }
+    for (const key of RULE_FIELDS) {
+      if (form.getValues(key) === undefined) {
+        form.setValue(key, current[key]);
+      }
+    }
+  }, [current, form]);
   return (
     <AdminForm
       title={t("rules.title")}

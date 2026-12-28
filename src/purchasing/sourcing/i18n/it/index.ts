@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       title: "Richiesta di acquisto",
       titleShort: "Richiesta",
       description:
-        "Approvala, poi ordina subito da un fornitore o chiedi un'offerta a più fornitori.",
+        "Ordini da un fornitore oppure chieda prima i prezzi a più fornitori.",
       success: "Richiesta di acquisto caricata",
       toOrder: "Crea ordine d'acquisto",
       toRfq: "Chiedi offerte",
@@ -174,6 +174,7 @@ export const translations: typeof enTranslations = {
       empty: "Ancora nessuna risposta",
       emptyMessage:
         "Prima inserisci le offerte dei fornitori nella richiesta di offerta.",
+      changeWeights: "Cambiare ciò che conta di più",
     },
     award: {
       title: "Aggiudica offerta",
@@ -320,6 +321,7 @@ export const translations: typeof enTranslations = {
     quotePriceWeight: "Peso del prezzo",
     quoteLeadTimeWeight: "Peso dei tempi di consegna",
     quotePerformanceWeight: "Peso dello storico",
+    fromProducts: "Dai Suoi prodotti",
   },
   errors: {
     validation: {

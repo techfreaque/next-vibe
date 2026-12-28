@@ -2,6 +2,7 @@
 
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
+  useWidgetForm,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -14,6 +15,7 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { useRequisitionLine } from "../../use-requisition-line";
 import type definition from "./definition";
 
 export function RequisitionDecideWidget({
@@ -24,13 +26,16 @@ export function RequisitionDecideWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const c = field.children;
+  const form = useWidgetForm<typeof definition.POST>();
+  const decision = form?.watch("decision");
+  const about = useRequisitionLine(form?.watch("requisitionId"));
   return (
     <AdminForm
-      title={t("requisitions.decide.title")}
-      description={t("requisitions.decide.description")}
+      title={decision ? t(decision) : t("requisitions.decide.title")}
+      description={about ?? t("requisitions.decide.description")}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "requisitions.decide.submit" }}
+          field={{ text: decision ?? "requisitions.decide.submit" }}
         />
       }
       result={

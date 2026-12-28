@@ -1,19 +1,20 @@
 "use client";
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
-import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import type { JSX } from "react";
 
 import {
@@ -31,14 +32,16 @@ type Target = (typeof ConvertTarget)[keyof typeof ConvertTarget];
 export function RequisitionDetailWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
+  const locale = useWidgetLocale();
+  const intlLocale = toIntlLocale(locale);
   const { push } = useWidgetNavigation();
 
   if (!data) {
     return (
-      <AdminForm title={t("requisitions.detail.title")}>
-        <Div />
-      </AdminForm>
+      <AdminRecordDetail
+        title={t("requisitions.detail.title")}
+        state={{ kind: "loading", label: t("requisitions.detail.title") }}
+      />
     );
   }
   const { requisition, lines } = data;
@@ -81,85 +84,81 @@ export function RequisitionDetailWidget(): JSX.Element {
     })();
   };
 
+  const openDocuments = [
+    ...(requisition.purchaseOrderId
+      ? [
+          {
+            key: "order",
+            label: `${t("requisitions.detail.openOrder")} ${requisition.purchaseOrderNumber ?? ""}`,
+            onClick: (): void => openOrder(requisition.purchaseOrderId ?? ""),
+          },
+        ]
+      : []),
+    ...(requisition.rfqId
+      ? [
+          {
+            key: "rfq",
+            label: `${t("requisitions.detail.openRfq")} ${requisition.rfqNumber ?? ""}`,
+            onClick: (): void => openRfq(requisition.rfqId ?? ""),
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <AdminForm
-      width="wide"
+    <AdminRecordDetail
+      wideBody
       title={`${requisition.requisitionNumber} ${requisition.title}`}
-      description={t("requisitions.detail.description")}
+      subtitle={
+        data.canDecide || data.canConvert
+          ? t("requisitions.detail.description")
+          : undefined
+      }
       primaryAction={
-        data.canDecide ? (
-          <Button
-            size="sm"
-            onClick={(): void => openDecide(RequisitionDecision.APPROVE)}
-          >
-            {t("enums.requisitionDecision.approve")}
-          </Button>
-        ) : data.canConvert ? (
-          <Button
-            size="sm"
-            onClick={(): void => openConvert(ConvertTarget.ORDER)}
-          >
-            {t("requisitions.detail.toOrder")}
-          </Button>
-        ) : undefined
+        data.canDecide
+          ? {
+              key: "approve",
+              label: t("enums.requisitionDecision.approve"),
+              onClick: (): void => openDecide(RequisitionDecision.APPROVE),
+            }
+          : data.canConvert
+            ? {
+                key: "toOrder",
+                label: t("requisitions.detail.toOrder"),
+                onClick: (): void => openConvert(ConvertTarget.ORDER),
+              }
+            : undefined
       }
-      secondaryActions={
-        <Div className="flex flex-wrap gap-2">
-          {data.canDecide ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={(): void => openDecide(RequisitionDecision.REJECT)}
-            >
-              {t("enums.requisitionDecision.reject")}
-            </Button>
-          ) : null}
-          {data.canConvert ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={(): void => openConvert(ConvertTarget.RFQ)}
-            >
-              {t("requisitions.detail.toRfq")}
-            </Button>
-          ) : null}
-          {data.canCancel ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={(): void => openDecide(RequisitionDecision.CANCEL)}
-            >
-              {t("enums.requisitionDecision.cancel")}
-            </Button>
-          ) : null}
-          {requisition.purchaseOrderId ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={(): void => {
-                if (requisition.purchaseOrderId) {
-                  openOrder(requisition.purchaseOrderId);
-                }
-              }}
-            >
-              {`${t("requisitions.detail.openOrder")} ${requisition.purchaseOrderNumber ?? ""}`}
-            </Button>
-          ) : null}
-          {requisition.rfqId ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={(): void => {
-                if (requisition.rfqId) {
-                  openRfq(requisition.rfqId);
-                }
-              }}
-            >
-              {`${t("requisitions.detail.openRfq")} ${requisition.rfqNumber ?? ""}`}
-            </Button>
-          ) : null}
-        </Div>
-      }
+      secondaryActions={[
+        ...(data.canDecide
+          ? [
+              {
+                key: "reject",
+                label: t("enums.requisitionDecision.reject"),
+                onClick: (): void => openDecide(RequisitionDecision.REJECT),
+              },
+            ]
+          : []),
+        ...(data.canConvert
+          ? [
+              {
+                key: "toRfq",
+                label: t("requisitions.detail.toRfq"),
+                onClick: (): void => openConvert(ConvertTarget.RFQ),
+              },
+            ]
+          : []),
+        ...openDocuments,
+        ...(data.canCancel
+          ? [
+              {
+                key: "cancel",
+                label: t("enums.requisitionDecision.cancel"),
+                onClick: (): void => openDecide(RequisitionDecision.CANCEL),
+              },
+            ]
+          : []),
+      ]}
     >
       <DetailGrid columns={3}>
         <DetailField
@@ -176,7 +175,11 @@ export function RequisitionDetailWidget(): JSX.Element {
         />
         <DetailField
           label={t("fields.neededBy")}
-          value={requisition.neededBy ?? "-"}
+          value={
+            requisition.neededBy
+              ? formatDocDate(requisition.neededBy, locale)
+              : "-"
+          }
         />
         <DetailField
           label={t("fields.estimatedTotal")}
@@ -190,16 +193,15 @@ export function RequisitionDetailWidget(): JSX.Element {
           label={t("fields.decidedBy")}
           value={
             requisition.decidedBy
-              ? `${requisition.decidedBy} · ${requisition.decidedAt?.slice(0, 10) ?? ""}`
+              ? `${requisition.decidedBy} · ${requisition.decidedAt ? formatDocDate(requisition.decidedAt, locale) : ""}`
               : "-"
           }
         />
       </DetailGrid>
       {requisition.justification ? (
-        <ResultBanner
-          variant="info"
-          title={t("fields.justification")}
-          message={requisition.justification}
+        <DetailField
+          label={t("fields.justification")}
+          value={requisition.justification}
         />
       ) : null}
       {requisition.decisionNote ? (
@@ -251,6 +253,6 @@ export function RequisitionDetailWidget(): JSX.Element {
           },
         }))}
       />
-    </AdminForm>
+    </AdminRecordDetail>
   );
 }

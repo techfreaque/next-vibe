@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       title: "Bestellanforderung",
       titleShort: "Anforderung",
       description:
-        "Erst freigeben, dann direkt bei einem Lieferanten bestellen oder Angebote von mehreren einholen.",
+        "Bei einem Lieferanten bestellen oder zuerst mehrere nach Preisen fragen.",
       success: "Bestellanforderung geladen",
       toOrder: "Bestellung anlegen",
       toRfq: "Angebote einholen",
@@ -174,6 +174,7 @@ export const translations: typeof enTranslations = {
       empty: "Noch keine Antworten",
       emptyMessage:
         "Erfassen Sie zuerst die Angebote der Lieferanten in der Angebotsanfrage.",
+      changeWeights: "Festlegen, was am meisten zählt",
     },
     award: {
       title: "Zuschlag erteilen",
@@ -321,6 +322,7 @@ export const translations: typeof enTranslations = {
     quotePriceWeight: "Gewicht Preis",
     quoteLeadTimeWeight: "Gewicht Lieferzeit",
     quotePerformanceWeight: "Gewicht bisherige Leistung",
+    fromProducts: "Aus Ihren Produkten",
   },
   errors: {
     validation: {

@@ -1,19 +1,20 @@
 "use client";
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
-import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import type { JSX } from "react";
 
 import { RfqStatus, RfqVendorStatus } from "../../enum";
@@ -28,14 +29,16 @@ import type definition from "./definition";
 export function RfqDetailWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
+  const locale = useWidgetLocale();
+  const intlLocale = toIntlLocale(locale);
   const { push } = useWidgetNavigation();
 
   if (!data) {
     return (
-      <AdminForm title={t("rfqs.detail.title")}>
-        <Div />
-      </AdminForm>
+      <AdminRecordDetail
+        title={t("rfqs.detail.title")}
+        state={{ kind: "loading", label: t("rfqs.detail.title") }}
+      />
     );
   }
   const { rfq, lines, vendors } = data;
@@ -61,6 +64,8 @@ export function RfqDetailWidget(): JSX.Element {
         urlPathParams: { rfqId },
         data: {
           vendorId,
+          declined: vendor?.status === RfqVendorStatus.DECLINED || undefined,
+          notes: vendor?.notes ?? undefined,
           leadTimeDays: vendor?.leadTimeDays ?? undefined,
           validUntil: vendor?.validUntil ?? undefined,
           prices: lines.map((line) => {
@@ -89,40 +94,39 @@ export function RfqDetailWidget(): JSX.Element {
     })();
   };
 
+  const compareAction = {
+    key: "compare",
+    label: open ? t("rfqs.detail.compareAndAward") : t("rfqs.detail.compare"),
+    onClick: openCompare,
+  };
+  const inviteAction = {
+    key: "invite",
+    label: t("rfqs.detail.invite"),
+    onClick: openInvite,
+  };
+  const canInvite = open && data.canBuy;
+  const canCompare = rfq.quoted > 0;
+
   return (
-    <AdminForm
-      width="wide"
+    <AdminRecordDetail
+      wideBody
       title={`${rfq.rfqNumber} ${rfq.title}`}
-      description={t("rfqs.detail.description")}
+      subtitle={t("rfqs.detail.description")}
       primaryAction={
-        rfq.quoted > 0 ? (
-          <Button size="sm" onClick={openCompare}>
-            {open ? t("rfqs.detail.compareAndAward") : t("rfqs.detail.compare")}
-          </Button>
-        ) : undefined
+        canCompare ? compareAction : canInvite ? inviteAction : undefined
       }
-      secondaryActions={
-        <Div className="flex flex-wrap gap-2">
-          {open && data.canBuy ? (
-            <Button size="sm" variant="outline" onClick={openInvite}>
-              {t("rfqs.detail.invite")}
-            </Button>
-          ) : null}
-          {rfq.purchaseOrderId ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={(): void => {
-                if (rfq.purchaseOrderId) {
-                  openOrder(rfq.purchaseOrderId);
-                }
-              }}
-            >
-              {`${t("requisitions.detail.openOrder")} ${rfq.purchaseOrderNumber ?? ""}`}
-            </Button>
-          ) : null}
-        </Div>
-      }
+      secondaryActions={[
+        ...(canCompare && canInvite ? [inviteAction] : []),
+        ...(rfq.purchaseOrderId
+          ? [
+              {
+                key: "order",
+                label: `${t("requisitions.detail.openOrder")} ${rfq.purchaseOrderNumber ?? ""}`,
+                onClick: (): void => openOrder(rfq.purchaseOrderId ?? ""),
+              },
+            ]
+          : []),
+      ]}
     >
       <DetailGrid columns={3}>
         <DetailField
@@ -131,7 +135,7 @@ export function RfqDetailWidget(): JSX.Element {
         />
         <DetailField
           label={t("fields.responseDue")}
-          value={rfq.responseDue ?? "-"}
+          value={rfq.responseDue ? formatDocDate(rfq.responseDue, locale) : "-"}
         />
         <DetailField
           label={t("fields.answers")}
@@ -157,54 +161,60 @@ export function RfqDetailWidget(): JSX.Element {
       {vendors.length === 0 && open ? (
         <ResultBanner variant="info" title={t("rfqs.detail.noVendors")} />
       ) : null}
-      <RecordTable
-        label={t("fields.vendors")}
-        compact={
-          <DetailGrid columns={1}>
-            {vendors.map((vendor) => (
-              <DetailField
-                key={vendor.vendorId}
-                label={vendor.vendorName}
-                value={`${t(vendor.status)}${vendor.quoteTotal ? ` · ${money(vendor.quoteTotal)}` : ""}${vendor.leadTimeDays === null ? "" : ` · ${vendor.leadTimeDays} ${t("fields.leadTimeDays")}`}`}
-              />
-            ))}
-          </DetailGrid>
-        }
-        columns={[
-          { id: "vendor", label: t("fields.vendor") },
-          { id: "status", label: t("fields.status") },
-          { id: "total", label: t("fields.quoteTotal"), numeric: true },
-          { id: "lead", label: t("fields.leadTimeDays"), numeric: true },
-          { id: "valid", label: t("fields.validUntil") },
-          { id: "action", label: "" },
-        ]}
-        rows={vendors.map((vendor) => ({
-          id: vendor.vendorId,
-          cells: {
-            vendor: vendor.vendorName,
-            status: cellPill(
-              vendor.status,
-              vendor.revision > 1
-                ? `${t(vendor.status)} (${vendor.revision})`
-                : t(vendor.status),
-              rfqVendorVariant(vendor.status),
-            ),
-            total: vendor.quoteTotal ? money(vendor.quoteTotal) : "-",
-            lead:
-              vendor.leadTimeDays === null ? "-" : String(vendor.leadTimeDays),
-            valid: vendor.validUntil ?? "-",
-            action:
-              open && data.canBuy
-                ? cellButton(
-                    vendor.status === RfqVendorStatus.INVITED
-                      ? t("rfqs.detail.enterQuote")
-                      : t("rfqs.detail.updateQuote"),
-                    (): void => openQuote(vendor.vendorId),
-                  )
-                : null,
-          },
-        }))}
-      />
+      {vendors.length > 0 ? (
+        <RecordTable
+          label={t("fields.vendors")}
+          compact={
+            <DetailGrid columns={1}>
+              {vendors.map((vendor) => (
+                <DetailField
+                  key={vendor.vendorId}
+                  label={vendor.vendorName}
+                  value={`${t(vendor.status)}${vendor.quoteTotal ? ` · ${money(vendor.quoteTotal)}` : ""}${vendor.leadTimeDays === null ? "" : ` · ${vendor.leadTimeDays} ${t("fields.leadTimeDays")}`}`}
+                />
+              ))}
+            </DetailGrid>
+          }
+          columns={[
+            { id: "vendor", label: t("fields.vendor") },
+            { id: "status", label: t("fields.status") },
+            { id: "total", label: t("fields.quoteTotal"), numeric: true },
+            { id: "lead", label: t("fields.leadTimeDays"), numeric: true },
+            { id: "valid", label: t("fields.validUntil") },
+            { id: "action", label: "" },
+          ]}
+          rows={vendors.map((vendor) => ({
+            id: vendor.vendorId,
+            cells: {
+              vendor: vendor.vendorName,
+              status: cellPill(
+                vendor.status,
+                vendor.revision > 1
+                  ? `${t(vendor.status)} (${vendor.revision})`
+                  : t(vendor.status),
+                rfqVendorVariant(vendor.status),
+              ),
+              total: vendor.quoteTotal ? money(vendor.quoteTotal) : "-",
+              lead:
+                vendor.leadTimeDays === null
+                  ? "-"
+                  : String(vendor.leadTimeDays),
+              valid: vendor.validUntil
+                ? formatDocDate(vendor.validUntil, locale)
+                : "-",
+              action:
+                open && data.canBuy
+                  ? cellButton(
+                      vendor.status === RfqVendorStatus.INVITED
+                        ? t("rfqs.detail.enterQuote")
+                        : t("rfqs.detail.updateQuote"),
+                      (): void => openQuote(vendor.vendorId),
+                    )
+                  : null,
+            },
+          }))}
+        />
+      ) : null}
       <RecordTable
         label={t("fields.lines")}
         compact={
@@ -250,6 +260,6 @@ export function RfqDetailWidget(): JSX.Element {
           },
         }))}
       />
-    </AdminForm>
+    </AdminRecordDetail>
   );
 }

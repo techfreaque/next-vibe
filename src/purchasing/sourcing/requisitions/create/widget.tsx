@@ -101,15 +101,23 @@ export function RequisitionCreateWidget({
       <AdminFormSection title={t("fields.lines")}>
         <LinesEditor
           lines={lines}
+          companyId={form?.watch("companyId")}
+          currency={form?.watch("currency")}
+          showMissing={form?.formState.isSubmitted === true}
           withPrice
           onChange={(next): void => {
-            form?.setValue("lines", next, { shouldDirty: true });
+            form?.setValue("lines", next, {
+              shouldDirty: true,
+              shouldValidate: form.formState.isSubmitted,
+            });
           }}
           labels={{
             item: t("fields.item"),
             quantity: t("fields.quantity"),
             unit: t("fields.unit"),
             price: t("fields.estimatedUnitPrice"),
+            fromProducts: t("fields.fromProducts"),
+            total: t("fields.estimatedTotal"),
             add: t("requisitions.create.addLine"),
             remove: t("requisitions.create.removeLine"),
           }}

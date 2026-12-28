@@ -2,20 +2,22 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { Div } from "next-vibe/ui/components/div";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { RecordTable } from "next-vibe/ui/components/record-table";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
 import { cellButton, cellPill, rfqVariant } from "../../widget-parts";
@@ -29,6 +31,7 @@ export function RfqsWidget({
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
+  const locale = useWidgetLocale();
   const { push } = useWidgetNavigation();
   const c = field.children;
   const companyId = form?.watch("companyId");
@@ -48,81 +51,82 @@ export function RfqsWidget({
   };
 
   return (
-    <AdminForm
-      width="wide"
-      title={t("rfqs.list.title")}
-      description={t("rfqs.list.description")}
-      primaryAction={
-        <SubmitButtonWidget<typeof definition.GET>
-          field={{ text: "rfqs.list.show" }}
+    <WidgetShell layout="page">
+      <WidgetHeader
+        size="page"
+        title={t("rfqs.list.title")}
+        subtitle={t("rfqs.list.description")}
+        actions={
+          data?.canBuy ? (
+            <Button type="button" onClick={openCreate}>
+              {t("rfqs.list.new")}
+            </Button>
+          ) : undefined
+        }
+      />
+      <FormAlertWidget field={{}} />
+      <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
+      <Div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <Div className="w-full @md:w-64">
+          <SelectFieldWidget fieldName="status" field={c.status} />
+        </Div>
+      </Div>
+      {data ? (
+        <RecordTable
+          label={t("fields.rfqs")}
+          empty={{
+            title: t("rfqs.list.empty"),
+            message: t("rfqs.list.emptyMessage"),
+          }}
+          compact={
+            <DetailGrid columns={1}>
+              {rows.map((row) => (
+                <DetailField
+                  key={row.id}
+                  label={`${row.rfqNumber} · ${row.title}`}
+                  value={`${t(row.status)} · ${row.quoted}/${row.invited}`}
+                />
+              ))}
+            </DetailGrid>
+          }
+          columns={[
+            { id: "number", label: t("fields.rfqNumber") },
+            { id: "title", label: t("fields.title") },
+            { id: "due", label: t("fields.responseDue") },
+            { id: "answers", label: t("fields.answers"), numeric: true },
+            { id: "status", label: t("fields.status") },
+            { id: "winner", label: t("fields.awardedVendor") },
+            { id: "action", label: "" },
+          ]}
+          rows={rows.map((row) => ({
+            id: row.id,
+            onOpen: (): void => openOne(row.id),
+            cells: {
+              number: row.rfqNumber,
+              title: row.requisitionNumber
+                ? `${row.title} (${row.requisitionNumber})`
+                : row.title,
+              due: row.responseDue
+                ? formatDocDate(row.responseDue, locale)
+                : "-",
+              answers: `${row.quoted} / ${row.invited}`,
+              status: cellPill(
+                row.status,
+                t(row.status),
+                rfqVariant(row.status),
+              ),
+              winner: row.awardedVendorName
+                ? `${row.awardedVendorName}${row.purchaseOrderNumber ? ` · ${row.purchaseOrderNumber}` : ""}`
+                : "-",
+              action: cellButton(t("rfqs.list.open"), (): void =>
+                openOne(row.id),
+              ),
+            },
+          }))}
         />
-      }
-      secondaryActions={
-        data?.canBuy ? (
-          <Button size="sm" onClick={openCreate}>
-            {t("rfqs.list.new")}
-          </Button>
-        ) : undefined
-      }
-      result={
-        data ? (
-          <RecordTable
-            label={t("fields.rfqs")}
-            empty={{
-              title: t("rfqs.list.empty"),
-              message: t("rfqs.list.emptyMessage"),
-            }}
-            compact={
-              <DetailGrid columns={1}>
-                {rows.map((row) => (
-                  <DetailField
-                    key={row.id}
-                    label={`${row.rfqNumber} · ${row.title}`}
-                    value={`${t(row.status)} · ${row.quoted}/${row.invited}`}
-                  />
-                ))}
-              </DetailGrid>
-            }
-            columns={[
-              { id: "number", label: t("fields.rfqNumber") },
-              { id: "title", label: t("fields.title") },
-              { id: "due", label: t("fields.responseDue") },
-              { id: "answers", label: t("fields.answers"), numeric: true },
-              { id: "status", label: t("fields.status") },
-              { id: "winner", label: t("fields.awardedVendor") },
-              { id: "action", label: "" },
-            ]}
-            rows={rows.map((row) => ({
-              id: row.id,
-              onOpen: (): void => openOne(row.id),
-              cells: {
-                number: row.rfqNumber,
-                title: row.requisitionNumber
-                  ? `${row.title} (${row.requisitionNumber})`
-                  : row.title,
-                due: row.responseDue ?? "-",
-                answers: `${row.quoted} / ${row.invited}`,
-                status: cellPill(
-                  row.status,
-                  t(row.status),
-                  rfqVariant(row.status),
-                ),
-                winner: row.awardedVendorName
-                  ? `${row.awardedVendorName}${row.purchaseOrderNumber ? ` · ${row.purchaseOrderNumber}` : ""}`
-                  : "-",
-                action: cellButton(t("rfqs.list.open"), (): void =>
-                  openOne(row.id),
-                ),
-              },
-            }))}
-          />
-        ) : undefined
-      }
-    >
-      <AdminFormSection title={t("rfqs.list.titleShort")} columns={2}>
-        <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-        <SelectFieldWidget fieldName="status" field={c.status} />
-      </AdminFormSection>
-    </AdminForm>
+      ) : (
+        <LoadingBlock />
+      )}
+    </WidgetShell>
   );
 }

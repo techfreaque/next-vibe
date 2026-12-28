@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       title: "Zapotrzebowanie zakupowe",
       titleShort: "Zapotrzebowanie",
       description:
-        "Najpierw zaakceptuj, potem zamów od razu u jednego dostawcy albo zbierz oferty od kilku.",
+        "Zamów u jednego dostawcy albo najpierw zapytaj kilku o ceny.",
       success: "Zapotrzebowanie wczytane",
       toOrder: "Utwórz zamówienie zakupu",
       toRfq: "Zbierz oferty",
@@ -171,6 +171,7 @@ export const translations: typeof enTranslations = {
         "Żadna oferta nie wycenia jeszcze wszystkich pozycji, więc nie ma czego uszeregować.",
       empty: "Brak odpowiedzi",
       emptyMessage: "Najpierw wpisz oferty dostawców w zapytaniu ofertowym.",
+      changeWeights: "Zmień, co liczy się najbardziej",
     },
     award: {
       title: "Wybierz ofertę",
@@ -317,6 +318,7 @@ export const translations: typeof enTranslations = {
     quotePriceWeight: "Waga ceny",
     quoteLeadTimeWeight: "Waga terminu dostawy",
     quotePerformanceWeight: "Waga dotychczasowej oceny",
+    fromProducts: "Z Twoich produktów",
   },
   errors: {
     validation: {

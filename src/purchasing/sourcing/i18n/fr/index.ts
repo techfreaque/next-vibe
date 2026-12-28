@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       title: "Demande d'achat",
       titleShort: "Demande",
       description:
-        "Validez-la, puis commandez directement chez un fournisseur ou demandez des devis à plusieurs.",
+        "Commandez chez un fournisseur ou demandez d’abord des prix à plusieurs.",
       success: "Demande d'achat chargée",
       toOrder: "Créer le bon de commande",
       toRfq: "Demander des devis",
@@ -173,6 +173,7 @@ export const translations: typeof enTranslations = {
       empty: "Pas encore de réponse",
       emptyMessage:
         "Saisissez d'abord les devis des fournisseurs dans la demande de devis.",
+      changeWeights: "Changer ce qui compte le plus",
     },
     award: {
       title: "Attribuer le devis",
@@ -320,6 +321,7 @@ export const translations: typeof enTranslations = {
     quotePriceWeight: "Poids du prix",
     quoteLeadTimeWeight: "Poids du délai de livraison",
     quotePerformanceWeight: "Poids de l'historique",
+    fromProducts: "Issu de vos produits",
   },
   errors: {
     validation: {

@@ -19,6 +19,8 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { ConvertTarget } from "../../../enum";
+import { useVendorName } from "../../../use-vendor-name";
+import { useRequisitionLine } from "../../use-requisition-line";
 import type definition from "./definition";
 
 export function RequisitionConvertWidget({
@@ -32,6 +34,9 @@ export function RequisitionConvertWidget({
   const { push } = useWidgetNavigation();
   const c = field.children;
   const target = form?.watch("target");
+  const vendorId = form?.watch("vendorId");
+  const vendorName = useVendorName(vendorId);
+  const about = useRequisitionLine(form?.watch("requisitionId"));
 
   const openResult = (): void => {
     if (!data) {
@@ -51,10 +56,17 @@ export function RequisitionConvertWidget({
   return (
     <AdminForm
       title={t("requisitions.convert.title")}
-      description={t("requisitions.convert.description")}
+      description={about ?? t("requisitions.convert.description")}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "requisitions.convert.submit" }}
+          field={{
+            text:
+              target === ConvertTarget.ORDER
+                ? "requisitions.detail.toOrder"
+                : target === ConvertTarget.RFQ
+                  ? "requisitions.detail.toRfq"
+                  : "requisitions.convert.submit",
+          }}
         />
       }
       result={
@@ -79,6 +91,8 @@ export function RequisitionConvertWidget({
         <SelectFieldWidget fieldName="target" field={c.target} />
         <EntityPickerFieldWidget
           fieldName="vendorId"
+          showPrefilled
+          selectedLabel={vendorName}
           field={c.vendorId}
           listData={{ companyId: form?.watch("companyId") }}
         />

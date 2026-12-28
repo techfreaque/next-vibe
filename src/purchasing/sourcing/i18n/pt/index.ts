@@ -70,8 +70,7 @@ export const translations: typeof enTranslations = {
     detail: {
       title: "Solicitação de compra",
       titleShort: "Solicitação",
-      description:
-        "Aprove e depois compre direto de um fornecedor ou peça cotação a vários.",
+      description: "Encomende a um fornecedor ou peça antes preços a vários.",
       success: "Solicitação de compra carregada",
       toOrder: "Criar pedido de compra",
       toRfq: "Pedir cotações",
@@ -173,6 +172,7 @@ export const translations: typeof enTranslations = {
       empty: "Nenhuma resposta ainda",
       emptyMessage:
         "Primeiro lance as cotações dos fornecedores no pedido de cotação.",
+      changeWeights: "Mudar o que conta mais",
     },
     award: {
       title: "Adjudicar cotação",
@@ -320,6 +320,7 @@ export const translations: typeof enTranslations = {
     quotePriceWeight: "Peso do preço",
     quoteLeadTimeWeight: "Peso do prazo de entrega",
     quotePerformanceWeight: "Peso do histórico",
+    fromProducts: "Dos seus produtos",
   },
   errors: {
     validation: {

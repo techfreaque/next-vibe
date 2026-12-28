@@ -3,7 +3,6 @@
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { Label } from "next-vibe/ui/components/label";
-import { NumberInput } from "next-vibe/ui/components/number-input";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
@@ -24,6 +23,7 @@ import {
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { DecimalInput } from "next-vibe/unified-ui/widgets/form-fields/number-field/decimal-input";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
@@ -51,6 +51,7 @@ export function RfqQuoteWidget({
   const id = useId();
   const c = field.children;
   const rfqId = form?.watch("rfqId");
+  const vendorId = form?.watch("vendorId");
   const declined = form?.watch("declined") === true;
   const watched = form?.watch("prices");
   const prices = Array.isArray(watched) ? watched : [];
@@ -67,6 +68,15 @@ export function RfqQuoteWidget({
   const detail = useEndpoint(detailDefinition, options, logger, user).read
     ?.data;
   const lines = detail?.lines ?? [];
+
+  // Each line is rounded to the cent like on save; toFixed drops the float
+  // remainder (12.5 x 9.95 is 124.375, not 124.37499).
+  const typedTotal = lines.reduce((sum, line) => {
+    const price =
+      prices.find((entry) => entry.rfqLineId === line.id)?.unitPrice || 0;
+    const cents = Number((Number(line.quantity) * price * 100).toFixed(4));
+    return sum + Math.round(cents) / 100;
+  }, 0);
 
   const setPrice = (rfqLineId: string, unitPrice: number | undefined): void => {
     const next = lines.map((line) => ({
@@ -111,6 +121,11 @@ export function RfqQuoteWidget({
       <AdminFormSection title={t("rfqs.quote.titleShort")} columns={2}>
         <EntityPickerFieldWidget
           fieldName="vendorId"
+          showPrefilled
+          selectedLabel={
+            detail?.vendors.find((vendor) => vendor.vendorId === vendorId)
+              ?.vendorName
+          }
           field={c.vendorId}
           listData={{ companyId: detail?.rfq.companyId }}
         />
@@ -137,13 +152,14 @@ export function RfqQuoteWidget({
                 <Div className="flex min-w-0 flex-1 flex-col gap-1">
                   <Label htmlFor={inputId}>{line.description}</Label>
                   <Span className="text-xs text-muted-foreground">
-                    {`${Number(line.quantity)}${line.unit ? ` ${line.unit}` : ""} · ${detail?.rfq.currency ?? ""}`}
+                    {`${Number(line.quantity)}${line.unit ? ` ${line.unit}` : ""}`}
                   </Span>
                 </Div>
-                <NumberInput
+                <DecimalInput
                   id={inputId}
-                  min={0}
-                  step={0.0001}
+                  presentation="money"
+                  currency={detail?.rfq.currency}
+                  suffix={detail?.rfq.currency}
                   locale={locale}
                   value={
                     prices.find((price) => price.rfqLineId === line.id)
@@ -157,6 +173,9 @@ export function RfqQuoteWidget({
               </Div>
             );
           })}
+          <Span className="text-right text-sm font-medium">
+            {`${t("fields.quoteTotal")}: ${formatMoney(typedTotal, detail?.rfq.currency ?? "EUR", locale)}`}
+          </Span>
         </AdminFormSection>
       )}
       <TextareaFieldWidget fieldName="notes" field={c.notes} />

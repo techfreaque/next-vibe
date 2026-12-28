@@ -69,8 +69,7 @@ export const translations: typeof enTranslations = {
     detail: {
       title: "परचेज़ रिक्वेस्ट",
       titleShort: "रिक्वेस्ट",
-      description:
-        "मंज़ूर करें, फिर सीधे एक सप्लायर से ऑर्डर करें या कई सप्लायरों से कोटेशन माँगें।",
+      description: "एक सप्लायर से मँगाएँ या पहले कई से दाम पूछें।",
       success: "परचेज़ रिक्वेस्ट लोड हो गई",
       toOrder: "परचेज़ ऑर्डर बनाएँ",
       toRfq: "कोटेशन माँगें",
@@ -166,6 +165,7 @@ export const translations: typeof enTranslations = {
         "अभी किसी कोटेशन में हर आइटम का रेट नहीं है, इसलिए क्रम नहीं बन सकता।",
       empty: "अभी कोई जवाब नहीं",
       emptyMessage: "पहले कोटेशन रिक्वेस्ट में सप्लायरों के कोटेशन भरें।",
+      changeWeights: "बदलें कि किस बात का महत्व ज़्यादा है",
     },
     award: {
       title: "कोटेशन चुनें",
@@ -307,6 +307,7 @@ export const translations: typeof enTranslations = {
     quotePriceWeight: "रेट का वेटेज",
     quoteLeadTimeWeight: "डिलीवरी समय का वेटेज",
     quotePerformanceWeight: "पिछले रिकॉर्ड का वेटेज",
+    fromProducts: "आपके उत्पादों से",
   },
   errors: {
     validation: {
