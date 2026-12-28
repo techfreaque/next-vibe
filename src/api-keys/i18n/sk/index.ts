@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
     upgradeCta: "Odomknúť API",
     createInactiveHint: "Vyber si plán a vytvor kľúče.",
     docsLink: "Prečítať dokumentáciu API",
+    codingGuideLink: "Sprievodca vývojárskymi nástrojmi",
     back: "Späť",
     loading: "Načítavajú sa kľúče API…",
     intro:
@@ -89,6 +90,7 @@ export const translations: typeof enTranslations = {
       config: "Trvalé nastavenie",
       run: "Potom ho spusti",
       fields: "Nastavenia",
+      credentials: "Súbor s kľúčom API",
       check: "Over kľúč",
       request: "Prvá požiadavka",
     },
@@ -106,13 +108,13 @@ export const translations: typeof enTranslations = {
         hint: "Ulož ako opencode.json v projekte alebo ako ~/.config/opencode/opencode.json pre všetky projekty. Do mapy models môžeš pridať ľubovoľné ID modelu.",
       },
       continue: {
-        hint: "Príkaz spustí Continue CLI. Rozšírenie IDE číta ~/.continue/config.yaml. Pridaj doň rovnaký záznam modelu.",
+        hint: "Model uložte do lokálnej konfigurácie Continue a kľúč do súboru .env. Vyberte model v rozšírení pre VS Code. Príkaz nižšie je určený pre CLI.",
       },
       aider: {
         hint: "Stačí jeden príkaz. Aider očakáva pred ID modelu openai/. Na koniec príkazu uveď súbory na úpravu ako zvyčajne.",
       },
       cline: {
-        hint: "Dva príkazy pre Cline CLI. Raz ulož poskytovateľa a potom spusti cline.",
+        hint: "V nastaveniach Cline vo VS Code vyberte OpenAI Compatible a vložte hodnoty nižšie. Príkazy sú určené pre Cline CLI.",
       },
       openaiCompatible: {
         hint: "Funguje každý nástroj alebo SDK s poľom pre základnú adresu URL. Nástroje vo formáte OpenAI používajú URL s /v1. Nástroje vo formáte Anthropic používajú URL bez /v1. Kľúč aj modely ostávajú rovnaké.",

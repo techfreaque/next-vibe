@@ -19,6 +19,7 @@ export const translations: typeof enTranslations = {
     upgradeCta: "Attiva l'API",
     createInactiveHint: "Scegli un piano per creare le chiavi.",
     docsLink: "Leggi la documentazione API",
+    codingGuideLink: "Guida agli strumenti di sviluppo",
     back: "Indietro",
     loading: "Caricamento chiavi API…",
     intro:
@@ -92,6 +93,7 @@ export const translations: typeof enTranslations = {
       config: "Configurazione permanente",
       run: "Poi avvialo",
       fields: "Impostazioni",
+      credentials: "File della chiave API",
       check: "Verifica la chiave",
       request: "Prima richiesta",
     },
@@ -109,13 +111,13 @@ export const translations: typeof enTranslations = {
         hint: "Salva come opencode.json nel tuo progetto, oppure in ~/.config/opencode/opencode.json per tutti i progetti. Aggiungi qualsiasi ID modello nella mappa models.",
       },
       continue: {
-        hint: "Avvia la CLI di Continue. L'estensione IDE legge ~/.continue/config.yaml: aggiungi lì la stessa voce di modello.",
+        hint: "Salva il modello nella configurazione locale di Continue e la chiave nel relativo file .env. Seleziona il modello nell’estensione per VS Code. Il comando qui sotto è per la CLI.",
       },
       aider: {
         hint: "Un comando. Aider richiede openai/ davanti all'ID del modello. Indica i file da modificare dopo il comando, come al solito.",
       },
       cline: {
-        hint: "Due comandi con la CLI di Cline: salva il provider una volta, poi esegui cline.",
+        hint: "Nelle impostazioni di Cline in VS Code, scegli OpenAI Compatible e incolla i valori qui sotto. I comandi sono per la CLI di Cline.",
       },
       openaiCompatible: {
         hint: "Qualsiasi strumento o SDK con campo URL base. Gli strumenti in stile OpenAI usano l'URL con /v1. Quelli in stile Anthropic usano l'URL senza /v1. Stessa chiave, stessi modelli.",

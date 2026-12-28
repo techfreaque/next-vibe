@@ -14,6 +14,7 @@ export const translations = {
     upgradeCta: "Unlock the API",
     createInactiveHint: "Pick a plan to create keys.",
     docsLink: "Read the API docs",
+    codingGuideLink: "Coding tools guide",
     back: "Back",
     loading: "Loading API keys…",
     intro:
@@ -86,6 +87,7 @@ export const translations = {
       config: "Permanent setup",
       run: "Then start it",
       fields: "Settings",
+      credentials: "API key file",
       check: "Check your key",
       request: "First request",
     },
@@ -103,13 +105,13 @@ export const translations = {
         hint: "Save as opencode.json in your project, or as ~/.config/opencode/opencode.json for every project. Add any model id to the models map.",
       },
       continue: {
-        hint: "Runs the Continue CLI. The IDE extension reads ~/.continue/config.yaml: add the same model entry there.",
+        hint: "For VS Code, save the model in the local Continue configuration and add the key to its .env file. Select the model in Continue. The command below is for the CLI.",
       },
       aider: {
         hint: "One command. Aider wants openai/ in front of the model id. Name the files to edit after the command, as usual.",
       },
       cline: {
-        hint: "Two commands with the Cline CLI: save the provider once, then run cline.",
+        hint: "In VS Code, open Cline settings, choose OpenAI Compatible and paste the values below. The commands are for the Cline CLI.",
       },
       openaiCompatible: {
         hint: "Any tool or SDK with a base URL field. OpenAI-style tools take the /v1 URL. Anthropic-style tools take the URL without /v1. Same key, same models.",

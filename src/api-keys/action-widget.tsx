@@ -29,7 +29,7 @@ import {
   ActionFieldSource,
   ActionPanel,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/action-panel";
-import { type JSX, useId, useState } from "react";
+import { type JSX, type ReactNode, useId, useState } from "react";
 import { z } from "zod";
 
 import revokeEndpoints from "./[id]/definition";
@@ -73,9 +73,11 @@ function useKeyActionContext(): {
 export function ApiKeyCreationAction({
   canReview = true,
   onChanged,
+  renderSetup,
 }: {
   canReview?: boolean;
   onChanged: () => void;
+  renderSetup?: (key: string) => ReactNode;
 }): JSX.Element | null {
   const user = useWidgetUser();
   return user.isPublic ? null : (
@@ -84,6 +86,7 @@ export function ApiKeyCreationAction({
       ownerId={user.id}
       canReview={canReview}
       onChanged={onChanged}
+      renderSetup={renderSetup}
     />
   );
 }
@@ -92,10 +95,12 @@ function BoundKeyCreation({
   ownerId,
   canReview,
   onChanged,
+  renderSetup,
 }: {
   ownerId: string;
   canReview: boolean;
   onChanged: () => void;
+  renderSetup?: (key: string) => ReactNode;
 }): JSX.Element {
   const { locale, logger, user, disabled, t, actionT } = useKeyActionContext();
   const nameId = useId();
@@ -288,6 +293,7 @@ function BoundKeyCreation({
                 {t("widget.create")}
               </Button>
             )}
+            {secret && renderSetup?.(secret)}
           </>
         )
       }

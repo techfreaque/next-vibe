@@ -19,6 +19,7 @@ export const translations: typeof enTranslations = {
     upgradeCta: "Débloquer l'API",
     createInactiveHint: "Choisissez une formule pour créer des clés.",
     docsLink: "Lire la documentation de l'API",
+    codingGuideLink: "Guide des outils de développement",
     back: "Retour",
     loading: "Chargement des clés API…",
     intro:
@@ -92,6 +93,7 @@ export const translations: typeof enTranslations = {
       config: "Configuration permanente",
       run: "Puis lancez-le",
       fields: "Paramètres",
+      credentials: "Fichier de la clé API",
       check: "Vérifier votre clé",
       request: "Première requête",
     },
@@ -109,13 +111,13 @@ export const translations: typeof enTranslations = {
         hint: "Enregistrez sous opencode.json dans votre projet, ou sous ~/.config/opencode/opencode.json pour tous vos projets. Ajoutez n'importe quel id de modèle à la table models.",
       },
       continue: {
-        hint: "Lance le CLI Continue. L'extension IDE lit ~/.continue/config.yaml : ajoutez-y la même entrée de modèle.",
+        hint: "Enregistrez le modèle dans la configuration locale de Continue et la clé dans son fichier .env. Sélectionnez le modèle dans l’extension VS Code. La commande ci-dessous est destinée à la CLI.",
       },
       aider: {
         hint: "Une seule commande. Aider attend openai/ devant l'id du modèle. Indiquez les fichiers à modifier après la commande, comme d'habitude.",
       },
       cline: {
-        hint: "Deux commandes avec le CLI Cline : enregistrez le fournisseur une fois, puis lancez cline.",
+        hint: "Dans les paramètres de Cline dans VS Code, choisissez OpenAI Compatible et collez les valeurs ci-dessous. Les commandes sont destinées à la CLI de Cline.",
       },
       openaiCompatible: {
         hint: "Tout outil ou SDK doté d'un champ URL de base. Les outils de type OpenAI prennent l'URL avec /v1. Les outils de type Anthropic prennent l'URL sans /v1. Même clé, mêmes modèles.",

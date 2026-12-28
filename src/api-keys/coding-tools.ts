@@ -80,6 +80,7 @@ export type SnippetKind =
   | "config"
   | "run"
   | "fields"
+  | "credentials"
   | "check"
   | "request";
 
@@ -303,7 +304,7 @@ opencode`,
       blocks: [
         {
           kind: "config",
-          filename: "config.yaml",
+          filename: "~/.continue/config.yaml",
           language: "yaml",
           code: `name: unbottled
 version: 1.0.0
@@ -317,11 +318,17 @@ models:
     roles: [chat, edit, apply]`,
         },
         {
+          kind: "credentials",
+          filename: "~/.continue/.env",
+          language: "bash",
+          code: `${API_KEY_ENV}="${key}"`,
+        },
+        {
           kind: "run",
           filename: "terminal",
           language: "bash",
           code: `${exportKey}
-cn --config ./config.yaml`,
+cn --config ~/.continue/config.yaml`,
         },
       ],
     },
@@ -349,6 +356,15 @@ aider --model openai/${model} --edit-format diff --no-show-model-warnings`,
       wire: "chat",
       tested: CODING_TOOLS_TESTED.cline,
       blocks: [
+        {
+          kind: "fields",
+          filename: "VS Code · Cline",
+          language: "text",
+          code: `API Provider: OpenAI Compatible
+Base URL: ${url}
+API Key: ${key}
+Model ID: ${model}`,
+        },
         {
           kind: "oneCommand",
           filename: "terminal",

@@ -70,6 +70,7 @@ import {
   type SnippetBlock,
 } from "./coding-tools";
 import {
+  API_CODING_GUIDE_PATH,
   API_DOCS_PATH,
   API_KEY_SPEND_LIMIT_MAX,
   API_KEY_SPEND_LIMIT_MIN,
@@ -427,6 +428,129 @@ function KeySpend({
   );
 }
 
+function ApiKeySetup({
+  baseUrl,
+  apiKey,
+}: {
+  baseUrl: string;
+  apiKey?: string;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const t = useWidgetTranslation<typeof apiKeysEndpoints.GET>();
+  const snippets = buildCodingToolSnippets({ baseUrl, apiKey });
+
+  return (
+    <Div className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm">
+      <Div className="grid min-w-0 gap-3 @lg:grid-cols-2">
+        <Div className="flex min-w-0 flex-col gap-1.5">
+          <Span className="text-sm font-semibold">
+            {t("widget.baseUrlTitle")}
+          </Span>
+          <CopyBlock
+            text={snippets.baseUrl}
+            copyLabel={t("widget.copy")}
+            copiedLabel={t("widget.copied")}
+          />
+          <P className="m-0 text-xs text-muted-foreground">
+            {t("widget.baseUrlHint")}
+          </P>
+        </Div>
+        <Div className="flex min-w-0 flex-col gap-1.5">
+          <Span className="text-sm font-semibold">
+            {t("widget.anthropicBaseUrlTitle")}
+          </Span>
+          <CopyBlock
+            text={snippets.anthropicBaseUrl}
+            copyLabel={t("widget.copy")}
+            copiedLabel={t("widget.copied")}
+          />
+          <P className="m-0 text-xs text-muted-foreground">
+            {t("widget.anthropicBaseUrlHint")}
+          </P>
+        </Div>
+      </Div>
+
+      <Div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+        <Span className="text-sm font-semibold">{t("widget.setupTitle")}</Span>
+        <Link
+          href={`/${locale}/${API_CODING_GUIDE_PATH}`}
+          className="text-sm font-medium text-primary hover:underline"
+        >
+          {t("widget.codingGuideLink")}
+        </Link>
+      </Div>
+      <P
+        className={
+          snippets.hasRealKey
+            ? "m-0 rounded-lg bg-primary/10 px-3 py-2 text-xs font-medium text-foreground"
+            : "m-0 text-xs text-muted-foreground"
+        }
+      >
+        {snippets.hasRealKey
+          ? t("widget.setupKeyFilled")
+          : t("widget.setupKeyMissing", {
+              placeholder: API_KEY_PLACEHOLDER,
+            })}
+      </P>
+      <Tabs defaultValue={snippets.tools.codex.name} className="min-w-0">
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
+          {CODING_TOOL_IDS.map((id) => (
+            <TabsTrigger
+              key={id}
+              value={snippets.tools[id].name}
+              className="h-9 px-3"
+            >
+              {snippets.tools[id].name}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {CODING_TOOL_IDS.map((id) => {
+          const tool = snippets.tools[id];
+          return (
+            <TabsContent key={id} value={tool.name} className="mt-3 min-w-0">
+              <Div className="flex min-w-0 flex-col gap-3">
+                <P className="m-0 text-sm text-muted-foreground">
+                  {t(`codingTools.tools.${id}.hint`)}
+                </P>
+                {tool.blocks.map((block) => (
+                  <SnippetCard
+                    key={`${id}-${block.kind}`}
+                    block={block}
+                    caption={t(`codingTools.blocks.${block.kind}`)}
+                    copyLabel={t("widget.copy")}
+                    copiedLabel={t("widget.copied")}
+                  />
+                ))}
+                <P className="m-0 text-xs text-muted-foreground">
+                  {tool.tested
+                    ? `${t("codingTools.tested", {
+                        name: tool.name,
+                        version: tool.tested.version,
+                      })}. `
+                    : ""}
+                  {t("codingTools.anyModel", {
+                    model: CODING_TOOL_MODEL,
+                    examples: CODING_TOOL_EXAMPLE_MODELS.join(", "),
+                  })}
+                </P>
+              </Div>
+            </TabsContent>
+          );
+        })}
+      </Tabs>
+      <P className="m-0 text-xs text-muted-foreground">
+        {t("widget.billingNote")} {t("widget.capNote")}
+      </P>
+      <Link
+        href={`/${locale}/${API_DOCS_PATH}`}
+        className="text-sm font-medium text-primary hover:underline"
+      >
+        {t("widget.docsLink")}
+      </Link>
+    </Div>
+  );
+}
+
 export function ApiKeysContainer(): JSX.Element {
   const data = useWidgetValue<typeof apiKeysEndpoints.GET>();
   const response = useWidgetResponse();
@@ -478,13 +602,6 @@ export function ApiKeysContainer(): JSX.Element {
   const needsVerification =
     data.apiUnlock.hold === ApiUnlockHold.PAYMENT_RISK &&
     data.apiUnlock.trustedCreditsLeft <= 0;
-  const snippets = admin
-    ? undefined
-    : buildCodingToolSnippets({
-        baseUrl: data.baseUrl,
-        apiKey: null,
-      });
-
   return (
     <WidgetShell layout={admin ? "page" : undefined} className="gap-4">
       <WidgetHeader
@@ -557,6 +674,11 @@ export function ApiKeysContainer(): JSX.Element {
         <ApiKeyCreationAction
           canReview={data.isPaid && !needsVerification}
           onChanged={refreshList}
+          renderSetup={
+            admin
+              ? undefined
+              : (key) => <ApiKeySetup baseUrl={data.baseUrl} apiKey={key} />
+          }
         />
         {!data.isPaid && !needsVerification && (
           <P className="m-0 text-xs text-muted-foreground">
@@ -634,120 +756,15 @@ export function ApiKeysContainer(): JSX.Element {
         </Div>
       )}
 
-      {snippets ? (
-        <Div className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm">
-          <Div className="grid min-w-0 gap-3 @lg:grid-cols-2">
-            <Div className="flex min-w-0 flex-col gap-1.5">
-              <Span className="text-sm font-semibold">
-                {t("widget.baseUrlTitle")}
-              </Span>
-              <CopyBlock
-                text={snippets.baseUrl}
-                copyLabel={t("widget.copy")}
-                copiedLabel={t("widget.copied")}
-              />
-              <P className="m-0 text-xs text-muted-foreground">
-                {t("widget.baseUrlHint")}
-              </P>
-            </Div>
-            <Div className="flex min-w-0 flex-col gap-1.5">
-              <Span className="text-sm font-semibold">
-                {t("widget.anthropicBaseUrlTitle")}
-              </Span>
-              <CopyBlock
-                text={snippets.anthropicBaseUrl}
-                copyLabel={t("widget.copy")}
-                copiedLabel={t("widget.copied")}
-              />
-              <P className="m-0 text-xs text-muted-foreground">
-                {t("widget.anthropicBaseUrlHint")}
-              </P>
-            </Div>
-          </Div>
-
-          <Span className="mt-2 text-sm font-semibold">
-            {t("widget.setupTitle")}
-          </Span>
-          <P
-            className={
-              snippets.hasRealKey
-                ? "m-0 rounded-lg bg-primary/10 px-3 py-2 text-xs font-medium text-foreground"
-                : "m-0 text-xs text-muted-foreground"
-            }
-          >
-            {snippets.hasRealKey
-              ? t("widget.setupKeyFilled")
-              : t("widget.setupKeyMissing", {
-                  placeholder: API_KEY_PLACEHOLDER,
-                })}
-          </P>
-          <Tabs defaultValue={snippets.tools.codex.name} className="min-w-0">
-            <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
-              {CODING_TOOL_IDS.map((id) => (
-                <TabsTrigger
-                  key={id}
-                  value={snippets.tools[id].name}
-                  className="h-9 px-3"
-                >
-                  {snippets.tools[id].name}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-            {CODING_TOOL_IDS.map((id) => {
-              const tool = snippets.tools[id];
-              return (
-                <TabsContent
-                  key={id}
-                  value={tool.name}
-                  className="mt-3 min-w-0"
-                >
-                  <Div className="flex min-w-0 flex-col gap-3">
-                    <P className="m-0 text-sm text-muted-foreground">
-                      {t(`codingTools.tools.${id}.hint`)}
-                    </P>
-                    {tool.blocks.map((block) => (
-                      <SnippetCard
-                        key={`${id}-${block.kind}`}
-                        block={block}
-                        caption={t(`codingTools.blocks.${block.kind}`)}
-                        copyLabel={t("widget.copy")}
-                        copiedLabel={t("widget.copied")}
-                      />
-                    ))}
-                    <P className="m-0 text-xs text-muted-foreground">
-                      {tool.tested
-                        ? `${t("codingTools.tested", {
-                            name: tool.name,
-                            version: tool.tested.version,
-                          })}. `
-                        : ""}
-                      {t("codingTools.anyModel", {
-                        model: CODING_TOOL_MODEL,
-                        examples: CODING_TOOL_EXAMPLE_MODELS.join(", "),
-                      })}
-                    </P>
-                  </Div>
-                </TabsContent>
-              );
-            })}
-          </Tabs>
-          <P className="m-0 text-xs text-muted-foreground">
-            {t("widget.billingNote")} {t("widget.capNote")}
-          </P>
-          <Link
-            href={`/${locale}/${API_DOCS_PATH}`}
-            className="text-sm font-medium text-primary hover:underline"
-          >
-            {t("widget.docsLink")}
-          </Link>
-        </Div>
-      ) : (
+      {admin ? (
         <Link
           href={`/${locale}/${API_DOCS_PATH}`}
           className="self-start text-sm font-medium text-primary hover:underline"
         >
           {t("widget.docsLink")}
         </Link>
+      ) : (
+        <ApiKeySetup baseUrl={data.baseUrl} />
       )}
     </WidgetShell>
   );

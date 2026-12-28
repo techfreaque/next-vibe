@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
     upgradeCta: "Aktifkan akses API",
     createInactiveHint: "Pilih paket untuk membuat kunci.",
     docsLink: "Baca dokumentasi API",
+    codingGuideLink: "Panduan alat pemrograman",
     back: "Kembali",
     loading: "Memuat kunci API…",
     intro:
@@ -91,6 +92,7 @@ export const translations: typeof enTranslations = {
       config: "Pengaturan permanen",
       run: "Lalu jalankan",
       fields: "Pengaturan",
+      credentials: "File kunci API",
       check: "Periksa kunci",
       request: "Permintaan pertama",
     },
@@ -108,13 +110,13 @@ export const translations: typeof enTranslations = {
         hint: "Simpan sebagai opencode.json di proyek, atau sebagai ~/.config/opencode/opencode.json agar berlaku untuk semua proyek. Tambahkan ID model ke pemetaan models.",
       },
       continue: {
-        hint: "Perintah ini menjalankan Continue CLI. Ekstensi IDE membaca ~/.continue/config.yaml. Tambahkan entri model yang sama ke file tersebut.",
+        hint: "Simpan model di konfigurasi lokal Continue dan kuncinya di file .env. Pilih model di ekstensi VS Code. Perintah di bawah ini untuk CLI.",
       },
       aider: {
         hint: "Cukup satu perintah. Aider memerlukan awalan openai/ pada ID model. Cantumkan file yang akan diedit setelah perintah seperti biasa.",
       },
       cline: {
-        hint: "Di Cline CLI, jalankan dua perintah. Simpan penyedia sekali, lalu jalankan cline.",
+        hint: "Buka pengaturan Cline di VS Code, pilih OpenAI Compatible, lalu tempel nilai di bawah ini. Perintah tersebut untuk Cline CLI.",
       },
       openaiCompatible: {
         hint: "Pakai alat atau SDK apa pun yang memiliki kolom URL dasar. Alat bergaya OpenAI memakai URL /v1, sedangkan alat bergaya Anthropic memakai URL tanpa /v1. Kunci dan modelnya sama.",
