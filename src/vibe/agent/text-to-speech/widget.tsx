@@ -1,5 +1,6 @@
 "use client";
 
+import { StoredFileLink } from "next-vibe/agent/chat/storage/stored-media";
 import { CONTENT_TIER_ORDER } from "next-vibe/agent/models/public-catalog/model-facts";
 import { tierName } from "next-vibe/agent/models/public-catalog/model-format";
 import {
@@ -15,7 +16,6 @@ import { Pause } from "next-vibe/ui/components/icons/Pause";
 import { Play } from "next-vibe/ui/components/icons/Play";
 import { Square } from "next-vibe/ui/components/icons/Square";
 import { Volume2 } from "next-vibe/ui/components/icons/Volume2";
-import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H2 } from "next-vibe/ui/components/typography";
 import { getUserActivation } from "next-vibe/ui/lib/media";
@@ -477,7 +477,7 @@ export function TextToSpeechContainer({
               >
                 <Square className="h-3 w-3" />
               </Button>
-              <ExternalLink
+              <StoredFileLink
                 href={currentAudioUrl}
                 download={`generated-speech.${
                   fileExtension(
@@ -496,7 +496,7 @@ export function TextToSpeechContainer({
                 >
                   <Download className="h-3 w-3" />
                 </Button>
-              </ExternalLink>
+              </StoredFileLink>
 
               {/* Progress bar */}
               <Div

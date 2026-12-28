@@ -11,10 +11,14 @@ import {
   mediaDownloadName,
 } from "next-vibe/agent/chat/storage/download-name";
 import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
+import {
+  StoredAudio,
+  StoredFileLink,
+  StoredVideo,
+} from "next-vibe/agent/chat/storage/stored-media";
 import { IMAGE_UPSCALER } from "next-vibe/agent/image-upscale/models";
 import { VideoFrameAction } from "next-vibe/agent/video-frame/frame-action";
 import { VideoUpscaleAction } from "next-vibe/agent/video-upscale/action";
-import { Audio } from "next-vibe/ui/components/audio";
 import { Button, buttonVariants } from "next-vibe/ui/components/button";
 import {
   Dialog,
@@ -47,7 +51,6 @@ import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
-import { Video } from "next-vibe/ui/components/video";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
@@ -212,7 +215,7 @@ export function StudioMedia({
         </ExternalLink>
       )}
       {kind === "video" && src && (
-        <Video
+        <StoredVideo
           src={src}
           controls
           playsInline
@@ -221,7 +224,7 @@ export function StudioMedia({
         />
       )}
       {isAudioKind(kind) && src && (
-        <Audio
+        <StoredAudio
           src={src}
           controls
           preload="metadata"
@@ -239,14 +242,14 @@ export function StudioMedia({
         </Span>
       )}
       {showDownload && (
-        <ExternalLink
+        <StoredFileLink
           href={href}
           download={transcript ? "transcript.txt" : (downloadName ?? true)}
           className={cn(tileButton, "self-start")}
         >
           <Download className="size-4" />
           {t("widget.download")}
-        </ExternalLink>
+        </StoredFileLink>
       )}
     </Div>
   );
@@ -336,7 +339,7 @@ function Preview({
           aria-label={t("widget.open")}
           className="relative block w-full overflow-hidden rounded-none bg-black @max-xl:absolute @max-xl:inset-0"
         >
-          <Video
+          <StoredVideo
             src={`${src}#t=0.1`}
             muted
             playsInline
@@ -358,7 +361,12 @@ function Preview({
           <Span className="inline-flex size-10 items-center justify-center rounded-xl border bg-background text-muted-foreground">
             <Icon className="size-5" />
           </Span>
-          <Audio src={src} controls preload="none" className="w-full min-w-0" />
+          <StoredAudio
+            src={src}
+            controls
+            preload="none"
+            className="w-full min-w-0"
+          />
         </Div>
       </>
     );
@@ -485,7 +493,7 @@ function HistoryCard({
           </P>
         )}
         {done && src && isAudioKind(item.kind) && (
-          <Audio
+          <StoredAudio
             src={src}
             controls
             preload="none"
@@ -618,7 +626,7 @@ function HistoryCard({
             </Button>
           )}
           {done && download && (
-            <ExternalLink
+            <StoredFileLink
               href={download}
               download={
                 item.transcript ? "transcript.txt" : (downloadName ?? true)
@@ -628,7 +636,7 @@ function HistoryCard({
               aria-label={t("widget.download")}
             >
               <Download className="size-4" />
-            </ExternalLink>
+            </StoredFileLink>
           )}
           {done && (
             <Link

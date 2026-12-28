@@ -5,14 +5,16 @@
 
 "use client";
 
-import { Audio } from "next-vibe/ui/components/audio";
+import {
+  StoredAudio,
+  StoredVideo,
+} from "next-vibe/agent/chat/storage/stored-media";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Card, CardContent } from "next-vibe/ui/components/card";
 import { Div } from "next-vibe/ui/components/div";
 import { Save } from "next-vibe/ui/components/icons/Save";
 import { Image } from "next-vibe/ui/components/image";
 import { Span } from "next-vibe/ui/components/span";
-import { Video } from "next-vibe/ui/components/video";
 import {
   useWidgetDisabled,
   useWidgetTranslation,
@@ -108,10 +110,10 @@ export function CortexSaveMediaWidget({
                 />
               )}
               {src && value.mimeType.startsWith("audio/") && (
-                <Audio controls src={src} className="h-10 w-full" />
+                <StoredAudio controls src={src} className="h-10 w-full" />
               )}
               {src && value.mimeType.startsWith("video/") && (
-                <Video
+                <StoredVideo
                   controls
                   playsInline
                   preload="metadata"

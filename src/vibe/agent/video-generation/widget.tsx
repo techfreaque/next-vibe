@@ -1,4 +1,8 @@
 "use client";
+import {
+  StoredFileLink,
+  StoredVideo,
+} from "next-vibe/agent/chat/storage/stored-media";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -8,10 +12,8 @@ import { Download } from "next-vibe/ui/components/icons/Download";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Video as VideoIcon } from "next-vibe/ui/components/icons/Video";
 import { Input } from "next-vibe/ui/components/input";
-import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H2 } from "next-vibe/ui/components/typography";
-import { Video } from "next-vibe/ui/components/video";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -633,7 +635,7 @@ export function VideoGenerationContainer({
           <Div className="flex flex-col gap-3">
             {/* Video player */}
             <Div className="relative rounded-xl overflow-hidden border bg-black group">
-              <Video
+              <StoredVideo
                 src={resolveMediaSrc(result.videoUrl)}
                 controls
                 className="w-full max-h-[400px] object-contain"
@@ -649,7 +651,7 @@ export function VideoGenerationContainer({
                   videoUrl={result.videoUrl}
                   className="shadow-lg"
                 />
-                <ExternalLink
+                <StoredFileLink
                   href={resolveMediaSrc(result.videoUrl)}
                   download="generated-video.mp4"
                   target="_blank"
@@ -664,7 +666,7 @@ export function VideoGenerationContainer({
                     <Download className="h-3.5 w-3.5" />
                     {t("post.download")}
                   </Button>
-                </ExternalLink>
+                </StoredFileLink>
               </Div>
             </Div>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { StoredFileLink } from "next-vibe/agent/chat/storage/stored-media";
 import {
   stableIntlLocale,
   toIntlLocale,
@@ -18,7 +19,6 @@ import { Download } from "next-vibe/ui/components/icons/Download";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
 import { Image } from "next-vibe/ui/components/image";
-import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H2 } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -709,7 +709,7 @@ export function ImageGenerationContainer({
                     variant="outline"
                     className="min-h-11"
                   >
-                    <ExternalLink
+                    <StoredFileLink
                       href={imageUrl}
                       download="generated-image.png"
                       target="_blank"
@@ -717,7 +717,7 @@ export function ImageGenerationContainer({
                     >
                       <Download className="size-4" aria-hidden="true" />
                       {t("post.download")}
-                    </ExternalLink>
+                    </StoredFileLink>
                   </Button>
                 )}
                 {resultSizeLabel && (

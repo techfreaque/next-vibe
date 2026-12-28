@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  StoredFileLink,
+  StoredVideo,
+} from "next-vibe/agent/chat/storage/stored-media";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -7,10 +11,8 @@ import { Download } from "next-vibe/ui/components/icons/Download";
 import { Frame } from "next-vibe/ui/components/icons/Frame";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Video as VideoIcon } from "next-vibe/ui/components/icons/Video";
-import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H2 } from "next-vibe/ui/components/typography";
-import { Video } from "next-vibe/ui/components/video";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -102,7 +104,7 @@ export function VideoFrameContainer({ field }: CustomWidgetProps): JSX.Element {
             /^(?:https?:\/\/|\/)/i.test(sourceUrl) &&
             /\.(?:mp4|webm|mov|m4v|mkv|avi|ogv)$/i.test(sourceFilename) ? (
               <Div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-2">
-                <Video
+                <StoredVideo
                   src={resolveMediaSrc(sourceUrl)}
                   muted
                   playsInline
@@ -199,14 +201,14 @@ export function VideoFrameContainer({ field }: CustomWidgetProps): JSX.Element {
                     {t("widget.useAsStart")}
                   </Button>
                 )}
-                <ExternalLink
+                <StoredFileLink
                   href={src}
                   download={true}
                   className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium hover:bg-muted"
                 >
                   <Download className="h-4 w-4" />
                   {t("widget.download")}
-                </ExternalLink>
+                </StoredFileLink>
               </Div>
             </Div>
           </Div>

@@ -1,11 +1,11 @@
 "use client";
 
+import { StoredFileLink } from "next-vibe/agent/chat/storage/stored-media";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Div } from "next-vibe/ui/components/div";
 import { Columns3 } from "next-vibe/ui/components/icons/Columns3";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
-import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H2 } from "next-vibe/ui/components/typography";
 import {
@@ -124,14 +124,14 @@ export function ImageConcatContainer({
               <Badge variant="outline" className="text-xs">
                 {t("widget.free")}
               </Badge>
-              <ExternalLink
+              <StoredFileLink
                 href={src}
                 download={true}
                 className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium hover:bg-muted"
               >
                 <Download className="h-4 w-4" />
                 {t("widget.download")}
-              </ExternalLink>
+              </StoredFileLink>
             </Div>
           </Div>
         )}

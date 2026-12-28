@@ -1,11 +1,13 @@
 "use client";
 
-import { Audio } from "next-vibe/ui/components/audio";
+import {
+  StoredAudio,
+  StoredVideo,
+} from "next-vibe/agent/chat/storage/stored-media";
 import { Div } from "next-vibe/ui/components/div";
 import { Iframe } from "next-vibe/ui/components/iframe";
 import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
-import { Video } from "next-vibe/ui/components/video";
 import { type JSX, useState } from "react";
 
 import type { CortexReadResponseOutput } from "../read/definition";
@@ -51,7 +53,7 @@ export function CortexMediaPreview({
       );
     case "audio":
       return (
-        <Audio
+        <StoredAudio
           src={media.url}
           aria-label={name}
           controls
@@ -62,7 +64,7 @@ export function CortexMediaPreview({
       );
     case "video":
       return (
-        <Video
+        <StoredVideo
           src={media.url}
           aria-label={name}
           controls
