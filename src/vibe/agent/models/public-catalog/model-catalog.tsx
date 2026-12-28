@@ -10,11 +10,15 @@
  * ModelCreditDisplay.
  */
 
+import type { ChatPriceBasis } from "next-vibe/agent/models/chat-price";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
-import { ModelCreditDisplay } from "next-vibe/agent/models/widget/model-credit-display";
+import {
+  ChatPriceContext,
+  ModelCreditDisplay,
+} from "next-vibe/agent/models/widget/model-credit-display";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Link } from "next-vibe/ui/components/link";
@@ -23,8 +27,12 @@ import { H2, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { JSX, ReactNode } from "react";
-import { useState } from "react";
+import { useContext, useEffect, useState } from "react";
 
+import { AnswerAveragesContext } from "@/credits/answer-averages-context";
+import { formatCreditColumn } from "@/products/credit-money";
+
+import { scopedTranslation } from "./i18n";
 import type { CatalogEntry, CatalogType } from "./model-catalog-entries";
 import { CATALOG_TYPE_ORDER } from "./model-catalog-entries";
 import { CONTENT_TIER_ORDER } from "./model-facts";
@@ -96,16 +104,65 @@ function groupEntries(entries: CatalogEntry[]): ContentGroup[] {
   }).filter((group) => group.count > 0);
 }
 
+/** The chat's own estimate for the first message of a new chat. */
+const NEW_CHAT: ChatPriceBasis = { turns: [], promptTokens: undefined };
+
+/**
+ * One basis for every row: the bold figure is what the chat says for the same
+ * model, and what comes on top stands small below. A chat model's short reply
+ * over the members' average (only where it is measured), a picture over one
+ * made from another picture.
+ */
+function PlainPrice({
+  entry,
+  locale,
+}: {
+  entry: CatalogEntry;
+  locale: CountryLanguage;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const averages = useContext(AnswerAveragesContext);
+  const average = entry.type === "text" ? averages?.[entry.modelId] : undefined;
+  return (
+    <Span className="flex shrink-0 flex-col items-end text-right text-base font-semibold tabular-nums">
+      <ChatPriceContext.Provider value={NEW_CHAT}>
+        <ModelCreditDisplay
+          modelId={entry.modelId}
+          variant="text"
+          interactive={false}
+          locale={locale}
+          rounded
+          numberOnly
+          moneyClassName="text-[15px] text-muted-foreground"
+        />
+      </ChatPriceContext.Provider>
+      {average !== undefined && (
+        <Span className="text-[15px] font-normal leading-snug text-muted-foreground">
+          {t("catalog.membersAverage")} {formatCreditColumn(average, locale)}
+        </Span>
+      )}
+      {entry.guidedCredits !== null && (
+        <Span className="text-[15px] font-normal leading-snug text-muted-foreground">
+          {t("catalog.withPicture")}{" "}
+          {formatCreditColumn(entry.guidedCredits, locale)}
+        </Span>
+      )}
+    </Span>
+  );
+}
+
 function EntryRow({
   entry,
   locale,
   link,
   showLab,
+  plain,
 }: {
   entry: CatalogEntry;
   locale: CountryLanguage;
   link: boolean;
   showLab: boolean;
+  plain: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const sub = [
@@ -115,11 +172,23 @@ function EntryRow({
       : t("catalog.context", {
           size: formatContextWindow(entry.contextWindow, locale),
         }),
+    plain && entry.clipSeconds !== null
+      ? new Intl.NumberFormat(toIntlLocale(locale), {
+          style: "unit",
+          unit: "second",
+          unitDisplay: "long",
+        }).format(entry.clipSeconds)
+      : null,
   ]
     .filter((part) => part !== null)
     .join(" · ");
-  const className =
-    "group flex flex-col gap-1 border-b border-border/60 px-1 py-2.5 text-sm min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between min-[480px]:gap-3";
+  const className = cn(
+    "group flex border-b border-border/60 px-1 py-2.5",
+    // The figure alone fits beside the name on every phone.
+    plain
+      ? "items-center justify-between gap-4 text-base"
+      : "flex-col gap-1 text-sm min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between min-[480px]:gap-3",
+  );
   const body = (
     <>
       <Span className="flex min-w-0 flex-col">
@@ -139,18 +208,27 @@ function EntryRow({
           )}
         </Span>
         {sub.length > 0 && (
-          <Span className="break-words text-xs text-muted-foreground">
+          <Span
+            className={cn(
+              "break-words text-muted-foreground",
+              plain ? "text-[15px] leading-snug" : "text-xs",
+            )}
+          >
             {sub}
           </Span>
         )}
       </Span>
-      <ModelCreditDisplay
-        modelId={entry.modelId}
-        variant="text"
-        interactive={false}
-        locale={locale}
-        className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground min-[480px]:text-right"
-      />
+      {plain ? (
+        <PlainPrice entry={entry} locale={locale} />
+      ) : (
+        <ModelCreditDisplay
+          modelId={entry.modelId}
+          variant="text"
+          interactive={false}
+          locale={locale}
+          className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground min-[480px]:text-right"
+        />
+      )}
     </>
   );
   const href = entry.slug === null ? null : modelHref(locale, entry.slug);
@@ -177,20 +255,30 @@ function ProviderBlock({
   provider,
   locale,
   link,
+  showAll,
+  plain,
 }: {
   tier: CatalogEntry["content"];
   provider: ProviderGroup;
   locale: CountryLanguage;
   link: boolean;
+  showAll: boolean;
+  plain: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [showLegacy, setShowLegacy] = useState(false);
-  const rows = showLegacy
-    ? [...provider.entries, ...provider.legacy]
-    : provider.entries;
+  const rows =
+    showLegacy || showAll
+      ? [...provider.entries, ...provider.legacy]
+      : provider.entries;
   return (
     <Div className="flex flex-col" data-group={`${tier}:${provider.id}`}>
-      <Div className="flex items-center gap-2 border-b border-border/70 pb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <Div
+        className={cn(
+          "flex items-center gap-2 border-b border-border/70 pb-1.5 font-semibold text-muted-foreground",
+          plain ? "text-[15px]" : "text-xs uppercase tracking-wider",
+        )}
+      >
         <Icon icon={provider.icon} className="h-4 w-4" />
         {provider.label}
       </Div>
@@ -202,10 +290,11 @@ function ProviderBlock({
             locale={locale}
             link={link}
             showLab={false}
+            plain={plain}
           />
         ))}
       </Div>
-      {provider.legacy.length > 0 && (
+      {provider.legacy.length > 0 && !showAll && (
         <Div className="pt-1">
           <Button
             type="button"
@@ -214,7 +303,10 @@ function ProviderBlock({
             data-legacy-toggle={`${tier}:${provider.id}`}
             aria-expanded={showLegacy}
             onClick={() => setShowLegacy(!showLegacy)}
-            className="h-9 px-1 text-xs text-muted-foreground hover:text-foreground"
+            className={cn(
+              "px-1 text-muted-foreground hover:text-foreground",
+              plain ? "h-11 text-[15px]" : "h-9 text-xs",
+            )}
           >
             {showLegacy
               ? t("catalog.hideLegacy")
@@ -228,12 +320,18 @@ function ProviderBlock({
 
 function GroupBody({
   group,
+  type,
   locale,
   link,
+  showAll,
+  plain,
 }: {
   group: ContentGroup;
+  type: CatalogType;
   locale: CountryLanguage;
   link: boolean;
+  showAll: boolean;
+  plain: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
@@ -252,13 +350,31 @@ function GroupBody({
           <H2 className="m-0 border-none pb-0 text-2xl font-bold tracking-tight">
             {tierName(group.tier, locale)}
           </H2>
-          <Span className="text-sm font-medium tabular-nums text-muted-foreground">
+          <Span
+            className={cn(
+              "font-medium tabular-nums text-muted-foreground",
+              plain ? "text-[15px]" : "text-sm",
+            )}
+          >
             {t("catalog.count", { count: group.count })}
           </Span>
         </Div>
-        <P className="m-0 text-sm text-muted-foreground">
-          {tierLine(group.tier, locale)}
-        </P>
+        <Div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <P
+            className={cn(
+              "m-0 text-muted-foreground",
+              // A price list on a phone shows prices on the first screen.
+              plain ? "text-[15px] max-sm:hidden" : "text-sm",
+            )}
+          >
+            {tierLine(group.tier, locale)}
+          </P>
+          {plain && (
+            <Span className="text-[15px] font-medium">
+              {t(`catalog.unit.${type}`)}
+            </Span>
+          )}
+        </Div>
       </Div>
       {group.providers.map((provider) => (
         <ProviderBlock
@@ -267,6 +383,8 @@ function GroupBody({
           provider={provider}
           locale={locale}
           link={link}
+          showAll={showAll}
+          plain={plain}
         />
       ))}
     </Div>
@@ -289,6 +407,12 @@ export interface ModelCatalogProps {
    * Default (inset) is for use inside a card.
    */
   flush?: boolean;
+  /** Older models stand in the list too, e.g. while searching. */
+  showAll?: boolean;
+  /** Rounded prices in the page's own type instead of exact figures. */
+  plain?: boolean;
+  /** Told which list is open, so the text around it can fit. */
+  onShow?: (shown: CatalogType | "extra") => void;
   className?: string;
 }
 
@@ -299,6 +423,9 @@ export function ModelCatalog({
   emptyText,
   extraTab,
   flush = false,
+  showAll = false,
+  plain = false,
+  onShow,
   className,
 }: ModelCatalogProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -314,6 +441,10 @@ export function ModelCatalog({
       : (types[0] ?? "text");
   const entries = entriesByType[current] ?? [];
   const showModels = !extraActive;
+  const shown = extraActive ? "extra" : current;
+  useEffect(() => {
+    onShow?.(shown);
+  }, [onShow, shown]);
 
   return (
     <Div className={cn("flex flex-col", className)} data-catalog="rows">
@@ -341,9 +472,10 @@ export function ModelCatalog({
                 setActiveType(type);
                 setExtraActive(false);
               }}
-              className={
-                showModels && type === current ? PILL_ACTIVE : PILL_IDLE
-              }
+              className={cn(
+                showModels && type === current ? PILL_ACTIVE : PILL_IDLE,
+                plain && "text-[15px]",
+              )}
             >
               {t(`catalog.types.${type}`)}
             </Button>
@@ -357,7 +489,10 @@ export function ModelCatalog({
               data-type="extra"
               aria-selected={extraActive}
               onClick={() => setExtraActive(true)}
-              className={extraActive ? PILL_ACTIVE : PILL_IDLE}
+              className={cn(
+                extraActive ? PILL_ACTIVE : PILL_IDLE,
+                plain && "text-[15px]",
+              )}
             >
               {extraTab.label}
             </Button>
@@ -378,8 +513,11 @@ export function ModelCatalog({
             <GroupBody
               key={group.tier}
               group={group}
+              type={current}
               locale={locale}
               link={linkModels}
+              showAll={showAll}
+              plain={plain}
             />
           ))}
         </Div>

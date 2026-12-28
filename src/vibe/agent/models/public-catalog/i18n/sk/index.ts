@@ -513,6 +513,17 @@ export const translations: typeof enTranslations = {
   chatPrompt:
     "V čom vynikáš? Ukáž mi to na jednom krátkom, konkrétnom príklade.",
   catalog: {
+    membersAverage: "priemer predplatiteľov",
+    withPicture: "podľa obrázka",
+    unit: {
+      text: "Kredity za krátku odpoveď",
+      tts: "Kredity za 1 000 znakov",
+      stt: "Kredity za minútu zvuku",
+      image: "Kredity za obrázok",
+      audio: "Kredity za skladbu",
+      video: "Kredity za klip",
+      feature: "Kredity",
+    },
     typesLabel: "Typ modelu",
     types: {
       text: "Chat",

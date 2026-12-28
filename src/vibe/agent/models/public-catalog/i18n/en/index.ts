@@ -499,6 +499,17 @@ export const translations = {
   },
   chatPrompt: "What are you best at? Show me in one short, concrete example.",
   catalog: {
+    membersAverage: "members’ average",
+    withPicture: "from a picture",
+    unit: {
+      text: "Credits per short reply",
+      tts: "Credits per 1,000 characters",
+      stt: "Credits per minute of audio",
+      image: "Credits per image",
+      audio: "Credits per track",
+      video: "Credits per clip",
+      feature: "Credits",
+    },
     typesLabel: "Model type",
     types: {
       text: "Chat",

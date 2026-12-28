@@ -494,6 +494,17 @@ export const translations: typeof enTranslations = {
   },
   chatPrompt: "तुम किस काम में सबसे अच्छे हो? एक छोटे, ठोस उदाहरण से दिखाओ।",
   catalog: {
+    membersAverage: "सदस्यों का औसत",
+    withPicture: "तस्वीर से",
+    unit: {
+      text: "एक छोटे जवाब के क्रेडिट",
+      tts: "1,000 अक्षरों के क्रेडिट",
+      stt: "एक मिनट ऑडियो के क्रेडिट",
+      image: "एक तस्वीर के क्रेडिट",
+      audio: "एक ट्रैक के क्रेडिट",
+      video: "एक क्लिप के क्रेडिट",
+      feature: "क्रेडिट",
+    },
     typesLabel: "मॉडल का प्रकार",
     types: {
       text: "चैट",

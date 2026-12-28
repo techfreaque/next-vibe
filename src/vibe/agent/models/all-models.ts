@@ -48,11 +48,9 @@ import {
   apiProviderDisplayNames,
   calculateCreditCost,
   isApiProviderAvailable,
-  isModelProviderAvailable,
   isProviderSellable,
   type ModelDefinition,
   type ModelOptionBase,
-  modelProviders,
 } from "./models";
 
 /**
@@ -116,6 +114,15 @@ export function getUnavailableModelIds(
   return new Set([...all].filter((id) => !available.has(id)));
 }
 
+const modelNames = new Map<string, string>(
+  allModelOptions.map(({ id, name }) => [id, name]),
+);
+
+/** Plain name of any model id, whatever the model makes. */
+export function findModelName(modelId: string): string | undefined {
+  return modelNames.get(modelId);
+}
+
 export function getModelDisplayName(
   model: AnyModelOption,
   isAdmin: boolean,
@@ -174,70 +181,10 @@ export function getModelCost(
   );
 }
 
-export function getAvailableProviderCount(
-  isAdmin: boolean,
-  availability: AgentEnvAvailability,
-): number {
-  if (isAdmin) {
-    return Object.keys(modelProviders).length;
-  }
-  const availableProviderIds = new Set<string>();
-  for (const def of allModelDefinitions) {
-    const publicProviders = def.providers.filter((p) => !p.adminOnly);
-    for (const p of publicProviders) {
-      const option = allModelOptions.find((m) => m.id === p.id);
-      if (option && isModelProviderAvailable(option, availability)) {
-        availableProviderIds.add(def.by);
-        break;
-      }
-    }
-  }
-  return availableProviderIds.size;
-}
-
 export interface ModelCountsByContentLevel {
   mainstream: number;
   open: number;
   uncensored: number;
-}
-
-export function getAvailableModelCountsByContentLevel(
-  isAdmin: boolean,
-  availability: AgentEnvAvailability,
-): ModelCountsByContentLevel {
-  const counts: ModelCountsByContentLevel = {
-    mainstream: 0,
-    open: 0,
-    uncensored: 0,
-  };
-
-  for (const def of allModelDefinitions) {
-    const visibleProviders = isAdmin
-      ? def.providers
-      : def.providers.filter((p) => !p.adminOnly);
-    if (visibleProviders.length === 0) {
-      continue;
-    }
-    if (
-      !isAdmin &&
-      !visibleProviders.some((p) => {
-        const option = allModelOptions.find((m) => m.id === p.id);
-        return option ? isModelProviderAvailable(option, availability) : false;
-      })
-    ) {
-      continue;
-    }
-
-    if (def.content === ContentLevel.MAINSTREAM) {
-      counts.mainstream++;
-    } else if (def.content === ContentLevel.OPEN) {
-      counts.open++;
-    } else if (def.content === ContentLevel.UNCENSORED) {
-      counts.uncensored++;
-    }
-  }
-
-  return counts;
 }
 
 // ============================================

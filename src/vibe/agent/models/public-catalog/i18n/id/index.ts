@@ -506,6 +506,17 @@ export const translations: typeof enTranslations = {
   chatPrompt:
     "Apa keahlian terbaikmu? Tunjukkan dalam satu contoh singkat dan konkret.",
   catalog: {
+    membersAverage: "rata-rata pelanggan",
+    withPicture: "dari gambar",
+    unit: {
+      text: "Kredit per jawaban singkat",
+      tts: "Kredit per 1.000 karakter",
+      stt: "Kredit per menit audio",
+      image: "Kredit per gambar",
+      audio: "Kredit per lagu",
+      video: "Kredit per klip",
+      feature: "Kredit",
+    },
     typesLabel: "Jenis model",
     types: {
       text: "Chat",

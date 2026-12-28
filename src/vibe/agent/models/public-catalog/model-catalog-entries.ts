@@ -15,6 +15,7 @@ import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
 import { ModelUtility } from "next-vibe/agent/models/enum";
 import {
   type AnyModelId,
+  chargeForRouteCredits,
   getProviderPrice,
   isApiProviderAvailable,
   isProviderSellable,
@@ -63,6 +64,10 @@ export interface CatalogEntry {
   sortPrice: number;
   /** Context window size in tokens (chat only); formatted at render time per locale */
   contextWindow: number | null;
+  /** Length of the clip the price is for (video only) */
+  clipSeconds: number | null;
+  /** Credits when a picture is sent along as a guide (image only) */
+  guidedCredits: number | null;
   /** Slug of the public /models/<slug> page; null when not publicly visible */
   slug: string | null;
 }
@@ -102,6 +107,19 @@ export function visibleProviders(
 /** URL slug for a model-definition key (the model id), same rule as chat. */
 export function toDefinitionSlug(defKey: string): string {
   return toModelSlug(defKey);
+}
+
+/** A picture sent along costs extra on some routes. */
+function guidedCredits(provider: ModelProviderConfig): number | null {
+  return "creditCostPerImage" in provider &&
+    provider.creditCostPerImage !== undefined &&
+    "creditCostPerReferenceImage" in provider &&
+    provider.creditCostPerReferenceImage
+    ? chargeForRouteCredits(
+        provider,
+        provider.creditCostPerImage + provider.creditCostPerReferenceImage,
+      )
+    : null;
 }
 
 export function listCatalogEntries(
@@ -148,6 +166,9 @@ export function listCatalogEntries(
       sortPrice: getProviderPrice(first),
       contextWindow:
         type === "text" && def.contextWindow > 0 ? def.contextWindow : null,
+      clipSeconds:
+        type === "video" ? (first.defaultDurationSeconds ?? null) : null,
+      guidedCredits: guidedCredits(first),
       slug:
         type === "text"
           ? publicChatId === undefined

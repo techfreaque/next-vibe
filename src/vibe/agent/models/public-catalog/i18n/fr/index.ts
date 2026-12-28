@@ -514,6 +514,17 @@ export const translations: typeof enTranslations = {
   chatPrompt:
     "Dans quoi êtes-vous le meilleur ? Montrez-le-moi avec un exemple court et concret.",
   catalog: {
+    membersAverage: "moyenne des membres",
+    withPicture: "à partir d’une image",
+    unit: {
+      text: "Crédits par réponse courte",
+      tts: "Crédits pour 1 000 caractères",
+      stt: "Crédits par minute d'audio",
+      image: "Crédits par image",
+      audio: "Crédits par morceau",
+      video: "Crédits par clip",
+      feature: "Crédits",
+    },
     typesLabel: "Type de modèle",
     types: {
       text: "Chat",

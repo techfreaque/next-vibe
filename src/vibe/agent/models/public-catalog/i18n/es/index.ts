@@ -514,6 +514,17 @@ export const translations: typeof enTranslations = {
   },
   chatPrompt: "¿En qué destacas? Muéstramelo con un ejemplo breve y concreto.",
   catalog: {
+    membersAverage: "media de los miembros",
+    withPicture: "a partir de una imagen",
+    unit: {
+      text: "Créditos por respuesta corta",
+      tts: "Créditos por cada 1000 caracteres",
+      stt: "Créditos por minuto de audio",
+      image: "Créditos por imagen",
+      audio: "Créditos por pista",
+      video: "Créditos por clip",
+      feature: "Créditos",
+    },
     typesLabel: "Tipo de modelo",
     types: {
       text: "Chat",
