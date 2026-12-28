@@ -17,7 +17,7 @@ const BARE_FILES: readonly (readonly [RegExp, string])[] = [
   [/^iVBORw0KGg/, "image/png"],
   [/^\/9j\//, "image/jpeg"],
   [/^R0lGOD/, "image/gif"],
-  [/^UklGR.{10}V0VCU/, "image/webp"],
+  [/^UklGR.{6}XRUJQ/, "image/webp"],
   [/^UklGR/, "audio/wav"],
   [/^(?:SUQz|\/\/[su][A-Za-z0-9+/])/, "audio/mpeg"],
   [/^T2dnUw/, "audio/ogg"],

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { TINY_PNG } from "../../testing/e2e-seed";
+import { fileTypeFromStart } from "../inline-media";
 import { checkInlineFile } from "./check-file";
 
 const PNG = TINY_PNG.toString("base64");
@@ -36,6 +37,19 @@ describe("file inside a message row", () => {
     expect(kind(encode("just text"), "application/pdf")).toBe("wrongType");
     expect(kind(PNG, undefined)).toBe("wrongType");
     expect(kind(PNG, "picture")).toBe("wrongType");
+  });
+
+  it("tells a WebP picture from a WAV sound", () => {
+    const riff = (format: string): string =>
+      Buffer.concat([
+        Buffer.from("RIFF"),
+        Buffer.from([0x24, 0xf8, 0x01, 0x00]),
+        Buffer.from(`${format}rest`),
+      ]).toString("base64");
+    expect(fileTypeFromStart(riff("WEBP"))).toBe("image/webp");
+    expect(fileTypeFromStart(riff("WAVE"))).toBe("audio/wav");
+    expect(kind(riff("WEBP"), "image/webp")).toBe("file");
+    expect(kind(riff("WAVE"), "audio/x-wav")).toBe("file");
   });
 
   it("knows the names one format goes by", () => {
