@@ -139,16 +139,8 @@ async function openThread(
     .locator('[data-tour="root-folders"]')
     .filter({ visible: true });
   if ((page.viewportSize()?.width ?? 0) < 640 && (await sidebar.count()) > 0) {
-    // It closes by itself once the page hydrates, or on its button.
-    await sidebar
-      .first()
-      .waitFor({ state: "hidden", timeout: 5000 })
-      .catch(() =>
-        page
-          .getByRole("button", { name: /sidebar/iu })
-          .first()
-          .click(),
-      );
+    // It closes by itself once the page hydrates. Its button toggles, so a
+    // press on a slow machine would open it again.
     await sidebar.first().waitFor({ state: "hidden" });
   }
 }
