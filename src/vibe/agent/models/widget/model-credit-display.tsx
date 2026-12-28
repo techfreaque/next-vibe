@@ -124,8 +124,6 @@ export interface ModelCreditDisplayProps {
   viewerIsOwner?: boolean;
   /** Beside a model name, for choosing a model: whole credits per answer. */
   perAnswer?: boolean;
-  /** Only All Modes still asks for the bare figure; goes with its next edit. */
-  compareChatPrices?: boolean;
 
   /** Lists for people: always 2 decimals. The model page has the rest. */
   rounded?: boolean;
@@ -230,16 +228,13 @@ export function ModelCreditDisplay({
   moneyClassName,
   viewerIsOwner = false,
   perAnswer = false,
-  compareChatPrices = false,
   rounded = false,
   numberOnly = false,
 }: ModelCreditDisplayProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const currentChatPrice = useContext(ChatPriceContext);
   const chatPrice =
-    (perAnswer || compareChatPrices) && !currentChatPrice?.turns.length
-      ? undefined
-      : currentChatPrice;
+    perAnswer && !currentChatPrice?.turns.length ? undefined : currentChatPrice;
   const average = useContext(AnswerAveragesContext)?.[modelId];
   const priceLocale = usePriceLocale(locale);
   const numberFormatter = creditNumberFormat(locale);
@@ -723,10 +718,6 @@ export function ModelCreditDisplay({
     costText = shown(costCredits);
   }
 
-  if (compareChatPrices && model && subscription === null) {
-    costText = formatCreditEstimate(costCredits, locale, 2);
-  }
-
   if (perAnswer && perMessage) {
     costText = formatAnswerPriceLabel(costCredits, locale);
   }
@@ -807,13 +798,13 @@ export function ModelCreditDisplay({
   );
 }
 
-/** The dot moves to the next line together with the estimate. */
-const ESTIMATE_SEPARATOR = " \u00B7\u00A0";
+const ESTIMATE_SEPARATOR = "\u00B7\u00A0";
 
 /**
  * What an answer costs, right behind a model name and in its line:
  * "Kimi K3 · ~5 credits per answer". Plain text, so that it fits into the
- * button of a picker row and wraps between words with the name.
+ * button of a picker row. The dot and the estimate move to the next line as one
+ * piece; only a line too short for them breaks them.
  */
 export function AnswerEstimate({
   id,
@@ -825,14 +816,17 @@ export function AnswerEstimate({
 }): JSX.Element {
   return (
     <>
-      {ESTIMATE_SEPARATOR}
-      <Span id={id}>
-        <ViewerModelCreditDisplay
-          {...props}
-          variant="text"
-          perAnswer
-          interactive={false}
-        />
+      {" "}
+      <Span className="inline-block max-w-full">
+        {ESTIMATE_SEPARATOR}
+        <Span id={id}>
+          <ViewerModelCreditDisplay
+            {...props}
+            variant="text"
+            perAnswer
+            interactive={false}
+          />
+        </Span>
       </Span>
     </>
   );
