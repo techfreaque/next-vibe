@@ -10,6 +10,7 @@ import { platformKv } from "../../cortex/db";
 import type { ApiProvider } from "../../models/models";
 import type { EndedRoute } from "../../route-availability";
 import { chatModelDefinitions, ChatModelId } from "../models-definitions";
+import { rememberEndedRoute } from "./ended-route-cache";
 import { type EndedRouteCode, endedRouteCodeSchema } from "./ended-route-code";
 
 const KEY_PREFIX = "ended-model-route:";
@@ -60,6 +61,7 @@ export async function recordEndedRoute(
       .values({ key, value: code })
       .onConflictDoNothing()
       .returning({ key: platformKv.key });
+    rememberEndedRoute({ apiProvider, providerModel, code });
     if (claimed) {
       let recentPeople: number | null = null;
       try {

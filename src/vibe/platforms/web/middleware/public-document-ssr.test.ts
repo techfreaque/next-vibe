@@ -219,28 +219,13 @@ it("renders marked public documents without a lead or optional database reads", 
     );
     expect(guest.leadId).toBe(existing.leadId);
   }
-  const inference = await import("next-vibe/remote-connection/inference-state");
-  const getState = spyOn(
-    inference,
-    "getInstanceInferenceState",
-  ).mockResolvedValue({
-    hasSystem: true,
-    forceSystem: true,
-  });
-  const connectedAvailability = await getEnvAvailability();
-  expect(connectedAvailability).toMatchObject({
-    nanoGPT: true,
-    unbottledSystem: true,
-    unbottledForce: true,
-  });
-  expect(connectedAvailability.endedRoutes).toBeUndefined();
-  expect(getState).toHaveBeenCalledTimes(1);
-  getState.mockRestore();
 });
 
-it("retains the last successful retirement read across independent availability failures", async () => {
+it("shares provider retirement reads and retains them across independent availability failures", async () => {
   const { getEnvAvailability } =
     await import("next-vibe/agent/env-availability");
+  const { rememberEndedRoute } =
+    await import("next-vibe/agent/ai-stream/providers/ended-route-cache");
   const endedRouteState =
     await import("next-vibe/agent/ai-stream/providers/ended-route-state");
   const inference = await import("next-vibe/remote-connection/inference-state");
@@ -258,25 +243,26 @@ it("retains the last successful retirement read across independent availability 
   const previousLogTarget = process.env["VIBE_LOG_TARGET"];
   process.env["VIBE_LOG_TARGET"] = "db";
   const retirementError = new Error("Retirement read unavailable");
+  let now = Date.now();
+  const clock = spyOn(Date, "now").mockImplementation(() => now);
+  const refreshStarted = Promise.withResolvers<void>();
+  const refresh = Promise.withResolvers<EndedRoute[]>();
   try {
-    connection.mockRejectedValueOnce(new Error("Connection read unavailable"));
-    retirements.mockResolvedValueOnce([retiredRoute]);
-    expect(await getEnvAvailability()).toMatchObject({
-      nanoGPT: true,
-      unbottledSystem: false,
-      unbottledForce: false,
-      endedRoutes: [retiredRoute],
-    });
-    expect(persist).not.toHaveBeenCalled();
-
     connection.mockResolvedValue({ hasSystem: true, forceSystem: true });
     retirements.mockRejectedValueOnce(retirementError);
-    expect(await getEnvAvailability()).toMatchObject({
-      nanoGPT: true,
-      unbottledSystem: true,
-      unbottledForce: true,
-      endedRoutes: [retiredRoute],
-    });
+    const cold = await Promise.all([
+      getEnvAvailability(),
+      getEnvAvailability(),
+    ]);
+    for (const availability of cold) {
+      expect(availability).toMatchObject({
+        nanoGPT: true,
+        unbottledSystem: true,
+        unbottledForce: true,
+      });
+      expect(availability.endedRoutes).toBeUndefined();
+    }
+    expect(retirements).toHaveBeenCalledTimes(1);
     expect(persist).toHaveBeenCalledTimes(1);
     expect(persist.mock.calls[0]?.slice(0, 3)).toEqual([
       "error",
@@ -284,11 +270,52 @@ it("retains the last successful retirement read across independent availability 
       retirementError,
     ]);
 
-    retirements.mockResolvedValueOnce([]);
-    expect((await getEnvAvailability()).endedRoutes).toBeUndefined();
+    now += 5_000;
+    retirements.mockImplementationOnce(() => {
+      refreshStarted.resolve();
+      return refresh.promise;
+    });
+    const stale = await Promise.all([
+      getEnvAvailability(),
+      getEnvAvailability(),
+    ]);
+    expect(stale.every(({ endedRoutes }) => endedRoutes === undefined)).toBe(
+      true,
+    );
+    await refreshStarted.promise;
+    expect(retirements).toHaveBeenCalledTimes(2);
+    rememberEndedRoute(retiredRoute);
+    expect((await getEnvAvailability()).endedRoutes).toEqual([retiredRoute]);
+
+    refresh.resolve([]);
+    connection.mockRejectedValueOnce(new Error("Connection read unavailable"));
+    expect(await getEnvAvailability()).toMatchObject({
+      nanoGPT: true,
+      unbottledSystem: false,
+      unbottledForce: false,
+      endedRoutes: [retiredRoute],
+    });
+
+    now += 5_000;
     retirements.mockRejectedValueOnce(retirementError);
+    expect(await getEnvAvailability()).toMatchObject({
+      unbottledSystem: true,
+      unbottledForce: true,
+      endedRoutes: [retiredRoute],
+    });
+    await Bun.sleep(0);
+    expect(persist).toHaveBeenCalledTimes(2);
+    expect((await getEnvAvailability()).endedRoutes).toEqual([retiredRoute]);
+
+    now += 5_000;
+    retirements.mockResolvedValueOnce([]);
+    await getEnvAvailability();
+    await Bun.sleep(0);
     expect((await getEnvAvailability()).endedRoutes).toBeUndefined();
+    expect(retirements).toHaveBeenCalledTimes(4);
   } finally {
+    refresh.resolve([]);
+    clock.mockRestore();
     connection.mockRestore();
     retirements.mockRestore();
     persist.mockRestore();
@@ -344,7 +371,10 @@ it("keeps a protected account lookup refused and identifies the crawler document
     const result = await UserRepository.getUserByAuth(
       { roles: [UserRole.ADMIN] },
       defaultLocale,
-      { ...logger, error: report },
+      {
+        ...logger,
+        error: report,
+      },
     );
     expect(result.success).toBe(false);
     expect(report).toHaveBeenCalledWith(

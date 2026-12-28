@@ -273,20 +273,18 @@ export function buildMissingKeyMessage(
   return `${info.label} API key not configured. Add ${info.envKey}=<your-key> to your .env file. Get your key at ${info.url}`;
 }
 
-let lastKnownEndedRoutes: readonly EndedRoute[] = [];
-
 async function getEndedRouteAvailability(): Promise<readonly EndedRoute[]> {
   try {
-    const { readEndedRoutes } =
-      await import("./ai-stream/providers/ended-route-state");
-    lastKnownEndedRoutes = await readEndedRoutes();
+    const { getCachedEndedRoutes } =
+      await import("./ai-stream/providers/ended-route-cache");
+    return await getCachedEndedRoutes();
   } catch (error) {
     createEndpointLogger(false, defaultLocale).error(
       "[Model routes] Could not read provider retirements",
       error instanceof Error ? error : String(error),
     );
+    return [];
   }
-  return lastKnownEndedRoutes;
 }
 
 async function getConnectedInferenceAvailability(): Promise<
