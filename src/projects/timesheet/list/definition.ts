@@ -57,7 +57,9 @@ import timesheetUpdate from "../[entryId]/update/definition";
 import { PROJECTS_TIMESHEETS_ALIAS } from "./constants";
 
 const TimesheetCollectionControls = lazyWidget(() =>
-  import("./widget").then((module) => ({ default: module.TimesheetCollectionControls })),
+  import("./widget").then((module) => ({
+    default: module.TimesheetCollectionControls,
+  })),
 );
 
 const TimesheetListWidgetLazy = lazyWidget(() =>

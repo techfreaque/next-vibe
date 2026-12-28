@@ -25,6 +25,7 @@ import {
   projectsAllowedRoles,
   projectsErrorTypes,
 } from "../../../shared/definition-shared";
+import { projectViewMutationOptions } from "../../../shared/refresh";
 import {
   projectEditableFields,
   projectStatusField,
@@ -50,14 +51,7 @@ const { PATCH } = createEndpoint({
   allowedRoles: projectsAllowedRoles,
   ui: { kind: "action", recordOf: "project", scope: "company" },
 
-  options: {
-    mutationOptions: {
-      onSuccess: async ({ logger }) => {
-        const { refreshProjectViews } = await import("../../../shared/refresh");
-        await refreshProjectViews(logger);
-      },
-    },
-  },
+  options: { mutationOptions: projectViewMutationOptions },
 
   fields: customWidgetObject({
     render: ProjectUpdateWidgetLazy,

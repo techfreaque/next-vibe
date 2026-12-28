@@ -84,12 +84,15 @@ export function TimeOffTypeListWidget(): JSX.Element {
           values={HrStatusFilterDB}
           current={status}
           label={(value) => t(value)}
-          onSelect={(value) =>
-            form?.setValue("status", value, { shouldDirty: true })
-          }
+          onSelect={(value) => {
+            form?.setValue("page", 1, { shouldDirty: true });
+            form?.setValue("status", value, { shouldDirty: true });
+          }}
         />
       }
       loaded={data !== undefined}
+      paging={data}
+      onPage={(page) => form?.setValue("page", page, { shouldDirty: true })}
       columns={[
         { id: "name", label: t("fields.name.label") },
         { id: "code", label: t("fields.code.label") },

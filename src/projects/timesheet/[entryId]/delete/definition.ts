@@ -25,6 +25,7 @@ import {
   projectsAllowedRoles,
   projectsErrorTypes,
 } from "../../../shared/definition-shared";
+import { projectViewMutationOptions } from "../../../shared/refresh";
 
 const TimesheetDeleteWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TimesheetDeleteWidget })),
@@ -44,6 +45,7 @@ const { DELETE } = createEndpoint({
   tags: ["tags.projects" as const, "tags.timesheet" as const],
   allowedRoles: projectsAllowedRoles,
   ui: { kind: "action", recordOf: "timesheet-entry", scope: "company" },
+  options: { mutationOptions: projectViewMutationOptions },
 
   fields: customWidgetObject({
     render: TimesheetDeleteWidgetLazy,

@@ -56,40 +56,44 @@ export function DepartmentListWidget(): JSX.Element {
     );
   };
 
-  const rows = (data?.departments ?? []).map((department) => ({
-    id: department.id,
-    title: department.path,
-    subtitle: [
-      department.managerName,
-      t("widget.headcount", { count: String(department.employeeCount) }),
-    ]
-      .filter(Boolean)
-      .join(" · "),
-    muted: !department.isActive,
-    onOpen: (): void => openEmployees(department),
-    cells: {
-      name: department.path,
-      code: department.code ?? "",
-      manager: department.managerName ?? "",
-      headcount: String(department.employeeCount),
-      actions:
-        interactive && data?.canWrite && !onPick ? (
-          <Div className="flex justify-end">
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={(event) => {
-                event?.stopPropagation();
-                edit(department);
-              }}
-            >
-              {t("widget.edit")}
-            </Button>
-          </Div>
-        ) : null,
-    },
-  }));
+  const rows = (data?.departments ?? []).map((department) => {
+    const actions =
+      interactive && data?.canWrite && !onPick ? (
+        <Div className="flex justify-end">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={(event) => {
+              event?.stopPropagation();
+              edit(department);
+            }}
+          >
+            {t("widget.edit")}
+          </Button>
+        </Div>
+      ) : null;
+    return {
+      actions,
+      id: department.id,
+      title: department.path,
+      subtitle: [
+        department.managerName,
+        t("widget.headcount", { count: String(department.employeeCount) }),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      muted: !department.isActive,
+      onOpen: (): void => openEmployees(department),
+      cells: {
+        name: department.path,
+        code: department.code ?? "",
+        manager: department.managerName ?? "",
+        headcount: String(department.employeeCount),
+        actions,
+      },
+    };
+  });
 
   return (
     <HrListShell
@@ -100,20 +104,24 @@ export function DepartmentListWidget(): JSX.Element {
       }
       onCreate={data?.canWrite && !onPick ? create : undefined}
       search={form?.watch("search") ?? ""}
-      onSearch={(value) =>
-        form?.setValue("search", value, { shouldDirty: true })
-      }
+      onSearch={(value) => {
+        form?.setValue("page", 1, { shouldDirty: true });
+        form?.setValue("search", value, { shouldDirty: true });
+      }}
       filters={
         <HrFilterChips
           values={HrStatusFilterDB}
           current={status}
           label={(value) => t(value)}
-          onSelect={(value) =>
-            form?.setValue("status", value, { shouldDirty: true })
-          }
+          onSelect={(value) => {
+            form?.setValue("page", 1, { shouldDirty: true });
+            form?.setValue("status", value, { shouldDirty: true });
+          }}
         />
       }
       loaded={data !== undefined}
+      paging={data}
+      onPage={(page) => form?.setValue("page", page, { shouldDirty: true })}
       columns={[
         { id: "name", label: t("fields.name.label") },
         { id: "code", label: t("fields.code.label") },

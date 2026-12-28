@@ -40,13 +40,16 @@ export function TimeOffBalanceWidget(): JSX.Element {
       cells: {
         employee: balance.employeeName,
         type: balance.typeName,
-        allocated: balance.remaining === null ? "" : String(balance.allocated),
-        taken: String(balance.taken),
-        pending: String(balance.pending),
+        allocated:
+          balance.remaining === null
+            ? ""
+            : amount(balance.allocated, balance.unit),
+        taken: amount(balance.taken, balance.unit),
+        pending: amount(balance.pending, balance.unit),
         remaining:
           balance.remaining === null
             ? t("widget.unlimited")
-            : String(balance.remaining),
+            : amount(balance.remaining, balance.unit),
       },
     };
   });

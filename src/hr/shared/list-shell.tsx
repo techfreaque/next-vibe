@@ -15,6 +15,10 @@ import {
   useWidgetLocale,
   useWidgetResponse,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  type ControlPanelPage,
+  ControlPanelPager,
+} from "next-vibe/unified-ui/templates/control-panel";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX, ReactNode } from "react";
 
@@ -28,6 +32,7 @@ export interface HrListRow {
   cells: Readonly<Record<string, ReactNode>>;
   onOpen?: () => void;
   muted?: boolean;
+  actions?: ReactNode;
 }
 
 /**
@@ -48,6 +53,8 @@ export function HrListShell({
   emptyTitle,
   emptyHint,
   hint,
+  paging,
+  onPage,
 }: {
   title: string;
   subtitle?: string;
@@ -62,6 +69,8 @@ export function HrListShell({
   emptyTitle: string;
   emptyHint?: string;
   hint?: string;
+  paging?: ControlPanelPage;
+  onPage?: (page: number) => void;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
@@ -91,6 +100,7 @@ export function HrListShell({
           {row.subtitle ? (
             <Span className="text-muted-foreground">{row.subtitle}</Span>
           ) : null}
+          {interactive ? row.actions : null}
         </Div>
       ))}
     </Div>
@@ -163,6 +173,15 @@ export function HrListShell({
             onOpen: interactive ? row.onOpen : undefined,
           }))}
           compact={compact}
+        />
+      )}
+      {interactive && paging && onPage && rows.length > 0 && (
+        <ControlPanelPager
+          locale={locale}
+          paging={paging}
+          rowCount={rows.length}
+          onPage={onPage}
+          disabled={read?.isLoading}
         />
       )}
     </WidgetShell>

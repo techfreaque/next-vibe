@@ -120,9 +120,10 @@ export function TaskListWidget(): JSX.Element {
       createLabel={data?.canWrite && !onPick ? t("widget.newTask") : undefined}
       onCreate={data?.canWrite && !onPick ? create : undefined}
       search={form?.watch("search") ?? ""}
-      onSearch={(value) =>
-        form?.setValue("search", value, { shouldDirty: true })
-      }
+      onSearch={(value) => {
+        form?.setValue("page", 1, { shouldDirty: true });
+        form?.setValue("search", value, { shouldDirty: true });
+      }}
       filters={
         <ProjectsFilterChips
           values={ProjectsScopeDB}
@@ -130,12 +131,15 @@ export function TaskListWidget(): JSX.Element {
           label={(value) =>
             value === ProjectsScope.MINE ? t("widget.myTasks") : t(value)
           }
-          onSelect={(value) =>
-            form?.setValue("scope", value, { shouldDirty: true })
-          }
+          onSelect={(value) => {
+            form?.setValue("page", 1, { shouldDirty: true });
+            form?.setValue("scope", value, { shouldDirty: true });
+          }}
         />
       }
       loaded={data !== undefined}
+      paging={data}
+      onPage={(page) => form?.setValue("page", page, { shouldDirty: true })}
       columns={[
         { id: "title", label: t("fields.title.label") },
         { id: "project", label: t("fields.projectId.label") },

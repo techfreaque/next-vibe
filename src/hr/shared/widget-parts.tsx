@@ -6,18 +6,27 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import {
+  useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
+  useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { type JSX, type ReactNode, useMemo } from "react";
 
+import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
+
 import {
+  TimeOffRequestScope,
   TimeOffRequestStatus,
   type TimeOffRequestStatusValue,
   TimeOffUnit,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
+import requestList from "../time-off/request/list/definition";
 
 /** Back to the previous page, when there is one. */
 export function HrBackButton(): JSX.Element | null {
@@ -128,6 +137,85 @@ export function TimeOffColumns({
       {children}
     </CollectionSlots>
   );
+}
+
+export function useTimeOffResult(requestId: string | undefined): {
+  current: ReturnType<typeof useTimeOffRequest>;
+  describe: (request: {
+    employeeName: string;
+    typeName: string;
+    startDate: string;
+    endDate: string;
+    amount: number;
+    unit: string;
+    status: typeof TimeOffRequestStatusValue;
+  }) => string;
+  open: (request: {
+    companyId: string;
+    employeeId: string;
+    status: typeof TimeOffRequestStatusValue;
+  }) => void;
+} {
+  const locale = useWidgetLocale();
+  const navigation = useWidgetNavigation();
+  const { t } = scopedTranslation.scopedT(locale);
+  const amount = useAmountLabel();
+  const current = useTimeOffRequest(requestId);
+  return {
+    current,
+    describe: (request) => {
+      const start = formatDocDate(request.startDate, locale);
+      const end = formatDocDate(request.endDate, locale);
+      const period = start === end ? start : `${start} – ${end}`;
+      return [
+        request.employeeName,
+        request.typeName,
+        period,
+        amount(request.amount, request.unit),
+        t(request.status),
+      ].join(" · ");
+    },
+    open: (request) => {
+      void import("../time-off/request/list/definition").then(
+        ({ default: list }) =>
+          navigation.push(list.GET, {
+            data: {
+              companyId: request.companyId,
+              employeeId: request.employeeId,
+              status: request.status,
+            },
+          }),
+      );
+    },
+  };
+}
+
+function useTimeOffRequest(
+  requestId: string | undefined,
+):
+  | (typeof requestList.GET)["types"]["ResponseOutput"]["requests"][number]
+  | undefined {
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const companyId = useToolCompanyId();
+  const interactive = useWidgetIsInteractive();
+  const { data } = useApiQuery({
+    endpoint: requestList.GET,
+    requestData: {
+      companyId,
+      requestId,
+      page: 1,
+      pageSize: 1,
+      scope: TimeOffRequestScope.ALL,
+    },
+    options: {
+      enabled: interactive && Boolean(requestId),
+      queryKey: `hr-request-summary:${companyId ?? ""}:${requestId ?? ""}`,
+    },
+    logger,
+    user,
+  });
+  return data?.requests.find((request) => request.id === requestId);
 }
 
 /** A stored "YYYY-MM-DD" as the local-midnight Date the date picker uses. */

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useWidgetForm,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
@@ -15,6 +16,7 @@ export function AllocationListWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
   const amount = useAmountLabel();
 
   const openEmployee = (employeeId: string): void => {
@@ -25,7 +27,10 @@ export function AllocationListWidget(): JSX.Element {
   const create = (): void => {
     void import("../create/definition").then((def) =>
       navigation.push(def.default.POST, {
-        data: { year: new Date().getFullYear() },
+        data: {
+          employeeId: form?.getValues("employeeId"),
+          year: form?.getValues("year") ?? new Date().getFullYear(),
+        },
       }),
     );
   };
@@ -51,6 +56,8 @@ export function AllocationListWidget(): JSX.Element {
       createLabel={data?.canWrite ? t("widget.newAllocation") : undefined}
       onCreate={data?.canWrite ? create : undefined}
       loaded={data !== undefined}
+      paging={data}
+      onPage={(page) => form?.setValue("page", page, { shouldDirty: true })}
       columns={[
         { id: "employee", label: t("fields.employeeId.label") },
         { id: "type", label: t("fields.typeId.label") },

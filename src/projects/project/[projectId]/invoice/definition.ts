@@ -39,6 +39,7 @@ import {
   projectsDateSchema,
   projectsErrorTypes,
 } from "../../../shared/definition-shared";
+import { projectViewMutationOptions } from "../../../shared/refresh";
 
 const ProjectInvoiceWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ProjectInvoiceWidget })),
@@ -58,6 +59,7 @@ const { POST } = createEndpoint({
   tags: ["tags.projects" as const, "tags.invoicing" as const],
   allowedRoles: projectsAllowedRoles,
   ui: { kind: "action", recordOf: "project", scope: "company" },
+  options: { mutationOptions: projectViewMutationOptions },
 
   fields: customWidgetObject({
     render: ProjectInvoiceWidgetLazy,
