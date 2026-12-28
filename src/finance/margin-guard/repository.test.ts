@@ -31,6 +31,35 @@ import { scopedTranslation } from "../i18n";
 import { defaultFinanceDeps } from "../repository";
 import { FinanceMarginGuardRepository } from "./repository";
 
+function expectWalletReconciliation(
+  result: Awaited<ReturnType<typeof FinanceMarginGuardRepository.check>>,
+  provider: string,
+  expected: {
+    hours: number;
+    walletUsd: number;
+    ledgerUsd: number;
+    absorbedUsd: number;
+    unexplainedUsd: number;
+  },
+): void {
+  expect(result.success ? true : result.message).toBe(true);
+  if (!result.success) {
+    return;
+  }
+  const lines = result.data.reconcile
+    .split("\n")
+    .filter((line) => line.startsWith(`Reconcile ${provider} (`));
+  expect(lines).toHaveLength(1);
+  const line = lines[0] ?? "";
+  expect({
+    hours: Number(line.match(/\((\d+(?:\.\d+)?) wallet hours\)/)?.[1]),
+    walletUsd: Number(line.match(/\bwallet \$(-?\d+(?:\.\d+)?)/)?.[1]),
+    ledgerUsd: Number(line.match(/\bledger \$(-?\d+(?:\.\d+)?)/)?.[1]),
+    absorbedUsd: Number(line.match(/\babsorbed \$(-?\d+(?:\.\d+)?)/)?.[1]),
+    unexplainedUsd: Number(line.match(/\bunexplained \$(-?\d+(?:\.\d+)?)/)?.[1]),
+  }).toEqual(expected);
+}
+
 describe("margin guard repository", () => {
   it("matches a late video settlement to the wallet capture that contains its queue debit", async () => {
     await pgliteReady;
@@ -79,9 +108,13 @@ describe("margin guard repository", () => {
         t,
         new Date("2031-07-15T00:00:00Z"),
       );
-      expect(result.success ? result.data.reconcile : result.message).toContain(
-        "wallet $1.30 = ledger $1.30 + absorbed $0.00 + unexplained $0.00",
-      );
+      expectWalletReconciliation(result, "Venice", {
+        hours: 1,
+        walletUsd: 1.3,
+        ledgerUsd: 1.3,
+        absorbedUsd: 0,
+        unexplainedUsd: 0,
+      });
       const { usageBreakdown } = defaultFinanceDeps.usageLedger;
       const byWallet = await usageBreakdown(
         [ApiProvider.VENICE_AI],
@@ -151,9 +184,13 @@ describe("margin guard repository", () => {
         t,
         new Date("2031-07-15T00:00:00Z"),
       );
-      expect(result.success ? result.data.reconcile : result.message).toContain(
-        "Reconcile uncensored.ai (1 wallet hours): wallet $3.00 = ledger $0.00 + absorbed $0.05 + unexplained $2.95",
-      );
+      expectWalletReconciliation(result, "uncensored.ai", {
+        hours: 1,
+        walletUsd: 3,
+        ledgerUsd: 0,
+        absorbedUsd: 0.05,
+        unexplainedUsd: 2.95,
+      });
     } finally {
       await db
         .delete(providerGenerationAttempts)
@@ -235,9 +272,13 @@ describe("margin guard repository", () => {
         t,
         new Date("2031-04-05T00:00:00Z"),
       );
-      expect(result.success ? result.data.reconcile : result.message).toContain(
-        "Reconcile NanoGPT (1 wallet hours): wallet $3.00 = ledger $0.00 + absorbed $3.00 + unexplained $0.00",
-      );
+      expectWalletReconciliation(result, "NanoGPT", {
+        hours: 1,
+        walletUsd: 3,
+        ledgerUsd: 0,
+        absorbedUsd: 3,
+        unexplainedUsd: 0,
+      });
     } finally {
       await db.delete(agentUsageLedger).where(eq(agentUsageLedger.runId, runId));
       await db.delete(providerGenerationAttempts).where(eq(providerGenerationAttempts.id, attemptId));
@@ -472,9 +513,13 @@ describe("margin guard repository", () => {
       expect(requestUrls).toEqual([
         "https://api.nano-gpt.com/api/v1/usage?from=2031-05-04&to=2031-05-04&group_by=day",
       ]);
-      expect(result.success ? result.data.reconcile : result.message).toContain(
-        "Reconcile NanoGPT (24 wallet hours): wallet $17.65 = ledger $0.00 + absorbed $0.65 + unexplained $17.00",
-      );
+      expectWalletReconciliation(result, "NanoGPT", {
+        hours: 24,
+        walletUsd: 17.65,
+        ledgerUsd: 0,
+        absorbedUsd: 0.65,
+        unexplainedUsd: 17,
+      });
     } finally {
       await db
         .delete(providerGenerationAttempts)
@@ -510,9 +555,13 @@ describe("margin guard repository", () => {
           http: () => Promise.resolve({ status: 503, json: null }),
         },
       );
-      expect(result.success ? result.data.reconcile : result.message).toContain(
-        "Reconcile NanoGPT (1 wallet hours): wallet $4.50 = ledger $0.00 + absorbed $0.00 + unexplained $4.50",
-      );
+      expectWalletReconciliation(result, "NanoGPT", {
+        hours: 1,
+        walletUsd: 4.5,
+        ledgerUsd: 0,
+        absorbedUsd: 0,
+        unexplainedUsd: 4.5,
+      });
     } finally {
       await db
         .delete(financeProviderSnapshots)
