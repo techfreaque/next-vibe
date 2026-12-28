@@ -1,15 +1,15 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
-import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
-import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import type { JwtPayloadType, JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
@@ -25,8 +25,8 @@ import {
 } from "../enum";
 import { accountingYearClosings } from "../year-end/db";
 import {
-  type YearEndEvidence, type YearEndSnapshot, type YearEndPosting, openingBridgeLine, stageCodes,
-} from "../year-end/model";
+openingBridgeLine, stageCodes,
+  type YearEndEvidence, type YearEndPosting, type YearEndSnapshot, } from "../year-end/model";
 import { YearEndRepository } from "../year-end/repository";
 import definition, { type ExportInput, type ScopeInput, type WorksheetOutput } from "./definition";
 import { fiscalRange } from "./ledger";
@@ -38,9 +38,9 @@ import { validateStatementXml } from "./xml";
 
 const pg = new PGlite();
 const db = drizzle(pg);
-mock.module("next-vibe/database", () => ({ db }));
+void mock.module("next-vibe/database", () => ({ db }));
 let routeUser: JwtPrivatePayloadType | undefined;
-mock.module("next-vibe/identity/auth/repository", () => ({
+void mock.module("next-vibe/identity/auth/repository", () => ({
   AuthRepository: {
     getAuthMinimalUser: (): Promise<JwtPrivatePayloadType | undefined> => Promise.resolve(routeUser),
   },
@@ -167,17 +167,17 @@ async function fixture(
   const templateId = crypto.randomUUID();
   await db.insert(coaTemplates).values({ id: templateId, country: "SK", name: "Slovak fixture" });
   const accounts = new Map<string, string>();
-  for (const [code, type] of accountSpec) {
+  for (const [code, accountType] of accountSpec) {
     const id = crypto.randomUUID();
     const templateNodeId = crypto.randomUUID();
     const system = code.startsWith("7");
     accounts.set(code, id);
     await db.insert(coaTemplateNodes).values({
-      id: templateNodeId, templateId, code, name: code, type,
+      id: templateNodeId, templateId, code, name: code, type: accountType,
       subtype: AccountSubtype.OTHER, isPostable: !system,
     });
     await db.insert(accountNodes).values({
-      id, companyId, templateNodeId, code, name: code, type,
+      id, companyId, templateNodeId, code, name: code, type: accountType,
       subtype: AccountSubtype.OTHER, isSystem: system, isPostable: !system,
     });
   }

@@ -132,4 +132,7 @@ export const translations: typeof enTranslations = {
     changed:
       "A empresa, o escopo ou o razão mudou após a revisão. Prepare a planilha novamente.",
   },
+  secEvidence: "Aprovação do contabilista",
+  secCompany: "Dados da empresa para a entrega",
+  secDates: "Datas",
 };

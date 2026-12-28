@@ -136,4 +136,7 @@ export const translations: typeof enTranslations = {
     changed:
       "La société, le périmètre ou les écritures ont changé après la revue. Repréparez le dossier.",
   },
+  secEvidence: "Validation du comptable",
+  secCompany: "Données de l’entreprise pour le dépôt",
+  secDates: "Dates",
 };

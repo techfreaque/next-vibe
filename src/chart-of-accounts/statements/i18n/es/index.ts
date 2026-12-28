@@ -135,4 +135,7 @@ export const translations: typeof enTranslations = {
     changed:
       "La empresa, el alcance o los libros han cambiado tras la revisión. Vuelve a preparar la hoja.",
   },
+  secEvidence: "Visto bueno del contable",
+  secCompany: "Datos de la empresa para la presentación",
+  secDates: "Fechas",
 };

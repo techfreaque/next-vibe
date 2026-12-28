@@ -127,4 +127,7 @@ export const translations: typeof enTranslations = {
     changed:
       "Po kontrole sa zmenila jednotka, rozsah alebo zápisy. Zostavte pracovný výkaz znova.",
   },
+  secEvidence: "Schválenie účtovníkom",
+  secCompany: "Údaje o firme na podanie",
+  secDates: "Dátumy",
 };

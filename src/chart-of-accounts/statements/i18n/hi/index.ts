@@ -115,4 +115,7 @@ export const translations: typeof enTranslations = {
     validator: "आधिकारिक XSD से जाँच पूरी नहीं हुई। XML नहीं बनी।",
     changed: "जाँच के बाद कंपनी, दायरा या खाता-बही बदली है। वर्कशीट फिर बनाएँ।",
   },
+  secEvidence: "लेखाकार की मंज़ूरी",
+  secCompany: "फ़ाइलिंग के लिए कंपनी का विवरण",
+  secDates: "तारीखें",
 };

@@ -129,4 +129,7 @@ export const translations: typeof enTranslations = {
     changed:
       "Po weryfikacji zmieniła się jednostka, zakres lub księgi. Sporządź arkusz ponownie.",
   },
+  secEvidence: "Zatwierdzenie księgowego",
+  secCompany: "Dane firmy do złożenia",
+  secDates: "Daty",
 };

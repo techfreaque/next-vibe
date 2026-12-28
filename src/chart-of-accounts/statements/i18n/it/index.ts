@@ -135,4 +135,7 @@ export const translations: typeof enTranslations = {
     changed:
       "La società, il perimetro o i libri sono cambiati dopo la verifica. Prepara nuovamente il prospetto.",
   },
+  secEvidence: "Approvazione del commercialista",
+  secCompany: "Dati aziendali per il deposito",
+  secDates: "Date",
 };

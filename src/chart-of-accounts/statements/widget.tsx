@@ -6,7 +6,10 @@ import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { Li } from "next-vibe/ui/components/li";
 import { ExternalLink } from "next-vibe/ui/components/link";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import {
@@ -18,8 +21,10 @@ import {
   TableRow,
 } from "next-vibe/ui/components/table";
 import { P } from "next-vibe/ui/components/typography";
+import { Ul } from "next-vibe/ui/components/ul";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -31,6 +36,8 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { AdminReport } from "next-vibe/unified-ui/widgets/containers/admin-form/report";
+import { AdminFormSection } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
@@ -162,16 +169,20 @@ function Blockers({
     return null;
   }
   return (
-    <SectionGroup title={t("blockers")}>
-      {blockers.map(({ code, reference }) => (
-        <P key={`${code}/${reference}`} className="text-sm">
-          {t(`blocker.${code}`)}
-          {reference && (
-            <Span className="ml-2 font-mono text-xs">{reference}</Span>
-          )}
-        </P>
-      ))}
-    </SectionGroup>
+    <ResultBanner variant="warning" title={t("blockers")}>
+      <Ul className="list-disc space-y-1 ps-5">
+        {blockers.map(({ code, reference }) => (
+          <Li key={`${code}/${reference}`} className="text-sm">
+            {t(`blocker.${code}`)}
+            {reference && (
+              <Span className="ms-2 text-xs text-muted-foreground">
+                {reference}
+              </Span>
+            )}
+          </Li>
+        ))}
+      </Ul>
+    </ResultBanner>
   );
 }
 
@@ -391,7 +402,7 @@ function WorksheetDetails({
           label={t("current")}
           value={
             report.current
-              ? `${report.current.from} / ${report.current.through}`
+              ? `${formatDocDate(report.current.from, locale)} – ${formatDocDate(report.current.through, locale)}`
               : t("unavailable")
           }
         />
@@ -399,7 +410,7 @@ function WorksheetDetails({
           label={t("previous")}
           value={
             report.previous
-              ? `${report.previous.from} / ${report.previous.through}`
+              ? `${formatDocDate(report.previous.from, locale)} – ${formatDocDate(report.previous.through, locale)}`
               : t("unavailable")
           }
         />
@@ -500,8 +511,15 @@ export function WorksheetWidget({
   const size = form?.watch("size");
   const showForm = interactive && !responseOnly;
   useEffect(() => {
-    if (showForm && activeCompany) {
+    if (!showForm) {
+      return;
+    }
+    if (activeCompany) {
       form?.setValue("companyId", activeCompany);
+    }
+    // Statements are prepared for a finished year.
+    if (!form?.getValues("year")) {
+      form?.setValue("year", new Date().getFullYear() - 1);
     }
   }, [activeCompany, form, showForm]);
   const matching =
@@ -511,18 +529,33 @@ export function WorksheetWidget({
         report.reportYear === year &&
         report.reportSize === (size ?? null)));
   const token = matching ? report.reviewToken : null;
+  const canExport =
+    showForm &&
+    token &&
+    permissionsRegistry.validateEndpointAccess(definition.POST, user, platform)
+      .allowed;
+  if (!showForm) {
+    return (
+      <WidgetShell>
+        {!responseOnly && (
+          <WidgetHeader
+            size="page"
+            title={t("title")}
+            subtitle={t("description")}
+          />
+        )}
+        <FormAlertWidget field={{}} />
+        {matching && <WorksheetDetails report={report} />}
+      </WidgetShell>
+    );
+  }
   return (
-    <WidgetShell>
-      {!responseOnly && (
-        <WidgetHeader
-          size="page"
-          title={t("title")}
-          subtitle={t("description")}
-        />
-      )}
-      <FormAlertWidget field={{}} />
-      {showForm && (
-        <Div className="grid gap-3 rounded-xl border bg-card p-4 @lg:grid-cols-3 @lg:items-end">
+    <AdminReport
+      title={t("title")}
+      description={t("description")}
+      runFor={companyId && year ? companyId : undefined}
+      filters={
+        <>
           {!activeCompany && (
             <EntityPickerFieldWidget
               fieldName="companyId"
@@ -531,23 +564,17 @@ export function WorksheetWidget({
           )}
           <IntFieldWidget fieldName="year" field={children.year} />
           <SelectFieldWidget fieldName="size" field={children.size} />
-          <SubmitButtonWidget<typeof definition.GET>
-            field={{ text: "prepare" }}
-          />
-        </Div>
-      )}
-      {matching && <WorksheetDetails report={report} />}
-      {showForm &&
-        matching &&
-        token &&
-        permissionsRegistry.validateEndpointAccess(
-          definition.POST,
-          user,
-          platform,
-        ).allowed && (
+        </>
+      }
+      submit={
+        <SubmitButtonWidget<typeof definition.GET>
+          field={{ text: "prepare" }}
+        />
+      }
+      actions={
+        canExport && report ? (
           <Button
             type="button"
-            className="self-start"
             onClick={() =>
               navigation.push(definition.POST, {
                 data: {
@@ -561,8 +588,11 @@ export function WorksheetWidget({
           >
             {t("export")}
           </Button>
-        )}
-    </WidgetShell>
+        ) : undefined
+      }
+    >
+      {matching && <WorksheetDetails report={report} />}
+    </AdminReport>
   );
 }
 
@@ -633,42 +663,68 @@ export function ExportWidget({
       )}
       <FormAlertWidget field={{}} />
       {output && <Blockers blockers={output.blockers} />}
-      {showForm && !token && <P>{t("blocker.changed")}</P>}
+      {showForm && !token && (
+        <EmptyBlock
+          title={t("blocker.changed")}
+          action={{
+            label: t("prepare"),
+            onClick: () =>
+              navigation.push(definition.GET, {
+                data: { companyId, year: form?.getValues("year"), size },
+              }),
+          }}
+        />
+      )}
       {showForm && token && (
-        <Div className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-          <P>{t("checklist")}</P>
-          <TextFieldWidget fieldName="review" field={children.review} />
-          <TextFieldWidget fieldName="notes" field={children.notes} />
-          {size === "size.large" && (
+        <Div className="flex flex-col gap-5 rounded-xl border bg-card p-4">
+          <AdminFormSection title={t("secCompany")} columns={2}>
+            <TextFieldWidget fieldName="street" field={children.street} />
             <TextFieldWidget
-              fieldName="largeSchedules"
-              field={children.largeSchedules}
+              fieldName="buildingNumber"
+              field={children.buildingNumber}
             />
-          )}
-          <BooleanFieldWidget fieldName="reviewed" field={children.reviewed} />
-          <TextFieldWidget fieldName="nace" field={children.nace} />
-          <TextFieldWidget fieldName="street" field={children.street} />
-          <TextFieldWidget
-            fieldName="buildingNumber"
-            field={children.buildingNumber}
-          />
-          <TextFieldWidget
-            fieldName="registrationReference"
-            field={children.registrationReference}
-          />
-          <DateFieldWidget
-            fieldName="preparedOn"
-            field={children.preparedOn}
-            utcCalendarDay
-          />
-          <DateFieldWidget
-            fieldName="approvedOn"
-            field={children.approvedOn}
-            utcCalendarDay
-          />
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "validate" }}
-          />
+            <TextFieldWidget fieldName="nace" field={children.nace} />
+            <TextFieldWidget
+              fieldName="registrationReference"
+              field={children.registrationReference}
+            />
+          </AdminFormSection>
+          <AdminFormSection title={t("secDates")} columns={2}>
+            <DateFieldWidget
+              fieldName="preparedOn"
+              field={children.preparedOn}
+              utcCalendarDay
+            />
+            <DateFieldWidget
+              fieldName="approvedOn"
+              field={children.approvedOn}
+              utcCalendarDay
+            />
+          </AdminFormSection>
+          <AdminFormSection title={t("secEvidence")} columns={2}>
+            <P className="text-sm text-muted-foreground @lg:col-span-2">
+              {t("checklist")}
+            </P>
+            <TextFieldWidget fieldName="review" field={children.review} />
+            <TextFieldWidget fieldName="notes" field={children.notes} />
+            {size === "size.large" && (
+              <TextFieldWidget
+                fieldName="largeSchedules"
+                field={children.largeSchedules}
+              />
+            )}
+            <Div className="@lg:col-span-2">
+              <BooleanFieldWidget
+                fieldName="reviewed"
+                field={children.reviewed}
+              />
+            </Div>
+          </AdminFormSection>
+          <Div>
+            <SubmitButtonWidget<typeof definition.POST>
+              field={{ text: "validate" }}
+            />
+          </Div>
         </Div>
       )}
       {output?.xml && (

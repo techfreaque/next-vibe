@@ -133,4 +133,7 @@ export const translations: typeof enTranslations = {
     changed:
       "Unternehmen, Umfang oder Buchungen haben sich nach der Prüfung geändert. Erstellen Sie die Arbeitsunterlage erneut.",
   },
+  secEvidence: "Freigabe durch die Buchhaltung",
+  secCompany: "Firmendaten für die Einreichung",
+  secDates: "Daten",
 };

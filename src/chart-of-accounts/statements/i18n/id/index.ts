@@ -132,4 +132,7 @@ export const translations: typeof enTranslations = {
     changed:
       "Perusahaan, cakupan, atau pembukuan berubah setelah ditinjau. Susun ulang lembar kerja.",
   },
+  secEvidence: "Persetujuan akuntan",
+  secCompany: "Data perusahaan untuk pelaporan",
+  secDates: "Tanggal",
 };

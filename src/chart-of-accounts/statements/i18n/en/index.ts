@@ -127,4 +127,7 @@ export const translations = {
     changed:
       "The company, scope or books changed after review. Prepare the worksheet again.",
   },
+  secEvidence: "Accountant’s sign-off",
+  secCompany: "Company details for the filing",
+  secDates: "Dates",
 };
