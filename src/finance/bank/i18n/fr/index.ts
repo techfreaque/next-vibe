@@ -188,7 +188,7 @@ export const translations: typeof enTranslations = {
     pickLineHint:
       "Ouvrez les opérations bancaires et choisissez une ligne à rapprocher.",
     search: "Rechercher",
-    searchPlaceholder: "Nom, libellé ou référence",
+    searchPlaceholder: "Nom, libellé, référence ou montant",
     noMatchedLines: "Aucune opération rapprochée sur ce relevé",
     noSearchResults: "Aucune opération ne correspond à la recherche",
     downloadPage: "Télécharger cette page en CSV",

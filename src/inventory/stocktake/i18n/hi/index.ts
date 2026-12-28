@@ -47,6 +47,8 @@ export const translations: typeof enTranslations = {
     pickWarehouse: "प्रोडक्ट देखने के लिए गोदाम चुनें।",
     noStock: "इस गोदाम में अभी स्टॉक नहीं है। जो प्रोडक्ट मिले उन्हें जोड़ें।",
     defaultAccount: "सामान्य खाता",
+    uncountedOnly: "सिर्फ़ वे उत्पाद जिनकी गिनती बाकी है",
+    noMatchingRows: "इन फ़िल्टर से कोई उत्पाद नहीं मिला।",
     searchProducts: "प्रोडक्ट या SKU खोजें",
   },
   post: {

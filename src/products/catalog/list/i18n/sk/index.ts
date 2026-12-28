@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
       checkoutReference: "Identifikátor ponuky",
       checkoutCredits: "Kredity v cene",
       oneTime: "Jednorazová cena",
-      searchPage: "Hľadať podľa názvu alebo SKU",
+      searchPage: "Názov, kód produktu alebo základná cena",
       noMatches: "Na tejto strane sa nenašli žiadne zodpovedajúce produkty",
       retry: "Skúste znova",
       previous: "Predchádzajúca",

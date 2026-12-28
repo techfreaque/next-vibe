@@ -103,8 +103,13 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Cari",
-      description: "Judul, pelanggan, kontak, atau email.",
-      placeholder: "Cari peluang",
+      description: "Peluang, pelanggan, atau nilai",
+      placeholder: "Peluang, pelanggan, atau nilai",
+    },
+    activitySearch: {
+      description:
+        "Cari aktivitas berdasarkan ringkasan, nama peluang, atau catatan.",
+      placeholder: "Aktivitas, peluang, atau catatan",
     },
     stageId: {
       first: "Tahap pertama",

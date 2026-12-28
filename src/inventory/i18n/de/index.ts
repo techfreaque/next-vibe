@@ -417,8 +417,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "Suche",
-        description: "Produkt, Artikelnummer oder Lager",
-        placeholder: "Produkt oder Lager suchen",
+        description: "Produkt, Artikelnummer, Lager oder Stückkosten",
+        placeholder: "Produkt, Artikelnummer, Lager oder Stückkosten",
       },
       status: {
         label: "Bestandsstatus",
@@ -430,7 +430,7 @@ export const translations: typeof enTranslations = {
         "Lagerbestände eines Lagerhauses mit Verfügbarkeit und Mindestbestandsindikatoren anzeigen.",
       widget: {
         unnamedProduct: "Produktname nicht verfügbar",
-        search: "Produkte oder Lager suchen",
+        search: "Produkt, Artikelnummer, Lager oder Stückkosten",
         stockStatus: "Bestandsstatus",
         actions: "Aktionen",
         noMatches: "Keine passenden Bestände",

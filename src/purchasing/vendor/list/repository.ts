@@ -32,6 +32,7 @@ interface VendorRow {
   name: string;
   code: string | null;
   email: string | null;
+  phone: string | null;
   vatNumber: string | null;
   defaultCurrency: string;
   defaultPaymentTermsDays: number | null;
@@ -104,6 +105,7 @@ export class VendorListRepository {
             name: contactPartners.name,
             code: contactPartners.code,
             email: contactPartners.email,
+            phone: contactPartners.phone,
             vatNumber: contactPartners.vatNumber,
             defaultCurrency: sql<string>`coalesce(${contactPartners.defaultCurrency}, 'EUR')`,
             defaultPaymentTermsDays: contactPartners.vendorPaymentTermsDays,
@@ -149,6 +151,7 @@ export class VendorListRepository {
           name: contactPartners.name,
           code: contactPartners.code,
           email: contactPartners.email,
+          phone: contactPartners.phone,
           vatNumber: contactPartners.vatNumber,
           defaultCurrency: sql<string>`coalesce(${contactPartners.defaultCurrency}, 'EUR')`,
           defaultPaymentTermsDays: contactPartners.vendorPaymentTermsDays,

@@ -114,9 +114,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Cari dokumen",
-    description:
-      "Cari utang usaha berdasarkan nomor tagihan, nama pemasok, atau ID tagihan. Saring hasil menurut perusahaan atau status.",
-    placeholder: "Nomor tagihan atau pemasok",
+    description: "Nomor tagihan, pemasok, atau jumlah",
+    placeholder: "Nomor tagihan, pemasok, atau jumlah",
   },
   status: {
     label: "Status",

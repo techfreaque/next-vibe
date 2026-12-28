@@ -281,7 +281,7 @@ export const translations = {
         subtitle: "Suppliers you buy from, with their terms and contact.",
         filterAll: "All",
         statusFilter: "Supplier status",
-        search: "Search name, code, email or VAT",
+        search: "Name, code, email, phone or VAT ID",
         colVendor: "Supplier",
         colContact: "Email",
         colCurrency: "Currency",

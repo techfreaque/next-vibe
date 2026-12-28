@@ -177,7 +177,7 @@ export const translations: typeof enTranslations = {
     pickLineTitle: "मिलान के लिए बैंक लाइन चुनें",
     pickLineHint: "बैंक लेनदेन खोलें और स्टेटमेंट की वह पंक्ति चुनें जिसका मिलान बाकी है।",
     search: "खोजें",
-    searchPlaceholder: "नाम, विवरण या संदर्भ",
+    searchPlaceholder: "नाम, विवरण, रेफ़रेंस या रकम",
     noMatchedLines: "इस स्टेटमेंट में कोई लेन-देन मैच नहीं हुआ",
     noSearchResults: "खोज से मेल खाने वाला कोई लेन-देन नहीं मिला",
     downloadPage: "यह पेज CSV में डाउनलोड करें",

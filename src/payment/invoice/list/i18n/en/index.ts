@@ -93,8 +93,8 @@ export const translations = {
   },
   search: {
     label: "Search documents",
-    description: "Search by invoice number, customer name or ID.",
-    placeholder: "Invoice number or customer",
+    description: "Invoice number, customer or amount",
+    placeholder: "Invoice number, customer or amount",
   },
   status: {
     label: "Status",

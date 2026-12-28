@@ -308,6 +308,8 @@ export function BalanceSheetWidget(
       <ReportMenu
         current="balanceSheet"
         companyId={companyId || data?.reportCompanyId}
+        through={through}
+        currency={requestedCurrency || undefined}
       />
     </>
   ) : undefined;

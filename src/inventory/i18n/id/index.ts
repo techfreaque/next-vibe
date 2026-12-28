@@ -420,8 +420,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "Cari",
-        description: "Produk, SKU, atau gudang",
-        placeholder: "Cari produk atau gudang",
+        description: "Produk, SKU, gudang, atau biaya per unit",
+        placeholder: "Produk, SKU, gudang, atau biaya per unit",
       },
       status: {
         label: "Status stok",
@@ -433,7 +433,7 @@ export const translations: typeof enTranslations = {
         "Lihat level stok di suatu gudang beserta ketersediaan dan indikator stok menipis.",
       widget: {
         unnamedProduct: "Nama produk tidak tersedia",
-        search: "Cari produk atau gudang",
+        search: "Produk, SKU, gudang, atau biaya per unit",
         stockStatus: "Status stok",
         actions: "Aksi",
         noMatches: "Tidak ada data stok yang cocok",

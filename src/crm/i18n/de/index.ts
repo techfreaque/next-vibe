@@ -109,8 +109,13 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Suche",
-      description: "Titel, Kunde, Ansprechpartner oder E-Mail.",
-      placeholder: "Verkaufschancen durchsuchen",
+      description: "Verkaufschance, Kunde oder Betrag",
+      placeholder: "Verkaufschance, Kunde oder Betrag",
+    },
+    activitySearch: {
+      description:
+        "Aktivitäten nach Betreff, Verkaufschance oder Notiz suchen.",
+      placeholder: "Aktivität, Verkaufschance oder Notiz",
     },
     stageId: {
       first: "Erste Phase",

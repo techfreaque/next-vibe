@@ -3,6 +3,7 @@
  */
 
 import { and, asc, eq, ilike, isNull, or, sql } from "drizzle-orm";
+import { documentAmountMatch } from "@/finance/document-list";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -145,6 +146,12 @@ export class InventoryStockListRepository {
                   ilike(catalogProducts.name, term),
                   ilike(catalogProducts.sku, term),
                   ilike(warehouses.name, term),
+                  documentAmountMatch(
+                    stockLevels.unitCost,
+                    data.search,
+                    locale,
+                    2,
+                  ),
                 )
               : undefined,
           ),

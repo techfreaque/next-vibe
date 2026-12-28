@@ -234,35 +234,51 @@ export function EstimateGetWidget({
     t("widget.duplicate"),
     openDuplicate,
   );
-  const primaryAction: AdminRecordAction | undefined = !canManage
-    ? undefined
-    : isDraft
-      ? action("send", t("widget.send"), () => openStatusAction("send"))
-      : isSent
-        ? action("accept", t("widget.accept"), () => openStatusAction("accept"))
-        : isAccepted
-          ? action("convert", t("widget.convertToInvoice"), () =>
-              handleConvertToInvoice(),
-            )
-          : invoiceId
-            ? undefined
-            : duplicateAction;
+  const canConvert =
+    canManage && !orderId && !invoiceId && (isSent || isAccepted);
+  const addLineAction = action("addLine", t("widget.addLine"), addLine);
+  const sendAction = action("send", t("widget.send"), () =>
+    openStatusAction("send"),
+  );
+  const orderAction = action("openOrder", t("widget.openOrder"), openOrder);
+  let primaryAction: AdminRecordAction | undefined;
+  if (isInteractive && orderId && !invoiceId) {
+    primaryAction = orderAction;
+  } else if (canManage) {
+    if (isDraft) {
+      primaryAction = data.lines.length > 0 ? sendAction : addLineAction;
+    } else if (isSent) {
+      primaryAction = action("accept", t("widget.accept"), () =>
+        openStatusAction("accept"),
+      );
+    } else if (canConvert) {
+      primaryAction = action(
+        "convert",
+        t("widget.convertToInvoice"),
+        handleConvertToInvoice,
+      );
+    } else if (!invoiceId) {
+      primaryAction = duplicateAction;
+    }
+  }
   const secondaryActions: AdminRecordAction[] = [
     ...(canManage && isDraft
-      ? [action("addLine", t("widget.addLine"), addLine)]
+      ? [primaryAction?.key === "addLine" ? sendAction : addLineAction]
       : []),
-    ...(canManage && isSent
+    ...(canConvert && isSent
       ? [
-          action("convert", t("widget.convertToInvoice"), () =>
-            handleConvertToInvoice(),
+          action(
+            "convert",
+            t("widget.convertToInvoice"),
+            handleConvertToInvoice,
           ),
         ]
       : []),
     ...(isInteractive && invoiceId
       ? [action("openInvoice", t("widget.openInvoice"), openInvoice)]
       : []),
-    ...(isInteractive && orderId
-      ? [action("openOrder", t("widget.openOrder"), openOrder)]
+    ...(isInteractive && orderId && primaryAction?.key !== "openOrder"
+      ? [orderAction]
       : []),
     ...(isInteractive
       ? [
@@ -348,9 +364,11 @@ export function EstimateGetWidget({
           [EstimateStatus.ACCEPTED]:
             canManage && isSent ? () => openStatusAction("accept") : undefined,
           [EstimateStatus.CONVERTED]:
-            canManage && (isSent || isAccepted)
-              ? () => handleConvertToInvoice()
-              : undefined,
+            isInteractive && orderId && !invoiceId
+              ? openOrder
+              : canConvert
+                ? handleConvertToInvoice
+                : undefined,
         }}
       />
       <AdminRecordDetail

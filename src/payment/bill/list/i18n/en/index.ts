@@ -99,9 +99,8 @@ export const translations = {
   },
   search: {
     label: "Search documents",
-    description:
-      "Search accounts payable by bill number, supplier name or bill ID, and filter by company or status.",
-    placeholder: "Bill number or supplier",
+    description: "Bill number, supplier or amount",
+    placeholder: "Bill number, supplier or amount",
   },
   status: {
     label: "Status",

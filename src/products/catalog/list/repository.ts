@@ -24,6 +24,7 @@ import {
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { documentAmountMatch } from "@/finance/document-list";
 
 import { catalogProducts } from "../../db";
 import type {
@@ -76,6 +77,12 @@ export class CatalogListRepository {
         const match = or(
           ilike(catalogProducts.name, term),
           ilike(catalogProducts.sku, term),
+          documentAmountMatch(
+            catalogProducts.basePrice,
+            filters.search,
+            locale,
+            2,
+          ),
         );
         if (match) {
           conditions.push(match);

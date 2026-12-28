@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
           "Los proveedores a los que compras, con condiciones y contacto.",
         filterAll: "Todos",
         statusFilter: "Estado del proveedor",
-        search: "Buscar nombre, código, email o NIF-IVA",
+        search: "Nombre, código, correo, teléfono o NIF-IVA",
         colVendor: "Proveedor",
         colContact: "Email",
         colCurrency: "Moneda",

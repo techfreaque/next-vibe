@@ -101,9 +101,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "दस्तावेज़ खोजें",
-    description:
-      "बिल नंबर, सप्लायर के नाम या बिल ID से अकाउंट्स पेएबल खोजें, और कंपनी या स्टेटस से फ़िल्टर करें।",
-    placeholder: "बिल नंबर या सप्लायर",
+    description: "बिल नंबर, आपूर्तिकर्ता या रकम",
+    placeholder: "बिल नंबर, आपूर्तिकर्ता या रकम",
   },
   status: {
     label: "स्टेटस",

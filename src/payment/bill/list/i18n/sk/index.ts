@@ -110,9 +110,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Hľadať doklady",
-    description:
-      "Vyhľadávajte podľa čísla faktúry, dodávateľa alebo ID. Filtrujte podľa firmy alebo stavu.",
-    placeholder: "Číslo faktúry alebo dodávateľ",
+    description: "Číslo faktúry, dodávateľ alebo suma",
+    placeholder: "Číslo faktúry, dodávateľ alebo suma",
   },
   status: {
     label: "Stav",

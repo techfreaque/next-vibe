@@ -26,7 +26,11 @@ import {
   canManageDocumentsInCompanySelection,
   getDocumentCompanies,
 } from "@/finance/document-company-scope";
-import { documentPage, documentSearchPattern } from "@/finance/document-list";
+import {
+  documentAmountMatch,
+  documentPage,
+  documentSearchPattern,
+} from "@/finance/document-list";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../db";
 import { InvoiceStatus } from "../../enum";
@@ -138,6 +142,18 @@ export class InvoiceListRepository {
         pattern
           ? or(
               ilike(paymentInvoices.invoiceNumber, pattern),
+              documentAmountMatch(
+                paymentInvoices.amount,
+                data.search,
+                locale,
+                2,
+              ),
+              documentAmountMatch(
+                sql`nullif(${openAmount}, 0)`,
+                data.search,
+                locale,
+                2,
+              ),
               ilike(
                 sql`${paymentInvoices.invoiceSequenceNumber}::text`,
                 pattern,

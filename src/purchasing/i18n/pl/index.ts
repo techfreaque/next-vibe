@@ -285,7 +285,7 @@ export const translations: typeof enTranslations = {
         subtitle: "Dostawcy, od których kupujesz, z warunkami i kontaktem.",
         filterAll: "Wszyscy",
         statusFilter: "Status dostawcy",
-        search: "Szukaj nazwy, kodu, e-maila lub NIP",
+        search: "Nazwa, kod, e-mail, telefon lub NIP",
         colVendor: "Dostawca",
         colContact: "E-mail",
         colCurrency: "Waluta",

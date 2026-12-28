@@ -423,8 +423,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "Buscar",
-        description: "Produto, SKU ou depósito",
-        placeholder: "Busque um produto ou depósito",
+        description: "Produto, código, armazém ou custo unitário",
+        placeholder: "Produto, código, armazém ou custo unitário",
       },
       status: {
         label: "Situação do estoque",
@@ -436,7 +436,7 @@ export const translations: typeof enTranslations = {
         "Consulte os níveis de estoque de um depósito com disponibilidade e alertas de estoque baixo.",
       widget: {
         unnamedProduct: "Nome do produto indisponível",
-        search: "Buscar produtos ou depósitos",
+        search: "Produto, código, armazém ou custo unitário",
         stockStatus: "Situação do estoque",
         actions: "Ações",
         noMatches: "Nenhum registro de estoque encontrado",

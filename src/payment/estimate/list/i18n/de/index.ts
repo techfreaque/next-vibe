@@ -87,9 +87,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Dokumente suchen",
-    description:
-      "Suche nach Angebotsnummer, Kundenname, E-Mail, Titel oder Angebots-ID. Filtere nach Unternehmen oder Status.",
-    placeholder: "Angebotsnummer, Kunde oder Titel",
+    description: "Angebotsnummer, Kunde, Titel oder Betrag",
+    placeholder: "Angebotsnummer, Kunde, Titel oder Betrag",
   },
   status: {
     label: "Status",

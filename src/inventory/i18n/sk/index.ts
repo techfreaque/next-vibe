@@ -415,8 +415,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "Hľadať",
-        description: "Produkt, SKU alebo sklad",
-        placeholder: "Hľadajte produkt alebo sklad",
+        description: "Produkt, kód, sklad alebo jednotková cena",
+        placeholder: "Produkt, kód, sklad alebo jednotková cena",
       },
       status: {
         label: "Stav zásob",
@@ -428,7 +428,7 @@ export const translations: typeof enTranslations = {
         "Zobraziť stav zásob v sklade vrátane dostupného množstva a upozornení na nízke zásoby.",
       widget: {
         unnamedProduct: "Produkt bez dostupného názvu",
-        search: "Vyhľadať produkt alebo sklad",
+        search: "Produkt, kód, sklad alebo jednotková cena",
         stockStatus: "Stav zásob",
         actions: "Akcie",
         noMatches: "Vyhľadávaniu nezodpovedá žiadna skladová položka.",

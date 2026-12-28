@@ -287,7 +287,7 @@ export const translations: typeof enTranslations = {
           "Lieferanten, bei denen Sie einkaufen, mit Konditionen und Kontakt.",
         filterAll: "Alle",
         statusFilter: "Lieferantenstatus",
-        search: "Name, Kürzel, E-Mail oder USt-IdNr. suchen",
+        search: "Name, Kürzel, E-Mail, Telefon oder USt-IdNr.",
         colVendor: "Lieferant",
         colContact: "E-Mail",
         colCurrency: "Währung",

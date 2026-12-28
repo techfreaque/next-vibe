@@ -283,7 +283,7 @@ export const translations: typeof enTranslations = {
         subtitle: "I fornitori da cui acquisti, con condizioni e contatto.",
         filterAll: "Tutti",
         statusFilter: "Stato fornitore",
-        search: "Cerca nome, codice, email o P. IVA",
+        search: "Nome, codice, e-mail, telefono o partita IVA",
         colVendor: "Fornitore",
         colContact: "Email",
         colCurrency: "Valuta",

@@ -95,8 +95,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Dokumente suchen",
-    description: "Suchen Sie nach Rechnungsnummer, Kundenname oder ID.",
-    placeholder: "Rechnungsnummer oder Kunde",
+    description: "Rechnungsnummer, Kunde oder Betrag",
+    placeholder: "Rechnungsnummer, Kunde oder Betrag",
   },
   status: {
     label: "Status",

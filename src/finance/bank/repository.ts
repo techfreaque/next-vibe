@@ -58,7 +58,11 @@ import {
   canManageCompanyDocuments,
   getDocumentAccess,
 } from "@/finance/document-company-scope";
-import { documentPage, documentSearchPattern } from "@/finance/document-list";
+import {
+  documentAmountMatch,
+  documentPage,
+  documentSearchPattern,
+} from "@/finance/document-list";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
@@ -864,9 +868,13 @@ export class BankReconciliationRepository {
         ? or(
             ilike(bankStatementLines.counterparty, pattern),
             ilike(bankStatementLines.description, pattern),
-            ilike(
-              sql`coalesce(${bankStatementLines.sourceReference}, ${bankStatementLines.transactionId})`,
-              pattern,
+            ilike(bankStatementLines.sourceReference, pattern),
+            ilike(bankStatementLines.transactionId, pattern),
+            documentAmountMatch(bankStatementLines.amount, search, locale),
+            documentAmountMatch(
+              sql`abs(${bankStatementLines.amount})`,
+              search,
+              locale,
             ),
           )
         : undefined;

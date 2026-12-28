@@ -280,7 +280,7 @@ export const translations: typeof enTranslations = {
         subtitle: "जिनसे आप ख़रीदते हैं वे सप्लायर, उनकी शर्तों और संपर्क के साथ।",
         filterAll: "सभी",
         statusFilter: "वेंडर स्टेटस",
-        search: "नाम, कोड, ईमेल या VAT खोजें",
+        search: "नाम, कोड, ईमेल, फ़ोन या कर पंजीकरण नंबर",
         colVendor: "वेंडर",
         colContact: "ईमेल",
         colCurrency: "करेंसी",

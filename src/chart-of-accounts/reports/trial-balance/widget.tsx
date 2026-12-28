@@ -276,6 +276,8 @@ export function TrialBalanceWidget(
       <ReportMenu
         current="trialBalance"
         companyId={companyId || data?.reportCompanyId}
+        through={through}
+        currency={requestedCurrency || undefined}
       />
     </>
   ) : undefined;

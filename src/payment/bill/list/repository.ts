@@ -42,7 +42,11 @@ import {
   canManageDocumentsInCompanySelection,
   getDocumentCompanies,
 } from "@/finance/document-company-scope";
-import { documentPage, documentSearchPattern } from "@/finance/document-list";
+import {
+  documentAmountMatch,
+  documentPage,
+  documentSearchPattern,
+} from "@/finance/document-list";
 
 import { paymentBills } from "../../db";
 import { BillStatus } from "../../enum";
@@ -213,7 +217,9 @@ export class BillListRepository {
         pattern
           ? or(
               ilike(paymentBills.billNumber, pattern),
+              documentAmountMatch(paymentBills.total, data.search, locale, 2),
               ilike(paymentBills.supplierName, pattern),
+              ilike(paymentBills.supplierVatNumber, pattern),
               ilike(sql`${paymentBills.id}::text`, pattern),
             )
           : undefined,

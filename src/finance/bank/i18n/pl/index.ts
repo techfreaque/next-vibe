@@ -184,7 +184,7 @@ export const translations: typeof enTranslations = {
     pickLineHint:
       "Otwórz transakcje bankowe i wybierz pozycję z wyciągu do uzgodnienia.",
     search: "Szukaj",
-    searchPlaceholder: "Nazwa, opis lub numer referencyjny",
+    searchPlaceholder: "Nazwa, opis, numer referencyjny lub kwota",
     noMatchedLines: "Brak rozliczonych transakcji na tym wyciągu",
     noSearchResults: "Brak pasujących transakcji",
     downloadPage: "Pobierz tę stronę jako CSV",

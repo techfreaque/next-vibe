@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
     pickWarehouse: "Pilih gudang untuk melihat produknya.",
     noStock: "Gudang ini belum punya stok. Tambahkan produk yang Anda temukan.",
     defaultAccount: "Akun standar",
+    uncountedOnly: "Hanya produk yang belum dihitung",
+    noMatchingRows: "Tidak ada produk yang cocok dengan filter ini.",
     searchProducts: "Cari produk atau SKU",
   },
   post: {

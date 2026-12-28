@@ -286,7 +286,7 @@ export const translations: typeof enTranslations = {
         subtitle: "Lihat pemasok, syarat pembayaran, dan kontaknya.",
         filterAll: "Semua",
         statusFilter: "Status pemasok",
-        search: "Cari nama, kode, email, atau nomor PPN",
+        search: "Nama, kode, email, telepon, atau nomor PPN",
         colVendor: "Pemasok",
         colContact: "Email",
         colCurrency: "Mata uang",

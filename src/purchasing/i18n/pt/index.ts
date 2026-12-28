@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
           "Consulte os prazos e os contatos de quem fornece para sua empresa.",
         filterAll: "Todos",
         statusFilter: "Status do fornecedor",
-        search: "Busque por nome, código, e-mail ou número de IVA",
+        search: "Nome, código, e-mail, telefone ou número fiscal",
         colVendor: "Fornecedor",
         colContact: "E-mail",
         colCurrency: "Moeda",

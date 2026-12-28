@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
     pickLineHint:
       "Abra Transações bancárias e selecione uma transação pendente do extrato.",
     search: "Buscar",
-    searchPlaceholder: "Nome, descrição ou referência",
+    searchPlaceholder: "Nome, descrição, referência ou valor",
     noMatchedLines: "Nenhum lançamento conciliado neste extrato",
     noSearchResults: "Nenhuma movimentação corresponde à busca",
     downloadPage: "Baixar esta página em CSV",

@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
     pickLineHint:
       "Buka Transaksi bank, lalu pilih transaksi yang belum dicocokkan.",
     search: "Cari",
-    searchPlaceholder: "Nama, keterangan, atau referensi",
+    searchPlaceholder: "Nama, keterangan, referensi, atau jumlah",
     noMatchedLines:
       "Belum ada transaksi yang dicocokkan pada rekening koran ini",
     noSearchResults: "Tidak ada transaksi yang cocok",

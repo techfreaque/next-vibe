@@ -99,8 +99,12 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "खोजें",
-      description: "टाइटल, ग्राहक, कॉन्टैक्ट या ईमेल।",
-      placeholder: "डील खोजें",
+      description: "सौदा, ग्राहक या रकम",
+      placeholder: "सौदा, ग्राहक या रकम",
+    },
+    activitySearch: {
+      description: "सारांश, सौदे के नाम या नोट से गतिविधि खोजें।",
+      placeholder: "गतिविधि, सौदा या नोट",
     },
     stageId: {
       first: "पहला स्टेज",

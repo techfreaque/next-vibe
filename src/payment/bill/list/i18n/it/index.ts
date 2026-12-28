@@ -111,9 +111,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Documenti di ricerca",
-    description:
-      "Conti di ricerca pagabili per numero di fattura, nome del fornitore o disegno di legge ID, e filtro per società o stato.",
-    placeholder: "Numero di fattura o fornitore",
+    description: "Numero di fattura, fornitore o importo",
+    placeholder: "Numero di fattura, fornitore o importo",
   },
   status: {
     label: "Stato",

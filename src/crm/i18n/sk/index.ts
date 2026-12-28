@@ -101,8 +101,13 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Hľadať",
-      description: "Názov, zákazník, kontaktná osoba alebo e-mail.",
-      placeholder: "Hľadať príležitosti",
+      description: "Obchodný prípad, zákazník alebo suma",
+      placeholder: "Obchodný prípad, zákazník alebo suma",
+    },
+    activitySearch: {
+      description:
+        "Vyhľadajte aktivitu podľa predmetu, obchodného prípadu alebo poznámky.",
+      placeholder: "Aktivita, obchodný prípad alebo poznámka",
     },
     stageId: {
       first: "Prvá fáza",

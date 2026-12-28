@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
     pickWarehouse: "Wybierz magazyn, aby zobaczyć produkty.",
     noStock: "W tym magazynie nic jeszcze nie ma. Dodaj znalezione produkty.",
     defaultAccount: "Konto standardowe",
+    uncountedOnly: "Tylko niesprawdzone produkty",
+    noMatchingRows: "Żaden produkt nie pasuje do tych filtrów.",
     searchProducts: "Szukaj produktu lub SKU",
   },
   post: {

@@ -137,8 +137,18 @@ export function SalesOrderGetWidget({
     );
   };
   const openInvoiceCreate = (): void => {
-    void import("../invoice/definition").then((def) =>
-      navigation.push(def.default.POST, pushOptions),
+    void Promise.all([
+      import("../invoice/definition"),
+      import("@/payment/invoice/[invoiceId]/get/definition"),
+    ]).then(([invoiceCreate, invoiceDetail]) =>
+      navigation.push(invoiceCreate.default.POST, {
+        urlPathParams: { orderId: order.id },
+        renderInModal: true,
+        replaceOnSuccess: {
+          endpoint: invoiceDetail.default.GET,
+          getUrlPathParams: ({ invoice }) => ({ invoiceId: invoice.invoiceId }),
+        },
+      }),
     );
   };
   const openEdit = (): void => {

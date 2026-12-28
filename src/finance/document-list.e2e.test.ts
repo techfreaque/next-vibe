@@ -13,6 +13,7 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { describe, expect } from "vitest";
+import { z } from "zod";
 
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
@@ -139,6 +140,30 @@ describe("E2E: mobile invoice list recovery and navigation", () => {
           .getByRole("button", { name: filterLabel, exact: true })
           .or(page.getByRole("button", { name: activeLabel, exact: true }))
           .click();
+        const amount = new Intl.NumberFormat(locale.slice(0, 2), {
+          minimumFractionDigits: 2,
+        }).format(19.6);
+        const searchField = page.getByRole("textbox", {
+          name: tInvoice("search.label"),
+        });
+        const amountResults = page.waitForResponse(
+          (response) =>
+            response.ok() &&
+            new URL(response.url()).pathname === listPath &&
+            readFields(response.request()).get("search") === amount,
+        );
+        await searchField.fill(amount);
+        const amountResponse = z.object({
+          data: z.object({ total: z.number() }),
+        });
+        expect(
+          amountResponse.safeParse(await (await amountResults).json()),
+        ).toMatchObject({
+          success: true,
+          data: { data: { total: 1 } },
+        });
+        await row.waitFor();
+
         injectFailure = true;
         await page
           .getByRole("textbox", { name: tInvoice("search.label") })

@@ -115,9 +115,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Rechercher des documents",
-    description:
-      "Recherchez par numéro de facture, nom du fournisseur ou identifiant. Filtrez par entreprise ou statut.",
-    placeholder: "Numéro de facture ou fournisseur",
+    description: "Numéro de facture, fournisseur ou montant",
+    placeholder: "Numéro de facture, fournisseur ou montant",
   },
   status: {
     label: "Statut",

@@ -64,6 +64,15 @@ const fields = customWidgetObject({
       placeholder: "fields.companyId.placeholder" as const,
       schema: z.uuid().optional(),
     }),
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "fields.search.label" as const,
+      description: "fields.activitySearch.description" as const,
+      placeholder: "fields.activitySearch.placeholder" as const,
+      includeInCacheKey: true,
+      schema: z.string().trim().min(1).max(200).optional(),
+    }),
     due: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.SELECT,
@@ -267,7 +276,7 @@ const { GET } = createEndpoint({
         "assignedName",
         "doneAt",
       ],
-      filters: ["due", "kind", "mine", "includeDone"],
+      filters: ["search", "due", "kind", "mine", "includeDone"],
       paging: {
         kind: "page",
         page: "page",

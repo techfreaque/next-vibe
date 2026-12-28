@@ -106,6 +106,11 @@ const { GET } = createEndpoint({
               label: "vendorList.get.response.email" as const,
               schema: z.string().nullable(),
             }),
+            phone: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "vendorGet.get.response.phone" as const,
+              schema: z.string().nullable().optional(),
+            }),
             vatNumber: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "vendorList.get.response.vatNumber" as const,

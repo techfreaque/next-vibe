@@ -413,8 +413,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "Szukaj",
-        description: "Produkt, SKU lub magazyn",
-        placeholder: "Szukaj produktu lub magazynu",
+        description: "Produkt, SKU, magazyn lub koszt jednostkowy",
+        placeholder: "Produkt, SKU, magazyn lub koszt jednostkowy",
       },
       status: {
         label: "Stan zapasu",
@@ -426,7 +426,7 @@ export const translations: typeof enTranslations = {
         "Wyświetl stany magazynowe dla wybranego magazynu wraz z dostępnością i wskaźnikami niskiego stanu.",
       widget: {
         unnamedProduct: "Nazwa produktu niedostępna",
-        search: "Szukaj produktu lub magazynu",
+        search: "Produkt, SKU, magazyn lub koszt jednostkowy",
         stockStatus: "Stan zapasu",
         actions: "Działania",
         noMatches: "Brak pasujących pozycji",

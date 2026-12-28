@@ -101,8 +101,12 @@ export const translations = {
     },
     search: {
       label: "Search",
-      description: "Title, customer, contact or email.",
-      placeholder: "Search opportunities",
+      description: "Deal, customer or amount",
+      placeholder: "Deal, customer or amount",
+    },
+    activitySearch: {
+      description: "Find an activity by its summary, deal name or note.",
+      placeholder: "Activity, deal or note",
     },
     stageId: {
       first: "First stage",

@@ -104,8 +104,12 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Cerca",
-      description: "Titolo, cliente, referente o email.",
-      placeholder: "Cerchi un'opportunità",
+      description: "Trattativa, cliente o importo",
+      placeholder: "Trattativa, cliente o importo",
+    },
+    activitySearch: {
+      description: "Cerca un’attività per oggetto, trattativa o nota.",
+      placeholder: "Attività, trattativa o nota",
     },
     stageId: {
       first: "Prima fase",

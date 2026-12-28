@@ -107,7 +107,7 @@ export function VendorListWidget(
     (v) =>
       (filter === "all" || v.isActive === (filter === "active")) &&
       (!needle ||
-        [v.name, v.code, v.email, v.vatNumber].some((value) =>
+        [v.name, v.code, v.email, v.phone, v.vatNumber].some((value) =>
           value?.toLowerCase().includes(needle),
         )),
   );

@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
     noStock:
       "Este almacén aún no tiene existencias. Añada los productos que haya encontrado.",
     defaultAccount: "Cuenta estándar",
+    uncountedOnly: "Solo productos pendientes de contar",
+    noMatchingRows: "Ningún producto coincide con estos filtros.",
     searchProducts: "Buscar producto o referencia",
   },
   post: {

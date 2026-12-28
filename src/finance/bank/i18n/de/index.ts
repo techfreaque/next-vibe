@@ -188,7 +188,7 @@ export const translations: typeof enTranslations = {
     pickLineHint:
       "Öffnen Sie die Bankumsätze und wählen Sie einen offenen Umsatz aus.",
     search: "Suchen",
-    searchPlaceholder: "Name, Buchungstext oder Referenz",
+    searchPlaceholder: "Name, Buchungstext, Referenz oder Betrag",
     noMatchedLines: "Keine zugeordneten Umsätze in diesem Auszug",
     noSearchResults: "Keine Bankumsätze für diese Suche",
     downloadPage: "Diese Seite als CSV herunterladen",

@@ -50,6 +50,8 @@ export const translations: typeof enTranslations = {
     noStock:
       "Este depósito ainda não tem estoque. Adicione os produtos encontrados.",
     defaultAccount: "Conta padrão",
+    uncountedOnly: "Só produtos por contar",
+    noMatchingRows: "Nenhum produto corresponde a estes filtros.",
     searchProducts: "Buscar produto ou SKU",
   },
   post: {

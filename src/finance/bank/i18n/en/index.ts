@@ -184,7 +184,7 @@ export const translations = {
     pickLineHint:
       "Open Bank transactions and choose an unmatched statement line.",
     search: "Search",
-    searchPlaceholder: "Name, description or reference",
+    searchPlaceholder: "Name, description, reference or amount",
     noMatchedLines: "No matched transactions in this statement",
     noSearchResults: "No transactions match your search",
     downloadPage: "Download this page as CSV",

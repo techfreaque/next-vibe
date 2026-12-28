@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
       checkoutReference: "Referensi pembayaran",
       checkoutCredits: "Kredit yang disertakan",
       oneTime: "Harga sekali bayar",
-      searchPage: "Cari berdasarkan nama atau SKU",
+      searchPage: "Nama, SKU, atau harga dasar",
       noMatches: "Tidak ada produk yang cocok di halaman ini",
       retry: "Coba lagi",
       previous: "Sebelumnya",

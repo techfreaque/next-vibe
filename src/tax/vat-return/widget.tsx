@@ -154,7 +154,11 @@ export function VatReturnWidget(): JSX.Element {
     void import("@/chart-of-accounts/journal/list/definition").then(
       ({ default: routes }) =>
         navigation.push(routes.GET, {
-          data: { companyId: companyId || prepared?.returnCompanyId },
+          data: {
+            companyId: companyId || prepared?.returnCompanyId,
+            dateFrom: prepared?.periodFrom,
+            dateTo: prepared?.periodTo,
+          },
         }),
     );
   };

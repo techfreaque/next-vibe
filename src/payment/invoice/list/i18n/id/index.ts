@@ -95,9 +95,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Cari dokumen",
-    description:
-      "Cari berdasarkan nomor faktur, nama pelanggan, atau ID pelanggan.",
-    placeholder: "Nomor faktur atau pelanggan",
+    description: "Nomor faktur, pelanggan, atau jumlah",
+    placeholder: "Nomor faktur, pelanggan, atau jumlah",
   },
   status: {
     label: "Status",

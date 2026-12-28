@@ -111,9 +111,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Dokumente suchen",
-    description:
-      "Suche nach Belegnummer, Lieferant oder Rechnungs-ID. Filtere nach Unternehmen oder Status.",
-    placeholder: "Belegnummer oder Lieferant",
+    description: "Belegnummer, Lieferant oder Betrag",
+    placeholder: "Belegnummer, Lieferant oder Betrag",
   },
   status: {
     label: "Status",

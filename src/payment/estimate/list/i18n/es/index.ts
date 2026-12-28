@@ -84,9 +84,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Documentos de búsqueda",
-    description:
-      "Estimaciones de búsqueda por referencia, cliente, correo electrónico, título o estimación ID y filtro por empresa o estado.",
-    placeholder: "Número de estimación, cliente o título",
+    description: "Número de presupuesto, cliente, título o importe",
+    placeholder: "Número de presupuesto, cliente, título o importe",
   },
   status: {
     label: "Situación",

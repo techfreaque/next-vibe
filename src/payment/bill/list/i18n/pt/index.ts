@@ -111,9 +111,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Buscar documentos",
-    description:
-      "Busque contas a pagar pelo número da fatura, pelo nome do fornecedor ou pelo ID da conta. Filtre por empresa ou status.",
-    placeholder: "Número da fatura ou fornecedor",
+    description: "Número da fatura, fornecedor ou valor",
+    placeholder: "Número da fatura, fornecedor ou valor",
   },
   status: {
     label: "Status",

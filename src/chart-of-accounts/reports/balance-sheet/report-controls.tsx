@@ -27,7 +27,10 @@ import {
   scopedTranslation,
 } from "../../i18n";
 
+import { scopedTranslation as cashFlowTranslation } from "../cash-flow/i18n";
+
 type ReportId =
+  | "cashFlow"
   | "balanceSheet"
   | "profitLoss"
   | "trialBalance"
@@ -42,7 +45,7 @@ type ReportId =
 
 const reports: readonly {
   id: ReportId;
-  label: ChartOfAccountsTranslationKey;
+  label?: ChartOfAccountsTranslationKey;
   load: () => Promise<{
     default: {
       GET: Parameters<ReturnType<typeof useWidgetNavigation>["push"]>[0];
@@ -53,6 +56,10 @@ const reports: readonly {
     id: "profitLoss",
     label: "reports.nav.profitLoss",
     load: () => import("../profit-loss/definition"),
+  },
+  {
+    id: "cashFlow",
+    load: () => import("../cash-flow/definition"),
   },
   {
     id: "balanceSheet",
@@ -109,11 +116,23 @@ const reports: readonly {
 export function ReportMenu({
   current,
   companyId,
+  from,
+  through,
+  currency,
 }: {
   current: ReportId;
   companyId?: string;
+  from?: string;
+  through?: string;
+  currency?: string;
 }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(useWidgetLocale());
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const { t: cashT } = cashFlowTranslation.scopedT(locale);
+  const range = {
+    from: from ?? (through ? `${through.slice(0, 4)}-01-01` : undefined),
+    to: through,
+  };
   const navigation = useWidgetNavigation();
   return (
     <DropdownMenu>
@@ -129,14 +148,20 @@ export function ReportMenu({
             <DropdownMenuItem
               key={id}
               onSelect={() => {
-                void load().then((mod) =>
-                  navigation.push(mod.default.GET, {
-                    data: { companyId },
-                  }),
-                );
+                void load().then((mod) => {
+                  const period =
+                    id === "profitLoss" || id === "cashFlow"
+                      ? { ...range, currency }
+                      : id === "balanceSheet" || id === "trialBalance"
+                        ? { asOfDate: through, currency }
+                        : {};
+                  return navigation.push(mod.default.GET, {
+                    data: { companyId, ...period },
+                  });
+                });
               }}
             >
-              {t(label)}
+              {label ? t(label) : cashT("titleShort")}
             </DropdownMenuItem>
           ))}
       </DropdownMenuContent>

@@ -108,7 +108,7 @@ export const translations = {
       checkoutReference: "Checkout reference",
       checkoutCredits: "Credits included",
       oneTime: "One-time price",
-      searchPage: "Search by name or SKU",
+      searchPage: "Name, SKU or base price",
       noMatches: "No matching products on this page",
       retry: "Try again",
       previous: "Previous",

@@ -421,8 +421,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "Rechercher",
-        description: "Produit, référence ou entrepôt",
-        placeholder: "Chercher un produit ou un entrepôt",
+        description: "Produit, référence, entrepôt ou coût unitaire",
+        placeholder: "Produit, référence, entrepôt ou coût unitaire",
       },
       status: {
         label: "État du stock",
@@ -434,7 +434,7 @@ export const translations: typeof enTranslations = {
         "Voir les niveaux de stock d'un entrepôt, avec disponibilité et alertes de stock bas.",
       widget: {
         unnamedProduct: "Nom du produit indisponible",
-        search: "Rechercher un produit ou un entrepôt",
+        search: "Produit, référence, entrepôt ou coût unitaire",
         stockStatus: "État du stock",
         actions: "Actions",
         noMatches: "Aucun stock correspondant",

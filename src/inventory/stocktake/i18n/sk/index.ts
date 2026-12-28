@@ -50,6 +50,8 @@ export const translations: typeof enTranslations = {
     pickWarehouse: "Vyberte sklad a uvidíte jeho produkty.",
     noStock: "V tomto sklade zatiaľ nič nie je. Pridajte nájdené produkty.",
     defaultAccount: "Štandardný účet",
+    uncountedOnly: "Len nespočítané produkty",
+    noMatchingRows: "Týmto filtrom nevyhovuje žiadny produkt.",
     searchProducts: "Hľadať produkt alebo SKU",
   },
   post: {

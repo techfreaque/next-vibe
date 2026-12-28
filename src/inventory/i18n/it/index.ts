@@ -415,8 +415,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "Cerca",
-        description: "Prodotto, SKU o magazzino",
-        placeholder: "Cerca un prodotto o un magazzino",
+        description: "Prodotto, codice, magazzino o costo unitario",
+        placeholder: "Prodotto, codice, magazzino o costo unitario",
       },
       status: {
         label: "Stato scorte",
@@ -428,7 +428,7 @@ export const translations: typeof enTranslations = {
         "Visualizza i livelli di stock per un magazzino con disponibilità e indicatori di basso contenuto di scorte.",
       widget: {
         unnamedProduct: "Nome prodotto non disponibile",
-        search: "Cerca prodotti o magazzini",
+        search: "Prodotto, codice, magazzino o costo unitario",
         stockStatus: "Stato scorte",
         actions: "Azioni",
         noMatches: "Nessuna giacenza corrispondente",

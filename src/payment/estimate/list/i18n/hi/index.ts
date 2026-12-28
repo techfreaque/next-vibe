@@ -78,9 +78,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "दस्तावेज़ खोजें",
-    description:
-      "रेफ़रेंस, ग्राहक, ईमेल, शीर्षक या एस्टिमेट ID से एस्टिमेट खोजें, और कंपनी या स्थिति से फ़िल्टर करें।",
-    placeholder: "एस्टिमेट नंबर, ग्राहक या शीर्षक",
+    description: "कोटेशन नंबर, ग्राहक, शीर्षक या रकम",
+    placeholder: "कोटेशन नंबर, ग्राहक, शीर्षक या रकम",
   },
   status: {
     label: "स्थिति",

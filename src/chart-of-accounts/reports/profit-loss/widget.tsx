@@ -269,6 +269,9 @@ export function ProfitLossWidget({
       <ReportMenu
         current="profitLoss"
         companyId={companyId || data?.reportCompanyId}
+        through={through}
+        currency={requestedCurrency || undefined}
+        from={activeFrom}
       />
     </>
   ) : undefined;

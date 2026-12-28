@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
           "Dodávatelia, od ktorých nakupujete, s podmienkami a kontaktom.",
         filterAll: "Všetci",
         statusFilter: "Stav dodávateľa",
-        search: "Hľadať názov, kód, e-mail alebo IČ DPH",
+        search: "Názov, kód, e-mail, telefón alebo IČ DPH",
         colVendor: "Dodávateľ",
         colContact: "E-mail",
         colCurrency: "Mena",

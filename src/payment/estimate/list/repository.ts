@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -22,8 +22,16 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
 import { getDocumentCompanies } from "@/finance/document-company-scope";
-import { documentPage, documentSearchPattern } from "@/finance/document-list";
+import {
+  documentAmountMatch,
+  documentPage,
+  documentSearchPattern,
+} from "@/finance/document-list";
 
+import { salesOrders } from "@/sales/db";
+import { SalesOrderStatus } from "@/sales/enum";
+
+import { EstimateStatus } from "../../enum";
 import { paymentEstimateLines, paymentEstimates } from "../../db";
 import type {
   EstimateListRequestOutput,
@@ -101,6 +109,12 @@ export class EstimateListRepository {
         pattern
           ? or(
               ilike(paymentEstimates.estimateNumber, pattern),
+              documentAmountMatch(
+                paymentEstimates.total,
+                data.search,
+                locale,
+                2,
+              ),
               ilike(paymentEstimates.customerName, pattern),
               ilike(paymentEstimates.customerEmail, pattern),
               ilike(paymentEstimates.title, pattern),
@@ -136,6 +150,26 @@ export class EstimateListRepository {
               .where(inArray(paymentEstimateLines.estimateId, estimateIds))
               .groupBy(paymentEstimateLines.estimateId)
           : [];
+
+      const activeOrders =
+        estimateIds.length > 0
+          ? await db
+              .select({
+                id: salesOrders.id,
+                estimateId: salesOrders.estimateId,
+              })
+              .from(salesOrders)
+              .where(
+                and(
+                  inArray(salesOrders.estimateId, estimateIds),
+                  inArray(salesOrders.companyId, [...companyNames.keys()]),
+                  ne(salesOrders.status, SalesOrderStatus.CANCELLED),
+                ),
+              )
+          : [];
+      const orderIdsByEstimate = new Map(
+        activeOrders.map(({ id, estimateId }) => [estimateId, id]),
+      );
 
       // Current contact name wins over the name typed on the quote.
       const partnerIds = [
@@ -197,6 +231,12 @@ export class EstimateListRepository {
           currency: e.currency,
           total: e.total,
           validUntil: e.validUntil ?? null,
+          orderId: orderIdsByEstimate.get(e.id) ?? null,
+          canConvert:
+            !e.invoiceId &&
+            !orderIdsByEstimate.has(e.id) &&
+            (e.status === EstimateStatus.SENT ||
+              e.status === EstimateStatus.ACCEPTED),
           lineCount: lineCountMap.get(e.id) ?? 0,
           createdAt: e.createdAt,
           updatedAt: e.updatedAt,

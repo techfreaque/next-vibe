@@ -84,9 +84,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Buscar documentos",
-    description:
-      "Busque orçamentos por referência, cliente, e-mail, título ou ID do orçamento e filtre por empresa ou status.",
-    placeholder: "Número do orçamento, cliente ou título",
+    description: "Número do orçamento, cliente, título ou valor",
+    placeholder: "Número do orçamento, cliente, título ou valor",
   },
   status: {
     label: "Status",

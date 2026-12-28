@@ -21,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { contactPartners } from "@/contacts/db";
+import { documentAmountMatch } from "@/finance/document-list";
 
 import { crmOpportunities, crmStages } from "../../db";
 import { OpportunityStatus } from "../../enum";
@@ -93,6 +94,12 @@ export class CrmPipelineRepository {
         conditions.push(
           or(
             ilike(crmOpportunities.title, pattern),
+            documentAmountMatch(
+              crmOpportunities.expectedRevenue,
+              search,
+              locale,
+              2,
+            ),
             ilike(crmOpportunities.companyName, pattern),
             ilike(crmOpportunities.contactName, pattern),
             ilike(crmOpportunities.email, pattern),

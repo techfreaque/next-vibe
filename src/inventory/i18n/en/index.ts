@@ -412,8 +412,8 @@ export const translations = {
     get: {
       search: {
         label: "Search",
-        description: "Product, SKU or warehouse",
-        placeholder: "Search products or warehouses",
+        description: "Product, SKU, warehouse or unit cost",
+        placeholder: "Product, SKU, warehouse or unit cost",
       },
       status: {
         label: "Stock status",
@@ -425,7 +425,7 @@ export const translations = {
         "View stock levels for a warehouse with availability and low-stock indicators.",
       widget: {
         unnamedProduct: "Unavailable product name",
-        search: "Search products or warehouses",
+        search: "Product, SKU, warehouse or unit cost",
         stockStatus: "Stock status",
         actions: "Actions",
         noMatches: "No matching stock records",

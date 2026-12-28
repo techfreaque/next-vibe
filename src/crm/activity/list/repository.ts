@@ -12,9 +12,11 @@ import {
   count,
   eq,
   gte,
+  ilike,
   isNull,
   lt,
   lte,
+  or,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -31,6 +33,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
+import { documentSearchPattern } from "@/finance/document-list";
 
 import { crmActivities, crmOpportunities } from "../../db";
 import { CrmActivityDue } from "../../enum";
@@ -92,10 +95,20 @@ export class CrmActivityListRepository {
                   lte(crmActivities.dueDate, endOfWeek(today)),
                 )
               : undefined;
+      const pattern = data.search
+        ? documentSearchPattern(data.search)
+        : undefined;
       const conditions: (SQL | undefined)[] = [
         eq(crmActivities.companyId, companyId),
         data.includeDone ? undefined : isNull(crmActivities.doneAt),
         dueCondition,
+        pattern
+          ? or(
+              ilike(crmActivities.summary, pattern),
+              ilike(crmActivities.note, pattern),
+              ilike(crmOpportunities.title, pattern),
+            )
+          : undefined,
         data.kind ? eq(crmActivities.kind, data.kind) : undefined,
         data.mine ? eq(crmActivities.assignedUserId, userId) : undefined,
         data.opportunityId
@@ -106,6 +119,10 @@ export class CrmActivityListRepository {
       const [{ value: total }] = await db
         .select({ value: count() })
         .from(crmActivities)
+        .innerJoin(
+          crmOpportunities,
+          eq(crmOpportunities.id, crmActivities.opportunityId),
+        )
         .where(where);
       const lastPage = Math.max(1, Math.ceil(total / pageSize));
       const currentPage = Math.min(data.page, lastPage);

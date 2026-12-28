@@ -411,8 +411,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "खोजें",
-        description: "प्रोडक्ट, SKU या वेयरहाउस",
-        placeholder: "प्रोडक्ट या वेयरहाउस खोजें",
+        description: "उत्पाद, SKU, गोदाम या प्रति इकाई लागत",
+        placeholder: "उत्पाद, SKU, गोदाम या प्रति इकाई लागत",
       },
       status: {
         label: "स्टॉक की स्थिति",
@@ -423,7 +423,7 @@ export const translations: typeof enTranslations = {
       description: "किसी वेयरहाउस के स्टॉक लेवल उपलब्धता और कम-स्टॉक संकेतकों के साथ देखें।",
       widget: {
         unnamedProduct: "प्रोडक्ट का नाम उपलब्ध नहीं",
-        search: "प्रोडक्ट या वेयरहाउस खोजें",
+        search: "उत्पाद, SKU, गोदाम या प्रति इकाई लागत",
         stockStatus: "स्टॉक स्टेटस",
         actions: "कार्रवाइयाँ",
         noMatches: "कोई मेल खाता स्टॉक रिकॉर्ड नहीं",

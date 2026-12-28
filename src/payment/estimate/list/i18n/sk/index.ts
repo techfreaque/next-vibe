@@ -87,9 +87,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Hľadať doklady",
-    description:
-      "Vyhľadajte cenové ponuky podľa referencie, zákazníka, e-mailu, názvu alebo ID. Filtrovať môžete podľa firmy alebo stavu.",
-    placeholder: "Číslo ponuky, zákazník alebo názov",
+    description: "Číslo ponuky, zákazník, názov alebo suma",
+    placeholder: "Číslo ponuky, zákazník, názov alebo suma",
   },
   status: {
     label: "Stav",

@@ -48,6 +48,8 @@ export const translations = {
     pickWarehouse: "Pick a warehouse to see its products.",
     noStock: "This warehouse has no stock yet. Add the products you found.",
     defaultAccount: "Standard account",
+    uncountedOnly: "Only uncounted products",
+    noMatchingRows: "No products match these filters.",
     searchProducts: "Search product or SKU",
   },
   post: {
