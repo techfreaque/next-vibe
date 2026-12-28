@@ -39,6 +39,7 @@ export const translations: typeof enTranslations = {
     undo: "Cofnij",
     reset: "Przywróć",
     resetHint: "Wróć do układu sprzed zmian",
+    resetCompany: "Układ standardowy dla całej firmy",
     share: "Ustaw dla całej firmy",
     shared: "Cała firma widzi teraz ten układ.",
     companyLayout: "Widzisz układ swojej firmy.",

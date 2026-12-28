@@ -39,6 +39,7 @@ export const translations: typeof enTranslations = {
     undo: "Späť",
     reset: "Obnoviť",
     resetHint: "Vrátiť zobrazenie pred vašimi zmenami",
+    resetCompany: "Štandard pre celú firmu",
     share: "Použiť pre celú firmu",
     shared: "Celá firma teraz vidí toto zobrazenie.",
     companyLayout: "Vidíte zobrazenie svojej firmy.",

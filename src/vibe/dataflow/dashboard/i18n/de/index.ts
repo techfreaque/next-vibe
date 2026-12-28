@@ -39,6 +39,7 @@ export const translations: typeof enTranslations = {
     undo: "Rückgängig",
     reset: "Zurücksetzen",
     resetHint: "Zurück zur Ansicht vor Ihren Änderungen",
+    resetCompany: "Standard für die ganze Firma",
     share: "Für die ganze Firma übernehmen",
     shared: "Alle in der Firma sehen jetzt diese Ansicht.",
     companyLayout: "Sie sehen die Ansicht Ihrer Firma.",

@@ -39,6 +39,7 @@ export const translations: typeof enTranslations = {
     undo: "वापस लें",
     reset: "रीसेट करें",
     resetHint: "आपके बदलावों से पहले वाले रूप पर लौटें",
+    resetCompany: "पूरी कंपनी के लिए मानक लेआउट",
     share: "पूरी कंपनी के लिए लागू करें",
     shared: "अब पूरी कंपनी को यही रूप दिखता है।",
     companyLayout: "आप अपनी कंपनी का रूप देख रहे हैं।",

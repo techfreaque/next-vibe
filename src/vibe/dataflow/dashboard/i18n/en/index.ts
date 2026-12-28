@@ -35,6 +35,7 @@ export const translations = {
     undo: "Undo",
     reset: "Reset",
     resetHint: "Back to the layout before your changes",
+    resetCompany: "Standard for the whole company",
     share: "Use for the whole company",
     shared: "Everyone in the company now sees this layout.",
     companyLayout: "You see the layout of your company.",

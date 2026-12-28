@@ -39,6 +39,7 @@ export const translations: typeof enTranslations = {
     undo: "Urungkan",
     reset: "Atur ulang",
     resetHint: "Kembali ke tampilan sebelum perubahan Anda",
+    resetCompany: "Tampilan standar untuk seluruh perusahaan",
     share: "Pakai untuk seluruh perusahaan",
     shared: "Semua orang di perusahaan kini melihat tampilan ini.",
     companyLayout: "Anda melihat tampilan perusahaan Anda.",

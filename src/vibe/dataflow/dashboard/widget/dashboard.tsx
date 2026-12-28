@@ -356,7 +356,7 @@ function EditableBlocks({
     );
     setMessage(
       result.success
-        ? forCompany
+        ? forCompany && next
           ? t("edit.shared")
           : undefined
         : result.message,
@@ -464,6 +464,19 @@ function EditableBlocks({
         >
           {t("edit.reset")}
         </Button>
+        {view.canShare && view.origin === "company" && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setHistory([]);
+              store(null, true);
+            }}
+          >
+            {t("edit.resetCompany")}
+          </Button>
+        )}
         {view.canShare && (
           <Button
             type="button"
@@ -478,7 +491,7 @@ function EditableBlocks({
             {t("edit.share")}
           </Button>
         )}
-        <P aria-live="polite" className="text-xs text-muted-foreground">
+        <P role="status" className="text-xs text-muted-foreground">
           {message ?? origin}
         </P>
       </Div>
