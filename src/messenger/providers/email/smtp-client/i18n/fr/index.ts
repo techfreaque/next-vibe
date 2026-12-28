@@ -129,6 +129,7 @@ export const translations: typeof enTranslations = {
         title: "Aucun destinataire accepté pour {{recipient}}",
         defaultReason: "Aucun destinataire accepté",
       },
+      inProgress: "Cet e-mail est en cours d'envoi",
       paced: {
         title:
           "Les envois vers {{group}} sont espacés, prochain créneau dans {{seconds}} s",

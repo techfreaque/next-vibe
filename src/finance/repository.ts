@@ -608,6 +608,11 @@ export function aggregateEvents(
 
 const DAY_MS = FINANCE_CONFIG.dayMs;
 
+type PreviousAlert = Pick<
+  typeof financeAlerts.$inferSelect,
+  "createdAt" | "severity" | "message" | "delivery" | "metadata"
+>;
+
 export class FinanceRepository {
   /** Replaceable in tests. */
   static deps: FinanceDeps = defaultFinanceDeps;
@@ -3213,63 +3218,46 @@ export class FinanceRepository {
             userId,
             logger,
             undefined,
-            overdueHold ? thresholds.alertDedupHours : undefined,
+            overdueHold
+              ? (last): boolean =>
+                  isDuplicateAlert(
+                    last?.createdAt ?? null,
+                    now,
+                    thresholds.alertDedupHours,
+                  )
+              : undefined,
           ),
         );
         continue;
       }
-      const [last] = await db
-        .select({
-          createdAt: financeAlerts.createdAt,
-          severity: financeAlerts.severity,
-          message: financeAlerts.message,
-          delivery: financeAlerts.delivery,
-          metadata: financeAlerts.metadata,
-        })
-        .from(financeAlerts)
-        .where(eq(financeAlerts.dedupKey, c.dedupKey))
-        .orderBy(desc(financeAlerts.createdAt))
-        .limit(1);
-      const escalatesProviderSpend =
+      const escalatesFrom = (last: PreviousAlert | undefined): boolean =>
         c.metadata.spendBasis === "provider-api" &&
         last?.severity === AlertSeverity.WARNING &&
         c.severity === AlertSeverity.CRITICAL;
-      if (
-        !escalatesProviderSpend &&
-        ((c.metadata["spendDay"] !== undefined && last !== undefined) ||
-          repeatsDeliveredDayAlert(last, c) ||
-          isDuplicateAlert(
-            last?.createdAt ?? null,
-            now,
-            thresholds.alertDedupHours,
-          ))
-      ) {
-        out.push(FinanceRepository.alertReport(c, "suppressed"));
-        continue;
-      }
-      if (dryRun) {
-        out.push(FinanceRepository.alertReport(c, "dry-run"));
-        continue;
-      }
-
-      // Runway warnings are low-balance warnings too: they also reach
-      // LOW_BALANCE_ALERT_EXTRA_TO (Max 2026-12-04, 2026-12-18 Q74).
-      const delivery = await FinanceRepository.deliverAlert(
-        c,
-        userId,
-        logger,
-        c.type === FinanceAlertType.LOW_BALANCE &&
-          c.dedupKey.startsWith("low-balance:")
-          ? "low-balance"
-          : undefined,
+      out.push(
+        await FinanceRepository.raiseClaimedAlert(
+          c,
+          dryRun,
+          now,
+          userId,
+          logger,
+          // Runway warnings are low-balance warnings too: they also reach
+          // LOW_BALANCE_ALERT_EXTRA_TO.
+          c.type === FinanceAlertType.LOW_BALANCE &&
+            c.dedupKey.startsWith("low-balance:")
+            ? "low-balance"
+            : undefined,
+          (last) =>
+            !escalatesFrom(last) &&
+            ((c.metadata["spendDay"] !== undefined && last !== undefined) ||
+              repeatsDeliveredDayAlert(last, c) ||
+              isDuplicateAlert(
+                last?.createdAt ?? null,
+                now,
+                thresholds.alertDedupHours,
+              )),
+        ),
       );
-
-      await db.insert(financeAlerts).values({
-        ...c,
-        delivery,
-        createdAt: now,
-      });
-      out.push(FinanceRepository.alertReport(c, delivery));
     }
     return out;
   }
@@ -3356,7 +3344,8 @@ export class FinanceRepository {
     userId: string | undefined,
     logger: EndpointLogger,
     scope?: "low-balance",
-    dedupHours?: number,
+    repeats: (last: PreviousAlert | undefined) => boolean = (last) =>
+      last !== undefined,
   ): Promise<AlertReport> {
     const claim = await db.transaction(async (tx) => {
       if (!dryRun) {
@@ -3364,16 +3353,19 @@ export class FinanceRepository {
           sql`select pg_advisory_xact_lock(hashtextextended(${candidate.dedupKey}, 0))`,
         );
       }
-      const [existing] = await tx
-        .select({ createdAt: financeAlerts.createdAt })
+      const [last] = await tx
+        .select({
+          createdAt: financeAlerts.createdAt,
+          severity: financeAlerts.severity,
+          message: financeAlerts.message,
+          delivery: financeAlerts.delivery,
+          metadata: financeAlerts.metadata,
+        })
         .from(financeAlerts)
         .where(eq(financeAlerts.dedupKey, candidate.dedupKey))
         .orderBy(desc(financeAlerts.createdAt))
         .limit(1);
-      const duplicate =
-        dedupHours === undefined
-          ? existing !== undefined
-          : isDuplicateAlert(existing?.createdAt ?? null, now, dedupHours);
+      const duplicate = repeats(last);
       if (duplicate || dryRun) {
         return { id: null, delivery: duplicate ? "suppressed" : "dry-run" };
       }

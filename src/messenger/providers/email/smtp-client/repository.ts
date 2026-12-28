@@ -48,7 +48,7 @@ import {
   MessengerHealthStatus,
   MessengerProvider,
 } from "../../../accounts/enum";
-import { emails } from "../../../messages/db";
+import { emails, type NewEmail } from "../../../messages/db";
 import { MessageStatus, MessageType } from "../../../messages/enum";
 import {
   isSmtpRecipientFailure,
@@ -61,6 +61,11 @@ import { SMTP_ERROR_MESSAGES } from "./constants";
 import type { SmtpClientT } from "./i18n";
 import { prepareSmtpEmailLogo } from "./inline-logo";
 import { resolvePlainText } from "./plain-text";
+import {
+  claimSendOnce,
+  mailWasNotSubmitted,
+  releaseSendOnce,
+} from "./send-once";
 import { awaitSendSlot } from "./send-pace";
 import {
   classifySmtpSubmissionError,
@@ -105,6 +110,8 @@ export interface SmtpSendParams {
   /** A pre-recorded Message-ID for delivery feedback on a single recipient. */
   deliveryReportMessageId?: string;
   deliveryReportEnvelopeId?: string;
+  /** Names a mail that may be sent only once, by any process (send-once.ts). */
+  onceKey?: string;
   leadId?: string;
   campaignId?: string;
   attachments?: SmtpAttachment[];
@@ -167,6 +174,25 @@ interface SmtpAccountShape {
   weight: MessengerAccount["weight"];
   isFailover: MessengerAccount["isFailover"];
   lastUsedAt: MessengerAccount["lastUsedAt"];
+}
+
+interface SubmittedEmail {
+  subject: string;
+  recipientEmail: string;
+  recipientName?: string;
+  senderEmail: string;
+  senderName: string;
+  accountId: string;
+  inReplyTo?: string | undefined;
+  bodyText?: string | undefined;
+  envelopeId?: string;
+  campaignType: (typeof CampaignType)[keyof typeof CampaignType] | null;
+  emailJourneyVariant: string | null;
+  emailCampaignStage: string | null;
+  leadId?: string;
+  campaignId?: string;
+  templateId?: string;
+  templateName?: string;
 }
 
 interface TestConnectionResult {
@@ -1262,6 +1288,7 @@ export class SmtpRepository {
       | "compose"
       | "smtp-send"
       | "post-send" = "rate-limit";
+    let onceId: string | undefined;
     try {
       if (!params.skipRateLimitCheck) {
         const rateLimitCheck = await SmtpRepository.checkRateLimit(
@@ -1330,6 +1357,52 @@ export class SmtpRepository {
               dsn: mailOptions.dsn,
             }
           : undefined;
+      const record = {
+        subject: params.subject,
+        recipientEmail: params.to,
+        recipientName: params.toName,
+        senderEmail: account.fromEmail,
+        senderName: resolvedSenderName,
+        accountId: account.id,
+        inReplyTo: params.reply?.messageId,
+        bodyText: params.reply ? params.text : undefined,
+        envelopeId: params.deliveryReportEnvelopeId,
+        campaignType: params.selectionCriteria?.campaignType,
+        emailJourneyVariant: params.selectionCriteria?.emailJourneyVariant,
+        emailCampaignStage: params.selectionCriteria?.emailCampaignStage,
+        leadId: params.leadId,
+        campaignId: params.campaignId,
+        templateId: params.templateId,
+        templateName:
+          params.selectionCriteria?.emailJourneyVariant &&
+          params.selectionCriteria?.emailCampaignStage
+            ? `${params.selectionCriteria.emailJourneyVariant}_${params.selectionCriteria.emailCampaignStage}`
+            : undefined,
+      };
+      if (params.onceKey) {
+        const claim = await claimSendOnce(
+          params.onceKey,
+          SmtpRepository.emailRow(record),
+          logger,
+        );
+        if (claim.state === "busy") {
+          return fail({
+            message: t("sending.errors.inProgress"),
+            errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
+          });
+        }
+        if (claim.state === "closed") {
+          return success({
+            messageId: claim.messageId,
+            accountId: account.id,
+            accountName: account.name,
+            accepted: [params.to],
+            rejected: [],
+            response: "",
+          });
+        }
+        onceId = claim.id;
+      }
       stage = "smtp-send";
       observe?.({ kind: "unknown", phase: "smtp" });
       const result = await transport.sendMail(rawOptions ?? mailOptions);
@@ -1342,6 +1415,9 @@ export class SmtpRepository {
           result.messageId,
         ),
       );
+      if (onceId && !result.accepted?.length) {
+        await releaseSendOnce(onceId);
+      }
 
       if (result.rejected && result.rejected.length > 0) {
         const rejectedReason =
@@ -1381,31 +1457,9 @@ export class SmtpRepository {
         });
       }
 
-      if (!params.campaignId) {
+      if (!params.campaignId || onceId) {
         await this.recordEmailInDatabase(
-          {
-            subject: params.subject,
-            recipientEmail: params.to,
-            recipientName: params.toName,
-            senderEmail: account.fromEmail,
-            senderName: resolvedSenderName,
-            accountId: account.id,
-            messageId: result.messageId,
-            inReplyTo: params.reply?.messageId,
-            bodyText: params.reply ? params.text : undefined,
-            envelopeId: params.deliveryReportEnvelopeId,
-            campaignType: params.selectionCriteria?.campaignType,
-            emailJourneyVariant: params.selectionCriteria?.emailJourneyVariant,
-            emailCampaignStage: params.selectionCriteria?.emailCampaignStage,
-            leadId: params.leadId,
-            campaignId: params.campaignId,
-            templateId: params.templateId,
-            templateName:
-              params.selectionCriteria?.emailJourneyVariant &&
-              params.selectionCriteria?.emailCampaignStage
-                ? `${params.selectionCriteria.emailJourneyVariant}_${params.selectionCriteria.emailCampaignStage}`
-                : undefined,
-          },
+          { ...record, id: onceId, messageId: result.messageId },
           logger,
         );
       }
@@ -1431,6 +1485,9 @@ export class SmtpRepository {
     } catch (error) {
       if (stage === "smtp-send" && error instanceof Error) {
         observe?.(classifySmtpSubmissionError(error));
+        if (onceId && mailWasNotSubmitted(error)) {
+          await releaseSendOnce(onceId);
+        }
       }
       if (
         stage === "smtp-send" &&
@@ -1601,58 +1658,50 @@ export class SmtpRepository {
     }
   }
 
+  private static emailRow(emailData: SubmittedEmail): NewEmail {
+    return {
+      subject: emailData.subject,
+      recipientEmail: emailData.recipientEmail,
+      recipientName: emailData.recipientName,
+      senderEmail: emailData.senderEmail,
+      senderName: emailData.senderName,
+      accountId: emailData.accountId,
+      inReplyTo: emailData.inReplyTo,
+      bodyText: emailData.bodyText,
+      type: SmtpRepository.getEmailTypeFromCampaign(emailData.campaignType),
+      templateId: emailData.templateId,
+      templateName:
+        emailData.templateName ||
+        `${emailData.emailJourneyVariant}_${emailData.emailCampaignStage}`,
+      leadId: emailData.leadId,
+      metadata: {
+        campaignType: emailData.campaignType?.toString(),
+        smtpEnvelopeId: emailData.envelopeId,
+        emailJourneyVariant: emailData.emailJourneyVariant?.toString(),
+        emailCampaignStage: emailData.emailCampaignStage?.toString(),
+        campaignId: emailData.campaignId,
+      },
+    };
+  }
+
   /**
    * Record email in database for tracking and rate limiting
    */
   private static async recordEmailInDatabase(
-    emailData: {
-      subject: string;
-      recipientEmail: string;
-      recipientName?: string;
-      senderEmail: string;
-      senderName: string;
-      accountId: string;
-      messageId: string;
-      inReplyTo?: string | undefined;
-      bodyText?: string | undefined;
-      envelopeId?: string;
-      campaignType: (typeof CampaignType)[keyof typeof CampaignType] | null;
-      emailJourneyVariant: string | null;
-      emailCampaignStage: string | null;
-      leadId?: string;
-      campaignId?: string;
-      templateId?: string;
-      templateName?: string;
-    },
+    emailData: SubmittedEmail & { id: string | undefined; messageId: string },
     logger: EndpointLogger,
   ): Promise<void> {
     try {
-      await db.insert(emails).values({
-        subject: emailData.subject,
-        recipientEmail: emailData.recipientEmail,
-        recipientName: emailData.recipientName,
-        senderEmail: emailData.senderEmail,
-        senderName: emailData.senderName,
-        accountId: emailData.accountId,
+      const sent = {
+        ...SmtpRepository.emailRow(emailData),
         messageId: emailData.messageId,
-        inReplyTo: emailData.inReplyTo,
-        bodyText: emailData.bodyText,
-        type: SmtpRepository.getEmailTypeFromCampaign(emailData.campaignType),
         status: MessageStatus.SENT,
         sentAt: new Date(),
-        templateId: emailData.templateId,
-        templateName:
-          emailData.templateName ||
-          `${emailData.emailJourneyVariant}_${emailData.emailCampaignStage}`,
-        leadId: emailData.leadId,
-        metadata: {
-          campaignType: emailData.campaignType?.toString(),
-          smtpEnvelopeId: emailData.envelopeId,
-          emailJourneyVariant: emailData.emailJourneyVariant?.toString(),
-          emailCampaignStage: emailData.emailCampaignStage?.toString(),
-          campaignId: emailData.campaignId,
-        },
-      });
+      };
+      await db
+        .insert(emails)
+        .values({ ...sent, id: emailData.id })
+        .onConflictDoUpdate({ target: emails.id, set: sent });
     } catch (error) {
       logger.error("Error recording email in database", parseError(error));
     }

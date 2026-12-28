@@ -130,6 +130,7 @@ export const translations: typeof enTranslations = {
         title: "Kein Empfänger akzeptiert für {{recipient}}",
         defaultReason: "Keine Empfänger akzeptiert",
       },
+      inProgress: "Diese Mail wird gerade gesendet",
       paced: {
         title:
           "Versand an {{group}} wird gedrosselt, nächster Versand in {{seconds}} s möglich",

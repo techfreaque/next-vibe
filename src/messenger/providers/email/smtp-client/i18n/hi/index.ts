@@ -123,6 +123,7 @@ export const translations: typeof enTranslations = {
         title: "{{recipient}} के लिए कोई प्राप्तकर्ता स्वीकार नहीं हुआ",
         defaultReason: "कोई प्राप्तकर्ता स्वीकार नहीं हुआ",
       },
+      inProgress: "यह मेल अभी भेजा जा रहा है",
       paced: {
         title:
           "{{group}} पर भेजना धीमा रखा गया है, अगला स्लॉट {{seconds}} s में खुलेगा",

@@ -143,6 +143,7 @@ export class CustomerNoticeRepository {
         };
       },
       logger,
+      { onceKey: `partial-crypto-credit:${paymentId}` },
     );
   }
 
@@ -257,18 +258,20 @@ export class CustomerNoticeRepository {
           documentUrl: buildInvoiceViewUrl(issued.id),
         }),
         logger,
-        async () => {
-          const [current] = await db
-            .select({ id: paymentInvoices.id })
-            .from(paymentInvoices)
-            .where(
-              and(
-                eq(paymentInvoices.id, issued.id),
-                canClaimProviderDocumentNotice(evidenceId, provider),
-              ),
-            )
-            .limit(1);
-          return current !== undefined;
+        {
+          canSend: async () => {
+            const [current] = await db
+              .select({ id: paymentInvoices.id })
+              .from(paymentInvoices)
+              .where(
+                and(
+                  eq(paymentInvoices.id, issued.id),
+                  canClaimProviderDocumentNotice(evidenceId, provider),
+                ),
+              )
+              .limit(1);
+            return current !== undefined;
+          },
         },
       );
       if (!sent) {
@@ -434,7 +437,10 @@ export class CustomerNoticeRepository {
         documentUrl: "",
       }),
       logger,
-      async () => !(await suppressProtectiveMembershipNotice(membership)),
+      {
+        canSend: async () =>
+          !(await suppressProtectiveMembershipNotice(membership)),
+      },
     );
   }
 
@@ -619,7 +625,10 @@ export class CustomerNoticeRepository {
     processorName: string,
     content: (locale: CountryLanguage) => NoticeContent,
     logger: EndpointLogger,
-    canSend?: () => Promise<boolean>,
+    options: {
+      canSend?: () => Promise<boolean>;
+      onceKey?: string;
+    } = {},
   ): Promise<boolean> {
     try {
       const [user] = await db
@@ -644,7 +653,7 @@ export class CustomerNoticeRepository {
       const { t } =
         customerNoticeEmailTemplate.scopedTranslation.scopedT(locale);
       const appName = configScopedTranslation.scopedT(locale).t("appName");
-      if (canSend && !(await canSend())) {
+      if (options.canSend && !(await options.canSend())) {
         return false;
       }
       const result = await EmailSendingRepository.sendEmail(
@@ -661,6 +670,7 @@ export class CustomerNoticeRepository {
           toEmail: user.email,
           toName: user.privateName,
           locale,
+          onceKey: options.onceKey,
         },
         logger,
         locale,

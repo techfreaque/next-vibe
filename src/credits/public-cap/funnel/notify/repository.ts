@@ -107,7 +107,11 @@ export class FreeTierNotifyRepository {
           continue;
         }
         mailedUsers.add(recipient.userId);
-        const delivered = await sendCapacityBackMail(recipient, logger);
+        const delivered = await sendCapacityBackMail(
+          recipient,
+          slotStart,
+          logger,
+        );
         if (!delivered) {
           skipped += 1;
           continue;

@@ -93,6 +93,7 @@ export async function sendCapacityBackMail(
     privateName: string;
     locale: CountryLanguage;
   },
+  slotStart: Date,
   logger: EndpointLogger,
 ): Promise<boolean> {
   const { locale } = recipient;
@@ -107,6 +108,7 @@ export async function sendCapacityBackMail(
       text,
       jsx,
       campaignType: CampaignType.NOTIFICATION,
+      onceKey: `capacity-back:${slotStart.toISOString()}:${recipient.userId}`,
     },
     logger,
     locale,

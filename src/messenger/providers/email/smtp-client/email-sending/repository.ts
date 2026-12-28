@@ -72,6 +72,7 @@ type SendEmailParams = SendEmailContent & {
   selectionCriteriaOverride?: SmtpSelectionCriteria;
   skipRateLimitCheck?: boolean;
   singleAttempt?: SmtpSendParams["singleAttempt"];
+  onceKey?: SmtpSendParams["onceKey"];
   attachments?: SmtpAttachment[];
   /** Admin test sends only: deliver through this exact account. */
   accountOverride?: SmtpAccountOverride;
@@ -225,6 +226,7 @@ export class EmailSendingRepository {
           selectionCriteria,
           skipRateLimitCheck: params.skipRateLimitCheck,
           singleAttempt: params.singleAttempt,
+          onceKey: params.onceKey,
           leadId: params.leadId,
           campaignId: params.campaignId,
           attachments: params.attachments,
