@@ -19,7 +19,7 @@ import estimateCreate from "@/payment/estimate/create/definition";
 import estimateLineAdd from "@/payment/estimate/line/add/definition";
 import invoiceCreate from "@/payment/invoice/create/definition";
 import { productPrices } from "@/products/db";
-import { resolveUnitPrice } from "@/sales/pricing";
+import { resolveUnitPrice } from "@/sales/pricelist/shared/pricing";
 import {
   createSalesFixture,
   deleteSalesFixture,

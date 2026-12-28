@@ -28,7 +28,7 @@ import {
 import type { JSX } from "react";
 
 import { SalesOrderStatusDB } from "../../enum";
-import { salesInvoiceStatus, salesOrderStatus } from "../status";
+import { salesInvoiceStatus, salesOrderStatus } from "../shared/status";
 import type definition from "./definition";
 import type { SalesOrderListResponseOutput } from "./definition";
 

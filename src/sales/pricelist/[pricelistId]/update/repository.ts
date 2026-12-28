@@ -25,7 +25,7 @@ import {
   authorizePricelist,
   clearOtherDefaults,
   pricelistSummary,
-} from "../../shared";
+} from "../../shared/access";
 import type {
   PricelistUpdateRequestOutput,
   PricelistUpdateResponseOutput,

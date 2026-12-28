@@ -35,12 +35,12 @@ import { DocumentField } from "@/finance/document-form";
 import { ProductDocumentLines } from "@/finance/product-document-lines";
 
 import { SalesOrderStatus } from "../../../enum";
-import { useSalesOrder } from "../../action-confirm";
+import { useSalesOrder } from "../../shared/action-confirm";
 import {
   salesLine,
   salesLinePreview,
   SalesLinesTotalBar,
-} from "../../lines-total";
+} from "../../shared/lines-total";
 import type definition from "./definition";
 
 export function SalesOrderUpdateWidget({

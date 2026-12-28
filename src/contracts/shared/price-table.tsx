@@ -5,8 +5,8 @@ import { RecordTable } from "next-vibe/ui/components/record-table";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import type { JSX } from "react";
 
+import type { ContractsTranslationKey } from "../i18n";
 import type { PriceDifferenceRow } from "./fields";
-import type { ContractsTranslationKey } from "./i18n";
 import { cellPill, deviationVariant, percent } from "./widget-parts";
 
 /** Price differences against contracts, shared by the report and the record. */

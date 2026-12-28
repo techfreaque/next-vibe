@@ -14,12 +14,6 @@ import {
 import { z } from "zod";
 
 import {
-  contractDateSchema,
-  contractErrorTypes,
-  contractRoles,
-  EXAMPLE_CONTRACT_ID,
-} from "../../definition-shared";
-import {
   ContractAction,
   ContractActionDB,
   ContractActionOptions,
@@ -27,6 +21,12 @@ import {
   ContractStatusDB,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import {
+  contractDateSchema,
+  contractErrorTypes,
+  contractRoles,
+  EXAMPLE_CONTRACT_ID,
+} from "../../shared/definition";
 
 const ContractStatusWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ContractStatusWidget })),
@@ -49,7 +49,7 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const { refreshContractViews } = await import("../../refresh");
+        const { refreshContractViews } = await import("../../shared/refresh");
         await refreshContractViews(logger);
       },
     },

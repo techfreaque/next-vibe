@@ -6,7 +6,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { InvoiceStatus, PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { PosOrderStatus } from "@/pos/enum";
 
-import { SaleKind, SalesChannel } from "./enum";
+import { SaleKind, SalesChannel } from "../enum";
 import { salesByMonth, salesRegister, salesRegisterWhere } from "./register";
 
 const pg = new PGlite();

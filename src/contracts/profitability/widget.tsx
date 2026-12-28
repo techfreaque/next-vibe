@@ -17,7 +17,7 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import type { JSX } from "react";
 
-import { cellPill, percent, statusVariant } from "../widget-parts";
+import { cellPill, percent, statusVariant } from "../shared/widget-parts";
 import type definition from "./definition";
 
 export function ContractProfitabilityWidget({

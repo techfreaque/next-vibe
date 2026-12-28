@@ -18,14 +18,6 @@ import { z } from "zod";
 
 import contractDetail from "../[contractId]/definition";
 import {
-  companyPickerEndpoint,
-  contractErrorTypes,
-  contractRoles,
-  EXAMPLE_COMPANY_ID,
-  EXAMPLE_CONTRACT_ID,
-  EXAMPLE_PARTNER_ID,
-} from "../definition-shared";
-import {
   ContractKind,
   ContractKindDB,
   ContractKindOptions,
@@ -35,8 +27,16 @@ import {
   ExpiryState,
   ExpiryStateOptions,
 } from "../enum";
-import { contractHeaderSchema } from "../fields";
 import { scopedTranslation } from "../i18n";
+import {
+  companyPickerEndpoint,
+  contractErrorTypes,
+  contractRoles,
+  EXAMPLE_COMPANY_ID,
+  EXAMPLE_CONTRACT_ID,
+  EXAMPLE_PARTNER_ID,
+} from "../shared/definition";
+import { contractHeaderSchema } from "../shared/fields";
 
 const ContractsWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ContractsWidget })),

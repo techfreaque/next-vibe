@@ -18,7 +18,7 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import type { JSX } from "react";
 
-import { PriceDifferenceTable } from "../price-table";
+import { PriceDifferenceTable } from "../shared/price-table";
 import type definition from "./definition";
 
 export function PriceCheckWidget({

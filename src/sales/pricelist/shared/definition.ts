@@ -16,9 +16,9 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation } from "../i18n";
 
-export { salesAllowedRoles as pricelistAllowedRoles } from "../order/definition-shared";
+export { salesAllowedRoles as pricelistAllowedRoles } from "../../order/shared/definition";
 
 export const pricelistErrorTypes = {
   [EndpointErrorTypes.VALIDATION_FAILED]: {

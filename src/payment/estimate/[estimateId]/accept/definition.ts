@@ -51,7 +51,8 @@ const { POST } = createEndpoint({
         const { refreshEstimateDocuments } =
           await import("@/finance/document-cache");
         await refreshEstimateDocuments(data.logger, data.pathParams.estimateId);
-        const { refreshSalesOrder } = await import("@/sales/order/cache");
+        const { refreshSalesOrder } =
+          await import("@/sales/order/shared/refresh");
         await refreshSalesOrder(data.logger);
       },
     },

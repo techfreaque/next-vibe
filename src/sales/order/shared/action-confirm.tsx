@@ -21,10 +21,10 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { type JSX, type ReactNode, useMemo } from "react";
 
-import { scopedTranslation } from "../i18n";
+import { scopedTranslation } from "../../i18n";
 import getDefinition, {
   type SalesOrderGetResponseOutput,
-} from "./[orderId]/get/definition";
+} from "../[orderId]/get/definition";
 import { salesOrderStatus } from "./status";
 
 /** Read the order an action page works on. */

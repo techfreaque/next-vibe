@@ -18,7 +18,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { salesOrderLines } from "../../../../db";
 import { scopedTranslation } from "../../../../i18n";
-import { refreshOrderTotals, withDraftOrder } from "../../../shared";
+import { refreshOrderTotals, withDraftOrder } from "../../../shared/orders";
 import type {
   SalesOrderLineRemoveRequestOutput,
   SalesOrderLineRemoveResponseOutput,

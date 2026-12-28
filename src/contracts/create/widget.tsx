@@ -25,13 +25,13 @@ import type { JSX } from "react";
 
 import { PartnerRoleFilter } from "@/contacts/enum";
 
+import { ContractKind } from "../enum";
 import {
   type EditableMilestone,
   type EditablePrice,
   MilestonesEditor,
   PricesEditor,
-} from "../editors";
-import { ContractKind } from "../enum";
+} from "../shared/editors";
 import type definition from "./definition";
 
 export function ContractCreateWidget({

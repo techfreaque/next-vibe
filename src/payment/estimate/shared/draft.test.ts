@@ -5,9 +5,9 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { CompanyMemberRole } from "@/companies/enum";
-import { EstimateStatus } from "../enum";
-import createDefinition from "./create/definition";
-import lineDefinition from "./line/add/definition";
+import { EstimateStatus } from "../../enum";
+import createDefinition from "../create/definition";
+import lineDefinition from "../line/add/definition";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { paymentInvoices } from "@/payment/db";
 
@@ -38,9 +38,9 @@ beforeAll(async () => {
 afterAll(() => pg.close());
 
 test("estimate allocates beyond existing suffixes, defaults company currency and saves exact item amounts with its header", async () => {
-  const { EstimateCreateRepository } = await import("./create/repository");
+  const { EstimateCreateRepository } = await import("../create/repository");
   const { EstimateDuplicateRepository } =
-    await import("./[estimateId]/duplicate/repository");
+    await import("../[estimateId]/duplicate/repository");
   const input = createDefinition.POST.requestSchema.parse({
     companyId: company,
     title: "Quote A",
@@ -83,16 +83,16 @@ test("estimate allocates beyond existing suffixes, defaults company currency and
 });
 
 test("rejects foreign products, rolls back a failed line insert and serializes status and line mutations", async () => {
-  const { EstimateCreateRepository } = await import("./create/repository");
-  const { EstimateLineAddRepository } = await import("./line/add/repository");
+  const { EstimateCreateRepository } = await import("../create/repository");
+  const { EstimateLineAddRepository } = await import("../line/add/repository");
   const { EstimateLineRemoveRepository } =
-    await import("./line/[lineId]/remove/repository");
+    await import("../line/[lineId]/remove/repository");
   const { EstimateAcceptRepository } =
-    await import("./[estimateId]/accept/repository");
+    await import("../[estimateId]/accept/repository");
   const { EstimateDeclineRepository } =
-    await import("./[estimateId]/decline/repository");
+    await import("../[estimateId]/decline/repository");
   const { EstimateSendRepository } =
-    await import("./[estimateId]/send/repository");
+    await import("../[estimateId]/send/repository");
   const add = (description: string, productId?: string) =>
     EstimateCreateRepository.createEstimate(
       user,
@@ -163,11 +163,11 @@ test("rejects foreign products, rolls back a failed line insert and serializes s
 });
 
 test("converts a quoted recipient without a user account and rejects a mismatched legacy quote", async () => {
-  const { EstimateCreateRepository } = await import("./create/repository");
+  const { EstimateCreateRepository } = await import("../create/repository");
   const { EstimateSendRepository } =
-    await import("./[estimateId]/send/repository");
+    await import("../[estimateId]/send/repository");
   const { EstimateConvertToInvoiceRepository } =
-    await import("./[estimateId]/convert-to-invoice/repository");
+    await import("../[estimateId]/convert-to-invoice/repository");
   const result = await EstimateCreateRepository.createEstimate(
     user,
     createDefinition.POST.requestSchema.parse({
@@ -238,7 +238,7 @@ test("converts a quoted recipient without a user account and rejects a mismatche
 });
 
 test("an archived company or a viewer cannot create an estimate", async () => {
-  const { EstimateCreateRepository } = await import("./create/repository");
+  const { EstimateCreateRepository } = await import("../create/repository");
   const viewer = crypto.randomUUID();
   await pg.query(
     "insert into company_members(company_id,user_id,role,is_active) values ($1,$2,$3,true),($4,$5,$6,true)",
@@ -276,9 +276,9 @@ test("an archived company or a viewer cannot create an estimate", async () => {
 });
 
 test("a quote using line rounding cannot convert a fractional or mismatched tax total", async () => {
-  const { EstimateCreateRepository } = await import("./create/repository");
+  const { EstimateCreateRepository } = await import("../create/repository");
   const { EstimateConvertToInvoiceRepository } =
-    await import("./[estimateId]/convert-to-invoice/repository");
+    await import("../[estimateId]/convert-to-invoice/repository");
   const created = await EstimateCreateRepository.createEstimate(
     user,
     createDefinition.POST.requestSchema.parse({
@@ -338,7 +338,7 @@ test("a quote using line rounding cannot convert a fractional or mismatched tax 
 });
 
 test("names a platform user as customer only inside the same company", async () => {
-  const { EstimateCreateRepository } = await import("./create/repository");
+  const { EstimateCreateRepository } = await import("../create/repository");
   const colleague = crypto.randomUUID();
   const stranger = crypto.randomUUID();
   await pg.query(

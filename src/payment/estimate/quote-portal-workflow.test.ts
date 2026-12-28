@@ -30,7 +30,7 @@ import {
   EstimateSendRepository,
 } from "./[estimateId]/send/repository";
 import createDefinition from "./create/definition";
-import { buildEstimateViewUrl } from "./token";
+import { buildEstimateViewUrl } from "./shared/token";
 
 const TIMEOUT = 60_000;
 

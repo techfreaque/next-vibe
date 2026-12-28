@@ -15,7 +15,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { contractMilestones } from "../../../db";
 import { ContractStatus } from "../../../enum";
-import { contractAccess, contractFail } from "../../../server";
+import { contractAccess, contractFail } from "../../../shared/server";
 import type { MilestoneAddRequest, MilestoneAddResponse } from "./definition";
 
 export class MilestoneAddRepository {

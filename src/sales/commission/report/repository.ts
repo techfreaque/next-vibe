@@ -36,7 +36,7 @@ import {
   type CommissionDocument,
   type CommissionPlanInput,
   computeCommissions,
-} from "../model";
+} from "../shared/model";
 import type {
   CommissionReportRequest,
   CommissionReportResponse,

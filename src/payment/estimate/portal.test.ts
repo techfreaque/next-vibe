@@ -31,7 +31,7 @@ import publicViewDefinition from "./[estimateId]/public-view/definition";
 import {
   generateEstimateViewToken,
   verifyEstimateViewToken,
-} from "./token";
+} from "./shared/token";
 
 const TIMEOUT = 60_000;
 const DAY = 24 * 60 * 60 * 1000;

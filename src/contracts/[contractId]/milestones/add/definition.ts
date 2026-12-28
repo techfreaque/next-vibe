@@ -14,13 +14,13 @@ import {
 import { z } from "zod";
 
 import { milestoneInputSchema } from "../../../create/definition";
+import { scopedTranslation } from "../../../i18n";
 import {
   contractErrorTypes,
   contractRoles,
   EXAMPLE_CONTRACT_ID,
   EXAMPLE_MILESTONE_ID,
-} from "../../../definition-shared";
-import { scopedTranslation } from "../../../i18n";
+} from "../../../shared/definition";
 
 const MilestoneAddWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.MilestoneAddWidget })),
@@ -43,7 +43,8 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const { refreshContractViews } = await import("../../../refresh");
+        const { refreshContractViews } =
+          await import("../../../shared/refresh");
         await refreshContractViews(logger);
       },
     },

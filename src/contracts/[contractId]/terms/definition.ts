@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 
 import { priceInputSchema } from "../../create/definition";
+import { scopedTranslation } from "../../i18n";
 import {
   amountSchema,
   contractDateSchema,
@@ -24,8 +25,7 @@ import {
   contractRoles,
   daysSchema,
   EXAMPLE_CONTRACT_ID,
-} from "../../definition-shared";
-import { scopedTranslation } from "../../i18n";
+} from "../../shared/definition";
 
 const ContractTermsWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ContractTermsWidget })),
@@ -48,7 +48,7 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const { refreshContractViews } = await import("../../refresh");
+        const { refreshContractViews } = await import("../../shared/refresh");
         await refreshContractViews(logger);
       },
     },

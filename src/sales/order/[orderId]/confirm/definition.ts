@@ -31,7 +31,7 @@ import {
   SALES_EXAMPLE_IDS,
   salesAllowedRoles,
   salesErrorTypes,
-} from "../../definition-shared";
+} from "../../shared/definition";
 
 const OrderConfirmWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SalesOrderConfirmWidget })),
@@ -60,7 +60,7 @@ const { POST } = createEndpoint({
   options: {
     mutationOptions: {
       onSuccess: async (data) => {
-        const { refreshSalesOrder } = await import("../../cache");
+        const { refreshSalesOrder } = await import("../../shared/refresh");
         await refreshSalesOrder(data.logger, data.pathParams.orderId);
       },
     },

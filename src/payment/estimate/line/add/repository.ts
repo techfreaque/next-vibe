@@ -19,7 +19,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getDocumentAccess } from "@/finance/document-company-scope";
-import { resolveUnitPrice } from "@/sales/pricing";
+import { resolveUnitPrice } from "@/sales/pricelist/shared/pricing";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
 import { paymentEstimateLines, paymentEstimates } from "../../../db";
@@ -28,7 +28,7 @@ import {
   estimateLine,
   estimateProductScope,
   refreshEstimateTotals,
-} from "../../draft";
+} from "../../shared/draft";
 import type {
   EstimateLineAddRequestOutput,
   EstimateLineAddResponseOutput,

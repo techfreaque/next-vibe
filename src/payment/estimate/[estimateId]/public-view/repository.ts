@@ -24,8 +24,8 @@ import { companies } from "@/companies/db";
 
 import { paymentEstimateLines, paymentEstimates } from "../../../db";
 import { EstimateStatus } from "../../../enum";
-import { readPortalState } from "../../portal-state";
-import { verifyEstimateViewToken } from "../../token";
+import { readPortalState } from "../../shared/portal-state";
+import { verifyEstimateViewToken } from "../../shared/token";
 import type { EstimatePublicViewResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 

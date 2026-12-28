@@ -30,7 +30,7 @@ import {
   cellPill,
   expiryVariant,
   statusVariant,
-} from "../widget-parts";
+} from "../shared/widget-parts";
 import type definition from "./definition";
 
 function ContractsActions({

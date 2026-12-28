@@ -12,7 +12,7 @@ import {
   ExpiryStateDB,
   MilestoneStatusDB,
   PriceDeviationDB,
-} from "./enum";
+} from "../enum";
 
 export const contractHeaderSchema = z.object({
   id: z.uuid(),

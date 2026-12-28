@@ -20,13 +20,13 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { scopedTranslation } from "../i18n";
 import {
   companyPickerEndpoint,
   contractDateSchema,
   contractErrorTypes,
   EXAMPLE_CONTRACT_ID,
-} from "../definition-shared";
-import { scopedTranslation } from "../i18n";
+} from "../shared/definition";
 
 const ExpiryRunWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ExpiryRunWidget })),

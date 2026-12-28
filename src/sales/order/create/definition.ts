@@ -36,7 +36,7 @@ import {
   salesAllowedRoles,
   salesErrorTypes,
   salesLineInputSchema,
-} from "../definition-shared";
+} from "../shared/definition";
 
 const OrderCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SalesOrderCreateWidget })),

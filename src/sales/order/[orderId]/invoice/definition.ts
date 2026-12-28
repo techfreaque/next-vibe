@@ -40,7 +40,7 @@ import {
   salesAllowedRoles,
   salesErrorTypes,
   salesLineQuantitySchema,
-} from "../../definition-shared";
+} from "../../shared/definition";
 
 const InvoiceWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SalesOrderInvoiceWidget })),
@@ -71,7 +71,7 @@ const { POST } = createEndpoint({
       onSuccess: async (data) => {
         const [{ refreshSalesOrder }, { refreshInvoiceDocuments }] =
           await Promise.all([
-            import("../../cache"),
+            import("../../shared/refresh"),
             import("@/finance/document-cache"),
           ]);
         await Promise.all([

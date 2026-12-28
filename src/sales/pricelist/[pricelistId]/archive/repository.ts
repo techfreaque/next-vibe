@@ -21,7 +21,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { salesPricelists } from "../../../db";
 import { scopedTranslation } from "../../i18n";
-import { authorizePricelist, pricelistSummary } from "../../shared";
+import { authorizePricelist, pricelistSummary } from "../../shared/access";
 import type { PricelistArchiveResponseOutput } from "./definition";
 
 export class PricelistArchiveRepository {

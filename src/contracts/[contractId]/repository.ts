@@ -26,7 +26,7 @@ import {
   loadMilestones,
   loadPriceLines,
   priceDifferences,
-} from "../server";
+} from "../shared/server";
 import type { ContractDetailResponse } from "./definition";
 
 async function userName(userId: string | null): Promise<string | null> {

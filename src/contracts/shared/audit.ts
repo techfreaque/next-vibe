@@ -19,7 +19,7 @@ import type {
   AuditFindingSubKind,
 } from "@/finance/audit-controls/enum";
 
-import { ContractDocumentType, ContractKind, PriceDeviation } from "./enum";
+import { ContractDocumentType, ContractKind, PriceDeviation } from "../enum";
 import type { PriceDifferenceRow } from "./fields";
 import { priceDifferences } from "./server";
 

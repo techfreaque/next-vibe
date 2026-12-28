@@ -45,7 +45,7 @@ import {
   SALES_EXAMPLE_IDS,
   salesAllowedRoles,
   salesErrorTypes,
-} from "../definition-shared";
+} from "../shared/definition";
 import { SALES_ORDERS_ALIAS } from "./constants";
 
 const OrderListWidgetLazy = lazyWidget(() =>

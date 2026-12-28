@@ -20,7 +20,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { salesOrderLines, salesOrders } from "../../../db";
 import { SalesOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { refreshInvoiceStatus, withDraftOrder } from "../../shared";
+import { refreshInvoiceStatus, withDraftOrder } from "../../shared/orders";
 import type { SalesOrderConfirmResponseOutput } from "./definition";
 
 export class SalesOrderConfirmRepository {

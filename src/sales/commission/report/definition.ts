@@ -20,14 +20,14 @@ import { z } from "zod";
 import { accountingAllowedRoles } from "@/chart-of-accounts/shared/allowed-roles";
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
+import { AttributionSourceDB, CommissionBasisDB } from "../enum";
+import { scopedTranslation } from "../i18n";
 import {
   commissionErrorTypes,
   EXAMPLE_COMPANY_ID,
   EXAMPLE_INVOICE_ID,
   EXAMPLE_USER_ID,
-} from "../definition-shared";
-import { AttributionSourceDB, CommissionBasisDB } from "../enum";
-import { scopedTranslation } from "../i18n";
+} from "../shared/definition";
 
 const CommissionReportWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CommissionReportWidget })),

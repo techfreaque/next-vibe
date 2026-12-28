@@ -55,7 +55,7 @@ import { EstimateStatus } from "@/payment/enum";
 import { salesOrders } from "../db";
 import { SalesInvoiceStatus, SalesOrderStatus } from "../enum";
 import { scopedTranslation as salesTranslation } from "../i18n";
-import { salesByMonth, type SalesMonth } from "../sale/register";
+import { salesByMonth, type SalesMonth } from "../sale/shared/register";
 import type {
   SalesFiguresRequestOutput,
   SalesFiguresResponseOutput,

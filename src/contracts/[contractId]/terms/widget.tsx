@@ -18,7 +18,7 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { type EditablePrice, PricesEditor } from "../../editors";
+import { type EditablePrice, PricesEditor } from "../../shared/editors";
 import type definition from "./definition";
 
 export function ContractTermsWidget({

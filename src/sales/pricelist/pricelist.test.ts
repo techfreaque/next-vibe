@@ -31,18 +31,18 @@ import { VatTreatment } from "@/tax/compliance/enum";
 import { salesOrders, salesPricelists } from "../db";
 import orderLineAdd from "../order/[orderId]/lines/add/definition";
 import orderCreate from "../order/create/definition";
-import pricelistGet from "../pricelist/[pricelistId]/get/definition";
-import itemAdd from "../pricelist/[pricelistId]/item/add/definition";
-import itemRemove from "../pricelist/[pricelistId]/item/[itemId]/remove/definition";
-import pricelistUpdate from "../pricelist/[pricelistId]/update/definition";
-import pricelistCreate from "../pricelist/create/definition";
-import pricelistList from "../pricelist/list/definition";
-import { PriceSource, resolveUnitPrice } from "../pricing";
+import pricelistGet from "./[pricelistId]/get/definition";
+import itemAdd from "./[pricelistId]/item/add/definition";
+import itemRemove from "./[pricelistId]/item/[itemId]/remove/definition";
+import pricelistUpdate from "./[pricelistId]/update/definition";
+import pricelistCreate from "./create/definition";
+import pricelistList from "./list/definition";
+import { PriceSource, resolveUnitPrice } from "./shared/pricing";
 import {
   createSalesFixture,
   deleteSalesFixture,
   type SalesFixture,
-} from "./fixture";
+} from "../tests/fixture";
 
 const TIMEOUT = 60_000;
 const DAY_MS = 86_400_000;

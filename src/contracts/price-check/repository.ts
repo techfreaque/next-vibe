@@ -14,7 +14,11 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { money } from "@/projects/shared/billing";
 
 import { ContractKind, PriceDeviation } from "../enum";
-import { contractCompany, contractFail, priceDifferences } from "../server";
+import {
+  contractCompany,
+  contractFail,
+  priceDifferences,
+} from "../shared/server";
 import type { PriceCheckRequest, PriceCheckResponse } from "./definition";
 
 export class PriceCheckRepository {

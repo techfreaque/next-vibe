@@ -15,8 +15,11 @@ import {
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef } from "react";
 
-import { SalesOrderActionPage, useSalesOrder } from "../../action-confirm";
-import { SALES_OPEN_STATUSES } from "../../status";
+import {
+  SalesOrderActionPage,
+  useSalesOrder,
+} from "../../shared/action-confirm";
+import { SALES_OPEN_STATUSES } from "../../shared/status";
 import type definition from "./definition";
 
 export function SalesOrderDeliverWidget(): JSX.Element {

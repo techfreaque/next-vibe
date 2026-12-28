@@ -51,7 +51,7 @@ import {
   SALES_OPEN_STATUSES,
   salesInvoiceStatus,
   salesOrderStatus,
-} from "../../status";
+} from "../../shared/status";
 import type definition from "./definition";
 import type { SalesOrderGetResponseOutput } from "./definition";
 

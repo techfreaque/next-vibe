@@ -29,7 +29,7 @@ import {
   MilestoneStatus,
   PriceDeviation,
 } from "./enum";
-import { addMonths, comparePrices, expiryFacts, expiryStep } from "./logic";
+import { addMonths, comparePrices, expiryFacts, expiryStep } from "./shared/logic";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -469,7 +469,7 @@ describe("contracts on the database", () => {
   });
 
   test("price differences become audit findings, one per line", async () => {
-    const { contractPriceFindings } = await import("./audit");
+    const { contractPriceFindings } = await import("./shared/audit");
     const findings = await contractPriceFindings({
       companyId: company,
       periodFrom: day(-365),

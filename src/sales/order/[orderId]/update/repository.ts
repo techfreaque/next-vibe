@@ -21,14 +21,14 @@ import { resolveDocumentCustomer } from "@/contacts/partner/shared/document-cust
 
 import { salesOrderLines, salesOrders } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
-import { resolveOrderLineUnitPrice } from "../../../pricing";
+import { resolveOrderLineUnitPrice } from "../../../pricelist/shared/pricing";
 import {
   insertOrderLines,
   refreshOrderTotals,
   salesLineAmounts,
   validSalesReferences,
   withDraftOrder,
-} from "../../shared";
+} from "../../shared/orders";
 import type {
   SalesOrderUpdateRequestOutput,
   SalesOrderUpdateResponseOutput,

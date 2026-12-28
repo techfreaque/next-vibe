@@ -15,7 +15,7 @@ import {
   type AttributionSourceType,
   CommissionBasis,
   type CommissionBasisType,
-} from "./enum";
+} from "../enum";
 
 export interface CommissionDocument {
   invoiceId: string;

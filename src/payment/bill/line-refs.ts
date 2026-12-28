@@ -10,7 +10,7 @@ import { and, eq, inArray } from "drizzle-orm";
 
 import { accountNodes } from "@/chart-of-accounts/db";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
-import { estimateProductScope } from "@/payment/estimate/draft";
+import { estimateProductScope } from "@/payment/estimate/shared/draft";
 
 export async function billLineRefsInCompany(
   tx: LedgerTransaction,

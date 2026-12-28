@@ -18,7 +18,7 @@ import {
   contractFail,
   contractProfitability,
   loadContractHeaders,
-} from "../server";
+} from "../shared/server";
 import type {
   ContractProfitabilityRequest,
   ContractProfitabilityResponse,

@@ -28,8 +28,8 @@ import {
   type SalesPricelist,
   type SalesPricelistItem,
   salesPricelists,
-} from "../db";
-import { scopedTranslation } from "./i18n";
+} from "../../db";
+import { scopedTranslation } from "../i18n";
 
 type PricelistRole = typeof CompanyMemberRoleValue;
 type Writer = Pick<typeof db, "update">;

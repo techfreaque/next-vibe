@@ -12,7 +12,7 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { PricelistFormPage } from "../../../form-page";
+import { PricelistFormPage } from "../../../shared/form-page";
 import type definition from "./definition";
 
 export function PricelistItemAddWidget({

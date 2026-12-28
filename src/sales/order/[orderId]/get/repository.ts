@@ -32,7 +32,7 @@ import {
   salesOrders,
 } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
-import { authorizeOrder, physicalProductIds } from "../../shared";
+import { authorizeOrder, physicalProductIds } from "../../shared/orders";
 import type { SalesOrderGetResponseOutput } from "./definition";
 
 const WRITE_ROLES: readonly string[] = [

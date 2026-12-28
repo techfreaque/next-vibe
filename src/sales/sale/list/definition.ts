@@ -26,7 +26,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { salesAllowedRoles } from "../../order/definition-shared";
+import { salesAllowedRoles } from "../../order/shared/definition";
 import {
   SaleKind,
   SaleKindDB,
@@ -36,7 +36,7 @@ import {
   SalesChannelOptions,
 } from "../enum";
 import { type SalesRegisterTranslationKey, scopedTranslation } from "../i18n";
-import { SALE_SOURCES } from "../sources";
+import { SALE_SOURCES } from "../shared/sources";
 import { SALES_REGISTER_ALIAS } from "./constants";
 
 const SalesRegisterWidgetLazy = lazyWidget(() =>

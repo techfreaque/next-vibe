@@ -42,7 +42,7 @@ import { InvoiceStatus } from "@/payment/enum";
 import { posOrders, posRefunds, posSessions, posTerminals } from "@/pos/db";
 import { PosOrderStatus } from "@/pos/enum";
 
-import { SaleKind, SalesChannel } from "./enum";
+import { SaleKind, SalesChannel } from "../enum";
 import type { SaleSource } from "./sources";
 
 type Reader = Pick<typeof db, "select">;

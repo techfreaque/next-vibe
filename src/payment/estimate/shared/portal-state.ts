@@ -5,7 +5,7 @@
 
 import { z } from "zod";
 
-import type { paymentEstimates } from "../db";
+import type { paymentEstimates } from "../../db";
 
 export const portalAcceptanceSchema = z.object({
   name: z.string().min(1),

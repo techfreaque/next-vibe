@@ -48,7 +48,7 @@ import {
   physicalProductIds,
   refreshInvoiceStatus,
   toUnits,
-} from "../../shared";
+} from "../../shared/orders";
 import type {
   SalesOrderDeliverRequestOutput,
   SalesOrderDeliverResponseOutput,

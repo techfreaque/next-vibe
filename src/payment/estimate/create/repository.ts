@@ -36,7 +36,7 @@ import {
   estimateLine,
   estimateProductScope,
   nextEstimateNumber,
-} from "../draft";
+} from "../shared/draft";
 import type {
   EstimateCreateRequestOutput,
   EstimateCreateResponseOutput,

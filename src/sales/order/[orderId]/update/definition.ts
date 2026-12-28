@@ -31,7 +31,7 @@ import {
   salesAllowedRoles,
   salesErrorTypes,
   salesLineInputSchema,
-} from "../../definition-shared";
+} from "../../shared/definition";
 
 const OrderUpdateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SalesOrderUpdateWidget })),
@@ -60,7 +60,7 @@ const { PATCH } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async (data) => {
-        const { refreshSalesOrder } = await import("../../cache");
+        const { refreshSalesOrder } = await import("../../shared/refresh");
         await refreshSalesOrder(data.logger, data.pathParams.orderId);
       },
     },

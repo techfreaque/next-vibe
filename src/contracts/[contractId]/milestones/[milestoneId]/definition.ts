@@ -14,13 +14,6 @@ import {
 import { z } from "zod";
 
 import {
-  contractErrorTypes,
-  contractRoles,
-  EXAMPLE_CONTRACT_ID,
-  EXAMPLE_DOCUMENT_ID,
-  EXAMPLE_MILESTONE_ID,
-} from "../../../definition-shared";
-import {
   MilestoneAction,
   MilestoneActionDB,
   MilestoneActionOptions,
@@ -28,6 +21,13 @@ import {
   MilestoneStatusDB,
 } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
+import {
+  contractErrorTypes,
+  contractRoles,
+  EXAMPLE_CONTRACT_ID,
+  EXAMPLE_DOCUMENT_ID,
+  EXAMPLE_MILESTONE_ID,
+} from "../../../shared/definition";
 
 const MilestoneActionWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.MilestoneActionWidget })),
@@ -50,7 +50,8 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const { refreshContractViews } = await import("../../../refresh");
+        const { refreshContractViews } =
+          await import("../../../shared/refresh");
         await refreshContractViews(logger);
       },
     },

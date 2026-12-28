@@ -15,7 +15,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { ContractKind, ContractStatus, ExpiryState } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { contractCompany, loadContractHeaders } from "../server";
+import { contractCompany, loadContractHeaders } from "../shared/server";
 import type { ContractsRequest, ContractsResponse } from "./definition";
 
 function needsAction(expiry: string, status: string): boolean {

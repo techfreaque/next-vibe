@@ -24,7 +24,7 @@ import {
   MilestoneAction,
   MilestoneStatus,
 } from "../enum";
-import { PriceDifferenceTable } from "../price-table";
+import { PriceDifferenceTable } from "../shared/price-table";
 import {
   cellButton,
   cellPill,
@@ -33,7 +33,7 @@ import {
   milestoneVariant,
   percent,
   statusVariant,
-} from "../widget-parts";
+} from "../shared/widget-parts";
 import type definition from "./definition";
 
 type Action = (typeof ContractAction)[keyof typeof ContractAction];

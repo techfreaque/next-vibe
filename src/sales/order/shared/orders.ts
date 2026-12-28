@@ -44,13 +44,13 @@ import {
   salesOrderInvoices,
   salesOrderLines,
   salesOrders,
-} from "../db";
+} from "../../db";
 import {
   SalesInvoiceStatus,
   type SalesInvoiceStatusValue,
   SalesOrderInvoiceKind,
   SalesOrderStatus,
-} from "../enum";
+} from "../../enum";
 
 export type SalesTransaction = Parameters<
   Parameters<typeof db.transaction>[0]

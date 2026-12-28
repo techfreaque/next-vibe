@@ -15,7 +15,7 @@ import {
   type MilestoneStatusValue,
   PriceDeviation,
   type PriceDeviationValue,
-} from "./enum";
+} from "../enum";
 
 type Variant = "success" | "warning" | "danger" | "info" | "muted";
 

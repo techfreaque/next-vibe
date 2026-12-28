@@ -17,20 +17,20 @@ import {
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { SalesOrderStatus } from "../enum";
-import cancelDefinition from "../order/[orderId]/cancel/definition";
-import confirmDefinition from "../order/[orderId]/confirm/definition";
-import deliverDefinition from "../order/[orderId]/deliver/definition";
-import getDefinition from "../order/[orderId]/get/definition";
-import lineAddDefinition from "../order/[orderId]/lines/add/definition";
-import lineRemoveDefinition from "../order/[orderId]/lines/remove/definition";
-import updateDefinition from "../order/[orderId]/update/definition";
-import createDefinition from "../order/create/definition";
-import listDefinition from "../order/list/definition";
+import cancelDefinition from "./[orderId]/cancel/definition";
+import confirmDefinition from "./[orderId]/confirm/definition";
+import deliverDefinition from "./[orderId]/deliver/definition";
+import getDefinition from "./[orderId]/get/definition";
+import lineAddDefinition from "./[orderId]/lines/add/definition";
+import lineRemoveDefinition from "./[orderId]/lines/remove/definition";
+import updateDefinition from "./[orderId]/update/definition";
+import createDefinition from "./create/definition";
+import listDefinition from "./list/definition";
 import {
   createSalesFixture,
   deleteSalesFixture,
   type SalesFixture,
-} from "./fixture";
+} from "../tests/fixture";
 
 const TIMEOUT = 60_000;
 const year = new Date().getUTCFullYear();

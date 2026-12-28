@@ -1,20 +1,20 @@
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-/** Refetch the pricelist list variants and, when given, the pricelist record. */
-export async function refreshPricelists(
+/** Refetch the order list variants and, when given, the order record. */
+export async function refreshSalesOrder(
   logger: EndpointLogger,
-  pricelistId?: string,
+  orderId?: string,
 ): Promise<void> {
   const [{ apiClient }, list, detail] = await Promise.all([
     import("next-vibe/unified-ui/hooks/store"),
-    import("./list/definition"),
-    import("./[pricelistId]/get/definition"),
+    import("../list/definition"),
+    import("../[orderId]/get/definition"),
   ]);
   await Promise.all([
     apiClient.refetchEndpointVariants(list.default.GET, logger),
-    pricelistId
+    orderId
       ? apiClient.refetchEndpoint(detail.default.GET, logger, {
-          urlPathParams: { pricelistId },
+          urlPathParams: { orderId },
         })
       : undefined,
   ]);

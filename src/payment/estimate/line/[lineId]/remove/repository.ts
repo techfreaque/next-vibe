@@ -21,7 +21,7 @@ import { getDocumentAccess } from "@/finance/document-company-scope";
 
 import { paymentEstimateLines, paymentEstimates } from "../../../../db";
 import { EstimateStatus } from "../../../../enum";
-import { refreshEstimateTotals } from "../../../draft";
+import { refreshEstimateTotals } from "../../../shared/draft";
 import type {
   EstimateLineRemoveResponseOutput,
   EstimateLineRemoveUrlPathParams,

@@ -39,7 +39,7 @@ import {
   salesLine,
   salesLinePreview,
   SalesLinesTotalBar,
-} from "../lines-total";
+} from "../shared/lines-total";
 import type definition from "./definition";
 
 export function SalesOrderCreateWidget({

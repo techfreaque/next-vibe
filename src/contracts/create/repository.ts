@@ -23,7 +23,7 @@ import {
   projectInCompany,
   RevisionEvent,
   writeRevision,
-} from "../server";
+} from "../shared/server";
 import type {
   ContractCreateRequest,
   ContractCreateResponse,

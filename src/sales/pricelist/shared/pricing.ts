@@ -26,7 +26,7 @@ import {
   type SalesPricelistItem,
   salesPricelistItems,
   salesPricelists,
-} from "./db";
+} from "../../db";
 
 type Reader = Pick<typeof db, "select">;
 

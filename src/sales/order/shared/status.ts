@@ -5,8 +5,8 @@ import {
   SalesInvoiceStatusDB,
   SalesOrderStatus,
   SalesOrderStatusDB,
-} from "../enum";
-import type { SalesT } from "../i18n";
+} from "../../enum";
+import type { SalesT } from "../../i18n";
 
 const orderVariants = {
   [SalesOrderStatus.DRAFT]: "muted",

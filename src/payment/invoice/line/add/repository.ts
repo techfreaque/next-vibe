@@ -19,8 +19,8 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getDocumentAccess } from "@/finance/document-company-scope";
-import { estimateProductScope } from "@/payment/estimate/draft";
-import { resolveUnitPrice } from "@/sales/pricing";
+import { estimateProductScope } from "@/payment/estimate/shared/draft";
+import { resolveUnitPrice } from "@/sales/pricelist/shared/pricing";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 import { scopedTranslation as regimeTranslation } from "@/tax/regime/i18n";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";

@@ -22,9 +22,12 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { catalogProducts } from "@/products/db";
 
 import { salesPricelistItems } from "../../../../db";
-import { validSalesReferences } from "../../../../order/shared";
+import { validSalesReferences } from "../../../../order/shared/orders";
 import { scopedTranslation } from "../../../i18n";
-import { authorizePricelist, pricelistItemSummary } from "../../../shared";
+import {
+  authorizePricelist,
+  pricelistItemSummary,
+} from "../../../shared/access";
 import type {
   PricelistItemAddRequestOutput,
   PricelistItemAddResponseOutput,

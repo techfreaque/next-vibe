@@ -10,10 +10,10 @@ export async function refreshContractViews(
   const [{ apiClient }, detailDef, listDef, profitDef, priceDef] =
     await Promise.all([
       import("next-vibe/unified-ui/hooks/store"),
-      import("./[contractId]/definition"),
-      import("./list/definition"),
-      import("./profitability/definition"),
-      import("./price-check/definition"),
+      import("../[contractId]/definition"),
+      import("../list/definition"),
+      import("../profitability/definition"),
+      import("../price-check/definition"),
     ]);
   await Promise.all([
     apiClient.refetchEndpointVariants(detailDef.default.GET, logger),

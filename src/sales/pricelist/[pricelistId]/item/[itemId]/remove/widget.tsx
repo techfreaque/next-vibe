@@ -7,7 +7,7 @@ import {
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { PricelistFormPage } from "../../../../form-page";
+import { PricelistFormPage } from "../../../../shared/form-page";
 import type definition from "./definition";
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars

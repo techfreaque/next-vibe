@@ -14,7 +14,7 @@ import { platformSellerCompanyIds } from "@/contacts/partner/shared/platform-use
 import { paymentTransactions } from "@/payment/db";
 import { PaymentStatus } from "@/payment/enum";
 import { SalesChannel } from "@/sales/sale/enum";
-import { salesByMonth } from "@/sales/sale/register";
+import { salesByMonth } from "@/sales/sale/shared/register";
 
 type Reader = Pick<typeof db, "select" | "selectDistinct">;
 
