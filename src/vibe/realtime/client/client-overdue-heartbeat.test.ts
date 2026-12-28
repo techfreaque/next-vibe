@@ -6,7 +6,7 @@ import { parseWsClientMessage } from "../core/types";
 
 /**
  * A phone loses its connection in the middle of an answer and the user only
- * reads (prod 9iT62UC1tmxkRtmx): the page asks after 10.5 s of silence, and
+ * reads (prod 9iT62UC1tmxkRtmx): the page asks after 10 s of silence, and
  * again when the hub's next write is overdue. An idle page asks nothing.
  */
 
@@ -176,7 +176,7 @@ it("asks early during an answer, replaces early only on the hub's word, and an i
     const release = awaitChannelEvents(channel);
     for (let round = 1; round <= 3; round++) {
       expect(await pass(20_000, () => asked() === round)).toBeLessThanOrEqual(
-        10_600,
+        10_100,
       );
       expect(subscribes(first, channel).at(-1)?.since).toBe(7);
       answer(7);
@@ -184,16 +184,6 @@ it("asks early during an answer, replaces early only on the hub's word, and an i
       beat();
     }
     expect(asked()).toBe(3);
-
-    // A heartbeat a moment late, right when the answered question is as old
-    // as the hub's half cadence, is no reason for a second one.
-    for (let round = 4; round <= 6; round++) {
-      await pass(20_000, () => asked() === round);
-      answer(7);
-      await pass(10_200);
-      beat();
-      expect(asked()).toBe(round);
-    }
 
     // The hub heard the question (a large message on a slow line), or does
     // not know the connection: nothing is replaced early, and the question at

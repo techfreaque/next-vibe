@@ -15,11 +15,8 @@
  * - when the browser reports its link, the link is weak (rtt, downlink or
  *   effective type).
  * Server proof: every edge node the page used served other visitors in every
- * minute of the outage window (edge-served.ts), and none of the attempts the
- * report names reached us (request-receipts.ts). Unknown node, missing counts
- * (HA_NODE unset, no Redis), a gap minute or an attempt that arrived: no proof,
- * the row stays the error. The length of the outage does not matter as long as
- * that evidence is kept; the report itself is the page's first contact after it.
+ * minute of the outage window (edge-served.ts). Unknown node, missing counts
+ * (HA_NODE unset, no Redis) or a gap minute: no proof, the row stays the error.
  *
  * Either way the row carries the check (`visitorNetworkCheck`), and a
  * reclassified outage stays a visible row of its own.
@@ -32,10 +29,6 @@ import {
   type EdgeServedStore,
   readEdgeServedWindow,
 } from "../../../realtime/server/edge-served";
-import {
-  readRequestReceipt,
-  type RequestReceiptStore,
-} from "../../../realtime/server/request-receipts";
 import type { LoggerMetadata } from "../../types";
 import type { ClientLogRequestOutput } from "./definition";
 
@@ -135,45 +128,10 @@ function attemptWindowStart(
   return starts.length === 0 ? closedAt : Math.min(...starts);
 }
 
-/** The page's attempts since the close, as far as the report names them. */
-function attemptIds(drop: MetaRecord): string[] {
-  const retries = drop["retryHandshakes"];
-  return [
-    ...new Set(
-      [
-        str(asRecord(drop["httpAcrossClose"])?.["requestId"]),
-        str(asRecord(drop["httpAfterClose"])?.["lastFailureRequestId"]),
-        str(drop["lastFailedHandshakeRequestId"]),
-        str(asRecord(drop["firstFailedRetry"])?.["requestId"]),
-        ...(Array.isArray(retries)
-          ? retries.map((retry) => str(asRecord(retry)?.["requestId"]))
-          : []),
-      ].filter((id): id is string => id !== null),
-    ),
-  ];
-}
-
-/** An attempt that did reach us: the visitor's line was not down. */
-async function arrivedAttempt(
-  ids: readonly string[],
-  receipts?: RequestReceiptStore,
-): Promise<{ requestId: string; outcome: string } | null> {
-  const found = await Promise.all(
-    ids.map(async (requestId) => {
-      const receipt =
-        (await readRequestReceipt(requestId, receipts, "websocket")) ??
-        (await readRequestReceipt(requestId, receipts));
-      return receipt ? { requestId, outcome: receipt.outcome } : null;
-    }),
-  );
-  return found.find((attempt) => attempt !== null) ?? null;
-}
-
 /** Runs both proofs for one deadline report. Never throws. */
 export async function checkVisitorNetworkOutage(
   metadata: ClientLogRequestOutput["metadata"],
   store?: EdgeServedStore,
-  receipts?: RequestReceiptStore,
 ): Promise<VisitorNetworkCheck> {
   const drop = (metadata ?? [])
     .map((entry) => asRecord(entry))
@@ -279,13 +237,8 @@ export async function checkVisitorNetworkOutage(
       return kept("edge-gap-minute", { network, edgeServed: served });
     }
   }
-  const ids = attemptIds(drop);
-  const arrived = await arrivedAttempt(ids, receipts);
-  if (arrived) {
-    return kept("attempt-reached-server", { network, arrived });
-  }
   return {
     verdict: "visitor-network",
-    evidence: { network, edgeServed: served, attemptsNotReceived: ids.length },
+    evidence: { network, edgeServed: served },
   };
 }

@@ -307,18 +307,6 @@ describe("HTTP event stream fallback (real client + real server)", () => {
         "sec-fetch-site": "cross-site",
       }),
     ).toBe(403);
-    // A stream we refused still counts as a request that reached us.
-    const refusedId = crypto.randomUUID();
-    const refused = await originalFetch(
-      `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?requestId=${refusedId}`,
-    );
-    expect(refused.status).toBe(401);
-    expect(
-      await readRequestReceipt(refusedId, undefined, "websocket"),
-    ).toMatchObject({
-      outcome: "websocket-upgrade-refused",
-      responseStatus: 401,
-    });
     // An unknown stream (other node, ended) answers 404: the page reconnects.
     const requestId = crypto.randomUUID();
     const unknown = await withLeadCookie(

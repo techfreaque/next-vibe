@@ -229,28 +229,6 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
     expect(errors).toEqual([]);
     expect(unloads()).toBe(2);
 
-    // The same for the long-poll form of the stream, after a healthy one.
-    const healthy = await reopen();
-    healthy?.open();
-    healthy?.frame(
-      JSON.stringify({
-        type: "subscribed",
-        channel: "thread",
-        cursor: 1,
-        complete: true,
-      }),
-    );
-    fakeWindow.dispatchEvent(
-      Object.assign(new Event("pagehide"), { persisted: true }),
-    );
-    (await reopen())?.drop(1006, "long-poll-network:before-headers", false);
-    offsetMs += 9;
-    fakeWindow.dispatchEvent(
-      Object.assign(new Event("pagehide"), { persisted: false }),
-    );
-    expect(errors).toEqual([]);
-    expect(unloads()).toBe(3);
-
     // Firefox cuts the stream when the navigation starts: our first
     // reconnect is already pending when pagehide follows.
     const reopened = await reopen();
@@ -272,7 +250,7 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
       Object.assign(new Event("pagehide"), { persisted: false }),
     );
     expect(errors).toEqual([]);
-    expect(unloads()).toBe(4);
+    expect(unloads()).toBe(3);
 
     // Chromium can end the body cleanly instead. A read of the page lost with
     // it shows the navigation; the same end while HTTP works stays an error.
@@ -296,7 +274,7 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
       fakeWindow.dispatchEvent(
         Object.assign(new Event("pagehide"), { persisted: false }),
       );
-      expect(unloads()).toBe(5);
+      expect(unloads()).toBe(4);
       expect(errors).toHaveLength(readLost ? 0 : 1);
     }
     unregister();

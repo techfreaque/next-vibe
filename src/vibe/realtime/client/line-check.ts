@@ -10,10 +10,7 @@
 
 import { getCurrentHost, getCurrentProtocol } from "next-vibe/ui/lib/location";
 
-import {
-  recordBrowserEdgeResponse,
-  recordBrowserTransportFailure,
-} from "../../logger/browser-transport-evidence";
+import { recordBrowserEdgeResponse } from "../../logger/browser-transport-evidence";
 import {
   mintRequestId,
   REQUEST_ID_HEADER_NAME,
@@ -90,11 +87,6 @@ export async function askHub(
       heardMsAgo: answer.data?.heardMsAgo ?? null,
     };
   } catch {
-    // Failed or unanswered in time. During an outage this is often the only
-    // HTTP request of the page: without it a report says that no HTTP request
-    // failed, and a dead line looks like a refused socket (prod
-    // 8YJqDpD3i5wDO2Mv 12-27: 20 s in which nothing reached either edge).
-    recordBrowserTransportFailure("http", requestId, Date.now());
     return { answered: false, heardMsAgo: null };
   } finally {
     clearTimeout(timer);

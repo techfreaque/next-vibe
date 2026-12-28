@@ -106,13 +106,6 @@ export interface RequestReceipt {
 export const EDGE_UPLOAD_RECEIPT_MESSAGE = "Edge upload receipt";
 
 const RECEIPT_TTL_MS = 30 * 60 * 1000;
-/**
- * How long an outage can be judged after it began: whether a request of the
- * page reached us, and whether our edge served others meanwhile. A phone in a
- * pocket reports an outage only when it is used again (prod ah0xWjUkCzjp7TgO
- * 12-27: 48 minutes later, when the receipts of 30 minutes were gone).
- */
-export const OUTAGE_EVIDENCE_TTL_MS = 3 * 60 * 60 * 1000;
 const MAX_LOCAL_RECEIPTS = 2000;
 const REDIS_TIMEOUT_MS = 1000;
 const KEY_PREFIX = "request-receipt:";
@@ -361,7 +354,7 @@ export async function recordRequestReceipt(
     await store.put(
       receiptKey(requestId, scope),
       JSON.stringify(receipt),
-      OUTAGE_EVIDENCE_TTL_MS,
+      RECEIPT_TTL_MS,
     );
   } catch {
     // Evidence only; never fails a request.

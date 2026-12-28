@@ -68,12 +68,6 @@ export interface PubSubAdapter {
   touchReplay(channels: readonly string[]): void;
 
   /**
-   * This process's hub stopped. Only for an adapter that keeps the history in
-   * this process: nobody records events until the next hub runs.
-   */
-  endReplayHistory?(): void;
-
-  /**
    * True when an emit for this channel must be published even with zero
    * local sockets: the channel has replay state, or (Redis) another node may
    * hold its subscribers. Asked once per event: on "no" the adapter keeps

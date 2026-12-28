@@ -98,7 +98,7 @@ describe("edge-served counts", () => {
     expect(await readEdgeServedWindow("s3", T0, T0, store)).toBeNull();
     expect(await readEdgeServedWindow("s1", T0, T0 - 1, store)).toBeNull();
     expect(
-      await readEdgeServedWindow("s1", T0, T0 + 3 * 60 * 60_000, store),
+      await readEdgeServedWindow("s1", T0, T0 + 60 * 60_000, store),
     ).toBeNull();
     const unavailable: EdgeServedStore = {
       add: () => Promise.resolve(),
