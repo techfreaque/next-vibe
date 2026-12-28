@@ -73,7 +73,7 @@ export const sourcePolicyEntrySchema = z.object({
   isSubscription: z.boolean(),
   pacing: sourcePacingSchema,
   override: pacingOverrideSchema.nullable(),
-  effectiveReservePercent: z.number().min(1).max(100),
+  effectiveReservePercent: z.number().min(0).max(100),
   reason: policyDenialReasonSchema.nullable(),
   eligibleAutonomous: z.boolean(),
   eligibleOwnerInteractive: z.boolean(),

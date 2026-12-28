@@ -102,6 +102,8 @@ export interface WindowPace {
   resetsAt: string | null;
   autonomousCeilingPercent: number | null;
   reason: PaceReason | null;
+  /** When a window that is ahead of its pace admits autonomous work again. */
+  paceCatchesUpAt: string | null;
 }
 
 /**
@@ -197,12 +199,10 @@ export function evaluatePacingWindow(
     }
   }
   const reserveCeiling = 100 - reserve;
-  const burn =
-    known &&
-    paced &&
-    remainingMs <=
-      Math.max(settings.burnHours, kind === "weekly" ? FINAL_BURN_HOURS : 0) *
-        3_600_000;
+  const burnMs =
+    Math.max(settings.burnHours, kind === "weekly" ? FINAL_BURN_HOURS : 0) *
+    3_600_000;
+  const burn = known && paced && remainingMs <= burnMs;
   const unpaced =
     !paced ||
     !settings.enabled ||
@@ -235,6 +235,15 @@ export function evaluatePacingWindow(
     resetsAt: measured.resetsAt,
     autonomousCeilingPercent: ceiling,
     reason,
+    paceCatchesUpAt:
+      reason === "pace"
+        ? new Date(
+            Math.min(
+              reset - lengthMs * (1 - measured.usedPercent / 100),
+              reset - burnMs,
+            ),
+          ).toISOString()
+        : null,
   };
 }
 

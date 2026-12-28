@@ -23,6 +23,8 @@ export interface AdmissionBlockMessageInput {
   targetPercent?: number | null;
   reservePercent: number;
   resetsAt?: string | null;
+  /** When a window ahead of its pace admits autonomous work again. */
+  paceCatchesUpAt?: string | null;
   override?: PacingOverride | null;
   weeklyUsedUsd?: number | null;
   weeklyBudgetUsd?: number | null;
@@ -179,6 +181,7 @@ export function formatAdmissionBlockMessage(
         target,
         reserve: input.reservePercent,
         resetsAt,
+        resumesAt: formatDateTime(input.paceCatchesUpAt, locale, unavailable),
         details,
       });
     case "unknown":

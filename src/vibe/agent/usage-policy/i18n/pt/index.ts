@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
         ownerRecommendedLabel: "Recomendação do proprietário",
         unavailable: "Indisponível",
         usedTargetSummary: "{{used}}% usado / meta {{target}}%",
-        usedNoTargetSummary: "{{used}}% usado (meta indisponível)",
+        usedNoTargetSummary: "{{used}}% usado",
         ceilingSummary: "Teto autônomo {{ceiling}}%",
         reserveValue: "{{percent}}% reserva",
         resetDayReserveValue: "{{percent}}% reserva no dia de redefinição",
@@ -322,7 +322,7 @@ export const translations: typeof enTranslations = {
         "A cota {{window}} de {{model}} ({{source}}) está esgotada ({{used}}% usado, redefine {{resetsAt}}). {{details}}",
       reserve:
         "A cota {{window}} de {{model}} ({{source}}) atingiu a reserva do proprietário ({{used}}% usado, {{reserve}}% reserva, meta {{target}}, redefine {{resetsAt}}). Solicitações interativas diretas do proprietário ainda podem usar a reserva. {{details}}",
-      pace: "A cota {{window}} de {{model}} ({{source}}) está acima do ritmo ({{used}}% usado vs {{target}}, {{reserve}}% reserva, redefine {{resetsAt}}). {{details}}",
+      pace: "A cota {{window}} de {{model}} ({{source}}) está acima do ritmo ({{used}}% usado vs {{target}}, {{reserve}}% reserva, redefine {{resetsAt}}). As execuções autônomas poderão recomeçar a partir de {{resumesAt}}. {{details}}",
       unknown:
         "{{model}} ({{source}}) não possui leitura atual de redefinição de cota para ritmo autônomo ({{reserve}}% reserva). Atualize o uso ou execute interativamente como proprietário. {{details}}",
       probeFailed:

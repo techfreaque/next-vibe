@@ -79,6 +79,7 @@ export interface NativeQuotaBlock {
   reservePercent: number;
   autonomousCeilingPercent: number | null;
   resetsAt: string | null;
+  paceCatchesUpAt: string | null;
   override: PacingOverride | null;
   weeklyUsedUsd: number | null;
   weeklyBudgetUsd: number | null;
@@ -210,6 +211,7 @@ export function evaluateNativeQuotaAdmission(
     reservePercent: result.effectiveReservePercent,
     autonomousCeilingPercent: activeWindow?.autonomousCeilingPercent ?? null,
     resetsAt: activeWindow?.resetsAt ?? null,
+    paceCatchesUpAt: activeWindow?.paceCatchesUpAt ?? null,
     override: result.override,
     weeklyUsedUsd: params.budget?.sourceWeeklyUsedUsd ?? null,
     weeklyBudgetUsd: params.policy.weeklyBudgetUsd,
@@ -481,6 +483,7 @@ export function formatNativeQuotaBlockMessage(
       targetPercent: block.targetPercent,
       reservePercent: block.reservePercent,
       resetsAt: block.resetsAt,
+      paceCatchesUpAt: block.paceCatchesUpAt,
       override: block.override,
       weeklyUsedUsd: block.weeklyUsedUsd,
       weeklyBudgetUsd: block.weeklyBudgetUsd,

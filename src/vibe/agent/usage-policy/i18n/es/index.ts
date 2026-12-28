@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
         ownerRecommendedLabel: "Recomendación del propietario",
         unavailable: "No disponible",
         usedTargetSummary: "{{used}}% usado / objetivo {{target}}%",
-        usedNoTargetSummary: "{{used}}% usado (objetivo no disponible)",
+        usedNoTargetSummary: "{{used}}% usado",
         ceilingSummary: "Techo autónomo {{ceiling}}%",
         reserveValue: "{{percent}}% reserva",
         resetDayReserveValue: "{{percent}}% reserva día de reinicio",
@@ -326,7 +326,7 @@ export const translations: typeof enTranslations = {
         "La cuota {{window}} de {{model}} ({{source}}) está agotada ({{used}}% usado, se reinicia {{resetsAt}}). {{details}}",
       reserve:
         "La cuota {{window}} de {{model}} ({{source}}) alcanzó la reserva del propietario ({{used}}% usado, {{reserve}}% reserva, objetivo {{target}}, reinicio {{resetsAt}}). Las solicitudes interactivas directas del propietario aún pueden usar la reserva. {{details}}",
-      pace: "La cuota {{window}} de {{model}} ({{source}}) supera el ritmo objetivo ({{used}}% usado frente a {{target}}, {{reserve}}% reserva, reinicio {{resetsAt}}). {{details}}",
+      pace: "La cuota {{window}} de {{model}} ({{source}}) supera el ritmo objetivo ({{used}}% usado frente a {{target}}, {{reserve}}% reserva, reinicio {{resetsAt}}). Las ejecuciones autónomas podrán volver a iniciarse a partir del {{resumesAt}}. {{details}}",
       unknown:
         "{{model}} ({{source}}) no tiene una lectura actual de reinicio de cuota para el ritmo autónomo ({{reserve}}% reserva). Actualiza el uso o ejecuta de forma interactiva como propietario. {{details}}",
       probeFailed:

@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
         ownerRecommendedLabel: "Rekomendacja właściciela",
         unavailable: "Niedostępne",
         usedTargetSummary: "{{used}}% zużyto / cel {{target}}%",
-        usedNoTargetSummary: "{{used}}% zużyto (brak celu)",
+        usedNoTargetSummary: "{{used}}% zużyto",
         ceilingSummary: "Limit autonomiczny {{ceiling}}%",
         reserveValue: "{{percent}}% rezerwy",
         resetDayReserveValue: "{{percent}}% rezerwy w dniu resetu",
@@ -320,7 +320,7 @@ export const translations: typeof enTranslations = {
         "Limit {{window}} dla {{model}} ({{source}}) został wyczerpany ({{used}}% zużyto, reset {{resetsAt}}). {{details}}",
       reserve:
         "Limit {{window}} dla {{model}} ({{source}}) osiągnął rezerwę właściciela ({{used}}% zużyto, {{reserve}}% rezerwy, cel {{target}}, reset {{resetsAt}}). Bezpośrednie interaktywne zapytania właściciela nadal mogą korzystać z rezerwy. {{details}}",
-      pace: "Limit {{window}} dla {{model}} ({{source}}) wyprzedza tempo ({{used}}% zużyto vs {{target}} cel, {{reserve}}% rezerwy, reset {{resetsAt}}). {{details}}",
+      pace: "Limit {{window}} dla {{model}} ({{source}}) wyprzedza tempo ({{used}}% zużyto vs {{target}} cel, {{reserve}}% rezerwy, reset {{resetsAt}}). Zadania autonomiczne będzie można uruchamiać ponownie od {{resumesAt}}. {{details}}",
       unknown:
         "{{model}} ({{source}}) nie ma aktualnego odczytu resetu limitu dla autonomicznego tempa ({{reserve}}% rezerwy). Odśwież zużycie lub uruchom interaktywnie jako właściciel. {{details}}",
       probeFailed:

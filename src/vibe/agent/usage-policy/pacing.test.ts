@@ -27,6 +27,7 @@ import { translations as policyIt } from "./i18n/it";
 import { translations as policyPl } from "./i18n/pl";
 import { translations as policyPt } from "./i18n/pt";
 import { translations as policySk } from "./i18n/sk";
+import { sourcePolicyEntrySchema } from "./fields";
 import {
   formatAdmissionBlockMessage,
   formatNoEligibleRouteMessage,
@@ -630,6 +631,50 @@ describe("10-locale completeness and discriminatory error formatting", () => {
     for (const localeObj of codingAgentLocales) {
       expect(collectLeafKeys(localeObj)).toEqual(expectedCodingKeys);
     }
+  });
+
+  it("says when a quota ahead of its pace admits autonomous work again", () => {
+    const pace = (usedPercent: number): ReturnType<typeof evaluatePacingWindow> =>
+      evaluatePacingWindow(
+        "weekly",
+        { ...weekly, usedPercent },
+        { ...policy, reservePercent: 1, resetDayReservePercent: null, burnHours: 0 },
+        null,
+        half,
+        false,
+      );
+    // 75% used is on pace after three quarters of the week.
+    expect(pace(75).paceCatchesUpAt).toBe(
+      new Date(reset - 42 * hour).toISOString(),
+    );
+    // The last hours of the week are free, so no later time is ever named.
+    expect(pace(98).paceCatchesUpAt).toBe(
+      new Date(reset - 5 * hour).toISOString(),
+    );
+    expect(pace(10).paceCatchesUpAt).toBeNull();
+
+    const input = {
+      model: "Codex Sol",
+      source: "codex",
+      reason: "pace",
+      window: "weekly",
+      usedPercent: 75,
+      targetPercent: 50,
+      reservePercent: 1,
+      resetsAt: weekly.resetsAt,
+    } as const;
+    expect(
+      formatAdmissionBlockMessage(
+        { ...input, paceCatchesUpAt: pace(75).paceCatchesUpAt },
+        "en-US",
+      ),
+    ).not.toContain("unavailable");
+  });
+
+  it("accepts a source whose next account keeps no reserve", () => {
+    expect(
+      sourcePolicyEntrySchema.shape.effectiveReservePercent.safeParse(0).success,
+    ).toBe(true);
   });
 
   it("formats admission and no-eligible-route messages with used %, target %, reserve %, and override expiry", () => {

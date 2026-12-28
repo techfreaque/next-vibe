@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
         ownerRecommendedLabel: "Consiglio proprietario",
         unavailable: "Non disponibile",
         usedTargetSummary: "{{used}}% usato / obiettivo {{target}}%",
-        usedNoTargetSummary: "{{used}}% usato (obiettivo non disponibile)",
+        usedNoTargetSummary: "{{used}}% usato",
         ceilingSummary: "Tetto autonomo {{ceiling}}%",
         reserveValue: "{{percent}}% riserva",
         resetDayReserveValue: "{{percent}}% riserva giorno di reset",
@@ -322,7 +322,7 @@ export const translations: typeof enTranslations = {
         "La quota {{window}} di {{model}} ({{source}}) è esaurita ({{used}}% usato, reset {{resetsAt}}). {{details}}",
       reserve:
         "La quota {{window}} di {{model}} ({{source}}) ha raggiunto la riserva proprietario ({{used}}% usato, {{reserve}}% riserva, obiettivo {{target}}, reset {{resetsAt}}). Le richieste interattive dirette del proprietario possono ancora usare la riserva. {{details}}",
-      pace: "La quota {{window}} di {{model}} ({{source}}) supera il ritmo obiettivo ({{used}}% usato vs {{target}}, {{reserve}}% riserva, reset {{resetsAt}}). {{details}}",
+      pace: "La quota {{window}} di {{model}} ({{source}}) supera il ritmo obiettivo ({{used}}% usato vs {{target}}, {{reserve}}% riserva, reset {{resetsAt}}). Le esecuzioni autonome potranno ripartire dal {{resumesAt}}. {{details}}",
       unknown:
         "{{model}} ({{source}}) non ha uno snapshot di reset quota valido per il ritmo autonomo ({{reserve}}% riserva). Aggiorna l'uso o esegui in modo interattivo come proprietario. {{details}}",
       probeFailed:
