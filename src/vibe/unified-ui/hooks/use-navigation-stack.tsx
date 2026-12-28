@@ -16,6 +16,7 @@ import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { platform as envPlatform } from "../../core/env-client";
 import type { WidgetData } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
+import type { DeepPartial } from "../../core/utils/type-utils";
 import { isUrlNavigable } from "./navigation-url-state";
 import {
   NavigationUrlSync,
@@ -29,7 +30,8 @@ export { preloadEndpointWidget } from "./preload-endpoint-widget";
  * Navigation options
  */
 interface NavigationOptionsBase<TEndpoint extends CreateApiEndpointAny> {
-  data?: Partial<TEndpoint["types"]["RequestOutput"]>;
+  /** Prefill, also of single fields inside a group. */
+  data?: DeepPartial<TEndpoint["types"]["RequestOutput"]>;
   prefillFromGet?: boolean;
   renderInModal?: boolean;
   popNavigationOnSuccess?: number;

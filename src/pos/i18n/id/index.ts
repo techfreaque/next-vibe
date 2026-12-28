@@ -509,6 +509,7 @@ export const translations: typeof enTranslations = {
         short: "Kurang {{amount}}",
         openSaleBlocks:
           "Ada penjualan yang masih terbuka di kasir ini. Selesaikan atau batalkan di layar kasir, lalu tutup kasir.",
+        noOpenTills: "Semua kasir sudah tutup",
         backToPos: "Kembali ke POS",
       },
       sessionId: { label: "ID sesi", description: "Sesi yang akan ditutup" },

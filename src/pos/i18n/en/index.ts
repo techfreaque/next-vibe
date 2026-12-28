@@ -498,6 +498,7 @@ export const translations = {
         short: "Short by {{amount}}",
         openSaleBlocks:
           "A sale is still open on this till. Finish or void it in the register, then close the till.",
+        noOpenTills: "All tills are closed",
         backToPos: "Back to POS",
       },
       sessionId: { label: "Session ID", description: "Session to close" },

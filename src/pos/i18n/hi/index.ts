@@ -493,6 +493,7 @@ export const translations: typeof enTranslations = {
         short: "{{amount}} कम",
         openSaleBlocks:
           "इस टिल पर एक बिक्री अब भी खुली है। रजिस्टर में उसे पूरा करें या रद्द करें, फिर टिल बंद करें।",
+        noOpenTills: "सभी कैश काउंटर बंद हैं",
         backToPos: "POS पर वापस",
       },
       sessionId: { label: "सेशन ID", description: "बंद किया जाने वाला सेशन" },

@@ -503,6 +503,7 @@ export const translations: typeof enTranslations = {
         short: "{{amount}} zu wenig",
         openSaleBlocks:
           "An dieser Kasse ist noch ein Verkauf offen. Schließen Sie ihn in der Kasse ab oder stornieren Sie ihn, dann die Kasse schließen.",
+        noOpenTills: "Alle Kassen sind geschlossen",
         backToPos: "Zurück zur Kasse",
       },
       sessionId: {

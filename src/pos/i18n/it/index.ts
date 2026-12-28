@@ -506,6 +506,7 @@ export const translations: typeof enTranslations = {
         short: "Mancano {{amount}}",
         openSaleBlocks:
           "Su questa cassa c'è ancora una vendita aperta. La concluda o la annulli nella schermata cassa, poi chiuda la cassa.",
+        noOpenTills: "Tutte le casse sono chiuse",
         backToPos: "Torna al punto vendita",
       },
       sessionId: { label: "Sessione ID", description: "Sessione di chiusura" },

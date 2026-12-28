@@ -109,7 +109,7 @@ export function PosSessionGetWidget(
   const closeTill = (sessionId: string): void => {
     void import("../../close/definition").then((def) =>
       navigation.push(def.default.POST, {
-        data: { details: { sessionId, closingFloat: 0 } },
+        data: { details: { sessionId } },
       }),
     );
   };

@@ -496,6 +496,7 @@ export const translations: typeof enTranslations = {
         short: "Chýba {{amount}}",
         openSaleBlocks:
           "Na tejto pokladni je ešte otvorený predaj. Dokončite ho alebo stornujte na obrazovke pokladne, potom pokladňu uzavrite.",
+        noOpenTills: "Všetky pokladnice sú zatvorené",
         backToPos: "Späť na POS",
       },
       sessionId: {

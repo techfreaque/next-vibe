@@ -506,6 +506,7 @@ export const translations: typeof enTranslations = {
         short: "Falta de {{amount}}",
         openSaleBlocks:
           "Ainda há uma venda aberta neste caixa. Conclua ou cancele a venda no PDV e feche o caixa.",
+        noOpenTills: "Todos os caixas estão fechados",
         backToPos: "Voltar ao PDV",
       },
       sessionId: {

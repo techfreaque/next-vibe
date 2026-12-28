@@ -510,6 +510,7 @@ export const translations: typeof enTranslations = {
         short: "Manque {{amount}}",
         openSaleBlocks:
           "Une vente est encore ouverte sur cette caisse. Terminez-la ou annulez-la à l'écran de caisse, puis fermez la caisse.",
+        noOpenTills: "Toutes les caisses sont fermées",
         backToPos: "Retour au point de vente",
       },
       sessionId: {

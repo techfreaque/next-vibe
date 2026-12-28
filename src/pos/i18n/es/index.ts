@@ -502,6 +502,7 @@ export const translations: typeof enTranslations = {
         short: "Faltan {{amount}}",
         openSaleBlocks:
           "Hay una venta abierta en esta caja. Termínela o anúlela en la pantalla de caja y después cierre la caja.",
+        noOpenTills: "Todas las cajas están cerradas",
         backToPos: "Volver al TPV",
       },
       sessionId: {

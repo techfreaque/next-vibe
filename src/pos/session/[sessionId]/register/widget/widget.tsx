@@ -541,7 +541,7 @@ export function PosRegisterWidget(
                   void import("../../../close/definition").then((def) =>
                     navigation.push(def.default.POST, {
                       data: {
-                        details: { sessionId: session.id, closingFloat: 0 },
+                        details: { sessionId: session.id },
                       },
                     }),
                   );

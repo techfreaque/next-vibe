@@ -498,6 +498,7 @@ export const translations: typeof enTranslations = {
         short: "Brakuje {{amount}}",
         openSaleBlocks:
           "Na tej kasie jest jeszcze otwarta sprzedaż. Zakończ ją lub anuluj na ekranie kasy, potem zamknij kasę.",
+        noOpenTills: "Wszystkie kasy są zamknięte",
         backToPos: "Wróć do POS",
       },
       sessionId: { label: "ID sesji", description: "Sesja do zamknięcia" },
