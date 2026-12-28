@@ -58,6 +58,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Moeda",
       description: "Moeda dos comprovantes. Por padrão, a moeda da empresa.",
+      placeholder: "Moeda da empresa",
     },
     expenseDate: {
       label: "Data",
@@ -405,7 +406,7 @@ export const translations: typeof enTranslations = {
     colTax: "Imposto",
     colAmount: "Valor",
     refusedTitle: "Recusado",
-    receiptsMissing: "Anexe pelo menos um comprovante abaixo antes de enviar.",
+    receiptsMissing: "Anexe pelo menos um comprovante antes de enviar.",
     blocked: "Esta etapa não está disponível para este relatório agora.",
   },
   errors: {
@@ -464,7 +465,7 @@ export const translations: typeof enTranslations = {
     receiptMissing: "Anexe pelo menos um comprovante antes de enviar.",
     refuseReason: "Informe por que você está recusando o relatório.",
     noEmployee:
-      "Seu login não está vinculado a um funcionário desta empresa. Peça a um administrador para vincular em Funcionários.",
+      "Escolha o funcionário que fez a despesa. Para as suas, peça a um administrador que vincule seu login em Funcionários.",
     employeeInvalid: "Este funcionário não trabalha para a empresa.",
     accountInvalid: "Escolha uma conta de despesa ativa desta empresa.",
     dimensionInvalid: "Escolha uma dimensão ativa desta empresa.",

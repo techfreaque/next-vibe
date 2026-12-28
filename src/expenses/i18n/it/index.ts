@@ -58,6 +58,7 @@ export const translations: typeof enTranslations = {
       label: "Valuta",
       description:
         "Valuta dei giustificativi. Se non indicata, si usa quella dell'azienda.",
+      placeholder: "Valuta dell'azienda",
     },
     expenseDate: {
       label: "Data",
@@ -403,7 +404,7 @@ export const translations: typeof enTranslations = {
     colAmount: "Importo",
     refusedTitle: "Rifiutata",
     receiptsMissing:
-      "Allegare almeno un giustificativo qui sotto prima dell'invio.",
+      "Allegare almeno un giustificativo prima dell'invio.",
     blocked: "Questo passaggio al momento non è possibile per questa nota.",
   },
   errors: {
@@ -459,7 +460,7 @@ export const translations: typeof enTranslations = {
     receiptMissing: "Allegare almeno un giustificativo prima dell'invio.",
     refuseReason: "Indicare il motivo del rifiuto.",
     noEmployee:
-      "L'account non è collegato a un dipendente di questa azienda. Chiedere a un amministratore di collegarlo in Dipendenti.",
+      "Scegliere il dipendente che ha sostenuto la spesa. Per le proprie spese, un amministratore deve collegare l'accesso in Dipendenti.",
     employeeInvalid: "Questo dipendente non lavora per l'azienda.",
     accountInvalid: "Selezionare un conto di costo attivo di questa azienda.",
     dimensionInvalid: "Selezionare una dimensione attiva di questa azienda.",

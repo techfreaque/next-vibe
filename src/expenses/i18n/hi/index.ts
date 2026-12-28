@@ -56,6 +56,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "मुद्रा",
       description: "रसीदों की मुद्रा। डिफ़ॉल्ट रूप से कंपनी की मुद्रा।",
+      placeholder: "कंपनी की मुद्रा",
     },
     expenseDate: {
       label: "तारीख",
@@ -390,7 +391,7 @@ export const translations: typeof enTranslations = {
     colTax: "टैक्स",
     colAmount: "राशि",
     refusedTitle: "नामंज़ूर",
-    receiptsMissing: "जमा करने से पहले नीचे कम से कम एक रसीद लगाएं।",
+    receiptsMissing: "जमा करने से पहले कम से कम एक रसीद लगाएं।",
     blocked: "इस रिपोर्ट के लिए यह कदम अभी संभव नहीं है।",
   },
   errors: {
@@ -441,7 +442,7 @@ export const translations: typeof enTranslations = {
     receiptMissing: "जमा करने से पहले कम से कम एक रसीद लगाएं।",
     refuseReason: "बताएं कि आप रिपोर्ट नामंज़ूर क्यों कर रहे हैं।",
     noEmployee:
-      'आपका लॉगिन इस कंपनी के किसी कर्मचारी से जुड़ा नहीं है। एडमिन से कहें कि वह इसे "कर्मचारी" में जोड़ दे।',
+      "चुनें कि खर्च किस कर्मचारी ने किया। अपने खर्च के लिए एडमिन से कर्मचारी सूची में अपना लॉगिन जुड़वाएँ।",
     employeeInvalid: "यह कर्मचारी इस कंपनी में काम नहीं करता।",
     accountInvalid: "इस कंपनी का कोई सक्रिय खर्च खाता चुनें।",
     dimensionInvalid: "इस कंपनी का कोई सक्रिय डाइमेंशन चुनें।",

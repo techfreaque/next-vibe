@@ -13,7 +13,7 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect } from "react";
 
 import { AccountSubtype } from "@/chart-of-accounts/enum";
 
@@ -27,8 +27,18 @@ export function ExpenseLineAddWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const reportId =
-    useWidgetForm<typeof definition.POST>()?.watch("reportId") ?? "";
+  const form = useWidgetForm<typeof definition.POST>();
+  const reportId = form.watch("reportId") ?? "";
+  const expenseDate = form.watch("expenseDate");
+  useEffect(() => {
+    if (expenseDate === undefined) {
+      const now = new Date();
+      form.setValue(
+        "expenseDate",
+        new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())),
+      );
+    }
+  }, [expenseDate, form]);
   const c = field.children;
 
   return (
@@ -69,6 +79,7 @@ export function ExpenseLineAddWidget({
           />
           <NumberFieldWidget
             fieldName="taxRate"
+            presentation="quantity"
             field={withValue(c.taxRate, undefined, null)}
           />
           <SelectFieldWidget

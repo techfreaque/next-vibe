@@ -56,6 +56,7 @@ export const translations = {
       label: "Currency",
       description:
         "Currency of the receipts. Defaults to the company currency.",
+      placeholder: "Company currency",
     },
     expenseDate: {
       label: "Date",
@@ -399,7 +400,8 @@ export const translations = {
     colTax: "VAT",
     colAmount: "Amount",
     refusedTitle: "Refused",
-    receiptsMissing: "Attach at least one receipt below before you submit.",
+    receiptsMissing:
+      "Attach at least one receipt under Files before you submit.",
     blocked: "This step is not possible for this report now.",
   },
   errors: {
@@ -451,7 +453,7 @@ export const translations = {
     receiptMissing: "Attach at least one receipt before you submit.",
     refuseReason: "Say why you refuse the report.",
     noEmployee:
-      "Your login is not linked to an employee of this company. Ask an admin to link it in Employees.",
+      "Pick the employee who spent the money. To file for yourself, have an admin link your login to you in Employees.",
     employeeInvalid: "This employee does not work for the company.",
     accountInvalid: "Pick an active expense account of this company.",
     dimensionInvalid: "Pick an active dimension of this company.",

@@ -57,6 +57,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Waluta",
       description: "Waluta paragonów i rachunków. Domyślnie waluta firmy.",
+      placeholder: "Waluta firmy",
     },
     expenseDate: {
       label: "Data",
@@ -403,7 +404,7 @@ export const translations: typeof enTranslations = {
     colAmount: "Kwota",
     refusedTitle: "Odrzucone",
     receiptsMissing:
-      "Przed wysłaniem załącz poniżej co najmniej jeden paragon.",
+      "Przed wysłaniem załącz co najmniej jeden paragon.",
     blocked: "Ten krok nie jest teraz możliwy dla tego rozliczenia.",
   },
   errors: {
@@ -458,7 +459,7 @@ export const translations: typeof enTranslations = {
     receiptMissing: "Przed wysłaniem załącz co najmniej jeden paragon.",
     refuseReason: "Podaj powód odrzucenia rozliczenia.",
     noEmployee:
-      "Twoje konto nie jest powiązane z pracownikiem tej firmy. Poproś administratora o powiązanie w module Pracownicy.",
+      "Wybierz pracownika, który poniósł wydatek. Aby rozliczać własne, poproś administratora o powiązanie Twojego konta w sekcji Pracownicy.",
     employeeInvalid: "Ten pracownik nie pracuje w tej firmie.",
     accountInvalid: "Wybierz aktywne konto kosztowe tej firmy.",
     dimensionInvalid: "Wybierz aktywny wymiar tej firmy.",

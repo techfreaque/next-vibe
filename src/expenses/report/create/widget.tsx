@@ -40,7 +40,6 @@ export function ExpenseReportCreateWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const companyId = form?.watch("companyId");
-  const employeeId = form?.watch("employeeId");
   const c = field.children;
   const interactive = useWidgetIsInteractive();
   const logger = useWidgetLogger();
@@ -131,14 +130,16 @@ export function ExpenseReportCreateWidget({
       description={t("create.description")}
       backButton={<ExpensesBackButton />}
       primaryAction={
-        (!interactive || reportAccess?.canFileForSelf || employeeId) && (
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "create.widget.submit" }}
-          />
-        )
+        <SubmitButtonWidget<typeof definition.POST>
+          field={{ text: "create.widget.submit" }}
+        />
       }
     >
       <AdminFormSection title={t("widget.details")} columns={2}>
+        <TextFieldWidget
+          fieldName="title"
+          field={withValue(c.title, undefined, null)}
+        />
         <EntityPickerFieldWidget
           fieldName="companyId"
           field={withValue(c.companyId, undefined, null)}
@@ -150,10 +151,6 @@ export function ExpenseReportCreateWidget({
             listData={companyId ? { companyId } : undefined}
           />
         )}
-        <TextFieldWidget
-          fieldName="title"
-          field={withValue(c.title, undefined, null)}
-        />
         <CurrencySelectFieldWidget
           fieldName="currency"
           field={withValue(c.currency, undefined, null)}

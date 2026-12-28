@@ -96,6 +96,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.CURRENCY_SELECT,
         label: "fields.currency.label" as const,
         description: "fields.currency.description" as const,
+        placeholder: "fields.currency.placeholder" as const,
         columns: 4,
         schema: z.enum(CurrenciesArr).optional(),
       }),

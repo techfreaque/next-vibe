@@ -58,6 +58,7 @@ export const translations: typeof enTranslations = {
       label: "Moneda",
       description:
         "Moneda de los tickets. Por defecto, la moneda de la empresa.",
+      placeholder: "Moneda de la empresa",
     },
     expenseDate: {
       label: "Fecha",
@@ -402,7 +403,7 @@ export const translations: typeof enTranslations = {
     colTax: "IVA",
     colAmount: "Importe",
     refusedTitle: "Rechazado",
-    receiptsMissing: "Adjunte al menos un ticket aquí abajo antes de enviar.",
+    receiptsMissing: "Adjunte al menos un ticket antes de enviar.",
     blocked: "Este paso no es posible ahora para este informe.",
   },
   errors: {
@@ -457,7 +458,7 @@ export const translations: typeof enTranslations = {
     receiptMissing: "Adjunte al menos un ticket antes de enviar.",
     refuseReason: "Indique por qué rechaza el informe.",
     noEmployee:
-      "Su cuenta no está vinculada a ningún empleado de esta empresa. Pida a un administrador que la vincule en Empleados.",
+      "Elija al empleado que hizo el gasto. Para presentar los suyos, un administrador debe vincular su cuenta en Empleados.",
     employeeInvalid: "Este empleado no trabaja para la empresa.",
     accountInvalid: "Elija una cuenta de gasto activa de esta empresa.",
     dimensionInvalid: "Elija una dimensión activa de esta empresa.",

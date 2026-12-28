@@ -60,6 +60,7 @@ export const translations: typeof enTranslations = {
       label: "Devise",
       description:
         "Devise des justificatifs. Par défaut, la devise de l'entreprise.",
+      placeholder: "Devise de l'entreprise",
     },
     expenseDate: {
       label: "Date",
@@ -408,7 +409,7 @@ export const translations: typeof enTranslations = {
     colAmount: "Montant",
     refusedTitle: "Refusée",
     receiptsMissing:
-      "Joignez au moins un justificatif ci-dessous avant de soumettre.",
+      "Joignez au moins un justificatif avant de soumettre.",
     blocked: "Cette étape n'est pas possible pour cette note pour le moment.",
   },
   errors: {
@@ -465,7 +466,7 @@ export const translations: typeof enTranslations = {
     receiptMissing: "Joignez au moins un justificatif avant de soumettre.",
     refuseReason: "Indiquez le motif du refus.",
     noEmployee:
-      "Votre compte n'est lié à aucun salarié de cette entreprise. Demandez à un administrateur de le lier dans Salariés.",
+      "Choisissez le salarié qui a payé. Pour vos propres frais, un administrateur doit relier votre compte à votre fiche dans Salariés.",
     employeeInvalid:
       "Cette personne ne fait pas partie des salariés de l'entreprise.",
     accountInvalid: "Choisissez un compte de charge actif de cette entreprise.",

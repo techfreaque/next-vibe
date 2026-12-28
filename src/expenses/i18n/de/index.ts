@@ -58,6 +58,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Währung",
       description: "Währung der Belege. Standard ist die Unternehmenswährung.",
+      placeholder: "Unternehmenswährung",
     },
     expenseDate: {
       label: "Datum",
@@ -409,7 +410,7 @@ export const translations: typeof enTranslations = {
     colAmount: "Betrag",
     refusedTitle: "Abgelehnt",
     receiptsMissing:
-      "Hängen Sie unten mindestens einen Beleg an, bevor Sie einreichen.",
+      "Hängen Sie unter „Dateien“ mindestens einen Beleg an, bevor Sie einreichen.",
     blocked: "Dieser Schritt ist für diese Abrechnung gerade nicht möglich.",
   },
   errors: {
@@ -466,7 +467,7 @@ export const translations: typeof enTranslations = {
     receiptMissing: "Hängen Sie vor dem Einreichen mindestens einen Beleg an.",
     refuseReason: "Geben Sie an, warum Sie die Abrechnung ablehnen.",
     noEmployee:
-      "Ihr Login ist mit keinem Mitarbeiter dieses Unternehmens verknüpft. Bitten Sie einen Admin, ihn unter Mitarbeiter zu verknüpfen.",
+      "Bitte wählen Sie aus, wessen Auslagen das sind. Für eigene Auslagen muss Ihr Login unter Mitarbeiter mit Ihnen verknüpft sein.",
     employeeInvalid: "Dieser Mitarbeiter gehört nicht zum Unternehmen.",
     accountInvalid: "Wählen Sie ein aktives Aufwandskonto dieses Unternehmens.",
     dimensionInvalid: "Wählen Sie eine aktive Dimension dieses Unternehmens.",

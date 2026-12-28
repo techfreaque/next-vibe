@@ -58,6 +58,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Mena",
       description: "Mena dokladov. Predvolená je mena firmy.",
+      placeholder: "Mena firmy",
     },
     expenseDate: {
       label: "Dátum",
@@ -402,7 +403,7 @@ export const translations: typeof enTranslations = {
     colTax: "DPH",
     colAmount: "Suma",
     refusedTitle: "Zamietnuté",
-    receiptsMissing: "Pred odoslaním nižšie priložte aspoň jeden doklad.",
+    receiptsMissing: "Pred odoslaním priložte aspoň jeden doklad.",
     blocked: "Tento krok teraz pre toto vyúčtovanie nie je možný.",
   },
   errors: {
@@ -457,7 +458,7 @@ export const translations: typeof enTranslations = {
     receiptMissing: "Pred odoslaním priložte aspoň jeden doklad.",
     refuseReason: "Uveďte, prečo vyúčtovanie zamietate.",
     noEmployee:
-      "Váš účet nie je prepojený so zamestnancom tejto firmy. Požiadajte admina, aby ho prepojil v časti Zamestnanci.",
+      "Vyberte zamestnanca, ktorý peniaze minul. Pre vlastné výdavky musí správca prepojiť vaše prihlásenie v sekcii Zamestnanci.",
     employeeInvalid: "Tento zamestnanec nepracuje pre túto firmu.",
     accountInvalid: "Vyberte aktívny nákladový účet tejto firmy.",
     dimensionInvalid: "Vyberte aktívnu dimenziu tejto firmy.",

@@ -58,6 +58,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Mata uang",
       description: "Mata uang pada struk. Bawaannya mata uang perusahaan.",
+      placeholder: "Mata uang perusahaan",
     },
     expenseDate: {
       label: "Tanggal",
@@ -401,7 +402,7 @@ export const translations: typeof enTranslations = {
     colAmount: "Jumlah",
     refusedTitle: "Ditolak",
     receiptsMissing:
-      "Lampirkan minimal satu struk di bawah sebelum mengajukan.",
+      "Lampirkan minimal satu struk sebelum mengajukan.",
     blocked: "Langkah ini belum bisa dilakukan untuk laporan ini.",
   },
   errors: {
@@ -458,7 +459,7 @@ export const translations: typeof enTranslations = {
     receiptMissing: "Lampirkan minimal satu struk sebelum mengajukan.",
     refuseReason: "Tulis alasan Anda menolak laporan ini.",
     noEmployee:
-      "Akun login Anda belum terhubung ke karyawan perusahaan ini. Minta admin menghubungkannya di menu Karyawan.",
+      "Pilih karyawan yang mengeluarkan uangnya. Untuk pengeluaran sendiri, minta admin menautkan login Anda di Karyawan.",
     employeeInvalid: "Karyawan ini tidak bekerja di perusahaan tersebut.",
     accountInvalid: "Pilih akun biaya yang aktif di perusahaan ini.",
     dimensionInvalid: "Pilih dimensi yang aktif di perusahaan ini.",

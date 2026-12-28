@@ -138,6 +138,7 @@ export function ExpenseReportGetWidget({
       navigation.push(def.default.POST, {
         urlPathParams: { reportId: report.id, lineId },
         renderInModal: true,
+        popNavigationOnSuccess: 1,
       }),
     );
   };
@@ -330,6 +331,7 @@ export function ExpenseReportGetWidget({
           message={t("widget.receiptsMissing")}
         />
       ) : null}
+      {lineTable}
       <RecordFieldGroups>
         <RecordFieldGroup
           title={t("widget.details")}
@@ -340,20 +342,24 @@ export function ExpenseReportGetWidget({
               label: t("response.employeeName"),
               value: report.employeeName,
             },
-            {
-              id: "submitted",
-              label: t("response.submittedAt"),
-              value: report.submittedAt
-                ? formatDocDate(report.submittedAt, locale)
-                : null,
-            },
-            {
-              id: "approved",
-              label: t("response.approvedAt"),
-              value: report.approvedAt
-                ? formatDocDate(report.approvedAt, locale)
-                : null,
-            },
+            ...(report.submittedAt
+              ? [
+                  {
+                    id: "submitted",
+                    label: t("response.submittedAt"),
+                    value: formatDocDate(report.submittedAt, locale),
+                  },
+                ]
+              : []),
+            ...(report.approvedAt
+              ? [
+                  {
+                    id: "approved",
+                    label: t("response.approvedAt"),
+                    value: formatDocDate(report.approvedAt, locale),
+                  },
+                ]
+              : []),
             {
               id: "receipts",
               label: t("response.receiptCount"),
@@ -387,36 +393,38 @@ export function ExpenseReportGetWidget({
             },
           ]}
         />
-        <RecordFieldGroup
-          title={t("widget.accounting")}
-          empty={t("widget.noValue")}
-          fields={[
-            {
-              id: "entry",
-              label: t("response.journalEntryNumber"),
-              value: report.journalEntryNumber,
-            },
-            {
-              id: "posted",
-              label: t("response.postedAt"),
-              value: report.postedAt
-                ? formatDocDate(report.postedAt, locale)
-                : null,
-            },
-            {
-              id: "payment",
-              label: t("response.paymentJournalEntryNumber"),
-              value: report.paymentJournalEntryNumber,
-            },
-            {
-              id: "paid",
-              label: t("response.paidAt"),
-              value: report.paidAt
-                ? formatDocDate(report.paidAt, locale)
-                : null,
-            },
-          ]}
-        />
+        {report.journalEntryNumber && (
+          <RecordFieldGroup
+            title={t("widget.accounting")}
+            empty={t("widget.noValue")}
+            fields={[
+              {
+                id: "entry",
+                label: t("response.journalEntryNumber"),
+                value: report.journalEntryNumber,
+              },
+              {
+                id: "posted",
+                label: t("response.postedAt"),
+                value: report.postedAt
+                  ? formatDocDate(report.postedAt, locale)
+                  : null,
+              },
+              {
+                id: "payment",
+                label: t("response.paymentJournalEntryNumber"),
+                value: report.paymentJournalEntryNumber,
+              },
+              {
+                id: "paid",
+                label: t("response.paidAt"),
+                value: report.paidAt
+                  ? formatDocDate(report.paidAt, locale)
+                  : null,
+              },
+            ]}
+          />
+        )}
       </RecordFieldGroups>
       {interactive ? (
         <Div className="flex flex-wrap gap-2">
@@ -455,7 +463,6 @@ export function ExpenseReportGetWidget({
           )}
         </Div>
       ) : null}
-      {lineTable}
     </RecordSheet>
   );
 
