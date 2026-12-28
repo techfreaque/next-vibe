@@ -49,6 +49,7 @@ const fields = customWidgetObject({
       fieldType: FieldDataType.ENTITY_PICKER,
       label: "transferList.get.companyId.label" as const,
       description: "transferList.get.companyId.description" as const,
+      includeInCacheKey: true,
       schema: z.uuid().optional(),
       listEndpoint: async () =>
         (await import("@/companies/list/definition")).default.GET,
@@ -74,6 +75,7 @@ const fields = customWidgetObject({
       fieldType: FieldDataType.TEXT_ARRAY,
       label: "transferList.get.response.status" as const,
       hidden: true,
+      includeInCacheKey: true,
       schema: z.array(z.enum(TransferStatusDB)).min(1).optional(),
     }),
 

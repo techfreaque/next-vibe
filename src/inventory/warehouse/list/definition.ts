@@ -62,6 +62,7 @@ const { GET } = createEndpoint({
         fieldType: FieldDataType.ENTITY_PICKER,
         label: "warehouseList.get.companyId.label" as const,
         description: "warehouseList.get.companyId.description" as const,
+        includeInCacheKey: true,
         schema: z.uuid().optional(),
         listEndpoint: async () =>
           (await import("@/companies/list/definition")).default.GET,
@@ -80,6 +81,7 @@ const { GET } = createEndpoint({
         fieldType: FieldDataType.BOOLEAN,
         label: "warehouseList.get.response.isActive" as const,
         hidden: true,
+        includeInCacheKey: true,
         schema: z.boolean().optional(),
       }),
       excludeWarehouseId: requestField(scopedTranslation, {
@@ -87,6 +89,7 @@ const { GET } = createEndpoint({
         fieldType: FieldDataType.UUID,
         label: "warehouseList.get.response.name" as const,
         hidden: true,
+        includeInCacheKey: true,
         schema: z.uuid().optional(),
       }),
 
