@@ -22978,7 +22978,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Prompt",
-          "description": "L'instruction ou la question principale pour l'IA. Soyez précis : l'IA utilise les résultats des preCalls comme contexte s'ils sont fournis.",
+          "description": "L'instruction ou la question principale pour l'IA. Soyez précis : l'IA utilise les résultats des preCalls comme contexte s'ils sont fournis. Mettez dans ce texte les liens vers les fichiers utiles.",
           "placeholder": "Saisissez votre prompt...",
           "columns": 12,
           "schema": {
@@ -23926,10 +23926,36 @@
         },
         "effort": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "select",
           "label": "Effort de réflexion",
           "description": "Le temps que le modèle prend pour réfléchir avant d’agir. Plus d’effort prend plus de temps et consomme plus de votre abonnement.",
           "columns": 6,
+          "options": [
+            {
+              "value": "low",
+              "label": "run.post.fields.effort.options.low"
+            },
+            {
+              "value": "medium",
+              "label": "run.post.fields.effort.options.medium"
+            },
+            {
+              "value": "high",
+              "label": "run.post.fields.effort.options.high"
+            },
+            {
+              "value": "xhigh",
+              "label": "run.post.fields.effort.options.xhigh"
+            },
+            {
+              "value": "max",
+              "label": "run.post.fields.effort.options.max"
+            },
+            {
+              "value": "ultra",
+              "label": "run.post.fields.effort.options.ultra"
+            }
+          ],
           "visibleFor": ["enums.userRole.admin"],
           "schema": {
             "def": {

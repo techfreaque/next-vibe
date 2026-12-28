@@ -22970,7 +22970,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Prompt",
-          "description": "Instruksi atau pertanyaan utama untuk AI. Tulis dengan jelas. AI memakai hasil preCalls sebagai konteks jika tersedia.",
+          "description": "Instruksi atau pertanyaan utama untuk AI. Tulis dengan jelas. AI memakai hasil preCalls sebagai konteks jika tersedia. Taruh tautan file yang dibutuhkan di teks ini.",
           "placeholder": "Masukkan prompt...",
           "columns": 12,
           "schema": {
@@ -23918,10 +23918,36 @@
         },
         "effort": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "select",
           "label": "Upaya berpikir",
           "description": "Berapa lama model berpikir sebelum bertindak. Lebih tinggi butuh lebih banyak waktu dan kuota langganan.",
           "columns": 6,
+          "options": [
+            {
+              "value": "low",
+              "label": "run.post.fields.effort.options.low"
+            },
+            {
+              "value": "medium",
+              "label": "run.post.fields.effort.options.medium"
+            },
+            {
+              "value": "high",
+              "label": "run.post.fields.effort.options.high"
+            },
+            {
+              "value": "xhigh",
+              "label": "run.post.fields.effort.options.xhigh"
+            },
+            {
+              "value": "max",
+              "label": "run.post.fields.effort.options.max"
+            },
+            {
+              "value": "ultra",
+              "label": "run.post.fields.effort.options.ultra"
+            }
+          ],
           "visibleFor": ["enums.userRole.admin"],
           "schema": {
             "def": {

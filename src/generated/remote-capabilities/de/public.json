@@ -22970,7 +22970,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Prompt",
-          "description": "Die Hauptanweisung oder Frage an die KI. Sei spezifisch - die KI nutzt Vorausruf-Ergebnisse als Kontext falls vorhanden.",
+          "description": "Die Hauptanweisung oder Frage an die KI. Sei spezifisch - die KI nutzt Vorausruf-Ergebnisse als Kontext falls vorhanden. Links zu Dateien, die sie braucht, gehören in diesen Text.",
           "placeholder": "Prompt eingeben...",
           "columns": 12,
           "schema": {
@@ -23918,10 +23918,36 @@
         },
         "effort": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "select",
           "label": "Denkaufwand",
           "description": "Wie lange das Modell nachdenkt, bevor es handelt. Mehr dauert länger und verbraucht mehr von deinem Abo.",
           "columns": 6,
+          "options": [
+            {
+              "value": "low",
+              "label": "run.post.fields.effort.options.low"
+            },
+            {
+              "value": "medium",
+              "label": "run.post.fields.effort.options.medium"
+            },
+            {
+              "value": "high",
+              "label": "run.post.fields.effort.options.high"
+            },
+            {
+              "value": "xhigh",
+              "label": "run.post.fields.effort.options.xhigh"
+            },
+            {
+              "value": "max",
+              "label": "run.post.fields.effort.options.max"
+            },
+            {
+              "value": "ultra",
+              "label": "run.post.fields.effort.options.ultra"
+            }
+          ],
           "visibleFor": ["enums.userRole.admin"],
           "schema": {
             "def": {

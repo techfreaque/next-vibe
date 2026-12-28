@@ -22965,7 +22965,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "प्रॉम्प्ट",
-          "description": "AI के लिए मुख्य निर्देश या सवाल। सटीक रहें: preCalls के नतीजे दिए हों तो AI उन्हें कॉन्टेक्स्ट की तरह इस्तेमाल करेगा।",
+          "description": "AI के लिए मुख्य निर्देश या सवाल। सटीक रहें: preCalls के नतीजे दिए हों तो AI उन्हें कॉन्टेक्स्ट की तरह इस्तेमाल करेगा। ज़रूरी फ़ाइलों के लिंक इसी टेक्स्ट में डालें।",
           "placeholder": "अपना प्रॉम्प्ट लिखें...",
           "columns": 12,
           "schema": {
@@ -23913,10 +23913,36 @@
         },
         "effort": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "select",
           "label": "सोचने की मेहनत",
           "description": "काम शुरू करने से पहले मॉडल कितना सोचता है। ज़्यादा सोचने में ज़्यादा समय लगता है और सदस्यता ज़्यादा खर्च होती है।",
           "columns": 6,
+          "options": [
+            {
+              "value": "low",
+              "label": "run.post.fields.effort.options.low"
+            },
+            {
+              "value": "medium",
+              "label": "run.post.fields.effort.options.medium"
+            },
+            {
+              "value": "high",
+              "label": "run.post.fields.effort.options.high"
+            },
+            {
+              "value": "xhigh",
+              "label": "run.post.fields.effort.options.xhigh"
+            },
+            {
+              "value": "max",
+              "label": "run.post.fields.effort.options.max"
+            },
+            {
+              "value": "ultra",
+              "label": "run.post.fields.effort.options.ultra"
+            }
+          ],
           "visibleFor": ["enums.userRole.admin"],
           "schema": {
             "def": {

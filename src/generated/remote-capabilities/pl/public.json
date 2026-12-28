@@ -22978,7 +22978,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Prompt",
-          "description": "Główna instrukcja lub pytanie do AI. Bądź konkretny - AI użyje wyników wywołań wstępnych jako kontekstu jeśli podano.",
+          "description": "Główna instrukcja lub pytanie do AI. Bądź konkretny - AI użyje wyników wywołań wstępnych jako kontekstu jeśli podano. Linki do potrzebnych plików wpisz w tym tekście.",
           "placeholder": "Wpisz prompt...",
           "columns": 12,
           "schema": {
@@ -23926,10 +23926,36 @@
         },
         "effort": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "select",
           "label": "Wysiłek myślenia",
           "description": "Jak długo model myśli, zanim zacznie działać. Więcej trwa dłużej i zużywa więcej z twojej subskrypcji.",
           "columns": 6,
+          "options": [
+            {
+              "value": "low",
+              "label": "run.post.fields.effort.options.low"
+            },
+            {
+              "value": "medium",
+              "label": "run.post.fields.effort.options.medium"
+            },
+            {
+              "value": "high",
+              "label": "run.post.fields.effort.options.high"
+            },
+            {
+              "value": "xhigh",
+              "label": "run.post.fields.effort.options.xhigh"
+            },
+            {
+              "value": "max",
+              "label": "run.post.fields.effort.options.max"
+            },
+            {
+              "value": "ultra",
+              "label": "run.post.fields.effort.options.ultra"
+            }
+          ],
           "visibleFor": ["enums.userRole.admin"],
           "schema": {
             "def": {

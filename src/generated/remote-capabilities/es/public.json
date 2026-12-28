@@ -22978,7 +22978,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Prompt",
-          "description": "La instrucción o pregunta principal para el AI. Sea específico - el AI utilizará los resultados de preCalls como contexto si se proporciona.",
+          "description": "La instrucción o pregunta principal para el AI. Sea específico - el AI utilizará los resultados de preCalls como contexto si se proporciona. Incluya en este texto los enlaces a los archivos necesarios.",
           "placeholder": "Ingrese su mensaje...",
           "columns": 12,
           "schema": {
@@ -23926,10 +23926,36 @@
         },
         "effort": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "select",
           "label": "Esfuerzo de razonamiento",
           "description": "Cuánto piensa el modelo antes de actuar. Más esfuerzo tarda más y gasta más de tu suscripción.",
           "columns": 6,
+          "options": [
+            {
+              "value": "low",
+              "label": "run.post.fields.effort.options.low"
+            },
+            {
+              "value": "medium",
+              "label": "run.post.fields.effort.options.medium"
+            },
+            {
+              "value": "high",
+              "label": "run.post.fields.effort.options.high"
+            },
+            {
+              "value": "xhigh",
+              "label": "run.post.fields.effort.options.xhigh"
+            },
+            {
+              "value": "max",
+              "label": "run.post.fields.effort.options.max"
+            },
+            {
+              "value": "ultra",
+              "label": "run.post.fields.effort.options.ultra"
+            }
+          ],
           "visibleFor": ["enums.userRole.admin"],
           "schema": {
             "def": {

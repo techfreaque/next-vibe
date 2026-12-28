@@ -22970,7 +22970,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Prompt",
-          "description": "The main instruction or question for the AI. Be specific - the AI will use preCalls results as context if provided.",
+          "description": "The main instruction or question for the AI. Be specific - the AI will use preCalls results as context if provided. Put links to files it needs in this text.",
           "placeholder": "Enter your prompt...",
           "columns": 12,
           "schema": {
@@ -23918,10 +23918,36 @@
         },
         "effort": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "select",
           "label": "Thinking effort",
           "description": "How long the model thinks before it acts. Higher takes longer and uses more of your subscription.",
           "columns": 6,
+          "options": [
+            {
+              "value": "low",
+              "label": "run.post.fields.effort.options.low"
+            },
+            {
+              "value": "medium",
+              "label": "run.post.fields.effort.options.medium"
+            },
+            {
+              "value": "high",
+              "label": "run.post.fields.effort.options.high"
+            },
+            {
+              "value": "xhigh",
+              "label": "run.post.fields.effort.options.xhigh"
+            },
+            {
+              "value": "max",
+              "label": "run.post.fields.effort.options.max"
+            },
+            {
+              "value": "ultra",
+              "label": "run.post.fields.effort.options.ultra"
+            }
+          ],
           "visibleFor": ["enums.userRole.admin"],
           "schema": {
             "def": {
