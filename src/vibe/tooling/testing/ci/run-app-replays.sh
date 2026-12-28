@@ -90,34 +90,36 @@ start_app() {
   exec env DATABASE_URL="$database" VIBE_INSTANCE_ID="$instance" REDIS_URL="$redis_url" \
     NEXT_PUBLIC_APP_URL="$app_url" NEXT_PUBLIC_PROJECT_URL="$app_url" \
     bun src/vibe/platforms/cli/vibe-runtime.ts "$@" dev \
-      --port="$port" --watch=false --skipTaskRunner=true --skipDbSetup=true
+      --port="$port" --watch="${watch_sources:-false}" --skipTaskRunner=true --skipDbSetup=true
 }
 start_app "$atlas_root" "$VIBE_TEST_ATLAS_URL" 3150 "$DATABASE_URL" atlas "$atlas_redis_url" > "$fixture_root/atlas.log" 2>&1 &
 atlas_pid=$!
 start_app "$hermes_root" "$VIBE_TEST_HERMES_URL" 3160 "$HERMES_DATABASE_URL" hermes "$hermes_redis_url" --hermes > "$fixture_root/hermes.log" 2>&1 &
 hermes_pid=$!
 
-for url in "$VIBE_TEST_ATLAS_URL" "$VIBE_TEST_HERMES_URL"; do
-  until curl --fail --silent --max-time 10 "$url/robots.txt" > /dev/null; do
-    if ! kill -0 "$atlas_pid" "$hermes_pid"; then
-      tail -n 60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
-      exit 1
+wait_for_app() { # <url> <pid> <log>
+  until curl --fail --silent --max-time 10 "$1/robots.txt" > /dev/null; do
+    if ! kill -0 "$2"; then
+      tail -n 60 "$3"
+      return 1
     fi
     sleep 1
   done
   # A static robots response precedes the renderer's first application load. The
   # proxy answers 502 to 504 until that is done; any other error is a real one.
+  local status try
   for try in {1..15}; do
-    status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$url/en-GLOBAL/user/login") || true
+    status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$1/en-GLOBAL/user/login") || true
     [[ "$status" == 50[234] ]] || break
     sleep 2
   done
-  if [[ "$status" != 200 ]]; then
-    tail -n 60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
-    echo "(fail) $url/en-GLOBAL/user/login answers $status after $try tries"
-    exit 1
-  fi
-done
+  [[ "$status" == 200 ]] && return
+  tail -n 60 "$3"
+  echo "(fail) $1/en-GLOBAL/user/login answers $status after $try tries"
+  return 1
+}
+wait_for_app "$VIBE_TEST_ATLAS_URL" "$atlas_pid" "$fixture_root/atlas.log" || exit 1
+wait_for_app "$VIBE_TEST_HERMES_URL" "$hermes_pid" "$fixture_root/hermes.log" || exit 1
 cp "$hermes_root/.tmp/.hermes-dev.pid" "$atlas_root/.tmp/.hermes-dev.pid"
 cd "$atlas_root"
 export NEXT_PUBLIC_APP_URL="$VIBE_TEST_ATLAS_URL"
@@ -151,6 +153,25 @@ for file in \
   echo "TRIAL $state $((SECONDS - started))s $file"
   if [[ "$state" == red ]]; then sed 's/^(fail)/(trial fail)/' "$fixture_root/trial.log"; fi
 done
+
+# A generation after a merge rewrites hundreds of files at once. A dev server that
+# watches its sources reloads once for all of them and keeps answering.
+kill -TERM "$atlas_pid" "$hermes_pid" 2>/dev/null || true
+wait "$atlas_pid" "$hermes_pid" 2>/dev/null || true
+hermes_pid=
+watch_log="$fixture_root/watch.log"
+watch_sources=true start_app "$atlas_root" "$VIBE_TEST_ATLAS_URL" 3150 "$DATABASE_URL" atlas "$atlas_redis_url" > "$watch_log" 2>&1 &
+atlas_pid=$!
+state=red started=$SECONDS
+if wait_for_app "$VIBE_TEST_ATLAS_URL" "$atlas_pid" "$watch_log"; then
+  started=$SECONDS
+  find "$atlas_root/src/generated/app-tanstack/routes" -type f -exec touch {} +
+  until grep -q 'files changed at once, one reload for all' "$watch_log" || ((SECONDS - started > 60)); do sleep 1; done
+  if grep -q 'files changed at once, one reload for all' "$watch_log" &&
+    wait_for_app "$VIBE_TEST_ATLAS_URL" "$atlas_pid" "$watch_log"; then state=green; fi
+fi
+grep -a 'files changed at once' "$watch_log" || true
+echo "TRIAL $state $((SECONDS - started))s all route files changed at once"
 if [[ "$failed" == 1 ]]; then
   # The tail holds only the last test file. A sync test that waited for a change
   # in vain (favorites FSB8) needs what the pair's socket, bridge and sync

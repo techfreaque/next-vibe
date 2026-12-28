@@ -59,6 +59,7 @@ import type { scopedTranslation } from "../i18n";
 import { PROFILE_DEFAULTS, ROOT_DIR } from "./constants";
 import { withDevClientEntryRecovery } from "./dev-client-entry-recovery";
 import {
+  batchWatcherChanges,
   buildNitroReloadPayload,
   createCoalescedSsrEvictor,
   type NitroReloadPayload,
@@ -2137,6 +2138,86 @@ class ViteCompiler {
                 return "export default {};";
               }
               return null;
+            },
+          } as Plugin,
+          {
+            name: "batch-file-changes",
+            enforce: "pre",
+            configureServer: {
+              order: "pre",
+              handler(srv) {
+                batchWatcherChanges({
+                  watcher: srv.watcher,
+                  isSource: (file) =>
+                    file.replaceAll("\\", "/").startsWith(sourceWatchPrefix),
+                  onError: (error) => {
+                    viteLogger.error(
+                      `Reloading changed files failed: ${error.message}`,
+                    );
+                  },
+                  onBatch: async (paths) => {
+                    const files = paths.map((path) =>
+                      path.replaceAll("\\", "/"),
+                    );
+                    const environments = Object.values(srv.environments);
+                    await Promise.all(
+                      environments.flatMap((env) =>
+                        files.map((file) =>
+                          env.pluginContainer.watchChange(file, {
+                            event: "update",
+                          }),
+                        ),
+                      ),
+                    );
+                    let loaded = false;
+                    for (const env of environments) {
+                      const reloadFiles = new Set<string>();
+                      for (const file of files) {
+                        const getModules = (
+                          filePath: string,
+                        ): Set<EnvironmentModuleNode> | undefined =>
+                          env.moduleGraph.getModulesByFile(filePath);
+                        const targets = [
+                          ...resolveSsrHmrTargets(file, getModules)
+                            .triggeredByFiles,
+                          ...(transformRecovery.take(env.name, file, getModules)
+                            ?.importerFiles ?? []),
+                        ];
+                        for (const target of targets) {
+                          reloadFiles.add(target);
+                          env.moduleGraph.onFileChange(target);
+                        }
+                      }
+                      if (reloadFiles.size === 0) {
+                        continue;
+                      }
+                      loaded = true;
+                      if (env.config.consumer === "client") {
+                        continue;
+                      }
+                      if (isRunnableDevEnvironment(env)) {
+                        env.runner.evaluatedModules.clear();
+                        continue;
+                      }
+                      ssrHotChannels.set(env.name, env.hot);
+                      ssrEvictor.schedule(env.name, {
+                        scoped: true,
+                        triggeredByFiles: [...reloadFiles],
+                        displayFile: `${String(reloadFiles.size)} files`,
+                      });
+                    }
+                    if (loaded) {
+                      viteLogger.info(
+                        `${String(files.length)} files changed at once, one reload for all`,
+                      );
+                      srv.environments.client.hot.send({
+                        type: "full-reload",
+                        path: "*",
+                      });
+                    }
+                  },
+                });
+              },
             },
           } as Plugin,
           // After HMR invalidates any src/ module, surgically evict only the

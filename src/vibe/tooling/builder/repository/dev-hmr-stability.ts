@@ -10,6 +10,7 @@
  *    in-flight HTTP requests starve past the proxy's 30s 504 budget.
  */
 
+import type { EventEmitter } from "node:events";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -190,6 +191,71 @@ export function shouldSkipRedundantNitroReload(params: {
     params.hasDirectFileModules &&
     params.scoped
   );
+}
+
+/** More changed sources than this at once are generated or merged, not edited. */
+const FILE_BATCH_LIMIT = 50;
+const FILE_BATCH_QUIET_MS = 50;
+const FILE_BATCH_MAX_WAIT_MS = 1000;
+
+/**
+ * Vite updates every changed file on its own, with a reload message to all tabs
+ * and to the SSR worker for each. A `vibe gen` after a merge changes hundreds,
+ * and the reloads they set off kept the dev server from answering. Such a
+ * group goes to `onBatch` once; everything smaller still takes Vite's way.
+ *
+ * Call it before other plugins add their own `change` listeners.
+ */
+export function batchWatcherChanges(options: {
+  watcher: EventEmitter;
+  isSource: (file: string) => boolean;
+  onBatch: (files: string[]) => Promise<void>;
+  onError: (error: Error) => void;
+}): void {
+  const { watcher } = options;
+  const viteListeners = watcher.listeners("change");
+  watcher.removeAllListeners("change");
+
+  const pending = new Set<string>();
+  let quietTimer: ReturnType<typeof setTimeout> | undefined;
+  let firstAt = 0;
+  let previous = Promise.resolve();
+
+  const flush = async (): Promise<void> => {
+    const files = [...pending];
+    pending.clear();
+    const sources = files.filter(options.isSource);
+    const batched = sources.length > FILE_BATCH_LIMIT ? new Set(sources) : null;
+    for (const file of files) {
+      if (!batched?.has(file)) {
+        for (const listener of viteListeners) {
+          Reflect.apply(listener, watcher, [file]);
+        }
+      }
+    }
+    if (batched) {
+      await options.onBatch([...batched]);
+    }
+  };
+
+  watcher.on("change", (file) => {
+    if (pending.size === 0) {
+      firstAt = Date.now();
+    }
+    pending.add(file);
+    clearTimeout(quietTimer);
+    quietTimer = setTimeout(
+      () => {
+        previous = previous
+          .then(flush)
+          .catch((error) => options.onError(parseError(error)));
+      },
+      Math.min(
+        FILE_BATCH_QUIET_MS,
+        Math.max(0, firstAt + FILE_BATCH_MAX_WAIT_MS - Date.now()),
+      ),
+    );
+  });
 }
 
 export type BoundedRestartStartResult =
