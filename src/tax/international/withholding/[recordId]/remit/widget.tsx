@@ -33,6 +33,7 @@ export function WithholdingRemitWidget({
           field={{ text: "withholdingRemit.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner

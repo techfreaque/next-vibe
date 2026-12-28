@@ -34,6 +34,7 @@ export function MilestoneAddWidget({
           field={{ text: "milestoneAdd.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner

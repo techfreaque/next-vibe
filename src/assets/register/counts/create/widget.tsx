@@ -45,6 +45,7 @@ export function AssetCountCreateWidget({
           field={{ text: "counts.create.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner

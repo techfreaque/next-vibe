@@ -33,6 +33,7 @@ export function DirectDebitReturnWidget({
           field={{ text: "returned.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner

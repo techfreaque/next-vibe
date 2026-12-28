@@ -74,6 +74,7 @@ export function RfqAwardWidget({
           field={{ text: "rfqs.award.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner

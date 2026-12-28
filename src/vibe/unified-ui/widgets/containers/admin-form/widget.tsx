@@ -7,6 +7,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import type { JSX, ReactNode } from "react";
 
 import { cn } from "../../../_shared/cn";
+import { useWidgetIsInteractive } from "../../../_shared/use-widget-context";
 import { useActionPage } from "../../../templates/action/preview-context";
 import { CompactFieldHelpContext } from "../../form-fields/_shared/description-style";
 import { FormAlertWidget } from "../../interactive/form-alert/widget";
@@ -23,7 +24,9 @@ export function AdminForm({
   primaryAction,
   secondaryActions,
   alert,
+  notice,
   result,
+  saved = false,
   width = "form",
   className,
   children,
@@ -34,15 +37,24 @@ export function AdminForm({
   primaryAction?: ReactNode;
   /** Outline/ghost actions shown left of the primary action. */
   secondaryActions?: ReactNode;
+  /** Replaces the message a refused submit shows. */
   alert?: ReactNode;
+  /** Something to know before filling in the form; refusals still show. */
+  notice?: ReactNode;
   /** Shown under the footer after a successful submit. */
   result?: ReactNode;
+  /**
+   * The record exists now: only the result stays, so a second press on the
+   * button cannot save the same thing twice.
+   */
+  saved?: boolean;
   /** `form` keeps inputs at a readable width; `wide` uses the page width. */
   width?: "form" | "wide";
   className?: string;
   children: ReactNode;
 }): JSX.Element {
   const inTools = useActionPage();
+  const done = useWidgetIsInteractive() && saved;
   const fields = (
     <CompactFieldHelpContext.Provider value="informative">
       {children}
@@ -78,7 +90,8 @@ export function AdminForm({
         border={!inTools}
       />
       {alert ?? <FormAlertWidget field={{}} />}
-      {inTools ? (
+      {done ? null : notice}
+      {done ? null : inTools ? (
         <Div
           data-action-surface
           className="flex min-w-0 flex-col rounded-xl border bg-card"

@@ -37,6 +37,7 @@ export function StatusIncidentCreateWidget({
           field={{ text: "incidentCreate.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <DetailGrid columns={2}>

@@ -57,6 +57,7 @@ export function RfqCreateWidget({
           field={{ text: "rfqs.create.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner

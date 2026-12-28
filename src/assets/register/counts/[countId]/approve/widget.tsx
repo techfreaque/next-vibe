@@ -32,6 +32,7 @@ export function AssetCountApproveWidget({
           field={{ text: "counts.approve.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <>

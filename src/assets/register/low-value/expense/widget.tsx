@@ -40,6 +40,7 @@ export function LowValueExpenseWidget({
           field={{ text: "lowValue.expense.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner

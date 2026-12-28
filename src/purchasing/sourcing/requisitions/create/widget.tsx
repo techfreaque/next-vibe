@@ -61,6 +61,7 @@ export function RequisitionCreateWidget({
           field={{ text: "requisitions.create.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner

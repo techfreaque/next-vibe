@@ -103,7 +103,7 @@ export function CapitalGoodsWidget({
     <AdminForm
       title={t("capitalGoods.title")}
       description={t("capitalGoods.description")}
-      alert={
+      notice={
         <ResultBanner
           variant="warning"
           title={t("draft.title")}

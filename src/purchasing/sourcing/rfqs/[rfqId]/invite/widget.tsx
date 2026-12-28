@@ -33,6 +33,7 @@ export function RfqInviteWidget({
           field={{ text: "rfqs.invite.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner

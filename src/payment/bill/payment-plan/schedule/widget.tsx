@@ -41,6 +41,7 @@ export function PaymentPlanScheduleWidget({
           field={{ text: "schedule.submit" }}
         />
       }
+      saved={row !== undefined}
       result={
         row ? (
           <ResultBanner

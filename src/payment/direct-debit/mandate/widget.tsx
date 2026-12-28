@@ -44,6 +44,7 @@ export function DirectDebitMandateWidget({
           field={{ text: revoking ? "mandate.revokeSubmit" : "mandate.submit" }}
         />
       }
+      saved={mandate !== undefined}
       result={
         mandate ? (
           <ResultBanner

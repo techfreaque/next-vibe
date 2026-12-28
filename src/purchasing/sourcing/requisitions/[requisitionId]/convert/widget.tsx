@@ -69,6 +69,7 @@ export function RequisitionConvertWidget({
           }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner

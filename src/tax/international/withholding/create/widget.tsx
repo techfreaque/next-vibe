@@ -46,7 +46,7 @@ export function WithholdingCreateWidget({
     <AdminForm
       title={t("withholdingCreate.title")}
       description={t("withholdingCreate.description")}
-      alert={
+      notice={
         <ResultBanner
           variant="warning"
           title={t("draft.title")}
@@ -58,6 +58,7 @@ export function WithholdingCreateWidget({
           field={{ text: "withholdingCreate.submit" }}
         />
       }
+      saved={record !== undefined}
       result={
         record ? (
           <DetailGrid columns={2}>

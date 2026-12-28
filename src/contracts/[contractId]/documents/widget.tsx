@@ -36,6 +36,7 @@ export function ContractDocumentWidget({
           field={{ text: "documents.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner

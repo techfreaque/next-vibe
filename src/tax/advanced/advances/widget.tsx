@@ -44,7 +44,7 @@ export function TaxAdvancesWidget({
     <AdminForm
       title={t("advances.title")}
       description={t("advances.description")}
-      alert={
+      notice={
         <ResultBanner
           variant="warning"
           title={t("draft.title")}

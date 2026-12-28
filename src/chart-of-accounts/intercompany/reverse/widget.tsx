@@ -34,6 +34,7 @@ export function IntercompanyReverseWidget({
           field={{ text: "reverse.submit", variant: "destructive" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <DetailGrid columns={2}>

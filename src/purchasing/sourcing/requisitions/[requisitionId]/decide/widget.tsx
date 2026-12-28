@@ -38,6 +38,7 @@ export function RequisitionDecideWidget({
           field={{ text: decision ?? "requisitions.decide.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner

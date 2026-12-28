@@ -40,7 +40,7 @@ export function VatCoefficientWidget({
     <AdminForm
       title={t("coefficient.title")}
       description={t("coefficient.description")}
-      alert={
+      notice={
         <ResultBanner
           variant="warning"
           title={t("draft.title")}

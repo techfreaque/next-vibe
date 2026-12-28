@@ -41,6 +41,7 @@ export function IntercompanyPostWidget({
           field={{ text: "post.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <DetailGrid columns={2}>

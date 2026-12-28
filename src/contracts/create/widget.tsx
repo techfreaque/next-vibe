@@ -65,6 +65,7 @@ export function ContractCreateWidget({
           field={{ text: "create.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner
