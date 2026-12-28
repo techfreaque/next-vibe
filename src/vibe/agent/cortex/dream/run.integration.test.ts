@@ -22,6 +22,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import * as drain from "next-vibe/platforms/web/drain";
 import { TaskGuard } from "next-vibe/tasks/watchdog/guard";
 import {
   createTestUser,
@@ -268,6 +269,65 @@ describe("a nightly memory run", () => {
     const rest = await run();
     expect(rest.success && rest.data.memoryRun).toMatchObject({
       messages: 47 - read,
+      more: false,
+    });
+  }, 60_000);
+
+  /** Two pieces' worth. */
+  async function saidALot(): Promise<void> {
+    for (let count = 0; count < 30; count++) {
+      await said(`${count} ${"clover ".repeat(950)}end`);
+    }
+  }
+  const put = (name: string, text: string): string =>
+    `<write path="/documents/${name}.md">\n${text}\n</write>`;
+  const log = `/documents/dream-log/${new Date().toISOString().slice(0, 10)}.md`;
+
+  it("tells one night as one text, whatever number of pieces it took", async () => {
+    await saidALot();
+    const before = (await note(log))?.trimEnd() ?? "";
+    answers = [
+      answer([put("clover", "Clover.")], "Clover noted."),
+      answer([put("lawn", "Lawn.")], "Clover and lawn noted."),
+    ];
+    const both = await run();
+    expect(asked).toHaveLength(2);
+    expect(asked[0]).not.toContain("# Already changed tonight");
+    expect(asked[1]).toContain("# Already changed tonight\nClover noted.");
+    expect(both.success && both.data.text).toBe("Clover and lawn noted.");
+    // The log keeps what other runs of the day wrote, and one text for this.
+    expect(await note(log)).toBe(`${before}\n\nClover and lawn noted.\n`);
+
+    await saidALot();
+    answers = [
+      answer([put("clover", "More clover.")], "More clover."),
+      answer([], "Nothing new worth keeping."),
+    ];
+    const first = await run();
+    expect(first.success && first.data.text).toBe("More clover.");
+    expect(first.success && first.data.memoryRun?.more).toBe(false);
+    expect(await note(log)).not.toContain("Nothing new");
+    expect((await pieces()).at(-1)).toMatchObject({ summary: "", paths: [] });
+
+    await said("Good night.");
+    answers = [answer([], "Nothing new worth keeping.")];
+    const quiet = await run();
+    expect(quiet.success && quiet.data.text).toBeNull();
+  }, 60_000);
+
+  it("finishes the piece at hand when a release waits, and goes on there", async () => {
+    await saidALot();
+    const release = spyOn(drain, "isDrainRequested").mockReturnValue(true);
+    answers = [answer([put("clover", "Third.")], "Third.")];
+    const stopped = await run();
+    release.mockRestore();
+    expect(asked).toHaveLength(1);
+    expect(stopped.success && stopped.data.text).toBe("Third.");
+    expect(stopped.success && stopped.data.memoryRun?.more).toBe(true);
+    const read = (stopped.success && stopped.data.memoryRun?.messages) || 0;
+    const rest = await run();
+    expect(rest.success && rest.data.memoryRun).toMatchObject({
+      messages: 30 - read,
       more: false,
     });
   }, 60_000);

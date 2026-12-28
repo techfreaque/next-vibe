@@ -32,6 +32,7 @@ export const translations: typeof enTranslations = {
       files: "Arquivos alterados lidos",
       changed: "Arquivos atualizados",
       credits: "Créditos",
+      unchanged: "Não havia nada para mudar nas notas.",
       more: "Ainda há mais para ler. A próxima execução continua daqui.",
       undo: "Desfazer todas as alterações desta execução",
     },

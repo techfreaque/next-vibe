@@ -21,6 +21,7 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
+import { isDrainRequested } from "next-vibe/platforms/web/drain";
 import { TaskGuard } from "next-vibe/tasks/watchdog/guard";
 
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
@@ -92,6 +93,7 @@ export function pieceRequest(
   title: string,
   files: string,
   items: readonly DreamItem[],
+  told: string,
   review: string | null,
 ): string {
   return [
@@ -99,6 +101,7 @@ export function pieceRequest(
     title,
     `${files}# New since the last time`,
     ...items.map(({ text }) => text),
+    ...(told === "" ? [] : [`# Already changed tonight\n${told}`]),
     DREAM_CLOSING,
     ...(review === null ? [] : [review]),
   ].join("\n\n");
@@ -140,26 +143,30 @@ export function readProposal(answer: string): DreamProposal | null {
   return read.success ? read.data : null;
 }
 
-/** The log of the day gets what the person reads in the morning. */
+/**
+ * The log of the day gets what the person reads in the morning. The text of a
+ * later piece speaks for the whole night, so it takes the place of `told`.
+ */
 function withLog(
   proposal: DreamProposal,
   path: string,
   day: string,
   before: string | undefined,
+  told: string,
 ): DreamProposal {
-  const summary = proposal.summary.trim();
-  if (summary === "") {
+  if (proposal.summary === "") {
     return proposal;
   }
+  const log = before?.trimEnd() ?? `# ${day}`;
+  const rest =
+    told !== "" && log.endsWith(told)
+      ? log.slice(0, -told.length).trimEnd()
+      : log;
   return {
     ...proposal,
     changes: [
       ...proposal.changes.filter((change) => change.path !== path),
-      {
-        kind: "write",
-        path,
-        content: `${before?.trimEnd() ?? `# ${day}`}\n\n${summary}\n`,
-      },
+      { kind: "write", path, content: `${rest}\n\n${proposal.summary}\n` },
     ],
   };
 }
@@ -258,7 +265,8 @@ export async function runDream(
     files: 0,
     changed: new Set<string>(),
     pieces: 0,
-    summaries: [] as string[],
+    /** One text for the night, written by the last piece that changed notes. */
+    told: "",
     more: false,
   };
   const spent = { credits: 0, promptTokens: 0, completionTokens: 0 };
@@ -304,7 +312,12 @@ export async function runDream(
       break;
     }
     done.more = true;
-    if (piece === MAX_PIECES || toolExecutionContext.abortSignal.aborted) {
+    if (
+      piece === MAX_PIECES ||
+      toolExecutionContext.abortSignal.aborted ||
+      // A release waits for this run: finish here, the rest is not lost.
+      (piece > 0 && isDrainRequested())
+    ) {
       break;
     }
     const notes = await dreamFiles(user.id, locale);
@@ -338,6 +351,7 @@ export async function runDream(
       t("dream.chatTitle", { day }),
       notes.text,
       items,
+      done.told,
       isLast && (await reviewDue(user.id, notes.all.keys(), now))
         ? weeklyReview(`${DREAM_LOG}/${day}-week.md`)
         : null,
@@ -381,14 +395,17 @@ export async function runDream(
       if (toolExecutionContext.abortSignal.aborted) {
         break;
       }
-      const proposal = readProposal(answer.data.text ?? "");
-      if (!proposal) {
+      const read = readProposal(answer.data.text ?? "");
+      if (!read) {
         stored = fail({
           message: t("dream.unreadable"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
         continue;
       }
+      // Without a change there is nothing to tell.
+      const proposal =
+        read.changes.length === 0 ? { ...read, summary: "" } : read;
       const logPath = `${DREAM_LOG}/${day}.md`;
       const log = notes.all.get(logPath);
       const seen: SeenFiles = new Map([
@@ -398,7 +415,7 @@ export async function runDream(
       const messages = items.filter(({ kind }) => kind === "message").length;
       stored = await commitPiece({
         caller,
-        proposal: withLog(proposal, logPath, day, log),
+        proposal: withLog(proposal, logPath, day, log, done.told),
         seen,
         logger,
         record: async (tx, paths) => {
@@ -420,7 +437,7 @@ export async function runDream(
         done.messages += messages;
         done.files += items.length - messages;
         done.pieces += 1;
-        done.summaries.push(...[proposal.summary.trim()].filter(Boolean));
+        done.told = proposal.summary || done.told;
         for (const { id, path, content } of stored.data.files) {
           done.changed.add(path);
           queueEmbedding(id, path, content, {
@@ -458,7 +475,7 @@ export async function runDream(
     });
   }
   return success({
-    text: done.summaries.join("\n\n") || null,
+    text: done.told || null,
     promptTokens: spent.promptTokens,
     completionTokens: spent.completionTokens,
     creditCost: spent.credits,

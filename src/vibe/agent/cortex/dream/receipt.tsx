@@ -3,11 +3,14 @@
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { Div } from "next-vibe/ui/components/div";
+import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 import type { z } from "zod";
 
+import { useCortexViewerOrigin } from "../_shared/use-viewer-origin";
+import { cortexViewerHref } from "../_shared/viewer-link";
 import { scopedTranslation } from "../i18n";
 import { UndoChangeButton } from "../revisions/undo/widget";
 import type { memoryRunSchema } from "./constants";
@@ -29,6 +32,7 @@ export function MemoryRunReceipt({
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
+  const origin = useCortexViewerOrigin();
   const intlLocale = stableIntlLocale(locale);
   const number = new Intl.NumberFormat(intlLocale, {
     maximumFractionDigits: 2,
@@ -55,11 +59,11 @@ export function MemoryRunReceipt({
           </Span>
         </Div>
       )}
-      {typeof text === "string" && (
-        <Span className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
-          {text}
-        </Span>
-      )}
+      <Span className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
+        {typeof text === "string" && run.changed.length > 0
+          ? text
+          : t("dream.receipt.unchanged")}
+      </Span>
       <Div className="flex flex-wrap gap-x-4 gap-y-1">
         {facts.map((fact) => (
           <Span key={fact} className="text-xs text-muted-foreground">
@@ -73,12 +77,13 @@ export function MemoryRunReceipt({
             {t("dream.receipt.changed")}
           </Span>
           {run.changed.map((path) => (
-            <Span
+            <Link
               key={path}
-              className="font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]"
+              href={cortexViewerHref(locale, path, origin)}
+              className="w-fit max-w-full py-1 font-mono text-xs underline underline-offset-2 [overflow-wrap:anywhere]"
             >
               {path}
-            </Span>
+            </Link>
           ))}
         </Div>
       )}

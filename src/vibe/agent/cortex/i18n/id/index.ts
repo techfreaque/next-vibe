@@ -32,6 +32,7 @@ export const translations: typeof enTranslations = {
       files: "File berubah yang dibaca",
       changed: "File diperbarui",
       credits: "Kredit",
+      unchanged: "Tidak ada catatan yang perlu diubah.",
       more: "Masih ada yang perlu dibaca. Proses berikutnya lanjut dari sini.",
       undo: "Batalkan semua perubahan dari proses ini",
     },

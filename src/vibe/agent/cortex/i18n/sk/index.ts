@@ -32,6 +32,7 @@ export const translations: typeof enTranslations = {
       files: "Prečítané zmenené súbory",
       changed: "Aktualizované súbory",
       credits: "Kredity",
+      unchanged: "V poznámkach nebolo čo meniť.",
       more: "Zostáva ešte čo čítať. Ďalšie spustenie bude pokračovať tu.",
       undo: "Vrátiť všetky zmeny z tohto spustenia",
     },

@@ -30,6 +30,7 @@ export const translations = {
       files: "Changed files read",
       changed: "Files updated",
       credits: "Credits",
+      unchanged: "No note needed a change.",
       more: "There is more to read. The next run goes on from here.",
       undo: "Take back all changes of this run",
     },

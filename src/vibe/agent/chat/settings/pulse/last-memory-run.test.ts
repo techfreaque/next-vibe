@@ -9,8 +9,13 @@ import {
   CronTaskStatus,
   TaskCategory,
 } from "next-vibe/tasks/enum";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
 
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
+import { cortexDreamPieces } from "../../../cortex/dream/db";
 import { lastMemoryRun } from "./last-memory-run";
 
 const taskId = `dream-test-${crypto.randomUUID()}`;
@@ -78,3 +83,56 @@ it("shows the last run that read something, not the quiet nights after it", asyn
     run,
   });
 });
+
+it("shows what a killed run had finished, until the next one ends", async () => {
+  const created = await createTestUser(`${taskId}@example.com`);
+  if (!created.success) {
+    expect.unreachable(created.message);
+  }
+  const userId = created.data.user.id;
+  try {
+    const runId = crypto.randomUUID();
+    const piece = (minute: number, summary: string, paths: string[]): typeof cortexDreamPieces.$inferInsert => ({
+      userId,
+      runId,
+      taskId,
+      readUntil: new Date(Date.UTC(2026, 11, 5, 1, minute)),
+      readUntilId: crypto.randomUUID(),
+      createdAt: new Date(Date.UTC(2026, 11, 5, 2, minute)),
+      messages: 40,
+      files: 1,
+      paths,
+      summary,
+      credits: 3,
+    });
+    await db
+      .insert(cortexDreamPieces)
+      .values([
+        piece(1, "Garden.", ["/memories/a.md", "/memories/b.md"]),
+        piece(2, "", ["/memories/b.md"]),
+      ]);
+    expect(await lastMemoryRun(taskId)).toEqual({
+      at: new Date(Date.UTC(2026, 11, 5, 2, 1)),
+      text: "Garden.",
+      credits: 6,
+      run: {
+        changeId: runId,
+        messages: 80,
+        files: 2,
+        changed: ["/memories/a.md", "/memories/b.md"],
+        more: true,
+      },
+    });
+    const next = {
+      changeId: null,
+      messages: 3,
+      files: 0,
+      changed: [],
+      more: false,
+    };
+    await ran(6, { text: null, creditCost: 1, memoryRun: next });
+    expect((await lastMemoryRun(taskId))?.run).toEqual(next);
+  } finally {
+    await deleteTestUser(userId);
+  }
+}, 60_000);
