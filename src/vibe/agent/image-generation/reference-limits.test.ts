@@ -187,11 +187,13 @@ async function harness(): Promise<{
 function run(
   inputMediaUrl: string,
   logger: ReturnType<typeof createEndpointLogger>,
+  model: models.ImageGenModelId = models.ImageGenModelId
+    .SEEDREAM_5_5_UNCENSORED,
 ): ReturnType<typeof ImageGenerationRepository.generateImage> {
   const { t } = scopedTranslation.scopedT("en-US");
   return ImageGenerationRepository.generateImage(
     definition.POST.requestSchema.parse({
-      model: models.ImageGenModelId.SEEDREAM_5_5_UNCENSORED,
+      model,
       prompt: "Turn the photo into a watercolor",
       inputMediaUrl,
     }),
@@ -210,6 +212,40 @@ function run(
 }
 
 describe("reference limits before dispatch", () => {
+  it.each([
+    {
+      model: models.ImageGenModelId.CHROMA,
+      message: "chroma does not accept a reference image",
+    },
+    {
+      model: models.ImageGenModelId.QWEN_EDIT,
+      message: "no provider for it is available",
+    },
+  ])(
+    "offers usable editors when $model is offline",
+    async ({ model, message }) => {
+      const { deduct, aimlapi } = await harness();
+      spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+        ...(await envAvailability.getEnvAvailability()),
+        veniceAI: false,
+        unbottledSystem: false,
+      });
+      const result = await run(
+        await pngDataUri(256, 256),
+        createEndpointLogger(false, "en-US"),
+        model,
+      );
+      expect(result.success).toBe(false);
+      const refusal = result.success ? "" : result.message;
+      expect(refusal).toContain(message);
+      expect(refusal).toContain("Seedream 5.5");
+      expect(refusal).not.toContain("Z Image Base");
+      expect(media.checkMediaBalance).not.toHaveBeenCalled();
+      expect(aimlapi).not.toHaveBeenCalled();
+      expect(deduct).not.toHaveBeenCalled();
+    },
+  );
+
   it("refuses a 33:1 strip on a single-route model before the paid call, counted, not charged", async () => {
     const { deduct, releaseCalls, aimlapi } = await harness();
     const logger = createEndpointLogger(false, "en-US");
