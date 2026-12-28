@@ -12,7 +12,10 @@ import "server-only";
  */
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 
 import {
@@ -71,21 +74,25 @@ interface IndexScope {
 /** Every live root and its loader. Adding a mount without one is a type error. */
 const LIVE_ROOTS: Record<
   LiveRoot,
-  (userId: string, ids?: readonly string[]) => Promise<LiveMountIndex>
+  (options: {
+    userId: string;
+    locale: CountryLanguage;
+    ids: readonly string[] | undefined;
+  }) => Promise<LiveMountIndex>
 > = {
-  "/threads": async (userId) =>
-    (await import("./mounts/threads")).indexThreads(userId),
-  "/skills": async (userId) =>
+  "/threads": async ({ userId, locale }) =>
+    (await import("./mounts/threads")).indexThreads(userId, locale),
+  "/skills": async ({ userId }) =>
     (await import("./mounts/skills")).indexSkills(userId),
-  "/favorites": async (userId) =>
+  "/favorites": async ({ userId }) =>
     (await import("./mounts/favorites")).indexFavorites(userId),
-  "/tasks": async (userId) =>
+  "/tasks": async ({ userId }) =>
     (await import("./mounts/tasks")).indexTasks(userId),
-  "/uploads": async (userId, ids) =>
+  "/uploads": async ({ userId, ids }) =>
     (await import("./mounts/uploads")).indexUploads(userId, ids),
-  "/searches": async (userId, ids) =>
+  "/searches": async ({ userId, ids }) =>
     (await import("./mounts/searches")).indexSearches(userId, ids),
-  "/gens": async (userId, ids) =>
+  "/gens": async ({ userId, ids }) =>
     (await import("./mounts/gens")).indexGens(userId, ids),
 };
 
@@ -203,12 +210,17 @@ export async function indexLiveRoot(
   userId: string,
   root: LiveRoot,
   ids?: readonly string[],
+  locale = defaultLocale,
 ): Promise<{
   entries: WorkspaceEntry[];
   complete: boolean;
   aliases?: LiveMountIndex["aliases"];
 }> {
-  const { entries, complete, aliases } = await LIVE_ROOTS[root](userId, ids);
+  const { entries, complete, aliases } = await LIVE_ROOTS[root]({
+    userId,
+    locale,
+    ids,
+  });
   return {
     entries: entries.map(fromLiveEntry),
     complete,
@@ -245,7 +257,12 @@ export async function indexPath(
       complete: true,
     };
   }
-  const { entries, complete } = await indexLiveRoot(scope.userId, root);
+  const { entries, complete } = await indexLiveRoot(
+    scope.userId,
+    root,
+    undefined,
+    scope.locale,
+  );
   if (path === root) {
     return { exists: true, entries, complete };
   }

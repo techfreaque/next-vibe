@@ -6,6 +6,7 @@ import "server-only";
  */
 import { and, count as drizzleCount, desc, eq } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 
 import {
@@ -16,6 +17,7 @@ import {
   chatThreads,
 } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
+import { standardFolderName } from "../../chat/folders/standard-name";
 import type { LiveMountIndex, VirtualReadResult } from "./resolver";
 
 const ROOT_FOLDERS: readonly DefaultFolderId[] = [
@@ -216,12 +218,17 @@ export function threadFileName(thread: {
 }
 
 /** Every chat folder and thread of the user, folders nested as in the sidebar. */
-export async function indexThreads(userId: string): Promise<LiveMountIndex> {
+export async function indexThreads(
+  userId: string,
+  locale: CountryLanguage,
+): Promise<LiveMountIndex> {
   const [folders, threads] = await Promise.all([
     db
       .select({
         id: chatFolders.id,
         name: chatFolders.name,
+        standardKind: chatFolders.standardKind,
+        useStandardName: chatFolders.useStandardName,
         parentId: chatFolders.parentId,
         rootFolderId: chatFolders.rootFolderId,
         updatedAt: chatFolders.updatedAt,
@@ -270,7 +277,7 @@ export async function indexThreads(userId: string): Promise<LiveMountIndex> {
         updatedAt: now,
       })),
       ...folders.map((folder) => ({
-        name: folder.name,
+        name: standardFolderName(folder, locale),
         path: folderPath(folder.rootFolderId, folder.id),
         nodeType: "dir" as const,
         size: null,
