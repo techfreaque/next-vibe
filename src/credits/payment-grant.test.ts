@@ -148,12 +148,7 @@ describe("credits per payment", () => {
       requestId: null,
       ip: null,
     };
-    await CreditRepository.getUserPool(
-      buyer.user.id,
-      logger,
-      t,
-      defaultLocale,
-    );
+    await CreditRepository.getUserPool(buyer.user.id, logger, t, defaultLocale);
   });
 
   afterAll(async () => {
@@ -170,19 +165,22 @@ describe("credits per payment", () => {
     PaymentProvider.NOWPAYMENTS,
     PaymentProvider.WHOP,
     PaymentProvider.STRIPE,
-  ])("a payment booked by hand is not credited again by %s", async (provider) => {
-    const row = await payment(provider);
-    const before = await booked();
-    const byHand = await manual(row.providerSessionId ?? undefined);
-    expect(byHand.success, JSON.stringify(byHand)).toBe(true);
+  ])(
+    "a payment booked by hand is not credited again by %s",
+    async (provider) => {
+      const row = await payment(provider);
+      const before = await booked();
+      const byHand = await manual(row.providerSessionId ?? undefined);
+      expect(byHand.success, JSON.stringify(byHand)).toBe(true);
 
-    const settled = await automatic(row);
-    expect(settled.success && settled.data).toMatchObject({
-      granted: false,
-      paymentCredits: 710,
-    });
-    expect((await booked()) - before).toBe(710);
-  });
+      const settled = await automatic(row);
+      expect(settled.success && settled.data).toMatchObject({
+        granted: false,
+        paymentCredits: 710,
+      });
+      expect((await booked()) - before).toBe(710);
+    },
+  );
 
   it("a payment credited automatically cannot be booked by hand", async () => {
     const row = await payment(PaymentProvider.WHOP);
@@ -209,13 +207,17 @@ describe("credits per payment", () => {
     const results = await Promise.all([
       automatic(row, 700),
       manual(row.id, 700),
-      automatic({ ...row, providerSessionId: `${row.providerSessionId}-b` }, 700),
+      automatic(
+        { ...row, providerSessionId: `${row.providerSessionId}-b` },
+        700,
+      ),
       manual(row.id, 700),
-      automatic({ ...row, providerSessionId: `${row.providerSessionId}-c` }, 700),
+      automatic(
+        { ...row, providerSessionId: `${row.providerSessionId}-c` },
+        700,
+      ),
     ]);
-    expect(
-      results.filter((r) => r.success && r.data.granted),
-    ).toHaveLength(1);
+    expect(results.filter((r) => r.success && r.data.granted)).toHaveLength(1);
     expect((await booked()) - before).toBe(700);
   });
 

@@ -100,7 +100,9 @@ describe("ledger feature ids", () => {
         ),
       );
     expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every((row) => row.feature === CreditFeature.TEXT_TO_SPEECH)).toBe(true);
+    expect(
+      rows.every((row) => row.feature === CreditFeature.TEXT_TO_SPEECH),
+    ).toBe(true);
   });
 
   it("shows the charge in the viewer's locale in the credit history", async () => {
@@ -129,7 +131,15 @@ describe("feature labels at display time", () => {
     expect(imageTitleDe).toBeDefined();
 
     const de = await creditFeatureLabels(
-      [IMAGE_GEN_ALIAS, "Bild generieren", "Generate Image", CreditFeature.MEMORY_WRITE, "Zapis", "Schreiben", "model:kimi-k3"],
+      [
+        IMAGE_GEN_ALIAS,
+        "Bild generieren",
+        "Generate Image",
+        CreditFeature.MEMORY_WRITE,
+        "Zapis",
+        "Schreiben",
+        "model:kimi-k3",
+      ],
       DE,
     );
     expect(de[IMAGE_GEN_ALIAS]).toBe(imageTitleDe);
@@ -140,11 +150,16 @@ describe("feature labels at display time", () => {
     expect(de.Schreiben).toBe("Gedächtnis schreiben");
     expect(de["model:kimi-k3"]).toBe("model:kimi-k3");
 
-    const en = await creditFeatureLabels([CreditFeature.MEMORY_WRITE, "Zapis"], EN);
+    const en = await creditFeatureLabels(
+      [CreditFeature.MEMORY_WRITE, "Zapis"],
+      EN,
+    );
     expect(en[CreditFeature.MEMORY_WRITE]).toBe("Memory write");
     expect(en.Zapis).toBe("Memory write");
 
     expect(normalizeCreditFeature("Edycja")).toBe(CreditFeature.MEMORY_EDIT);
-    expect(normalizeCreditFeature("Bearbeiten")).toBe(CreditFeature.MEMORY_EDIT);
+    expect(normalizeCreditFeature("Bearbeiten")).toBe(
+      CreditFeature.MEMORY_EDIT,
+    );
   });
 });
