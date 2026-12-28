@@ -18,6 +18,7 @@ import "server-only";
 
 import { eq, sql as drizzleSql } from "drizzle-orm";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
@@ -265,16 +266,21 @@ export class RemoteDispatch {
       }
       return {
         kind: "return",
-        value: fail({
-          message:
-            connectionState === "no-connection"
-              ? t("executeTool.post.errors.instanceNotConnected.detail", {
-                  toolName,
-                  instanceId,
-                })
-              : t("executeTool.post.errors.notFound.detail", { toolName }),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        }),
+        value: withRouteFailureSource(
+          fail({
+            message:
+              connectionState === "no-connection"
+                ? t("executeTool.post.errors.instanceNotConnected.detail", {
+                    toolName,
+                    instanceId,
+                  })
+                : t("executeTool.post.errors.notFound.detail", { toolName }),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "remote-dispatch-connection-unavailable",
+          { connectionState },
+        ),
       };
     }
 
@@ -330,15 +336,20 @@ export class RemoteDispatch {
         }
         return {
           kind: "return",
-          value: fail({
-            message: modelNamedUnknownRemoteTool
-              ? t("executeTool.post.errors.remoteToolNotFound.detail", {
-                  toolName,
-                  instanceId,
-                })
-              : t("executeTool.post.errors.notFound.detail", { toolName }),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          }),
+          value: withRouteFailureSource(
+            fail({
+              message: modelNamedUnknownRemoteTool
+                ? t("executeTool.post.errors.remoteToolNotFound.detail", {
+                    toolName,
+                    instanceId,
+                  })
+                : t("executeTool.post.errors.notFound.detail", { toolName }),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+            }),
+            "handler-result",
+            "remote-dispatch-capability-unavailable",
+            { capabilitySnapshot, knownCount },
+          ),
         };
       }
     }
@@ -720,7 +731,12 @@ export class RemoteDispatch {
                 ),
               },
             }
-          : direct,
+          : withRouteFailureSource(
+              direct,
+              "handler-result",
+              "remote-dispatch-direct-failure",
+              { transport: connInfo.transportMode },
+            ),
       };
     }
 
@@ -1412,19 +1428,27 @@ export class RemoteDispatch {
           : undefined;
       return {
         kind: "return",
-        value: fail({
-          message: remoteMessage
-            ? t("executeTool.post.errors.remoteFailed.detail", {
-                message: remoteMessage,
-                toolName,
-              })
-            : t("executeTool.post.errors.notFound.detail", { toolName }),
-          errorType:
-            preservedErrorType ?? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          inferenceAccess: inferenceAccess.success
-            ? inferenceAccess.data
-            : undefined,
-        }),
+        value: withRouteFailureSource(
+          fail({
+            message: remoteMessage
+              ? t("executeTool.post.errors.remoteFailed.detail", {
+                  message: remoteMessage,
+                  toolName,
+                })
+              : t("executeTool.post.errors.notFound.detail", { toolName }),
+            errorType:
+              preservedErrorType ?? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            inferenceAccess: inferenceAccess.success
+              ? inferenceAccess.data
+              : undefined,
+          }),
+          "handler-result",
+          "remote-dispatch-peer-failure",
+          {
+            transport: connInfo.transportMode,
+            peerErrorKey: preservedErrorType?.errorKey ?? null,
+          },
+        ),
       };
     }
     // Same shape as a local execute-tool call: { result: ... }. The receiver

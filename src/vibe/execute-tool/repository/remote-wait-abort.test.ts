@@ -11,6 +11,7 @@ import { beatRunOwners } from "../../core/run-liveness";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
+import { httpFailureSource } from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
 import { scopedTranslation } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
@@ -334,6 +335,13 @@ it("counts a model naming a tool absent from a populated remote snapshot and poi
           instanceId: "peer-a",
         }),
       },
+    });
+    expect(
+      result.kind === "return" ? httpFailureSource(result.value) : undefined,
+    ).toMatchObject({
+      stage: "handler-result",
+      denialCode: "remote-dispatch-capability-unavailable",
+      evidence: { capabilitySnapshot: "tool-not-listed", knownCount: 688 },
     });
     expect(info).toHaveBeenCalledWith(
       OperationalOutcome.MODEL_UNKNOWN_REMOTE_TOOL_REFUSED,

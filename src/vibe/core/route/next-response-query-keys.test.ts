@@ -956,49 +956,52 @@ it("records a guest visit when standard headers establish its public origin", as
   }
 });
 
-it("keeps the catalog target through HTTP failure annotation on tool errors", () => {
-  const locale = "en-US";
-  const { t } = scopedTranslation.scopedT(locale);
-  const warn =
-    mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
-  const logger = { ...serverLogger.createEndpointLogger(false, locale), warn };
-  const request = new NextRequest(
-    "https://example.test/api/en-US/vibe/execute-tool",
-    {
-      method: "POST",
-    },
-  );
-  setHttpSecurityContext(logger, request.headers, undefined, request);
-  const result = fail({
-    message: t("errorTypes.external_service_error"),
-    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-  });
-  recordToolRefusal(result, {
-    toolName: "mail-reply",
-    dispatch: "local-wait",
-    platform: Platform.NEXT_API,
-    isPublic: false,
-  });
-  const marked = withRouteFailureSource(result, "handler-result");
-  const response = wrapErrorResponse(marked, logger, locale, null, request);
-  expect(response.status).toBe(500);
-  // Logged here and by the failing call: the Bun proxy counts this 5xx.
-  expect(response.headers.get(HANDLED_OUTCOME_HEADER)).toBe(
-    HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
-  );
-  expect(warn).toHaveBeenCalledWith(
-    "API Error: external service error [errorTypes.external_service_error / 500]",
-    expect.objectContaining({
-      refusalDetail: expect.objectContaining({
-        toolRefusal: {
-          targetTool: "mail-reply",
-          dispatch: "local-wait",
-          caller: "signed-in",
-        },
+it.each([Platform.NEXT_API, Platform.AI])(
+  "keeps the catalog target through HTTP failure annotation for %s tool errors",
+  (platform) => {
+    const locale = "en-US";
+    const { t } = scopedTranslation.scopedT(locale);
+    const warn =
+      mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
+    const logger = { ...serverLogger.createEndpointLogger(false, locale), warn };
+    const request = new NextRequest(
+      "https://example.test/api/en-US/vibe/execute-tool",
+      {
+        method: "POST",
+      },
+    );
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    const result = fail({
+      message: t("errorTypes.external_service_error"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    recordToolRefusal(result, {
+      toolName: "mail-reply",
+      dispatch: "local-wait",
+      platform,
+      isPublic: false,
+    });
+    const marked = withRouteFailureSource(result, "handler-result");
+    const response = wrapErrorResponse(marked, logger, locale, null, request);
+    expect(response.status).toBe(500);
+    // Logged here and by the failing call: the Bun proxy counts this 5xx.
+    expect(response.headers.get(HANDLED_OUTCOME_HEADER)).toBe(
+      HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "API Error: external service error [errorTypes.external_service_error / 500]",
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          toolRefusal: {
+            targetTool: "mail-reply",
+            dispatch: "local-wait",
+            caller: "signed-in",
+          },
+        }),
       }),
-    }),
-  );
-});
+    );
+  },
+);
 
 it("logs a stable message for dynamic EXTERNAL_SERVICE_ERROR chains while preserving refusalDetail.chain (QdmJ2-wL2P2nplRY)", () => {
   const locale = "en-US";
