@@ -440,11 +440,13 @@ it.skipIf(!secret)(
         },
       });
 
-      // The second membership stops renewing, the link is closed.
+      // The second membership stops renewing, the link is closed. The retry
+      // asks again: the first delivery may have died before its cancel.
       const cancels = calls.filter(
         (call) => call.method === "POST" && call.path.endsWith("/cancel"),
       );
       expect(cancels.map((call) => call.path)).toEqual([
+        `/memberships/${secondMembership}/cancel`,
         `/memberships/${secondMembership}/cancel`,
       ]);
       expect(cancels[0]?.body).toContain('"cancel_at_period_end":true');

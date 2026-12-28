@@ -3,9 +3,11 @@
  * Server-only.
  *
  * Each run first decides due unused-plan pack candidates (24 h after the
- * pack), then resends refunds the provider refused for lack of merchant
- * balance (payment marker `awaiting_balance`); a confirmed refund revokes
- * its credits and, once the whole case is refunded, the notice goes out.
+ * pack), then carries on open cases: refunds the provider refused for lack of
+ * merchant balance (payment marker `awaiting_balance`) and steps a killed
+ * process left behind. A confirmed refund revokes its credits and, once the
+ * whole case is refunded, the notice goes out. What a case still owes an hour
+ * after it was opened is reported as an error on every run.
  * Then notices the mailer deferred on an earlier run are sent, and cases the
  * card issuer finished are closed. Last, every customer whose notice bounced,
  * was abandoned or never went out is reported as an error until an admin
@@ -23,7 +25,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { listCasesAwaitingBalance, resumeCaseAwaitingBalance } from "../engine";
+import { listResumableCases, resumeCase } from "../engine";
 import { listNoticeProblems } from "../notice/problems";
 import {
   type ProtectiveRefundProvider,
@@ -33,13 +35,16 @@ import {
   maybeSendCompletedProtectiveRefund,
   sendDeferredProtectiveRefundNotices,
 } from "../send-mail";
-import { completeFinishedCases } from "../settlement";
+import { completeFinishedCases, listOverdueCaseWork } from "../settlement";
 import { checkUnusedPackCandidates } from "../unused-pack-check";
 import type {
   ProtectiveRefundResumeRequestOutput,
   ProtectiveRefundResumeResponseOutput,
 } from "./definition";
 import type { ProtectiveRefundResumeT } from "./i18n";
+
+/** A case normally finishes within its first run. */
+const CASE_OVERDUE_AFTER_MS = 60 * 60 * 1000;
 
 export class ProtectiveRefundResumeRepository {
   static async run(
@@ -55,7 +60,7 @@ export class ProtectiveRefundResumeRepository {
         new Date(),
         provider,
       );
-      const cases = await listCasesAwaitingBalance(data.limit);
+      const cases = await listResumableCases(data.limit);
       const counts = {
         packsChecked: packs.checked,
         packsRefunded: packs.refunded,
@@ -66,7 +71,7 @@ export class ProtectiveRefundResumeRepository {
         noticesSent: packs.noticesSent,
       };
       for (const owner of cases) {
-        const result = await resumeCaseAwaitingBalance(owner, logger, provider);
+        const result = await resumeCase(owner, logger, provider);
         if (!result.success) {
           counts.stillWaitingCount += 1;
           continue;
@@ -89,6 +94,17 @@ export class ProtectiveRefundResumeRepository {
         logger,
       );
       await completeFinishedCases();
+      const overdue = await listOverdueCaseWork(
+        new Date(Date.now() - CASE_OVERDUE_AFTER_MS),
+      );
+      if (overdue.length > 0) {
+        logger.error("Protective refund cases still open after an hour", {
+          count: overdue.length,
+          items: overdue.map(
+            ({ caseId, item, status }) => `${caseId} ${item} ${status}`,
+          ),
+        });
+      }
       const problems = await listNoticeProblems();
       if (problems.length > 0) {
         logger.error("Protective refund customers without a working notice", {

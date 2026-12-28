@@ -126,7 +126,7 @@ export class PaymentDisputeNoticeRepository {
         );
         if (!canceled.success) {
           logger.error(
-            "Disputed plan could not be canceled at the provider: cancel it in the provider dashboard",
+            "Disputed plan could not be canceled at the provider: tried again every hour",
             {
               subscriptionId: subscription.id,
               provider: subscription.provider,

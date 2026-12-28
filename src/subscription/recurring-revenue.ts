@@ -138,13 +138,13 @@ export function paidSubscriptionTermsSql(
       FROM members m
       JOIN payment_transactions pt ON pt.user_id = m.user_id
       LEFT JOIN subscription_provider_switches sw
-        ON sw.user_id = m.user_id AND sw.status = ${SwitchStatus.COMPLETED}
+        ON sw.user_id = m.user_id AND sw.status IN (${SwitchStatus.COMPLETED}, ${SwitchStatus.CANCEL_FAILED})
         AND sw.id::text = pt.metadata->>'switchId'
         AND sw.to_provider = pt.provider
       LEFT JOIN LATERAL (
         SELECT p.new_period_start
         FROM subscription_provider_switches p
-        WHERE p.user_id = m.user_id AND p.status = ${SwitchStatus.COMPLETED}
+        WHERE p.user_id = m.user_id AND p.status IN (${SwitchStatus.COMPLETED}, ${SwitchStatus.CANCEL_FAILED})
           AND p.from_provider = pt.provider
           AND (p.from_subscription_id = pt.metadata->>'subscriptionId'
             OR pt.metadata->>'subscriptionId' IS NULL)

@@ -171,7 +171,7 @@ async function recentFailedCheckouts(userId: string): Promise<number> {
 }
 
 /** Stop the extra membership from renewing; its paid period stays. */
-async function stopDuplicateRenewal(
+export async function stopDuplicateRenewal(
   membershipId: string,
   logger: EndpointLogger,
 ): Promise<boolean> {

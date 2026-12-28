@@ -3,7 +3,7 @@ export const translations = {
     title: "Automatic protective refunds",
     titleShort: "Auto refunds",
     description:
-      "Checks credit packs bought on a new plan 24 h after purchase: under 10% of plan and pack credits used opens a protective refund. Also resends refunds the provider refused for low merchant balance. Credits stay until a refund confirms; the customer gets the notice when the case is fully refunded.",
+      "Checks credit packs bought on a new plan 24 h after purchase: under 10% of plan and pack credits used opens a protective refund. Also resends refunds the provider refused for low merchant balance and finishes refunds that were interrupted. Credits stay until a refund confirms; the customer gets the notice when the case is fully refunded.",
     tag: "Payments",
     submit: "Run now",
     fields: {
@@ -45,6 +45,6 @@ export const translations = {
   task: {
     name: "Automatic protective refunds",
     description:
-      "Every 30 minutes: decides unused-plan packs 24 h after purchase and resends refunds refused for low balance",
+      "Every 30 minutes: decides unused-plan packs 24 h after purchase and sends refunds again that were refused for low balance or interrupted",
   },
 };

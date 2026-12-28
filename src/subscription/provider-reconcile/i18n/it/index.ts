@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Riconcilia abbonamenti",
     titleShort: "Riconcilia piani",
     description:
-      "Rileggi dal fornitore gli abbonamenti Stripe e Whop rimasti attivi oltre la data di fine e applica la risposta con lo stesso percorso del webhook.",
+      "Rileggi dal fornitore gli abbonamenti Stripe e Whop rimasti attivi oltre la data di fine e applica la risposta con lo stesso percorso del webhook. Ferma anche i piani che abbiamo chiuso e che il fornitore continua a rinnovare.",
     tag: "Pagamenti",
     container: {
       title: "Riconcilia abbonamenti",
@@ -64,6 +64,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Riconcilia abbonamenti",
     description:
-      "Ogni giorno: i piani Stripe e Whop ancora attivi dopo la data di fine vengono riletti dal fornitore",
+      "Ogni ora: rilegge i piani Stripe e Whop ancora attivi dopo la data di fine e ferma quelli che abbiamo chiuso ma che si rinnovano ancora",
   },
 };

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Automatische Schutz-Erstattungen",
     titleShort: "Auto-Erstattungen",
     description:
-      "Prüft Credit-Pakete zu einem neuen Abo 24 Stunden nach dem Kauf: Sind unter 10 % der Abo- und Paket-Credits genutzt, startet eine Schutz-Erstattung. Sendet außerdem Erstattungen erneut, die der Anbieter wegen zu niedrigem Händlerguthaben abgelehnt hat. Die Credits bleiben bis zur bestätigten Erstattung; die Nachricht geht raus, sobald alles erstattet ist.",
+      "Prüft Credit-Pakete zu einem neuen Abo 24 Stunden nach dem Kauf: Sind unter 10 % der Abo- und Paket-Credits genutzt, startet eine Schutz-Erstattung. Sendet außerdem Erstattungen erneut, die der Anbieter wegen zu niedrigem Händlerguthaben abgelehnt hat, und bringt unterbrochene Erstattungen zu Ende. Die Credits bleiben bis zur bestätigten Erstattung; die Nachricht geht raus, sobald alles erstattet ist.",
     tag: "Zahlungen",
     submit: "Jetzt ausführen",
     fields: {
@@ -54,6 +54,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Automatische Schutz-Erstattungen",
     description:
-      "Alle 30 Minuten: entscheidet über Pakete zu ungenutzten Abos 24 Stunden nach dem Kauf und sendet abgelehnte Erstattungen erneut",
+      "Alle 30 Minuten: entscheidet über Pakete zu ungenutzten Abos 24 Stunden nach dem Kauf und sendet abgelehnte oder unterbrochene Erstattungen erneut",
   },
 };

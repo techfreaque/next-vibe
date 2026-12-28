@@ -188,11 +188,13 @@ export async function settleNowPaymentsPartialCredit(
     return "unchanged";
   }
   const { t } = scopedTranslation.scopedT(locale);
+  const { ProviderSwitchRepository } =
+    await import("@/subscription/provider-switch/repository");
   const result = await withTransaction<{
     status: "credited" | "unchanged" | "failed";
     userId?: string;
     cancelOldSwitchId?: string;
-    replacedStripePlan?: { id: string; invoiceId: string };
+    replacedStripe?: { id: string; switchId: string };
   }>(
     logger,
     async (tx) => {
@@ -268,23 +270,18 @@ export async function settleNowPaymentsPartialCredit(
       if (purchase.data.type === "subscription" && productId) {
         const { billingInterval, switchId } = purchase.data;
         // Preserve provider-switch carries through the same paid checkout path.
-        const switchRepository = switchId
-          ? (await import("@/subscription/provider-switch/repository"))
-              .ProviderSwitchRepository
+        const switched = switchId
+          ? await ProviderSwitchRepository.applyCheckoutSwitch(
+              {
+                switchId,
+                userId: checkout.userId,
+                providerSubscriptionId: payment.invoiceId,
+                billingInterval,
+              },
+              logger,
+              tx,
+            )
           : null;
-        const switched =
-          switchId && switchRepository
-            ? await switchRepository.applyCheckoutSwitch(
-                {
-                  switchId,
-                  userId: checkout.userId,
-                  providerSubscriptionId: payment.invoiceId,
-                  billingInterval,
-                },
-                logger,
-                tx,
-              )
-            : null;
         const yearly = billingInterval === BillingInterval.YEARLY;
         const start = switched?.periodStart ?? checkout.createdAt;
         const end = switched?.periodEnd ?? nowPaymentsPeriodEnd(start, yearly);
@@ -330,6 +327,17 @@ export async function settleNowPaymentsPartialCredit(
           currentPeriodStart: start,
           currentPeriodEnd: end,
         });
+        const replacedSwitchId = replacedId
+          ? await ProviderSwitchRepository.recordReplacedStripePlan(
+              {
+                userId: checkout.userId,
+                fromSubscriptionId: replacedId,
+                toProvider: PaymentProvider.NOWPAYMENTS,
+                toSubscriptionId: payment.invoiceId,
+              },
+              tx,
+            )
+          : undefined;
         await saveReceipt(
           tx,
           checkout,
@@ -348,9 +356,10 @@ export async function settleNowPaymentsPartialCredit(
           status: "credited",
           userId: checkout.userId,
           cancelOldSwitchId: switched?.cancelOld ? switchId : undefined,
-          replacedStripePlan: replacedId
-            ? { id: replacedId, invoiceId: payment.invoiceId }
-            : undefined,
+          replacedStripe:
+            replacedId && replacedSwitchId
+              ? { id: replacedId, switchId: replacedSwitchId }
+              : undefined,
         };
       }
       const grant = await CreditRepository.addUserCredits(
@@ -391,23 +400,15 @@ export async function settleNowPaymentsPartialCredit(
   );
   if (result.status === "credited" && result.userId) {
     if (result.cancelOldSwitchId) {
-      const { ProviderSwitchRepository } =
-        await import("@/subscription/provider-switch/repository");
       await ProviderSwitchRepository.stopOldPlan(
         result.cancelOldSwitchId,
         logger,
       );
     }
-    if (result.replacedStripePlan) {
-      const { ProviderSwitchRepository } =
-        await import("@/subscription/provider-switch/repository");
+    if (result.replacedStripe) {
       await ProviderSwitchRepository.stopReplacedStripePlan(
-        {
-          userId: result.userId,
-          fromSubscriptionId: result.replacedStripePlan.id,
-          toProvider: PaymentProvider.NOWPAYMENTS,
-          toSubscriptionId: result.replacedStripePlan.invoiceId,
-        },
+        result.replacedStripe.switchId,
+        result.replacedStripe.id,
         logger,
       );
     }

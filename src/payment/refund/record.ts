@@ -50,7 +50,7 @@ export interface ProviderRefundInput {
   /** The provider's own refund reason code (Whop: "dispute_alert"), when known */
   providerReason?: string | null;
   providerAutomatic?: boolean;
-  source: "webhook" | "backfill" | "protective";
+  source: "webhook" | "backfill" | "protective" | "admin";
 }
 
 const storedMetadataSchema = z.object({

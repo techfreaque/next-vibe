@@ -7,6 +7,8 @@
  * row just never says so). This re-reads such rows from the provider API and
  * runs the answer through the provider webhook path. A paused Stripe plan may
  * need a local transition because Stripe never emitted a renewal event.
+ * The other direction, plans we stopped that the provider still renews, is
+ * ./interrupted.ts.
  */
 
 import "server-only";
@@ -49,7 +51,7 @@ import type { SubscriptionReconcileT } from "./i18n";
 const HOUR_MS = 60 * 60 * 1000;
 
 /** Rows our records still call live. */
-const LIVE_STATUSES = [
+export const LIVE_STATUSES = [
   SubscriptionStatus.ACTIVE,
   SubscriptionStatus.TRIALING,
   SubscriptionStatus.PAST_DUE,
@@ -388,11 +390,17 @@ export class SubscriptionReconcileRepository {
           });
         }
       }
+      const { finishInterruptedStops } = await import("./interrupted");
+      const stops = await finishInterruptedStops(
+        { now, dryRun: data.dryRun, onlyUserId, fetchState },
+        logger,
+        locale,
+      );
       return success({
-        checkedCount: rows.length,
-        endedCount,
-        updatedCount,
-        failedCount,
+        checkedCount: rows.length + stops.checked,
+        endedCount: endedCount + stops.stopped,
+        updatedCount: updatedCount + stops.stopped,
+        failedCount: failedCount + stops.failed,
         dryRunApplied: data.dryRun,
       });
     } catch (error) {

@@ -147,14 +147,12 @@ const defaultDeps: IssuerFlagDeps = {
     return true;
   },
   resume: async (owner, logger) => {
-    const [
-      { resumeCaseAwaitingBalance },
-      { maybeSendCompletedProtectiveRefund },
-    ] = await Promise.all([
-      import("./protective-refund/engine"),
-      import("./protective-refund/send-mail"),
-    ]);
-    const result = await resumeCaseAwaitingBalance(owner, logger);
+    const [{ resumeCase }, { maybeSendCompletedProtectiveRefund }] =
+      await Promise.all([
+        import("./protective-refund/engine"),
+        import("./protective-refund/send-mail"),
+      ]);
+    const result = await resumeCase(owner, logger);
     if (result.success) {
       await maybeSendCompletedProtectiveRefund(result.data, logger);
     }
@@ -339,7 +337,10 @@ export async function reviewIssuerFlag(
         : t("reviewMail.issuer");
     const describe = (row: IssuerFlagCandidate): string[] => [
       row.id.slice(0, 8),
-      new Intl.NumberFormat(intl, { style: "currency", currency: row.currency }).format(Number(row.amount)),
+      new Intl.NumberFormat(intl, {
+        style: "currency",
+        currency: row.currency,
+      }).format(Number(row.amount)),
     ];
     const number = new Intl.NumberFormat(intl);
     const reference = flagged.id.slice(0, 8);
@@ -348,15 +349,25 @@ export async function reviewIssuerFlag(
         paymentId: flagged.id,
         userId,
         reason: "issuerFlag",
-        subject: t("reviewMail.flaggedSubject", { source, id: reference, count: number.format(open.length) }),
+        subject: t("reviewMail.flaggedSubject", {
+          source,
+          id: reference,
+          count: number.format(open.length),
+        }),
         content: {
           headline: t("reviewMail.flaggedIntro", {
             source,
             id: reference,
           }),
           figures: [
-            { label: t("reviewMail.reviewList"), value: number.format(decision.review.length) },
-            { label: t("reviewMail.automaticRefunds"), value: number.format(started ? decision.refund.length : 0) },
+            {
+              label: t("reviewMail.reviewList"),
+              value: number.format(decision.review.length),
+            },
+            {
+              label: t("reviewMail.automaticRefunds"),
+              value: number.format(started ? decision.refund.length : 0),
+            },
           ],
           tables: [
             {
@@ -370,13 +381,17 @@ export async function reviewIssuerFlag(
               rows: decision.refund.map(describe),
             },
           ],
-          sections: [{
-            title: t("reviewMail.refund"),
-            paragraphs: [
-              ...(decision.refund.length ? [started ? t("reviewMail.started") : t("reviewMail.failed")] : []),
-              ...(decision.review.length ? [t("reviewMail.pending")] : []),
-            ],
-          }],
+          sections: [
+            {
+              title: t("reviewMail.refund"),
+              paragraphs: [
+                ...(decision.refund.length
+                  ? [started ? t("reviewMail.started") : t("reviewMail.failed")]
+                  : []),
+                ...(decision.review.length ? [t("reviewMail.pending")] : []),
+              ],
+            },
+          ],
         },
         ...(decision.review.length || (decision.refund.length && !started)
           ? { action: t("reviewMail.decide") }

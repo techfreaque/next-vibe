@@ -98,6 +98,7 @@ import {
   DuplicateMembershipReason,
   extraWhopMembershipOwner,
   handleDuplicateWhopMembership,
+  stopDuplicateRenewal,
 } from "./duplicate-membership";
 import { endOneTimePlan } from "./end-one-time-plan";
 import type { SubscriptionPlanValue, SubscriptionStatusValue } from "./enum";
@@ -2080,6 +2081,8 @@ export class SubscriptionRepository {
 
       // Decide and store under the account lock: two memberships paid at the
       // same moment must not both claim the row.
+      const { ProviderSwitchRepository } =
+        await import("./provider-switch/repository");
       const stored = await db.transaction(async (tx) => {
         await tx
           .select({ id: users.id })
@@ -2131,7 +2134,7 @@ export class SubscriptionRepository {
           return {
             duplicate: true,
             primary: currentMembership,
-            replacedStripePlan: null,
+            replacedStripe: null,
             oneTime: null,
           };
         }
@@ -2154,13 +2157,28 @@ export class SubscriptionRepository {
                 ? "year"
                 : "month",
         });
+        const replacedPlan =
+          !switched && currentMembership !== providerSubscriptionId
+            ? lapsedStripePlanId(current)
+            : null;
+        const replacedSwitchId = replacedPlan
+          ? await ProviderSwitchRepository.recordReplacedStripePlan(
+              {
+                userId,
+                fromSubscriptionId: replacedPlan,
+                toProvider: providerEnum,
+                toSubscriptionId: providerSubscriptionId,
+              },
+              tx,
+            )
+          : undefined;
         return {
           duplicate: false,
           oneTime,
           primary: currentMembership,
-          replacedStripePlan:
-            !switched && currentMembership !== providerSubscriptionId
-              ? lapsedStripePlanId(current)
+          replacedStripe:
+            replacedPlan && replacedSwitchId
+              ? { id: replacedPlan, switchId: replacedSwitchId }
               : null,
         };
       });
@@ -2189,16 +2207,10 @@ export class SubscriptionRepository {
         currentPeriodEnd = stored.oneTime.end;
       }
 
-      if (stored.replacedStripePlan) {
-        const { ProviderSwitchRepository } =
-          await import("./provider-switch/repository");
+      if (stored.replacedStripe) {
         await ProviderSwitchRepository.stopReplacedStripePlan(
-          {
-            userId,
-            fromSubscriptionId: stored.replacedStripePlan,
-            toProvider: providerEnum,
-            toSubscriptionId: providerSubscriptionId,
-          },
+          stored.replacedStripe.switchId,
+          stored.replacedStripe.id,
           logger,
         );
       }
@@ -2537,7 +2549,17 @@ export class SubscriptionRepository {
       });
       return undefined;
     }
-    if (grant.data.granted) {
+    if (!grant.data.granted) {
+      // Delivered again because the first run died: its last step may be missing.
+      if (
+        !(await stopDuplicateRenewal(params.duplicateSubscriptionId, logger))
+      ) {
+        logger.error("Second Whop membership still renews", {
+          userId: params.userId,
+          duplicateSubscriptionId: params.duplicateSubscriptionId,
+        });
+      }
+    } else {
       await handleDuplicateWhopMembership(
         {
           userId: params.userId,

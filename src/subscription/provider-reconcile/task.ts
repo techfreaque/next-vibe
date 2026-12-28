@@ -1,7 +1,8 @@
 /**
  * Subscription Reconcile - Cron Task
- * Daily: Stripe and Whop subscriptions still active after their cancel date or
- * period end are re-read from the provider and applied through the webhook path.
+ * Hourly: Stripe and Whop subscriptions still active after their cancel date or
+ * period end are re-read from the provider and applied through the webhook path,
+ * and plans we stopped that the provider still renews are stopped there.
  */
 import "server-only";
 
@@ -22,7 +23,7 @@ const subscriptionReconcileTask = createCronTask(definitions.POST, tools.POST, {
   id: "subscription-provider-reconcile",
   name: "task.name",
   description: "task.description",
-  schedule: CRON_SCHEDULE_HELPERS.dailyAt(6, 45),
+  schedule: CRON_SCHEDULE_HELPERS.hourlyAt(11),
   category: TaskCategory.MAINTENANCE,
   enabled: true,
   hidden: true,

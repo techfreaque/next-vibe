@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Rekonsiliasi langganan",
     titleShort: "Rekonsiliasi paket",
     description:
-      "Baca ulang langganan Stripe dan Whop yang masih aktif melewati tanggal berakhirnya dari penyedia, lalu terapkan hasilnya melalui alur webhook.",
+      "Baca ulang langganan Stripe dan Whop yang masih aktif melewati tanggal berakhirnya dari penyedia, lalu terapkan hasilnya melalui alur webhook. Juga menghentikan paket yang sudah kami akhiri tetapi masih diperpanjang penyedia.",
     tag: "Pembayaran",
     container: {
       title: "Rekonsiliasi langganan",
@@ -64,6 +64,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Rekonsiliasi langganan",
     description:
-      "Harian: paket Stripe dan Whop yang masih aktif setelah tanggal berakhir dibaca ulang dari penyedia",
+      "Setiap jam: membaca ulang paket Stripe dan Whop yang masih aktif setelah tanggal berakhir dan menghentikan paket yang sudah kami akhiri tetapi masih diperpanjang",
   },
 };

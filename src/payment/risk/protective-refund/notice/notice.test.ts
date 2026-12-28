@@ -67,6 +67,7 @@ beforeEach(async () => {
       );
       CREATE TABLE payment_protective_refund_memberships (id uuid, case_id uuid, status text);
       CREATE TABLE payment_disputes (id uuid, transaction_id uuid, status text);
+      CREATE TABLE payment_transactions (id uuid PRIMARY KEY, status text, provider text);
       CREATE TABLE emails (id uuid DEFAULT gen_random_uuid(), recipient_email text, status text, message_id text, created_at timestamp);
       INSERT INTO users VALUES ('${owner}', 'Buyer@example.test', 'en-GB');
     `);

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Abos abgleichen",
     titleShort: "Abos abgleichen",
     description:
-      "Stripe- und Whop-Abos, die nach ihrem Enddatum noch aktiv sind, beim Anbieter neu auslesen und über den Webhook-Weg anwenden.",
+      "Stripe- und Whop-Abos, die nach ihrem Enddatum noch aktiv sind, beim Anbieter neu auslesen und über den Webhook-Weg anwenden. Stoppt außerdem Abos, die wir beendet haben und die beim Anbieter weiterlaufen.",
     tag: "Zahlungen",
     container: {
       title: "Abos abgleichen",
@@ -63,6 +63,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Abos abgleichen",
     description:
-      "Täglich: Stripe- und Whop-Abos, die nach ihrem Enddatum noch aktiv sind, werden beim Anbieter neu gelesen",
+      "Stündlich: liest Stripe- und Whop-Abos neu, die nach ihrem Enddatum noch aktiv sind, und stoppt beendete Abos, die sich beim Anbieter noch verlängern",
   },
 };

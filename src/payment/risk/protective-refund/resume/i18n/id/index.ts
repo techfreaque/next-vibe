@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Refund perlindungan otomatis",
     titleShort: "Refund otomatis",
     description:
-      "Memeriksa paket kredit yang dibeli bersama paket langganan baru 24 jam setelah pembelian: jika kredit langganan dan paket terpakai kurang dari 10%, refund perlindungan dibuka. Juga mengirim ulang refund yang ditolak karena saldo merchant kurang. Kredit tetap ada sampai refund terkonfirmasi; pelanggan menerima pemberitahuan setelah semuanya dikembalikan.",
+      "Memeriksa paket kredit yang dibeli bersama paket langganan baru 24 jam setelah pembelian: jika kredit langganan dan paket terpakai kurang dari 10%, refund perlindungan dibuka. Juga mengirim ulang refund yang ditolak karena saldo merchant kurang dan menyelesaikan refund yang terputus. Kredit tetap ada sampai refund terkonfirmasi; pelanggan menerima pemberitahuan setelah semuanya dikembalikan.",
     tag: "Pembayaran",
     submit: "Jalankan sekarang",
     fields: {
@@ -53,6 +53,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Refund perlindungan otomatis",
     description:
-      "Setiap 30 menit: memutuskan paket kredit dengan langganan tak terpakai 24 jam setelah pembelian dan mengirim ulang refund yang ditolak karena saldo kurang",
+      "Setiap 30 menit: memutuskan paket kredit dengan langganan tak terpakai 24 jam setelah pembelian dan mengirim ulang refund yang terputus atau ditolak karena saldo kurang",
   },
 };

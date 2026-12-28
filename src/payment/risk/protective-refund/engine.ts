@@ -1,6 +1,18 @@
 import "server-only";
 
-import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
@@ -87,6 +99,16 @@ export interface ProtectiveRefundResult extends OwnerCase {
     currency?: string;
   }[];
   complete: boolean;
+}
+
+/**
+ * Far longer than one provider call: a dispatch older than this lost its
+ * process or its answer and is sent again under the same idempotency key.
+ */
+const DISPATCH_LOST_AFTER_MS = 10 * 60 * 1000;
+
+function dispatchLostBefore(): Date {
+  return new Date(Date.now() - DISPATCH_LOST_AFTER_MS);
 }
 
 type CaseTrigger = (typeof protectiveRefundTriggers)[number];
@@ -651,10 +673,16 @@ async function processPayment(
     await saveConfirmed(claim, inspection, logger);
     return;
   }
-  if (
+  const dispatched =
     marker.status === "dispatching" ||
-    (marker.status === "ambiguous" && marker.dispatchStartedAt)
-  ) {
+    (marker.status === "ambiguous" && marker.dispatchStartedAt !== null);
+  const lostBefore = dispatchLostBefore();
+  // The provider was just asked and holds no refund for this payment.
+  const lost =
+    dispatched &&
+    inspection.state === "ready" &&
+    (!marker.dispatchStartedAt || marker.dispatchStartedAt < lostBefore);
+  if (dispatched && !lost) {
     // The provider may already have acted, including after an interrupted process.
     logger.warn(
       "Protective refund payment still unconfirmed on resume; not re-dispatching",
@@ -692,6 +720,15 @@ async function processPayment(
     await setPaymentFailure(marker, inspection.state, marker.status);
     return;
   }
+  if (lost) {
+    logger.warn("Protective refund never reached the provider, sending again", {
+      caseId: marker.caseId,
+      paymentId: payment.id,
+      provider: payment.provider,
+      markerStatus: marker.status,
+      dispatchStartedAt: marker.dispatchStartedAt?.toISOString() ?? null,
+    });
+  }
   const [dispatch] = await db
     .update(protectiveRefundPayments)
     .set({
@@ -699,7 +736,8 @@ async function processPayment(
       dispatchStartedAt: new Date(),
       // The provider definitively refused the last key without refunding
       // (rejection, no balance). A fresh key keeps it from replaying that
-      // cached refusal.
+      // cached refusal. A lost dispatch keeps its key: should the provider
+      // have it after all, it answers with that refund instead of a second.
       ...((marker.status === "awaiting_balance" ||
         marker.status === "failed") && {
         idempotencyKey: crypto.randomUUID(),
@@ -709,6 +747,13 @@ async function processPayment(
       and(
         eq(protectiveRefundPayments.paymentId, payment.id),
         eq(protectiveRefundPayments.status, marker.status),
+        // Two runs may find the same lost dispatch: one of them sends it.
+        lost
+          ? or(
+              isNull(protectiveRefundPayments.dispatchStartedAt),
+              lt(protectiveRefundPayments.dispatchStartedAt, lostBefore),
+            )
+          : undefined,
       ),
     )
     .returning();
@@ -854,6 +899,8 @@ async function processMembership(
   membership: Membership,
   provider: ProtectiveRefundProvider,
   logger: EndpointLogger,
+  /** The case is old enough that a cancel in flight has lost its process. */
+  recover: boolean,
 ): Promise<void> {
   const { providerSubscriptionId, id, status, userId } = membership;
   if (status === "canceled" || !userId) {
@@ -875,7 +922,7 @@ async function processMembership(
     await finalizeMembership(membership);
     return;
   }
-  if (status === "ambiguous" || status === "dispatching") {
+  if ((status === "ambiguous" || status === "dispatching") && !recover) {
     return;
   }
   const dispatch = await db.transaction(async (tx) => {
@@ -897,6 +944,7 @@ async function processMembership(
       .where(
         and(
           eq(protectiveRefundMemberships.userId, userId),
+          ne(protectiveRefundMemberships.id, id),
           eq(
             protectiveRefundMemberships.membershipKey,
             membership.membershipKey,
@@ -915,15 +963,21 @@ async function processMembership(
       state === "active" && (!tracked || tracked.userId === userId);
     const [update] = await tx
       .update(protectiveRefundMemberships)
-      .set({ status: canDispatch ? "dispatching" : "failed" })
+      .set({
+        status: canDispatch ? "dispatching" : "failed",
+        // Canceling twice is harmless, a replayed old answer is not.
+        ...(status !== "pending" && { idempotencyKey: crypto.randomUUID() }),
+      })
       .where(
         and(
           eq(protectiveRefundMemberships.id, id),
           eq(protectiveRefundMemberships.status, status),
         ),
       )
-      .returning({ id: protectiveRefundMemberships.id });
-    return canDispatch && Boolean(update);
+      .returning({
+        idempotencyKey: protectiveRefundMemberships.idempotencyKey,
+      });
+    return canDispatch && update;
   });
   if (!dispatch) {
     return;
@@ -931,7 +985,7 @@ async function processMembership(
   const outcome = await provider.cancelMembership(
     membership.provider,
     providerSubscriptionId,
-    membership.idempotencyKey,
+    dispatch.idempotencyKey,
     logger,
   );
   if (outcome === "canceled") {
@@ -1085,17 +1139,19 @@ async function executeCase(
     .select()
     .from(protectiveRefundMemberships)
     .where(eq(protectiveRefundMemberships.caseId, owner.caseId));
-  for (const membership of memberships) {
-    await processMembership(membership, provider, logger);
-  }
   const [caseMeta] = await db
     .select({
       actorUserId: protectiveRefundCases.actorUserId,
       trigger: protectiveRefundCases.trigger,
+      createdAt: protectiveRefundCases.createdAt,
     })
     .from(protectiveRefundCases)
     .where(eq(protectiveRefundCases.id, owner.caseId))
     .limit(1);
+  const recover = !!caseMeta && caseMeta.createdAt < dispatchLostBefore();
+  for (const membership of memberships) {
+    await processMembership(membership, provider, logger, recover);
+  }
   if (
     caseMeta &&
     (caseMeta.actorUserId || automaticTrigger(caseMeta.trigger))
@@ -1228,34 +1284,92 @@ export function runCardRiskRefund(
   );
 }
 
-/** Open cases with a refund the provider refused for lack of balance. */
-export async function listCasesAwaitingBalance(
-  limit: number,
-): Promise<OwnerCase[]> {
+/**
+ * Open cases with work the provider never got or never answered: refunds
+ * waiting for balance, and every step a killed process left behind. A refund
+ * the provider refused is no lost one; it is reported, not sent again here.
+ */
+export async function listResumableCases(limit: number): Promise<OwnerCase[]> {
+  const lostBefore = dispatchLostBefore();
   const rows = await db
-    .selectDistinct({
+    .select({
       caseId: protectiveRefundCases.id,
       userId: protectiveRefundCases.userId,
     })
-    .from(protectiveRefundPayments)
-    .innerJoin(
-      protectiveRefundCases,
-      eq(protectiveRefundCases.id, protectiveRefundPayments.caseId),
-    )
+    .from(protectiveRefundCases)
     .where(
       and(
-        eq(protectiveRefundPayments.status, "awaiting_balance"),
         isNull(protectiveRefundCases.completedAt),
+        or(
+          exists(
+            db
+              .select({ id: protectiveRefundPayments.paymentId })
+              .from(protectiveRefundPayments)
+              .where(
+                and(
+                  eq(protectiveRefundPayments.caseId, protectiveRefundCases.id),
+                  or(
+                    eq(protectiveRefundPayments.status, "awaiting_balance"),
+                    and(
+                      lt(protectiveRefundCases.createdAt, lostBefore),
+                      or(
+                        inArray(protectiveRefundPayments.status, [
+                          "pending",
+                          "confirmed",
+                        ]),
+                        and(
+                          inArray(protectiveRefundPayments.status, [
+                            "failed",
+                            "dispatching",
+                            "ambiguous",
+                          ]),
+                          isNull(protectiveRefundPayments.dispatchStartedAt),
+                        ),
+                        and(
+                          inArray(protectiveRefundPayments.status, [
+                            "dispatching",
+                            "ambiguous",
+                          ]),
+                          lt(
+                            protectiveRefundPayments.dispatchStartedAt,
+                            lostBefore,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ),
+          and(
+            lt(protectiveRefundCases.createdAt, lostBefore),
+            exists(
+              db
+                .select({ id: protectiveRefundMemberships.id })
+                .from(protectiveRefundMemberships)
+                .where(
+                  and(
+                    eq(
+                      protectiveRefundMemberships.caseId,
+                      protectiveRefundCases.id,
+                    ),
+                    ne(protectiveRefundMemberships.status, "canceled"),
+                  ),
+                ),
+            ),
+          ),
+        ),
       ),
     )
+    .orderBy(asc(protectiveRefundCases.createdAt))
     .limit(limit);
   return rows.flatMap(({ caseId, userId }) =>
     userId ? [{ caseId, userId }] : [],
   );
 }
 
-/** Send refunds the provider refused for lack of balance again. */
-export async function resumeCaseAwaitingBalance(
+/** Carry an open case on from wherever it stopped. */
+export async function resumeCase(
   owner: OwnerCase,
   logger: EndpointLogger,
   provider = protectiveRefundProvider,

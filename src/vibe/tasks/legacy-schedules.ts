@@ -57,7 +57,8 @@ export const LEGACY_MINUTE_ZERO_SCHEDULES: Readonly<
   "finance-revenue-daily": ["0 6 * * *"],
   "guest-media-cleanup": ["0 6 * * *"],
   "leads-ip-match-linking": ["0 6 * * *"],
-  "subscription-provider-reconcile": ["0 6 * * *"],
+  // Daily at 06:45 until 2026-12-28, hourly since.
+  "subscription-provider-reconcile": ["0 6 * * *", "45 6 * * *"],
   "ecb-exchange-rates-sync": ["0 6 * * *"],
   "bank-feed-maintenance": ["0 6 * * *"],
   "vibe-sense-cleanup": ["0 6 * * *"],
