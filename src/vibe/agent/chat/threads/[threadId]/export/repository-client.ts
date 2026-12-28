@@ -70,6 +70,7 @@ export class ThreadExportRepositoryClient {
     threadId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    format?: "json" | "markdown",
   ): Promise<ResponseType<ThreadExportResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     const doc = await ThreadExportRepositoryClient.buildExportDocument({
@@ -80,6 +81,6 @@ export class ThreadExportRepositoryClient {
     if (!doc.success) {
       return doc;
     }
-    return success(buildThreadExportResponse(doc.data, t));
+    return success(buildThreadExportResponse(doc.data, t, format));
   }
 }

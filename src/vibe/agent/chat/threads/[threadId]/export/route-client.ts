@@ -13,12 +13,13 @@ import { ThreadExportRepositoryClient } from "./repository-client";
 export const { GET } = clientEndpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ urlPathParams, logger, locale, user }) => {
+    handler: ({ data, urlPathParams, logger, locale, user }) => {
       initIncognitoAccount(user);
       return ThreadExportRepositoryClient.exportThread(
         urlPathParams.threadId,
         logger,
         locale,
+        data.format,
       );
     },
   },

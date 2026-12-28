@@ -281,7 +281,44 @@ export function buildThreadExport(
   const sorted = messages.toSorted(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
-  const exported: ThreadExportMessage[] = sorted.map((message) => ({
+  return {
+    ...buildThreadExportHeader(thread, sorted.length, options.exportedAt),
+    messages: sorted.map((message) =>
+      buildThreadExportMessage(message, options),
+    ),
+  };
+}
+
+export type ThreadExportHeader = Omit<ThreadExportDocument, "messages">;
+
+export function buildThreadExportHeader(
+  thread: ThreadExportSource,
+  messageCount: number,
+  exportedAt = new Date(),
+): ThreadExportHeader {
+  return {
+    format: THREAD_EXPORT_FORMAT,
+    version: THREAD_EXPORT_VERSION,
+    exportedAt: exportedAt.toISOString(),
+    thread: {
+      id: thread.id,
+      title: thread.title ?? "",
+      rootFolderId: thread.rootFolderId,
+      folderId: thread.folderId,
+      createdAt: toIso(thread.createdAt),
+      updatedAt: toIso(thread.updatedAt),
+      defaultModel: thread.defaultModel,
+      defaultSkill: thread.defaultSkill,
+    },
+    messageCount,
+  };
+}
+
+export function buildThreadExportMessage(
+  message: ChatMessage,
+  options: SanitizeOptions = {},
+): ThreadExportMessage {
+  return {
     id: message.id,
     parentId: message.parentId,
     role: message.role,
@@ -305,23 +342,6 @@ export function buildThreadExport(
         : null,
     toolCall: sanitizeToolCall(message.metadata, options),
     metadata: sanitizeMetadata(message.metadata, options),
-  }));
-  return {
-    format: THREAD_EXPORT_FORMAT,
-    version: THREAD_EXPORT_VERSION,
-    exportedAt: (options.exportedAt ?? new Date()).toISOString(),
-    thread: {
-      id: thread.id,
-      title: thread.title ?? "",
-      rootFolderId: thread.rootFolderId,
-      folderId: thread.folderId,
-      createdAt: toIso(thread.createdAt),
-      updatedAt: toIso(thread.updatedAt),
-      defaultModel: thread.defaultModel,
-      defaultSkill: thread.defaultSkill,
-    },
-    messageCount: exported.length,
-    messages: exported,
   };
 }
 
@@ -429,8 +449,8 @@ function readField(value: WidgetData, key: string): WidgetData {
 }
 
 /* eslint-disable i18next/no-literal-string -- Markdown syntax only; every word comes from labels */
-export function renderThreadExportMarkdown(
-  doc: ThreadExportDocument,
+export function threadExportMarkdownHeader(
+  doc: ThreadExportHeader,
   labels: ThreadExportMarkdownLabels,
 ): string {
   const lines: string[] = [];
@@ -447,65 +467,82 @@ export function renderThreadExportMarkdown(
   lines.push(`- ${labels.exported}: ${formatTimestamp(doc.exportedAt)}`);
   lines.push(`- ${labels.messages}: ${doc.messageCount}`, "");
 
-  for (const message of doc.messages) {
-    lines.push("---", "");
-    const heading = [labels.roles[message.role]];
-    if (message.model) {
-      heading.push(`${labels.model}: ${message.model}`);
-    }
-    heading.push(formatTimestamp(message.createdAt));
-    lines.push(`### ${heading.join(" · ")}`, "");
+  return lines.join("\n");
+}
 
-    if (message.content) {
-      lines.push(message.content, "");
-    }
+export function threadExportMarkdownMessage(
+  message: ThreadExportMessage,
+  labels: ThreadExportMarkdownLabels,
+): string {
+  const lines: string[] = [];
+  lines.push("---", "");
+  const heading = [labels.roles[message.role]];
+  if (message.model) {
+    heading.push(`${labels.model}: ${message.model}`);
+  }
+  heading.push(formatTimestamp(message.createdAt));
+  lines.push(`### ${heading.join(" · ")}`, "");
 
-    const attachments = message.metadata.attachments;
-    if (
-      labels.attachments &&
-      Array.isArray(attachments) &&
-      attachments.length > 0
-    ) {
-      lines.push(`**${labels.attachments}**`, "", codeBlock(attachments), "");
-    }
+  if (message.content) {
+    lines.push(message.content, "");
+  }
 
-    if (message.toolCall !== null && message.toolCall !== undefined) {
-      const toolName = readField(message.toolCall, "toolName");
-      lines.push(
-        `**${labels.toolCall}:** \`${typeof toolName === "string" ? toolName : "?"}\``,
-        "",
-      );
-      const args = readField(message.toolCall, "args");
-      if (args !== undefined && args !== null) {
-        lines.push(`${labels.arguments}:`, "", codeBlock(args), "");
-      }
-      const result = readField(message.toolCall, "result");
-      if (result !== undefined && result !== null) {
-        lines.push(`${labels.result}:`, "", codeBlock(result), "");
-      }
-      const toolError = readField(message.toolCall, "error");
-      if (toolError !== undefined && toolError !== null) {
-        lines.push(`${labels.error}:`, "", codeBlock(toolError), "");
-      }
-    }
+  const attachments = message.metadata.attachments;
+  if (
+    labels.attachments &&
+    Array.isArray(attachments) &&
+    attachments.length > 0
+  ) {
+    lines.push(`**${labels.attachments}**`, "", codeBlock(attachments), "");
+  }
 
-    if (message.error) {
-      const parts = [
-        message.error.type,
-        message.error.code,
-        message.error.message,
-      ]
-        .filter((part): part is string => Boolean(part))
-        .join(" | ");
-      lines.push(`> **${labels.error}:** ${parts}`, "");
+  if (message.toolCall !== null && message.toolCall !== undefined) {
+    const toolName = readField(message.toolCall, "toolName");
+    lines.push(
+      `**${labels.toolCall}:** \`${typeof toolName === "string" ? toolName : "?"}\``,
+      "",
+    );
+    const args = readField(message.toolCall, "args");
+    if (args !== undefined && args !== null) {
+      lines.push(`${labels.arguments}:`, "", codeBlock(args), "");
+    }
+    const result = readField(message.toolCall, "result");
+    if (result !== undefined && result !== null) {
+      lines.push(`${labels.result}:`, "", codeBlock(result), "");
+    }
+    const toolError = readField(message.toolCall, "error");
+    if (toolError !== undefined && toolError !== null) {
+      lines.push(`${labels.error}:`, "", codeBlock(toolError), "");
     }
   }
-  return `${lines.join("\n").trimEnd()}\n`;
+
+  if (message.error) {
+    const parts = [
+      message.error.type,
+      message.error.code,
+      message.error.message,
+    ]
+      .filter((part): part is string => Boolean(part))
+      .join(" | ");
+    lines.push(`> **${labels.error}:** ${parts}`, "");
+  }
+  return lines.join("\n");
+}
+
+export function renderThreadExportMarkdown(
+  doc: ThreadExportDocument,
+  labels: ThreadExportMarkdownLabels,
+): string {
+  const sections = [threadExportMarkdownHeader(doc, labels)];
+  for (const message of doc.messages) {
+    sections.push(threadExportMarkdownMessage(message, labels));
+  }
+  return `${sections.join("\n").trimEnd()}\n`;
 }
 /* eslint-enable i18next/no-literal-string */
 
 /** `thread-<slug>-<id8>.json` / `.md`: stable and safe on every filesystem. */
-export function threadExportFileBaseName(doc: ThreadExportDocument): string {
+export function threadExportFileBaseName(doc: ThreadExportHeader): string {
   const slug = doc.thread.title
     .toLowerCase()
     .normalize("NFKD")

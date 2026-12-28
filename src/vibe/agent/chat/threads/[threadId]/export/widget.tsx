@@ -34,7 +34,11 @@ import { Download } from "next-vibe/ui/components/icons/Download";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { LifeBuoy } from "next-vibe/ui/components/icons/LifeBuoy";
 import { Span } from "next-vibe/ui/components/span";
-import { downloadFile } from "next-vibe/ui/lib/download";
+import {
+  downloadFile,
+  downloadFromUrl,
+  supportsTextFileDownload,
+} from "next-vibe/ui/lib/download";
 import {
   useWidgetPlatform,
   useWidgetTranslation,
@@ -133,18 +137,31 @@ async function downloadThreadExport(params: {
   locale: CountryLanguage;
 }): Promise<boolean> {
   const { threadId, rootFolderId, format, logger, user, locale } = params;
+  if (rootFolderId !== DefaultFolderId.INCOGNITO && supportsTextFileDownload) {
+    const { default: definition } = await import("./definition");
+    const path = definition.GET.path
+      .map((part) => (part === "[threadId]" ? threadId : part))
+      .join("/");
+    downloadFromUrl("", `/api/${locale}/${path}?download=${format}`);
+    return true;
+  }
   // Incognito threads exist only here: read the local store directly, the
   // same way the sidebar mutates incognito threads.
   const result =
     rootFolderId === DefaultFolderId.INCOGNITO
       ? await (
           await import("./repository-client")
-        ).ThreadExportRepositoryClient.exportThread(threadId, logger, locale)
+        ).ThreadExportRepositoryClient.exportThread(
+          threadId,
+          logger,
+          locale,
+          format,
+        )
       : await apiClient.fetch(
           (await import("./definition")).default.GET,
           logger,
           user,
-          { rootFolderId },
+          { rootFolderId, format },
           { threadId },
           locale,
         );

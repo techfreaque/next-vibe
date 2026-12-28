@@ -72,6 +72,19 @@ const { GET } = createEndpoint({
         schema: z.enum(DefaultFolderId).optional(),
       }),
 
+      download: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        hidden: true,
+        schema: z.enum(["json", "markdown"]).optional(),
+      }),
+      format: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        hidden: true,
+        schema: z.enum(["json", "markdown"]).optional(),
+      }),
+
       title: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.title" as const,

@@ -53,15 +53,19 @@ export function threadExportMarkdownLabels(
 export function buildThreadExportResponse(
   doc: ThreadExportDocument,
   t: ThreadExportT,
+  only?: "json" | "markdown",
 ): ThreadExportResponseOutput {
   const base = threadExportFileBaseName(doc);
   return {
     title: doc.thread.title || t("markdown.untitled"),
     messageCount: doc.messageCount,
-    json: JSON.stringify(doc, null, 2),
+    json: only === "markdown" ? "" : JSON.stringify(doc, null, 2),
     // eslint-disable-next-line i18next/no-literal-string -- file extension
     jsonFilename: `${base}.json`,
-    markdown: renderThreadExportMarkdown(doc, threadExportMarkdownLabels(t)),
+    markdown:
+      only === "json"
+        ? ""
+        : renderThreadExportMarkdown(doc, threadExportMarkdownLabels(t)),
     // eslint-disable-next-line i18next/no-literal-string -- file extension
     markdownFilename: `${base}.md`,
   };
