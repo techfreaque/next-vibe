@@ -80,7 +80,10 @@ import {
   SKILL_CREATE_ALIAS,
   SKILL_UPDATE_ALIAS,
 } from "next-vibe/agent/skills/constants";
-import { ModelSelectionTypeDB } from "next-vibe/agent/skills/enum";
+import {
+  ContentLevel,
+  ModelSelectionTypeDB,
+} from "next-vibe/agent/skills/enum";
 import {
   FAVORITE_DELETE_ALIAS,
   FAVORITE_UPDATE_ALIAS,
@@ -1946,7 +1949,31 @@ export function renameToolFieldAliases(
       description: `${preview.slice(0, THREAD_PREVIEW_MAX_CHARS - 1).trimEnd()}…`,
     };
   }
-  if (toolName === MODEL_LIST_ALIAS) {
+  if (
+    toolName === MODEL_LIST_ALIAS ||
+    toolName === "list-models" ||
+    toolName.endsWith(`__${MODEL_LIST_ALIAS}`)
+  ) {
+    // The catalog calls this filter contentLevel. The model also sees a
+    // content field on catalog results and can use it in the next request.
+    const level = result["contentLevel"] ?? result["content"];
+    const catalogLevel = Object.values(ContentLevel).find(
+      (value) => value === level || value.split(".").at(-1) === level,
+    );
+    if (
+      catalogLevel &&
+      !Object.hasOwn(result, "contentLevel") &&
+      !schemaFields?.includes("content") &&
+      (schemaFields === null || schemaFields.includes("contentLevel"))
+    ) {
+      result = { ...without(result, "content"), contentLevel: catalogLevel };
+    } else if (
+      catalogLevel &&
+      catalogLevel !== result["contentLevel"] &&
+      !Object.hasOwn(result, "content")
+    ) {
+      result = { ...result, contentLevel: catalogLevel };
+    }
     // The list is always complete, so a count or an order asks for nothing it
     // leaves out (deepseek-1214, prod 2026-12-25 93s-qzbQ).
     // A later page stays and is refused: the answer has no second one.

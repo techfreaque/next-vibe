@@ -813,6 +813,25 @@ describe("normalizeExecuteToolArgs", () => {
     ).toEqual(conflicting);
   });
 
+  it("uses the catalog result's content field as a model filter", () => {
+    const input = { modelType: "image", content: "uncensored" };
+    const expected = {
+      modelType: "image",
+      contentLevel: "enums.content.uncensored",
+    };
+    expect(normalizeExecuteToolArgs({ toolName: "models", input })).toEqual({
+      toolName: "models",
+      input: expected,
+    });
+    expect(renameToolFieldAliases("models", ["contentLevel"], input)).toEqual(
+      expected,
+    );
+    const conflicting = { ...input, contentLevel: "enums.content.open" };
+    expect(
+      renameToolFieldAliases("models", ["contentLevel"], conflicting),
+    ).toEqual(conflicting);
+  });
+
   it("drops a page size from the model list, never a later page", () => {
     expect(
       normalizeExecuteToolArgs({
