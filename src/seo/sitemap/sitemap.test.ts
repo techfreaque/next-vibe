@@ -290,20 +290,33 @@ describe("sitemap.xml", () => {
     expect(comparePairSitemapLocales("/models/compare/no-a/no-b")).toEqual([
       "en-GLOBAL",
     ]);
-    const [pair, demand] = Object.entries(COMPARE_PAIR_DEMAND).find(
-      ([, locales]) => locales.length > 1 && !locales.includes("en-GLOBAL"),
-    ) ?? ["", []];
-    expect(pair).not.toBe("");
-    expect(comparePairSitemapLocales(`/models/compare/${pair}`)).toEqual(
-      SEO_LOCALES.filter(
-        (locale) => locale === "en-GLOBAL" || demand.includes(locale),
-      ),
+    const facts = new Map(
+      listModelFacts(ALL).map((model) => [model.slug, model]),
     );
-    for (const locales of Object.values(COMPARE_PAIR_DEMAND)) {
-      for (const locale of locales) {
+    const listed = new Map(
+      collectSitemapEntries(ALL).map((entry) => [entry.path, entry.locales]),
+    );
+    let checked = 0;
+    for (const [pair, demand] of Object.entries(COMPARE_PAIR_DEMAND)) {
+      for (const locale of demand) {
         expect(SEO_LOCALES).toContain(locale);
       }
+      const [left, right] = pair.split("/").map((slug) => facts.get(slug));
+      if (!left || !right) {
+        continue;
+      }
+      // Search Console knows some pairs in both orders: they are one page.
+      const path = canonicalComparisonPath(left, right);
+      if (isIndexableComparison(left, right)) {
+        checked += 1;
+        expect(listed.get(path), pair).toEqual(
+          expect.arrayContaining(["en-GLOBAL", ...demand]),
+        );
+      } else {
+        expect(listed.has(path), pair).toBe(false);
+      }
     }
+    expect(checked).toBeGreaterThan(100);
   });
 
   test("index splits every URL into exactly one type x locale child", () => {

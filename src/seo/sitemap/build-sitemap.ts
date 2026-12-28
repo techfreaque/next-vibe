@@ -9,6 +9,7 @@
 
 import { resolveIdAlias } from "next-vibe/agent/chat/slugify";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import { canonicalComparisonPathForSlugs } from "next-vibe/agent/models/public-catalog/compare-canonical";
 import {
   CLAUDE_COMPARISON_ANCHORS,
   CLAUDE_COMPARISON_PARTNERS,
@@ -197,12 +198,32 @@ export function modelPageSitemapLocales(
 export function comparePairSitemapLocales(
   path: string,
 ): readonly CountryLanguage[] {
-  const prefix = "/models/compare/";
-  const pairKey = path.startsWith(prefix) ? path.slice(prefix.length) : path;
-  const demand = COMPARE_PAIR_DEMAND[pairKey] ?? [];
+  const demand = comparisonDemandLocales(path);
   return sitemapLocales().filter(
-    (locale) => locale === SEO_DEFAULT_LOCALE || demand.includes(locale),
+    (locale) => locale === SEO_DEFAULT_LOCALE || demand.has(locale),
   );
+}
+
+/** Locales in which people search for this comparison page. */
+export function comparisonDemandLocales(
+  path: string,
+): ReadonlySet<CountryLanguage> {
+  return comparisonDemand.get(path)?.locales ?? new Set();
+}
+
+/** Search demand by comparison page: both spellings of a pair are one page. */
+const comparisonDemand = new Map<
+  string,
+  { slugs: readonly [string, string]; locales: Set<CountryLanguage> }
+>();
+for (const [pair, locales] of Object.entries(COMPARE_PAIR_DEMAND)) {
+  const [left = "", right = ""] = pair.split("/");
+  const path = canonicalComparisonPathForSlugs(left, right);
+  const known = comparisonDemand.get(path);
+  comparisonDemand.set(path, {
+    slugs: [left, right],
+    locales: new Set([...(known?.locales ?? []), ...locales]),
+  });
 }
 
 /**
@@ -268,6 +289,14 @@ function modelSitemapEntries(requested: AgentEnvAvailability): {
     const right = byId.get(b);
     if (left && right && isIndexableComparison(left, right)) {
       seenPairs.add(canonicalComparisonPath(left, right));
+    }
+  }
+  const bySlug = new Map(models.map((model) => [model.slug, model]));
+  for (const [path, { slugs }] of comparisonDemand) {
+    const left = bySlug.get(slugs[0]);
+    const right = bySlug.get(slugs[1]);
+    if (left && right && isIndexableComparison(left, right)) {
+      seenPairs.add(path);
     }
   }
   const currentModels = models.filter((model) => !model.isLegacy);
