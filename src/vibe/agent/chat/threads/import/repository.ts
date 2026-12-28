@@ -11,11 +11,12 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   success,
@@ -34,7 +35,13 @@ import {
   ThreadStreamingState,
 } from "../../enum";
 import { createFolderContentsEmitter } from "../../folder-contents/[rootFolderId]/emitter";
-import { CHAT_IMPORT_MAX_CONVERSATIONS } from "./constants";
+import { getStorageAdapter } from "../../storage";
+import { scopedTranslation as uploadTranslation } from "../../uploads/i18n";
+import { ChatUploadsRepository } from "../../uploads/repository";
+import {
+  CHAT_IMPORT_MAX_CONVERSATIONS,
+  CHAT_IMPORT_MAX_MIB,
+} from "./constants";
 import type {
   ChatImportPostRequestOutput,
   ChatImportPostResponseOutput,
@@ -42,15 +49,19 @@ import type {
 import { ChatImportSource } from "./enum";
 import type { ChatImportT } from "./i18n";
 import type { ChatImportSourceValue, ParsedConversation } from "./parser";
-import { decodeImportInput, parseChatExport, stableImportUuid } from "./parser";
+import { stableImportUuid } from "./parser";
+import { readImportWorker } from "./read-worker";
+import {
+  ATTACHMENT_NAME_PLACEHOLDER,
+  type ImportWorkerInput,
+} from "./worker-protocol";
 
 /** One import at a time per user (a big file takes a while). */
 const inFlight = new Set<string>();
 
-/** Existing-id lookups are chunked to keep the IN list small. */
-const ID_LOOKUP_CHUNK = 500;
 /** Message rows per INSERT statement. */
-const MESSAGE_INSERT_CHUNK = 500;
+const MESSAGE_INSERT_CHUNK = 100;
+const MESSAGE_INSERT_CHUNK_BYTES = 512 * 1024;
 
 /** Display name of the source app (brand names, same in every locale). */
 const SOURCE_NAMES: Record<ChatImportSourceValue, string> = {
@@ -87,46 +98,6 @@ export class ChatImportRepository {
     }
     const userId = user.id;
 
-    const decoded = decodeImportInput(data.conversations);
-    if (!decoded.ok) {
-      return fail({
-        message: t(`post.errors.${decoded.reason}`),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
-    }
-    const parsed = parseChatExport(decoded.text, {
-      image: t("post.placeholders.image"),
-      attachment: (name) =>
-        name
-          ? t("post.placeholders.attachment", { name })
-          : t("post.placeholders.attachmentUnnamed"),
-      truncated: t("post.placeholders.truncated"),
-    });
-    if (!parsed.ok) {
-      const refusal = fail({
-        message: t(`post.errors.${parsed.reason}`),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
-      if (parsed.reason === "unknownFormat") {
-        // The form says which file to upload. A file without ChatGPT or
-        // Claude conversation keys is the user's wrong pick (prod
-        // 28HYiUpA0uZ6: twice in 22 s from settings), counted. A file that
-        // has them but did not parse means the export format moved on: that
-        // is ours to fix and stays a warning with the key shape.
-        if (parsed.shape.looksLikeExport) {
-          logger.warn("Chat import could not read a conversation export", {
-            shape: parsed.shape,
-          });
-        } else {
-          logger.info(OperationalOutcome.CHAT_IMPORT_NOTHING_FOUND, {
-            shape: parsed.shape,
-          });
-        }
-        markHttpRefusalReported(refusal);
-      }
-      return refusal;
-    }
-
     if (inFlight.has(userId)) {
       return fail({
         message: t("post.errors.conflict.description"),
@@ -135,159 +106,233 @@ export class ChatImportRepository {
     }
     inFlight.add(userId);
     try {
-      return await ChatImportRepository.persist({
-        source: parsed.source,
-        conversations: parsed.conversations,
-        empty: parsed.empty,
-        user,
-        userId,
-        logger,
-        locale,
-        t,
+      const labels = {
+        image: t("post.placeholders.image"),
+        attachmentTemplate: t("post.placeholders.attachment", {
+          name: ATTACHMENT_NAME_PLACEHOLDER,
+        }),
+        attachmentUnnamed: t("post.placeholders.attachmentUnnamed"),
+        truncated: t("post.placeholders.truncated"),
+      };
+      if (data.uploadToken && data.parts && !data.conversations) {
+        const { t: uploadT } = uploadTranslation.scopedT(locale);
+        return await ChatUploadsRepository.consumeImport(
+          { uploadToken: data.uploadToken, parts: data.parts },
+          user,
+          logger,
+          uploadT,
+          async (metadata) => {
+            const archive = await getStorageAdapter().readFileBytes(
+              metadata.id,
+              metadata.threadId,
+            );
+            if (!archive || archive.bytes.byteLength !== metadata.size) {
+              logger.error("Chat import could not read its uploaded archive", {
+                expectedBytes: metadata.size,
+              });
+              return ChatImportRepository.failed(t);
+            }
+            return await ChatImportRepository.persistWorker(
+              { bytes: archive.bytes, labels },
+              user,
+              locale,
+              logger,
+              t,
+              userId,
+            );
+          },
+        );
+      }
+      if (data.conversations && !data.uploadToken && !data.parts) {
+        return await ChatImportRepository.persistWorker(
+          { text: data.conversations, labels },
+          user,
+          locale,
+          logger,
+          t,
+          userId,
+        );
+      }
+      return fail({
+        message: t("post.conversations.validation.required"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     } catch (error) {
       logger.error("Chat import failed", parseError(error));
-      return fail({
-        message: t("post.errors.server.description"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
+      return ChatImportRepository.failed(t);
     } finally {
       inFlight.delete(userId);
     }
   }
 
-  private static async persist(params: {
-    source: ChatImportSourceValue;
-    conversations: ParsedConversation[];
-    empty: number;
-    user: JwtPayloadType;
-    userId: string;
-    logger: EndpointLogger;
-    locale: CountryLanguage;
-    t: ChatImportT;
-  }): Promise<ResponseType<ChatImportPostResponseOutput>> {
-    const { source, user, userId, logger, locale, t } = params;
-    const sourceName = SOURCE_NAMES[source];
-
-    // Map every conversation to its stable thread id; drop in-file repeats.
-    const seen = new Set<string>();
-    const candidates: Array<{ id: string; conversation: ParsedConversation }> =
-      [];
-    let duplicates = 0;
-    for (const conversation of params.conversations) {
-      const id = stableImportUuid(userId, source, conversation.sourceId);
-      if (seen.has(id)) {
-        duplicates++;
-        continue;
-      }
-      seen.add(id);
-      candidates.push({ id, conversation });
-    }
-
-    const existing = await ChatImportRepository.findExistingThreadIds(
-      candidates.map((c) => c.id),
-    );
-    const fresh = candidates.filter((c) => !existing.has(c.id));
-    duplicates += candidates.length - fresh.length;
-    const batch = fresh.slice(0, CHAT_IMPORT_MAX_CONVERSATIONS);
-    const remaining = fresh.length - batch.length;
-
-    // The folder name is user data: written once in the request locale, the
-    // user may rename it. The id is stable so re-imports reuse the folder.
-    const folder = await ChatImportRepository.ensureFolder({
-      userId,
-      source,
-      name: t("post.folderName", { source: sourceName }),
+  private static failed(t: ChatImportT): ErrorResponseType {
+    return fail({
+      message: t("post.errors.server.description"),
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
     });
-    if (!folder) {
-      logger.error("Chat import: folder missing after insert conflict", {
-        source,
-      });
-      return fail({
-        message: t("post.errors.server.description"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-    }
+  }
 
+  private static async persistWorker(
+    input: ImportWorkerInput,
+    user: JwtPayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    t: ChatImportT,
+    userId: string,
+  ): Promise<ResponseType<ChatImportPostResponseOutput>> {
+    let source: ChatImportSourceValue | undefined;
+    let folder: ImportFolder | null = null;
+    let conversation: ParsedConversation | null = null;
     let imported = 0;
     let messages = 0;
-    let failed = params.empty;
+    let duplicates = 0;
+    let remaining = 0;
+    let completed = false;
     const createdItems: ImportedThreadItem[] = [];
-    for (const { id, conversation } of batch) {
-      const result = await ChatImportRepository.insertConversation({
-        threadId: id,
-        conversation,
-        folderId: folder.id,
-        userId,
-        untitled: t("post.untitled"),
-      }).catch((error: Error) => {
-        logger.error("Chat import: conversation insert failed", {
-          error: parseError(error).message,
-          threadId: id,
-        });
-        return null;
-      });
-      if (!result) {
-        failed++;
-        continue;
-      }
-      if (result.inserted) {
-        imported++;
-        messages += conversation.messages.length;
-        createdItems.push({
-          id,
-          title: result.title,
-          createdAt: conversation.createdAt,
-          updatedAt: conversation.updatedAt,
-        });
-      } else {
-        duplicates++;
+    const failedChatNames: string[] = [];
+    for await (const event of readImportWorker(input)) {
+      switch (event.type) {
+        case "invalid-file": {
+          const { failure } = event;
+          const refusal = fail({
+            message:
+              failure.reason === "tooLarge"
+                ? t("post.errors.tooLarge", { limit: CHAT_IMPORT_MAX_MIB })
+                : t(`post.errors.${failure.reason}`),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+          if ("shape" in failure) {
+            if (failure.shape.looksLikeExport) {
+              logger.warn("Chat import could not read a conversation export", {
+                itemCount: failure.shape.itemCount,
+              });
+            } else {
+              logger.info(OperationalOutcome.CHAT_IMPORT_NOTHING_FOUND, {
+                itemCount: failure.shape.itemCount,
+              });
+            }
+            markHttpRefusalReported(refusal);
+          }
+          return refusal;
+        }
+        case "worker-failed":
+          logger.error("Chat import parsing worker stopped");
+          return ChatImportRepository.failed(t);
+        case "ready":
+          source = event.source;
+          for (const { title, position } of event.skipped) {
+            failedChatNames.push(
+              title || t("post.result.unnamed", { position }),
+            );
+          }
+          folder = await ChatImportRepository.ensureFolder({
+            userId,
+            source,
+            name: t("post.folderName", { source: SOURCE_NAMES[source] }),
+          });
+          if (!folder) {
+            logger.error("Chat import: folder missing after insert conflict", {
+              source,
+            });
+            return ChatImportRepository.failed(t);
+          }
+          // Announce the folder before any threads are committed inside it.
+          ChatImportRepository.emitSidebarUpdates({
+            user,
+            logger,
+            folder,
+            items: [],
+          });
+          folder.created = false;
+          break;
+        case "conversation":
+          conversation = { ...event.details, messages: [] };
+          break;
+        case "messages":
+          conversation?.messages.push(...event.messages);
+          break;
+        case "conversation-end": {
+          if (!conversation || !source || !folder) {
+            logger.error(
+              "Chat import received a conversation without its worker header",
+            );
+            return ChatImportRepository.failed(t);
+          }
+          const id = stableImportUuid(userId, source, conversation.sourceId);
+          if (imported >= CHAT_IMPORT_MAX_CONVERSATIONS) {
+            const exists = await db.$count(chatThreads, eq(chatThreads.id, id));
+            if (exists) {
+              duplicates++;
+            } else {
+              remaining++;
+            }
+            conversation = null;
+            break;
+          }
+          const result = await ChatImportRepository.insertConversation({
+            threadId: id,
+            conversation,
+            folderId: folder.id,
+            userId,
+            untitled: t("post.untitled"),
+          }).catch((error: Error) => {
+            logger.error("Chat import: conversation insert failed", {
+              errorType: error.name,
+              threadId: id,
+            });
+            return null;
+          });
+          if (!result) {
+            failedChatNames.push(conversation.title || t("post.untitled"));
+          } else if (result.inserted) {
+            imported++;
+            messages += conversation.messages.length;
+            createdItems.push({
+              id,
+              title: result.title,
+              createdAt: conversation.createdAt,
+              updatedAt: conversation.updatedAt,
+            });
+          } else {
+            duplicates++;
+          }
+          conversation = null;
+          break;
+        }
+        case "done":
+          completed = true;
+          break;
       }
     }
-
+    if (!source || !folder || !completed) {
+      logger.error("Chat import worker ended before completing the import");
+      return ChatImportRepository.failed(t);
+    }
     ChatImportRepository.emitSidebarUpdates({
       user,
       logger,
       folder,
       items: createdItems,
     });
-
     logger.info("Chat history imported", {
       source,
       imported,
       duplicates,
       messages,
-      failed,
+      failed: failedChatNames.length,
       remaining,
     });
-
     return success({
       source,
       imported,
       duplicates,
       messages,
-      failed,
+      failed: failedChatNames.length,
+      failedChatNames: failedChatNames.join("\n"),
       remaining,
       folderId: folder.id,
       folderUrl: `/${locale}/threads/${DefaultFolderId.PRIVATE}/${folder.id}`,
     });
-  }
-
-  private static async findExistingThreadIds(
-    ids: string[],
-  ): Promise<Set<string>> {
-    const found = new Set<string>();
-    for (let i = 0; i < ids.length; i += ID_LOOKUP_CHUNK) {
-      const chunk = ids.slice(i, i + ID_LOOKUP_CHUNK);
-      const rows = await db
-        .select({ id: chatThreads.id })
-        .from(chatThreads)
-        .where(inArray(chatThreads.id, chunk));
-      for (const row of rows) {
-        found.add(row.id);
-      }
-    }
-    return found;
   }
 
   private static async ensureFolder(params: {
@@ -355,8 +400,19 @@ export class ChatImportRepository {
       // Linear parent chain, original timestamps. Assistant rows carry no
       // model id: we did not run these answers.
       let parentId: string | null = null;
-      const rows: Array<typeof chatMessages.$inferInsert> = [];
+      let rows: Array<typeof chatMessages.$inferInsert> = [];
+      let rowBytes = 0;
       for (const message of conversation.messages) {
+        const messageBytes = Buffer.byteLength(message.content, "utf8");
+        if (
+          rows.length >= MESSAGE_INSERT_CHUNK ||
+          (rows.length > 0 &&
+            rowBytes + messageBytes > MESSAGE_INSERT_CHUNK_BYTES)
+        ) {
+          await tx.insert(chatMessages).values(rows);
+          rows = [];
+          rowBytes = 0;
+        }
         const id = randomUUID();
         const isAssistant = message.role === "assistant";
         rows.push({
@@ -372,11 +428,10 @@ export class ChatImportRepository {
           updatedAt: message.createdAt,
         });
         parentId = id;
+        rowBytes += messageBytes;
       }
-      for (let i = 0; i < rows.length; i += MESSAGE_INSERT_CHUNK) {
-        await tx
-          .insert(chatMessages)
-          .values(rows.slice(i, i + MESSAGE_INSERT_CHUNK));
+      if (rows.length > 0) {
+        await tx.insert(chatMessages).values(rows);
       }
       return { inserted: true, title };
     });

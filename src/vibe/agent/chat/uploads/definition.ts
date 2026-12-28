@@ -123,6 +123,12 @@ const { POST } = createEndpoint({
         description: "start.rootFolderId.description",
         schema: z.enum(DefaultFolderId),
       }),
+      purpose: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        hidden: true,
+        schema: z.literal("chat-import").optional(),
+      }),
       filename: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

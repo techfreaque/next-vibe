@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, describe, expect, it } from "bun:test";
 import { asc, eq, inArray } from "drizzle-orm";
+import { zipSync } from "fflate";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
@@ -19,9 +20,14 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
 import { chatFolders, chatMessages, chatThreads } from "../../db";
+import { ChatMessageRole } from "../../enum";
+import { getStorageAdapter } from "../../storage";
+import uploadDefinitions from "../../uploads/definition";
+import { decodeUploadSessionToken } from "../../uploads/token";
 import definitions from "./definition";
 import { ChatImportSource } from "./enum";
 
+const IMPORT_TEST_TIMEOUT_MS = 60_000;
 const disposableUsers: string[] = [];
 afterAll(async () => {
   for (const userId of disposableUsers) {
@@ -69,10 +75,43 @@ describe("chat-import endpoint", () => {
     const user = created.data.user;
     disposableUsers.push(user.id);
 
-    const data = definitions.POST.requestSchema.parse({
-      // Web uploads arrive as base64.
-      conversations: Buffer.from(CLAUDE_FILE).toString("base64"),
+    const zip = new File([zipSync({ "conversations.json": new TextEncoder().encode(CLAUDE_FILE) })], "export.zip", { type: "application/zip" });
+    const started = await sendTestRequest({
+      endpoint: uploadDefinitions.POST,
+      toolExecutionContext: undefined,
+      user,
+      data: {
+        threadId: randomUUID(),
+        rootFolderId: DefaultFolderId.PRIVATE,
+        filename: zip.name,
+        mimeType: zip.type,
+        size: zip.size,
+        purpose: "chat-import",
+      },
     });
+    expect(started.success).toBe(true);
+    if (!started.success) {
+      return;
+    }
+    const uploadToken = started.data.uploadToken;
+    const part = await sendTestRequest({
+      endpoint: uploadDefinitions.PUT,
+      toolExecutionContext: undefined,
+      user,
+      data: { uploadToken, partNumber: 1, chunk: zip },
+    });
+    expect(part.success).toBe(true);
+    if (!part.success) {
+      return;
+    }
+    const data = { uploadToken, parts: [{ partNumber: 1, etag: part.data.etag }] };
+    const attachmentComplete = await sendTestRequest({
+      endpoint: uploadDefinitions.PATCH,
+      toolExecutionContext: undefined,
+      user,
+      data,
+    });
+    expect(attachmentComplete.success).toBe(false);
     const first = await sendTestRequest({
       endpoint: definitions.POST,
       toolExecutionContext: undefined,
@@ -87,6 +126,14 @@ describe("chat-import endpoint", () => {
     expect(first.data.imported).toBe(1);
     expect(first.data.messages).toBe(2);
     expect(first.data.failed).toBe(1);
+    expect(first.data.failedChatNames).toBe("Empty");
+    const session = decodeUploadSessionToken(uploadToken);
+    expect(session.ok).toBe(true);
+    if (session.ok) {
+      const adapter = getStorageAdapter();
+      expect(await adapter.getFileMetadata(session.session.fileId, session.session.threadId)).toBeNull();
+      expect(await adapter.getFileStat(session.session.threadId, session.session.storedFilename)).toBeNull();
+    }
     expect(first.data.duplicates).toBe(0);
     expect(first.data.folderUrl).toContain(
       `/threads/${DefaultFolderId.PRIVATE}/${first.data.folderId}`,
@@ -125,7 +172,10 @@ describe("chat-import endpoint", () => {
       .from(chatMessages)
       .where(inArray(chatMessages.threadId, threads.map((t) => t.id)))
       .orderBy(asc(chatMessages.createdAt));
-    expect(messages.map((m) => m.role)).toEqual(["user", "assistant"]);
+    expect(messages.map((m) => m.role)).toEqual([
+      ChatMessageRole.USER,
+      ChatMessageRole.ASSISTANT,
+    ]);
     expect(messages[0]?.parentId).toBeNull();
     expect(messages[1]?.parentId).toBe(messages[0]?.id ?? "");
     expect(messages[1]?.model).toBeNull();
@@ -139,9 +189,7 @@ describe("chat-import endpoint", () => {
     const second = await sendTestRequest({
       endpoint: definitions.POST,
       toolExecutionContext: undefined,
-      data: definitions.POST.requestSchema.parse({
-        conversations: CLAUDE_FILE,
-      }),
+      data: { conversations: CLAUDE_FILE },
       user,
     });
     expect(second.success).toBe(true);
@@ -156,27 +204,7 @@ describe("chat-import endpoint", () => {
       .from(chatThreads)
       .where(eq(chatThreads.folderId, first.data.folderId));
     expect(after).toHaveLength(1);
-  });
-
-  it("rejects a zip archive with a clear error", async () => {
-    const created = await createTestUser(
-      `chat-import-zip-${randomUUID()}@example.invalid`,
-      "Import Tester",
-    );
-    if (!created.success) {
-      expect(created.success).toBe(true);
-      return;
-    }
-    disposableUsers.push(created.data.user.id);
-    const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0, 0]).toString("base64");
-    const result = await sendTestRequest({
-      endpoint: definitions.POST,
-      toolExecutionContext: undefined,
-      data: definitions.POST.requestSchema.parse({ conversations: zip }),
-      user: created.data.user,
-    });
-    expect(result.success).toBe(false);
-  });
+  }, IMPORT_TEST_TIMEOUT_MS);
 
   it("rejects guests", async () => {
     const guest: JWTPublicPayloadType = {

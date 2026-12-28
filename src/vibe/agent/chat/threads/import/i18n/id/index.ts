@@ -16,30 +16,30 @@ export const translations: typeof enTranslations = {
     title: "Impor riwayat chat",
     titleShort: "Impor chat",
     description:
-      "Impor riwayat ChatGPT atau Claude dari berkas ekspor (conversations.json). Semua percakapan masuk ke satu folder sebagai utas privat dengan waktu aslinya. Jika berkas yang sama diimpor lagi, percakapan yang sudah ada akan dilewati. Gratis dan tanpa memanggil AI.",
+      "Pindahkan riwayat ChatGPT atau Claude dari berkas ZIP atau conversations.json. Obrolan masuk ke folder pribadi dengan tanggal aslinya. Mengimpor ulang berkas yang sama tidak menggandakan obrolan.",
     intro: "Bawa riwayat ChatGPT dan Claude. Lanjutkan obrolan tanpa sensor.",
-    supported:
-      "Unggah conversations.json dari hasil ekspor. Jika masih berupa ZIP, ekstrak dulu.",
+    supported: "Pilih berkas ZIP atau conversations.json.",
     howTo: {
       title: "Ekspor riwayat chat",
       chatgpt:
-        "ChatGPT: buka Settings, pilih Data controls, lalu Export data. Buka tautan di email, ekstrak berkas ZIP, lalu pilih conversations.json.",
+        "ChatGPT: minta ekspor lewat pengaturan kontrol data. Unduh berkas dari tautan di email.",
       claude:
-        "Claude: buka Settings, pilih Privacy, lalu Export data. Buka tautan di email, ekstrak berkas ZIP, lalu pilih conversations.json.",
+        "Claude: minta ekspor lewat pengaturan privasi. Unduh berkas dari tautan di email.",
       privacy:
-        "Semua percakapan masuk ke folder privat. Gambar dan berkas hanya muncul sebagai catatan singkat dan tidak diambil dari sumbernya.",
+        "Obrolan masuk ke folder pribadi. Gambar dan lampiran diganti dengan catatan. Berkas yang kamu unggah kami hapus setelah selesai diproses.",
     },
     conversations: {
-      label: "Berkas ekspor (conversations.json)",
+      label: "Berkas ekspor obrolan",
       description:
-        "Berkas conversations.json dari ChatGPT atau Claude. Format terdeteksi otomatis. Maksimal 50 MB.",
+        "Ukuran berkas dan data obrolan setelah ZIP dibuka masing-masing maksimal {{limit}} MiB.",
       validation: {
-        required: "Pilih berkas conversations.json",
-        tooLarge: "Berkas terlalu besar. Batasnya 50 MB.",
+        required: "Pilih berkas ZIP atau conversations.json.",
+        tooLarge:
+          "Ukuran berkas atau hasil ekstrak obrolan melebihi {{limit}} MiB.",
       },
     },
     picker: {
-      prompt: "Tarik conversations.json ke sini atau pilih berkas",
+      prompt: "Tarik berkas ekspor ke sini atau pilih berkas",
       choose: "Pilih berkas",
       change: "Ganti berkas",
       clear: "Hapus berkas",
@@ -62,7 +62,10 @@ export const translations: typeof enTranslations = {
       attachmentUnnamed: "[Lampiran tidak diimpor]",
       truncated: "[Pesan dipersingkat saat impor]",
     },
+    uploading: "Mengunggah berkas… {{percent}}%",
     result: {
+      skippedNames: "Obrolan yang dilewati",
+      unnamed: "Obrolan {{position}} tanpa judul",
       imported: "{{count}} percakapan dari {{source}} sudah bisa Anda buka.",
       nothingNew: "Semua percakapan dari berkas {{source}} ini sudah ada.",
       stats:
@@ -82,11 +85,16 @@ export const translations: typeof enTranslations = {
       description: "Riwayat chat sudah ada di folder privat",
     },
     errors: {
+      invalidZip:
+        "Berkas ZIP ini tidak bisa dibuka. Unduh kembali hasil ekspor atau pilih conversations.json.",
+      missingConversations:
+        "Berkas ZIP ini tidak memuat conversations.json. Pilih hasil ekspor dari ChatGPT atau Claude.",
       validation: {
         title: "Berkas tidak valid",
         description: "Periksa berkas, lalu coba lagi",
       },
-      tooLarge: "Berkas terlalu besar. Batasnya 50 MB.",
+      tooLarge:
+        "Ukuran berkas atau hasil ekstrak obrolan melebihi {{limit}} MiB.",
       zip: "Berkas ini masih berupa arsip ZIP. Ekstrak lalu unggah conversations.json.",
       invalidJson:
         "JSON dalam berkas ini tidak valid. Unggah conversations.json.",

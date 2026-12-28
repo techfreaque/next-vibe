@@ -27,7 +27,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { CHAT_IMPORT_ALIAS, CHAT_IMPORT_MAX_INPUT_CHARS } from "./constants";
+import { CHAT_LARGE_UPLOAD_MAX_PARTS } from "../../uploads/constants";
+import { CHAT_IMPORT_ALIAS, CHAT_IMPORT_MAX_BYTES } from "./constants";
 import { ChatImportSource, ChatImportSourceDB } from "./enum";
 import { scopedTranslation } from "./i18n";
 
@@ -60,22 +61,40 @@ const { POST } = createEndpoint({
     usage: { request: "data", response: true } as const,
     children: {
       // === REQUEST ===
-      // Web: base64 file bytes. CLI: --conversations-file=<path> (raw JSON).
+      // CLI compatibility for raw JSON. Browser files use the upload receipt.
       conversations: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.FILE,
         label: "post.conversations.label" as const,
         description: "post.conversations.description" as const,
-        accept: ".json,application/json",
+        accept: ".json,.zip,application/json,application/zip",
         columns: 12,
+        schema: z.string().max(CHAT_IMPORT_MAX_BYTES).optional(),
+      }),
+      uploadToken: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        hidden: true,
+        schema: z.string().min(20).max(4096).optional(),
+      }),
+      parts: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.JSON,
+        hidden: true,
         schema: z
-          .string()
-          .min(2, {
-            message: "post.conversations.validation.required" as const,
-          })
-          .max(CHAT_IMPORT_MAX_INPUT_CHARS, {
-            message: "post.conversations.validation.tooLarge" as const,
-          }),
+          .array(
+            z.object({
+              partNumber: z
+                .number()
+                .int()
+                .min(1)
+                .max(CHAT_LARGE_UPLOAD_MAX_PARTS),
+              etag: z.string().min(1).max(200),
+            }),
+          )
+          .min(1)
+          .max(CHAT_LARGE_UPLOAD_MAX_PARTS)
+          .optional(),
       }),
 
       // === RESPONSE ===
@@ -108,6 +127,11 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "post.response.remaining.content" as const,
         schema: z.number().int(),
+      }),
+      failedChatNames: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.failed.content",
+        schema: z.string().optional(),
       }),
       folderId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

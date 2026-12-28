@@ -16,31 +16,31 @@ export const translations: typeof enTranslations = {
     title: "Chatverlauf importieren",
     titleShort: "Chats importieren",
     description:
-      "Importiert deinen ChatGPT- oder Claude-Verlauf aus der Exportdatei (conversations.json). Jede Unterhaltung wird ein privater Thread in einem Ordner, mit den Originalzeitstempeln. Ein erneuter Import derselben Datei überspringt, was schon da ist. Kostenlos, ohne KI-Aufrufe.",
+      "Importiere deine ChatGPT- oder Claude-Verläufe als ZIP-Datei oder conversations.json. Die Chats landen mit ihren ursprünglichen Zeitangaben in einem privaten Ordner. Beim erneuten Import entstehen keine Duplikate.",
     intro:
       "Nimm deinen ChatGPT- und Claude-Verlauf mit. Und rede unzensiert weiter.",
-    supported:
-      "Lade conversations.json aus deinem Export hoch. ZIP-Dateien werden nicht gelesen: vorher entpacken.",
+    supported: "Du kannst eine ZIP-Datei oder conversations.json auswählen.",
     howTo: {
       title: "So kommst du an deinen Export",
       chatgpt:
-        "ChatGPT: Einstellungen, Datenkontrollen, Daten exportieren. Link aus der Mail öffnen, entpacken, conversations.json wählen.",
+        "ChatGPT: Fordere den Datenexport in den Einstellungen unter Datenkontrollen an. Lade die Datei über den Link in der E-Mail herunter.",
       claude:
-        "Claude: Einstellungen, Datenschutz, Daten exportieren. Link aus der Mail öffnen, entpacken, conversations.json wählen.",
+        "Claude: Fordere den Datenexport in den Datenschutzeinstellungen an. Lade die Datei über den Link in der E-Mail herunter.",
       privacy:
-        "Alles landet in deinem privaten Ordner. Bilder und Dateien erscheinen als kurzer Hinweis, nichts wird nachgeladen.",
+        "Deine Chats landen in einem privaten Ordner. Bilder und Anhänge erscheinen als Texthinweise. Die hochgeladene Datei löschen wir nach der Verarbeitung.",
     },
     conversations: {
-      label: "Exportdatei (conversations.json)",
+      label: "Chat-Exportdatei",
       description:
-        "conversations.json von ChatGPT oder Claude. Das Format wird automatisch erkannt. Bis 50 MB.",
+        "Die Datei und die entpackten Chatdaten dürfen jeweils bis zu {{limit}} MiB groß sein.",
       validation: {
-        required: "Wähle deine conversations.json aus",
-        tooLarge: "Datei zu groß. Maximal 50 MB.",
+        required: "Wähle eine ZIP-Datei oder conversations.json aus.",
+        tooLarge:
+          "Die Datei oder die entpackten Chatdaten überschreiten {{limit}} MiB.",
       },
     },
     picker: {
-      prompt: "conversations.json hier ablegen oder Datei auswählen",
+      prompt: "Exportdatei hier ablegen oder auswählen",
       choose: "Datei auswählen",
       change: "Datei wechseln",
       clear: "Datei entfernen",
@@ -63,7 +63,10 @@ export const translations: typeof enTranslations = {
       attachmentUnnamed: "[Anhang nicht importiert]",
       truncated: "[Nachricht beim Import gekürzt]",
     },
+    uploading: "Datei wird hochgeladen … {{percent}} %",
     result: {
+      skippedNames: "Übersprungene Chats",
+      unnamed: "Chat {{position}} ohne Titel",
       imported: "Aus {{source}} importiert: {{count}}. Jetzt gehören sie dir.",
       nothingNew:
         "Nichts Neues. Alles aus dieser {{source}}-Datei ist schon da.",
@@ -84,11 +87,16 @@ export const translations: typeof enTranslations = {
       description: "Dein Chatverlauf liegt in deinem privaten Ordner",
     },
     errors: {
+      invalidZip:
+        "Die ZIP-Datei lässt sich nicht öffnen. Lade den Export erneut herunter oder wähle conversations.json aus.",
+      missingConversations:
+        "In dieser ZIP-Datei fehlt conversations.json. Wähle einen Export aus ChatGPT oder Claude.",
       validation: {
         title: "Ungültige Datei",
         description: "Prüfe die Datei und versuche es erneut",
       },
-      tooLarge: "Datei zu groß. Maximal 50 MB.",
+      tooLarge:
+        "Die Datei oder die entpackten Chatdaten überschreiten {{limit}} MiB.",
       zip: "Das ist das ZIP-Archiv. Entpacke es und lade conversations.json hoch.",
       invalidJson:
         "Diese Datei ist kein gültiges JSON. Lade conversations.json hoch.",

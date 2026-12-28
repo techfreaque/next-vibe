@@ -26,6 +26,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   type ResponseType,
+  success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -33,20 +34,35 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { mimeTypeFromFileName } from "../incognito/file-type-from-name";
 import definitions, {
+  type ChatUploadCompleteRequestOutput,
   type ChatUploadCompleteResponseOutput,
   type ChatUploadPartResponseOutput,
 } from "./definition";
 
-export async function uploadLargeChatFile(params: {
+interface ChatFileUploadParams {
   file: File;
   threadId: string;
   rootFolderId: DefaultFolderId;
   user: JwtPayloadType;
   logger: EndpointLogger;
   locale: CountryLanguage;
-}): Promise<ResponseType<ChatUploadCompleteResponseOutput>> {
-  const { file, threadId, rootFolderId, user, logger, locale } = params;
-  const startedAt = performance.now();
+  purpose?: "chat-import";
+  onProgress?: (uploadedBytes: number) => void;
+}
+
+export async function uploadChatFileParts(
+  params: ChatFileUploadParams,
+): Promise<ResponseType<ChatUploadCompleteRequestOutput>> {
+  const {
+    file,
+    threadId,
+    rootFolderId,
+    user,
+    logger,
+    locale,
+    purpose,
+    onProgress,
+  } = params;
   const mimeType =
     file.type.split(";", 1)[0]?.trim() ||
     mimeTypeFromFileName(file.name) ||
@@ -61,6 +77,7 @@ export async function uploadLargeChatFile(params: {
       filename: file.name,
       mimeType,
       size: file.size,
+      ...(purpose && { purpose }),
     },
     undefined,
     locale,
@@ -110,12 +127,25 @@ export async function uploadLargeChatFile(params: {
       return stored;
     }
     parts.push({ partNumber, etag: stored.data.etag });
+    onProgress?.(offset + chunk.size);
+  }
+  return success({ uploadToken, parts });
+}
+
+export async function uploadLargeChatFile(
+  params: Omit<ChatFileUploadParams, "purpose">,
+): Promise<ResponseType<ChatUploadCompleteResponseOutput>> {
+  const { file, user, logger, locale } = params;
+  const startedAt = performance.now();
+  const uploaded = await uploadChatFileParts(params);
+  if (!uploaded.success) {
+    return uploaded;
   }
   const completed = await apiClient.mutate(
     definitions.PATCH,
     logger,
     user,
-    { uploadToken, parts },
+    uploaded.data,
     undefined,
     locale,
     UNSENT_RETRY,
@@ -123,7 +153,7 @@ export async function uploadLargeChatFile(params: {
   if (completed.success) {
     logger.debug("Large chat upload finished", {
       size: file.size,
-      partCount,
+      partCount: uploaded.data.parts.length,
       durationMs: Math.round(performance.now() - startedAt),
     });
   }

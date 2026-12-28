@@ -16,31 +16,29 @@ export const translations: typeof enTranslations = {
     title: "चैट हिस्ट्री इम्पोर्ट करें",
     titleShort: "चैट इम्पोर्ट करें",
     description:
-      "अपनी ChatGPT या Claude हिस्ट्री उनकी एक्सपोर्ट फ़ाइल (conversations.json) से इम्पोर्ट करें। हर बातचीत एक फ़ोल्डर में प्राइवेट थ्रेड बनती है, असली समय के साथ। वही फ़ाइल दोबारा इम्पोर्ट करने पर जो पहले से है वह छोड़ दिया जाता है। मुफ़्त, कोई AI कॉल नहीं।",
+      "ChatGPT या Claude की चैट हिस्ट्री ZIP या conversations.json से इम्पोर्ट करें। चैट अपनी मूल तारीखों के साथ एक निजी फ़ोल्डर में आ जाएँगी। वही फ़ाइल दोबारा इम्पोर्ट करने पर पुरानी चैट की कॉपी नहीं बनेगी।",
     intro:
       "अपनी ChatGPT और Claude हिस्ट्री साथ लाएँ। और बिना सेंसरशिप के बात जारी रखें।",
-    supported:
-      "अपने एक्सपोर्ट से conversations.json अपलोड करें। ZIP फ़ाइल नहीं पढ़ी जाती: पहले अनज़िप करें।",
+    supported: "आप ZIP या conversations.json फ़ाइल चुन सकते हैं।",
     howTo: {
       title: "अपना एक्सपोर्ट कैसे पाएँ",
       chatgpt:
-        "ChatGPT: Settings, Data controls, Export data. मेल का लिंक खोलें, अनज़िप करें, conversations.json चुनें।",
+        "ChatGPT की सेटिंग में डेटा कंट्रोल खोलें और डेटा एक्सपोर्ट माँगें। ईमेल में मिले लिंक से फ़ाइल डाउनलोड करें।",
       claude:
-        "Claude: Settings, Privacy, Export data. मेल का लिंक खोलें, अनज़िप करें, conversations.json चुनें।",
+        "Claude की प्राइवेसी सेटिंग में डेटा एक्सपोर्ट माँगें। ईमेल में मिले लिंक से फ़ाइल डाउनलोड करें।",
       privacy:
-        "सब कुछ आपके प्राइवेट फ़ोल्डर में जाता है। इमेज और फ़ाइलें एक छोटे नोट के रूप में दिखती हैं, कुछ भी डाउनलोड नहीं होता।",
+        "आपकी चैट एक निजी फ़ोल्डर में जाएँगी। तस्वीरों और अटैचमेंट की जगह एक नोट दिखेगा। काम पूरा होने पर हम अपलोड की गई फ़ाइल मिटा देते हैं।",
     },
     conversations: {
-      label: "एक्सपोर्ट फ़ाइल (conversations.json)",
-      description:
-        "ChatGPT या Claude की conversations.json. फ़ॉर्मेट अपने आप पहचाना जाता है। 50 MB तक।",
+      label: "चैट एक्सपोर्ट की फ़ाइल",
+      description: "फ़ाइल और ZIP से निकली चैट, दोनों की सीमा {{limit}} MiB है।",
       validation: {
-        required: "अपनी conversations.json फ़ाइल चुनें",
-        tooLarge: "फ़ाइल बहुत बड़ी है। सीमा 50 MB है।",
+        required: "ZIP या conversations.json फ़ाइल चुनें।",
+        tooLarge: "फ़ाइल या ZIP से निकली चैट {{limit}} MiB से बड़ी हैं।",
       },
     },
     picker: {
-      prompt: "conversations.json यहाँ छोड़ें या फ़ाइल चुनें",
+      prompt: "एक्सपोर्ट फ़ाइल यहाँ छोड़ें या चुनें",
       choose: "फ़ाइल चुनें",
       change: "फ़ाइल बदलें",
       clear: "फ़ाइल हटाएँ",
@@ -63,7 +61,10 @@ export const translations: typeof enTranslations = {
       attachmentUnnamed: "[अटैचमेंट इम्पोर्ट नहीं हुआ]",
       truncated: "[इम्पोर्ट के समय मैसेज छोटा किया गया]",
     },
+    uploading: "फ़ाइल अपलोड हो रही है… {{percent}}%",
     result: {
+      skippedNames: "छोड़ी गई चैट",
+      unnamed: "बिना शीर्षक वाली चैट {{position}}",
       imported: "{{source}} से इम्पोर्ट हुईं: {{count}}। अब ये आपकी हैं।",
       nothingNew: "कुछ नया नहीं। इस {{source}} फ़ाइल का सब कुछ पहले से यहाँ है।",
       stats:
@@ -83,11 +84,15 @@ export const translations: typeof enTranslations = {
       description: "आपकी चैट हिस्ट्री आपके प्राइवेट फ़ोल्डर में है",
     },
     errors: {
+      invalidZip:
+        "ZIP फ़ाइल नहीं खुली। एक्सपोर्ट फिर से डाउनलोड करें या conversations.json चुनें।",
+      missingConversations:
+        "इस ZIP में conversations.json नहीं है। ChatGPT या Claude से मिला एक्सपोर्ट चुनें।",
       validation: {
         title: "अमान्य फ़ाइल",
         description: "फ़ाइल जाँचें और फिर से कोशिश करें",
       },
-      tooLarge: "फ़ाइल बहुत बड़ी है। सीमा 50 MB है।",
+      tooLarge: "फ़ाइल या ZIP से निकली चैट {{limit}} MiB से बड़ी हैं।",
       zip: "यह ZIP आर्काइव है। इसे अनज़िप करें और conversations.json अपलोड करें।",
       invalidJson: "यह फ़ाइल सही JSON नहीं है। conversations.json अपलोड करें।",
       unknownFormat:

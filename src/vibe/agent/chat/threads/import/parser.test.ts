@@ -4,6 +4,9 @@
  */
 
 import { describe, expect, it } from "bun:test";
+import { zipSync } from "fflate";
+
+import { readImportText } from "./archive";
 
 import {
   CHAT_IMPORT_MAX_BYTES,
@@ -11,7 +14,6 @@ import {
 } from "./constants";
 import { ChatImportSource } from "./enum";
 import {
-  decodeImportInput,
   parseChatExport,
   stableImportUuid,
 } from "./parser";
@@ -289,33 +291,44 @@ describe("parseChatExport: limits and errors", () => {
   });
 });
 
-describe("decodeImportInput", () => {
-  it("passes raw JSON through and decodes base64 uploads", () => {
-    const json = '[{"uuid":"x"}]';
-    expect(decodeImportInput(`﻿${json}`)).toEqual({ ok: true, text: json });
-    expect(decodeImportInput(Buffer.from(json).toString("base64"))).toEqual({
-      ok: true,
-      text: json,
+describe("chat import file decoding", () => {
+  it("reads numbered conversation entries and ignores other ZIP contents", () => {
+    const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
+    const archive = zipSync({
+      "conversations-002.json": encode('[{"id":"second"}]'),
+      "conversations-001.json": encode('[{"id":"first"}]'),
+      "other.json": encode('{"ignored":true}'),
     });
-    expect(
-      decodeImportInput(
-        `data:application/json;base64,${Buffer.from(json).toString("base64")}`,
-      ),
-    ).toEqual({ ok: true, text: json });
+    expect(readImportText(archive)).toEqual({
+      ok: true,
+      texts: ['[{"id":"first"}]', '[{"id":"second"}]'],
+    });
   });
 
-  it("flags zip archives, junk and oversized input", () => {
-    const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]).toString(
-      "base64",
-    );
-    expect(decodeImportInput(zip)).toEqual({ ok: false, reason: "zip" });
-    expect(decodeImportInput(Buffer.from("hello").toString("base64"))).toEqual({
+  it("rejects an oversized file and a ZIP with no conversations", () => {
+    expect(readImportText(new Uint8Array(CHAT_IMPORT_MAX_BYTES + 1))).toEqual({
       ok: false,
-      reason: "invalidJson",
+      reason: "tooLarge",
     });
-    expect(
-      decodeImportInput(`[${" ".repeat(CHAT_IMPORT_MAX_BYTES)}]`),
-    ).toEqual({ ok: false, reason: "tooLarge" });
+    expect(readImportText(zipSync({ "manifest.json": new Uint8Array() }))).toEqual({
+      ok: false,
+      reason: "missingConversations",
+    });
+  });
+
+  it("names a malformed conversation without dropping its neighbour", () => {
+    const broken = `{"name":"Broken travel notes","chat_messages":false,"extra":${"[".repeat(10_000)}null${"]".repeat(10_000)}}`;
+    const valid = JSON.stringify({
+      name: "Travel notes",
+      chat_messages: [{ sender: "human", text: "Hello" }],
+    });
+    const parsed = parseChatExport(`[${broken},${valid}]`, placeholders);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) {
+      return;
+    }
+    expect(parsed.conversations).toHaveLength(1);
+    expect(parsed.skipped).toEqual([{ title: "Broken travel notes", position: 1 }]);
   });
 });
 

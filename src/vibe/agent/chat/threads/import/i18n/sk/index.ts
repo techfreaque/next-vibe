@@ -16,31 +16,30 @@ export const translations: typeof enTranslations = {
     title: "Importovať históriu chatov",
     titleShort: "Importovať chaty",
     description:
-      "Importuje tvoju históriu z ChatGPT alebo Claude zo súboru exportu (conversations.json). Každá konverzácia sa stane súkromným vláknom v jednom priečinku, s pôvodnými časmi. Opätovný import toho istého súboru preskočí, čo už existuje. Zadarmo, bez volaní AI.",
+      "Prenes si históriu z ChatGPT alebo Claude zo súboru ZIP či conversations.json. Chaty sa uložia do súkromného priečinka s pôvodnými dátumami. Pri opakovanom importe sa už uložené chaty preskočia.",
     intro:
       "Prines si históriu z ChatGPT a Claude. A pokračuj v rozhovore bez cenzúry.",
-    supported:
-      "Nahraj conversations.json zo svojho exportu. ZIP súbory sa nečítajú: najprv rozbaľ.",
+    supported: "Vyber súbor ZIP alebo conversations.json.",
     howTo: {
       title: "Ako získať export",
       chatgpt:
-        "ChatGPT: Nastavenia, Ovládanie údajov, Exportovať údaje. Otvor odkaz z e-mailu, rozbaľ, vyber conversations.json.",
+        "ChatGPT: V nastaveniach správy údajov požiadaj o export. Súbor si stiahni z odkazu v e-maile.",
       claude:
-        "Claude: Nastavenia, Súkromie, Exportovať údaje. Otvor odkaz z e-mailu, rozbaľ, vyber conversations.json.",
+        "Claude: V nastaveniach súkromia požiadaj o export. Súbor si stiahni z odkazu v e-maile.",
       privacy:
-        "Všetko skončí v tvojom súkromnom priečinku. Obrázky a súbory sa zobrazia ako krátka poznámka, nič sa nesťahuje.",
+        "Chaty sa uložia do súkromného priečinka. Namiesto obrázkov a príloh uvidíš krátku poznámku. Nahraný súbor po spracovaní vymažeme.",
     },
     conversations: {
-      label: "Súbor exportu (conversations.json)",
+      label: "Súbor s históriou chatov",
       description:
-        "conversations.json z ChatGPT alebo Claude. Formát rozpoznáme automaticky. Do 50 MB.",
+        "Súbor aj chaty po rozbalení archívu môžu mať najviac {{limit}} MiB.",
       validation: {
-        required: "Vyber svoj súbor conversations.json",
-        tooLarge: "Súbor je príliš veľký. Limit je 50 MB.",
+        required: "Vyber súbor ZIP alebo conversations.json.",
+        tooLarge: "Súbor alebo rozbalené chaty presahujú {{limit}} MiB.",
       },
     },
     picker: {
-      prompt: "Presuň sem conversations.json alebo vyber súbor",
+      prompt: "Presuň sem súbor s históriou alebo ho vyber",
       choose: "Vybrať súbor",
       change: "Zmeniť súbor",
       clear: "Odstrániť súbor",
@@ -63,7 +62,10 @@ export const translations: typeof enTranslations = {
       attachmentUnnamed: "[Príloha nebola importovaná]",
       truncated: "[Správa skrátená pri importe]",
     },
+    uploading: "Nahráva sa súbor… {{percent}} %",
     result: {
+      skippedNames: "Preskočené chaty",
+      unnamed: "Chat {{position}} bez názvu",
       imported: "Importované z {{source}}: {{count}}. Sú už tvoje.",
       nothingNew: "Nič nové. Všetko z tohto súboru {{source}} už tu je.",
       stats:
@@ -83,11 +85,15 @@ export const translations: typeof enTranslations = {
       description: "Tvoja história chatov je v súkromnom priečinku",
     },
     errors: {
+      invalidZip:
+        "ZIP sa nepodarilo otvoriť. Stiahni si export znova alebo vyber conversations.json.",
+      missingConversations:
+        "V súbore ZIP chýba conversations.json. Vyber export z ChatGPT alebo Claude.",
       validation: {
         title: "Neplatný súbor",
         description: "Skontroluj súbor a skús to znova",
       },
-      tooLarge: "Súbor je príliš veľký. Limit je 50 MB.",
+      tooLarge: "Súbor alebo rozbalené chaty presahujú {{limit}} MiB.",
       zip: "To je ZIP archív. Rozbaľ ho a nahraj conversations.json.",
       invalidJson: "Tento súbor nie je platný JSON. Nahraj conversations.json.",
       unknownFormat:

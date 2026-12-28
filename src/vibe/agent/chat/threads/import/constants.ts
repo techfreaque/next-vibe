@@ -6,10 +6,8 @@
 export const CHAT_IMPORT_ALIAS = "chat-import" as const;
 
 /** Decoded file size limit (a ChatGPT/Claude conversations.json). */
-export const CHAT_IMPORT_MAX_BYTES = 50 * 1024 * 1024;
-/** Same limit as base64 (web upload) plus room for a data URL prefix. */
-export const CHAT_IMPORT_MAX_INPUT_CHARS =
-  Math.ceil(CHAT_IMPORT_MAX_BYTES / 3) * 4 + 64;
+export const CHAT_IMPORT_MAX_MIB = 50;
+export const CHAT_IMPORT_MAX_BYTES = CHAT_IMPORT_MAX_MIB * 1024 * 1024;
 
 /** New threads created per run. The rest is picked up by the next run. */
 export const CHAT_IMPORT_MAX_CONVERSATIONS = 1000;

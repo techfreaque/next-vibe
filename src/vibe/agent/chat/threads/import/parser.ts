@@ -18,7 +18,6 @@ import { z } from "zod";
 
 import {
   CHAT_IMPORT_MAX_BYTES,
-  CHAT_IMPORT_MAX_INPUT_CHARS,
   CHAT_IMPORT_MAX_MESSAGE_CHARS,
   CHAT_IMPORT_MAX_MESSAGES,
   CHAT_IMPORT_MAX_TITLE_CHARS,
@@ -65,10 +64,11 @@ export type ParseExportResult =
       conversations: ParsedConversation[];
       /** Conversations in the file without a single importable message. */
       empty: number;
+      skipped: Array<{ title: string; position: number }>;
     }
   | {
       ok: false;
-      reason: "tooLarge" | "zip" | "invalidJson";
+      reason: "tooLarge" | "invalidJson";
     }
   | {
       ok: false;
@@ -164,63 +164,9 @@ const claudeConversationSchema = z.object({
   chat_messages: z.array(claudeMessageSchema.nullable().catch(null)),
 });
 
-/** A file is an array of conversations; a single conversation is accepted too. */
-function fileSchema<T>(conversation: z.ZodType<T>): z.ZodType<Array<T | null>> {
-  const item = conversation.nullable().catch(null);
-  return z.union([z.array(item), conversation.transform((one) => [one])]);
-}
-
-const chatGptFileSchema = fileSchema(chatGptConversationSchema);
-const claudeFileSchema = fileSchema(claudeConversationSchema);
-
 type ChatGptConversation = z.infer<typeof chatGptConversationSchema>;
 type ChatGptMessage = z.infer<typeof chatGptMessageSchema>;
 type ClaudeConversation = z.infer<typeof claudeConversationSchema>;
-
-// ─── Input decoding ─────────────────────────────────────────────────────────
-
-export type DecodeInputResult =
-  | { ok: true; text: string }
-  | { ok: false; reason: "tooLarge" | "zip" | "invalidJson" };
-
-/**
- * Turn what the client sent into JSON text: raw JSON (CLI `--conversations-file`,
- * MCP) or base64 file bytes (web upload, optionally with a data URL prefix).
- */
-export function decodeImportInput(input: string): DecodeInputResult {
-  if (input.length > CHAT_IMPORT_MAX_INPUT_CHARS) {
-    return { ok: false, reason: "tooLarge" };
-  }
-  const trimmed = stripBom(input).trim();
-  if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
-    return Buffer.byteLength(trimmed, "utf8") > CHAT_IMPORT_MAX_BYTES
-      ? { ok: false, reason: "tooLarge" }
-      : { ok: true, text: trimmed };
-  }
-  const base64 = trimmed.replace(/^data:[a-z0-9./+;=-]{0,80};base64,/i, "");
-  if (!/^[A-Za-z0-9+/=\s_-]+$/.test(base64.slice(0, 4096))) {
-    return { ok: false, reason: "invalidJson" };
-  }
-  const bytes = Buffer.from(base64, "base64");
-  if (bytes.length > CHAT_IMPORT_MAX_BYTES) {
-    return { ok: false, reason: "tooLarge" };
-  }
-  // "PK\x03\x04": a zip archive (the whole export instead of conversations.json).
-  if (
-    bytes.length >= 4 &&
-    bytes[0] === 0x50 &&
-    bytes[1] === 0x4b &&
-    bytes[2] === 0x03 &&
-    bytes[3] === 0x04
-  ) {
-    return { ok: false, reason: "zip" };
-  }
-  const decoded = stripBom(bytes.toString("utf8")).trim();
-  if (!decoded.startsWith("[") && !decoded.startsWith("{")) {
-    return { ok: false, reason: "invalidJson" };
-  }
-  return { ok: true, text: decoded };
-}
 
 function stripBom(value: string): string {
   return value.codePointAt(0) === 0xfeff ? value.slice(1) : value;
@@ -228,58 +174,115 @@ function stripBom(value: string): string {
 
 // ─── Entry point ────────────────────────────────────────────────────────────
 
-/** Parse a decoded export file. Format is auto-detected. */
+/** Parse decoded conversation JSON. The uploaded file path runs this in its worker. */
 export function parseChatExport(
   rawText: string,
   placeholders: ChatImportPlaceholders,
 ): ParseExportResult {
-  if (Buffer.byteLength(rawText, "utf8") > CHAT_IMPORT_MAX_BYTES) {
-    return { ok: false, reason: "tooLarge" };
-  }
-  const jsonResult = parseJsonText(rawText);
-  if (!jsonResult.ok) {
-    return { ok: false, reason: "invalidJson" };
-  }
-  const json = jsonResult.value;
-  const chatGptItems = (parseWith(json, chatGptFileSchema) ?? []).filter(
-    (c): c is ChatGptConversation => c !== null,
-  );
-  const claudeItems = (parseWith(json, claudeFileSchema) ?? []).filter(
-    (c): c is ClaudeConversation => c !== null,
-  );
+  return parseChatExportFiles([rawText], placeholders);
+}
 
-  if (chatGptItems.length === 0 && claudeItems.length === 0) {
-    return { ok: false, reason: "unknownFormat", shape: describeShape(json) };
+export function parseChatExportFiles(
+  texts: readonly string[],
+  placeholders: ChatImportPlaceholders,
+): ParseExportResult {
+  let bytes = 0;
+  const items: JsonValue[] = [];
+  let shape: ExportShape | undefined;
+  for (const rawText of texts) {
+    bytes += Buffer.byteLength(rawText, "utf8");
+    if (bytes > CHAT_IMPORT_MAX_BYTES) {
+      return { ok: false, reason: "tooLarge" };
+    }
+    const parsed = parseJsonText(stripBom(rawText));
+    if (!parsed.ok) {
+      return { ok: false, reason: "invalidJson" };
+    }
+    shape ??= describeShape(parsed.value);
+    if (Array.isArray(parsed.value)) {
+      for (const item of parsed.value) {
+        items.push(item);
+      }
+    } else {
+      items.push(parsed.value);
+    }
+  }
+
+  let chatGptCount = 0;
+  let claudeCount = 0;
+  for (const item of items) {
+    if (!isConversationLike(item)) {
+      continue;
+    }
+    chatGptCount += Number(Object.hasOwn(item, "mapping"));
+    claudeCount += Number(Object.hasOwn(item, "chat_messages"));
+  }
+  if (chatGptCount + claudeCount === 0) {
+    return {
+      ok: false,
+      reason: "unknownFormat",
+      shape: shape ?? describeShape(items),
+    };
   }
 
   const source =
-    chatGptItems.length >= claudeItems.length
+    chatGptCount >= claudeCount
       ? ChatImportSource.CHATGPT
       : ChatImportSource.CLAUDE;
-  const parsed =
-    source === ChatImportSource.CHATGPT
-      ? chatGptItems.map((c) => fromChatGpt(c, placeholders))
-      : claudeItems.map((c) => fromClaude(c, placeholders));
-
-  const conversations = parsed.filter(
-    (c): c is ParsedConversation => c !== null,
-  );
-  return {
-    ok: true,
-    source,
-    conversations,
-    empty: parsed.length - conversations.length,
-  };
+  const conversations: ParsedConversation[] = [];
+  let recognized = false;
+  const skipped: Array<{ title: string; position: number }> = [];
+  for (const [index, item] of items.entries()) {
+    let conversation: ParsedConversation | null = null;
+    if (source === ChatImportSource.CHATGPT) {
+      const checked = chatGptConversationSchema.safeParse(item);
+      if (checked.success) {
+        recognized = true;
+        conversation = fromChatGpt(checked.data, placeholders);
+      }
+    } else {
+      const checked = claudeConversationSchema.safeParse(item);
+      if (checked.success) {
+        recognized = true;
+        conversation = fromClaude(checked.data, placeholders);
+      }
+    }
+    if (conversation) {
+      conversations.push(conversation);
+    } else {
+      const title = isConversationLike(item) ? (item.title ?? item.name) : null;
+      skipped.push({
+        title: typeof title === "string" ? buildTitle(title, []) : "",
+        position: index + 1,
+      });
+    }
+  }
+  if (!recognized) {
+    return {
+      ok: false,
+      reason: "unknownFormat",
+      shape: shape ?? describeShape(items),
+    };
+  }
+  return { ok: true, source, conversations, empty: skipped.length, skipped };
 }
 
-const jsonValueSchema = z.json();
-type JsonValue = z.infer<typeof jsonValueSchema>;
+function isConversationLike(
+  json: JsonValue,
+): json is Record<string, JsonValue> {
+  return json !== null && typeof json === "object" && !Array.isArray(json);
+}
+
+type JsonValue = z.infer<ReturnType<typeof z.json>>;
+// JSON.parse establishes the input shape. The provider schema checks each row
+// separately, so a deeply nested field in one chat cannot reject its siblings.
+const parsedJsonValue = z.custom<JsonValue>();
 
 function parseJsonText(
   raw: string,
 ): { ok: true; value: JsonValue } | { ok: false } {
   try {
-    const parsed = jsonValueSchema.safeParse(JSON.parse(raw));
+    const parsed = parsedJsonValue.safeParse(JSON.parse(raw));
     if (!parsed.success) {
       return { ok: false };
     }
@@ -312,11 +315,6 @@ function describeShape(json: JsonValue): ExportShape {
       EXPORT_CONVERSATION_KEYS.includes(key),
     ),
   };
-}
-
-function parseWith<T>(json: JsonValue, schema: z.ZodType<T>): T | null {
-  const result = schema.safeParse(json);
-  return result.success ? result.data : null;
 }
 
 // ─── ChatGPT ────────────────────────────────────────────────────────────────
@@ -482,6 +480,7 @@ function buildConversation(params: {
   const messages: ParsedChatMessage[] = [];
   // Strictly increasing timestamps keep the order stable in every view.
   let previous = conversationStart?.getTime() ?? null;
+  let firstMessageTime: number | null = null;
   for (const message of params.messages) {
     if (messages.length >= CHAT_IMPORT_MAX_MESSAGES) {
       break;
@@ -491,6 +490,9 @@ function buildConversation(params: {
       continue;
     }
     const own = toDate(message.time)?.getTime() ?? null;
+    if (messages.length === 0) {
+      firstMessageTime = own;
+    }
     let stamp = own ?? (previous === null ? Date.now() : previous + 1);
     if (previous !== null && stamp <= previous && messages.length > 0) {
       stamp = previous + 1;
@@ -520,7 +522,7 @@ function buildConversation(params: {
       params.sourceId?.trim() ||
       createHash("sha256")
         .update(
-          `${params.title ?? ""}\n${createdAt.toISOString()}\n${first.content}`,
+          `${params.title ?? ""}\n${conversationStart || firstMessageTime !== null ? createdAt.toISOString() : ""}\n${first.content}`,
         )
         .digest("hex"),
     title: buildTitle(params.title, messages),

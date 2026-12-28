@@ -16,31 +16,30 @@ export const translations: typeof enTranslations = {
     title: "Importuj historię czatów",
     titleShort: "Importuj czaty",
     description:
-      "Importuj historię z ChatGPT lub Claude z pliku eksportu (conversations.json). Każda rozmowa staje się prywatnym wątkiem w jednym folderze, z oryginalnymi datami. Ponowny import tego samego pliku pomija to, co już jest. Za darmo, bez wywołań AI.",
+      "Przenieś historię z ChatGPT lub Claude z pliku ZIP albo conversations.json. Rozmowy zachowają daty i trafią do prywatnego folderu. Ponowny import pominie rozmowy, które już masz.",
     intro:
       "Zabierz ze sobą historię z ChatGPT i Claude. I rozmawiaj dalej, bez cenzury.",
-    supported:
-      "Wgraj conversations.json ze swojego eksportu. Pliki ZIP nie są czytane: najpierw rozpakuj.",
+    supported: "Możesz użyć pliku ZIP albo conversations.json.",
     howTo: {
       title: "Jak zdobyć eksport",
       chatgpt:
-        "ChatGPT: Ustawienia, Kontrola danych, Eksportuj dane. Otwórz link z maila, rozpakuj, wybierz conversations.json.",
+        "ChatGPT: W ustawieniach zarządzania danymi zamów eksport i pobierz plik z linku w wiadomości e-mail.",
       claude:
-        "Claude: Ustawienia, Prywatność, Eksportuj dane. Otwórz link z maila, rozpakuj, wybierz conversations.json.",
+        "Claude: Zamów eksport w ustawieniach prywatności i pobierz plik z linku w wiadomości e-mail.",
       privacy:
-        "Wszystko trafia do Twojego prywatnego folderu. Obrazy i pliki pojawiają się jako krótka notka, nic nie jest pobierane.",
+        "Rozmowy trafią do prywatnego folderu. W miejscu obrazów i załączników zobaczysz krótką informację. Po przetworzeniu usuniemy przesłany plik.",
     },
     conversations: {
-      label: "Plik eksportu (conversations.json)",
+      label: "Plik z historią rozmów",
       description:
-        "conversations.json z ChatGPT lub Claude. Format rozpoznamy sami. Do 50 MB.",
+        "Zarówno plik, jak i rozmowy po rozpakowaniu ZIP mogą mieć do {{limit}} MiB.",
       validation: {
-        required: "Wybierz swój plik conversations.json",
-        tooLarge: "Plik za duży. Limit to 50 MB.",
+        required: "Wybierz plik ZIP lub conversations.json.",
+        tooLarge: "Plik lub rozpakowane rozmowy przekraczają {{limit}} MiB.",
       },
     },
     picker: {
-      prompt: "Upuść tutaj conversations.json lub wybierz plik",
+      prompt: "Przeciągnij tu plik z historią lub go wybierz",
       choose: "Wybierz plik",
       change: "Zmień plik",
       clear: "Usuń plik",
@@ -63,7 +62,10 @@ export const translations: typeof enTranslations = {
       attachmentUnnamed: "[Załącznik nie został zaimportowany]",
       truncated: "[Wiadomość skrócona przy imporcie]",
     },
+    uploading: "Przesyłanie pliku… {{percent}}%",
     result: {
+      skippedNames: "Pominięte rozmowy",
+      unnamed: "Rozmowa {{position}} bez tytułu",
       imported: "Zaimportowano z {{source}}: {{count}}. Są już u Ciebie.",
       nothingNew: "Nic nowego. Wszystko z tego pliku {{source}} już tu jest.",
       stats:
@@ -83,11 +85,15 @@ export const translations: typeof enTranslations = {
       description: "Twoja historia czatów jest w prywatnym folderze",
     },
     errors: {
+      invalidZip:
+        "Nie udało się otworzyć pliku ZIP. Pobierz eksport jeszcze raz lub wybierz conversations.json.",
+      missingConversations:
+        "W tym pliku ZIP brakuje conversations.json. Wybierz eksport z ChatGPT lub Claude.",
       validation: {
         title: "Nieprawidłowy plik",
         description: "Sprawdź plik i spróbuj ponownie",
       },
-      tooLarge: "Plik za duży. Limit to 50 MB.",
+      tooLarge: "Plik lub rozpakowane rozmowy przekraczają {{limit}} MiB.",
       zip: "To archiwum ZIP. Rozpakuj je i wgraj conversations.json.",
       invalidJson:
         "Ten plik nie jest poprawnym JSON-em. Wgraj conversations.json.",

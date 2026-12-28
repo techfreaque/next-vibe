@@ -7,6 +7,7 @@
 
 "use client";
 
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
 import { Div, type DivDragEvent } from "next-vibe/ui/components/div";
@@ -39,27 +40,26 @@ import {
   useWidgetDisabled,
   useWidgetForm,
   useWidgetIsSubmitting,
+  useWidgetLocale,
+  useWidgetLogger,
+  useWidgetOnSubmit,
   useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useCallback, useMemo, useRef, useState } from "react";
 
-import { CHAT_IMPORT_MAX_BYTES } from "./constants";
+import { uploadChatFileParts } from "../../uploads/client";
+import { CHAT_IMPORT_MAX_BYTES, CHAT_IMPORT_MAX_MIB } from "./constants";
 import type definition from "./definition";
 import type { ChatImportPostResponseOutput } from "./definition";
 
 interface CustomWidgetProps {
   field: (typeof definition.POST)["fields"];
-}
-
-interface SelectedFileMeta {
-  name: string;
-  size: number;
 }
 
 export function formatFileSize(bytes: number): string {
@@ -127,6 +127,11 @@ function ImportResult({
             failed: result.failed,
           })}
         </Span>
+        {!!result.failedChatNames && (
+          <Span className="whitespace-pre-wrap break-words">
+            {t("post.result.skippedNames")} {result.failedChatNames}
+          </Span>
+        )}
         {result.remaining > 0 && (
           <Span className="font-medium text-foreground">
             {t("post.result.remaining", { remaining: result.remaining })}
@@ -159,16 +164,21 @@ export function ChatImportContainer({ field }: CustomWidgetProps): JSX.Element {
   const responseOnly = useWidgetResponseOnly();
   const isDisabled = useWidgetDisabled();
   const isSubmitting = useWidgetIsSubmitting() ?? false;
-  const isBusy = isDisabled || isSubmitting;
+  const [uploadedBytes, setUploadedBytes] = useState<number | null>(null);
+  const uploadPending = useRef(false);
+  const isUploading = uploadedBytes !== null;
+  const isBusy = isDisabled || isSubmitting || isUploading;
+  const locale = useWidgetLocale();
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const submit = useWidgetOnSubmit();
   const form = useWidgetForm<typeof definition.POST>();
   const { t: tField } = useWidgetContext();
   const t = useWidgetTranslation<typeof definition.POST>();
   const emptyField = useMemo(() => ({}), []);
 
   const fileInputRef = useRef<InputRefObject>(null);
-  const [selectedFile, setSelectedFile] = useState<SelectedFileMeta | null>(
-    null,
-  );
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [dismissedResponse, setDismissedResponse] =
     useState<ReturnType<typeof useWidgetResponse>>(undefined);
@@ -183,14 +193,21 @@ export function ChatImportContainer({ field }: CustomWidgetProps): JSX.Element {
     }
   }, [isBusy]);
 
-  const readFile = useCallback(
-    (file: File | undefined, onChange: (value: string) => void): void => {
+  const selectFile = useCallback(
+    (file: File | undefined): void => {
       if (!file) {
+        return;
+      }
+      if (file.size === 0 || !/\.(?:json|zip)$/i.test(file.name)) {
+        setSelectedFile(null);
+        form?.setError("conversations", {
+          type: "manual",
+          message: "post.conversations.validation.required",
+        });
         return;
       }
       if (file.size > CHAT_IMPORT_MAX_BYTES) {
         setSelectedFile(null);
-        form?.setValue("conversations", "", { shouldValidate: false });
         form?.setError("conversations", {
           type: "manual",
           message: "post.conversations.validation.tooLarge",
@@ -198,22 +215,54 @@ export function ChatImportContainer({ field }: CustomWidgetProps): JSX.Element {
         return;
       }
       form?.clearErrors("conversations");
-      setSelectedFile({ name: file.name, size: file.size });
-      const reader = new FileReader();
-      reader.addEventListener("load", (): void => {
-        const raw = typeof reader.result === "string" ? reader.result : "";
-        const commaIndex = raw.indexOf(",");
-        const base64 = commaIndex >= 0 ? raw.slice(commaIndex + 1) : raw;
-        onChange(base64);
-      });
-      reader.addEventListener("error", (): void => {
-        setSelectedFile(null);
-        onChange("");
-      });
-      reader.readAsDataURL(file);
+      setSelectedFile(file);
     },
     [form],
   );
+
+  const handleInputChange = useCallback(
+    (e: InputChangeEvent<"file">): void => {
+      selectFile(e.target.files?.[0]);
+    },
+    [selectFile],
+  );
+
+  const handleImport = useCallback(async (): Promise<void> => {
+    if (!form || !submit || !selectedFile || isBusy || uploadPending.current) {
+      return;
+    }
+    uploadPending.current = true;
+    setUploadedBytes(0);
+    try {
+      const uploaded = await uploadChatFileParts({
+        file: selectedFile,
+        // The server assigns a private temporary namespace for import uploads.
+        threadId: "00000000-0000-4000-8000-000000000000",
+        rootFolderId: DefaultFolderId.PRIVATE,
+        purpose: "chat-import",
+        logger,
+        user,
+        locale,
+        onProgress: setUploadedBytes,
+      });
+      if (!uploaded.success) {
+        form.setError("conversations", {
+          type: "manual",
+          message: uploaded.message,
+        });
+        return;
+      }
+      form.clearErrors("conversations");
+      form.setValue("uploadToken", uploaded.data.uploadToken, {
+        shouldDirty: true,
+      });
+      form.setValue("parts", uploaded.data.parts, { shouldDirty: true });
+      submit();
+    } finally {
+      uploadPending.current = false;
+      setUploadedBytes(null);
+    }
+  }, [form, isBusy, locale, logger, selectedFile, submit, user]);
 
   const handleDragOver = useCallback(
     (e: DivDragEvent): void => {
@@ -244,7 +293,11 @@ export function ChatImportContainer({ field }: CustomWidgetProps): JSX.Element {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
-    form?.reset({ conversations: "" });
+    form?.reset({
+      conversations: undefined,
+      uploadToken: undefined,
+      parts: undefined,
+    });
     form?.clearErrors();
   }, [form, response]);
 
@@ -265,9 +318,17 @@ export function ChatImportContainer({ field }: CustomWidgetProps): JSX.Element {
     <WidgetShell>
       <Div className="flex flex-row gap-2">
         <NavigateButtonWidget field={children.backButton} />
-        <SubmitButtonWidget<typeof definition.POST>
-          field={children.submitButton}
-        />
+        <Button
+          type="button"
+          className="ml-auto"
+          disabled={isBusy || !selectedFile}
+          onClick={() => void handleImport()}
+        >
+          <Upload className="mr-2 h-4 w-4" />
+          {isSubmitting
+            ? t("post.submitButton.loadingText")
+            : t("post.submitButton.label")}
+        </Button>
       </Div>
 
       <Div className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -284,6 +345,13 @@ export function ChatImportContainer({ field }: CustomWidgetProps): JSX.Element {
         </Ul>
       </Div>
 
+      {isUploading && selectedFile && (
+        <Span aria-live="polite" className="text-sm text-muted-foreground">
+          {t("post.uploading", {
+            percent: Math.floor((uploadedBytes * 100) / selectedFile.size),
+          })}
+        </Span>
+      )}
       <FormAlertWidget field={emptyField} />
 
       {form && (
@@ -291,17 +359,13 @@ export function ChatImportContainer({ field }: CustomWidgetProps): JSX.Element {
           control={form.control}
           name="conversations"
           render={({ field: formField, fieldState }) => {
-            const handleInputChange = (e: InputChangeEvent<"file">): void => {
-              readFile(e.target.files?.[0], formField.onChange);
-            };
-
             const handleDrop = (e: DivDragEvent): void => {
               e.preventDefault();
               setIsDragging(false);
               if (isBusy) {
                 return;
               }
-              readFile(e.dataTransfer.files[0], formField.onChange);
+              selectFile(e.dataTransfer.files[0]);
             };
 
             const handleClear = (e: ButtonMouseEvent): void => {
@@ -324,7 +388,9 @@ export function ChatImportContainer({ field }: CustomWidgetProps): JSX.Element {
                     {t("post.conversations.label")}
                   </FormLabel>
                   <Span className="text-xs text-muted-foreground">
-                    {t("post.conversations.description")}
+                    {t("post.conversations.description", {
+                      limit: CHAT_IMPORT_MAX_MIB,
+                    })}
                   </Span>
                 </Div>
 
@@ -340,7 +406,9 @@ export function ChatImportContainer({ field }: CustomWidgetProps): JSX.Element {
                     // focuses this control and reads its inline error (prod
                     // 521a8801: with display:none the form found no field to
                     // focus and fell back to a form-level alert).
-                    className="sr-only"
+                    // Override the shared input's dimensions so its clipped
+                    // box cannot widen the desktop or phone layout.
+                    className="sr-only h-px w-px border-0 p-0"
                     onBlur={formField.onBlur}
                     onChange={handleInputChange}
                   />
@@ -425,7 +493,16 @@ export function ChatImportContainer({ field }: CustomWidgetProps): JSX.Element {
                 {fieldState.error && (
                   <Div className="flex items-center gap-1.5 text-destructive">
                     <AlertCircle className="h-4 w-4 shrink-0" />
-                    <FormMessage t={tField} />
+                    {fieldState.error.message ===
+                    "post.conversations.validation.tooLarge" ? (
+                      <Span>
+                        {t("post.conversations.validation.tooLarge", {
+                          limit: CHAT_IMPORT_MAX_MIB,
+                        })}
+                      </Span>
+                    ) : (
+                      <FormMessage t={tField} />
+                    )}
                   </Div>
                 )}
               </FormItem>

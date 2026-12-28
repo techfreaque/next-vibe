@@ -14,30 +14,29 @@ export const translations = {
     title: "Import chat history",
     titleShort: "Import chats",
     description:
-      "Import your ChatGPT or Claude history from their export file (conversations.json). Every conversation becomes a private thread in one folder, with original timestamps. Importing the same file again skips what is already here. Free, no AI calls.",
+      "Choose a ZIP export or conversations.json from ChatGPT or Claude. Your chats go into a private folder with their original timestamps. You can import the same file again without creating duplicates.",
     intro: "Bring your ChatGPT and Claude history. Keep talking, uncensored.",
-    supported:
-      "Upload conversations.json from your export. Zip files are not read: unzip first.",
+    supported: "ZIP exports and conversations.json are supported.",
     howTo: {
       title: "Get your export",
       chatgpt:
-        "ChatGPT: Settings, Data controls, Export data. Open the mail link, unzip, pick conversations.json.",
+        "ChatGPT: In Settings, open Data Controls and request a data export. Download the file from the email.",
       claude:
-        "Claude: Settings, Privacy, Export data. Open the mail link, unzip, pick conversations.json.",
+        "Claude: In Settings, open Privacy and request a data export. Download the file from the email.",
       privacy:
-        "Everything lands in your private folder. Images and files show as a short note, nothing gets fetched.",
+        "Your chats go into a private folder. Images and attachments appear as text notes. We delete the uploaded file after processing it.",
     },
     conversations: {
-      label: "Export file (conversations.json)",
+      label: "Chat export file",
       description:
-        "ChatGPT or Claude conversations.json. Format is detected automatically. Up to 50 MB.",
+        "The file and the conversation data inside a ZIP can each be up to {{limit}} MiB.",
       validation: {
-        required: "Pick your conversations.json file",
-        tooLarge: "File too large. The limit is 50 MB.",
+        required: "Choose a ZIP export or conversations.json.",
+        tooLarge: "The file or its conversation data exceeds {{limit}} MiB.",
       },
     },
     picker: {
-      prompt: "Drop conversations.json here, or choose a file",
+      prompt: "Drop an export here or choose a file",
       choose: "Choose file",
       change: "Change file",
       clear: "Remove file",
@@ -60,7 +59,10 @@ export const translations = {
       attachmentUnnamed: "[Attachment not imported]",
       truncated: "[Message shortened on import]",
     },
+    uploading: "Uploading file… {{percent}}%",
     result: {
+      skippedNames: "Skipped conversations",
+      unnamed: "Untitled conversation {{position}}",
       imported: "Imported from {{source}}: {{count}}. They are yours now.",
       nothingNew:
         "Nothing new. Everything from this {{source}} file is already here.",
@@ -81,11 +83,15 @@ export const translations = {
       description: "Your chat history is in your private folder",
     },
     errors: {
+      invalidZip:
+        "This ZIP could not be opened. Download the export again or choose conversations.json.",
+      missingConversations:
+        "This ZIP contains no conversations.json file. Choose the export from ChatGPT or Claude.",
       validation: {
         title: "Invalid file",
         description: "Check the file and try again",
       },
-      tooLarge: "File too large. The limit is 50 MB.",
+      tooLarge: "The file or its conversation data exceeds {{limit}} MiB.",
       zip: "That is the zip archive. Unzip it and upload conversations.json.",
       invalidJson: "This file is not valid JSON. Upload conversations.json.",
       unknownFormat:

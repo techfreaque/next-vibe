@@ -16,31 +16,30 @@ export const translations: typeof enTranslations = {
     title: "Importa la cronologia chat",
     titleShort: "Importa chat",
     description:
-      "Importa la tua cronologia di ChatGPT o Claude dal file di esportazione (conversations.json). Ogni conversazione diventa un thread privato in una cartella, con le date originali. Importare di nuovo lo stesso file salta ciò che c'è già. Gratis, senza chiamate all'IA.",
+      "Porta qui le tue chat di ChatGPT o Claude usando il file ZIP o conversations.json. Le conversazioni conservano le date originali e finiscono in una cartella privata. Puoi importare di nuovo lo stesso file senza duplicati.",
     intro:
       "Porta con te la cronologia di ChatGPT e Claude. E continua a parlare, senza censura.",
-    supported:
-      "Carica conversations.json dalla tua esportazione. I file ZIP non vengono letti: prima estrai.",
+    supported: "Puoi scegliere il file ZIP oppure conversations.json.",
     howTo: {
       title: "Come ottenere l'esportazione",
       chatgpt:
-        "ChatGPT: Impostazioni, Controlli dati, Esporta dati. Apri il link nella mail, estrai, scegli conversations.json.",
+        "ChatGPT: apri le impostazioni dei dati e richiedi l’esportazione. Scarica il file dal link nell’email.",
       claude:
-        "Claude: Impostazioni, Privacy, Esporta dati. Apri il link nella mail, estrai, scegli conversations.json.",
+        "Claude: richiedi l’esportazione nelle impostazioni della privacy. Scarica il file dal link nell’email.",
       privacy:
-        "Tutto finisce nella tua cartella privata. Immagini e file compaiono come una breve nota, non viene scaricato nulla.",
+        "Le chat finiscono in una cartella privata. Al posto di immagini e allegati vedrai una nota. Eliminiamo il file caricato dopo averlo elaborato.",
     },
     conversations: {
-      label: "File di esportazione (conversations.json)",
+      label: "File di esportazione delle chat",
       description:
-        "conversations.json di ChatGPT o Claude. Il formato viene riconosciuto da solo. Fino a 50 MB.",
+        "Il file e le conversazioni estratte dallo ZIP possono pesare fino a {{limit}} MiB ciascuno.",
       validation: {
-        required: "Scegli il tuo file conversations.json",
-        tooLarge: "File troppo grande. Il limite è 50 MB.",
+        required: "Scegli un file ZIP o conversations.json.",
+        tooLarge: "Il file o le conversazioni estratte superano {{limit}} MiB.",
       },
     },
     picker: {
-      prompt: "Trascina qui conversations.json oppure scegli un file",
+      prompt: "Trascina qui il file di esportazione o selezionalo",
       choose: "Scegli file",
       change: "Cambia file",
       clear: "Rimuovi file",
@@ -63,7 +62,10 @@ export const translations: typeof enTranslations = {
       attachmentUnnamed: "[Allegato non importato]",
       truncated: "[Messaggio accorciato durante l'import]",
     },
+    uploading: "Caricamento del file… {{percent}}%",
     result: {
+      skippedNames: "Conversazioni saltate",
+      unnamed: "Conversazione {{position}} senza titolo",
       imported: "Importate da {{source}}: {{count}}. Ora sono tue.",
       nothingNew:
         "Niente di nuovo. Tutto ciò che c'è in questo file {{source}} è già qui.",
@@ -84,11 +86,15 @@ export const translations: typeof enTranslations = {
       description: "La tua cronologia chat è nella tua cartella privata",
     },
     errors: {
+      invalidZip:
+        "Impossibile aprire il file ZIP. Scarica di nuovo l’esportazione o scegli conversations.json.",
+      missingConversations:
+        "Lo ZIP non contiene conversations.json. Scegli un’esportazione di ChatGPT o Claude.",
       validation: {
         title: "File non valido",
         description: "Controlla il file e riprova",
       },
-      tooLarge: "File troppo grande. Il limite è 50 MB.",
+      tooLarge: "Il file o le conversazioni estratte superano {{limit}} MiB.",
       zip: "Questo è l'archivio ZIP. Estrailo e carica conversations.json.",
       invalidJson: "Questo file non è JSON valido. Carica conversations.json.",
       unknownFormat:

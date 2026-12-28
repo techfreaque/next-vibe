@@ -21,6 +21,7 @@ const SIGNATURE_SHAPE = /^[0-9a-f]{64}$/;
 
 const uploadSessionSchema = z.object({
   threadId: z.string().min(1).max(200),
+  purpose: z.literal("chat-import").optional(),
   fileId: z.string().min(1).max(100),
   storedFilename: z.string().min(1).max(300),
   uploadId: z.string().min(1).max(1024),

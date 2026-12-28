@@ -10,6 +10,8 @@
 
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import {
   ErrorResponseTypes,
@@ -18,12 +20,15 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { attachmentMimeType } from "../incognito/file-type-from-name";
 import { isAllowedFileType } from "../incognito/file-utils";
-import { getStorageAdapter } from "../storage/index";
+import { type FileMetadata, getStorageAdapter } from "../storage/index";
+import { enqueueStoragePurge } from "../storage/storage-purge/enqueue";
+import { CHAT_IMPORT_MAX_BYTES } from "../threads/import/constants";
 import {
   CHAT_LARGE_UPLOAD_PART_BYTES,
   CHAT_LARGE_UPLOAD_SESSION_HOURS,
@@ -114,19 +119,37 @@ export class ChatUploadsRepository {
     logger: EndpointLogger,
     t: ChatUploadsT,
   ): Promise<ResponseType<ChatUploadStartResponseOutput>> {
-    const resolvedMimeType =
-      attachmentMimeType(data.filename, data.mimeType) ?? data.mimeType;
-    if (!isAllowedFileType(resolvedMimeType)) {
+    const isImport = data.purpose === "chat-import";
+    if (isImport && user.isPublic) {
+      return fail({
+        message: t("start.errors.unauthorized.description"),
+        errorType: ErrorResponseTypes.UNAUTHORIZED,
+      });
+    }
+    const importMimeType = /\.zip$/i.test(data.filename)
+      ? "application/zip"
+      : /\.json$/i.test(data.filename)
+        ? "application/json"
+        : null;
+    const resolvedMimeType = isImport
+      ? importMimeType
+      : (attachmentMimeType(data.filename, data.mimeType) ?? data.mimeType);
+    if (
+      !resolvedMimeType ||
+      (!isImport && !isAllowedFileType(resolvedMimeType))
+    ) {
       logger.info(`${LOG_TAG} Refused file type`, {
-        mimeType: resolvedMimeType,
+        mimeType: data.mimeType,
         size: data.size,
       });
       return fail({
-        message: t("errors.fileTypeNotAllowed", { fileType: resolvedMimeType }),
+        message: t("errors.fileTypeNotAllowed", { fileType: data.mimeType }),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
-    const maxBytes = maxPreUploadBytes(resolvedMimeType);
+    const maxBytes = isImport
+      ? CHAT_IMPORT_MAX_BYTES
+      : maxPreUploadBytes(resolvedMimeType);
     if (data.size > maxBytes) {
       logger.info(`${LOG_TAG} Refused oversized file`, {
         mimeType: resolvedMimeType,
@@ -138,17 +161,22 @@ export class ChatUploadsRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
-    const owner = uploadOwner(user, data.rootFolderId);
+    const owner = uploadOwner(
+      user,
+      isImport ? DefaultFolderId.PRIVATE : data.rootFolderId,
+    );
+    const threadId = isImport ? `chat-import-${randomUUID()}` : data.threadId;
     const partCount = largeUploadPartCount(data.size);
     try {
       const target = await getStorageAdapter().startMultipartUpload({
         filename: data.filename,
         mimeType: resolvedMimeType,
-        threadId: data.threadId,
+        threadId,
         ...ownerMetadata(owner),
       });
       const uploadToken = encodeUploadSessionToken({
         ...target,
+        purpose: data.purpose,
         filename: data.filename,
         mimeType: resolvedMimeType,
         size: data.size,
@@ -252,6 +280,78 @@ export class ChatUploadsRepository {
     logger: EndpointLogger,
     t: ChatUploadsT,
   ): Promise<ResponseType<ChatUploadCompleteResponseOutput>> {
+    const result = await ChatUploadsRepository.completeStored(
+      data,
+      user,
+      logger,
+      t,
+    );
+    if (!result.success) {
+      return result;
+    }
+    const stored = result.data;
+    return success({
+      fileUrl: stored.url,
+      fileId: stored.metadata.id,
+      filename: stored.metadata.originalFilename,
+      mimeType: stored.metadata.mimeType,
+      size: stored.metadata.size,
+    });
+  }
+
+  static async consumeImport<T>(
+    data: ChatUploadCompleteRequestOutput,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: ChatUploadsT,
+    consume: (metadata: FileMetadata) => Promise<ResponseType<T>>,
+  ): Promise<ResponseType<T>> {
+    if (user.isPublic) {
+      return fail({
+        message: t("complete.errors.unauthorized.description"),
+        errorType: ErrorResponseTypes.UNAUTHORIZED,
+      });
+    }
+    const result = await ChatUploadsRepository.completeStored(
+      data,
+      user,
+      logger,
+      t,
+      "chat-import",
+    );
+    if (!result.success) {
+      return result;
+    }
+    const { metadata } = result.data;
+    const adapter = getStorageAdapter();
+    try {
+      return await consume(metadata);
+    } finally {
+      try {
+        await adapter.deleteFileContent(metadata);
+        await adapter.deleteFileMetadata(metadata);
+      } catch (error) {
+        logger.error(
+          `${LOG_TAG} Could not delete temporary import upload`,
+          parseError(error),
+        );
+        await enqueueStoragePurge(db, {
+          reason: "fileDeletion",
+          userId: user.id,
+          leadIds: [],
+          threadIds: [`${metadata.threadId}/${metadata.filename}`],
+        });
+      }
+    }
+  }
+
+  private static async completeStored(
+    data: ChatUploadCompleteRequestOutput,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: ChatUploadsT,
+    purpose?: UploadSession["purpose"],
+  ): Promise<ResponseType<{ url: string; metadata: FileMetadata }>> {
     const session = ChatUploadsRepository.readSession(
       data.uploadToken,
       user,
@@ -260,6 +360,12 @@ export class ChatUploadsRepository {
     );
     if (!session.success) {
       return session;
+    }
+    if (session.data.purpose !== purpose) {
+      return fail({
+        message: t("errors.sessionInvalid"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
     }
     const numbers = new Set(data.parts.map((part) => part.partNumber));
     if (
@@ -302,13 +408,7 @@ export class ChatUploadsRepository {
         mimeType: session.data.mimeType,
         size: stored.metadata.size,
       });
-      return success({
-        fileUrl: stored.url,
-        fileId: stored.fileId,
-        filename: stored.metadata.originalFilename,
-        mimeType: stored.metadata.mimeType,
-        size: stored.metadata.size,
-      });
+      return success(stored);
     } catch (error) {
       const parsed = parseError(error);
       if (isMultipartUploadGoneError(error instanceof Error ? error : parsed)) {

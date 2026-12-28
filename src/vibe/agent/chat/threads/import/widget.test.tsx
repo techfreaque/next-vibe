@@ -36,6 +36,8 @@ const ALL_LOCALES: readonly CountryLanguage[] = [
   "it-IT",
   "sk-SK",
   "hi-IN",
+  "id-ID",
+  "pt-BR",
 ];
 
 const TEST_USER: JwtPrivatePayloadType = {
@@ -105,7 +107,7 @@ describe("ChatImportContainer widget", () => {
     // its inline error through aria-describedby.
     expect(html).toMatch(/<input[^>]*type="file"[^>]*class="[^"]*sr-only/);
     expect(html).toMatch(/<input[^>]*type="file"[^>]*name="conversations"/);
-    expect(html).toContain('accept=".json,application/json"');
+    expect(html).toContain('accept=".json,.zip,application/json,application/zip"');
     expect(html).toContain(t("post.picker.prompt"));
     expect(html).toContain(t("post.picker.choose"));
     expect(html).not.toContain(t("post.result.importAnother"));
@@ -185,7 +187,7 @@ describe("ChatImportContainer widget", () => {
     expect(formatFileSize(2 * 1024 * 1024)).toBe("2.0 MB");
   });
 
-  it("provides native non-empty translations without em dashes in all 8 locales", () => {
+  it("provides native non-empty translations without em dashes in all ten locales", () => {
     const requiredKeys = [
       "post.picker.prompt",
       "post.picker.choose",
