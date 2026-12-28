@@ -4,24 +4,14 @@
 
 "use client";
 
-import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import {
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "next-vibe/ui/components/form/form";
-import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
-import { Info } from "next-vibe/ui/components/icons/Info";
+import { FormField } from "next-vibe/ui/components/form/form";
 import { X } from "next-vibe/ui/components/icons/X";
-import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 import { useMemo } from "react";
 
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
-import { cn } from "../../../_shared/cn";
 import type { ReactFormFieldProps } from "../../../_shared/react-types";
 import type { StringWidgetSchema } from "../../../_shared/schema-constraints";
 import type { FieldUsageConfig } from "../../../_shared/types";
@@ -37,7 +27,7 @@ import {
   buildIsoCountryOptions,
   CountryCombobox,
 } from "../_shared/country-combobox";
-import { FieldInfoTooltip } from "../_shared/field-info-tooltip";
+import { FieldFrame } from "../_shared/field-frame";
 import { getFieldStyleClassName } from "../_shared/styling";
 import { getFieldValidationState } from "../_shared/validation";
 import type { CountrySelectFieldWidgetConfig } from "./types";
@@ -72,7 +62,6 @@ export function CountrySelectFieldWidget<
     return <Div>{widgetT("widgets.formField.requiresContext")}</Div>;
   }
   const theme = getTheme(field.theme);
-  const descriptionStyle = theme.descriptionStyle;
   const isRequired = !field.schema.isOptional();
   const canClear = !isRequired && field.schema.safeParse("").success;
 
@@ -87,92 +76,58 @@ export function CountrySelectFieldWidget<
           isRequired,
         );
         const styleClassName = getFieldStyleClassName(validationState, theme);
-        const { style } = theme;
 
         return (
-          <FormItem
-            className={cn(styleClassName.containerClassName, field.className)}
+          <FieldFrame
+            label={field.label ? t(field.label) : undefined}
+            description={
+              field.description ? t(field.description) : undefined
+            }
+            required={isRequired}
+            theme={theme}
+            styles={styleClassName}
+            className={field.className}
+            t={t}
           >
-            <Div className="flex flex-col gap-1">
-              <Div className="flex flex-row items-center gap-1.5">
-                <FormLabel
-                  className={cn(
-                    styleClassName.labelClassName,
-                    "flex items-center gap-1.5",
-                  )}
-                >
-                  <Span>{field.label && t(field.label)}</Span>
-                  {field.label && style === "asterisk" && isRequired && (
-                    <Span className="text-info font-bold">*</Span>
-                  )}
-                  {field.description && descriptionStyle === "tooltip" && (
-                    <FieldInfoTooltip
-                      text={t(field.description)}
-                      label={field.label ? t(field.label) : undefined}
-                    />
-                  )}
-                </FormLabel>
-                {style === "badge" && isRequired && (
-                  <Badge
-                    variant="secondary"
-                    className="text-xs px-2 py-0.5 bg-info/10 text-info border-info/20"
+            {() => (
+              <Div className="flex items-center gap-2">
+                <Div className="min-w-0 flex-1">
+                  <CountryCombobox
+                    locale={locale}
+                    options={countryOptions}
+                    value={
+                      formField.value !== undefined && formField.value !== null
+                        ? String(formField.value)
+                        : undefined
+                    }
+                    onChange={(value) => formField.onChange(value)}
+                    placeholder={
+                      field.placeholder ? t(field.placeholder) : undefined
+                    }
+                    disabled={isDisabled || field.disabled || field.readonly}
+                    name={formField.name}
+                    triggerRef={formField.ref}
+                    className={styleClassName.inputClassName}
+                    useFormControl
+                  />
+                </Div>
+                {canClear && formField.value && field.label && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    disabled={isDisabled || field.disabled || field.readonly}
+                    aria-label={widgetT("widgets.formFields.entityPicker.clear", {
+                      label: t(field.label),
+                    })}
+                    onClick={() => formField.onChange("")}
                   >
-                    {widgetT("widgets.formFields.common.required")}
-                  </Badge>
+                    <X className="size-4" aria-hidden="true" />
+                  </Button>
                 )}
               </Div>
-              {field.description && descriptionStyle === "inline" && (
-                <Div className={styleClassName.inlineDescriptionClassName}>
-                  <Info className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" />
-                  <Span>{t(field.description)}</Span>
-                </Div>
-              )}
-            </Div>
-
-            <Div className="flex items-center gap-2">
-              <Div className="min-w-0 flex-1">
-                <CountryCombobox
-                  locale={locale}
-                  options={countryOptions}
-                  value={
-                    formField.value !== undefined && formField.value !== null
-                      ? String(formField.value)
-                      : undefined
-                  }
-                  onChange={(value) => formField.onChange(value)}
-                  placeholder={
-                    field.placeholder ? t(field.placeholder) : undefined
-                  }
-                  disabled={isDisabled || field.disabled || field.readonly}
-                  name={formField.name}
-                  triggerRef={formField.ref}
-                  className={styleClassName.inputClassName}
-                  useFormControl
-                />
-              </Div>
-              {canClear && formField.value && field.label && (
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  disabled={isDisabled || field.disabled || field.readonly}
-                  aria-label={widgetT("widgets.formFields.entityPicker.clear", {
-                    label: t(field.label),
-                  })}
-                  onClick={() => formField.onChange("")}
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </Button>
-              )}
-            </Div>
-
-            {fieldState.error && (
-              <Div className={styleClassName.errorClassName}>
-                <AlertCircle className="h-4 w-4" />
-                <FormMessage t={t} />
-              </Div>
             )}
-          </FormItem>
+          </FieldFrame>
         );
       }}
     />

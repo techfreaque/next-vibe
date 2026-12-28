@@ -98,12 +98,6 @@ export function BooleanFieldWidget<
                           ? t(field.label)
                           : null}
                     </Span>
-                    {field.description && descriptionStyle === "tooltip" && (
-                      <FieldInfoTooltip
-                        text={t(field.description)}
-                        label={field.label ? t(field.label) : undefined}
-                      />
-                    )}
                     {field.description && descriptionStyle === "inline" && (
                       <Div className="flex items-center gap-1">
                         <Info className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
@@ -113,6 +107,12 @@ export function BooleanFieldWidget<
                       </Div>
                     )}
                   </FormLabel>
+                  {field.description && descriptionStyle === "tooltip" && (
+                    <FieldInfoTooltip
+                      text={t(field.description)}
+                      label={field.label ? t(field.label) : undefined}
+                    />
+                  )}
                 </Div>
               ) : (
                 <Div className="flex items-center space-x-3 py-2">
@@ -126,14 +126,9 @@ export function BooleanFieldWidget<
                     />
                   </FormControl>
                   {switchLabel && (
+                    <>
                     <FormLabel className="text-sm font-normal cursor-pointer leading-relaxed flex items-center gap-1.5">
                       <Span>{t(switchLabel)}</Span>
-                      {field.description && descriptionStyle === "tooltip" && (
-                        <FieldInfoTooltip
-                          text={t(field.description)}
-                          label={field.label ? t(field.label) : undefined}
-                        />
-                      )}
                       {field.description && descriptionStyle === "inline" && (
                         <Div className="flex items-center gap-1">
                           <Info className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
@@ -143,6 +138,13 @@ export function BooleanFieldWidget<
                         </Div>
                       )}
                     </FormLabel>
+                    {field.description && descriptionStyle === "tooltip" && (
+                      <FieldInfoTooltip
+                        text={t(field.description)}
+                        label={field.label ? t(field.label) : undefined}
+                      />
+                    )}
+                    </>
                   )}
                 </Div>
               )}

@@ -207,6 +207,9 @@ export function EntityPickerFieldWidget<
   const resolvedLabel = pickerFieldLabel(
     field.label ? tField(field.label) : fieldName,
   );
+  const selectLabel = widgetT("widgets.formFields.entityPicker.selectLabel", {
+    label: pickerButtonLabel(resolvedLabel, locale),
+  });
   const listToolName = resolvedEndpoint
     ? getPreferredToolName(resolvedEndpoint)
     : "";
@@ -242,6 +245,7 @@ export function EntityPickerFieldWidget<
             ? "text-xs h-7 px-2 shrink-0 text-muted-foreground hover:text-foreground"
             : "h-10 w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
         }
+        aria-label={!isFilled && field.emptyLabel ? selectLabel : undefined}
         onClick={handleOpen}
       >
         {isFilled ? (
@@ -251,9 +255,7 @@ export function EntityPickerFieldWidget<
             {/* eslint-disable-next-line i18n/no-literal-string */}
             <Span className="text-base leading-none opacity-50">+</Span>
             <Span className="min-w-0 truncate">
-              {widgetT("widgets.formFields.entityPicker.selectLabel", {
-                label: pickerButtonLabel(resolvedLabel, locale),
-              })}
+              {field.emptyLabel ? tField(field.emptyLabel) : selectLabel}
             </Span>
           </>
         )}

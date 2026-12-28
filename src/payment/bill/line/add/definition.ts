@@ -147,6 +147,7 @@ const { POST } = createEndpoint({
         label: "dimensionId.label" as const,
         description: "dimensionId.description" as const,
         placeholder: "dimensionId.placeholder" as const,
+        emptyLabel: "dimensionId.placeholder" as const,
         columns: 12,
         schema: z.uuid().optional(),
       }),

@@ -43,4 +43,6 @@ export interface EntityPickerFieldWidgetConfig<
    * Falls back to "name" / "title" / "label" / "id".
    */
   labelField?: string;
+  /** What an empty field means, shown in place of "Select ...". */
+  emptyLabel?: NoInfer<TKey>;
 }

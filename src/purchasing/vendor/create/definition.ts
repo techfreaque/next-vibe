@@ -213,6 +213,7 @@ const { POST } = createEndpoint({
         label: "defaultTaxRate.label",
         description: "defaultTaxRate.description",
         placeholder: "defaultTaxRate.placeholder",
+        emptyLabel: "defaultTaxRate.placeholder" as const,
         columns: 6,
         schema: z.uuid().optional(),
         listEndpoint: async () =>

@@ -102,6 +102,7 @@ const { PATCH } = createEndpoint({
         label: "fields.deliveryPartnerId.label" as const,
         description: "fields.deliveryPartnerId.description" as const,
         placeholder: "fields.deliveryPartnerId.placeholder" as const,
+        emptyLabel: "fields.deliveryPartnerId.placeholder" as const,
         columns: 6,
         schema: z.uuid().nullable().optional(),
       }),

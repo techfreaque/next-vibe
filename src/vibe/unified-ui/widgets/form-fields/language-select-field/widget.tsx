@@ -4,17 +4,10 @@
 
 "use client";
 
-import { Badge } from "next-vibe/ui/components/badge";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "next-vibe/ui/components/form/form";
-import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
-import { Info } from "next-vibe/ui/components/icons/Info";
+import { FormField } from "next-vibe/ui/components/form/form";
+import { X } from "next-vibe/ui/components/icons/X";
 import {
   Select,
   SelectContent,
@@ -22,10 +15,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "next-vibe/ui/components/select";
-import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
+import type { CountryLanguage } from "../../../../core/i18n/core/config";
+import { stableIntlLocale } from "../../../../core/i18n/core/language-utils";
 import { cn } from "../../../_shared/cn";
 import type { ReactFormFieldProps } from "../../../_shared/react-types";
 import type { StringWidgetSchema } from "../../../_shared/schema-constraints";
@@ -38,24 +32,48 @@ import {
 } from "../../../_shared/use-widget-context";
 import { scopedTranslation as unifiedInterfaceScopedTranslation } from "../../../hooks/i18n";
 import { getTheme } from "../_shared/constants";
-import { FieldInfoTooltip } from "../_shared/field-info-tooltip";
+import { FieldFrame } from "../_shared/field-frame";
 import { getFieldStyleClassName } from "../_shared/styling";
 import { getFieldValidationState } from "../_shared/validation";
 import type { LanguageSelectFieldWidgetConfig } from "./types";
 
-// Common languages
-const LANGUAGES = [
-  { value: "en", label: "English" },
-  { value: "de", label: "German (Deutsch)" },
-  { value: "pl", label: "Polish (Polski)" },
-  { value: "es", label: "Spanish (Español)" },
-  { value: "fr", label: "French (Français)" },
-  { value: "it", label: "Italian (Italiano)" },
-  { value: "pt", label: "Portuguese (Português)" },
-  { value: "zh", label: "Chinese (中文)" },
-  { value: "ja", label: "Japanese (日本語)" },
-  { value: "ko", label: "Korean (한국어)" },
+const LANGUAGE_CODES = [
+  "en",
+  "de",
+  "pl",
+  "es",
+  "fr",
+  "it",
+  "pt",
+  "sk",
+  "hi",
+  "id",
+  "zh",
+  "ja",
+  "ko",
 ];
+
+/** Languages by name in the reader's language; a saved other code stays. */
+function languageOptions(
+  locale: CountryLanguage,
+  current: string,
+): { value: string; label: string }[] {
+  const names = new Intl.DisplayNames([stableIntlLocale(locale)], {
+    type: "language",
+  });
+  const codes =
+    current === "" || LANGUAGE_CODES.includes(current)
+      ? LANGUAGE_CODES
+      : [...LANGUAGE_CODES, current];
+  return codes
+    .map((value) => ({
+      value,
+      label: /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/iu.test(value)
+        ? (names.of(value) ?? value)
+        : value,
+    }))
+    .toSorted((a, b) => a.label.localeCompare(b.label));
+}
 
 export function LanguageSelectFieldWidget<
   TEndpoint extends CreateApiEndpointAny,
@@ -83,8 +101,8 @@ export function LanguageSelectFieldWidget<
     return <Div>{widgetT("widgets.formField.requiresContext")}</Div>;
   }
   const theme = getTheme(field.theme);
-  const descriptionStyle = theme.descriptionStyle;
   const isRequired = !field.schema.isOptional();
+  const canClear = !isRequired && field.schema.safeParse("").success;
 
   return (
     <FormField
@@ -97,85 +115,67 @@ export function LanguageSelectFieldWidget<
           isRequired,
         );
         const styleClassName = getFieldStyleClassName(validationState, theme);
-        const { style } = theme;
+        const current =
+          typeof formField.value === "string" ? formField.value : "";
+        const options = languageOptions(locale, current);
 
         return (
-          <FormItem
-            className={cn(styleClassName.containerClassName, field.className)}
+          <FieldFrame
+            label={field.label ? tField(field.label) : undefined}
+            description={
+              field.description ? tField(field.description) : undefined
+            }
+            required={isRequired}
+            theme={theme}
+            styles={styleClassName}
+            className={field.className}
+            t={tField}
           >
-            <Div className="flex flex-col gap-1">
-              <Div className="flex flex-row items-center gap-1.5">
-                <FormLabel
-                  className={cn(
-                    styleClassName.labelClassName,
-                    "flex items-center gap-1.5",
-                  )}
-                >
-                  <Span>{field.label && tField(field.label)}</Span>
-                  {field.label && style === "asterisk" && isRequired && (
-                    <Span className="text-info font-bold">*</Span>
-                  )}
-                  {field.description && descriptionStyle === "tooltip" && (
-                    <FieldInfoTooltip
-                      text={tField(field.description)}
-                      label={field.label ? tField(field.label) : undefined}
-                    />
-                  )}
-                </FormLabel>
-                {style === "badge" && isRequired && (
-                  <Badge
-                    variant="secondary"
-                    className="text-xs px-2 py-0.5 bg-info/10 text-info border-info/20"
+            {(accessibility) => (
+            <Div className="flex items-center gap-2">
+              <Div className="min-w-0 flex-1">
+                  <Select
+                    onValueChange={(value) => formField.onChange(value)}
+                    value={current}
+                    disabled={isDisabled || field.disabled || field.readonly}
+                    name={formField.name}
                   >
-                    {widgetT("widgets.formFields.common.required")}
-                  </Badge>
-                )}
+                    <SelectTrigger
+                      {...accessibility}
+                      className={cn(styleClassName.inputClassName, "h-10")}
+                    >
+                      <SelectValue
+                        placeholder={
+                          field.placeholder ? tField(field.placeholder) : undefined
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {options.map((language) => (
+                        <SelectItem key={language.value} value={language.value}>
+                          {language.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
               </Div>
-              {field.description && descriptionStyle === "inline" && (
-                <Div className={styleClassName.inlineDescriptionClassName}>
-                  <Info className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" />
-                  <Span>{tField(field.description)}</Span>
-                </Div>
+              {canClear && current && field.label && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  disabled={isDisabled || field.disabled || field.readonly}
+                  aria-label={widgetT("widgets.formFields.entityPicker.clear", {
+                    label: tField(field.label),
+                  })}
+                  onClick={() => formField.onChange("")}
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </Button>
               )}
             </Div>
-
-            <FormControl>
-              <Select
-                onValueChange={(value) => formField.onChange(value)}
-                value={
-                  formField.value !== undefined && formField.value !== null
-                    ? formField.value
-                    : undefined
-                }
-                disabled={isDisabled || field.disabled || field.readonly}
-                name={formField.name}
-              >
-                <SelectTrigger
-                  className={cn(styleClassName.inputClassName, "h-10")}
-                >
-                  <SelectValue
-                    placeholder={
-                      field.placeholder ? tField(field.placeholder) : undefined
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {LANGUAGES.map((language) => (
-                    <SelectItem key={language.value} value={language.value}>
-                      {language.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormControl>
-
-            {fieldState.error && (
-              <Div className={styleClassName.errorClassName}>
-                <AlertCircle className="h-4 w-4" />
-                <FormMessage t={tField} />
-              </Div>
             )}
-          </FormItem>
+          </FieldFrame>
         );
       }}
     />
