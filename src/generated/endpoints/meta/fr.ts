@@ -4663,6 +4663,7 @@ const chunk0: EndpointMeta[] = [
         identity: "id",
         title: "name",
         columns: ["name", "description"],
+        filters: ["search"],
         paging: {
           kind: "page",
           page: "page",
