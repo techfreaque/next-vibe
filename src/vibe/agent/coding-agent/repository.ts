@@ -57,7 +57,6 @@ import {
   nativeCodingState,
   nativeCodingTail,
   nativeCodingThread,
-  nativeCodingWorkspace,
   runNativeCodingAgent,
   steerNativeCodingAgent,
   usesVibeCoder,
@@ -116,7 +115,7 @@ type CodingAgentRouteContext = Parameters<typeof nativeCodingContext>[0] & {
 };
 
 export const CodingAgentRouteRepository = {
-  run: (
+  run: async (
     params: CodingAgentRouteContext & {
       data: RunRequestOutput;
       cronTaskId?: string;
@@ -129,35 +128,35 @@ export const CodingAgentRouteRepository = {
       params.t,
       params.cronTaskId,
       params.toolExecutionContext,
-      nativeCodingContext(params),
+      await nativeCodingContext(params),
     ),
 
-  list: (
+  list: async (
     params: CodingAgentRouteContext & { data: CodingAgentListRequest },
   ): ReturnType<typeof CodingAgentRepository.list> =>
     CodingAgentRepository.list(
       params.data,
       params.t,
-      nativeCodingContext(params),
+      await nativeCodingContext(params),
     ),
 
-  say: (
+  say: async (
     params: CodingAgentRouteContext & { data: CodingAgentSayRequest },
   ): ReturnType<typeof CodingAgentRepository.say> =>
     CodingAgentRepository.say(
       params.data,
       params.t,
       params.toolExecutionContext.abortSignal,
-      nativeCodingContext(params),
+      await nativeCodingContext(params),
     ),
 
-  interrupt: (
+  interrupt: async (
     params: CodingAgentRouteContext & { data: CodingAgentInterruptRequest },
   ): ReturnType<typeof CodingAgentRepository.interrupt> =>
     CodingAgentRepository.interrupt(
       params.data,
       params.t,
-      nativeCodingContext(params),
+      await nativeCodingContext(params),
     ),
 };
 
@@ -1370,24 +1369,15 @@ export async function dispatchCodingAgent(
           ? undefined
           : nativeSaved?.model),
     );
-    const offline = process.env.PCV_SUBAGENTS_OFFLINE === "1";
     // Never start such a turn outside ai-stream instead: it would run without
     // the usage policy and without a saved thread.
     if (
       model instanceof AgentError &&
-      (nativeSaved || (!offline && provider !== CodingAgentProvider.OPEN_CODE))
+      (nativeSaved || provider !== CodingAgentProvider.OPEN_CODE)
     ) {
       return agentFailure(t, model);
     }
-    if (
-      !(model instanceof AgentError) &&
-      (nativeSaved ||
-        (!offline &&
-          nativeCodingWorkspace(
-            nativeContext,
-            resolve(data.cwd ?? process.cwd()),
-          ).ok))
-    ) {
+    if (!(model instanceof AgentError)) {
       const name =
         data.name ??
         (provider === CodingAgentProvider.CLAUDE_CODE

@@ -13,7 +13,6 @@ import {
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { Platform } from "next-vibe/platforms/platforms";
 
 import { ChatModelId } from "../../ai-stream/models";
 import { NativeRunJournal } from "../../ai-stream/providers/native-agent/supervision/journal";
@@ -75,7 +74,7 @@ beforeAll(async () => {
       )
     ).success,
   ).toBe(true);
-});
+}, 60_000); // Applies every migration.
 
 afterAll(async () => {
   process.env.PCV_SUBAGENTS_HOME = previousState;
@@ -131,7 +130,6 @@ async function seed(name: string) {
       logger,
       locale: defaultLocale,
       t,
-      platform: Platform.CLI,
       toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
     });
   };

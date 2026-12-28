@@ -1,5 +1,5 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
@@ -12,7 +12,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { Platform } from "next-vibe/platforms/platforms";
+import { createCliBypassUser } from "next-vibe/platforms/cli/auth/cli-bypass-user";
+import * as cliUser from "next-vibe/platforms/cli/auth/cli-user";
 
 import { ChatModelId } from "../../ai-stream/models";
 import { AiStreamRepository } from "../../ai-stream/repository";
@@ -41,7 +42,6 @@ const user = {
 const savedEnv = {
   PCV_SUBAGENTS_HOME: process.env.PCV_SUBAGENTS_HOME,
   PCV_CODEX_BIN: process.env.PCV_CODEX_BIN,
-  PCV_SUBAGENTS_OFFLINE: process.env.PCV_SUBAGENTS_OFFLINE,
   CODEX_MODEL: process.env.CODEX_MODEL,
   CODEX_EFFORT: process.env.CODEX_EFFORT,
   ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL,
@@ -53,7 +53,6 @@ function actor() {
     user,
     locale: defaultLocale,
     logger,
-    platform: Platform.CLI,
     toolExecutionContext,
   };
 }
@@ -88,7 +87,6 @@ const reply = (threadId: string, text: string) =>
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "coding-native-compat-"));
   process.env.PCV_SUBAGENTS_HOME = dir;
-  delete process.env.PCV_SUBAGENTS_OFFLINE;
   delete process.env.CODEX_MODEL;
   delete process.env.CODEX_EFFORT;
   delete process.env.ANTHROPIC_MODEL;
@@ -169,47 +167,81 @@ const submit = (data: typeof codingEndpoints.POST.types.RequestInput) =>
     t,
   });
 
-it("uses the standalone runtime for a new offline CLI session", async () => {
-  process.env.PCV_SUBAGENTS_OFFLINE = "1";
-  const aborted = AbortSignal.abort();
-  const result = await CodingAgentRouteRepository.run({
-    ...actor(),
-    toolExecutionContext: makeHeadlessContext(aborted, undefined, "UTC"),
-    data: codingEndpoints.POST.requestSchema.parse({
-      name: "offline-review",
+it("runs in any folder the admin names, except credential folders", async () => {
+  const run = (cwd: string) =>
+    submit({
+      name: "elsewhere",
       provider: CodingAgentProvider.CODEX,
-      prompt: "Review the archived log",
-    }),
-    t,
-  });
+      cwd,
+      prompt: "Review this folder",
+    });
 
-  expect(result.success).toBe(false);
+  expect(await run(join(homedir(), ".ssh"))).toMatchObject({ success: false });
   expect(runAi).not.toHaveBeenCalled();
-  expect(serveControl.mock.calls.at(-1)?.[0]).toBe(dir);
+
+  expect(await run(dir)).toMatchObject({
+    success: true,
+    data: { status: "completed", output: "reply: Review this folder" },
+  });
+  expect(runAi.mock.calls.at(-1)?.[0].nativePolicy?.repository).toBe(
+    realpathSync(dir),
+  );
 });
 
-it("reports a standalone run launched outside a repository", async () => {
-  const fixture = join(import.meta.dirname, "fake-codex.fixture.mjs");
-  const bin = join(dir, "fake-codex");
-  writeFileSync(bin, `#!/bin/sh\nexec node "${fixture}" "$@"\n`, { mode: 0o755 });
-  process.env.PCV_CODEX_BIN = bin;
-
-  const result = await submit({
-    name: "standalone",
-    provider: CodingAgentProvider.CODEX,
-    cwd: dir,
-    prompt: "Review this folder",
+for (const [caller, context] of [
+  ["an agent's own tool call", { callerToolCallId: "call-1" }],
+  ["a scheduled task", { cronTaskId: "task-1" }],
+] as const) {
+  it(`sends a launch from ${caller} to ai-stream and lists it there`, async () => {
+    const params = actor();
+    Object.assign(params.toolExecutionContext, context);
+    const result = await CodingAgentRouteRepository.run({
+      ...params,
+      data: codingEndpoints.POST.requestSchema.parse({
+        name: "sub-agent",
+        provider: CodingAgentProvider.CODEX,
+        prompt: "Review the example",
+      }),
+      t,
+    });
+    expect(result).toMatchObject({ success: true });
+    expect(runAi).toHaveBeenCalledTimes(1);
+    expect(
+      await CodingAgentRouteRepository.list({
+        ...params,
+        data: { name: "sub-agent", lines: 0 },
+        t,
+      }),
+    ).toMatchObject({
+      success: true,
+      data: { lastMessage: "reply: Review the example" },
+    });
   });
+}
 
-  expect(result).toMatchObject({
-    success: true,
-    data: {
-      status: "completed",
-      output: expect.stringContaining("Review this folder"),
-      hint: t("codingAgent.run.post.standaloneNotice"),
-    },
-  });
-  expect(runAi).not.toHaveBeenCalled();
+it("runs a local MCP launch as the account the CLI uses", async () => {
+  const getCliUser = spyOn(cliUser, "getCliUser").mockResolvedValue(
+    success(user),
+  );
+  try {
+    const params = { ...actor(), user: createCliBypassUser() };
+    expect((await nativeCompat.nativeCodingContext(params))?.user).toEqual(user);
+
+    getCliUser.mockResolvedValue(
+      fail({
+        message: t("codingAgent.run.post.errors.unauthorized.title"),
+        errorType: ErrorResponseTypes.UNAUTHORIZED,
+      }),
+    );
+    expect(await nativeCompat.nativeCodingContext(params)).toBeUndefined();
+
+    getCliUser.mockClear();
+    params.toolExecutionContext.remoteHttpDispatch = true;
+    expect(await nativeCompat.nativeCodingContext(params)).toBeUndefined();
+    expect(getCliUser).not.toHaveBeenCalled();
+  } finally {
+    getCliUser.mockRestore();
+  }
 });
 
 for (const [provider, model] of [
@@ -272,7 +304,7 @@ for (const [provider, model] of [
       runAi.mock.calls[0]?.[0].data.name,
     );
 
-    const context = nativeCompat.nativeCodingContext(actor());
+    const context = await nativeCompat.nativeCodingContext(actor());
     const listed = await CodingAgentRepository.list(
       { name, lines: 0 },
       t,
@@ -339,7 +371,7 @@ it("keeps running legacy sessions addressable through list, say and interrupt", 
     success: false,
   });
   expect(runAi).not.toHaveBeenCalled();
-  const context = nativeCompat.nativeCodingContext(actor());
+  const context = await nativeCompat.nativeCodingContext(actor());
   expect(
     await CodingAgentRepository.list({ name, lines: 0 }, t, context),
   ).toMatchObject({
@@ -390,7 +422,7 @@ it("keeps a legacy launch in control of its name before it writes metadata", asy
     await submit({ name, provider, fresh: true, prompt: "Another job" }),
   ).toMatchObject({ success: false });
   expect(runAi).not.toHaveBeenCalled();
-  const context = nativeCompat.nativeCodingContext(actor());
+  const context = await nativeCompat.nativeCodingContext(actor());
   expect(
     await CodingAgentRepository.interrupt({ name }, t, context),
   ).toMatchObject({
@@ -400,7 +432,7 @@ it("keeps a legacy launch in control of its name before it writes metadata", asy
 });
 
 it("resumes idle Codex and queues idle Claude for the next turn", async () => {
-  const context = nativeCompat.nativeCodingContext(actor());
+  const context = await nativeCompat.nativeCodingContext(actor());
   const codex = { name: "codex-work", provider: CodingAgentProvider.CODEX };
   const claude = {
     name: "claude-work",
@@ -443,7 +475,7 @@ it("resumes idle Codex and queues idle Claude for the next turn", async () => {
 });
 
 it("propagates native interrupt to the ai-stream abort signal", async () => {
-  const context = nativeCompat.nativeCodingContext(actor());
+  const context = await nativeCompat.nativeCodingContext(actor());
   let entered = (): void => undefined;
   const started = new Promise<void>((resolve) => {
     entered = resolve;

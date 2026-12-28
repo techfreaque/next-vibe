@@ -19,7 +19,8 @@ import type {
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { isCliPlatform, type Platform } from "next-vibe/platforms/platforms";
+import { CLI_BYPASS_USER_ID } from "next-vibe/platforms/cli/auth/cli-bypass-user";
+import { getCliUser } from "next-vibe/platforms/cli/auth/cli-user";
 import { z } from "zod";
 
 import { chatModelDefinitions, ChatModelId } from "../ai-stream/models";
@@ -28,11 +29,7 @@ import {
   type NativeReasoningEffort,
   nativeReasoningEffortSchema,
 } from "../ai-stream/providers/native-agent/options/schema";
-import {
-  nativeWorkspaceRoot,
-  type NativeWorkspaceValidationResult,
-  resolveValidatedNativeRepository,
-} from "../ai-stream/providers/native-agent/workspace";
+import { nativeWorkspaceRoot } from "../ai-stream/providers/native-agent/workspace";
 import {
   AbortReason,
   StreamAbortError,
@@ -43,6 +40,7 @@ import {
   type NativeClaimRow,
 } from "../ai-stream/repository/core/native-chat-lifecycle/claim";
 import { steerNativeChat } from "../ai-stream/repository/core/native-chat-lifecycle/steer";
+import { mayUseNamedAiRunSession } from "../ai-stream/run/constants";
 import { aiRunNames } from "../ai-stream/run/names/db";
 import { readNamedThread } from "../ai-stream/run/names/repository";
 import { scopedTranslation as streamTranslation } from "../ai-stream/stream/i18n";
@@ -73,24 +71,35 @@ export interface NativeCodingContext {
   toolExecutionContext: ToolExecutionContext;
 }
 
-export function nativeCodingContext(params: {
+/**
+ * Same rule as a named `ai-run` session: a local admin, from any surface.
+ * A local MCP server calls with the synthetic CLI identity, which owns no
+ * chats: it acts for the account the CLI itself would use.
+ */
+export async function nativeCodingContext(params: {
   user: JwtPayloadType;
   logger: EndpointLogger;
   locale: CountryLanguage;
-  platform: Platform;
   toolExecutionContext: ToolExecutionContext;
-}): NativeCodingContext | undefined {
-  const { user, toolExecutionContext: ctx } = params;
+}): Promise<NativeCodingContext | undefined> {
+  const { locale, logger, toolExecutionContext } = params;
+  let { user } = params;
+  if (!mayUseNamedAiRunSession(user.isPublic, toolExecutionContext)) {
+    return undefined;
+  }
+  if (!user.isPublic && user.id === CLI_BYPASS_USER_ID) {
+    const owner = await getCliUser(logger, locale, true);
+    if (!owner.success) {
+      logger.warn("Local coding agent owner could not be resolved", {
+        reason: owner.message,
+      });
+      return undefined;
+    }
+    user = owner.data;
+  }
   return !user.isPublic &&
     z.uuid().safeParse(user.id).success &&
-    user.roles.includes(UserPermissionRole.ADMIN) &&
-    isCliPlatform(params.platform) &&
-    !ctx.cronTaskId &&
-    !ctx.callerToolCallId &&
-    !ctx.remoteHttpDispatch &&
-    !ctx.remoteOriginInstanceId &&
-    !ctx.relayReceiver &&
-    ctx.rootFolderId !== DefaultFolderId.INCOGNITO
+    user.roles.includes(UserPermissionRole.ADMIN)
     ? { ...params, user }
     : undefined;
 }
@@ -100,17 +109,6 @@ export function nativeCodingState(
   context: NativeCodingContext,
 ): string {
   return join(root, "native", context.user.id);
-}
-
-export function nativeCodingWorkspace(
-  context: NativeCodingContext,
-  cwd: string,
-): NativeWorkspaceValidationResult {
-  return resolveValidatedNativeRepository({
-    auth: { user: context.user, isIncognito: false, relayReceiver: false },
-    cwd,
-    workspaceRoot: nativeWorkspaceRoot(agentEnv.NATIVE_AGENT_WORKSPACE_ROOT),
-  });
 }
 
 const modelIds = Object.values(ChatModelId).filter((model) =>
@@ -532,6 +530,9 @@ export async function runNativeCodingAgent(params: {
       baseModel: model.baseModel,
       auth: { user, isIncognito: false, relayReceiver: false },
       workspaceRoot: nativeWorkspaceRoot(agentEnv.NATIVE_AGENT_WORKSPACE_ROOT),
+      // The admin names the folder. Credential and system folders stay refused.
+      allowedRepoRoots: [cwd],
+      requireGitRepo: false,
       runOptions: {
         cwd,
         ...(sandbox ? { sandbox } : {}),
