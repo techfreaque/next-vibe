@@ -51,6 +51,7 @@ async function formatStaged(): Promise<void> {
       "--config",
       lintPath,
       "--disable-nested-config",
+      "--no-error-on-unmatched-pattern",
       "--fix",
       "--",
       ...code,

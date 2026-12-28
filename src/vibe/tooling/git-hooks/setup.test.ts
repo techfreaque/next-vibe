@@ -192,6 +192,7 @@ describe("git-hooks pre-commit guard", () => {
           enabled: true,
           jsPlugins: ["eslint-plugin-simple-import-sort"],
           lintableExtensions: [".ts"],
+          nonExtensiveIgnorePatterns: ["**/*.test.ts"],
           rules: { "simple-import-sort/imports": "error" },
         },
       };`,
@@ -241,6 +242,15 @@ describe("git-hooks pre-commit guard", () => {
     const broken = git(repo, ["commit", "-m", "Broken", "--", paths[1]]);
     expect(broken.status).not.toBe(0);
     expect(broken.stderr).toContain("staged formatting failed");
+
+    const ignored = "src/standalone.test.ts";
+    const source = "export const testOnly=1\n";
+    writeRepoFile(repo, ignored, source);
+    git(repo, ["add", "-N", ignored]);
+    const testOnly = git(repo, ["commit", "-m", "Test only", "--", ignored]);
+    expect(testOnly.stderr).toBe("");
+    expect(testOnly.status).toBe(0);
+    expect(git(repo, ["show", `HEAD:${ignored}`]).stdout).toBe(source);
   });
 
   it("preserves custom hook content on install and uninstall", async () => {
