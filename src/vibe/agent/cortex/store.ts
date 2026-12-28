@@ -17,6 +17,7 @@ import { and, desc, eq, inArray, isNull, ne, type SQL, sql } from "drizzle-orm";
 import {
   type CortexChangeAction,
   hasSomeoneToAsk,
+  runningTaskId,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -87,6 +88,8 @@ export interface CortexCaller {
   skillRules: readonly SkillProtectedPathRule[];
   /** The message of the user this is done for, null without a chat. */
   requestId: string | null;
+  /** The background task this is done in, null outside of one. */
+  taskId: string | null;
   /** Set when the user is there to be asked before many files change. */
   changeScope?: ChangeScope;
 }
@@ -199,6 +202,8 @@ export async function cortexCaller({
     requestId:
       (actor === CortexRevisionSource.USER && changeId) ||
       (await changeRequest(toolExecutionContext)),
+    // A task of another instance has no row here.
+    taskId: relayed ? null : (runningTaskId(toolExecutionContext) ?? null),
     ...(scope && { changeScope: scope }),
   };
 }
@@ -216,6 +221,7 @@ export function syncCaller(
     confirmed: false,
     skillRules: [],
     requestId: null,
+    taskId: null,
   };
 }
 
@@ -601,6 +607,7 @@ export class CortexStore {
         source: this.caller.actor,
         changeSetId: this.changeSetId,
         requestId: this.caller.requestId,
+        taskId: this.caller.taskId,
         createdAt: KEPT_AT,
       })
       .returning({ id: cortexNodeRevisions.id });
@@ -1284,6 +1291,7 @@ export class CortexStore {
             operation: CortexRevisionOperation.CREATE,
             changeSetId: this.changeSetId,
             requestId: this.caller.requestId,
+            taskId: this.caller.taskId,
             createdAt: KEPT_AT,
           })),
         );
@@ -1417,6 +1425,7 @@ export async function keepMountVersion(
       source: caller.actor,
       operation: version.operation,
       requestId: caller.requestId,
+      taskId: caller.taskId,
     })
     .returning({ id: cortexNodeRevisions.id });
   await pruneVersions(

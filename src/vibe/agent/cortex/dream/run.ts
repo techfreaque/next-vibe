@@ -94,6 +94,7 @@ export async function runDream(
     })),
     // All pieces of a night are one change that can be undone.
     requestId: runId,
+    taskId,
   };
 
   const store = ({ id, path, content }: PieceFile): void => {

@@ -2907,6 +2907,13 @@
       "when": 1798485579054,
       "tag": "20261228191939_drop_old_credits_pool_balance",
       "breakpoints": true
+    },
+    {
+      "idx": 415,
+      "version": "7",
+      "when": 1798486196482,
+      "tag": "20261228192956_cortex_revision_task",
+      "breakpoints": true
     }
   ]
 }

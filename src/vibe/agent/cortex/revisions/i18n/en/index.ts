@@ -59,6 +59,7 @@ export const translations = {
   response: {
     changeId: { content: "Change" },
     chatTitle: { content: "Chat" },
+    taskName: { content: "Task" },
     fileCount: { content: "Files" },
     previousPath: { content: "Before" },
     reason: { content: "Reason" },

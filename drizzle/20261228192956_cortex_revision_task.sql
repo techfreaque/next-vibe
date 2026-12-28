@@ -1,0 +1,1 @@
+ALTER TABLE "cortex_node_revisions" ADD COLUMN "task_id" text;

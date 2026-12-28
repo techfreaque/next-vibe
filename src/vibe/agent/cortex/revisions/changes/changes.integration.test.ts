@@ -16,12 +16,15 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import { cronTasks } from "next-vibe/tasks/cron/db";
+import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
 import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { cortexNodes } from "../../db";
@@ -183,6 +186,7 @@ describe("undo and trash", () => {
     expect(latest).toMatchObject({
       changeId,
       chatTitle: "Tidy up",
+      taskName: null,
       fileCount: 4,
     });
 
@@ -193,6 +197,38 @@ describe("undo and trash", () => {
 
     expect((await undo(undone.undoId ?? "")).left).toEqual([]);
     expect(await now()).toEqual(after);
+  }, 60_000);
+
+  it("names the background task that made a change", async () => {
+    const taskId = `task-${crypto.randomUUID()}`;
+    await db.insert(cronTasks).values({
+      id: taskId,
+      shortId: taskId,
+      userId: user.id,
+      routeId: AI_RUN_ALIAS,
+      displayName: "Weekly plan",
+      schedule: "0 2 * * *",
+      category: TaskCategory.SYSTEM,
+      priority: CronTaskPriority.LOW,
+      taskInput: {},
+    });
+    const context: ToolExecutionContext = {
+      ...rootlessToolExecutionContext(),
+      isConfirmedReExecution: true,
+      cronTaskId: taskId,
+    };
+    await write(context, "weekly.md", "planned");
+    const latest = async () =>
+      data(await CortexChangesRepository.list({ user, limit: 1 })).changes[0];
+    expect(await latest()).toMatchObject({
+      taskName: "Weekly plan",
+      chatTitle: null,
+    });
+
+    // The version outlives its task.
+    await db.delete(cronTasks).where(eq(cronTasks.id, taskId));
+    expect(await latest()).toMatchObject({ taskName: null, fileCount: 1 });
+    await remove(run(), `${ROOT}/weekly.md`);
   }, 60_000);
 
   it("takes back the last changes of the chat when none is named", async () => {

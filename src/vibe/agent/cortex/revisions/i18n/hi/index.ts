@@ -60,6 +60,7 @@ export const translations: typeof enTranslations = {
   response: {
     changeId: { content: "बदलाव" },
     chatTitle: { content: "चैट" },
+    taskName: { content: "कार्य" },
     fileCount: { content: "फ़ाइलें" },
     previousPath: { content: "पहले" },
     reason: { content: "वजह" },

@@ -61,6 +61,7 @@ export const translations: typeof enTranslations = {
   response: {
     changeId: { content: "Perubahan" },
     chatTitle: { content: "Chat" },
+    taskName: { content: "Tugas" },
     fileCount: { content: "File" },
     previousPath: { content: "Sebelumnya" },
     reason: { content: "Alasan" },

@@ -208,6 +208,7 @@ describe("what a memory run has not read yet", () => {
           confirmed: false,
           skillRules: [],
           requestId: piece.runId,
+          taskId: null,
         },
         proposal: { changes: [], summary: "s" },
         seen: new Map(),

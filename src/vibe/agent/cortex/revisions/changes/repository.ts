@@ -12,6 +12,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { cronTasks } from "next-vibe/tasks/cron/db";
 
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { requestKey } from "../../_shared/change-request";
@@ -103,8 +104,16 @@ export class CortexChangesRepository {
           previousPath: cortexNodeRevisions.previousPath,
           operation: cortexNodeRevisions.operation,
           source: cortexNodeRevisions.source,
+          taskName: cronTasks.displayName,
         })
         .from(cortexNodeRevisions)
+        .leftJoin(
+          cronTasks,
+          and(
+            eq(cronTasks.id, cortexNodeRevisions.taskId),
+            eq(cronTasks.userId, user.id),
+          ),
+        )
         .where(and(mine, inArray(requestKey, ids)))
         .orderBy(
           asc(cortexNodeRevisions.createdAt),
@@ -143,6 +152,8 @@ export class CortexChangesRepository {
           changedAt,
           source: own.at(-1)?.source ?? null,
           chatTitle: titles.get(id) ?? null,
+          taskName:
+            own.findLast((version) => version.taskName)?.taskName ?? null,
           fileCount: files.length,
           files: files.slice(0, FILES_SHOWN),
         };

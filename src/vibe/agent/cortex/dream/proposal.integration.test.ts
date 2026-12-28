@@ -53,6 +53,7 @@ const caller = (): CortexCaller => ({
   confirmed: false,
   skillRules: [],
   requestId: null,
+  taskId: null,
 });
 
 function apply(

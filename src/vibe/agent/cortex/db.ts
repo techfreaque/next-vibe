@@ -163,6 +163,9 @@ export const cortexNodeRevisions = pgTable(
     // Changes made for one message of the user share its id, so they can be
     // undone together. Null when no chat asked for the change.
     requestId: uuid("request_id"),
+    // The background task that made the change. No foreign key: a version
+    // outlives its task. Null in a chat, by hand and before 2026-12-28.
+    taskId: text("task_id"),
     // Where the file was before a move
     previousPath: text("previous_path"),
     beforeContent: text("before_content").notNull(),

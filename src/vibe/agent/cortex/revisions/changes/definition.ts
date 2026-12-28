@@ -117,6 +117,11 @@ const { GET } = createEndpoint({
               label: "response.chatTitle.content" as const,
               schema: z.string().nullable(),
             }),
+            taskName: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "response.taskName.content" as const,
+              schema: z.string().nullable(),
+            }),
             fileCount: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "response.fileCount.content" as const,
@@ -213,6 +218,7 @@ const { GET } = createEndpoint({
             changedAt: "2026-12-27T15:05:00Z",
             source: CortexRevisionSource.AI,
             chatTitle: "Trip to Lisbon",
+            taskName: null,
             fileCount: 2,
             files: [
               {
