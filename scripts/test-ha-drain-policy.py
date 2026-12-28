@@ -311,7 +311,10 @@ case "$1" in
     [ "$SCENARIO" != stopped ] || { touch "$FIXTURE_ROOT/unexpected-exec"; exit 1; }
     shift 2
     [ "$1" = sh ] && shift 2
+    request="$FIXTURE_ROOT/app-request"
     case "$*" in
+      *"rm -f "*/request*) [ "$SCENARIO" = stuck ] || rm -f "$request" ;;
+      *"cat "*/request*) [ "$SCENARIO" != unreadable ] || exit 1; [ ! -e "$request" ] || cat "$request" ;;
       *status-next.json*) python3 "$FIXTURE_GEN" ;;
       *'test -f /app/src/vibe/platforms/web/drain.ts'*) exit 0 ;;
       *) exit 0 ;;
@@ -511,6 +514,44 @@ class SoftDrainShellTest(DrainShellFixture):
         self.assertEqual(proc.returncode, 0, proc.stdout)
         self.assertIn("held peer-first by CPU steal shedding", proc.stdout)
         self.assertIn("held out of DNS by CPU steal shedding (returns automatically on release)", proc.stdout)
+
+    def edge_off_with_app_request(self, scenario, inspect):
+        def setup(root):
+            (root / "zones").mkdir()
+            (root / "caddy-drain").mkdir()
+            (root / "caddy-drain" / "ai-drain.s2").write_text("soft drain")
+            (root / "app-request").write_text("2026-12-28T11:26:30Z\n")
+            (root / "scripts" / "ha-edge-canary.sh").write_text("exit 0\n")
+
+        return self.run_wait(scenario, verb="edge-off", args=("s2",), setup=setup, inspect=inspect)
+
+    def test_edge_off_lifts_an_app_drain_that_was_left_behind(self):
+        def inspect(root):
+            self.assertFalse((root / "app-request").exists())
+            self.assertFalse((root / "caddy-drain" / "ai-drain.s2").exists())
+
+        proc = self.edge_off_with_app_request("progress", inspect)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("lifted the drain left since 2026-12-28T11:26:30Z", proc.stdout)
+
+    def test_edge_off_fails_when_the_app_would_stay_in_drain(self):
+        def inspect(root):
+            self.assertTrue((root / "caddy-drain" / "ai-drain.s2").exists())
+
+        for scenario in ("stuck", "unreadable"):
+            with self.subTest(scenario=scenario):
+                proc = self.edge_off_with_app_request(scenario, inspect)
+                self.assertEqual(proc.returncode, 1, proc.stdout)
+                self.assertIn("s2 stays as it is", proc.stdout)
+
+    def test_status_names_the_app_drain_in_one_line(self):
+        def requested(root):
+            (root / "app-request").write_text("2026-12-28T11:26:30Z\n")
+
+        proc = self.run_wait("progress", verb="status", setup=requested)
+        self.assertIn("app: drain for s2: ON since 2026-12-28T11:26:30Z", proc.stdout)
+        proc = self.run_wait("progress", verb="status")
+        self.assertIn("app: drain for s2: off", proc.stdout)
 
     def test_peer_edge_off_lifts_dns_drain_and_returns_ok_when_healthy_peer_is_shed(self):
         def setup(root):

@@ -9,6 +9,9 @@ export const translations = {
       "{{count}} unresolved error logs account for {{total}} occurrences.",
     groups: "Top groups by occurrences",
     report: "Admin report: {{command}}",
+    tasksSilent: "No scheduled task has started for {{minutes}} minutes",
+    tasksSilentSince:
+      "The last one started on {{date}} UTC. Emails, billing jobs and handed-over chat turns are waiting. Check first whether both servers are in drain mode.",
     recovery: "Recovery volume above baseline",
     starting: "UTC hour beginning {{date}}",
     mean: "{{name}}  {{current}} (previous {{hours}}-hour mean {{average}})",

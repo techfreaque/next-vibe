@@ -110,190 +110,223 @@ if (peerTaskId) {
     expect(settled?.streamingRunId).toBeNull();
   }, 30_000);
 } else {
-  it("hands off a draining tool loop and completes once on the peer", async () => {
-    expect(isFixtureReplayOnly(undefined)).toBe(true);
-    const buyer = await createE2ECreditUser("drain-handoff", 50);
-    const threadId = crypto.randomUUID();
-    const prefix = `drain-handoff-${threadId}`;
-    const fixtureFiles: string[] = [];
-    const result = Promise.withResolvers<string>();
-    let toolCalls = 0;
-    let taskId: string | undefined;
-    const requested = spyOn(drain, "isDrainRequested").mockReturnValue(false);
-    const announced = spyOn(
-      handoffSignal,
-      "announceDrainHandoff",
-    ).mockImplementation(() => undefined);
-    try {
-      mkdirSync(cacheDir(prefix), { recursive: true });
-      // Reuse the existing synthetic two-request recording, with a private
-      // fixture counter and cache for this case and its peer process.
-      for (const ordinal of ["0001", "0002"]) {
-        const name = `${ordinal}-atlas-uncensored-lm-res.json`;
-        const destination = join(cacheDir(prefix), name);
-        copyFileSync(join(cacheDir("flat-request-billing"), name), destination);
-        fixtureFiles.push(destination);
-      }
-      await seedFixtureThread(threadId, prefix, false);
-      const started = await AiStreamRepository.createAiStream({
-        locale: defaultLocale,
-        logger,
-        user: buyer.user,
-        request: undefined,
-        t: scopedTranslation.scopedT(defaultLocale).t,
-        subAgentDepth: 0,
-        excludeMemories: true,
-        skipUncensoredConsentGate: true,
-        fixtureScopeId: threadId,
-        toolsOverride: {
-          fixture_lookup: tool({
-            inputSchema: z.object({}),
-            execute: () => {
-              toolCalls += 1;
-              return result.promise;
-            },
-          }),
-        },
-        data: {
-          operation: "send",
-          rootFolderId: DefaultFolderId.PRIVATE,
-          threadId,
-          userMessageId: crypto.randomUUID(),
-          parentMessageId: null,
-          content: "Use the fixture lookup and report the result.",
-          role: ChatMessageRole.USER,
-          model,
-          skill: NO_SKILL_ID,
-          favoriteConfig: null,
-          toolConfirmations: null,
-          messageHistory: [],
-          voiceMode: { enabled: false },
-          audioInput: { file: null },
-          resumeToken: null,
-          timezone: "UTC",
-          attachments: null,
-          executionContext: { mode: "local" },
-        },
-      });
-      expect(started.success).toBe(true);
-      await until(
-        "the first node starts the tool",
-        async () => toolCalls === 1,
-        10_000,
-      );
-      requested.mockReturnValue(true);
-      const [running] = await db
-        .select()
-        .from(chatThreads)
-        .where(eq(chatThreads.id, threadId));
-      expect(running?.streamingState).toBe(ThreadStreamingState.STREAMING);
-      taskId = drainHandoffTaskId(z.uuid().parse(running?.streamingRunId));
-      result.resolve("fixture tool result");
-      await until(
-        "the original node has parked and drained the run",
-        async () => {
-          const [parked] = await db
-            .select()
-            .from(chatThreads)
-            .where(eq(chatThreads.id, threadId));
-          return (
-            parked?.streamingState === ThreadStreamingState.WAITING &&
-            !activeAiWork().runs.some((run) => run.threadId === threadId)
+  // "own": nobody hears the announcement, so the draining node goes on itself.
+  it.each(["peer", "own"] as const)(
+    "hands off a draining tool loop and completes once on the %s node",
+    async (continuedBy) => {
+      expect(isFixtureReplayOnly(undefined)).toBe(true);
+      const buyer = await createE2ECreditUser("drain-handoff", 50);
+      const threadId = crypto.randomUUID();
+      const prefix = `drain-handoff-${threadId}`;
+      const fixtureFiles: string[] = [];
+      const result = Promise.withResolvers<string>();
+      let toolCalls = 0;
+      let taskId: string | undefined;
+      const requested = spyOn(drain, "isDrainRequested").mockReturnValue(false);
+      const announced = spyOn(
+        handoffSignal,
+        "announceDrainHandoff",
+      ).mockImplementation(() => undefined);
+      try {
+        mkdirSync(cacheDir(prefix), { recursive: true });
+        // Reuse the existing synthetic two-request recording, with a private
+        // fixture counter and cache for this case and its peer process.
+        for (const ordinal of ["0001", "0002"]) {
+          const name = `${ordinal}-atlas-uncensored-lm-res.json`;
+          const destination = join(cacheDir(prefix), name);
+          copyFileSync(
+            join(cacheDir("flat-request-billing"), name),
+            destination,
           );
-        },
-        10_000,
-      );
-      expect(announced.mock.calls.map(([id]) => id)).toEqual([taskId]);
-      const [parkedFixture] = await db
-        .select()
-        .from(fixtures)
-        .where(eq(fixtures.threadId, threadId));
-      expect(parkedFixture?.counter).toBe(1);
-
-      const peer = Bun.spawn(
-        [process.execPath, "test", "--isolate", import.meta.path],
-        {
-          env: { ...process.env, VIBE_TEST_DRAIN_PEER_TASK: taskId },
-          stdout: "inherit",
-          stderr: "inherit",
-        },
-      );
-      expect(await peer.exited).toBe(0);
-      const [finishedFixture] = await db
-        .select()
-        .from(fixtures)
-        .where(eq(fixtures.threadId, threadId));
-      expect(finishedFixture?.counter).toBe(2);
-
-      const messages = await db
-        .select()
-        .from(chatMessages)
-        .where(eq(chatMessages.threadId, threadId));
-      const tools = messages.filter((row) => row.role === ChatMessageRole.TOOL);
-      const replies = messages.filter((row) => row.content?.includes(answer));
-      expect(toolCalls).toBe(1);
-      expect(tools).toHaveLength(1);
-      expect(tools[0]?.metadata?.toolCall?.result).toBe("fixture tool result");
-      expect(replies).toHaveLength(1);
-      expect(replies[0]?.parentId).toBe(tools[0]?.id);
-
-      const pool = await CreditRepository.getUserPool(
-        buyer.user.id,
-        logger,
-        creditsTranslation.scopedT(defaultLocale).t,
-        defaultLocale,
-      );
-      expect(pool.success).toBe(true);
-      const walletIds = pool.success
-        ? [...pool.data.leadWallets, pool.data.userWallet].flatMap((wallet) =>
-            wallet ? [wallet.id] : [],
-          )
-        : [];
-      const ledger = await db
-        .select({
-          amount: creditTransactions.amount,
-          chargeId: creditTransactions.messageId,
-          metadata: creditTransactions.metadata,
-        })
-        .from(creditTransactions)
-        .where(
-          and(
-            inArray(creditTransactions.walletId, walletIds),
-            eq(creditTransactions.modelId, model),
-          ),
+          fixtureFiles.push(destination);
+        }
+        await seedFixtureThread(threadId, prefix, false);
+        const started = await AiStreamRepository.createAiStream({
+          locale: defaultLocale,
+          logger,
+          user: buyer.user,
+          request: undefined,
+          t: scopedTranslation.scopedT(defaultLocale).t,
+          subAgentDepth: 0,
+          excludeMemories: true,
+          skipUncensoredConsentGate: true,
+          fixtureScopeId: threadId,
+          toolsOverride: {
+            fixture_lookup: tool({
+              inputSchema: z.object({}),
+              execute: () => {
+                toolCalls += 1;
+                return result.promise;
+              },
+            }),
+          },
+          data: {
+            operation: "send",
+            rootFolderId: DefaultFolderId.PRIVATE,
+            threadId,
+            userMessageId: crypto.randomUUID(),
+            parentMessageId: null,
+            content: "Use the fixture lookup and report the result.",
+            role: ChatMessageRole.USER,
+            model,
+            skill: NO_SKILL_ID,
+            favoriteConfig: null,
+            toolConfirmations: null,
+            messageHistory: [],
+            voiceMode: { enabled: false },
+            audioInput: { file: null },
+            resumeToken: null,
+            timezone: "UTC",
+            attachments: null,
+            executionContext: { mode: "local" },
+          },
+        });
+        expect(started.success).toBe(true);
+        await until(
+          "the first node starts the tool",
+          async () => toolCalls === 1,
+          10_000,
         );
-      const modelConfig = getChatModelById(model);
-      const freeRatio = getFreeTierCreditRatio(modelConfig.apiProvider);
-      const requestCharge = upstreamCostToCredits(0.05, modelConfig);
-      const perRequest = new Map<string | null, number>();
-      for (const { amount, chargeId, metadata } of ledger) {
-        const free =
-          "freeCreditsUsed" in metadata ? (metadata.freeCreditsUsed ?? 0) : 0;
-        perRequest.set(
-          chargeId,
-          (perRequest.get(chargeId) ?? 0) - amount - free + free / freeRatio,
+        requested.mockReturnValue(true);
+        const [running] = await db
+          .select()
+          .from(chatThreads)
+          .where(eq(chatThreads.id, threadId));
+        expect(running?.streamingState).toBe(ThreadStreamingState.STREAMING);
+        taskId = drainHandoffTaskId(z.uuid().parse(running?.streamingRunId));
+        result.resolve("fixture tool result");
+        await until(
+          "the original node has parked and drained the run",
+          async () => {
+            const [parked] = await db
+              .select()
+              .from(chatThreads)
+              .where(eq(chatThreads.id, threadId));
+            return (
+              parked?.streamingState === ThreadStreamingState.WAITING &&
+              !activeAiWork().runs.some((run) => run.threadId === threadId)
+            );
+          },
+          10_000,
         );
+        expect(announced.mock.calls.map(([id]) => id)).toEqual([taskId]);
+        const [parkedFixture] = await db
+          .select()
+          .from(fixtures)
+          .where(eq(fixtures.threadId, threadId));
+        expect(parkedFixture?.counter).toBe(1);
+
+        if (continuedBy === "peer") {
+          const peer = Bun.spawn(
+            [process.execPath, "test", "--isolate", import.meta.path],
+            {
+              env: { ...process.env, VIBE_TEST_DRAIN_PEER_TASK: taskId },
+              stdout: "inherit",
+              stderr: "inherit",
+            },
+          );
+          expect(await peer.exited).toBe(0);
+        } else {
+          const stateNow = async (): Promise<ThreadStreamingState | null> =>
+            (
+              await db
+                .select({ state: chatThreads.streamingState })
+                .from(chatThreads)
+                .where(eq(chatThreads.id, threadId))
+            )[0]?.state ?? null;
+          await RevivalRepository.resumeAnnouncedDrainHandoff(taskId, logger);
+          expect(await stateNow()).toBe(ThreadStreamingState.WAITING);
+          // Two at once: the claim lets one continue the turn.
+          handoffSignal.takeBackDrainHandoff(taskId, logger, 0);
+          handoffSignal.takeBackDrainHandoff(taskId, logger, 0);
+          await until(
+            "the draining node has finished the turn itself",
+            async () => (await stateNow()) === ThreadStreamingState.IDLE,
+            20_000,
+          );
+          expect(await drainBackgroundWork(20_000)).toBe(true);
+        }
+        const [finishedFixture] = await db
+          .select()
+          .from(fixtures)
+          .where(eq(fixtures.threadId, threadId));
+        expect(finishedFixture?.counter).toBe(2);
+
+        const messages = await db
+          .select()
+          .from(chatMessages)
+          .where(eq(chatMessages.threadId, threadId));
+        const tools = messages.filter(
+          (row) => row.role === ChatMessageRole.TOOL,
+        );
+        const replies = messages.filter((row) => row.content?.includes(answer));
+        expect(toolCalls).toBe(1);
+        expect(tools).toHaveLength(1);
+        expect(tools[0]?.metadata?.toolCall?.result).toBe(
+          "fixture tool result",
+        );
+        expect(replies).toHaveLength(1);
+        expect(replies[0]?.parentId).toBe(tools[0]?.id);
+
+        const pool = await CreditRepository.getUserPool(
+          buyer.user.id,
+          logger,
+          creditsTranslation.scopedT(defaultLocale).t,
+          defaultLocale,
+        );
+        expect(pool.success).toBe(true);
+        const walletIds = pool.success
+          ? [...pool.data.leadWallets, pool.data.userWallet].flatMap((wallet) =>
+              wallet ? [wallet.id] : [],
+            )
+          : [];
+        const ledger = await db
+          .select({
+            amount: creditTransactions.amount,
+            chargeId: creditTransactions.messageId,
+            metadata: creditTransactions.metadata,
+          })
+          .from(creditTransactions)
+          .where(
+            and(
+              inArray(creditTransactions.walletId, walletIds),
+              eq(creditTransactions.modelId, model),
+            ),
+          );
+        const modelConfig = getChatModelById(model);
+        const freeRatio = getFreeTierCreditRatio(modelConfig.apiProvider);
+        const requestCharge = upstreamCostToCredits(0.05, modelConfig);
+        const perRequest = new Map<string | null, number>();
+        for (const { amount, chargeId, metadata } of ledger) {
+          const free =
+            "freeCreditsUsed" in metadata ? (metadata.freeCreditsUsed ?? 0) : 0;
+          perRequest.set(
+            chargeId,
+            (perRequest.get(chargeId) ?? 0) - amount - free + free / freeRatio,
+          );
+        }
+        expect(perRequest.size).toBe(2);
+        expect(perRequest.has(null)).toBe(false);
+        for (const amount of perRequest.values()) {
+          expect(amount).toBeCloseTo(requestCharge, 5);
+        }
+      } finally {
+        result.resolve("fixture tool result");
+        requested.mockRestore();
+        announced.mockRestore();
+        if (taskId) {
+          await db.delete(cronTasks).where(eq(cronTasks.id, taskId));
+        }
+        await db.delete(fixtures).where(eq(fixtures.threadId, threadId));
+        await buyer.remove();
+        for (const path of fixtureFiles) {
+          unlinkSync(path);
+        }
+        if (existsSync(cacheDir(prefix))) {
+          rmdirSync(cacheDir(prefix));
+        }
       }
-      expect(perRequest.size).toBe(2);
-      expect(perRequest.has(null)).toBe(false);
-      for (const amount of perRequest.values()) {
-        expect(amount).toBeCloseTo(requestCharge, 5);
-      }
-    } finally {
-      result.resolve("fixture tool result");
-      requested.mockRestore();
-      announced.mockRestore();
-      if (taskId) {
-        await db.delete(cronTasks).where(eq(cronTasks.id, taskId));
-      }
-      await db.delete(fixtures).where(eq(fixtures.threadId, threadId));
-      await buyer.remove();
-      for (const path of fixtureFiles) {
-        unlinkSync(path);
-      }
-      if (existsSync(cacheDir(prefix))) {
-        rmdirSync(cacheDir(prefix));
-      }
-    }
-  }, 60_000);
+    },
+    60_000,
+  );
 }

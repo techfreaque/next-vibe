@@ -203,7 +203,10 @@ import { measuredPromptOfHistory } from "./loop/cut-off-prompt";
 import { StreamLoop } from "./loop/loop";
 import { type RelayBranchParams, runRelayBranch } from "./relay/caller";
 import { drainHandoffTaskId, parkDrainHandoff } from "./revival/drain-handoff";
-import { announceDrainHandoff } from "./revival/drain-handoff-signal";
+import {
+  announceDrainHandoff,
+  takeBackDrainHandoff,
+} from "./revival/drain-handoff-signal";
 import {
   emitStreamFinished,
   handleWakeUpRevivalBatch,
@@ -341,6 +344,8 @@ export interface CreateAiStreamParams {
   turnCreditLimitOverride?: number;
   /** Streaming ownership already acquired by a drain continuation. */
   drainRevivalRunId?: string;
+  /** The turn finishes on this node, even if the node drains. */
+  staysThroughDrain?: boolean;
   /**
    * Headless-adapter intake: inject preCalls as thread messages and derive
    * the effective operation/parent/userMessageId from thread state before
@@ -1249,6 +1254,7 @@ export class AiStreamRepository {
       turnStepLimitOverride,
       turnCreditLimitOverride,
       drainRevivalRunId,
+      staysThroughDrain,
       headlessIntake,
       onThreadCreated,
       nativePolicy,
@@ -3304,6 +3310,7 @@ export class AiStreamRepository {
             // Event fan-out resolves a relay context even for local threads.
             // Only actual remote execution uses a different database.
             canCheckpointForDrain:
+              !staysThroughDrain &&
               !isIncognito &&
               !!userId &&
               (!awaitResult || !!drainRevivalRunId) &&
@@ -3694,7 +3701,9 @@ export class AiStreamRepository {
             });
         // After this run's last event, so the peer's own events follow it.
         if (handoffAt && ownerRunId) {
-          announceDrainHandoff(drainHandoffTaskId(ownerRunId), user, logger);
+          const taskId = drainHandoffTaskId(ownerRunId);
+          announceDrainHandoff(taskId, user, logger);
+          takeBackDrainHandoff(taskId, logger);
         }
         if (abortReasonName === AbortReason.USER_CANCELLED) {
           void recordStoppedRun(threadResultThreadId, {

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, lte, max, sql } from "drizzle-orm";
 
 import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
 import { CampaignType } from "@/messenger/accounts/enum";
@@ -13,6 +13,7 @@ import { stableIntlLocale } from "../../../core/i18n/core/language-utils";
 import { ErrorResponseTypes } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
+import { cronTasks } from "../../../tasks/cron/db";
 import {
   HOST_CPU_STEAL_DAILY_WARNING,
   OperationalOutcome,
@@ -503,5 +504,80 @@ export async function reportSilentSearchSources(
     }
   } catch (error) {
     logger.error("Search source check failed", parseError(error));
+  }
+}
+
+const TASK_SILENCE_ID = "scheduled-task-silence";
+/** Several tasks are due every minute, so five minutes without one is a stop. */
+export const TASK_SILENCE_MS = 5 * 60 * 1000;
+const TASK_SILENCE_REMINDER_MS = 60 * 60 * 1000;
+
+/**
+ * Error row and mail when no scheduled task started for five minutes. It runs
+ * on a timer of the serving process on every node, never as a task: a check
+ * that stops together with the tasks cannot report them. The stored claim
+ * sends one mail per silence and hour, whichever node notices it first.
+ */
+export async function checkScheduledTaskSilence(
+  logger: EndpointLogger,
+  now = new Date(),
+): Promise<void> {
+  try {
+    const [row] = await db
+      .select({ lastStart: max(cronTasks.lastExecutedAt) })
+      .from(cronTasks)
+      .where(eq(cronTasks.enabled, true));
+    const lastStart = row?.lastStart;
+    if (!lastStart) {
+      return;
+    }
+    const silentMs = now.getTime() - lastStart.getTime();
+    if (silentMs < TASK_SILENCE_MS) {
+      await db
+        .delete(errorLogAlertState)
+        .where(eq(errorLogAlertState.id, TASK_SILENCE_ID));
+      return;
+    }
+    const [claim] = await db
+      .insert(errorLogAlertState)
+      .values({ id: TASK_SILENCE_ID, lastAttemptAt: now })
+      .onConflictDoUpdate({
+        target: errorLogAlertState.id,
+        set: { lastAttemptAt: now },
+        setWhere: lte(
+          errorLogAlertState.lastAttemptAt,
+          new Date(now.getTime() - TASK_SILENCE_REMINDER_MS),
+        ),
+      })
+      .returning({ id: errorLogAlertState.id });
+    if (!claim) {
+      return;
+    }
+    const minutes = Math.floor(silentMs / 60_000);
+    logger.error("No scheduled task started for five minutes", {
+      lastStart: lastStart.toISOString(),
+      minutes,
+    });
+    const locale = getInternalMailLocale();
+    const { t } = scopedTranslation.scopedT(locale);
+    const intlLocale = stableIntlLocale(locale);
+    await sendOperationalAlert(
+      TASK_SILENCE_ID,
+      now,
+      t("monitorOpsMail.tasksSilent", {
+        minutes: new Intl.NumberFormat(intlLocale).format(minutes),
+      }),
+      t("monitorOpsMail.tasksSilentSince", {
+        date: new Intl.DateTimeFormat(intlLocale, {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: "UTC",
+        }).format(lastStart),
+      }),
+      logger,
+      locale,
+    );
+  } catch (error) {
+    logger.error("Scheduled task silence check failed", parseError(error));
   }
 }

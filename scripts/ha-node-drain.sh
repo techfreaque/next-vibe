@@ -325,6 +325,12 @@ cmd_status() {
   log "edge: ai-drain (soft) flag for $NODE: $([ -f "$AI_DRAIN_MARKER" ] && echo ON || echo off)"
   log "edge: CPU steal shed for $NODE: $([ -f "$STEAL_SHED_MARKER" ] && echo ON || echo off)"
   log "edge: zone apex A: $(grep -E '^@[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A' "$ZONE_FILE" 2>/dev/null | awk '{print $NF}' | tr '\n' ' ')"
+  local since
+  if since="$(app_drain_since)"; then
+    log "app: drain for $NODE: $([ -n "$since" ] && echo "ON since $since (no scheduled tasks start, AI turns are handed over)" || echo off)"
+  else
+    log "app: drain for $NODE: UNKNOWN (cannot read $APP)"
+  fi
   for f in request ws-close status-next.json status-server.json; do
     printf '  %-20s %s\n' "$f" "$(app_exec "cat $APP_DRAIN_DIR/$f 2>/dev/null" 2>/dev/null || echo '-')"
   done
@@ -427,6 +433,7 @@ cmd_edge_off() {
       local_probe || die "this box's app fails the DB-backed probe after warm-up; keeping $NODE drained"
     fi
     bash scripts/ha-edge-canary.sh || die "edge canary failed; keeping $NODE drained"
+    lift_leftover_app_drain
     rm -f "$CADDY_DRAIN_DIR/$NODE" "$AI_DRAIN_MARKER"
     if [ -f "$STEAL_SHED_MARKER" ]; then
       log "caddy: $NODE deploy drain lifted; held peer-first by CPU steal shedding (returns automatically on release)"
@@ -803,6 +810,26 @@ cmd_soft_drain() {
     fi
     sleep "$DRAIN_POLL"
   done
+}
+
+# When the drain of this node's app was requested; empty when it is not.
+app_drain_since() {
+  app_exec "test ! -e $APP_DRAIN_DIR/request || { cat $APP_DRAIN_DIR/request; echo; }" 2>/dev/null | head -1
+}
+
+# A node back in rotation needs an app that works. A recreated container starts
+# without a drain request, so one that is still there was left behind: the app
+# would start no scheduled task and hand every AI turn over (2026-12-28: both
+# nodes served visitors for 10 minutes and nothing continued their turns).
+lift_leftover_app_drain() {
+  local since left
+  since="$(app_drain_since)" || die "cannot read the drain request of $APP; $NODE stays as it is"
+  [ -n "$since" ] || return 0
+  app_exec "rm -f $APP_DRAIN_DIR/request $APP_DRAIN_DIR/ws-close" >/dev/null 2>&1 || true
+  left="$(app_drain_since)" || left=unknown
+  [ -z "$left" ] ||
+    die "the app of $NODE still drains (since $since) and its request cannot be removed; $NODE stays as it is"
+  log "app: lifted the drain left since $since; scheduled tasks and AI turns run on $NODE again"
 }
 
 cmd_app_undrain() {

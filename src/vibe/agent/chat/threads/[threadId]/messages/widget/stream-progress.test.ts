@@ -57,6 +57,26 @@ describe("chat stream progress", () => {
     ).toEqual({ location: "message", messageId: assistant.id });
   });
 
+  it("keeps working while a parked turn waits for its next step", () => {
+    const waiting = (
+      ...messages: Pick<ChatMessage, "id" | "role" | "content" | "metadata">[]
+    ): ReturnType<typeof getStreamProgressTarget> =>
+      getStreamProgressTarget(messages, ThreadStreamingState.WAITING);
+    const returned = {
+      ...tool,
+      metadata: { toolCall: { ...tool.metadata.toolCall, result: "found" } },
+    };
+    expect(waiting(user, assistant, returned)).toEqual({
+      location: "message",
+      messageId: tool.id,
+    });
+    // A tool that still runs in the background, and an answer that is there.
+    expect(waiting(user, assistant, tool)).toBeNull();
+    expect(
+      waiting(user, assistant, returned, { ...assistant, content: "Done." }),
+    ).toBeNull();
+  });
+
   it.each([" \n", "<think>\n"])(
     "keeps waiting inside the assistant row through %j",
     (content) => {
@@ -96,7 +116,10 @@ describe("chat stream progress", () => {
       whileStreaming(user, assistant, {
         ...result,
         metadata: {
-          toolCall: { ...result.metadata.toolCall, waitingForConfirmation: true },
+          toolCall: {
+            ...result.metadata.toolCall,
+            waitingForConfirmation: true,
+          },
         },
       }),
     ).toBeNull();

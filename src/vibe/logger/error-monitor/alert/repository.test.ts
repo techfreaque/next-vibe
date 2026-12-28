@@ -1,5 +1,13 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, beforeEach, expect, it, mock } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
 import { CampaignType } from "@/messenger/accounts/enum";
@@ -27,6 +35,7 @@ import { errorLogAlertState } from "./db";
 import type {
   checkErrorLogAlert as CheckErrorLogAlert,
   checkOperationalOutcomeAlert as CheckOperationalOutcomeAlert,
+  checkScheduledTaskSilence as CheckScheduledTaskSilence,
 } from "./repository";
 
 const pg = new PGlite();
@@ -59,13 +68,17 @@ mock.module(
 
 let checkErrorLogAlert: typeof CheckErrorLogAlert;
 let checkOperationalOutcomeAlert: typeof CheckOperationalOutcomeAlert;
+let checkScheduledTaskSilence: typeof CheckScheduledTaskSilence;
 const logger = createEndpointLogger(false, defaultLocale);
 const startedAt = new Date("2026-11-29T09:00:00Z");
 const oneDay = 24 * 60 * 60 * 1000;
 
 beforeAll(async () => {
-  ({ checkErrorLogAlert, checkOperationalOutcomeAlert } =
-    await import("./repository"));
+  ({
+    checkErrorLogAlert,
+    checkOperationalOutcomeAlert,
+    checkScheduledTaskSilence,
+  } = await import("./repository"));
   await pg.exec(`
     CREATE TABLE error_logs (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -91,6 +104,7 @@ beforeAll(async () => {
       occurrences integer NOT NULL,
       PRIMARY KEY (hour, outcome)
     );
+    CREATE TABLE cron_tasks (enabled boolean, last_executed_at timestamp);
     CREATE TABLE error_log_alert_state (
       id text PRIMARY KEY,
       last_attempt_at timestamp NOT NULL
@@ -434,4 +448,40 @@ it("writes one error row for a full day on which a search source never answered"
   ]);
   await reportSilentSearchSources(dayLogger, new Date(dayEnd + oneDay + hour));
   expect(error).toHaveBeenCalledTimes(1);
+});
+
+it("reports once when no scheduled task starts for five minutes", async () => {
+  const minute = 60_000;
+  const at = (minutes: number): Date =>
+    new Date(startedAt.getTime() + minutes * minute);
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    await pg.query("INSERT INTO cron_tasks VALUES (true, $1), (false, $2)", [
+      startedAt.toISOString().replace("Z", ""),
+      at(4).toISOString().replace("Z", ""),
+    ]);
+    await checkScheduledTaskSilence(logger, at(4));
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    // Both nodes look in the same minute, then again a minute later.
+    await Promise.all([
+      checkScheduledTaskSilence(logger, at(5)),
+      checkScheduledTaskSilence(logger, at(5)),
+    ]);
+    await checkScheduledTaskSilence(logger, at(6));
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    expect(errors).toHaveBeenCalledTimes(1);
+
+    // Tasks run again; the next stop is reported anew.
+    await pg.query("UPDATE cron_tasks SET last_executed_at = $1", [
+      at(7).toISOString().replace("Z", ""),
+    ]);
+    await checkScheduledTaskSilence(logger, at(8));
+    await checkScheduledTaskSilence(logger, at(13));
+    expect(errors).toHaveBeenCalledTimes(2);
+    expect(sendEmail).toHaveBeenCalledTimes(4);
+  } finally {
+    errors.mockRestore();
+    await pg.exec("DELETE FROM cron_tasks");
+  }
 });

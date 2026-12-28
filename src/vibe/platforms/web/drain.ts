@@ -27,10 +27,20 @@ import "server-only";
  *                    and HTTP work. `scripts/ha-drain-policy.py` reads the
  *                    heartbeat to decide whether the deploy keeps waiting.
  *
+ *   overruled        written by drain-referee.ts with the content of a request
+ *                    that must not stop this node: the peer drains too, or no
+ *                    release waits that long. The node works as if undrained.
+ *
  * Removing `request` (undrain without a recreate) stops the reporting and
  * deletes the status files.
  */
-import { existsSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 import { activeAiWork } from "../../agent/ai-stream/repository/loop/active-loops";
@@ -44,7 +54,7 @@ import {
 /** Drain control directory, relative to the process cwd. */
 export const DRAIN_DIR = join(".tmp", "drain");
 
-const REQUEST_FILE = join(DRAIN_DIR, "request");
+export const OVERRULED_FILE = "overruled";
 
 /** Which process writes a status file. */
 export type DrainRole = "next" | "server";
@@ -70,7 +80,24 @@ export function isWebSocketDrainActive(): boolean {
  * process shuts down. The cron pulse checks it before claiming a task.
  */
 export function isDrainRequested(): boolean {
-  return shuttingDown || existsSync(REQUEST_FILE);
+  return shuttingDown || drainRequestedIn(DRAIN_DIR);
+}
+
+/** The request in this control directory, unless it was overruled. */
+export function drainRequestedIn(dir: string): boolean {
+  const requestFile = join(dir, "request");
+  if (!existsSync(requestFile)) {
+    return false;
+  }
+  try {
+    return (
+      readFileSync(join(dir, OVERRULED_FILE), "utf-8") !==
+      readFileSync(requestFile, "utf-8")
+    );
+  } catch {
+    // Nothing overruled it, or it was lifted between the two reads.
+    return existsSync(requestFile);
+  }
 }
 
 /**

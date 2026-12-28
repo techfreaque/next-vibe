@@ -41,7 +41,10 @@ import {
   buildFavoriteConfig,
   resolveFavoriteConfig,
 } from "../../agent/skills/favorites/repository";
-import { type CountryLanguage, defaultLocale } from "../../core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "../../core/i18n/core/config";
 import type {
   ErrorResponseType,
   ResponseType,
@@ -455,8 +458,10 @@ export class RevivalRepository {
   static async resumeAnnouncedDrainHandoff(
     taskId: string,
     logger: EndpointLogger,
+    /** The node that parked it takes it back because nobody else did. */
+    takenBack = false,
   ): Promise<void> {
-    if (isDrainRequested()) {
+    if (!takenBack && isDrainRequested()) {
       return;
     }
     const task = await CronTasksRepository.findByIdTyped(
@@ -475,13 +480,23 @@ export class RevivalRepository {
       return;
     }
     const { t } = revivalScopedTranslation.scopedT(owner.locale);
-    await RevivalRepository.resumeDrainHandoff(
+    const result = await RevivalRepository.resumeDrainHandoff(
       task.taskInput,
       owner.user,
       owner.locale,
       logger,
       t,
+      takenBack,
     );
+    if (takenBack && result.success && result.data.resumed) {
+      logger.error(
+        "[Revival] No node continued a parked chat turn, its own node does",
+        {
+          threadId: task.taskInput.threadId,
+          runId: task.taskInput.drainHandoff.runId,
+        },
+      );
+    }
   }
 
   private static async resumeDrainHandoff(
@@ -490,6 +505,8 @@ export class RevivalRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: RevivalT,
+    /** Finish on this node, even if it drains: nobody else took the turn. */
+    staysThroughDrain = false,
   ): Promise<ResponseType<RevivalResponseOutput>> {
     const taskId =
       data.drainHandoff && drainHandoffTaskId(data.drainHandoff.runId);
@@ -590,6 +607,7 @@ export class RevivalRepository {
               turnStepLimitOverride: drainHandoff.remainingSteps,
               turnCreditLimitOverride: drainHandoff.remainingCredits,
               drainRevivalRunId: claimRunId,
+              staysThroughDrain,
             });
             if (!result.success) {
               if (

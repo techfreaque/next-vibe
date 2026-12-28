@@ -1,6 +1,7 @@
 import "server-only";
 
 import { Methods } from "next-vibe/core/definition/enums";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { publishWsEvent } from "next-vibe/realtime/core/emitter";
@@ -45,4 +46,31 @@ export function announceDrainHandoff(
     logger,
     actor,
   );
+}
+
+/** How long a parked turn waits for another node. */
+export const TAKE_BACK_AFTER_MS = 30_000;
+
+/**
+ * A parked turn never waits without end: if no node claimed it by then, the
+ * node that parked it goes on itself, draining or not. A turn that was claimed
+ * meanwhile is left alone. The release waits for the run as for any other.
+ */
+export function takeBackDrainHandoff(
+  taskId: string,
+  logger: EndpointLogger,
+  afterMs: number = TAKE_BACK_AFTER_MS,
+): void {
+  setTimeout(() => {
+    void import("next-vibe/execute-tool/revival/repository")
+      .then(({ RevivalRepository }) =>
+        RevivalRepository.resumeAnnouncedDrainHandoff(taskId, logger, true),
+      )
+      .catch((error: Error) => {
+        logger.error("Parked chat turn could not be taken back", {
+          taskId,
+          error: parseError(error).message,
+        });
+      });
+  }, afterMs).unref();
 }

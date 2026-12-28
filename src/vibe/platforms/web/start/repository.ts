@@ -246,6 +246,7 @@ const TASK_RESTART_DELAYS_MS = [5000, 10000, 30000, 60000];
  * the first cron pulse warms task modules (prod [EventLoop] n2Mk2s/09gYt8/IkPlZi).
  */
 const TASK_RUNNER_STARTUP_DELAY_MS = 5_000;
+const TASK_SILENCE_CHECK_MS = 60_000;
 
 /**
  * Upper bound for the deferred task runner start when the web server never
@@ -3204,6 +3205,23 @@ export class ServerStartRepository {
     logger: EndpointLogger,
   ): Promise<void> {
     const { startDrainWatcher } = await import("../drain");
+    const { startDrainReferee } = await import("../drain-referee");
+    startDrainReferee(logger);
+    if (
+      isErrorLogAlertEnabled(
+        coreEnv.NODE_ENV,
+        coreEnv.IS_PREVIEW_MODE,
+        isDevCommand,
+        coreEnv.NEXT_PUBLIC_APP_URL,
+      )
+    ) {
+      const { checkScheduledTaskSilence } =
+        await import("../../../logger/error-monitor/alert/repository");
+      setInterval(
+        () => void checkScheduledTaskSilence(logger),
+        TASK_SILENCE_CHECK_MS,
+      ).unref();
+    }
     const { activeLoopCount, activeRunCount } =
       await import("../../../agent/ai-stream/repository/loop/active-loops");
     const { RunningTaskRegistry } =

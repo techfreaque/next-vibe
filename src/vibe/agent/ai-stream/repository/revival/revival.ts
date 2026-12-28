@@ -410,6 +410,8 @@ export interface FireWakeUpRevivalParams {
   turnStepLimitOverride?: number;
   turnCreditLimitOverride?: number;
   drainRevivalRunId?: string;
+  /** The turn finishes on this node, even if the node drains. */
+  staysThroughDrain?: boolean;
   /** The thread's claim, when its owner already holds it for this revival. */
   turnClaim?: ThreadRunClaim;
 }
@@ -480,6 +482,7 @@ export async function fireWakeUpRevival(
     turnStepLimitOverride: params.turnStepLimitOverride,
     turnCreditLimitOverride: params.turnCreditLimitOverride,
     drainRevivalRunId: params.drainRevivalRunId,
+    staysThroughDrain: params.staysThroughDrain,
     turnClaim: params.turnClaim,
   });
 }

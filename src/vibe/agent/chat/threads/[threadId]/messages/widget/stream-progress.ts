@@ -30,8 +30,14 @@ export function getStreamProgressTarget(
     }
   });
 
+  // A turn parked between two steps waits until a server continues it, up to
+  // half a minute after a deploy. The answer goes on, so it reads as working.
+  const parked =
+    streamingState === ThreadStreamingState.WAITING &&
+    latest?.role === ChatMessageRole.TOOL;
   if (
     streamingState !== ThreadStreamingState.STREAMING &&
+    !parked &&
     !(
       latest?.role === ChatMessageRole.ASSISTANT && latest.metadata?.isStreaming
     )

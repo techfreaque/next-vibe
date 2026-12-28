@@ -10,6 +10,9 @@ export const translations: typeof enTranslations = {
     summary: "{{count}} अनसुलझी त्रुटि प्रविष्टियाँ कुल {{total}} बार आईं।",
     groups: "सबसे ज़्यादा बार आने वाले त्रुटि समूह",
     report: "प्रशासन की रिपोर्ट: {{command}}",
+    tasksSilent: "{{minutes}} मिनट से कोई तय कार्य शुरू नहीं हुआ",
+    tasksSilentSince:
+      "आख़िरी कार्य {{date}} UTC पर शुरू हुआ था। ईमेल, बिलिंग और दूसरे सर्वर को सौंपे गए चैट जवाब रुके हुए हैं। पहले देखें कि कहीं दोनों सर्वर ड्रेन मोड में तो नहीं हैं।",
     recovery: "सामान्य से अधिक बहाली",
     starting: "{{date}} से शुरू UTC घंटा",
     mean: "{{name}}: {{current}} (पिछले {{hours}} घंटों का औसत: {{average}})",

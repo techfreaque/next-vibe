@@ -25,56 +25,55 @@ let deliverRemoteWakeUp: WakeUpSignal["deliverRemoteWakeUp"];
 let listenForRemoteWakeUps: WakeUpSignal["listenForRemoteWakeUps"];
 
 beforeAll(async () => {
-const keyedSignal = await import("next-vibe/realtime/server/keyed-signal");
-void mock.module("next-vibe/realtime/server/keyed-signal", () => ({
-  ...keyedSignal,
-  KeyedRemoteSignal: {
-    subscribe<T>(params: {
-      ref: KeyedSignalRef;
-      user: JwtPayloadType;
-      parse: (payload: WsWireMessage["data"]["payload"]) => T | null;
-    }): KeyedSignalSubscription<T> {
-      const key = channel(params.ref, params.user);
-      let resolveSignal: (value: T) => void = () => undefined;
-      const signal = new Promise<T>((resolve) => {
-        resolveSignal = resolve;
-      });
-      const listeners = bus.get(key) ?? new Set<Listener>();
-      bus.set(key, listeners);
-      const listener: Listener = (payload) => {
-        const parsed = params.parse(payload);
-        if (parsed === null) {
-          return false;
+  const keyedSignal = await import("next-vibe/realtime/server/keyed-signal");
+  void mock.module("next-vibe/realtime/server/keyed-signal", () => ({
+    ...keyedSignal,
+    KeyedRemoteSignal: {
+      subscribe<T>(params: {
+        ref: KeyedSignalRef;
+        user: JwtPayloadType;
+        parse: (payload: WsWireMessage["data"]["payload"]) => T | null;
+      }): KeyedSignalSubscription<T> {
+        const key = channel(params.ref, params.user);
+        let resolveSignal: (value: T) => void = () => undefined;
+        const signal = new Promise<T>((resolve) => {
+          resolveSignal = resolve;
+        });
+        const listeners = bus.get(key) ?? new Set<Listener>();
+        bus.set(key, listeners);
+        const listener: Listener = (payload) => {
+          const parsed = params.parse(payload);
+          if (parsed === null) {
+            return false;
+          }
+          listeners.delete(listener);
+          resolveSignal(parsed);
+          return true;
+        };
+        listeners.add(listener);
+        return {
+          signal,
+          cancel: () => listeners.delete(listener),
+          lost: new Promise(() => undefined),
+          ready: Promise.resolve(),
+        };
+      },
+      deliver(params: {
+        ref: KeyedSignalRef;
+        payload: SignalPayload;
+        user: JwtPayloadType;
+      }): void {
+        for (const listener of [
+          ...(bus.get(channel(params.ref, params.user)) ?? []),
+        ]) {
+          listener(params.payload);
         }
-        listeners.delete(listener);
-        resolveSignal(parsed);
-        return true;
-      };
-      listeners.add(listener);
-      return {
-        signal,
-        cancel: () => listeners.delete(listener),
-        lost: new Promise(() => undefined),
-        ready: Promise.resolve(),
-      };
+      },
     },
-    deliver(params: {
-      ref: KeyedSignalRef;
-      payload: SignalPayload;
-      user: JwtPayloadType;
-    }): void {
-      for (const listener of [
-        ...(bus.get(channel(params.ref, params.user)) ?? []),
-      ]) {
-        listener(params.payload);
-      }
-    },
-  },
-}));
+  }));
 
-({ deliverRemoteWakeUp, listenForRemoteWakeUps } = await import(
-  "./wake-up-signal"
-));
+  ({ deliverRemoteWakeUp, listenForRemoteWakeUps } =
+    await import("./wake-up-signal"));
 });
 
 const logger = createEndpointLogger(false, "en-GLOBAL");
@@ -116,7 +115,12 @@ it("hands a wake-up to the live stream on another node, once per send", async ()
 
   const first = wakeUp(crypto.randomUUID());
   expect(
-    await deliverRemoteWakeUp({ threadId, payload: first, user: owner, logger }),
+    await deliverRemoteWakeUp({
+      threadId,
+      payload: first,
+      user: owner,
+      logger,
+    }),
   ).toBe(true);
   // The stream keeps listening: a second wake-up arrives as well.
   const second = wakeUp(crypto.randomUUID());
