@@ -14,6 +14,7 @@ import { isRedirectOnlyPagePath } from "@/seo/legacy-routes";
 import { coreEnv } from "../core/env";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import type { VerifiedCrawlerId } from "../identity/middleware/lead-id/verified-crawler";
+import { CREDIT_USAGE_NATIVE_HEADER } from "../platforms/platforms";
 import { serverSystemEnv } from "../platforms/web/env";
 import { DOCUMENT_EDGE_REQUEST_HEADER } from "../realtime/core/proxy-timing";
 import {
@@ -72,6 +73,8 @@ export type HttpCaller = CallerIdentity & {
      * python-requests.
      */
     apiCredentialPresent?: boolean;
+    guestLeadOnlyBearer?: boolean;
+    nativeClient?: boolean;
     /** The request carries an Accept-Language header (every browser sends one). */
     acceptLanguagePresent?: boolean;
     /**
@@ -285,6 +288,8 @@ export function isForeignDocumentScript(caller: HttpCaller): boolean {
  * user agent, our Origin and Referer and no Accept-Language;
  * T35GIHgeE6P5xPHh: v1/responses with `{}` and no key). Accept-Language next
  * to a claimed page keeps an unrecognized real browser visible.
+ * A lead-only bearer also qualifies when both page headers are copied from
+ * our site and the referrer is a redirect that never serves a document.
  */
 export function isUnbrandedClientPosingAsPage(caller: HttpCaller): boolean {
   const context = caller.requestContext;
@@ -292,12 +297,23 @@ export function isUnbrandedClientPosingAsPage(caller: HttpCaller): boolean {
     context === undefined ||
     !NON_BROWSER_FAMILIES.has(caller.userAgentFamily) ||
     mayBeOwnClient(caller) ||
-    caller.authorizationPresent ||
     context.apiCredentialPresent === true ||
     context.electronUserAgent ||
     context.fetchSite !== null
   ) {
     return false;
+  }
+  if (caller.authorizationPresent) {
+    return (
+      context.guestLeadOnlyBearer === true &&
+      context.nativeClient !== true &&
+      !caller.cookieHeaderPresent &&
+      context.origin === "app" &&
+      context.redirectOnlyReferer === true &&
+      context.fetchMode === null &&
+      context.fetchDestination === null &&
+      context.acceptLanguagePresent === false
+    );
   }
   const claimsOurPage = context.origin === "app" || context.referer === "app";
   return (
@@ -448,6 +464,8 @@ export function describeHttpCaller(
       ? readProxyCallerAddress(request.headers)
       : { ip: forwardedHttpClientIp(request.headers), ipSource: "forwarded" };
   const headers = request.headers;
+  const authorization = headers.get("authorization");
+  const guestBearerPrefix = `Bearer ${BEARER_LEAD_ID_SEPARATOR}`;
   const userAgent = headers.get("user-agent");
   const appOrigin = URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin;
   const fetchSite = headers.get("sec-fetch-site");
@@ -490,6 +508,10 @@ export function describeHttpCaller(
       electronUserAgent: /\bElectron\//.test(userAgent ?? ""),
       httpToolUserAgent: HTTP_TOOL_USER_AGENT.test(userAgent ?? ""),
       apiCredentialPresent: hasApiCredential(headers),
+      guestLeadOnlyBearer:
+        authorization?.startsWith(guestBearerPrefix) === true &&
+        loggableId(authorization.slice(guestBearerPrefix.length)) !== null,
+      nativeClient: headers.get(CREDIT_USAGE_NATIVE_HEADER) === "react-native",
       acceptLanguagePresent: Boolean(headers.get("accept-language")?.trim()),
       redirectOnlyReferer: isRedirectOnlyReferer(
         headers.get("referer"),
@@ -704,6 +726,8 @@ export function refusalOccurrenceEvidence(
     leadCookie: caller.leadCookiePresent,
     sessionCookie: caller.sessionCookiePresent,
     authorization: caller.authorizationPresent,
+    guestLeadOnlyBearer: context?.guestLeadOnlyBearer === true,
+    nativeClient: context?.nativeClient === true,
     httpTool: context?.httpToolUserAgent === true,
     redirectOnlyReferer: context?.redirectOnlyReferer === true,
     documentReceipt: context?.documentReceiptPresent === true,

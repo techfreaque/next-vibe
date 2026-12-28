@@ -1,9 +1,13 @@
 import { expect, it } from "bun:test";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
-import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
+import {
+  BEARER_LEAD_ID_SEPARATOR,
+  CSRF_TOKEN_COOKIE_NAME,
+} from "@/env/constants";
 
 import { coreEnv } from "../core/env";
+import { CREDIT_USAGE_NATIVE_HEADER } from "../platforms/platforms";
 import {
   DOCUMENT_LEAD_HEADER,
   IDENTITY_RENEWED_HEADER,
@@ -40,17 +44,79 @@ function caller(ip: string, userId: string | null = null): HttpCaller {
   };
 }
 
-const shape = ["POST", "analytics/web-vitals", "missing", "telemetry", "chrome"];
+const shape = [
+  "POST",
+  "analytics/web-vitals",
+  "missing",
+  "telemetry",
+  "chrome",
+];
+
+it("recognizes a copied redirect-only referrer on a lead-only guest request", () => {
+  const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const leadId = crypto.randomUUID();
+  const headers = {
+    authorization: `Bearer ${BEARER_LEAD_ID_SEPARATOR}${leadId}`,
+    origin,
+    referer: `${origin}/en-GLOBAL/chat`,
+    "user-agent": "Mozilla/5.0",
+  };
+  const describe = (overrides?: Record<string, string>): HttpCaller =>
+    describeHttpCaller(
+      new NextRequest(`${origin}/api/en-GLOBAL/vibe/execute-tool`, {
+        method: "POST",
+        headers: { ...headers, ...overrides },
+      }),
+    );
+  const script = describe();
+  expect(foreignScriptRejectionOutcome(script)).toBe(
+    OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+  );
+  expect(refusalOccurrenceEvidence(script)).toMatchObject({
+    guestLeadOnlyBearer: true,
+    nativeClient: false,
+    redirectOnlyReferer: true,
+  });
+  const visible: Record<string, string>[] = [
+    { referer: `${origin}/en-GLOBAL/threads/incognito/new` },
+    { referer: "" },
+    { "accept-language": "en-US" },
+    { "sec-fetch-mode": "cors" },
+    { [CREDIT_USAGE_NATIVE_HEADER]: "react-native" },
+    { "x-api-key": "fixture" },
+    { "x-vibe-document-edge-request": crypto.randomUUID() },
+    { cookie: "lead_id=fixture" },
+    {
+      authorization: `Bearer fixture.session.token${BEARER_LEAD_ID_SEPARATOR}${leadId}`,
+    },
+    { authorization: `Bearer ${BEARER_LEAD_ID_SEPARATOR}invalid` },
+  ];
+  for (const overrides of visible) {
+    expect(foreignScriptRejectionOutcome(describe(overrides))).toBeNull();
+  }
+});
 
 it("keeps one group per refusal shape across callers and keeps the caller in the sample", () => {
-  const a = httpRefusalMetadata("middleware-identity", caller("203.0.113.1"), undefined, shape);
-  const b = httpRefusalMetadata("middleware-identity", caller("203.0.113.2", "u"), undefined, shape);
+  const a = httpRefusalMetadata(
+    "middleware-identity",
+    caller("203.0.113.1"),
+    undefined,
+    shape,
+  );
+  const b = httpRefusalMetadata(
+    "middleware-identity",
+    caller("203.0.113.2", "u"),
+    undefined,
+    shape,
+  );
   expect(httpRefusalFingerprint([a])).toBe(httpRefusalFingerprint([b]));
   expect(b.httpCaller.ip).toBe("203.0.113.2");
-  const other = httpRefusalMetadata("middleware-identity", caller("203.0.113.1"), undefined, [
-    "GET",
-    ...shape.slice(1),
-  ]);
+  const other = httpRefusalMetadata(
+    "middleware-identity",
+    caller("203.0.113.1"),
+    undefined,
+    ["GET", ...shape.slice(1)],
+  );
   expect(httpRefusalFingerprint([other])).not.toBe(httpRefusalFingerprint([a]));
 });
 
@@ -92,20 +158,27 @@ it("still groups per caller when no shape is given", () => {
 it("links one asserted lead across refusals without changing the route groups", () => {
   const lead = "00000000-0000-0000-0000-000000000001";
   const csrf = httpRefusalMetadata("csrf_header_missing", {
-    ...caller("203.0.113.1"), presentedLeadId: lead,
+    ...caller("203.0.113.1"),
+    presentedLeadId: lead,
   });
   const validation = httpRefusalMetadata("request-validation", {
-    ...caller("203.0.113.2"), presentedLeadId: lead,
+    ...caller("203.0.113.2"),
+    presentedLeadId: lead,
   });
   const invalidLead = httpRefusalMetadata("csrf_header_missing", {
-    ...caller("203.0.113.1"), presentedLeadId: "unvalidated-cookie",
+    ...caller("203.0.113.1"),
+    presentedLeadId: "unvalidated-cookie",
   });
   expect(csrf.presentedLeadTag).toMatch(/^[a-zA-Z0-9_-]{16}$/u);
   expect(csrf.presentedLeadTag).toBe(validation.presentedLeadTag);
   expect(csrf.presentedLeadTag).not.toContain(lead);
   expect(invalidLead.presentedLeadTag).toBeUndefined();
-  expect(httpRefusalFingerprint([csrf])).toBe(httpRefusalFingerprint([invalidLead]));
-  expect(httpRefusalFingerprint([csrf])).not.toBe(httpRefusalFingerprint([validation]));
+  expect(httpRefusalFingerprint([csrf])).toBe(
+    httpRefusalFingerprint([invalidLead]),
+  );
+  expect(httpRefusalFingerprint([csrf])).not.toBe(
+    httpRefusalFingerprint([validation]),
+  );
 });
 
 it("keeps categorical browser evidence without retaining header values", () => {
@@ -122,7 +195,10 @@ it("keeps categorical browser evidence without retaining header values", () => {
   });
   const callerEvidence = describeHttpCaller(request);
   expect(callerEvidence.userAgentPresent).toBe(true);
-  expect(describeHttpCaller(new NextRequest(coreEnv.NEXT_PUBLIC_APP_URL)).userAgentPresent).toBe(false);
+  expect(
+    describeHttpCaller(new NextRequest(coreEnv.NEXT_PUBLIC_APP_URL))
+      .userAgentPresent,
+  ).toBe(false);
   expect(callerEvidence.requestContext).toEqual({
     origin: "extension",
     referer: "app",
@@ -133,6 +209,8 @@ it("keeps categorical browser evidence without retaining header values", () => {
     electronUserAgent: true,
     httpToolUserAgent: false,
     apiCredentialPresent: false,
+    guestLeadOnlyBearer: false,
+    nativeClient: false,
     acceptLanguagePresent: false,
     documentReceiptPresent: false,
     reportedDocumentLeadState: null,
@@ -241,7 +319,12 @@ it("recognizes a script reusing a browser user agent and never our own clients",
   ).toBe(false);
   // Old Safari sends no fetch metadata; the native app and CLI do not claim
   // a browser user agent.
-  for (const userAgentFamily of ["safari", "safari-mobile", "script", "other"]) {
+  for (const userAgentFamily of [
+    "safari",
+    "safari-mobile",
+    "script",
+    "other",
+  ]) {
     expect(isBrowserImpersonatingScript({ ...scripted, userAgentFamily })).toBe(
       false,
     );
@@ -333,9 +416,9 @@ it("treats credentialless non-browser agents as scripts and never our own client
   expect(isNonBrowserScriptCaller({ ...bare, cookieHeaderPresent: true })).toBe(
     false,
   );
-  expect(isNonBrowserScriptCaller({ ...bare, authorizationPresent: true })).toBe(
-    false,
-  );
+  expect(
+    isNonBrowserScriptCaller({ ...bare, authorizationPresent: true }),
+  ).toBe(false);
   // Our pages, browsers with fetch metadata, old Safari and Electron.
   expect(
     isNonBrowserScriptCaller({
@@ -370,10 +453,13 @@ it("counts curl and similar HTTP tools, even with a cookie jar or a token, and n
   // token of a fresh account and hand-set Origin / Sec-Fetch-Site headers.
   const describe = (headers: Record<string, string>): HttpCaller =>
     describeHttpCaller(
-      new NextRequest(`${coreEnv.NEXT_PUBLIC_APP_URL}/api/en-GLOBAL/credits/purchase`, {
-        method: "POST",
-        headers,
-      }),
+      new NextRequest(
+        `${coreEnv.NEXT_PUBLIC_APP_URL}/api/en-GLOBAL/credits/purchase`,
+        {
+          method: "POST",
+          headers,
+        },
+      ),
     );
   const curl = describe({
     "user-agent": "curl/8.22.0",
@@ -409,7 +495,10 @@ it("counts curl and similar HTTP tools, even with a cookie jar or a token, and n
     { "user-agent": "nodejs-app/2.0" },
     { "user-agent": "okhttp/4.12.0", cookie: "lead_id=fixture" },
     { "user-agent": "unbottled/1 CFNetwork/1568.100.1 Darwin/24.0.0" },
-    { "user-agent": "curl/8.22.0", "x-vibe-page-build": "1515ede70bf1a672784e5ccf531de25ac3122740" },
+    {
+      "user-agent": "curl/8.22.0",
+      "x-vibe-page-build": "1515ede70bf1a672784e5ccf531de25ac3122740",
+    },
     {
       "user-agent":
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
@@ -438,9 +527,16 @@ it("counts curl and similar HTTP tools, even with a cookie jar or a token, and n
     OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
   );
   for (const headers of [
-    { ...forgedFetch, "x-vibe-page-build": "1515ede70bf1a672784e5ccf531de25ac3122740" },
+    {
+      ...forgedFetch,
+      "x-vibe-page-build": "1515ede70bf1a672784e5ccf531de25ac3122740",
+    },
     { ...forgedFetch, "sec-fetch-mode": "no-cors", "sec-fetch-dest": "image" },
-    { ...forgedFetch, "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" },
+    {
+      ...forgedFetch,
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-dest": "document",
+    },
     { ...forgedFetch, "sec-fetch-site": "cross-site" },
   ]) {
     expect(foreignScriptRejectionOutcome(describe(headers))).toBeNull();
@@ -636,6 +732,8 @@ it("records one refusal's signals with a hashed address only", () => {
     leadCookie: false,
     sessionCookie: false,
     authorization: false,
+    guestLeadOnlyBearer: false,
+    nativeClient: false,
     httpTool: false,
     documentReceipt: false,
     documentLeadState: null,
@@ -665,9 +763,12 @@ it("retains document and renewal cookie states for ordinary same-origin API refu
         },
       },
     );
-    expect(refusalOccurrenceEvidence(describeHttpCaller(request))).toMatchObject({
+    expect(
+      refusalOccurrenceEvidence(describeHttpCaller(request)),
+    ).toMatchObject({
       documentLeadState: fetchSite === "same-origin" ? "cookie-set" : null,
-      renewalDocumentLeadState: fetchSite === "same-origin" ? "cookie-present" : null,
+      renewalDocumentLeadState:
+        fetchSite === "same-origin" ? "cookie-present" : null,
       identityRenewed: true,
       csrfCookie: true,
       leadCookie: false,
@@ -682,7 +783,10 @@ it("flags a Referer naming one of our redirect-only pages, never a real page", (
   const app = coreEnv.NEXT_PUBLIC_APP_URL;
   // prod Wo8Z9MD1rt73AIiK 2026-12-20: /chat only 308s to the incognito thread.
   for (const referer of [`${app}/en-GLOBAL/chat`, `${app}/de-DE/login?x=1`]) {
-    expect(describeHttpCaller(requestWith(referer)).requestContext?.redirectOnlyReferer).toBe(true);
+    expect(
+      describeHttpCaller(requestWith(referer)).requestContext
+        ?.redirectOnlyReferer,
+    ).toBe(true);
   }
   for (const referer of [
     `${app}/en-GLOBAL/threads/incognito/new`,
@@ -690,9 +794,14 @@ it("flags a Referer naming one of our redirect-only pages, never a real page", (
     `${app}/en-GLOBAL`,
     "https://elsewhere.example/en-GLOBAL/chat",
   ]) {
-    expect(describeHttpCaller(requestWith(referer)).requestContext?.redirectOnlyReferer).toBe(false);
+    expect(
+      describeHttpCaller(requestWith(referer)).requestContext
+        ?.redirectOnlyReferer,
+    ).toBe(false);
   }
-  const evidence = refusalOccurrenceEvidence(describeHttpCaller(requestWith(`${app}/en-GLOBAL/chat`)));
+  const evidence = refusalOccurrenceEvidence(
+    describeHttpCaller(requestWith(`${app}/en-GLOBAL/chat`)),
+  );
   expect(evidence.redirectOnlyReferer).toBe(true);
   // Without headers the Accept-Language signal comes from the caller.
   expect(evidence.acceptLanguage).toBe(false);

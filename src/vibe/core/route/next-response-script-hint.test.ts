@@ -1,8 +1,12 @@
 import { expect, it, mock } from "bun:test";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { BEARER_LEAD_ID_SEPARATOR } from "@/env/constants";
+
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
+import { coreEnv } from "../env";
 import { scopedTranslation } from "../i18n/shared";
 import { wrapErrorResponse } from "./next-response";
 import { ErrorResponseTypes, fail } from "./response.schema";
@@ -67,4 +71,29 @@ it("keeps the plain refusal for a browser-shaped caller", async () => {
   );
   const body: { message: string } = await response.json();
   expect(body.message).toBe(t("errorTypes.invalid_input_error"));
+});
+
+it("counts a guest script refusal and keeps its HTTP status and message", async () => {
+  const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const logger = quietLogger();
+  const request = new NextRequest(`${origin}/api/${locale}/vibe/execute-tool`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${BEARER_LEAD_ID_SEPARATOR}${crypto.randomUUID()}`,
+      origin,
+      referer: `${origin}/${locale}/chat`,
+      "user-agent": "Mozilla/5.0",
+    },
+  });
+  const response = wrapErrorResponse(refusal, logger, locale, null, request);
+
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({
+    message: t("errorTypes.invalid_input_error"),
+  });
+  expect(logger.warn).not.toHaveBeenCalled();
+  expect(logger.info).toHaveBeenCalledWith(
+    OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+    expect.objectContaining({ errorCode: 400 }),
+  );
 });
