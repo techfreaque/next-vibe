@@ -41,7 +41,10 @@ import {
 } from "react";
 
 import { STORAGE_KEYS } from "../../../../../chat/constants";
-import { ComposerSelectionContext } from "../../../../../chat/settings/hooks";
+import {
+  ComposerSelectionContext,
+  ModelChoiceContext,
+} from "../../../../../chat/settings/hooks";
 import { useProviderAvailability } from "../../../../../env-availability-store";
 import { COMPANION_SKILLS, DEFAULT_SKILLS } from "../../../../../skills/config";
 import { useChatFavorites } from "../../../../../skills/favorites/hooks/hooks";
@@ -128,6 +131,7 @@ export function SetupStep({ locale, onDone }: SetupStepProps): JSX.Element {
   const logger = useWidgetLogger();
   const availability = useProviderAvailability();
   const selectFavorite = useContext(ComposerSelectionContext)?.selectFavorite;
+  const modelChoice = useContext(ModelChoiceContext);
   const { favorites } = useChatFavorites(logger, { activeFavoriteId: null });
   const pendingSkillId = useArrivalStore((s) => s.pendingSkillId);
   const setPendingSkillId = useArrivalStore((s) => s.setPendingSkillId);
@@ -308,11 +312,12 @@ export function SetupStep({ locale, onDone }: SetupStepProps): JSX.Element {
               : t("onboarding.setup.title")}
           </H3>
           <P className="text-sm text-muted-foreground leading-snug">
-            {arrivalSkill
-              ? t("onboarding.setup.arrivalSubtitle", {
-                  skill: arrivalSkill.name,
-                })
-              : t("onboarding.setup.subtitle")}
+            {modelChoice ??
+              (arrivalSkill
+                ? t("onboarding.setup.arrivalSubtitle", {
+                    skill: arrivalSkill.name,
+                  })
+                : t("onboarding.setup.subtitle"))}
           </P>
         </Div>
 

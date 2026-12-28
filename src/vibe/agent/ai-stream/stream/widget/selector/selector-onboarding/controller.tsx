@@ -56,7 +56,7 @@ export function SelectorOnboardingController(): null {
   );
 
   const deps = useMemo(
-    () => ({ user, logger, locale }),
+    () => ({ user, logger, locale, automatic: true }),
     [user, logger, locale],
   );
   const urlSeededRef = useRef(false);

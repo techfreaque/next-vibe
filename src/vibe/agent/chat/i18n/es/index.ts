@@ -245,6 +245,7 @@ export const translations: typeof enTranslations = {
     creditsSingle: "1 crédito",
     creditsExact: "{{cost}} créditos",
     modelOnly: "Modelo",
+    chooseModel: "Elige un modelo",
     editModelSettings: "Modificar la configuración del modelo",
     editSettings: "Modificar la configuración",
     switchSkill: "Cambiar habilidad",

@@ -243,6 +243,7 @@ export const translations: typeof enTranslations = {
     creditsSingle: "1 kredit",
     creditsExact: "Kredity: {{cost}}",
     modelOnly: "Iba model",
+    chooseModel: "Vyber si model",
     editModelSettings: "Upraviť nastavenia modelu",
     editSettings: "Upraviť nastavenia",
     switchSkill: "Zmeniť zručnosť",

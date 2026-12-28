@@ -12,11 +12,14 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import type { JSX } from "react";
-import { useMemo, useSyncExternalStore } from "react";
+import { useContext, useMemo, useSyncExternalStore } from "react";
 
 import type { EnabledTool } from "../../../chat/hooks/store";
 import { useChatNavigationStore } from "../../../chat/hooks/use-chat-navigation-store";
-import { useChatSettings } from "../../../chat/settings/hooks";
+import {
+  ModelChoiceContext,
+  useChatSettings,
+} from "../../../chat/settings/hooks";
 import { useToolsModalStore } from "../../../tools/store";
 import { scopedTranslation as aiStreamScopedTranslation } from "../i18n";
 
@@ -40,12 +43,15 @@ interface ToolsButtonProps {
  * When not passed: reads AI availability from the shared catalog.
  */
 export function ToolsButton({
-  disabled = false,
+  disabled: unsupported = false,
   locale,
   enabledTools: enabledToolsProp,
 }: ToolsButtonProps): JSX.Element {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
+  // Without a model yet, none can say that it takes no tools.
+  const choosingModel = useContext(ModelChoiceContext) !== null;
+  const disabled = unsupported && !choosingModel;
   const openToolsModal = useToolsModalStore((state) => state.open);
   const needsCatalog = Boolean(user.leadId) && !disabled && !enabledToolsProp;
 

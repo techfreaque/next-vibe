@@ -35,6 +35,12 @@ export const ComposerSelectionContext = createContext<
   (ComposerSelectionScope & { account: ChatSettingsGetResponseOutput }) | null
 >(null);
 
+/**
+ * Why the composer has no model, as one sentence for the picker; null while it
+ * has one. Its value comes from `useModelChoice`.
+ */
+export const ModelChoiceContext = createContext<string | null>(null);
+
 interface UseChatSettingsReturn {
   settings: ChatSettingsGetResponseOutput | null;
   isLoading: boolean;
@@ -66,6 +72,7 @@ export function useChatSettings(
 ): UseChatSettingsReturn {
   const { locale } = useTranslation();
   const composer = useContext(ComposerSelectionContext);
+  const modelChoice = useContext(ModelChoiceContext);
   const isAuthenticated = useMemo(
     () => user !== undefined && !user.isPublic,
     [user],
@@ -104,9 +111,13 @@ export function useChatSettings(
   const accountSettings =
     !hydrated && initialData ? initialData : (endpoint.read?.data ?? null);
 
-  const settings = composer
+  const selected = composer
     ? { ...(accountSettings ?? composer.account), ...composer.selection }
     : accountSettings;
+  const settings =
+    selected && modelChoice !== null
+      ? { ...selected, selectedModel: null }
+      : selected;
 
   // Update settings handler - goes through endpoint (API or localStorage)
   // Wrapped in useCallback to provide stable reference for dependent hooks

@@ -44,6 +44,8 @@ export interface SeedDeps {
   user: JwtPayloadType;
   logger: EndpointLogger;
   locale: CountryLanguage;
+  /** Nobody clicked: a skill link adds its skill on its own. */
+  automatic?: boolean;
 }
 
 export interface SeededFavorite {
@@ -406,6 +408,7 @@ export async function activateFavorite(
     logger: deps.logger,
     locale: deps.locale,
     user: deps.user,
+    automatic: deps.automatic,
   });
   await apiClient.refetchEndpoint(chatSettingsDefinition.GET, deps.logger);
   return true;

@@ -405,6 +405,10 @@ const { PATCH } = createEndpoint({
             },
           );
 
+          const { useModelSelectorState } =
+            await import("../../../chat/model-selector-state");
+          useModelSelectorState.getState().notePick();
+
           // Persist the settings update to the database
           try {
             await apiClient.mutate(

@@ -72,10 +72,11 @@ import {
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import { type IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useContext, useMemo, useState } from "react";
 
 import { TOUR_DATA_ATTRS } from "../../ai-stream/stream/widget/chat-ui/data-attrs";
 import { useModelSelectorState } from "../../chat/model-selector-state";
+import { ModelChoiceContext } from "../../chat/settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../chat/settings/repository-client";
 import { parseSkillId } from "../../chat/slugify";
 import {
@@ -460,7 +461,9 @@ const VariantRow = React.memo(function VariantRow({
   });
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const isActive = Boolean(item.activeBadge);
+  // Nothing is chosen while the chat's own model cannot answer.
+  const isActive =
+    useContext(ModelChoiceContext) === null && Boolean(item.activeBadge);
   const title = variantLabel ?? item.modelInfo;
   const subtitle = variantLabel ? item.modelInfo : item.modelProvider;
 
@@ -1004,6 +1007,7 @@ export function FavoritesListContainer(): React.JSX.Element {
   const favoriteSelectOverride = useFavoriteSelectOverride();
   const hideChrome = favoriteSelectOverride?.hideChrome ?? false;
 
+  const modelChoice = useContext(ModelChoiceContext);
   const onPickRaw = usePickerCallback<{ id: string; name: string }>();
   const isPickerMode = !!onPickRaw;
 
@@ -1332,7 +1336,13 @@ export function FavoritesListContainer(): React.JSX.Element {
         ) : favoritesList.length > 0 ? (
           <Div className="flex flex-col gap-1">
             <Div className="px-2 pb-2">
-              <ChatPriceComparisonNote locale={locale} />
+              {modelChoice === null ? (
+                <ChatPriceComparisonNote locale={locale} />
+              ) : (
+                <Span className="block break-words text-xs leading-snug text-muted-foreground">
+                  {modelChoice}
+                </Span>
+              )}
             </Div>
             {sections.map((section, sectionIdx) => (
               <Div

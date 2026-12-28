@@ -28,8 +28,12 @@ import {
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 
 import { useChatBootContext } from "../../../../chat/hooks/context";
+import { scopedTranslation as chatScopedTranslation } from "../../../../chat/i18n";
 import { useModelSelectorState } from "../../../../chat/model-selector-state";
-import { ComposerSelectionContext } from "../../../../chat/settings/hooks";
+import {
+  ComposerSelectionContext,
+  ModelChoiceContext,
+} from "../../../../chat/settings/hooks";
 import { isValidSkillLookupId } from "../../../../chat/slugify";
 import type { SkillGetResponseOutput } from "../../../../skills/[id]/definition";
 import { useSkill } from "../../../../skills/[id]/hooks";
@@ -69,6 +73,10 @@ export function Selector({
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const composer = useContext(ComposerSelectionContext);
+  const chooseModel =
+    useContext(ModelChoiceContext) !== null
+      ? chatScopedTranslation.scopedT(locale).t("selector.chooseModel")
+      : null;
   const existingOverride = useFavoriteSelectOverride();
 
   const sharedOpen = useModelSelectorState((s) => s.modelSelectorOpen);
@@ -100,6 +108,7 @@ export function Selector({
   );
   const currentSkill = isClient ? (skill.read?.data ?? bootSkill) : bootSkill;
   const currentModel = useMemo(() => getChatModelById(modelId), [modelId]);
+  const modelName = chooseModel ?? currentModel?.name;
   const displaySkillName = !isModelOnly
     ? (currentSkill?.name ??
       (!shouldLookupSkill && skillId.trim() ? skillId : null))
@@ -134,15 +143,15 @@ export function Selector({
                 <Span className="max-w-full shrink-0 truncate font-medium leading-5">
                   {displaySkillName}
                 </Span>
-                {currentModel?.name && (
+                {modelName && (
                   <Span className="min-w-0 truncate text-xs leading-5 text-muted-foreground">
-                    {currentModel.name}
+                    {modelName}
                   </Span>
                 )}
               </>
             ) : (
               <Span className="truncate font-medium leading-5">
-                {currentModel?.name}
+                {modelName}
               </Span>
             )}
           </Span>

@@ -242,6 +242,7 @@ export const translations = {
     creditsSingle: "1 credit",
     creditsExact: "{{cost}} credits",
     modelOnly: "Model Only",
+    chooseModel: "Choose a model",
     editModelSettings: "Edit model settings",
     editSettings: "Edit settings",
     switchSkill: "Switch Skill",

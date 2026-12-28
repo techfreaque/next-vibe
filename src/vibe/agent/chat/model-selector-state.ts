@@ -9,12 +9,17 @@ import { create } from "zustand";
  *   can open or close it
  * - whether the first-run setup inside the selector is up, so other one-time
  *   dialogs (18+ consent) wait for it instead of stacking on top
+ * - whether the chat waits for a model choice (its own cannot answer), so that
+ *   sending opens the selector, and each mode a person picked for a new chat
  */
 interface ModelSelectorState {
   modelSelectorOpen: boolean;
   setModelSelectorOpen: (open: boolean) => void;
   onboardingOpen: boolean;
   setOnboardingOpen: (open: boolean) => void;
+  modelChoiceOpen: boolean;
+  modelPicks: number;
+  notePick: () => void;
 }
 
 export const useModelSelectorState = create<ModelSelectorState>()((set) => ({
@@ -25,5 +30,10 @@ export const useModelSelectorState = create<ModelSelectorState>()((set) => ({
   onboardingOpen: false,
   setOnboardingOpen: (open: boolean): void => {
     set({ onboardingOpen: open });
+  },
+  modelChoiceOpen: false,
+  modelPicks: 0,
+  notePick: (): void => {
+    set((state) => ({ modelPicks: state.modelPicks + 1 }));
   },
 }));

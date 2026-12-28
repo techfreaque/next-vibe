@@ -243,6 +243,7 @@ export const translations: typeof enTranslations = {
     creditsSingle: "1 kredit",
     creditsExact: "{{cost}} kredit",
     modelOnly: "Hanya model",
+    chooseModel: "Pilih model",
     editModelSettings: "Ubah pengaturan model",
     editSettings: "Ubah pengaturan",
     switchSkill: "Ganti keahlian",

@@ -512,6 +512,8 @@ export class ChatSettingsRepositoryClient {
     logger: EndpointLogger;
     locale: CountryLanguage;
     user: JwtPayloadType;
+    /** The app switched the mode itself (a skill link), nobody picked it. */
+    automatic?: boolean;
   }): Promise<void> {
     const { favoriteId, skillId, logger, locale, user } = params;
     // No model from the caller: take the skill variant's own pick instead of
@@ -579,6 +581,11 @@ export class ChatSettingsRepositoryClient {
         return success({ ...oldData.data, favorites: updatedList });
       },
     );
+
+    if (!params.automatic) {
+      const { useModelSelectorState } = await import("../model-selector-state");
+      useModelSelectorState.getState().notePick();
+    }
 
     // Call the mutation to persist on server (or localStorage). A refused save
     // comes back as a value, it does not throw.

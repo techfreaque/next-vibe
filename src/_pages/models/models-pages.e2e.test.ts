@@ -294,33 +294,39 @@ describe("E2E: model pages", () => {
   );
 
   e2e.it(
-    "?model= with an unknown id opens the chooser and keeps the draft",
+    "?model= with an unknown id opens the model picker, holds a send and keeps the draft",
     async ({ page, context, gotoReady }) => {
       await context.addInitScript((key: string) => {
         localStorage.setItem(key, "true");
       }, STORAGE_KEYS.SELECTOR_ONBOARDING_SHOWN);
-      const option = page.getByRole("option").first();
+      const sentence = page.getByText(
+        "Choose another model to continue, since we don’t recognize “not-a-model”.",
+        { exact: true },
+      );
       await gotoReady(
         "/threads/incognito/new?model=not-a-model&q=Keep+my+draft",
-        () => option.waitFor(),
+        () => sentence.waitFor(),
       );
-      await page
-        .getByText(
-          "Choose another model to continue, since we don’t recognize “not-a-model”.",
-          {
-            exact: true,
-          },
-        )
-        .waitFor();
-      await option.click();
-      await selectorTrigger(page).waitFor();
+      const input = page.locator("textarea").first();
+      const trigger = selectorTrigger(page);
+      await page.keyboard.press("Escape");
+      await sentence.waitFor({ state: "hidden" });
+      expect(await trigger.innerText()).toContain("Choose a model");
+      await input.press("Enter");
+      await sentence.waitFor();
+      expect(await input.inputValue()).toBe("Keep my draft");
+      expect(new URL(page.url()).pathname).toMatch(/\/incognito\/new$/);
+
+      await page.getByTestId("selector-signin-continue").click();
+      await sentence.waitFor();
+      await page.getByTestId("selector-setup-start").click();
       await until(
         "model stripped from the URL after a person picked",
         async () => !new URL(page.url()).searchParams.has("model"),
       );
-      expect(await page.locator("textarea").first().inputValue()).toBe(
-        "Keep my draft",
-      );
+      await sentence.waitFor({ state: "hidden" });
+      expect(await trigger.innerText()).not.toContain("Choose a model");
+      expect(await input.inputValue()).toBe("Keep my draft");
     },
     120_000,
   );
