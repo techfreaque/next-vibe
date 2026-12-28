@@ -104,7 +104,7 @@ it("keeps a user-chosen title against model renames, on every path", async () =>
       title: "HHv2DIV V20 build",
       titleSetByUser: false,
     });
-    expect(await prompt()).toStartWith("[RENAME IF STALE]");
+    expect(await prompt()).toStartWith("[THREAD TITLE]");
 
     // The user asked for this title. Keep it protected and tell later turns
     // how to apply another rename the user has already requested.
@@ -126,11 +126,13 @@ it("keeps a user-chosen title against model renames, on every path", async () =>
     expect(protectedPrompt).toContain(
       "Example for an explicitly requested rename:",
     );
-    expect(protectedPrompt).not.toContain("If you already answered this turn");
-    expect(protectedPrompt).not.toContain("[RENAME IF STALE]");
-    expect(protectedPrompt).not.toContain("[MANDATORY THIS TURN");
+    expect(protectedPrompt).not.toContain(
+      "Start this response with the answer",
+    );
+    expect(protectedPrompt).not.toContain("[THREAD TITLE");
 
-    const releaseRule = "After every firmware release, name this chat Firmware release <version>.";
+    const releaseRule =
+      "After every firmware release, name this chat Firmware release <version>.";
     await db.insert(cortexNodes).values({
       userId: owner.user.id,
       path: "/memories/context/preferences.md",
@@ -152,8 +154,10 @@ it("keeps a user-chosen title against model renames, on every path", async () =>
         data: { rootFolderId, defaultModel },
       });
       expect(selected.success, JSON.stringify(selected)).toBe(true);
-      const [thread] = await db.select({ defaultModel: chatThreads.defaultModel })
-        .from(chatThreads).where(eq(chatThreads.id, threadId));
+      const [thread] = await db
+        .select({ defaultModel: chatThreads.defaultModel })
+        .from(chatThreads)
+        .where(eq(chatThreads.id, threadId));
       expect(thread?.defaultModel).toBe(defaultModel);
 
       const prompt = await buildSystemPrompt({
@@ -169,7 +173,9 @@ it("keeps a user-chosen title against model renames, on every path", async () =>
         subAgentDepth: 0,
       });
       expect(prompt.systemPrompt).toContain(releaseRule);
-      expect(prompt.trailingSystemMessage).toContain("standing rename instruction");
+      expect(prompt.trailingSystemMessage).toContain(
+        "standing rename instruction",
+      );
     }
 
     // An update with nothing to change is a no-op that names the kept title.

@@ -98,6 +98,7 @@ let storedFileUrl: string;
 let storedFilename: string;
 
 beforeAll(async () => {
+  await fs.mkdir(".tmp", { recursive: true });
   fixtureEnv.CHAT_STORAGE_PATH = await fs.mkdtemp(".tmp/thread-file-range-");
   const { getStorageAdapter } = await import("../../../../storage/index");
   const storage = getStorageAdapter();

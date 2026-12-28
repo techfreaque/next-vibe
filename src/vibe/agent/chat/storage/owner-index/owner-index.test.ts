@@ -35,6 +35,7 @@ let LocalStorageAdapter: typeof import("../local-adapter").LocalStorageAdapter;
 let backfill: typeof import("./repository").OwnerIndexBackfillRepository.run;
 
 beforeAll(async () => {
+  await fs.mkdir(".tmp", { recursive: true });
   fixtureEnv.CHAT_STORAGE_PATH = await fs.mkdtemp(".tmp/owner-index-");
   store = await import("./index-store");
   ({ LocalStorageAdapter } = await import("../local-adapter"));

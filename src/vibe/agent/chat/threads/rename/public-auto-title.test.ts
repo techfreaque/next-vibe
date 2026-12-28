@@ -54,11 +54,25 @@ it("asks the owner's AI for a direct rename and stores the title it picks", asyn
     }
     const folderId = await seedFolder(owner, rootFolderId, `${stamp} category`);
     // What ensureThread writes for a new thread: its opening words, no summary.
-    const placeholder = openingTitle("Which laptop should I buy?", defaultLocale);
-    const threadId = await seedThread(owner, { rootFolderId, folderId, title: placeholder, published: true });
-    const toolExecutionContext = { ...rootlessToolExecutionContext(), threadId, rootFolderId };
+    const placeholder = openingTitle(
+      "Which laptop should I buy?",
+      defaultLocale,
+    );
+    const threadId = await seedThread(owner, {
+      rootFolderId,
+      folderId,
+      title: placeholder,
+      published: true,
+    });
+    const toolExecutionContext = {
+      ...rootlessToolExecutionContext(),
+      threadId,
+      rootFolderId,
+    };
 
-    const prompt = (user: JwtPayloadType): ReturnType<typeof threadRenameFragment.build> =>
+    const prompt = (
+      user: JwtPayloadType,
+    ): ReturnType<typeof threadRenameFragment.build> =>
       threadRenameFragment.build({
         user,
         toolExecutionContext,
@@ -75,12 +89,14 @@ it("asks the owner's AI for a direct rename and stores the title it picks", asyn
       });
 
     const first = await prompt(owner.user);
-    expect(first).toStartWith("[MANDATORY THIS TURN");
+    expect(first).toStartWith("[THREAD TITLE, AFTER YOUR ANSWER]");
     // execute-tool is denied in Public: routing the rename through it fails.
     expect(first).toContain(`${THREAD_RENAME_ALIAS} with arguments`);
     expect(first).not.toContain("execute-tool with arguments");
     expect(await prompt(reader.user)).toBeNull();
-    expect(await prompt({ isPublic: true, leadId: crypto.randomUUID(), roles: [] })).toBeNull();
+    expect(
+      await prompt({ isPublic: true, leadId: crypto.randomUUID(), roles: [] }),
+    ).toBeNull();
 
     const configuredTools = [
       { toolId: THREAD_RENAME_ALIAS, requiresConfirmation: false },
@@ -117,14 +133,18 @@ it("asks the owner's AI for a direct rename and stores the title it picks", asyn
         mayRename ? [THREAD_RENAME_ALIAS] : [],
       );
       if (mayRename && help.success) {
-        expect(help.data.hint).toContain(`Call ${THREAD_RENAME_ALIAS} directly`);
+        expect(help.data.hint).toContain(
+          `Call ${THREAD_RENAME_ALIAS} directly`,
+        );
       }
     }
 
     // The AI's call carries no threadId: it comes from the stream context.
-    const rename = (user: JwtPayloadType, title: string, description: string): ReturnType<
-      typeof sendTestRequest<typeof definitions.PATCH>
-    > =>
+    const rename = (
+      user: JwtPayloadType,
+      title: string,
+      description: string,
+    ): ReturnType<typeof sendTestRequest<typeof definitions.PATCH>> =>
       sendTestRequest({
         endpoint: definitions.PATCH,
         toolExecutionContext,
@@ -133,23 +153,36 @@ it("asks the owner's AI for a direct rename and stores the title it picks", asyn
         platform: Platform.AI,
       });
     const title = "Comparing night trains to Rome";
-    const description = "The user compares night train routes from Vienna to Rome.";
+    const description =
+      "The user compares night train routes from Vienna to Rome.";
     const renamed = await rename(owner.user, title, description);
     expect(renamed.success, JSON.stringify(renamed)).toBe(true);
     if (renamed.success) {
-      expect(renamed.data).toMatchObject({ updatedThreadId: threadId, updatedTitle: title, updatedPreview: description });
+      expect(renamed.data).toMatchObject({
+        updatedThreadId: threadId,
+        updatedTitle: title,
+        updatedPreview: description,
+      });
     }
-    expect((await rename(reader.user, "Hijacked title", "Not the owner")).success).toBe(false);
+    expect(
+      (await rename(reader.user, "Hijacked title", "Not the owner")).success,
+    ).toBe(false);
 
     const [stored] = await db
-      .select({ title: chatThreads.title, description: chatThreads.description, folderId: chatThreads.folderId })
+      .select({
+        title: chatThreads.title,
+        description: chatThreads.description,
+        folderId: chatThreads.folderId,
+      })
       .from(chatThreads)
       .where(eq(chatThreads.id, threadId));
     expect(stored).toEqual({ title, description, folderId });
 
-    // Titled now: the next turn only renames when the topic drifts.
+    // Titled now: the next turn only renames for a new subject.
     const next = await prompt(owner.user);
-    expect(next).toStartWith(`[RENAME IF STALE] Current title "${title}" / "${description}"`);
+    expect(next).toStartWith(
+      `[THREAD TITLE] Current title "${title}" / "${description}"`,
+    );
     expect(next).toContain(`${THREAD_RENAME_ALIAS} with arguments`);
   } finally {
     for (const account of accounts) {

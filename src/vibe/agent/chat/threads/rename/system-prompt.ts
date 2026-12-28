@@ -13,14 +13,13 @@ import { readThreadForRenamePrompt } from "./prompt-access";
 //
 // Per-turn thread titling: the model silently calls `rename-thread` (via
 // execute-tool) in the SAME turn as its real answer, naming the thread from the
-// conversation so far. Required while the thread still has its opening title
-// (opening-title.ts) and no summary; never announced.
+// conversation so far. Asked for while the thread still has its opening title
+// (opening-title.ts) and no summary, later only for a new subject; never announced.
 export const threadRenameFragment: SystemPromptFragment = {
   id: "thread-rename",
   // TRAILING on purpose: it carries the LIVE thread title (changes per turn) so it
   // must stay OUT of the cached leading prefix. It's the last thing the model reads
-  // before the user message (recency). The urgency has to come from the WORDING,
-  // not the placement — see the [MANDATORY THIS TURN] framing below.
+  // before the user message (recency).
   placement: "trailing",
   priority: 10,
   build: async (params) => {
@@ -116,8 +115,10 @@ export const threadRenameFragment: SystemPromptFragment = {
     const callShape = executeToolDenied
       ? `${renameToolName} with arguments ${JSON.stringify(renameInput)}`
       : `execute-tool with arguments ${JSON.stringify({ toolName: renameToolName, input: renameInput, ...(params.user.isPublic ? {} : { callbackMode: "endLoop" }) })}${params.user.isPublic ? " (include only toolName and input)" : ""}`;
-    const timing =
-      "Finish the user's request first. Once all work is complete, write the visible answer and silently call the rename tool in the same response. If you already answered this turn, send only the rename. Never end the turn with work pending.";
+    // The order is the point: a rename sent before the answer costs a second
+    // model request for the answer itself, and the user waits for both.
+    const answerFirst =
+      "Start this response with the answer to the user. Then, after its last sentence and in the same response, call the rename tool as your final action. A rename before the answer delays the user, so leave it out while the answer is not written. When the request needs other tools, use those first. Never mention the title.";
     const userTitle =
       "Apply the user's latest rename request, including a standing rename instruction from this conversation or saved preferences when its condition is met. Set userRequested to true for that rename. The user does not need to repeat the request.";
 
@@ -128,13 +129,11 @@ export const threadRenameFragment: SystemPromptFragment = {
     const fields = `Example: ${callShape}. ${userTitle} For automatic renames, send only title and description (do not include userRequested or any other keys; this tool always renames the current thread). Replace the example title and description with a title of up to eight words and a one-sentence summary of this conversation (under 300 characters).`;
 
     if (isNew) {
-      return `[MANDATORY THIS TURN, ALONGSIDE YOUR ANSWER] This thread is still named after its first message. Give it a title even if the conversation is just starting. ${timing} ${fields}`;
+      return `[THREAD TITLE, AFTER YOUR ANSWER] This thread is still named after its first message. ${answerFirst} ${fields}`;
     }
 
-    const previewOnly =
-      params.isIncognito && params.relayCallerInstanceId
-        ? "If only the summary changed, send the description and repeat the current title."
-        : "If only the summary changed, send the description and omit the title.";
-    return `[RENAME IF STALE] Current title "${row.title}"${desc}. When no user rename request applies, rename only if the topic has shifted or the summary no longer fits. ${timing} ${fields} ${previewOnly}`;
+    // "The summary no longer fits" was true on nearly every message of a
+    // running story: 42 % of such answers renamed (prod, 2026-12-28).
+    return `[THREAD TITLE] Current title "${row.title}"${desc}. Keep it: a conversation, story or task that goes on is still the same subject, whatever happens in it. Rename only when the user has moved to a different subject than this title names, or when a user rename request applies. In that case: ${answerFirst} ${fields}`;
   },
 };
