@@ -66,6 +66,7 @@ import {
   CHUNK_RELOAD_WINDOW_MS,
 } from "./chunk-reload-policy";
 import { OperationalOutcome } from "./operational-outcomes";
+import { navigationDataEvidence } from "./navigation-data";
 import {
   chunkLoadDiagnostics,
   describeUrl,
@@ -1282,6 +1283,7 @@ export function handleChunkLoadFailure(
     ...context,
     browserTransportDetail: {
       ...routeRenderTransportEvidence(now),
+      navigationData: navigationDataEvidence(now),
       comparison: browserTransportComparison("http", now) ?? null,
     },
   };

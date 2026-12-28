@@ -8,6 +8,7 @@ import {
   installChunkLoadRetry,
   type WebpackChunkRuntime,
 } from "./vibe/logger/chunk-load-retry";
+import { recordNavigationStart } from "./vibe/logger/navigation-data";
 import { installArrayPolyfills } from "./vibe/ui/web/lib/array-polyfills";
 import { installDomMutationGuard } from "./vibe/ui/web/lib/dom-mutation-guard";
 
@@ -23,4 +24,9 @@ if (
   typeof __webpack_require__.e === "function"
 ) {
   installChunkLoadRetry(__webpack_require__);
+}
+
+/** Next calls this when a page change begins, before it asks for the data. */
+export function onRouterTransitionStart(url: string, type: string): void {
+  recordNavigationStart(url, type);
 }

@@ -121,6 +121,36 @@ function resourceTimingEntries(
   );
 }
 
+/** Our own recent requests that carry this query parameter, oldest first. */
+export function recentSameOriginTimings(
+  param: string,
+): PerformanceResourceTiming[] {
+  if (
+    typeof performance === "undefined" ||
+    typeof PerformanceResourceTiming === "undefined" ||
+    typeof performance.getEntriesByType !== "function"
+  ) {
+    return [];
+  }
+  if (resourceTimingObserver) {
+    // An error handler can run before the asynchronous observer callback.
+    rememberResourceTimings(resourceTimingObserver.takeRecords());
+  }
+  const origin = getCurrentOrigin();
+  return [
+    ...new Set([
+      ...performance.getEntriesByType("resource"),
+      ...recentResourceTimings,
+    ]),
+  ]
+    .filter((entry) => entry instanceof PerformanceResourceTiming)
+    .filter(({ name }) => {
+      const url = URL.canParse(name) ? new URL(name) : null;
+      return url?.origin === origin && url.searchParams.has(param);
+    })
+    .toSorted((first, second) => first.startTime - second.startTime);
+}
+
 /** Identify same-origin build files by their privacy-filtered public paths. */
 export function isApplicationBundlePath(path: string | null): boolean {
   return path !== null && NEXT_BUNDLE_PATH.test(path);
@@ -843,7 +873,7 @@ export function resourceTiming(
   }
 }
 
-function resourceEdgeRequestId(
+export function resourceEdgeRequestId(
   entry: PerformanceResourceTiming,
 ): string | null {
   return readEdgeRequestId(

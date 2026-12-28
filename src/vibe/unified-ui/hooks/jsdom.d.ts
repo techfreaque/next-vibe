@@ -11,5 +11,6 @@ declare module "jsdom" {
       },
     );
     readonly window: Window & typeof globalThis;
+    readonly virtualConsole: { removeAllListeners: () => void };
   }
 }

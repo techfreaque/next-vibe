@@ -83,6 +83,8 @@ import {
   isChunkLoadError,
   observeChunkReloadOutcome,
 } from "./chunk-reload";
+import { isRouteFetchFailure } from "./chunk-reload-policy";
+import { navigationDataEvidence } from "./navigation-data";
 import {
   claimErrorReport,
   describeExternalImageFallback,
@@ -3978,6 +3980,34 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     if (isChunkLoadError(error)) {
       handleChunkLoadFailure(logger, {
         source: "window.onerror",
+        error,
+        context,
+      });
+      return;
+    }
+    // A lost request is a rejected promise. As an error event it comes from
+    // React: the data of a navigation broke off while the page rendered, no
+    // boundary of ours caught it, and the whole page is gone (prod
+    // n9wnnihth2X_ls6R: /user/signup on a phone, "network error"). The error
+    // stays an error, with what is known about the broken read: the reload
+    // helps the person and proves nothing about the cause.
+    if (
+      event.isTrusted &&
+      attributed.errorSource === "our-bundle" &&
+      isRouteFetchFailure(error)
+    ) {
+      const at = Date.now();
+      logger.error(`Uncaught error: ${error.message}`, {
+        ...context,
+        ...navigationTimingEvidence(),
+        browserTransportDetail: {
+          ...routeRenderTransportEvidence(at),
+          navigationData: navigationDataEvidence(at),
+          exceptionStackShape: readExceptionStackShape(error.stack),
+        },
+      });
+      handleChunkLoadFailure(logger, {
+        source: "window.onerror:route-fetch",
         error,
         context,
       });
