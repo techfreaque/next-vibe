@@ -15,6 +15,7 @@ import {
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { CountrySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/country-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
@@ -56,6 +57,21 @@ export function TaxRateCreateWidget({
           className="self-start"
         >
           {t("rate.create.widget.backToList")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          className="self-start"
+          onClick={() => {
+            void import("../[rateId]/update/definition").then(
+              ({ default: update }) =>
+                navigation.push(update.PATCH, {
+                  urlPathParams: { rateId: data.id },
+                }),
+            );
+          }}
+        >
+          {t("rate.list.widget.labelEdit")}
         </Button>
       </Div>
     );
@@ -130,11 +146,12 @@ export function TaxRateCreateWidget({
           />
         </Div>
         <Div className="grid gap-3 @md:grid-cols-2">
-          <TextFieldWidget
+          <CountrySelectFieldWidget
             fieldName="country"
             field={{
               ...withValue(field.children.country, undefined, null),
               description: undefined,
+              placeholder: undefined,
             }}
           />
           <TextFieldWidget

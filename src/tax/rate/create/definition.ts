@@ -91,7 +91,7 @@ const { POST } = createEndpoint({
       }),
       country: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.COUNTRY_SELECT,
         label: "rate.create.country.label" as const,
         description: "rate.create.country.description" as const,
         placeholder: "rate.create.country.placeholder" as const,
