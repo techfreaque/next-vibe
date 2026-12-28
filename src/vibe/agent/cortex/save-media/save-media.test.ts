@@ -458,21 +458,26 @@ describe("cortex-save-media", () => {
       errorLog.mockRestore();
     }
 
-    const svg = await getStorageAdapter().uploadFile(
-      Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),
-      {
-        filename: "fixture.svg",
-        mimeType: "image/svg+xml",
-        threadId: crypto.randomUUID(),
-        userId: user.id,
-      },
-    );
+    const svgBytes = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>');
+    const svg = await getStorageAdapter().uploadFile(svgBytes, {
+      filename: "fixture.svg",
+      mimeType: "image/svg+xml",
+      threadId: crypto.randomUUID(),
+      userId: user.id,
+    });
     stored.push({ fileId: svg.fileId, threadId: svg.metadata.threadId });
     await pointTo(svg.url, "image/png");
-    const unsupported = await read();
-    expect(
-      unsupported.success && unsupported.data.mediaPreview,
-    ).toBeUndefined();
+    expect(await read()).toMatchObject({
+      success: true,
+      data: {
+        mediaPreview: {
+          url: svg.url,
+          mimeType: "image/svg+xml",
+          kind: "file",
+          size: svgBytes.length,
+        },
+      },
+    });
     expect(await download()).toMatchObject({
       contentType: "image/svg+xml",
       headers: { "Content-Security-Policy": "sandbox" },
