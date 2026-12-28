@@ -62,6 +62,7 @@ export const translations = {
     feedback: "Feedback",
     complaint: "Complaint",
     partnership: "Partnership",
+    investment: "Investment",
     other: "Other",
   },
 
