@@ -48,36 +48,27 @@ suffix="$RANDOM-$$"
 net="pod-release-$suffix"
 pg="pod-release-pg-$suffix"
 built=""
-ctx=""
 cleanup() {
   docker rm -f "$pg" > /dev/null 2>&1 || true
   docker network rm "$net" > /dev/null 2>&1 || true
   if [[ -n $built ]]; then
     docker image rm "$built" > /dev/null 2>&1 || true
   fi
-  if [[ -n $ctx && -d $ctx ]]; then find "$ctx" -depth -delete; fi
 }
 trap cleanup EXIT
 
 if [[ -z $image ]]; then
   image="next-vibe-pod-release:$suffix"
-  # Large build contexts stay on disk, never in a RAM-backed /tmp.
-  build_dir=${POD_BUILD_DIR:-$HOME/.cache/next-vibe-pod-build}
-  mkdir -p "$build_dir"
-  ctx=$(mktemp -d "$build_dir/ctx-$sha-XXXXXX")
-  # tar applies the caller's umask: under 077 every file would land 0600 and the
-  # runtime user could not read the app. Extract with ordinary modes.
-  (umask 022 && git archive "$sha" | tar -x -C "$ctx")
   builder=()
   # The dedicated image-push builder is memory-capped; prefer it when present.
   if docker buildx inspect "${POD_BUILDER:-vibe-image-build}" > /dev/null 2>&1; then
     builder=(--builder "${POD_BUILDER:-vibe-image-build}")
   fi
   built=$image
-  docker buildx build "${builder[@]}" --platform linux/amd64 --load -t "$image" -f "$ctx/Dockerfile.pikapods" \
+  command -p git archive "$sha" | docker buildx build "${builder[@]}" --platform linux/amd64 --load -t "$image" -f Dockerfile.pikapods \
     --label "org.opencontainers.image.source=https://github.com/techfreaque/next-vibe" \
     --label "org.opencontainers.image.revision=$sha" \
-    --label "org.opencontainers.image.version=${version:-${sha:0:10}}" "$ctx"
+    --label "org.opencontainers.image.version=${version:-${sha:0:10}}" -
 fi
 
 bytes=$(docker image inspect -f '{{.Size}}' "$image")

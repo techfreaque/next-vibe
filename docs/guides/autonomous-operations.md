@@ -8,12 +8,12 @@ This guide is generic. Everything specific to your instance (server names and IP
 
 ## 1. Roles
 
-| Role                                 | Does                                                                                                             | Never does                                                                                                                                       |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Owner**                            | Decides money, legal text, major visual redesigns. Answers numbered questions. Makes payments.                   | Has to babysit routine work.                                                                                                                     |
-| **Orchestrator** (main agent thread) | Writes briefs, routes work to sub-agents, decides, commits, deploys, keeps the ops log and memory files current. | Investigates, implements or integrates itself. Even a "quick check" goes to a sub-agent, so the orchestrator's context stays free for decisions. |
-| **Sub-agents**                       | Investigate, implement, test, review, integrate, write copy. Each owns an explicit set of files.                 | Stash, checkout, reset, use worktrees, run the full test suite, stop shared dev servers.                                                         |
-| **Integrator** (a sub-agent)         | Sorts finished agent output from WIP, verifies it in a clean copy, returns a ready patch + commit message.       | Commits or deploys.                                                                                                                              |
+| Role                                 | Does                                                                                                                       | Never does                                                                                                                                       |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Owner**                            | Decides money, legal text, major visual redesigns. Answers numbered questions. Makes payments.                             | Has to babysit routine work.                                                                                                                     |
+| **Orchestrator** (main agent thread) | Writes briefs, routes work to sub-agents, decides, commits, deploys, keeps the ops log and memory files current.           | Investigates, implements or integrates itself. Even a "quick check" goes to a sub-agent, so the orchestrator's context stays free for decisions. |
+| **Sub-agents**                       | Investigate, implement, test, review, integrate, write copy. Each owns an explicit set of files.                           | Stash, checkout, reset, use worktrees, run the full test suite, stop shared dev servers.                                                         |
+| **Integrator** (a sub-agent)         | Sorts finished agent output from WIP, verifies it through the managed commit gate, returns a ready patch + commit message. | Commits or deploys.                                                                                                                              |
 
 ### Brief checklist
 
@@ -107,10 +107,10 @@ Rules for timers:
 Parallel agents share one working tree full of uncommitted WIP. Whole-file staging drags other agents' hunks into a commit and breaks HEAD.
 
 1. Each agent writes `<dir>/<name>.patch` (built against HEAD, containing its full final content) and `<dir>/<name>.message` (commit message), and appends a line to `PATCHES.txt`.
-2. The integrator applies the patches to a **clean copy** of HEAD outside the repo (on disk, never a RAM tmpfs; not under `.tmp/`, where lint is skipped), regenerates codegen there without `.env`, runs `vibe check` on the patched files and `vibe gen` to 0, and returns the ordered list.
-3. The orchestrator commits with `git apply --cached <name>.patch` (never `git add` of a path list).
-4. Then sync the working tree: `git diff HEAD -- <files>` must be empty for the committed files (back up a diverging older draft first), and restore **new** files into the tree (they otherwise exist only in the index, and tools that run from the tree crash).
-5. Grep for conflict markers before every commit. Push after every commit if the project does that.
+2. The integrator reviews each patch in the shared checkout and runs the scoped check on its files. Use the commit gate with `--check-only --patch=<file> "<message>"` to validate HEAD plus a patch.
+3. Submit the reviewed paths or patch through the commit gate. It generates and commits the required output with the source.
+4. Verify that the shared tree contains the committed change alongside any open edits and that no conflict markers remain.
+5. For browser proof, use shared Atlas with an isolated Chromium profile. Record the paths that differ from the intended commit if they affect the result.
 6. After a release round the tree holds only unapproved WIP. Dev-only design variants stay uncommitted until the owner picks one (switched by a visible dev-only toggle, not a URL flag).
 
 ---
