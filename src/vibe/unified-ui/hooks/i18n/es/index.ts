@@ -49,9 +49,9 @@ export const translations: typeof enTranslations = {
       showMeFirst: "Ver primero",
     },
     toolUnavailable: {
-      permissionTitle: "No tienes acceso a esta herramienta",
+      permissionTitle: "No tienes acceso a esto",
       permissionMessage:
-        "Tu rol no puede abrirla. Pide acceso a un propietario del espacio.",
+        "Pertenece a otra empresa o tu rol no puede abrirlo. Pide acceso al propietario.",
       instanceTitle: "Esta herramienta no está en esta instancia",
       instanceMessage:
         "Funciona en otra instancia conectada. Cambia de instancia en la barra lateral para abrirla.",

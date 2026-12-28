@@ -49,9 +49,9 @@ export const translations: typeof enTranslations = {
       showMeFirst: "पहले दिखाएँ",
     },
     toolUnavailable: {
-      permissionTitle: "आपको इस टूल का एक्सेस नहीं है",
+      permissionTitle: "आपके पास इसका एक्सेस नहीं है",
       permissionMessage:
-        "आपका रोल इसे नहीं खोल सकता। इस वर्कस्पेस के किसी मालिक से एक्सेस माँगें।",
+        "यह किसी दूसरी कंपनी का है, या आपकी भूमिका इसे नहीं खोल सकती। मालिक से एक्सेस माँगें।",
       instanceTitle: "यह टूल इस इंस्टेंस पर नहीं है",
       instanceMessage:
         "यह किसी दूसरे जुड़े हुए इंस्टेंस पर चलता है। इसे खोलने के लिए साइडबार में इंस्टेंस बदलें।",

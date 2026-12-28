@@ -114,7 +114,7 @@ describe("Tools membership access", () => {
       await main.locator('[data-field="billNumber"] input').waitFor();
 
       const denied = main.getByText(
-        stateT("widgets.toolUnavailable.unknownTitle"),
+        stateT("widgets.toolUnavailable.permissionTitle"),
         { exact: true },
       );
       await visit(toolPath(foreign.companyId));

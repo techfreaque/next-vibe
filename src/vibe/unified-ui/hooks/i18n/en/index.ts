@@ -47,9 +47,9 @@ export const translations = {
       showMeFirst: "Show me first",
     },
     toolUnavailable: {
-      permissionTitle: "You do not have access to this tool",
+      permissionTitle: "You do not have access to this",
       permissionMessage:
-        "Your role cannot open it. Ask an owner of this workspace for access.",
+        "It belongs to another company, or your role cannot open it. Ask the owner for access.",
       instanceTitle: "This tool is not on this instance",
       instanceMessage:
         "It runs on another connected instance. Switch the instance in the sidebar to open it.",

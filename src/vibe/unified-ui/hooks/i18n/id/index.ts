@@ -49,9 +49,9 @@ export const translations: typeof enTranslations = {
       showMeFirst: "Lihat dulu",
     },
     toolUnavailable: {
-      permissionTitle: "Anda tidak punya akses ke alat ini",
+      permissionTitle: "Anda tidak punya akses ke ini",
       permissionMessage:
-        "Peran Anda tidak mengizinkan penggunaan alat ini. Minta akses kepada pemilik ruang kerja.",
+        "Ini milik perusahaan lain, atau peran Anda tidak bisa membukanya. Minta akses kepada pemiliknya.",
       instanceTitle: "Alat ini tidak tersedia di instans ini",
       instanceMessage:
         "Alat ini berjalan di instans lain yang terhubung. Ganti instans di bilah samping untuk membukanya.",

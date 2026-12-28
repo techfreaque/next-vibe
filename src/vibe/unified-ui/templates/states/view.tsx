@@ -126,7 +126,7 @@ export function ToolPageStateView({
         />
       ) : (
         <ToolUnavailableState
-          reason="unknown"
+          reason="permission"
           locale={locale}
           back={actions.back}
         />

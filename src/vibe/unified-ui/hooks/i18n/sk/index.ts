@@ -49,9 +49,9 @@ export const translations: typeof enTranslations = {
       showMeFirst: "Najprv ukázať",
     },
     toolUnavailable: {
-      permissionTitle: "K tomuto nástroju nemáš prístup",
+      permissionTitle: "K tomuto nemáš prístup",
       permissionMessage:
-        "Tvoja rola ho nemôže otvoriť. Požiadaj vlastníka pracovného priestoru o prístup.",
+        "Patrí to inej firme alebo to tvoja rola nemôže otvoriť. Požiadaj vlastníka o prístup.",
       instanceTitle: "Tento nástroj nie je na tejto inštancii",
       instanceMessage:
         "Beží na inej pripojenej inštancii. Prepni inštanciu v bočnom paneli a otvor ho tam.",
