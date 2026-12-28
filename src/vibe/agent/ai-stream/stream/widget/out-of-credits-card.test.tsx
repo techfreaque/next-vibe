@@ -22,7 +22,7 @@ import * as newsletterHooksModule from "@/newsletter/credit-bonus/hooks";
 import * as creditOffersModule from "@/subscription/create/credit-offers";
 import * as subscriptionHooksModule from "@/subscription/hooks";
 
-import { ApiProvider } from "../../../models/models";
+import { ApiProvider, type ModelOptionCreditBased } from "../../../models/models";
 import { getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";
 import type { AiStreamTranslationKey } from "../i18n";
@@ -398,16 +398,24 @@ describe("daily limit helpers", () => {
 
   it("uses a free offer at zero, hides it after removal, and fits a paid route to the remaining credits", async () => {
     const { findLighterModel } = await import("./daily-limit");
-    const paid = {
-      ...getChatModelById(ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED),
-      apiProvider: ApiProvider.NANO_GPT,
-      creditCost: 1,
-    };
-    const free = {
-      ...getChatModelById(ChatModelId.QWEN4_DEALIGNAI),
-      apiProvider: ApiProvider.NANO_GPT,
-      creditCost: 0,
-    };
+    function withFixedCreditCost(
+      id: ChatModelId,
+      creditCost: number,
+    ): ModelOptionCreditBased {
+      return {
+        ...getChatModelById(id),
+        apiProvider: ApiProvider.NANO_GPT,
+        creditCost,
+        inputTokenCost: undefined,
+        maxInputTokenCost: undefined,
+        outputTokenCost: undefined,
+      };
+    }
+    const paid = withFixedCreditCost(
+      ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+      1,
+    );
+    const free = withFixedCreditCost(ChatModelId.QWEN4_DEALIGNAI, 0);
     const options = {
       currentModelId: ChatModelId.KIMI_K3,
       user: member,
