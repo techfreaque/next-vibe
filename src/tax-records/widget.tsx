@@ -1,6 +1,6 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Input } from "next-vibe/ui/components/input";
@@ -18,7 +18,10 @@ import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatDocMonth,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetEndpointMutations,
   useWidgetForm,
@@ -26,6 +29,7 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
@@ -63,7 +67,8 @@ export function TaxRecordsWidget(): JSX.Element {
   const form = useWidgetForm<typeof definition.GET>();
   const locale = useWidgetLocale();
   const result = useWidgetValue<typeof definition.GET>();
-  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = useWidgetIsInteractive() && !responseOnly;
   const navigation = useWidgetNavigation();
   const read = useWidgetEndpointMutations()?.read;
   const [companyId, year, month] = form.watch(["companyId", "year", "month"]);
@@ -79,11 +84,11 @@ export function TaxRecordsWidget(): JSX.Element {
         result.period.month === appliedMonth))
       ? result
       : undefined;
-  const monthName = new Intl.DateTimeFormat(toIntlLocale(locale), {
+  const monthName = new Intl.DateTimeFormat(stableIntlLocale(locale), {
     month: "long",
     timeZone: "UTC",
   });
-  const numbers = new Intl.NumberFormat(toIntlLocale(locale), {
+  const numbers = new Intl.NumberFormat(stableIntlLocale(locale), {
     useGrouping: false,
   });
 
@@ -95,7 +100,11 @@ export function TaxRecordsWidget(): JSX.Element {
         subtitle={t("list.description")}
         backButton={
           navigation.canGoBack && (
-            <Button variant="ghost" onClick={() => navigation.pop()}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => navigation.pop()}
+            >
               {t("back")}
             </Button>
           )
@@ -200,7 +209,7 @@ export function TaxRecordsWidget(): JSX.Element {
                 </SelectItem>
                 {MONTHS.map((entry) => (
                   <SelectItem key={entry} value={String(entry)}>
-                    {monthName.format(Date.UTC(2026, entry - 1, 1))}
+                    {monthName.format(Date.UTC(appliedYear, entry - 1, 1))}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -371,7 +380,7 @@ export function TaxRecordsWidget(): JSX.Element {
               scope={[
                 data.company.name,
                 data.period.month
-                  ? `${data.period.year}-${String(data.period.month).padStart(2, "0")}`
+                  ? formatDocMonth(data.period.from.slice(0, 7), locale)
                   : numbers.format(data.period.year),
               ]}
               views={[]}
@@ -478,7 +487,8 @@ export function TaxRecordForm({
   const t = useWidgetTranslation<typeof definition.POST>();
   const result = useWidgetValue<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
-  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = useWidgetIsInteractive() && !responseOnly;
   const navigation = useWidgetNavigation();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
@@ -515,6 +525,7 @@ export function TaxRecordForm({
     : field.children.classification.options;
 
   if (result?.savedEntry) {
+    const savedDate = result.savedEntry.cashDate;
     return (
       <WidgetShell layout="page">
         <WidgetHeader title={t("entry.title")} />
@@ -522,8 +533,34 @@ export function TaxRecordForm({
           <P>{result.savedEntry.reference}</P>
           <P>{formatCollectionAmount(result.savedEntry, locale)}</P>
         </ResultBanner>
-        {navigation.canGoBack && (
-          <Button onClick={() => navigation.pop()}>{t("back")}</Button>
+        {interactive && (
+          <Div className="flex flex-wrap gap-2">
+            {companyId && (
+              <Button
+                type="button"
+                onClick={() =>
+                  navigation.push(definition.GET, {
+                    data: {
+                      companyId,
+                      year: Number(savedDate.slice(0, 4)),
+                      month: Number(savedDate.slice(5, 7)),
+                    },
+                  })
+                }
+              >
+                {t("list.title")}
+              </Button>
+            )}
+            {navigation.canGoBack && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigation.pop()}
+              >
+                {t("back")}
+              </Button>
+            )}
+          </Div>
         )}
       </WidgetShell>
     );

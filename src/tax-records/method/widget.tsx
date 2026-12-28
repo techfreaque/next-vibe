@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -9,6 +10,7 @@ import {
   useWidgetIsInteractive,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
@@ -43,7 +45,8 @@ export default function TaxRecordMethodForm({
   const navigation = useWidgetNavigation();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
-  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = useWidgetIsInteractive() && !responseOnly;
   const [currentYear] = useState(() => new Date().getUTCFullYear());
   const [companyId, rawYear, method] = form.watch([
     "companyId",
@@ -79,8 +82,30 @@ export default function TaxRecordMethodForm({
           title={t("method.saved")}
           message={t(result.workspaceMethod)}
         />
-        {navigation.canGoBack && (
-          <Button onClick={() => navigation.pop()}>{t("back")}</Button>
+        {interactive && (
+          <Div className="flex flex-wrap gap-2">
+            {companyId && (
+              <Button
+                type="button"
+                onClick={() =>
+                  navigation.push(taxRecords.GET, {
+                    data: { companyId, year: result.yearApplied },
+                  })
+                }
+              >
+                {t("list.title")}
+              </Button>
+            )}
+            {navigation.canGoBack && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigation.pop()}
+              >
+                {t("back")}
+              </Button>
+            )}
+          </Div>
         )}
       </WidgetShell>
     );
