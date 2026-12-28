@@ -71,6 +71,7 @@ import {
   browserTransportComparison,
   foreignFetchWrapperEvidence,
   nearbyBrowserTransportFailure,
+  ownRequestAbort,
   recordApplicationScriptFailure,
   routeRenderTransportEvidence,
 } from "./browser-transport-evidence";
@@ -84,7 +85,6 @@ import {
   observeChunkReloadOutcome,
 } from "./chunk-reload";
 import { isRouteFetchFailure } from "./chunk-reload-policy";
-import { navigationDataEvidence } from "./navigation-data";
 import {
   claimErrorReport,
   describeExternalImageFallback,
@@ -124,6 +124,7 @@ import {
   takeRejectedServerDom,
   watchRejectedServerDom,
 } from "./hydration-mismatch-evidence";
+import { navigationDataEvidence } from "./navigation-data";
 import { OperationalOutcome } from "./operational-outcomes";
 import { pageLifecycle } from "./page-lifecycle";
 import { recoverableComponentStack } from "./react-recoverable-error";
@@ -131,6 +132,7 @@ import {
   installReactReentryEvidence,
   reactReentryMetadata,
 } from "./react-reentry-evidence";
+import { receivedScripts } from "./received-scripts";
 import {
   reactHeadRemovalMetadata,
   renderLoopMetadata,
@@ -4198,6 +4200,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           logger.error(report.text, error, {
             ...metadata,
             browserFailureFacts: scriptCopyFacts(scriptCopies, position),
+            receivedScripts: receivedScripts(scriptCopies),
           }),
         position,
       );
@@ -5297,10 +5300,11 @@ function handleUnhandledRejection(
     if (reason.name === "AbortError") {
       const linkedRequestAbort = browserRequestAbortEvidence(reason) ?? null;
       const fetchWrapper = foreignFetchWrapperEvidence();
-      // callApi aborted this request on purpose and handled the fetch
-      // rejection for this exact reason. With `fetch` replaced, the only
-      // other holder of that rejection is the wrapper's own promise chain.
-      if (linkedRequestAbort && fetchWrapper) {
+      // We cancelled this very request, wrote that down as we did it, and
+      // handled its rejection. With `fetch` replaced, the only other holder of
+      // that rejection is the wrapper's own promise chain. A replaced `fetch`
+      // alone proves nothing.
+      if (ownRequestAbort(reason) && fetchWrapper) {
         logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
           source: "unhandledrejection",
           extensionFailureKind: "foreign-fetch-wrapper-abort",
@@ -5512,7 +5516,11 @@ function handleUnhandledRejection(
     reason instanceof DOMException
       ? (browserRequestAbortEvidence(reason) ?? null)
       : null;
-  if (linkedNonErrorAbort) {
+  if (
+    linkedNonErrorAbort &&
+    reason instanceof DOMException &&
+    ownRequestAbort(reason)
+  ) {
     const fetchWrapper = foreignFetchWrapperEvidence();
     if (fetchWrapper) {
       logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {

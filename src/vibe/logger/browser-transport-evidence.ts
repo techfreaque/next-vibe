@@ -113,6 +113,27 @@ export function browserRequestAbortEvidence(
   );
 }
 
+/**
+ * The one request of ours whose recorded cancel this rejection is, else null.
+ * Two cancels from the same line of code have the same stack, and one signal
+ * can end several requests: then the record does not say which one this is,
+ * and the rejection stays a fault to look into.
+ */
+export function ownRequestAbort(
+  reason: BrowserAbortReason,
+): RequestTransportEvidence | null {
+  const sameStack = recentAbortStacks.filter(
+    ({ stack }) => stack === reason.stack,
+  );
+  const receipts =
+    requestAborts.get(reason) ??
+    (reason.name === "AbortError" && sameStack.length === 1
+      ? sameStack[0]?.receipts
+      : undefined);
+  const [receipt] = receipts ?? [];
+  return receipts?.length === 1 && receipt?.requestId ? receipt : null;
+}
+
 export type ForeignFetchWrapperEvidence = {
   /** `fetch.name` of the replacement ("" for an anonymous wrapper). */
   name: string;

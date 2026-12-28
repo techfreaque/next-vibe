@@ -7,6 +7,7 @@ import {
   foreignFetchWrapperEvidence,
   otherConnectionSince,
   recordBrowserEdgeResponse,
+  ownRequestAbort,
   recordBrowserRequestAbort,
   recordBrowserRequestFailure,
   recordBrowserSocketRead,
@@ -68,9 +69,7 @@ it("relates a historical socket failure to the closest distinct HTTP observation
     node: "edge-b",
     status: 200,
   });
-  expect(
-    browserTransportComparison("http", closeAt, "same-request"),
-  ).toEqual({
+  expect(browserTransportComparison("http", closeAt, "same-request")).toEqual({
     transport: "http",
     requestId: "soon-before",
     offsetMs: -14,
@@ -94,7 +93,11 @@ it("relates a historical socket failure to the closest distinct HTTP observation
     browserTransportComparison("http", closeAt - 25, "same-request"),
   ).toMatchObject({
     edgeResponse: { requestId: "before-response", status: 503, offsetMs: -15 },
-    followingEdgeResponse: { requestId: "soon-after", status: 200, offsetMs: 48 },
+    followingEdgeResponse: {
+      requestId: "soon-after",
+      status: 200,
+      offsetMs: 48,
+    },
   });
   expect(browserTransportComparison("http", closeAt + 13_001)).toBeUndefined();
 });
@@ -152,6 +155,31 @@ it("links an unhandled abort to the request callApi aborted and spots a replaced
     "ws-events-ios",
   );
 
+  expect(ownRequestAbort(domAbort)?.requestId).toBe("ws-events-ios");
+  expect(ownRequestAbort(bodyAbort)?.requestId).toBe("ws-events-ios");
+  expect(ownRequestAbort(new Error("other"))).toBeNull();
+
+  // A second cancel from the same line: the stack no longer names one request.
+  const twin = new DOMException("The operation was aborted.", "AbortError");
+  Object.defineProperty(twin, "stack", { value: abortStack });
+  expect(ownRequestAbort(twin)?.requestId).toBe("ws-events-ios");
+  recordBrowserRequestAbort(twin, {
+    endpoint: "/ws/events/POST",
+    requestId: "ws-events-post",
+    phase: "frame-post-renewed",
+    responseStatus: null,
+  });
+  expect(ownRequestAbort(twin)?.requestId).toBe("ws-events-post");
+  expect(ownRequestAbort(bodyAbort)).toBeNull();
+  // One signal that ended two requests names neither.
+  recordBrowserRequestAbort(twin, {
+    endpoint: "/ws/events/GET",
+    requestId: "ws-events-other",
+    phase: "pagehide",
+    responseStatus: null,
+  });
+  expect(ownRequestAbort(twin)).toBeNull();
+
   // A bound or proxied fetch prints as native code but loses the name.
   const nativeFetch = Object.assign(fetch.bind(globalThis), {
     preconnect: fetch.preconnect,
@@ -183,7 +211,6 @@ it("links an unhandled abort to the request callApi aborted and spots a replaced
   expect(evidence?.name).toBe("fetch");
   expect(evidence?.sourceLength).toBeGreaterThan(0);
 });
-
 
 it("says whether another connection worked while a request got no answer", () => {
   resetBrowserTransportEvidenceForTests();
