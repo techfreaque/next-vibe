@@ -703,6 +703,46 @@ class Evidence(unittest.TestCase):
             "other",
         )
 
+    def test_a_mistyped_operator_query_is_counted_and_its_harm_still_reports(self):
+        def line(second, app, state, text, severity="ERROR"):
+            return (
+                f"2026-12-28T10:00:{second:02d}.000000000Z 2026-12-28 10:00:{second:02d}.000 UTC [{second}] "
+                f"sqlstate={state} postgres@postgres/[local] app={app} {severity}: {text}\n"
+            )
+
+        log = "".join((
+            line(1, "ops-query", "42703", 'column "nam" does not exist at character 8'),
+            line(1, "ops-query", "42703", "select nam from users", "STATEMENT"),
+            line(2, "ops-query", "42703", 'column "nam" does not exist at character 8'),
+            line(3, "ops-query", "42601", 'syntax error at or near "fro"'),
+            line(4, "ops-query", "57014", "canceling statement due to statement timeout"),
+            line(5, "ops-query", "55P03", "canceling statement due to lock timeout"),
+            line(6, "ops-query", "42501", "permission denied for table users"),
+            line(7, "ops-query", "25006", "cannot execute UPDATE in a read-only transaction"),
+            line(8, "vibe-app", "42703", 'column "nam" does not exist at character 8'),
+            line(9, "psql", "42601", 'syntax error at or near "fro"'),
+        ))
+        result = subprocess.CompletedProcess([], 0, "", log)
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence = Path(tmp, "host-evidence.sqlite3")
+            with closing(sqlite3.connect(evidence)) as db, db, patch.object(
+                host.reporter.subprocess, "run", return_value=result,
+            ), patch.object(host.reporter, "store_reports") as store:
+                db.execute("CREATE TABLE lines(day,source,line)")
+                host.collect_logs(db, "db", 1, 2_000_000_000, "postgres", {"node": "s1", "domain": "example.test"})
+            reports = [report for call in store.call_args_list for report in call.args[1]]
+            receipts = [report["metadata"][0]["hostRuntimeReceipt"] for report in reports]
+            self.assertEqual(
+                sorted((r["postgresApplication"], r["postgresSqlstate"]) for r in receipts),
+                [
+                    ("ops-query", "25006"), ("ops-query", "42501"), ("ops-query", "55P03"),
+                    ("ops-query", "57014"), ("psql", "42601"), ("vibe-app", "42703"),
+                ],
+            )
+            with patch("sys.stdout", new_callable=io.StringIO) as out:
+                host.print_operator_queries(evidence)
+            self.assertEqual(out.getvalue(), "2026-12-28 1 syntax\n2026-12-28 2 unknown column\n")
+
     def test_postgres_fatal_receipts_preserve_connection_termination_reason(self):
         prefix = (
             "2026-12-15 11:57:04.000 UTC [416] account@db/[local] app=vibe-app-guest "

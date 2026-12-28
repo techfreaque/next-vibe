@@ -311,8 +311,30 @@ PG_APPLICATIONS = frozenset(
         "vibe-app-guest",
         "vibe-tasks",
         "ha-app-readiness",
+        "ops-query",
     }
 )
+# Hand-typed read-only queries name themselves with this application. Whoever
+# typed one sees its error, so a mistake in the query itself is counted here
+# (--operator-queries) and is no error of the app. Everything else that such a
+# query does to the server (timeout, cancel, lock, permission) still reports.
+OPERATOR_QUERY_APPLICATION = "ops-query"
+OPERATOR_QUERY_SOURCE = "operator-query-mistakes"
+OPERATOR_QUERY_MISTAKES = {
+    "42601": "syntax",
+    "42703": "unknown column",
+    "42P01": "unknown table",
+    "42883": "unknown function or operator",
+    "42704": "unknown name",
+    "42702": "ambiguous column",
+    "42803": "grouping",
+    "42804": "wrong type",
+    "42846": "wrong type",
+    "42P18": "wrong type",
+    "22P02": "wrong type",
+    "22007": "wrong type",
+    "22023": "wrong type",
+}
 PG_DIAGNOSTIC_DETAILS = (
     ("canceling statement due to statement timeout", "statement-timeout"),
     ("canceling statement due to lock timeout", "lock-timeout"),
@@ -1963,6 +1985,24 @@ def docker_refusal(lower, dmsg):
     return found
 
 
+def operator_query_mistake(line):
+    """The kind of mistake in a hand-typed query, or None for any other line."""
+    match = PG_LEVEL.match(line)
+    if not match or match["app"] != OPERATOR_QUERY_APPLICATION or match["severity"] != "ERROR":
+        return None
+    return OPERATOR_QUERY_MISTAKES.get(match["sqlstate"])
+
+
+def print_operator_queries(evidence):
+    """Mistyped operator queries per day and kind, newest day first."""
+    with sqlite3.connect(f"file:{evidence}?mode=ro", uri=True) as db:
+        for day, kind, count in db.execute(
+            "SELECT day,line,count(*) FROM lines WHERE source=? GROUP BY day,line ORDER BY day DESC,line",
+            (OPERATOR_QUERY_SOURCE,),
+        ):
+            print(day, count, kind)
+
+
 def runtime_diagnostic(role, line, domain):
     """Return bounded reporting labels. Never forward SQL, request data, or TLS names."""
     receipt = runtime_diagnostic_receipt(role, line, domain)
@@ -2066,6 +2106,13 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                     )
                     if proof:
                         public_disconnects[proof] = timestamp[:10]
+            mistake = operator_query_mistake(clean_content) if role == "postgres" and cfg else None
+            if mistake and not archive_only:
+                db.execute(
+                    "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
+                    (timestamp[:10], OPERATOR_QUERY_SOURCE, mistake),
+                )
+                continue
             receipt = (
                 runtime_diagnostic_receipt(role, clean_content, cfg["domain"], peer_env)
                 if cfg and not archive_only
@@ -3249,6 +3296,9 @@ def main():
     directory.mkdir(parents=True, exist_ok=True)
     path.parent.mkdir(parents=True, exist_ok=True)
     evidence = directory / "host-evidence.sqlite3"
+    if sys.argv[1:] == ["--operator-queries"]:
+        print_operator_queries(evidence)
+        return 0
     if len(sys.argv) == 3 and sys.argv[1] == "--export":
         day = datetime.date.fromisoformat(sys.argv[2]).isoformat()
         until = int(
