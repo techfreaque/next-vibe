@@ -104,7 +104,9 @@ import { z } from "zod";
 
 import { CONTACT_FORM_ALIAS } from "@/contact/constants";
 import {
+  SUPPORT_TICKET_ADMIN_REPLY_ALIAS,
   SUPPORT_TICKET_ALIAS,
+  SUPPORT_TICKET_REPLY_ALIAS,
   SUPPORT_TICKETS_ALIAS,
 } from "@/contact/tickets/constants";
 import { CREDITS_HISTORY_ALIAS } from "@/credits/history/constants";
@@ -1511,9 +1513,41 @@ const FILE_URL_ALIASES: Readonly<Record<string, string>> = {
   media_url: "fileUrl",
 };
 
+/** Other names for the text of the one file a tool writes: glm-5.3-flash sent
+ * a source file as code (prod 2026-12-28 _AE6KaIx: cortex-write { path,
+ * createParents, code }). */
+const FILE_TEXT_ALIASES: Readonly<Record<string, string>> = {
+  code: "content",
+  text: "content",
+  body: "content",
+  fileContent: "content",
+  file_content: "content",
+};
+
+/** Names for the one text a tool sends, posts or speaks. */
+const WRITTEN_TEXT_NAMES = ["text", "content", "body", "message"] as const;
+
+/**
+ * The other names of that text for a tool that calls it `field`: deepseek-1214
+ * sent contact-form { body } (prod 2026-12-25 SY025u0C). The tools differ only
+ * in which of the names is theirs.
+ */
+function writtenTextAliases(
+  field: (typeof WRITTEN_TEXT_NAMES)[number],
+): Readonly<Record<string, string>> {
+  return Object.fromEntries(
+    WRITTEN_TEXT_NAMES.filter((name) => name !== field).map((name) => [
+      name,
+      field,
+    ]),
+  );
+}
+
 const TOOL_FIELD_ALIASES: Readonly<
   Record<string, Readonly<Record<string, string>>>
 > = {
+  [CORTEX_WRITE_ALIAS]: FILE_TEXT_ALIASES,
+  "folder-project-add-file": FILE_TEXT_ALIASES,
   "cortex-edit": {
     new: "replace",
     new_string: "replace",
@@ -1536,8 +1570,16 @@ const TOOL_FIELD_ALIASES: Readonly<
   // glm-5.3 prefixed the corner like the size fields next to it (prod
   // 2026-12-24 TTOybQ_z: crop_image { cropX, cropY, cropWidth, cropHeight }).
   [IMAGE_CROP_ALIAS]: { ...ASPECT_RATIO_ALIASES, cropX: "x", cropY: "y" },
-  // deepseek-1214 named the message text body (prod 2026-12-25 SY025u0C).
-  [CONTACT_FORM_ALIAS]: { body: "message" },
+  [CONTACT_FORM_ALIAS]: writtenTextAliases("message"),
+  [SUPPORT_TICKET_REPLY_ALIAS]: writtenTextAliases("message"),
+  [SUPPORT_TICKET_ADMIN_REPLY_ALIAS]: writtenTextAliases("body"),
+  "projects-task-comment": writtenTextAliases("body"),
+  "project-task-comment": writtenTextAliases("body"),
+  "system-mail-send": writtenTextAliases("body"),
+  "mail-send": writtenTextAliases("body"),
+  "mail-reply": writtenTextAliases("body"),
+  "mail-reply-draft": writtenTextAliases("body"),
+  [TEXT_TO_SPEECH_ALIAS]: writtenTextAliases("text"),
   // The tool has one short and one longer text (prod 2026-12-27 zijjnLxH:
   // rename-thread { detail } from deepseek-1214 and glm-5.4).
   [THREAD_RENAME_ALIAS]: {

@@ -3164,3 +3164,63 @@ describe("names and spellings with one reading (prod 2026-12-27)", () => {
     });
   });
 });
+
+describe("the one text of a tool under another name (prod 2026-12-28 _AE6KaIx)", () => {
+  it.each([
+    ["cortex-write", "content", ["code", "text", "body", "file_content"]],
+    ["folder-project-add-file", "content", ["code", "text", "fileContent"]],
+    ["contact-form", "message", ["text", "content", "body"]],
+    ["support-ticket-reply", "message", ["text", "content", "body"]],
+    ["support-ticket-admin-reply", "body", ["text", "content", "message"]],
+    ["projects-task-comment", "body", ["text", "content", "message"]],
+    ["mail-send", "body", ["text", "content", "message"]],
+    ["mail-reply", "body", ["text", "content", "message"]],
+    ["text-to-speech", "text", ["content", "body", "message"]],
+  ])("%s takes it as %s", (toolName, field, names) => {
+    for (const name of names) {
+      expect(
+        normalizeExecuteToolArgs({ toolName, input: { id: "a", [name]: "x" } }),
+      ).toEqual({ toolName, input: { id: "a", [field]: "x" } });
+      // Two different texts are no clear call: both stay for the validator.
+      const both = { [field]: "x", [name]: "y" };
+      expect(normalizeExecuteToolArgs({ toolName, input: both })).toEqual({
+        toolName,
+        input: both,
+      });
+    }
+  });
+
+  it("names a field every one of these tools has, and no name it uses itself", async () => {
+    const fields = await Promise.all([
+      import("next-vibe/agent/cortex/write/definition"),
+      import("next-vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/definition"),
+      import("@/contact/definition"),
+      import("@/contact/tickets/[ticketId]/reply/definition"),
+      import("@/contact/tickets/admin/[ticketId]/reply/definition"),
+      import("@/projects/task/[taskId]/comment/definition"),
+      import("@/messenger/system-mailbox/send/definition"),
+      import("@/messenger/system-mailbox/send-markdown/definition"),
+      import("@/messenger/system-mailbox/reply/definition"),
+      import("@/messenger/system-mailbox/reply-draft/definition"),
+      import("next-vibe/agent/text-to-speech/definition"),
+    ]);
+    const names = ["code", "text", "content", "body", "message"];
+    expect(
+      fields.map(({ default: { POST } }) =>
+        names.filter((name) => Object.hasOwn(POST.requestSchema.shape, name)),
+      ),
+    ).toEqual([
+      ["content"],
+      ["content"],
+      ["message"],
+      ["message"],
+      ["body"],
+      ["body"],
+      ["body"],
+      ["body"],
+      ["body"],
+      ["body"],
+      ["text"],
+    ]);
+  });
+});
