@@ -112,7 +112,7 @@ export function loadEnvironment(): EnvironmentResult {
   }
 
   // The instance named on the command line wins over an inherited value.
-  const argvPreview = argvPreviewMode(process.argv.slice(2));
+  const argvPreview = argvPreviewMode(process.argv);
   if (argvPreview !== undefined) {
     process.env["IS_PREVIEW_MODE"] = String(argvPreview);
     recordDerivedEnvKeys(process.env, ["IS_PREVIEW_MODE"]);

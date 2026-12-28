@@ -4,6 +4,7 @@ import { createServer } from "node:net";
 import { win32 } from "node:path";
 
 import { parseError } from "../../../core/utils/parse-error";
+import { commandWord } from "../../../env/detect";
 import { DEV_VITE_SHUTDOWN_GRACE_MS } from "../pid";
 import { findPortHolders } from "../start/port-holders";
 import { DEV_ALIASES } from "./constants";
@@ -49,31 +50,11 @@ export function isVibeDevProcess(commandLine: string, name = ""): boolean {
     return false;
   }
 
-  // The dev command may follow CLI-wide switches such as --hermes or --locale.
-  const valuedOptions = new Set([
-    "-d",
-    "--data",
-    "-l",
-    "--locale",
-    "-o",
-    "--output",
-    "--platform",
-  ]);
-  for (let index = scriptIndex + 1; index < args.length; index++) {
-    const arg = args[index];
-    if (arg === undefined) {
-      break;
-    }
-    if (valuedOptions.has(arg)) {
-      index++;
-    } else if (!arg.startsWith("-")) {
-      return (
-        DEV_ALIASES.some((alias) => alias === arg) ||
-        arg === "vibe/platforms/web/dev"
-      );
-    }
-  }
-  return false;
+  const command = commandWord(args.slice(scriptIndex + 1));
+  return (
+    DEV_ALIASES.some((alias) => alias === command) ||
+    command === "vibe/platforms/web/dev"
+  );
 }
 
 function run(command: string, args: string[]): string {

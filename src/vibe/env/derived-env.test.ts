@@ -10,7 +10,7 @@ import {
   readDerivedEnvKeys,
   recordDerivedEnvKeys,
 } from "./derived-env";
-import { argvPreviewMode } from "./detect";
+import { argvPreviewMode, cliCommand } from "./detect";
 
 const REPO_ROOT = resolve(import.meta.dir, "../../..");
 const ENVIRONMENT_TS = resolve(
@@ -41,24 +41,55 @@ describe("derived env bookkeeping", () => {
       "NODE_ENV",
       "VIBE_LOG_FILE",
     ]);
-    expect(externalProcessEnv(env)).toEqual({
-      PATH: "/usr/bin",
-      HOME: "/home/x",
-    });
+    expect(Object.entries(externalProcessEnv(env))).toEqual([
+      ["PATH", "/usr/bin"],
+      ["HOME", "/home/x"],
+    ]);
   });
 
   it("keeps everything when nothing was derived", () => {
-    expect(externalProcessEnv({ A: "1", B: undefined })).toEqual({ A: "1" });
+    expect(Object.entries(externalProcessEnv({ A: "1", B: undefined }))).toEqual(
+      [["A", "1"]],
+    );
   });
 });
 
+const CLI = ["bun", "/repo/src/vibe/platforms/cli/vibe-runtime.ts"];
+
 describe("argvPreviewMode", () => {
   it("lets the command line name the instance", () => {
-    expect(argvPreviewMode(["--hermes", "dev"])).toBe(true);
-    expect(argvPreviewMode(["dev", "--preview"])).toBe(true);
-    expect(argvPreviewMode(["dev"])).toBe(false);
-    expect(argvPreviewMode(["d"])).toBe(false);
-    expect(argvPreviewMode(["sql", "select 1"])).toBeUndefined();
+    expect(argvPreviewMode([...CLI, "--hermes", "dev"])).toBe(true);
+    expect(argvPreviewMode([...CLI, "dev", "--preview"])).toBe(true);
+    expect(argvPreviewMode([...CLI, "dev"])).toBe(false);
+    expect(argvPreviewMode([...CLI, "d"])).toBe(false);
+    expect(argvPreviewMode([...CLI, "sql", "select 1"])).toBeUndefined();
+    expect(argvPreviewMode([...CLI, "coding-agent", "dev"])).toBeUndefined();
+    expect(argvPreviewMode(["bun", "/repo/report.ts", "dev"])).toBeUndefined();
+  });
+});
+
+describe("cliCommand", () => {
+  it.each([
+    [["bun", "/app/src/vibe/platforms/cli/vibe-runtime.ts", "start"], "start"],
+    [["node", "/pkg/.dist/bin/vibe-runtime.js", "b", "--webpack"], "b"],
+    [["node", "/usr/local/bin/vibe", "--locale", "de-DE", "s"], "s"],
+    [["bun", "C:\\repo\\vibe-runtime.ts", "--hermes", "rebuild"], "rebuild"],
+    // The Next.js processes of a production server and its build.
+    [
+      ["bun", "/app/node_modules/next/dist/bin/next", "start", "--port", "1"],
+      "start",
+    ],
+    [["node", "/app/node_modules/.bin/next", "build"], "build"],
+    // An argument of the command is not the command.
+    [[...CLI, "coding-agent", "b"], "coding-agent"],
+    [[...CLI, "--remote", "thea", "sql", "start"], "sql"],
+    [[...CLI, "--hermes"], undefined],
+    // Nor is one of a script.
+    [["bun", "/repo/scripts/compare.ts", "b"], undefined],
+    [["bun", "/repo/scripts/vibe-runtime-report.ts", "start"], undefined],
+    [["bun"], undefined],
+  ])("%j -> %s", (argv, command) => {
+    expect(cliCommand(argv)).toBe(command);
   });
 });
 
@@ -66,8 +97,9 @@ describe("argvPreviewMode", () => {
 async function bootInstance(
   args: string[],
   inherited: Record<string, string>,
+  entry = "vibe-runtime.ts",
 ): Promise<{ preview: boolean; pidFile: string; derived: string[] }> {
-  const script = join(scriptDir, `boot-${String(Date.now())}.ts`);
+  const script = join(scriptDir, entry);
   writeFileSync(
     script,
     `await import(${JSON.stringify(ENVIRONMENT_TS)});
@@ -112,6 +144,11 @@ describe("dev instance resolution under an inherited vibe env", () => {
     const result = await bootInstance(["dev"], { IS_PREVIEW_MODE: "true" });
     expect(result.preview).toBe(false);
     expect(result.pidFile).toBe(".tmp/.atlas.pid");
+  }, 60_000);
+
+  it("a script called with `b` stays on Atlas", async () => {
+    const result = await bootInstance(["b"], {}, "compare.ts");
+    expect(result.preview).toBe(false);
   }, 60_000);
 
   it("records the instance keys it derived for external programs", async () => {

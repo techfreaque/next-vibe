@@ -7,20 +7,64 @@ import {
   BUILD_ALIAS,
   BUILD_SERVER_ALIAS,
 } from "../platforms/web/build/constants";
+import { DEV_ALIASES } from "../platforms/web/dev/constants";
 import { REBUILD_ALIAS } from "../platforms/web/rebuild/constants";
 import { START_ALIASES } from "../platforms/web/start/constants";
 
-const _args =
+/** CLI-wide options whose value is an argument of its own. */
+const VALUED_OPTIONS: ReadonlySet<string> = new Set([
+  "-d",
+  "--data",
+  "-l",
+  "--locale",
+  "-o",
+  "--output",
+  "--platform",
+  "--remote",
+]);
+
+/** The first argument that is neither an option nor the value of one. */
+export function commandWord(args: readonly string[]): string | undefined {
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index];
+    if (arg !== undefined && VALUED_OPTIONS.has(arg)) {
+      index++;
+    } else if (arg !== undefined && !arg.startsWith("-")) {
+      return arg;
+    }
+  }
+  return undefined;
+}
+
+/** The CLI, and the Next.js servers and builds it starts. */
+const COMMAND_ENTRY = /(?:^|[\\/])(?:vibe-runtime|vibe|next)(?:\.[cm]?[jt]s)?$/;
+
+/**
+ * The command a process was started with. A script has none: its arguments are
+ * its own. Looking for the words anywhere once sent a test script called with
+ * `b` to the Hermes database, as if it were `vibe b` (build).
+ */
+export function cliCommand(argv: readonly string[]): string | undefined {
+  return COMMAND_ENTRY.test(argv[1] ?? "")
+    ? commandWord(argv.slice(2))
+    : undefined;
+}
+
+const _argv =
   typeof process !== "undefined" && Array.isArray(process.argv)
-    ? process.argv.slice(2)
+    ? process.argv
     : [];
+const _args = _argv.slice(2);
+const _command = cliCommand(_argv);
 const _hasLocalFlag = _args.includes("--preview") || _args.includes("--hermes");
 const _isProduction = process.env["NODE_ENV"] === "production";
-const _isDevCommand = ["dev", "d"].some((a) => _args.includes(a));
-const _isStartCommand =
-  [...START_ALIASES, BUILD_ALIAS, BUILD_SERVER_ALIAS].some((a) =>
-    _args.includes(a),
-  ) || _args.includes(REBUILD_ALIAS);
+const _isDevCommand = DEV_ALIASES.some((alias) => alias === _command);
+const _isStartCommand = [
+  ...START_ALIASES,
+  BUILD_ALIAS,
+  BUILD_SERVER_ALIAS,
+  REBUILD_ALIAS,
+].some((alias) => alias === _command);
 // "Hermes dev" is the Hermes *dev server* (:3002, the daily-driver + its live
 // reverse-ws connectors to Thea), as opposed to Hermes *prod* (`vibe --hermes
 // start/build/rebuild`, :3001). It is NOT limited to the literal `dev` command:
@@ -31,7 +75,7 @@ const _isStartCommand =
 // and hangs forever waiting for a result that was delivered on :3002. So:
 // --hermes/--preview on anything EXCEPT a prod-server command is Hermes dev.
 const _isHermesDev = _hasLocalFlag && !_isStartCommand;
-const _isMcpCommand = _args.includes("mcp");
+const _isMcpCommand = _command === "mcp";
 
 /**
  * The instance an argv names explicitly, as an IS_PREVIEW_MODE value:
@@ -42,11 +86,13 @@ const _isMcpCommand = _args.includes("mcp");
  * `vibe --hermes dev` under an Atlas-spawned shell once booted as Atlas and
  * killed the running Atlas dev (2026-12-07).
  */
-export function argvPreviewMode(args: readonly string[]): boolean | undefined {
+export function argvPreviewMode(argv: readonly string[]): boolean | undefined {
+  const args = argv.slice(2);
   if (args.includes("--preview") || args.includes("--hermes")) {
     return true;
   }
-  if (["dev", "d"].some((a) => args.includes(a))) {
+  const command = cliCommand(argv);
+  if (DEV_ALIASES.some((alias) => alias === command)) {
     return false;
   }
   return undefined;
