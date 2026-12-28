@@ -6,6 +6,7 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 import {
   AUTH_TOKEN_COOKIE_NAME,
   BEARER_LEAD_ID_SEPARATOR,
+  CSRF_TOKEN_COOKIE_NAME,
   LEAD_ID_COOKIE_NAME,
 } from "@/env/constants";
 import { isRedirectOnlyPagePath } from "@/seo/legacy-routes";
@@ -15,6 +16,11 @@ import type { CountryLanguage } from "../core/i18n/core/config";
 import type { VerifiedCrawlerId } from "../identity/middleware/lead-id/verified-crawler";
 import { serverSystemEnv } from "../platforms/web/env";
 import { DOCUMENT_EDGE_REQUEST_HEADER } from "../realtime/core/proxy-timing";
+import {
+  DOCUMENT_LEAD_HEADER,
+  IDENTITY_RENEWED_HEADER,
+  readDocumentLeadState,
+} from "./document-lead-timing";
 import { hashHttpRefusalGroup } from "./fingerprint-identity";
 import {
   forwardedHttpClientIp,
@@ -78,6 +84,10 @@ export type HttpCaller = CallerIdentity & {
      * sends it from our own page even when the page cannot read its build id.
      */
     documentReceiptPresent?: boolean;
+    reportedDocumentLeadState?: ReturnType<typeof readDocumentLeadState>;
+    renewalDocumentLeadState?: ReturnType<typeof readDocumentLeadState>;
+    identityRenewed?: boolean;
+    csrfCookiePresent?: boolean;
   };
 };
 export type HttpRefusalLog = {
@@ -193,7 +203,8 @@ export function isForgedBrowserScriptRequest(caller: HttpCaller): boolean {
   return (
     context !== undefined &&
     (FETCH_METADATA_BROWSER_FAMILIES.has(caller.userAgentFamily) ||
-      (SAFARI_FAMILIES.has(caller.userAgentFamily) && caller.userId === null)) &&
+      (SAFARI_FAMILIES.has(caller.userAgentFamily) &&
+        caller.userId === null)) &&
     caller.reportedPageBuildId === null &&
     context.documentReceiptPresent !== true &&
     context.fetchSite === "same-origin" &&
@@ -485,6 +496,16 @@ export function describeHttpCaller(
         appOrigin,
       ),
       documentReceiptPresent: headers.has(DOCUMENT_EDGE_REQUEST_HEADER),
+      reportedDocumentLeadState:
+        fetchSite === "same-origin"
+          ? readDocumentLeadState(headers.get(DOCUMENT_LEAD_HEADER))
+          : null,
+      renewalDocumentLeadState:
+        fetchSite === "same-origin"
+          ? readDocumentLeadState(headers.get(IDENTITY_RENEWED_HEADER))
+          : null,
+      identityRenewed: headers.has(IDENTITY_RENEWED_HEADER),
+      csrfCookiePresent: request.cookies.has(CSRF_TOKEN_COOKIE_NAME),
     },
   };
 }
@@ -686,6 +707,10 @@ export function refusalOccurrenceEvidence(
     httpTool: context?.httpToolUserAgent === true,
     redirectOnlyReferer: context?.redirectOnlyReferer === true,
     documentReceipt: context?.documentReceiptPresent === true,
+    documentLeadState: context?.reportedDocumentLeadState ?? null,
+    renewalDocumentLeadState: context?.renewalDocumentLeadState ?? null,
+    identityRenewed: context?.identityRenewed ?? null,
+    csrfCookie: context?.csrfCookiePresent ?? null,
     scriptShape: isScriptShapedCookieApiCaller(caller),
     ipTag: caller.ip
       ? createHash("sha256").update(caller.ip).digest("hex").slice(0, 16)

@@ -1,7 +1,13 @@
 import { expect, it } from "bun:test";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
+
 import { coreEnv } from "../core/env";
+import {
+  DOCUMENT_LEAD_HEADER,
+  IDENTITY_RENEWED_HEADER,
+} from "./document-lead-timing";
 import { OperationalOutcome } from "./operational-outcomes";
 
 import {
@@ -129,6 +135,10 @@ it("keeps categorical browser evidence without retaining header values", () => {
     apiCredentialPresent: false,
     acceptLanguagePresent: false,
     documentReceiptPresent: false,
+    reportedDocumentLeadState: null,
+    renewalDocumentLeadState: null,
+    identityRenewed: false,
+    csrfCookiePresent: false,
     redirectOnlyReferer: false,
   });
   expect(JSON.stringify(callerEvidence)).not.toMatch(
@@ -628,6 +638,10 @@ it("records one refusal's signals with a hashed address only", () => {
     authorization: false,
     httpTool: false,
     documentReceipt: false,
+    documentLeadState: null,
+    renewalDocumentLeadState: null,
+    identityRenewed: null,
+    csrfCookie: null,
     redirectOnlyReferer: false,
     scriptShape: true,
     ipTag: new Bun.CryptoHasher("sha256")
@@ -636,6 +650,30 @@ it("records one refusal's signals with a hashed address only", () => {
       .slice(0, 16),
   });
   expect(JSON.stringify(evidence)).not.toContain("203.0.113.71");
+});
+
+it("retains document and renewal cookie states for ordinary same-origin API refusals", () => {
+  for (const fetchSite of ["same-origin", "cross-site"]) {
+    const request = new NextRequest(
+      `${coreEnv.NEXT_PUBLIC_APP_URL}/api/en-US/subscription`,
+      {
+        headers: {
+          "sec-fetch-site": fetchSite,
+          cookie: `${CSRF_TOKEN_COOKIE_NAME}=fixture`,
+          [DOCUMENT_LEAD_HEADER]: "cookie-set",
+          [IDENTITY_RENEWED_HEADER]: "cookie-present",
+        },
+      },
+    );
+    expect(refusalOccurrenceEvidence(describeHttpCaller(request))).toMatchObject({
+      documentLeadState: fetchSite === "same-origin" ? "cookie-set" : null,
+      renewalDocumentLeadState: fetchSite === "same-origin" ? "cookie-present" : null,
+      identityRenewed: true,
+      csrfCookie: true,
+      leadCookie: false,
+      sessionCookie: false,
+    });
+  }
 });
 
 it("flags a Referer naming one of our redirect-only pages, never a real page", () => {

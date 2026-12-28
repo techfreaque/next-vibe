@@ -1,5 +1,5 @@
-import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { CREDIT_USAGE_NATIVE_HEADER } from "next-vibe/platforms/platforms";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { getCookie } from "next-vibe/ui/lib/cookies";
@@ -75,8 +75,8 @@ import { EngagementTypesDB } from "../../identity/lead/enum";
 import { SESSION_IDLE_HEADER } from "../../identity/session/idle";
 import {
   browserTransportComparison,
-  otherConnectionSince,
   nearbyBrowserTransportFailure,
+  otherConnectionSince,
   recordBrowserEdgeResponse,
   recordBrowserHttpSettled,
   recordBrowserHttpStart,
@@ -3385,9 +3385,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       if (documentEdgeRequestId) {
         headers[DOCUMENT_EDGE_REQUEST_HEADER] = documentEdgeRequestId;
       }
-      const documentLeadState = isTelemetryBeacon
-        ? documentLeadTimingEvidence()
-        : null;
+      const documentLeadState = documentLeadTimingEvidence();
       if (documentLeadState) {
         headers[DOCUMENT_LEAD_HEADER] = documentLeadState;
       }

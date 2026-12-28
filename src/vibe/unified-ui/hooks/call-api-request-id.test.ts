@@ -1121,7 +1121,7 @@ describe("request id propagation", () => {
         sentHeaders
           .slice(before, beforePageExitWrites)
           .map((headers) => headers[DOCUMENT_LEAD_HEADER]),
-      ).toEqual(["cookie-set", "cookie-set", undefined]);
+      ).toEqual(Array<string>(3).fill("cookie-set"));
 
       const failures: LogRow[] = [];
       fetchFailures = 1;
