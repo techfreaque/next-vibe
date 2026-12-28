@@ -36178,6 +36178,10 @@ const chunk3: EndpointMeta[] = [
         rows: "orders",
         identity: "id",
         title: "orderNumber",
+        presentation: {
+          reference: "terminalName",
+          priority: ["completedAt", "createdAt", "status", "total"],
+        },
         columns: [
           "orderNumber",
           "terminalName",
@@ -54597,13 +54601,16 @@ const chunk5: EndpointMeta[] = [
     title: "Annulla una richiesta",
     titleShort: "Annulla",
     description:
-      "Annulla tutto ciò che una richiesta ha cambiato nei file dell'utente: i file modificati riprendono il testo di prima, quelli eliminati tornano, quelli spostati tornano al loro posto, quelli nuovi vanno nel cestino. Un file cambiato di nuovo nel frattempo resta com'è e viene indicato con il motivo. La protezione non cambia. Con l'undoId restituito si può annullare anche questo. Il changeId è in cortex-changes.",
+      "Annulla tutto ciò che una richiesta ha cambiato nei file dell'utente: i file modificati riprendono il testo di prima, quelli eliminati tornano, quelli spostati tornano al loro posto, quelli nuovi vanno nel cestino. Un file cambiato di nuovo nel frattempo resta com'è e viene indicato con il motivo. La protezione non cambia. Con l'undoId restituito si può annullare anche questo. Senza changeId annulla l'ultima modifica di questa chat; per le altre, il changeId è in cortex-changes.",
     icon: "rotate-ccw",
     category: "cortex",
     subCategory: "",
     tags: ["Cortex"],
     examples: {
-      inputs: { default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" } },
+      inputs: {
+        lastOfThisChat: {},
+        default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" },
+      },
       responses: {
         default: {
           undone: [

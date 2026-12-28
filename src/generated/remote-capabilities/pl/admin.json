@@ -235711,7 +235711,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Pozycja bankowa",
           "schema": {
             "def": {
@@ -235723,6 +235723,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -238451,7 +238452,7 @@
       "children": {
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Pozycja bankowa",
           "schema": {
             "def": {
@@ -238463,6 +238464,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -238968,7 +238970,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Pozycja bankowa",
           "schema": {
             "def": {
@@ -238980,6 +238982,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -761072,7 +761075,7 @@
     "toolName": "cortex-undo",
     "title": "Cofnij całą prośbę",
     "titleShort": "Cofnij",
-    "description": "Cofa wszystko, co jedna prośba zmieniła w plikach użytkownika: zmienione pliki odzyskują dawny tekst, usunięte wracają, przeniesione trafiają na swoje miejsce, a nowe do kosza. Plik zmieniony później ponownie zostaje bez zmian i jest wymieniony z powodem. Ochrona się nie zmienia. To cofnięcie też można cofnąć zwróconym undoId. changeId znajdziesz w cortex-changes.",
+    "description": "Cofa wszystko, co jedna prośba zmieniła w plikach użytkownika: zmienione pliki odzyskują dawny tekst, usunięte wracają, przeniesione trafiają na swoje miejsce, a nowe do kosza. Plik zmieniony później ponownie zostaje bez zmian i jest wymieniony z powodem. Ochrona się nie zmienia. To cofnięcie też można cofnąć zwróconym undoId. Bez changeId cofa ostatnią zmianę z tego czatu, a changeId pozostałych znajdziesz w cortex-changes.",
     "fields": {
       "usage": {
         "request": "data",
@@ -761083,17 +761086,23 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Zmiana",
-          "description": "changeId z cortex-changes",
+          "description": "Zostaw puste, aby cofnąć ostatnią zmianę z tego czatu. Do innych podaj changeId z cortex-changes",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "usage": {
             "request": "data"

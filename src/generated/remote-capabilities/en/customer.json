@@ -143772,7 +143772,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Bank line",
           "schema": {
             "def": {
@@ -143784,6 +143784,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -146512,7 +146513,7 @@
       "children": {
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Bank line",
           "schema": {
             "def": {
@@ -146524,6 +146525,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -147029,7 +147031,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Bank line",
           "schema": {
             "def": {
@@ -147041,6 +147043,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -393631,7 +393634,7 @@
     "toolName": "cortex-undo",
     "title": "Undo a Request",
     "titleShort": "Undo",
-    "description": "Take back everything one request changed in the user's files: edited files get their old text, deleted files come back, moved files go home, new files go to the trash. A file that changed again since then stays as it is and is named with the reason. Protection stays as it is. The undo can be undone with the returned undoId. Get the changeId from cortex-changes.",
+    "description": "Take back everything one request changed in the user's files: edited files get their old text, deleted files come back, moved files go home, new files go to the trash. A file that changed again since then stays as it is and is named with the reason. Protection stays as it is. The undo can be undone with the returned undoId. Without a changeId it takes back the last change of this chat; cortex-changes has the changeId of any other.",
     "fields": {
       "usage": {
         "request": "data",
@@ -393642,17 +393645,23 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Change",
-          "description": "changeId from cortex-changes",
+          "description": "Leave it empty to take back what the last message of this chat changed. For anything else, the changeId from cortex-changes",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "usage": {
             "request": "data"

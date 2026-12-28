@@ -143780,7 +143780,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Riga bancaria",
           "schema": {
             "def": {
@@ -143792,6 +143792,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -146520,7 +146521,7 @@
       "children": {
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Riga bancaria",
           "schema": {
             "def": {
@@ -146532,6 +146533,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -147037,7 +147039,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Riga bancaria",
           "schema": {
             "def": {
@@ -147049,6 +147051,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -393666,7 +393669,7 @@
     "toolName": "cortex-undo",
     "title": "Annulla una richiesta",
     "titleShort": "Annulla",
-    "description": "Annulla tutto ciò che una richiesta ha cambiato nei file dell'utente: i file modificati riprendono il testo di prima, quelli eliminati tornano, quelli spostati tornano al loro posto, quelli nuovi vanno nel cestino. Un file cambiato di nuovo nel frattempo resta com'è e viene indicato con il motivo. La protezione non cambia. Con l'undoId restituito si può annullare anche questo. Il changeId è in cortex-changes.",
+    "description": "Annulla tutto ciò che una richiesta ha cambiato nei file dell'utente: i file modificati riprendono il testo di prima, quelli eliminati tornano, quelli spostati tornano al loro posto, quelli nuovi vanno nel cestino. Un file cambiato di nuovo nel frattempo resta com'è e viene indicato con il motivo. La protezione non cambia. Con l'undoId restituito si può annullare anche questo. Senza changeId annulla l'ultima modifica di questa chat; per le altre, il changeId è in cortex-changes.",
     "fields": {
       "usage": {
         "request": "data",
@@ -393677,17 +393680,23 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Modifica",
-          "description": "changeId preso da cortex-changes",
+          "description": "Lascia vuoto per annullare l'ultima modifica di questa chat. Per le altre, il changeId preso da cortex-changes",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "usage": {
             "request": "data"

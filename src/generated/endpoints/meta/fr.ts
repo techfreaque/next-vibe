@@ -36205,6 +36205,10 @@ const chunk3: EndpointMeta[] = [
         rows: "orders",
         identity: "id",
         title: "orderNumber",
+        presentation: {
+          reference: "terminalName",
+          priority: ["completedAt", "createdAt", "status", "total"],
+        },
         columns: [
           "orderNumber",
           "terminalName",
@@ -54646,13 +54650,16 @@ const chunk5: EndpointMeta[] = [
     title: "Annuler une demande",
     titleShort: "Annuler",
     description:
-      "Annule tout ce qu'une demande a changé dans les fichiers de l'utilisateur : les fichiers modifiés retrouvent leur texte, les fichiers supprimés reviennent, les fichiers déplacés reprennent leur place, les nouveaux vont à la corbeille. Un fichier modifié depuis reste tel quel et est cité avec la raison. La protection ne change pas. L'undoId renvoyé permet d'annuler l'annulation. Le changeId vient de cortex-changes.",
+      "Annule tout ce qu'une demande a changé dans les fichiers de l'utilisateur : les fichiers modifiés retrouvent leur texte, les fichiers supprimés reviennent, les fichiers déplacés reprennent leur place, les nouveaux vont à la corbeille. Un fichier modifié depuis reste tel quel et est cité avec la raison. La protection ne change pas. L'undoId renvoyé permet d'annuler l'annulation. Sans changeId, c'est la dernière modification de cette discussion ; pour les autres, le changeId vient de cortex-changes.",
     icon: "rotate-ccw",
     category: "cortex",
     subCategory: "",
     tags: ["Cortex"],
     examples: {
-      inputs: { default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" } },
+      inputs: {
+        lastOfThisChat: {},
+        default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" },
+      },
       responses: {
         default: {
           undone: [

@@ -36094,6 +36094,10 @@ const chunk3: EndpointMeta[] = [
         rows: "orders",
         identity: "id",
         title: "orderNumber",
+        presentation: {
+          reference: "terminalName",
+          priority: ["completedAt", "createdAt", "status", "total"],
+        },
         columns: [
           "orderNumber",
           "terminalName",
@@ -54492,13 +54496,16 @@ const chunk5: EndpointMeta[] = [
     title: "Vrátiť späť celú požiadavku",
     titleShort: "Vrátiť späť",
     description:
-      "Vráti späť všetko, čo jedna požiadavka zmenila v súboroch používateľa: upravené súbory dostanú pôvodný text, odstránené sa vrátia, presunuté idú na svoje miesto a nové do koša. Súbor, ktorý sa odvtedy znova zmenil, ostane, ako je, a uvedie sa s dôvodom. Ochrana sa nemení. Aj toto vrátenie sa dá zrušiť pomocou vráteného undoId. changeId nájdeš v cortex-changes.",
+      "Vráti späť všetko, čo jedna požiadavka zmenila v súboroch používateľa: upravené súbory dostanú pôvodný text, odstránené sa vrátia, presunuté idú na svoje miesto a nové do koša. Súbor, ktorý sa odvtedy znova zmenil, ostane, ako je, a uvedie sa s dôvodom. Ochrana sa nemení. Aj toto vrátenie sa dá zrušiť pomocou vráteného undoId. Bez changeId vráti poslednú zmenu z tohto četu, changeId ostatných nájdeš v cortex-changes.",
     icon: "rotate-ccw",
     category: "cortex",
     subCategory: "",
     tags: ["Cortex"],
     examples: {
-      inputs: { default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" } },
+      inputs: {
+        lastOfThisChat: {},
+        default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" },
+      },
       responses: {
         default: {
           undone: [

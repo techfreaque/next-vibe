@@ -36162,6 +36162,10 @@ const chunk3: EndpointMeta[] = [
         rows: "orders",
         identity: "id",
         title: "orderNumber",
+        presentation: {
+          reference: "terminalName",
+          priority: ["completedAt", "createdAt", "status", "total"],
+        },
         columns: [
           "orderNumber",
           "terminalName",
@@ -54580,13 +54584,16 @@ const chunk5: EndpointMeta[] = [
     title: "Deshacer una petición",
     titleShort: "Deshacer",
     description:
-      "Revierte todo lo que una petición cambió en los archivos del usuario: los editados recuperan su texto, los eliminados vuelven, los movidos regresan a su sitio y los nuevos van a la papelera. Si un archivo volvió a cambiar después, se queda como está y se indica el motivo. La protección no cambia. Con el undoId devuelto también se puede deshacer esto. El changeId está en cortex-changes.",
+      "Revierte todo lo que una petición cambió en los archivos del usuario: los editados recuperan su texto, los eliminados vuelven, los movidos regresan a su sitio y los nuevos van a la papelera. Si un archivo volvió a cambiar después, se queda como está y se indica el motivo. La protección no cambia. Con el undoId devuelto también se puede deshacer esto. Sin changeId se deshace lo último que cambió este chat; para lo demás, el changeId está en cortex-changes.",
     icon: "rotate-ccw",
     category: "cortex",
     subCategory: "",
     tags: ["Cortex"],
     examples: {
-      inputs: { default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" } },
+      inputs: {
+        lastOfThisChat: {},
+        default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" },
+      },
       responses: {
         default: {
           undone: [

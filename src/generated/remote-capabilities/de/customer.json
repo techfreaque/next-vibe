@@ -143772,7 +143772,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Bankzeile",
           "schema": {
             "def": {
@@ -143784,6 +143784,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -146512,7 +146513,7 @@
       "children": {
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Bankzeile",
           "schema": {
             "def": {
@@ -146524,6 +146525,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -147029,7 +147031,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Bankzeile",
           "schema": {
             "def": {
@@ -147041,6 +147043,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -393643,7 +393646,7 @@
     "toolName": "cortex-undo",
     "title": "Anfrage rückgängig machen",
     "titleShort": "Rückgängig",
-    "description": "Nimmt alles zurück, was eine Anfrage in den Dateien des Nutzers geändert hat: Bearbeitete Dateien bekommen ihren alten Text, gelöschte kommen zurück, verschobene liegen wieder am alten Platz, neue wandern in den Papierkorb. Wurde eine Datei seitdem erneut geändert, bleibt sie, wie sie ist, und wird mit Grund genannt. Der Schutz bleibt unverändert. Mit der zurückgegebenen undoId lässt sich auch das rückgängig machen. Die changeId steht in cortex-changes.",
+    "description": "Nimmt alles zurück, was eine Anfrage in den Dateien des Nutzers geändert hat: Bearbeitete Dateien bekommen ihren alten Text, gelöschte kommen zurück, verschobene liegen wieder am alten Platz, neue wandern in den Papierkorb. Wurde eine Datei seitdem erneut geändert, bleibt sie, wie sie ist, und wird mit Grund genannt. Der Schutz bleibt unverändert. Mit der zurückgegebenen undoId lässt sich auch das rückgängig machen. Ohne changeId geht es um die letzte Änderung aus diesem Chat; für jede andere steht die changeId in cortex-changes.",
     "fields": {
       "usage": {
         "request": "data",
@@ -393654,17 +393657,23 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Änderung",
-          "description": "changeId aus cortex-changes",
+          "description": "Leer lassen, um die letzte Änderung aus diesem Chat zurückzunehmen. Für alles andere die changeId aus cortex-changes",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "usage": {
             "request": "data"

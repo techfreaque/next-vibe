@@ -143772,7 +143772,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Riadok bankového výpisu",
           "schema": {
             "def": {
@@ -143784,6 +143784,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -146512,7 +146513,7 @@
       "children": {
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Riadok bankového výpisu",
           "schema": {
             "def": {
@@ -146524,6 +146525,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -147029,7 +147031,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Riadok bankového výpisu",
           "schema": {
             "def": {
@@ -147041,6 +147043,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -393625,7 +393628,7 @@
     "toolName": "cortex-undo",
     "title": "Vrátiť späť celú požiadavku",
     "titleShort": "Vrátiť späť",
-    "description": "Vráti späť všetko, čo jedna požiadavka zmenila v súboroch používateľa: upravené súbory dostanú pôvodný text, odstránené sa vrátia, presunuté idú na svoje miesto a nové do koša. Súbor, ktorý sa odvtedy znova zmenil, ostane, ako je, a uvedie sa s dôvodom. Ochrana sa nemení. Aj toto vrátenie sa dá zrušiť pomocou vráteného undoId. changeId nájdeš v cortex-changes.",
+    "description": "Vráti späť všetko, čo jedna požiadavka zmenila v súboroch používateľa: upravené súbory dostanú pôvodný text, odstránené sa vrátia, presunuté idú na svoje miesto a nové do koša. Súbor, ktorý sa odvtedy znova zmenil, ostane, ako je, a uvedie sa s dôvodom. Ochrana sa nemení. Aj toto vrátenie sa dá zrušiť pomocou vráteného undoId. Bez changeId vráti poslednú zmenu z tohto četu, changeId ostatných nájdeš v cortex-changes.",
     "fields": {
       "usage": {
         "request": "data",
@@ -393636,17 +393639,23 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Zmena",
-          "description": "changeId z cortex-changes",
+          "description": "Nechaj prázdne, ak chceš vrátiť poslednú zmenu z tohto četu. Pri ostatných zadaj changeId z cortex-changes",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "usage": {
             "request": "data"

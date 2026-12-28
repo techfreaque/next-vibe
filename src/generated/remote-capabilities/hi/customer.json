@@ -143767,7 +143767,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "बैंक लाइन",
           "schema": {
             "def": {
@@ -143779,6 +143779,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -146507,7 +146508,7 @@
       "children": {
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "बैंक लाइन",
           "schema": {
             "def": {
@@ -146519,6 +146520,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -147024,7 +147026,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "बैंक लाइन",
           "schema": {
             "def": {
@@ -147036,6 +147038,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -393626,7 +393629,7 @@
     "toolName": "cortex-undo",
     "title": "पूरा अनुरोध वापस लें",
     "titleShort": "वापस लें",
-    "description": "एक अनुरोध ने यूज़र की फ़ाइलों में जो भी बदला, उसे वापस लेता है: बदली फ़ाइलों का पुराना टेक्स्ट लौटता है, हटाई फ़ाइलें वापस आती हैं, हटाकर रखी फ़ाइलें अपनी जगह लौटती हैं और नई फ़ाइलें ट्रैश में जाती हैं। जो फ़ाइल उसके बाद फिर बदली है, वह वैसी ही रहती है और वजह के साथ बताई जाती है। सुरक्षा नहीं बदलती। लौटे हुए undoId से यह वापसी भी रद्द हो सकती है। changeId cortex-changes से मिलता है।",
+    "description": "एक अनुरोध ने यूज़र की फ़ाइलों में जो भी बदला, उसे वापस लेता है: बदली फ़ाइलों का पुराना टेक्स्ट लौटता है, हटाई फ़ाइलें वापस आती हैं, हटाकर रखी फ़ाइलें अपनी जगह लौटती हैं और नई फ़ाइलें ट्रैश में जाती हैं। जो फ़ाइल उसके बाद फिर बदली है, वह वैसी ही रहती है और वजह के साथ बताई जाती है। सुरक्षा नहीं बदलती। लौटे हुए undoId से यह वापसी भी रद्द हो सकती है। changeId न दें तो इस चैट का आख़िरी बदलाव वापस होता है; किसी और बदलाव का changeId cortex-changes से मिलता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -393637,17 +393640,23 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "बदलाव",
-          "description": "cortex-changes से मिला changeId",
+          "description": "इस चैट का आख़िरी बदलाव वापस लेना हो तो खाली छोड़ें। किसी और बदलाव के लिए cortex-changes से मिला changeId",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "usage": {
             "request": "data"

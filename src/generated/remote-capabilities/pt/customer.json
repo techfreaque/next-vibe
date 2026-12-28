@@ -143775,7 +143775,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Transação do extrato",
           "schema": {
             "def": {
@@ -143787,6 +143787,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -146515,7 +146516,7 @@
       "children": {
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Transação do extrato",
           "schema": {
             "def": {
@@ -146527,6 +146528,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -147032,7 +147034,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Transação do extrato",
           "schema": {
             "def": {
@@ -147044,6 +147046,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -393661,7 +393664,7 @@
     "toolName": "cortex-undo",
     "title": "Desfazer um pedido",
     "titleShort": "Desfazer",
-    "description": "Desfaz tudo o que um pedido mudou nos arquivos do usuário: os editados voltam ao texto antigo, os excluídos reaparecem, os movidos voltam ao lugar e os novos vão para a lixeira. Um arquivo que mudou de novo depois fica como está e é citado com o motivo. A proteção não muda. Com o undoId devolvido, isto também pode ser desfeito. O changeId está em cortex-changes.",
+    "description": "Desfaz tudo o que um pedido mudou nos arquivos do usuário: os editados voltam ao texto antigo, os excluídos reaparecem, os movidos voltam ao lugar e os novos vão para a lixeira. Um arquivo que mudou de novo depois fica como está e é citado com o motivo. A proteção não muda. Com o undoId devolvido, isto também pode ser desfeito. Sem changeId, desfaz a última alteração desta conversa; para as outras, o changeId está em cortex-changes.",
     "fields": {
       "usage": {
         "request": "data",
@@ -393672,17 +393675,23 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Alteração",
-          "description": "changeId que vem de cortex-changes",
+          "description": "Deixe vazio para desfazer a última alteração desta conversa. Para as outras, o changeId que vem de cortex-changes",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "usage": {
             "request": "data"

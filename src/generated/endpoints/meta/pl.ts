@@ -36083,6 +36083,10 @@ const chunk3: EndpointMeta[] = [
         rows: "orders",
         identity: "id",
         title: "orderNumber",
+        presentation: {
+          reference: "terminalName",
+          priority: ["completedAt", "createdAt", "status", "total"],
+        },
         columns: [
           "orderNumber",
           "terminalName",
@@ -54476,13 +54480,16 @@ const chunk5: EndpointMeta[] = [
     title: "Cofnij całą prośbę",
     titleShort: "Cofnij",
     description:
-      "Cofa wszystko, co jedna prośba zmieniła w plikach użytkownika: zmienione pliki odzyskują dawny tekst, usunięte wracają, przeniesione trafiają na swoje miejsce, a nowe do kosza. Plik zmieniony później ponownie zostaje bez zmian i jest wymieniony z powodem. Ochrona się nie zmienia. To cofnięcie też można cofnąć zwróconym undoId. changeId znajdziesz w cortex-changes.",
+      "Cofa wszystko, co jedna prośba zmieniła w plikach użytkownika: zmienione pliki odzyskują dawny tekst, usunięte wracają, przeniesione trafiają na swoje miejsce, a nowe do kosza. Plik zmieniony później ponownie zostaje bez zmian i jest wymieniony z powodem. Ochrona się nie zmienia. To cofnięcie też można cofnąć zwróconym undoId. Bez changeId cofa ostatnią zmianę z tego czatu, a changeId pozostałych znajdziesz w cortex-changes.",
     icon: "rotate-ccw",
     category: "cortex",
     subCategory: "",
     tags: ["Cortex"],
     examples: {
-      inputs: { default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" } },
+      inputs: {
+        lastOfThisChat: {},
+        default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" },
+      },
       responses: {
         default: {
           undone: [

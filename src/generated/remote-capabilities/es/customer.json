@@ -143780,7 +143780,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Movimiento bancario",
           "schema": {
             "def": {
@@ -143792,6 +143792,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -146520,7 +146521,7 @@
       "children": {
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Movimiento bancario",
           "schema": {
             "def": {
@@ -146532,6 +146533,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -147037,7 +147039,7 @@
         },
         "lineId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Movimiento bancario",
           "schema": {
             "def": {
@@ -147049,6 +147051,7 @@
             },
             "type": "string"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -393676,7 +393679,7 @@
     "toolName": "cortex-undo",
     "title": "Deshacer una petición",
     "titleShort": "Deshacer",
-    "description": "Revierte todo lo que una petición cambió en los archivos del usuario: los editados recuperan su texto, los eliminados vuelven, los movidos regresan a su sitio y los nuevos van a la papelera. Si un archivo volvió a cambiar después, se queda como está y se indica el motivo. La protección no cambia. Con el undoId devuelto también se puede deshacer esto. El changeId está en cortex-changes.",
+    "description": "Revierte todo lo que una petición cambió en los archivos del usuario: los editados recuperan su texto, los eliminados vuelven, los movidos regresan a su sitio y los nuevos van a la papelera. Si un archivo volvió a cambiar después, se queda como está y se indica el motivo. La protección no cambia. Con el undoId devuelto también se puede deshacer esto. Sin changeId se deshace lo último que cambió este chat; para lo demás, el changeId está en cortex-changes.",
     "fields": {
       "usage": {
         "request": "data",
@@ -393687,17 +393690,23 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Cambio",
-          "description": "changeId de cortex-changes",
+          "description": "Déjalo vacío para deshacer lo último que cambió este chat. Para lo demás, el changeId de cortex-changes",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "usage": {
             "request": "data"

@@ -36056,6 +36056,10 @@ const chunk3: EndpointMeta[] = [
         rows: "orders",
         identity: "id",
         title: "orderNumber",
+        presentation: {
+          reference: "terminalName",
+          priority: ["completedAt", "createdAt", "status", "total"],
+        },
         columns: [
           "orderNumber",
           "terminalName",
@@ -54433,13 +54437,16 @@ const chunk5: EndpointMeta[] = [
     title: "पूरा अनुरोध वापस लें",
     titleShort: "वापस लें",
     description:
-      "एक अनुरोध ने यूज़र की फ़ाइलों में जो भी बदला, उसे वापस लेता है: बदली फ़ाइलों का पुराना टेक्स्ट लौटता है, हटाई फ़ाइलें वापस आती हैं, हटाकर रखी फ़ाइलें अपनी जगह लौटती हैं और नई फ़ाइलें ट्रैश में जाती हैं। जो फ़ाइल उसके बाद फिर बदली है, वह वैसी ही रहती है और वजह के साथ बताई जाती है। सुरक्षा नहीं बदलती। लौटे हुए undoId से यह वापसी भी रद्द हो सकती है। changeId cortex-changes से मिलता है।",
+      "एक अनुरोध ने यूज़र की फ़ाइलों में जो भी बदला, उसे वापस लेता है: बदली फ़ाइलों का पुराना टेक्स्ट लौटता है, हटाई फ़ाइलें वापस आती हैं, हटाकर रखी फ़ाइलें अपनी जगह लौटती हैं और नई फ़ाइलें ट्रैश में जाती हैं। जो फ़ाइल उसके बाद फिर बदली है, वह वैसी ही रहती है और वजह के साथ बताई जाती है। सुरक्षा नहीं बदलती। लौटे हुए undoId से यह वापसी भी रद्द हो सकती है। changeId न दें तो इस चैट का आख़िरी बदलाव वापस होता है; किसी और बदलाव का changeId cortex-changes से मिलता है।",
     icon: "rotate-ccw",
     category: "cortex",
     subCategory: "",
     tags: ["Cortex"],
     examples: {
-      inputs: { default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" } },
+      inputs: {
+        lastOfThisChat: {},
+        default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" },
+      },
       responses: {
         default: {
           undone: [
