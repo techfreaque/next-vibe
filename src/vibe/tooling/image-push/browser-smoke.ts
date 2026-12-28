@@ -105,7 +105,9 @@ async function waitForCandidate(context: BrowserContext, name: string): Promise<
   const deadline = Date.now() + STARTUP_BUDGET_MS;
   while (Date.now() < deadline) {
     // The proxy serves robots only once its renderer is ready.
-    const response = await context.request.get("/robots.txt", { timeout: 4_000, maxRedirects: 0 }).catch(() => null);
+    const response = await context.request
+      .get("/robots.txt", { timeout: 4_000, maxRedirects: 0 })
+      .catch(() => null);
     if (response?.ok()) {
       return true;
     }
@@ -118,26 +120,41 @@ async function waitForCandidate(context: BrowserContext, name: string): Promise<
   return false;
 }
 
-async function candidatePages(source: string, context: BrowserContext): Promise<string[]> {
+async function candidatePages(
+  source: string,
+  context: BrowserContext,
+): Promise<[path: string, expectMissing: boolean][]> {
   const sitemapLocations = (xml: string): URL[] =>
-    [...xml.matchAll(/<loc>(https?:\/\/[^<]+)<\/loc>/g)].map((match) =>
-      new URL(match[1].replaceAll("&amp;", "&")),
+    [...xml.matchAll(/<loc>(https?:\/\/[^<]+)<\/loc>/g)].map(
+      (match) => new URL(match[1].replaceAll("&amp;", "&")),
     );
   const sitemap = await context.request.get("/sitemap.xml", { maxRedirects: 0 });
   const locations = sitemap.ok() ? sitemapLocations(await sitemap.text()) : [];
-  const children = await Promise.all(locations
-    .filter((url) => url.pathname === "/sitemap.xml" &&
-      ["en-GLOBAL", "en-US"].includes(url.searchParams.get("locale") ?? ""))
-    .map(async ({ pathname, search }) => {
-      const response = await context.request.get(pathname + search, { maxRedirects: 0 });
-      return response.ok() ? sitemapLocations(await response.text()) : [];
-    }));
+  const children = await Promise.all(
+    locations
+      .filter(
+        (url) =>
+          url.pathname === "/sitemap.xml" &&
+          ["en-GLOBAL", "en-US"].includes(url.searchParams.get("locale") ?? ""),
+      )
+      .map(async ({ pathname, search }) => {
+        const response = await context.request.get(pathname + search, { maxRedirects: 0 });
+        return response.ok() ? sitemapLocations(await response.text()) : [];
+      }),
+  );
   const indexed = [...locations, ...children.flat()]
     .map(({ pathname }) => pathname.replace(/^\/en-GLOBAL\//, "/en-US/"))
     .filter((path) => path.startsWith("/en-US/"));
   // Concrete fixtures for route families that are intentionally outside the sitemap.
-  const examples = ["/en-US/threads/public", "/en-US/threads/incognito/new", "/en-US/media-studio/image"];
-  const paths = new Set(["/fr-FR/story", "/fr-FR/subscription/buy"]);
+  const examples = [
+    "/en-US/threads/public",
+    "/en-US/threads/incognito/new",
+    "/en-US/media-studio/image",
+  ];
+  const paths = new Map([
+    ["/fr-FR/story", false],
+    ["/fr-FR/subscription/buy", false],
+  ]);
   const dynamic: string[][] = [];
   const pages = join(source, "src/_pages");
   for (const file of findFilesRecursively(pages, (name) => /^page\.tsx?$/.test(name))) {
@@ -152,24 +169,30 @@ async function candidatePages(source: string, context: BrowserContext): Promise<
     if (parts.some((part) => part.startsWith("["))) {
       dynamic.push(parts);
     } else {
-      paths.add(["", "en-US", ...parts].join("/"));
+      paths.set(["", "en-US", ...parts].join("/"), false);
     }
   }
   for (const parts of dynamic) {
     if (parts[0] === "[...notFound]") {
-      paths.add(MISSING_PAGE);
+      paths.set(MISSING_PAGE, true);
       continue;
     }
     const route = new RegExp(
-      `^/en-US/${parts.map((part) => part.startsWith("[...") ? ".+" : part.startsWith("[") ? "[^/]+" : part).join("/")}$`,
+      `^/en-US/${parts.map((part) => (part.startsWith("[...") ? ".+" : part.startsWith("[") ? "[^/]+" : part)).join("/")}$`,
     );
-    // Private record and one-time-token routes need fixtures outside the sitemap.
     const example = [...examples, ...indexed].find((path) => route.test(path) && !paths.has(path));
     if (example) {
-      paths.add(example);
+      paths.set(example, false);
+    } else {
+      // A disposable database has no real invoice IDs or one-time tokens.
+      // Visit their public lookup paths with a missing record.
+      const missing = parts.map((part) =>
+        part.startsWith("[") ? "00000000-0000-4000-8000-000000000000" : part,
+      );
+      paths.set(["", "en-US", ...missing].join("/"), true);
     }
   }
-  return [...paths].sort();
+  return [...paths].sort(([a], [b]) => a.localeCompare(b));
 }
 
 async function checkCandidatePage(
@@ -177,9 +200,12 @@ async function checkCandidatePage(
   path: string,
   origin: string,
   signedIn: boolean,
+  expectMissing: boolean,
 ): Promise<string[]> {
   const errors: string[] = [];
-  const pageError = (error: Error): void => { errors.push(error.message); };
+  const pageError = (error: Error): void => {
+    errors.push(error.message);
+  };
   const failedResponse = (response: Awaited<ReturnType<Page["goto"]>>): void => {
     if (response && response.url().startsWith(`${origin}/`) && response.status() >= 500) {
       errors.push(`HTTP ${response.status()} ${new URL(response.url()).pathname}`);
@@ -190,7 +216,7 @@ async function checkCandidatePage(
   try {
     const response = await page.goto(path, { waitUntil: "load" });
     const guestRemote = !signedIn && path.endsWith("/subscription/remote");
-    if ((guestRemote || path === MISSING_PAGE) && response?.status() === 404) {
+    if ((guestRemote || expectMissing) && response?.status() === 404) {
       return errors;
     }
     if (!response?.ok() || !page.url().startsWith(`${origin}/`)) {
@@ -198,9 +224,11 @@ async function checkCandidatePage(
       return errors;
     }
     // oxlint-disable-next-line restricted/no-browser-globals -- evaluated by the release browser
-    await page.waitForFunction(() => Array.from(document.querySelectorAll("body *")).some((element) =>
-      Object.keys(element).some((key) => key.startsWith("__reactFiber$")),
-    ));
+    await page.waitForFunction(() =>
+      Array.from(document.querySelectorAll("body *")).some((element) =>
+        Object.keys(element).some((key) => key.startsWith("__reactFiber$")),
+      ),
+    );
     if (path.includes("/subscription")) {
       const finalPath = new URL(page.url()).pathname;
       const expected = path.endsWith("/subscription")
@@ -213,7 +241,8 @@ async function checkCandidatePage(
     if (path.endsWith("/subscription/buy")) {
       const firstPlan = page.getByTestId("plan-tier-subscription").first();
       await firstPlan.click();
-      await firstPlan.and(page.locator('[aria-pressed="true"]'))
+      await firstPlan
+        .and(page.locator('[aria-pressed="true"]'))
         .or(firstPlan.getByRole("radio", { checked: true }))
         .waitFor();
     }
@@ -253,11 +282,22 @@ export async function smokeCandidate(
       VIBE_ADMIN_USER_PASSWORD: password,
     };
     await run("docker", [
-      "create", "--name", name, "--pull", "never",
-      "--add-host", "nano-gpt.com:127.0.0.1",
-      "--publish", `127.0.0.1:${port}:${port}`,
+      "create",
+      "--name",
+      name,
+      "--pull",
+      "never",
+      "--add-host",
+      "nano-gpt.com:127.0.0.1",
+      "--publish",
+      `127.0.0.1:${port}:${port}`,
       ...Object.entries(env).flatMap(([key, value]) => ["--env", `${key}=${value}`]),
-      image, "bun", "src/vibe/platforms/cli/vibe-runtime.ts", "start", `--port=${port}`, "--taskRunner=false",
+      image,
+      "bun",
+      "src/vibe/platforms/cli/vibe-runtime.ts",
+      "start",
+      `--port=${port}`,
+      "--taskRunner=false",
       ...(framework ? [`--framework=${framework}`] : []),
     ]);
     started = true;
@@ -271,9 +311,7 @@ export async function smokeCandidate(
       const openContext = async (): Promise<BrowserContext> => {
         const context = await browser.newContext({ baseURL: origin, serviceWorkers: "block" });
         await context.route("**/*", (route) =>
-          new URL(route.request().url()).origin === origin
-            ? route.continue()
-            : route.abort(),
+          new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
         );
         return context;
       };
@@ -283,24 +321,22 @@ export async function smokeCandidate(
         return false;
       }
       const paths = await candidatePages(source, guest);
-      if (!paths.includes("/en-US/subscription/buy")) {
+      if (!paths.some(([url]) => url === "/en-US/subscription/buy")) {
         logger.error("Candidate page discovery did not include subscription buy", { directory });
         return false;
       }
-      const runPages = async (
-        session: string,
-        context: BrowserContext,
-        signedIn: boolean,
-      ) => {
+      const runPages = async (session: string, context: BrowserContext, signedIn: boolean) => {
         const page = await context.newPage();
         page.setDefaultTimeout(PAGE_BUDGET_MS);
         const results = [];
-        for (const [index, path] of paths.entries()) {
-          const errors = await checkCandidatePage(page, path, origin, signedIn);
+        for (const [index, [path, expectMissing]] of paths.entries()) {
+          const errors = await checkCandidatePage(page, path, origin, signedIn, expectMissing);
           if (errors.length > 0 || path.endsWith("/subscription/buy")) {
-            await page.screenshot({ path: join(directory, `${session}-${index}.png`) }).catch(() => null);
+            await page
+              .screenshot({ path: join(directory, `${session}-${index}.png`) })
+              .catch(() => null);
           }
-          results.push({ path, index, errors, finalUrl: page.url() });
+          results.push({ path, index, expectMissing, errors, finalUrl: page.url() });
         }
         return { session, results };
       };
@@ -311,7 +347,12 @@ export async function smokeCandidate(
           // Issue the same stored session the browser test harness uses, inside
           // this image and its disposable database.
           const { stdout } = await run("docker", [
-            "exec", name, "bun", "--no-env-file", "-e", `
+            "exec",
+            name,
+            "bun",
+            "--no-env-file",
+            "-e",
+            `
               import { createTestSessionToken, E2E_AUTH_COOKIE_NAME } from "./src/vibe/tooling/testing/e2e/auth";
               import { resolveTestAdminUser } from "./src/vibe/tooling/testing/testing-suite/resolve-test-user";
               const token = await createTestSessionToken(await resolveTestAdminUser());
@@ -324,27 +365,39 @@ export async function smokeCandidate(
           if (!cookie) {
             return {
               session: "signed-in",
-              results: [{
-                path: "/en-US/user/login",
-                errors: ["Could not issue a session in the disposable database"],
-              }],
+              results: [
+                {
+                  path: "/en-US/user/login",
+                  errors: ["Could not issue a session in the disposable database"],
+                },
+              ],
             };
           }
-          await member.addCookies([{ name: cookie[1], value: cookie[2], url: origin, httpOnly: true }]);
+          await member.addCookies([
+            { name: cookie[1], value: cookie[2], url: origin, httpOnly: true },
+          ]);
           return runPages("signed-in", member, true);
         })(),
       ]);
-      await writeFile(join(directory, "pages.json"), JSON.stringify(
-        reports.map((result, index) => result.status === "fulfilled" ? result.value : {
-          session: index === 0 ? "guest" : "signed-in",
-          error: String(result.reason),
-        }),
-        null,
-        2,
-      ));
-      return reports.every((result) =>
-        result.status === "fulfilled" &&
-        result.value.results.every(({ errors }) => errors.length === 0),
+      await writeFile(
+        join(directory, "pages.json"),
+        JSON.stringify(
+          reports.map((result, index) =>
+            result.status === "fulfilled"
+              ? result.value
+              : {
+                  session: index === 0 ? "guest" : "signed-in",
+                  error: String(result.reason),
+                },
+          ),
+          null,
+          2,
+        ),
+      );
+      return reports.every(
+        (result) =>
+          result.status === "fulfilled" &&
+          result.value.results.every(({ errors }) => errors.length === 0),
       );
     } finally {
       await browser.close();
@@ -352,7 +405,10 @@ export async function smokeCandidate(
   } catch (error) {
     logger.error("Candidate browser verification failed", {
       directory,
-      error: error instanceof Error ? error.message.split("\n")[0]?.split(password).join("[redacted]") : String(error),
+      error:
+        error instanceof Error
+          ? error.message.split("\n")[0]?.split(password).join("[redacted]")
+          : String(error),
     });
     return false;
   } finally {
