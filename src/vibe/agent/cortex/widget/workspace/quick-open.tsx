@@ -1,5 +1,6 @@
 "use client";
 
+import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   CommandDialog,
@@ -14,7 +15,6 @@ import { Search } from "next-vibe/ui/components/icons/Search";
 import { Span } from "next-vibe/ui/components/span";
 import { type JSX, useState } from "react";
 
-import { scopedTranslation } from "../i18n";
 import { baseName } from "./workspace-types";
 
 /**

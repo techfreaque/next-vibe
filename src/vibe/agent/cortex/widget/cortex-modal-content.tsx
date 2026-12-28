@@ -1,5 +1,6 @@
 "use client";
 
+import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -15,8 +16,6 @@ import { Link } from "next-vibe/ui/components/link";
 import { useWidgetLogger } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
-
-import { scopedTranslation } from "@/_pages/cortex/i18n";
 
 import { useCortexViewerOrigin } from "../_shared/use-viewer-origin";
 import { cortexViewerHref } from "../_shared/viewer-link";

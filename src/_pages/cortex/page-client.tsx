@@ -6,6 +6,8 @@ import {
   cortexViewerPath,
   cortexViewerRoots,
 } from "next-vibe/agent/cortex/_shared/viewer-link";
+import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
+import { CortexWorkspace } from "next-vibe/agent/cortex/widget/workspace/workspace";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -22,9 +24,6 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { SITE_CONTAINER } from "@/_pages/story/constants";
-
-import { CortexWorkspace } from "./_components/workspace";
-import { scopedTranslation } from "./i18n";
 
 interface CortexPageClientProps {
   locale: CountryLanguage;

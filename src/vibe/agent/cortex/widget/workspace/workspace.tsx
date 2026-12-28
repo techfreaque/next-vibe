@@ -8,6 +8,7 @@ import changesDefinitions from "next-vibe/agent/cortex/revisions/changes/definit
 import { scopedTranslation as revisionsScopedTranslation } from "next-vibe/agent/cortex/revisions/i18n";
 import trashDefinitions from "next-vibe/agent/cortex/revisions/trash/definition";
 import searchDefinitions from "next-vibe/agent/cortex/search/definition";
+import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import writeDefinitions from "next-vibe/agent/cortex/write/definition";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -45,8 +46,8 @@ import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
-import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import {
   type JSX,
   useCallback,
@@ -57,7 +58,6 @@ import {
   useState,
 } from "react";
 
-import { scopedTranslation } from "../i18n";
 import { EditorPane } from "./editor-pane";
 import { FileTree } from "./file-tree";
 import { HistoryPanel } from "./history-panel";

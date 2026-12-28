@@ -7,6 +7,7 @@ import { CortexPinControl } from "next-vibe/agent/cortex/_shared/pin-control";
 import { CortexProtectionControl } from "next-vibe/agent/cortex/_shared/protection-toggle";
 import readDefinitions from "next-vibe/agent/cortex/read/definition";
 import { scopedTranslation as readTranslation } from "next-vibe/agent/cortex/read/i18n";
+import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -27,7 +28,6 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { type JSX, useMemo } from "react";
 
-import { scopedTranslation } from "../i18n";
 import { FileLinks } from "./file-links";
 
 /** The editor grows with the file; the pane scrolls. */

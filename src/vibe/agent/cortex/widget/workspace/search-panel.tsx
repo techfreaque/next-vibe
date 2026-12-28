@@ -1,6 +1,7 @@
 "use client";
 
 import type { CortexSearchResponseOutput } from "next-vibe/agent/cortex/search/definition";
+import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -10,7 +11,6 @@ import { Input } from "next-vibe/ui/components/input";
 import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
-import { scopedTranslation } from "../i18n";
 import { baseName } from "./workspace-types";
 
 export type SearchState =

@@ -2,10 +2,11 @@
 
 import { CORTEX_REVISION_LIMITS_PER_FILE } from "next-vibe/agent/cortex/revisions/constants";
 import revisionsDefinitions from "next-vibe/agent/cortex/revisions/definition";
-import { CORTEX_REVISION_SOURCE_LABELS } from "next-vibe/agent/cortex/revisions/source-labels";
 import { scopedTranslation as revisionsScopedTranslation } from "next-vibe/agent/cortex/revisions/i18n";
 import restoreDefinitions from "next-vibe/agent/cortex/revisions/restore/definition";
+import { CORTEX_REVISION_SOURCE_LABELS } from "next-vibe/agent/cortex/revisions/source-labels";
 import viewDefinitions from "next-vibe/agent/cortex/revisions/view/definition";
+import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -36,7 +37,6 @@ import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { type JSX, useMemo, useState } from "react";
 
-import { scopedTranslation } from "../i18n";
 import { DiffView } from "./diff-view";
 import { baseName } from "./workspace-types";
 
