@@ -50,12 +50,19 @@ export function ChangedFile({
   const navigation = useWidgetNavigation();
   // Inside Cortex the file itself opens, in a chat the version of this change.
   const opener = useFileOpener();
+  const isCompared = opener !== null && opener.compared === file.revisionId;
   const openVersion = async (revisionId: string): Promise<void> => {
     const def = await import("../view/definition");
     navigation.push(def.default.GET, { data: { revisionId } });
   };
   return (
-    <Div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+    <Div
+      className={cn(
+        "flex min-w-0 flex-wrap items-baseline gap-x-2",
+        // The one that is shown beside the list.
+        isCompared && "-mx-2 rounded-md bg-accent px-2 py-1",
+      )}
+    >
       <Button
         type="button"
         variant="link"
@@ -65,17 +72,16 @@ export function ChangedFile({
             ? `${file.previousPath} ${ARROW} ${file.path}`
             : file.path
         }
-        aria-pressed={
-          opener?.compare ? opener.compared === file.revisionId : undefined
-        }
+        aria-pressed={opener?.compare ? isCompared : undefined}
         className={cn(
           "min-w-0 whitespace-normal text-left text-sm font-normal text-foreground [overflow-wrap:anywhere]",
           className,
-          opener?.compared === file.revisionId && "text-primary",
         )}
         onClick={() => {
           if (opener?.compare) {
             opener.compare(file.revisionId);
+          } else if (opener?.isGone(file.path)) {
+            opener.openTrash();
           } else if (opener) {
             opener.open(file.path);
           } else {

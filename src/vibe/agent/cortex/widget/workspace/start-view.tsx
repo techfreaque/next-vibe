@@ -68,6 +68,7 @@ export function StartView({
   onEdit,
   correction,
   onFirstRule,
+  onRetry,
 }: {
   locale: CountryLanguage;
   user: JwtPayloadType;
@@ -81,6 +82,7 @@ export function StartView({
   correction: Correction | null;
   /** Make this file a rule for every chat, and write it. */
   onFirstRule: (path: string) => void;
+  onRetry: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: dreamT } = cortexTranslation.scopedT(locale);
@@ -107,7 +109,11 @@ export function StartView({
   // Without waiting for the receipt the sections below it would jump.
   if (!data || !dream?.response) {
     return response?.success === false ? (
-      <EmptyBlock title={t("folder.failed")} message={response.message} />
+      <EmptyBlock
+        title={t("start.failed")}
+        message={t("search.failedText")}
+        action={{ label: t("folder.retry"), onClick: onRetry }}
+      />
     ) : (
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the shared Div needs the role to announce loading
       <Div role="status" className="@container h-full overflow-hidden">

@@ -214,6 +214,7 @@ export const translations: typeof enTranslations = {
     pathHint: "Takto vaša AI nájde súbor. Vložte ju do chatu.",
   },
   history: {
+    inTrash: "Zobraziť v koši",
     always: "Platí v každom čete",
     whenFits: "Len keď sa chat týka tejto témy",
     loading: "Načítava sa",
@@ -230,6 +231,7 @@ export const translations: typeof enTranslations = {
     undoChange: "Vrátiť späť túto zmenu",
   },
   start: {
+    failed: "Prehľad sa nenačítal",
     loading: "Načítavajú sa vaše súbory",
     onItsOwn: "Zmenila vaša AI",
     toCheck: "Otázky pre vás",

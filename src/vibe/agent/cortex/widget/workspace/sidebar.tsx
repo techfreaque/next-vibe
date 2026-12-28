@@ -349,15 +349,19 @@ export function Sidebar(props: SidebarProps): JSX.Element {
                           ? "search.noConnection"
                           : "folder.failed",
                       )}
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="unset"
-                        className="text-xs"
-                        onClick={() => props.onRetry(row.folder)}
-                      >
-                        {t("folder.retry")}
-                      </Button>
+                      {place.view === "folder" &&
+                      place.path === row.folder ? null : (
+                        // Shown beside the tree, it has its button there.
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="unset"
+                          className="text-xs"
+                          onClick={() => props.onRetry(row.folder)}
+                        >
+                          {t("folder.retry")}
+                        </Button>
+                      )}
                     </>
                   )}
                 </Div>

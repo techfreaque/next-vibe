@@ -242,7 +242,7 @@ export const translations: typeof enTranslations = {
     oneChange: "Zmienione poza czatem",
     moreFiles: "i jeszcze {{count}}",
     undoChange: "Cofnij",
-    undoFiles: "Cofnij wszystkie: {{count}}",
+    undoFiles: "Cofnij we wszystkich plikach ({{count}})",
     undoUndo: "Przywróć te zmiany",
     undoneFiles: "Znowu jak wcześniej",
     nothingToUndo: "Nie ma czego cofać. Pliki są już takie jak wcześniej.",

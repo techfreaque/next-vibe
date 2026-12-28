@@ -68,6 +68,7 @@ export function RestoreVersionButton({
   date,
   beforeChange,
   label,
+  name: title,
   disabled = false,
 }: {
   revisionId: string;
@@ -77,6 +78,8 @@ export function RestoreVersionButton({
   date?: string;
   beforeChange: boolean;
   label: string;
+  /** The name of the file, where the list knows more than the path. */
+  name?: string;
   disabled?: boolean;
 }): JSX.Element | null {
   const locale = useWidgetLocale();
@@ -89,7 +92,8 @@ export function RestoreVersionButton({
     user,
     restoreDefinitions.POST.options?.mutationOptions ?? {},
   );
-  const name = useFileOpener()?.nameOf(path) ?? readableFileName(path, locale);
+  const opener = useFileOpener();
+  const name = title ?? opener?.nameOf(path) ?? readableFileName(path, locale);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [state, setState] = useState<RestoreState>({ kind: "idle" });
@@ -157,6 +161,7 @@ export function RestoreVersionButton({
           variant="outline"
           size="xs"
           disabled={pending || disabled}
+          aria-label={pending ? undefined : `${label}: ${name}`}
           onClick={() =>
             date
               ? setConfirmOpen(true)

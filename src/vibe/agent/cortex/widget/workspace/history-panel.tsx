@@ -182,6 +182,7 @@ export function VersionDetail({
   logger,
   revisionId,
   isDirty,
+  gone = false,
   first = "restore",
 }: {
   locale: CountryLanguage;
@@ -189,6 +190,8 @@ export function VersionDetail({
   logger: EndpointLogger;
   revisionId: string;
   isDirty: boolean;
+  /** The file is deleted: going back brings it back. */
+  gone?: boolean;
   /** What is asked here: what a change did, or what going back to it does. */
   first?: "change" | "restore";
 }): JSX.Element {
@@ -247,12 +250,15 @@ export function VersionDetail({
         <RestoreVersionButton
           revisionId={revisionId}
           path={value.responsePath}
-          date={date}
+          // Nothing is replaced: it comes back at once.
+          date={gone ? undefined : date}
           beforeChange
           label={
-            value.isCurrent
-              ? t("history.undoChange")
-              : tr("widget.restoreBefore")
+            gone && value.operation === CortexRevisionOperation.DELETE
+              ? tr("widget.restore")
+              : value.isCurrent
+                ? t("history.undoChange")
+                : tr("widget.restoreBefore")
           }
           disabled={isDirty}
         />

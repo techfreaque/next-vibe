@@ -94,7 +94,7 @@ export function UndoChangeButton({
 }: {
   changeId: string;
   label: string;
-  /** What it takes back, for who cannot see what stands beside it. */
+  /** The files it takes back, by name: said in the question before it. */
   about?: string;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
@@ -157,6 +157,11 @@ export function UndoChangeButton({
               {t("widget.confirmUndoDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {about ? (
+            <Span className="text-sm font-medium [overflow-wrap:anywhere]">
+              {about}
+            </Span>
+          ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel>{t("widget.cancel")}</AlertDialogCancel>
             <AlertDialogAction

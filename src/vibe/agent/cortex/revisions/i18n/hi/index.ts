@@ -232,7 +232,7 @@ export const translations: typeof enTranslations = {
     oneChange: "चैट के बाहर बदला गया",
     moreFiles: "और {{count}} फ़ाइलें",
     undoChange: "वापस लें",
-    undoFiles: "सभी {{count}} वापस लें",
+    undoFiles: "सभी {{count}} फ़ाइलों में वापस लें",
     undoUndo: "बदलाव फिर से लागू करें",
     undoneFiles: "फिर पहले जैसी",
     nothingToUndo: "वापस लेने को कुछ नहीं है। फ़ाइलें पहले जैसी ही हैं।",

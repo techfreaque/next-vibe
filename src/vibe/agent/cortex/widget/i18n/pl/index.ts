@@ -214,6 +214,7 @@ export const translations: typeof enTranslations = {
     pathHint: "Tak Twoja AI znajduje plik. Wklej ją do czatu.",
   },
   history: {
+    inTrash: "Zobacz w koszu",
     always: "Zawsze brane pod uwagę",
     whenFits: "Tylko gdy czat tego dotyczy",
     loading: "Wczytywanie",
@@ -230,6 +231,7 @@ export const translations: typeof enTranslations = {
     undoChange: "Cofnij tę zmianę",
   },
   start: {
+    failed: "Przegląd się nie wczytał",
     loading: "Wczytywanie Twoich plików",
     onItsOwn: "Zmienione przez Twoją AI",
     toCheck: "Pytania do Ciebie",

@@ -635,7 +635,13 @@ export function FolderView({
                 ))}
               </Div>
             ) : previewed.length > 0 ? (
-              <Div className="hidden min-w-0 flex-[2] flex-col overflow-y-auto border-l px-6 py-6 @5xl:flex">
+              <Div
+                className={cn(
+                  "hidden min-w-0 flex-col overflow-y-auto border-l px-6 py-6 @5xl:flex",
+                  // Many files: their names need the room.
+                  shortList ? "flex-[2]" : "w-80 shrink-0",
+                )}
+              >
                 <Div className="flex max-w-2xl flex-col gap-10">
                   {previewed.map((entry, index) => (
                     <FilePreview

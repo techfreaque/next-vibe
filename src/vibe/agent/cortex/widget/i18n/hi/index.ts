@@ -211,6 +211,7 @@ export const translations: typeof enTranslations = {
     pathHint: "आपका AI इसी से फ़ाइल ढूँढता है। इसे चैट में पेस्ट करें।",
   },
   history: {
+    inTrash: "ट्रैश में देखें",
     always: "हमेशा ध्यान में रखा जाता है",
     whenFits: "सिर्फ़ जब चैट इसी बारे में हो",
     loading: "लोड हो रहा है",
@@ -226,6 +227,7 @@ export const translations: typeof enTranslations = {
     undoChange: "यह बदलाव वापस लें",
   },
   start: {
+    failed: "यह पेज लोड नहीं हुआ",
     loading: "आपकी फ़ाइलें लोड हो रही हैं",
     onItsOwn: "आपके AI ने बदला",
     toCheck: "आपके लिए सवाल",

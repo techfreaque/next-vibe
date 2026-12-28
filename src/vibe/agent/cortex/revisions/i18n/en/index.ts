@@ -218,11 +218,11 @@ export const translations = {
   },
   trashDelete: {
     title: "Delete for Good",
-    titleShort: "Delete for good",
+    titleShort: "Delete permanently",
     description:
       "Delete one file from the trash for good, or everything in it, with all stored versions. This cannot be undone.",
     status: { loading: "Deleting...", done: "Deleted for good" },
-    submitButton: { label: "Delete for good", loadingText: "Deleting..." },
+    submitButton: { label: "Delete permanently", loadingText: "Deleting..." },
     success: {
       title: "Deleted for good",
       description: "The files and their versions are gone",
@@ -236,7 +236,7 @@ export const translations = {
     oneChange: "Changed without a chat",
     moreFiles: "and {{count}} more",
     undoChange: "Undo",
-    undoFiles: "Undo all {{count}}",
+    undoFiles: "Undo all {{count}} files",
     undoUndo: "Undo the undo",
     undoneFiles: "Back as they were",
     nothingToUndo: "Nothing to undo. The files are already as they were.",
@@ -245,7 +245,7 @@ export const translations = {
     confirmUndoDescription:
       "All files it changed go back to how they were. Files that changed again since then stay. You can undo this too.",
     cancel: "Cancel",
-    deleteForGood: "Delete for good",
+    deleteForGood: "Delete permanently",
     emptyTrash: "Empty trash",
     confirmEraseTitle: "Delete this file for good?",
     confirmEraseDescription:

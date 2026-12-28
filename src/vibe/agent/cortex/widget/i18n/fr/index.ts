@@ -220,6 +220,7 @@ export const translations: typeof enTranslations = {
       "C’est ainsi que votre IA trouve le fichier. Collez-le dans un chat.",
   },
   history: {
+    inTrash: "Voir dans la corbeille",
     always: "Toujours pris en compte",
     whenFits: "Seulement si le chat en parle",
     loading: "Chargement",
@@ -236,6 +237,7 @@ export const translations: typeof enTranslations = {
     undoChange: "Annuler cette modification",
   },
   start: {
+    failed: "La vue d’ensemble n’a pas pu se charger",
     loading: "Chargement de vos fichiers",
     onItsOwn: "Modifié par votre IA",
     toCheck: "Questions pour vous",

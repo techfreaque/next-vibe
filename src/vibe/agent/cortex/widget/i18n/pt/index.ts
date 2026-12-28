@@ -216,6 +216,7 @@ export const translations: typeof enTranslations = {
     pathHint: "É assim que sua IA encontra o arquivo. Cole em um chat.",
   },
   history: {
+    inTrash: "Ver na lixeira",
     always: "Sempre levado em conta",
     whenFits: "Só quando o chat trata do assunto",
     loading: "Carregando",
@@ -232,6 +233,7 @@ export const translations: typeof enTranslations = {
     undoChange: "Desfazer esta alteração",
   },
   start: {
+    failed: "A visão geral não carregou",
     loading: "Carregando seus arquivos",
     onItsOwn: "Alterado pela sua IA",
     toCheck: "Perguntas para você",

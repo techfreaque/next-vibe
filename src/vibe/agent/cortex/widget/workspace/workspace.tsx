@@ -13,6 +13,7 @@ import listDefinitions from "next-vibe/agent/cortex/list/definition";
 import overviewDefinitions from "next-vibe/agent/cortex/list/overview/definition";
 import readDefinitions from "next-vibe/agent/cortex/read/definition";
 import { scopedTranslation as readTranslation } from "next-vibe/agent/cortex/read/i18n";
+import { scopedTranslation as revisionsTranslation } from "next-vibe/agent/cortex/revisions/i18n";
 import trashDefinitions from "next-vibe/agent/cortex/revisions/trash/definition";
 import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import writeDefinitions from "next-vibe/agent/cortex/write/definition";
@@ -118,6 +119,8 @@ const SIDEBAR_FROM = 720;
 /** From here on details and history stand beside the text. */
 const SIDE_PANEL_FROM = 1080;
 const WIDE_TREE_FROM = 1400;
+/** More names make nobody read them. */
+const NAMED_IN_QUESTION = 8;
 const IDLE: SaveState = { status: "idle" };
 
 interface CortexWorkspaceProps {
@@ -217,6 +220,7 @@ function Workspace({
 }: CortexWorkspaceProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: readT } = readTranslation.scopedT(locale);
+  const { t: revisionsT } = revisionsTranslation.scopedT(locale);
   const logger = useLogger();
   const router = useRouter();
   const searchId = useId();
@@ -276,7 +280,17 @@ function Workspace({
 
   const onSnapshot = useCallback(
     (path: string, state: FolderState): void =>
-      setFolders((now) => ({ ...now, [path]: state })),
+      setFolders((now) => {
+        const loadedBefore = now[path];
+        // What was loaded stays, also when asking again did not work.
+        return {
+          ...now,
+          [path]:
+            state.status === "error" && loadedBefore?.status === "ready"
+              ? { ...loadedBefore, offline: state.offline }
+              : state,
+        };
+      }),
     [],
   );
 
@@ -355,7 +369,7 @@ function Workspace({
     connected &&
     !loaded.some((path) => {
       const state = folders[path];
-      return state?.status === "error" && state.offline;
+      return state !== undefined && "offline" in state && state.offline;
     });
   const told = overview.read?.data;
   const names = useMemo(() => {
@@ -418,10 +432,6 @@ function Workspace({
       })),
     [known, locale, names, told],
   );
-  const opener = {
-    open: (path: string): void => openFile(path),
-    nameOf: (path: string): string | undefined => names.get(path),
-  };
   // Deleted or moved elsewhere, e.g. in a chat: its tab leads nowhere. Text
   // that was not saved keeps it.
   const existing = useMemo(
@@ -433,6 +443,13 @@ function Workspace({
       ]),
     [known, told],
   );
+  const opener = {
+    open: (path: string): void => openFile(path),
+    nameOf: (path: string): string | undefined => names.get(path),
+    isGone: (path: string): boolean =>
+      isOwnCortexPath(path) && existing?.has(path) === false,
+    openTrash: (): void => go({ view: "trash" }),
+  };
   const tabs = files.filter((file) =>
     narrow
       ? // A phone goes back to a list. Only text that waits needs a reminder.
@@ -768,7 +785,7 @@ function Workspace({
           getElementById(searchId)?.focus();
         }
       }),
-    [searchId],
+    [latest, searchId],
   );
 
   const openedFile: OpenFile | null =
@@ -833,6 +850,7 @@ function Workspace({
                   }
                 : null
             }
+            onRetry={() => void actions.refresh()}
             onFirstRule={(path) =>
               void actions.setPinned(path, true).then(() => openToEdit(path))
             }
@@ -1304,6 +1322,22 @@ function Workspace({
                 )}
               </AlertDialogDescription>
             </AlertDialogHeader>
+            {question.kind === "delete" && question.entries.length > 1 ? (
+              <Div className="flex flex-col text-sm font-medium">
+                {question.entries.slice(0, NAMED_IN_QUESTION).map((entry) => (
+                  <Span key={entry.entryPath} className="truncate">
+                    {entryName(entry, locale)}
+                  </Span>
+                ))}
+                {question.entries.length > NAMED_IN_QUESTION ? (
+                  <Span className="font-normal text-muted-foreground">
+                    {revisionsT("widget.moreFiles", {
+                      count: question.entries.length - NAMED_IN_QUESTION,
+                    })}
+                  </Span>
+                ) : null}
+              </Div>
+            ) : null}
             {question.kind === "delete" && question.usedIn.length > 0 ? (
               <Div className="text-sm">
                 {`${readT("get.response.usedIn.content")}: ${question.usedIn.map(nameOf).join(", ")}`}

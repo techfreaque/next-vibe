@@ -220,6 +220,7 @@ export const translations: typeof enTranslations = {
     pathHint: "So findet deine KI die Datei. Füg ihn in einen Chat ein.",
   },
   history: {
+    inTrash: "Im Papierkorb ansehen",
     always: "Gilt in jedem Chat",
     whenFits: "Nur wenn es im Chat darum geht",
     loading: "Lädt",
@@ -236,6 +237,7 @@ export const translations: typeof enTranslations = {
     undoChange: "Diese Änderung rückgängig machen",
   },
   start: {
+    failed: "Die Übersicht wurde nicht geladen",
     loading: "Deine Dateien werden geladen",
     onItsOwn: "Von deiner KI geändert",
     toCheck: "Fragen an dich",

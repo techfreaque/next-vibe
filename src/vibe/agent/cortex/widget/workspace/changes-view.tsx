@@ -50,6 +50,7 @@ export function ChangesView({
   const files = changes?.flatMap((change) => change.files) ?? [];
   const shown =
     files.find(({ revisionId }) => revisionId === chosen) ?? files.at(0);
+  const gone = shown !== undefined && opener?.isGone(shown.path) === true;
   const list = (
     <EndpointsPage
       endpoint={changesDefinitions}
@@ -90,9 +91,11 @@ export function ChangesView({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => opener.open(shown.path)}
+                onClick={() =>
+                  gone ? opener.openTrash() : opener.open(shown.path)
+                }
               >
-                {t("folder.open")}
+                {t(gone ? "history.inTrash" : "folder.open")}
               </Button>
             </Div>
             <VersionDetail
@@ -102,6 +105,7 @@ export function ChangesView({
               logger={logger}
               revisionId={shown.revisionId}
               isDirty={hasDraft(shown.path)}
+              gone={gone}
               first="change"
             />
           </Div>

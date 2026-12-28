@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     oneChange: "Zmenené mimo četu",
     moreFiles: "a ďalšie: {{count}}",
     undoChange: "Vrátiť späť",
-    undoFiles: "Vrátiť späť všetko: {{count}}",
+    undoFiles: "Vrátiť späť vo všetkých súboroch ({{count}})",
     undoUndo: "Predsa len ponechať zmeny",
     undoneFiles: "Zasa ako predtým",
     nothingToUndo: "Nie je čo vracať. Súbory sú už ako predtým.",

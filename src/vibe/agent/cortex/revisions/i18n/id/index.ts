@@ -240,7 +240,7 @@ export const translations: typeof enTranslations = {
     oneChange: "Diubah di luar chat",
     moreFiles: "dan {{count}} lainnya",
     undoChange: "Urungkan",
-    undoFiles: "Urungkan semua: {{count}}",
+    undoFiles: "Urungkan di semua {{count}} file",
     undoUndo: "Terapkan lagi perubahannya",
     undoneFiles: "Kembali seperti semula",
     nothingToUndo:

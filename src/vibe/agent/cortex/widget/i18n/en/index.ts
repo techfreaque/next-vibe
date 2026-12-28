@@ -211,6 +211,7 @@ export const translations = {
     pathHint: "This is how your AI finds the file. Paste it into a chat.",
   },
   history: {
+    inTrash: "View in trash",
     always: "Always kept in mind",
     whenFits: "Only when the chat is about it",
     loading: "Loading",
@@ -227,6 +228,7 @@ export const translations = {
     undoChange: "Undo this change",
   },
   start: {
+    failed: "The overview did not load",
     loading: "Loading your files",
     onItsOwn: "Changed by your AI",
     toCheck: "Questions for you",

@@ -251,7 +251,7 @@ export const translations: typeof enTranslations = {
     oneChange: "Modifié hors discussion",
     moreFiles: "et {{count}} de plus",
     undoChange: "Annuler ces modifications",
-    undoFiles: "Tout annuler : {{count}}",
+    undoFiles: "Annuler dans les {{count}} fichiers",
     undoUndo: "Rétablir les modifications",
     undoneFiles: "De nouveau comme avant",
     nothingToUndo: "Rien à annuler. Les fichiers sont déjà comme avant.",

@@ -7,6 +7,9 @@ interface FileOpener {
   open: (path: string) => void;
   /** The name the lists show, where they know more than the path. */
   nameOf: (path: string) => string | undefined;
+  /** Whether the file is deleted, and the way to where it lies then. */
+  isGone: (path: string) => boolean;
+  openTrash: () => void;
   /** Where a list of changes has room beside it: the version shown there. */
   compared?: string;
   compare?: (revisionId: string) => void;

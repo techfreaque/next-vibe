@@ -20,6 +20,8 @@ export type FolderState =
   | {
       status: "ready";
       entries: CortexEntry[];
+      /** Loaded before, and out of reach now. */
+      offline?: boolean;
       writable: boolean;
       complete?: boolean;
       /** Written last, in all folders below. */

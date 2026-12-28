@@ -251,7 +251,7 @@ export const translations: typeof enTranslations = {
     oneChange: "Ohne Chat geändert",
     moreFiles: "und {{count}} weitere",
     undoChange: "Rückgängig",
-    undoFiles: "Alle {{count}} rückgängig",
+    undoFiles: "Alle {{count}} Dateien zurücksetzen",
     undoUndo: "Doch wieder herstellen",
     undoneFiles: "Wieder wie vorher",
     nothingToUndo: "Nichts zu tun. Die Dateien sind schon wie vorher.",

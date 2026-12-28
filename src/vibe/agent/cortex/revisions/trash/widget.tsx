@@ -64,6 +64,8 @@ function DeleteForGoodButton({
     user,
     definitions.DELETE.options?.mutationOptions ?? {},
   );
+  const name = file && (file.title ?? readableFileName(file.path, locale));
+  const label = file ? t("widget.deleteForGood") : t("widget.emptyTrash");
   const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -96,11 +98,12 @@ function DeleteForGoodButton({
         variant="ghost"
         size="xs"
         disabled={pending}
+        aria-label={name ? `${label}: ${name}` : undefined}
         onClick={() => setAsking(true)}
         className="gap-1.5 text-muted-foreground hover:text-destructive"
       >
         <Trash2 className="h-3.5 w-3.5" />
-        {file ? t("widget.deleteForGood") : t("widget.emptyTrash")}
+        {label}
       </Button>
       {problem ? (
         <Span className="text-xs text-destructive">{problem}</Span>
@@ -114,10 +117,8 @@ function DeleteForGoodButton({
                 : t("widget.confirmEmptyTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {file
-                ? t("widget.confirmEraseDescription", {
-                    path: file.title ?? readableFileName(file.path, locale),
-                  })
+              {name
+                ? t("widget.confirmEraseDescription", { path: name })
                 : t("widget.confirmEmptyDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -192,6 +193,7 @@ export function CortexTrashWidget(): JSX.Element {
                   path={file.path}
                   beforeChange
                   label={t("widget.restore")}
+                  name={file.title}
                 />
                 <DeleteForGoodButton file={file} />
               </>

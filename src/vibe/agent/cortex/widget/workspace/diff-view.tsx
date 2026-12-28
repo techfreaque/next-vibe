@@ -5,6 +5,7 @@ import {
   type CortexDiffRow,
   cortexDiffRows,
 } from "next-vibe/agent/cortex/_shared/content-diff";
+import { wordParts } from "next-vibe/agent/cortex/_shared/word-diff";
 import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
@@ -16,9 +17,13 @@ type ShownKind = Exclude<CortexDiffRow["kind"], "hunk">;
 
 const ROW_STYLE: Record<ShownKind, string> = {
   add: "bg-primary/10",
-  remove:
-    "bg-muted/60 text-muted-foreground line-through decoration-muted-foreground/40",
+  remove: "bg-muted/60 text-muted-foreground",
   context: "text-muted-foreground",
+};
+
+const WORD_STYLE: Partial<Record<CortexDiffRow["kind"], string>> = {
+  add: "rounded-sm bg-primary/25 font-medium",
+  remove: "line-through",
 };
 
 const TABLE_RULE = /^\s*\|[\s:|-]+\|\s*$/;
@@ -94,6 +99,7 @@ export function DiffView({
       },
     ];
   });
+  const words = wordParts(rows);
   if (rows.length === 0) {
     return (
       <Span className="text-xs italic text-muted-foreground">{emptyLabel}</Span>
@@ -117,7 +123,15 @@ export function DiffView({
                 </Div>
               ) : null}
               <Span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                {row.text}
+                {words.get(index)?.map(({ text, changed }, part) => (
+                  <Span
+                    // oxlint-disable-next-line react/no-array-index-key -- parts have no id
+                    key={part}
+                    className={changed ? WORD_STYLE[row.kind] : undefined}
+                  >
+                    {text}
+                  </Span>
+                )) ?? row.text}
               </Span>
             </Div>
           ),

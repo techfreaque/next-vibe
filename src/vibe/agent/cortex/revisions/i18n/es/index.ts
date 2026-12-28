@@ -246,7 +246,7 @@ export const translations: typeof enTranslations = {
     oneChange: "Cambiado fuera de un chat",
     moreFiles: "y {{count}} más",
     undoChange: "Deshacer",
-    undoFiles: "Deshacer todo: {{count}}",
+    undoFiles: "Deshacer en los {{count}} archivos",
     undoUndo: "Volver a aplicar los cambios",
     undoneFiles: "Como estaban antes",
     nothingToUndo:

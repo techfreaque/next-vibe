@@ -217,6 +217,7 @@ export const translations: typeof enTranslations = {
     pathHint: "Begini AI Anda menemukan file ini. Tempelkan di chat.",
   },
   history: {
+    inTrash: "Lihat di sampah",
     always: "Selalu diingat",
     whenFits: "Hanya saat obrolan membahasnya",
     loading: "Memuat",
@@ -233,6 +234,7 @@ export const translations: typeof enTranslations = {
     undoChange: "Urungkan perubahan ini",
   },
   start: {
+    failed: "Ringkasan tidak termuat",
     loading: "Memuat file Anda",
     onItsOwn: "Diubah oleh AI Anda",
     toCheck: "Pertanyaan untuk Anda",

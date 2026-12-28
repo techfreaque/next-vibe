@@ -246,7 +246,7 @@ export const translations: typeof enTranslations = {
     oneChange: "Alterado fora de uma conversa",
     moreFiles: "e mais {{count}}",
     undoChange: "Desfazer",
-    undoFiles: "Desfazer tudo: {{count}}",
+    undoFiles: "Desfazer nos {{count}} arquivos",
     undoUndo: "Refazer as alterações",
     undoneFiles: "Como eram antes",
     nothingToUndo: "Nada para desfazer. Os arquivos já estão como antes.",

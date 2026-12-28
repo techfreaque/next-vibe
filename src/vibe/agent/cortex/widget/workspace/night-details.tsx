@@ -1,4 +1,8 @@
-import { FileNameLink } from "next-vibe/agent/cortex/_shared/file-name-link";
+import {
+  FileNameLink,
+  readableFileName,
+} from "next-vibe/agent/cortex/_shared/file-name-link";
+import { useFileOpener } from "next-vibe/agent/cortex/_shared/file-opener";
 import dreamDefinitions, {
   type LastMemoryRun,
 } from "next-vibe/agent/cortex/dream/definition";
@@ -37,6 +41,7 @@ export function NightBrief({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: tc } = cortexTranslation.scopedT(locale);
+  const opener = useFileOpener();
   // The report itself has its own link.
   const changed = run.changed.filter((path) => path !== reportOf(run));
   const questions =
@@ -75,6 +80,12 @@ export function NightBrief({
           <UndoChangeButton
             changeId={run.changeId}
             label={t("start.undoNight")}
+            about={run.changed
+              .map(
+                (path) =>
+                  opener?.nameOf(path) ?? readableFileName(path, locale),
+              )
+              .join(", ")}
           />
         ) : null}
       </Div>
