@@ -4,6 +4,10 @@ export const translations: typeof enTranslations = {
   error: {
     title: "Erreur",
     message: "Une erreur s'est produite. Veuillez réessayer.",
+    general: {
+      unknown_validation_error:
+        "Une erreur de validation inconnue s'est produite.",
+    },
   },
   errorTypes: {
     too_many_requests:

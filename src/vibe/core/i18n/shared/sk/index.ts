@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   error: {
     title: "Chyba",
     message: "Vyskytla sa chyba. Skús znova.",
+    general: {
+      unknown_validation_error: "Vyskytla sa neznáma chyba overenia údajov.",
+    },
   },
   errorTypes: {
     too_many_requests:

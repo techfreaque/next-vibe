@@ -4,6 +4,10 @@ export const translations: typeof enTranslations = {
   error: {
     title: "Errore",
     message: "Si è verificato un errore. Per favore, riprovate.",
+    general: {
+      unknown_validation_error:
+        "Si è verificato un errore di validazione sconosciuto.",
+    },
   },
   errorTypes: {
     too_many_requests: "Troppe richieste. Attendi un momento e riprova.",

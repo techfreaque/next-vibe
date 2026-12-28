@@ -2,6 +2,9 @@ export const translations = {
   error: {
     title: "Error",
     message: "An error occurred. Please try again.",
+    general: {
+      unknown_validation_error: "An unknown validation error occurred.",
+    },
   },
   errorTypes: {
     too_many_requests: "Too many requests. Wait a moment and try again.",

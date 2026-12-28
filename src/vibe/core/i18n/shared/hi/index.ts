@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   error: {
     title: "एरर",
     message: "कुछ गड़बड़ हो गई। फिर से कोशिश करें।",
+    general: {
+      unknown_validation_error: "एक अज्ञात वैलिडेशन एरर आया।",
+    },
   },
   errorTypes: {
     too_many_requests: "बहुत ज़्यादा अनुरोध। थोड़ी देर रुककर फिर कोशिश करें।",

@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   error: {
     title: "Błąd",
     message: "Wystąpił błąd. Proszę spróbować ponownie.",
+    general: {
+      unknown_validation_error: "Wystąpił nieznany błąd walidacji.",
+    },
   },
   errorTypes: {
     too_many_requests: "Zbyt wiele żądań. Odczekaj chwilę i spróbuj ponownie.",

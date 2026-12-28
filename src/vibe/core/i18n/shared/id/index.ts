@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   error: {
     title: "Error",
     message: "Terjadi error. Silakan coba lagi.",
+    general: {
+      unknown_validation_error: "Terjadi error validasi yang tidak dikenal.",
+    },
   },
   errorTypes: {
     too_many_requests:

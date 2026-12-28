@@ -4,6 +4,10 @@ export const translations: typeof enTranslations = {
   error: {
     title: "Fehler",
     message: "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+    general: {
+      unknown_validation_error:
+        "Ein unbekannter Validierungsfehler ist aufgetreten.",
+    },
   },
   errorTypes: {
     too_many_requests: "Zu viele Anfragen. Warte kurz und versuche es erneut.",

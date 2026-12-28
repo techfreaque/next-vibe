@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   error: {
     title: "Erro",
     message: "Ocorreu um erro. Tente de novo.",
+    general: {
+      unknown_validation_error: "Ocorreu um erro de validação desconhecido.",
+    },
   },
   errorTypes: {
     too_many_requests:
