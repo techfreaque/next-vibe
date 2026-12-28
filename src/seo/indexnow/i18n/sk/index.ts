@@ -7,10 +7,6 @@ export const translations: typeof enTranslations = {
     description:
       "Oznámi vyhľadávačom Bing, Yandex, Seznam, Naver a Yep nové alebo zmenené adresy z mapy webu. Spúšťa sa iba v produkcii. Už odoslané adresy preskočí.",
     tag: "SEO",
-    container: {
-      title: "Odoslanie cez IndexNow",
-      description: "Adresy, ktoré boli odoslané vyhľadávačom",
-    },
     fields: {
       force: {
         label: "Znova odoslať všetko",
@@ -68,11 +64,32 @@ export const translations: typeof enTranslations = {
       description: "Odoslanie cez IndexNow sa skončilo.",
     },
   },
+  widget: {
+    intro:
+      "Zistite, ktoré stránky z mapy webu ešte treba odoslať službe IndexNow.",
+    url: "Adresa stránky",
+    urlHelp:
+      "Ak chcete skontrolovať celú mapu webu, nechajte pole prázdne. Môžete zadať aj úplnú adresu alebo cestu, napríklad /en-GLOBAL/story.",
+    checkUrl: "Skontrolovať túto stránku",
+    checkSitemap: "Skontrolovať čakajúce adresy",
+    working: "Kontroluje sa mapa webu…",
+    submissionOptions: "Možnosti odoslania",
+    clearUrl: "Ak chcete odoslať zmeny v mape webu, vymažte adresu stránky.",
+    submitHelp: "Vyhľadávače môže upozorniť iba ostrá verzia webu.",
+    submit: "Odoslať nové a zmenené adresy",
+    cancel: "Zrušiť",
+    indexingNote:
+      "IndexNow ukazuje, že adresa bola odoslaná. O jej zaradení do indexu rozhodujú vyhľadávače.",
+    checkedUrl: "Skontrolovaná stránka",
+    inSitemap: "Je v mape webu a čaká na odoslanie",
+    alreadySent: "Táto verzia bola odoslaná službe IndexNow",
+    outsideSitemap: "Táto stránka nie je v mape webu",
+  },
   enums: {
     status: {
       submitted: "Odoslané",
       unchanged: "Žiadne nové adresy",
-      dryRun: "Skúšobný beh",
+      dryRun: "Mapa webu skontrolovaná",
       notProduction: "Preskočené mimo produkcie",
     },
   },

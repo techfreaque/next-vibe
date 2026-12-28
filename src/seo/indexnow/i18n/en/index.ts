@@ -5,10 +5,6 @@ export const translations = {
     description:
       "Ping Bing, Yandex, Seznam, Naver and Yep with every new or changed sitemap URL. Production only, skips URLs already sent.",
     tag: "SEO",
-    container: {
-      title: "IndexNow run",
-      description: "What was sent to the search engines",
-    },
     fields: {
       force: {
         label: "Resubmit everything",
@@ -63,11 +59,31 @@ export const translations = {
     },
     success: { title: "Done", description: "IndexNow run finished." },
   },
+  widget: {
+    intro: "Check which sitemap pages still need to be sent to IndexNow.",
+    url: "Page URL",
+    urlHelp:
+      "Leave this blank to check the whole sitemap, or enter a full URL or a path such as /en-GLOBAL/story.",
+    checkUrl: "Check this page",
+    checkSitemap: "Check pending URLs",
+    working: "Checking sitemap…",
+    submissionOptions: "Submission options",
+    clearUrl: "Clear the page URL to submit sitemap updates.",
+    submitHelp: "Only the live site can notify search engines.",
+    submit: "Send new and changed URLs",
+    cancel: "Cancel",
+    indexingNote:
+      "IndexNow reports that a URL was sent. Search engines decide whether to index it.",
+    checkedUrl: "Page checked",
+    inSitemap: "In the sitemap and waiting to be sent",
+    alreadySent: "This version was sent to IndexNow",
+    outsideSitemap: "This page is outside the sitemap",
+  },
   enums: {
     status: {
       submitted: "Submitted",
       unchanged: "Nothing new",
-      dryRun: "Dry run",
+      dryRun: "Sitemap checked",
       notProduction: "Skipped (not production)",
     },
   },

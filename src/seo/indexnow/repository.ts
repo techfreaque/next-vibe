@@ -40,7 +40,7 @@ import {
   prioritizePendingUrls,
   withContentRevisions,
 } from "./diff";
-import { IndexNowStatus } from "./enum";
+import { IndexNowStatus, IndexNowUrlStatus } from "./enum";
 import type { IndexNowT } from "./i18n";
 import { checkIndexNowKey, indexNowKeyUrl } from "./key-check";
 import {
@@ -96,6 +96,16 @@ export class IndexNowRepository {
       const { t: configT } = configScopedTranslation.scopedT("en-GLOBAL");
       const baseUrl = configT("websiteUrl").replace(/\/+$/, "");
       const host = new URL(baseUrl).host;
+      const inspected = data.url ? URL.parse(data.url, baseUrl) : null;
+      if (data.url && !inspected) {
+        return fail({
+          message: t("post.errors.validation.description"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      if (inspected) {
+        inspected.hash = "";
+      }
 
       const { availability, skillPages } = await observeSitemapPhase(
         "read-inputs",
@@ -114,12 +124,11 @@ export class IndexNowRepository {
       const fingerprints = await observeSitemapPhase("fingerprint-urls", () =>
         fingerprintUrls(urls, INDEXNOW_URL_SLICE),
       );
-      const current = new Set(fingerprints);
       const previous = await readSubmittedFingerprints();
       await pause(0);
       const pending = await observeSitemapPhase("prioritize-urls", () =>
         prioritizePendingUrls(
-          pendingUrls(urls, previous, data.force, fingerprints),
+          pendingUrls(urls, previous, data.force && !inspected, fingerprints),
         ),
       );
 
@@ -128,6 +137,25 @@ export class IndexNowRepository {
         totalUrls: urls.length,
         pendingUrls: pending.length,
       };
+
+      if (inspected) {
+        const checkedUrl = inspected.href;
+        const index = urls.findIndex(({ url }) => url === checkedUrl);
+        const fingerprint = fingerprints[index];
+        const urlStatus = fingerprint
+          ? previous.has(fingerprint)
+            ? IndexNowUrlStatus.SENT
+            : IndexNowUrlStatus.PENDING
+          : IndexNowUrlStatus.NOT_LISTED;
+        return success({
+          ...base,
+          status: IndexNowStatus.DRY_RUN,
+          checkedUrl,
+          urlStatus,
+          submittedUrls: 0,
+          requests: 0,
+        });
+      }
 
       if (pending.length === 0) {
         logger.debug("IndexNow: sitemap unchanged, nothing to submit", base);
@@ -170,6 +198,7 @@ export class IndexNowRepository {
       }
 
       // Keep only fingerprints still in the sitemap, so the row stays small.
+      const current = new Set(fingerprints);
       const submitted = new Set(
         [...previous].filter((fingerprint) => current.has(fingerprint)),
       );

@@ -7,10 +7,6 @@ export const translations: typeof enTranslations = {
     description:
       "Zgłasza Bing, Yandex, Seznam, Naver i Yep każdy nowy lub zmieniony adres z mapy strony. Tylko na produkcji, pomija adresy już wysłane.",
     tag: "SEO",
-    container: {
-      title: "Przebieg IndexNow",
-      description: "Co trafiło do wyszukiwarek",
-    },
     fields: {
       force: {
         label: "Wyślij wszystko ponownie",
@@ -62,11 +58,33 @@ export const translations: typeof enTranslations = {
     },
     success: { title: "Gotowe", description: "Przebieg IndexNow zakończony." },
   },
+  widget: {
+    intro:
+      "Sprawdź, które strony z mapy witryny trzeba jeszcze zgłosić do IndexNow.",
+    url: "Adres strony",
+    urlHelp:
+      "Zostaw puste pole, aby sprawdzić całą mapę witryny. Możesz też wpisać pełny adres lub ścieżkę, np. /en-GLOBAL/story.",
+    checkUrl: "Sprawdź tę stronę",
+    checkSitemap: "Sprawdź oczekujące adresy",
+    working: "Sprawdzanie mapy witryny…",
+    submissionOptions: "Opcje zgłaszania",
+    clearUrl: "Wyczyść pole adresu strony, aby zgłosić zmiany w mapie witryny.",
+    submitHelp:
+      "Tylko działająca publicznie witryna może powiadomić wyszukiwarki.",
+    submit: "Zgłoś nowe i zmienione adresy",
+    cancel: "Anuluj",
+    indexingNote:
+      "IndexNow potwierdza zgłoszenie adresu. O dodaniu strony do indeksu decydują wyszukiwarki.",
+    checkedUrl: "Sprawdzona strona",
+    inSitemap: "W mapie witryny, oczekuje na zgłoszenie",
+    alreadySent: "Tę wersję zgłoszono do IndexNow",
+    outsideSitemap: "Tej strony nie ma w mapie witryny",
+  },
   enums: {
     status: {
       submitted: "Wysłano",
       unchanged: "Nic nowego",
-      dryRun: "Próba",
+      dryRun: "Mapa witryny sprawdzona",
       notProduction: "Pominięto (nie produkcja)",
     },
   },

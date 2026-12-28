@@ -7,10 +7,6 @@ export const translations: typeof enTranslations = {
     description:
       "Segnala a Bing, Yandex, Seznam, Naver e Yep ogni URL nuovo o modificato della sitemap. Solo in produzione, salta gli URL già inviati.",
     tag: "SEO",
-    container: {
-      title: "Esecuzione IndexNow",
-      description: "Cosa è stato inviato ai motori di ricerca",
-    },
     fields: {
       force: {
         label: "Reinvia tutto",
@@ -65,11 +61,33 @@ export const translations: typeof enTranslations = {
     },
     success: { title: "Fatto", description: "Esecuzione IndexNow completata." },
   },
+  widget: {
+    intro:
+      "Controlla quali pagine della sitemap devono ancora essere inviate a IndexNow.",
+    url: "URL della pagina",
+    urlHelp:
+      "Lascia vuoto il campo per controllare tutta la sitemap. Puoi anche inserire un URL completo o un percorso come /en-GLOBAL/story.",
+    checkUrl: "Controlla questa pagina",
+    checkSitemap: "Controlla gli URL in attesa",
+    working: "Controllo della sitemap…",
+    submissionOptions: "Opzioni di invio",
+    clearUrl:
+      "Cancella l’URL della pagina per inviare gli aggiornamenti della sitemap.",
+    submitHelp: "Solo il sito in produzione può avvisare i motori di ricerca.",
+    submit: "Invia gli URL nuovi e modificati",
+    cancel: "Annulla",
+    indexingNote:
+      "IndexNow indica che un URL è stato inviato. Ogni motore di ricerca decide se indicizzarlo.",
+    checkedUrl: "Pagina controllata",
+    inSitemap: "Nella sitemap, in attesa di invio",
+    alreadySent: "Questa versione è stata inviata a IndexNow",
+    outsideSitemap: "Questa pagina non è presente nella sitemap",
+  },
   enums: {
     status: {
       submitted: "Inviato",
       unchanged: "Niente di nuovo",
-      dryRun: "Prova",
+      dryRun: "Sitemap controllata",
       notProduction: "Saltato (non produzione)",
     },
   },

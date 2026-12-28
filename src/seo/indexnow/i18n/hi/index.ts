@@ -7,10 +7,6 @@ export const translations: typeof enTranslations = {
     description:
       "हर नए या बदले sitemap URL के साथ Bing, Yandex, Seznam, Naver और Yep को पिंग करें। सिर्फ़ प्रोडक्शन, पहले भेजे गए URL छोड़ देता है।",
     tag: "SEO",
-    container: {
-      title: "IndexNow रन",
-      description: "सर्च इंजन को क्या भेजा गया",
-    },
     fields: {
       force: {
         label: "सब कुछ दोबारा भेजें",
@@ -67,11 +63,31 @@ export const translations: typeof enTranslations = {
       description: "IndexNow रन पूरा हुआ।",
     },
   },
+  widget: {
+    intro: "देखें कि साइटमैप के कौन-से पेज अभी IndexNow पर भेजने बाकी हैं।",
+    url: "पेज का URL",
+    urlHelp:
+      "पूरा साइटमैप देखने के लिए इसे खाली छोड़ें। आप पूरा URL या /en-GLOBAL/story जैसा पाथ भी डाल सकते हैं।",
+    checkUrl: "यह पेज जाँचें",
+    checkSitemap: "बाकी URL जाँचें",
+    working: "साइटमैप की जाँच हो रही है…",
+    submissionOptions: "भेजने के विकल्प",
+    clearUrl: "साइटमैप के बदलाव भेजने के लिए पेज का URL हटाएँ।",
+    submitHelp: "सर्च इंजन को सिर्फ़ लाइव साइट से सूचना भेजी जा सकती है।",
+    submit: "नए और बदले हुए URL भेजें",
+    cancel: "रद्द करें",
+    indexingNote:
+      "IndexNow बताता है कि URL भेजा गया है। उसे इंडेक्स में शामिल करने का फ़ैसला सर्च इंजन करते हैं।",
+    checkedUrl: "जाँचा गया पेज",
+    inSitemap: "साइटमैप में है और भेजना बाकी है",
+    alreadySent: "यह वर्शन IndexNow पर भेजा जा चुका है",
+    outsideSitemap: "यह पेज साइटमैप में नहीं है",
+  },
   enums: {
     status: {
       submitted: "भेजे गए",
       unchanged: "कुछ नया नहीं",
-      dryRun: "ड्राई रन",
+      dryRun: "साइटमैप की जाँच पूरी हुई",
       notProduction: "छोड़ा गया (प्रोडक्शन नहीं)",
     },
   },

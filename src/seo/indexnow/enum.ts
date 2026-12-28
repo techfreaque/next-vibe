@@ -17,3 +17,10 @@ export const {
   DRY_RUN: "enums.status.dryRun",
   NOT_PRODUCTION: "enums.status.notProduction",
 });
+
+export const { enum: IndexNowUrlStatus, options: IndexNowUrlStatusOptions } =
+  createEnumOptions(scopedTranslation, {
+    PENDING: "widget.inSitemap",
+    SENT: "widget.alreadySent",
+    NOT_LISTED: "widget.outsideSitemap",
+  });
