@@ -7,14 +7,17 @@
  * - Sent again unchanged it keeps its id. Changed, it names what it replaces,
  *   once the server has said that this has not arrived meanwhile.
  * - It arrives after all: the page shows it, without the error and the text.
- * - It is not wanted any more: the server is told not to answer it.
+ * - It is not wanted any more: the server is told not to answer it. The browser
+ *   remembers that until the server has answered, also over a closed page.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { storage } from "next-vibe/ui/lib/storage";
 import { apiClient, queryClient } from "next-vibe/unified-ui/hooks/store";
+import { z } from "zod";
 
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import messagesDefinition from "../../../chat/threads/[threadId]/messages/definition";
@@ -190,18 +193,102 @@ function askToWithdraw(
   );
 }
 
-/** Asks until the server has answered, a last time when the page closes. */
+const TAKEN_BACK_KEY = "chat-taken-back";
+/** Ids only, for the person who took the message back: nobody else can. */
+const takenBackSchema = z.array(
+  z.object({
+    ownerId: z.string(),
+    threadId: z.string(),
+    messageId: z.string(),
+  }),
+);
+type TakenBack = z.infer<typeof takenBackSchema>;
+
+/** Messages this page is asking about now. */
+const beingWithdrawn = new Set<string>();
+let lastWrite: Promise<void> = Promise.resolve();
+
+const ownerOf = ({ user }: Caller): string =>
+  user.isPublic ? user.leadId : user.id;
+
+async function readTakenBack(logger: EndpointLogger): Promise<TakenBack> {
+  try {
+    const saved = await storage.getItem(TAKEN_BACK_KEY, logger);
+    return takenBackSchema.safeParse(JSON.parse(saved ?? "[]")).data ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/** One change after the other: each reads the list the last one wrote. */
+function changeTakenBack(
+  logger: EndpointLogger,
+  change: (list: TakenBack) => TakenBack,
+): Promise<void> {
+  lastWrite = lastWrite.then(async () => {
+    const list = change(await readTakenBack(logger));
+    await (list.length > 0
+      ? storage.setItem(TAKEN_BACK_KEY, JSON.stringify(list), logger)
+      : storage.removeItem(TAKEN_BACK_KEY, logger));
+    return undefined;
+  });
+  return lastWrite;
+}
+
+async function withdrawUntilAnswered(
+  threadId: string,
+  messageId: string,
+  caller: Caller,
+): Promise<void> {
+  if (beingWithdrawn.has(messageId)) {
+    return;
+  }
+  beingWithdrawn.add(messageId);
+  const result = await cancelUntilAnswered(
+    () => askToWithdraw(threadId, messageId, caller),
+    () => true,
+  );
+  beingWithdrawn.delete(messageId);
+  if (result.success || !result.noHttpResponse) {
+    await changeTakenBack(caller.logger, (list) =>
+      list.filter((entry) => entry.messageId !== messageId),
+    );
+  }
+}
+
+/**
+ * Asks until the server has answered, a last time when the page closes, and
+ * again on the next page if that was lost on a dead line too.
+ */
 function withdraw(
   threadId: string,
   messageIds: readonly string[],
   caller: Caller,
 ): void {
-  for (const messageId of messageIds) {
-    void cancelUntilAnswered(
-      () => askToWithdraw(threadId, messageId, caller),
-      () => true,
-    );
+  if (messageIds.length === 0) {
+    return;
   }
+  const ownerId = ownerOf(caller);
+  void changeTakenBack(caller.logger, (list) => [
+    ...list.filter(({ messageId }) => !messageIds.includes(messageId)),
+    ...messageIds.map((messageId) => ({ ownerId, threadId, messageId })),
+  ]);
+  for (const messageId of messageIds) {
+    void withdrawUntilAnswered(threadId, messageId, caller);
+  }
+}
+
+/** What an earlier page took back without ever getting an answer. */
+export async function finishWithdrawals(caller: Caller): Promise<void> {
+  await lastWrite;
+  const ownerId = ownerOf(caller);
+  await Promise.all(
+    (await readTakenBack(caller.logger))
+      .filter((entry) => entry.ownerId === ownerId)
+      .map(({ threadId, messageId }) =>
+        withdrawUntilAnswered(threadId, messageId, caller),
+      ),
+  );
 }
 
 /** The person closed the editor: what was lost there is not wanted any more. */

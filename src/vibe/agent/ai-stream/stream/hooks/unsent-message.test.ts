@@ -17,6 +17,7 @@ import { DefaultFolderId } from "../../../../core/execution-context";
 import { useChatInputStore } from "./input-store";
 import {
   dropArrivedDraft,
+  finishWithdrawals,
   identityForSend,
   noteUndeliveredTurn,
   settleReplaced,
@@ -406,5 +407,43 @@ describe("an edited message whose connection was lost", () => {
       [{ threadId: "t", messageId: "a", withdraw: true }],
       [{ threadId: "t", messageId: "b", withdraw: true }],
     ]);
+  });
+
+  it("is still taken back by the next page when this one got no answer", async () => {
+    const line = Promise.withResolvers<undefined>();
+    const mutate = spyOn(apiClient, "mutate").mockImplementation(
+      async (...[, , , requestData]) => {
+        withdrawn(requestData);
+        await line.promise;
+        return success({ cancelled: true });
+      },
+    );
+    noteUndeliveredTurn("t", null, "text", ["on-a-dead-line"]);
+    withdrawTurn("t", null, caller);
+    await settle();
+    const [[key, kept] = ["", ""]] = saved;
+    expect(kept).toContain("on-a-dead-line");
+    expect(kept).not.toContain("text");
+
+    // An answer of any kind ends it.
+    line.resolve(undefined);
+    await settle();
+    expect(saved.size).toBe(0);
+    mutate.mockClear();
+    withdrawn.mockClear();
+
+    // The next page finds what an earlier one wrote.
+    saved.set(key, kept.replace("on-a-dead-line", "of-an-earlier-page"));
+    const someoneElse = {
+      ...caller,
+      user: { ...caller.user, leadId: crypto.randomUUID() },
+    };
+    await finishWithdrawals(someoneElse);
+    expect(withdrawn).not.toHaveBeenCalled();
+    await finishWithdrawals(caller);
+    expect(withdrawn.mock.calls).toEqual([
+      [{ threadId: "t", messageId: "of-an-earlier-page", withdraw: true }],
+    ]);
+    expect(saved.size).toBe(0);
   });
 });

@@ -28,6 +28,7 @@ import { getCommittedThreadUrl } from "../widget/send-navigation";
 import {
   type Caller,
   dropArrivedDraft,
+  finishWithdrawals,
   holdsIdentity,
   keepIdentity,
   type Restored,
@@ -276,6 +277,9 @@ export function useRestoreUnsentMessages({
 }: Caller & { draftKey: string }): void {
   const navigation = useChatNavigationStoreApi();
   const { replaceState } = useSilentHistory();
+  useEffect(() => {
+    void finishWithdrawals({ user, locale, logger });
+  }, [user, locale, logger]);
   useEffect(() => {
     void restoreUnsentMessages(
       draftKey,
