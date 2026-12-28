@@ -1,3 +1,4 @@
+import { asSchema } from "ai";
 import { expect, it } from "bun:test";
 import {
   DefaultFolderId,
@@ -172,4 +173,91 @@ it("shows available media tools for a picture and honors the turn's exclusions",
     input: { inputMediaUrl: picture?.path, aspectRatio: "1:1" },
     issues: [],
   });
+});
+
+it("shows the fields of the tools the prompt names and this turn may call", async () => {
+  const modelConfig = getChatModelById(ChatModelId.QWEN_3_7_FLASH);
+  const systemPrompt =
+    "Media: `generate_image`, `concat_image`. Pages: `fetch-url`. Titles: `title`. Setup: `ops-deploy`, `skill-create`.";
+  const catalog = async (change: Partial<Setup>): Promise<string> =>
+    (
+      await ToolsSetupHandler.setupStreamingTools({
+        ...setup,
+        modelConfig,
+        systemPrompt,
+        ...change,
+      })
+    ).systemPrompt.slice(systemPrompt.length);
+
+  const full = await catalog({});
+  expect(full).toContain("\nfetch-url { url: string, query?: string");
+  expect(full).toContain("\nconcat_image { imageUrls: Array<string>");
+  expect(full).toContain("\ngenerate_image { prompt: string");
+  // A long form stays with tool-help.
+  expect(full).not.toContain("\nskill-create {");
+  // Not a tool, and a tool this account cannot use.
+  expect(full).not.toContain("\ntitle {");
+  expect(full).not.toContain("ops-deploy");
+
+  expect(
+    await catalog({ deniedToolIds: new Set(["generate_image"]) }),
+  ).not.toContain("\ngenerate_image {");
+  const limited = await catalog({
+    availableTools: [{ toolId: "fetch-url" }],
+  });
+  expect(limited).toContain("\nfetch-url {");
+  expect(limited).not.toContain("\nconcat_image {");
+});
+
+it("answers an empty call to a tool only the prompt names with its fields", async () => {
+  const call = async (systemPrompt: string): Promise<boolean | undefined> => {
+    const { tools } = await ToolsSetupHandler.setupStreamingTools({
+      ...setup,
+      modelConfig: getChatModelById(ChatModelId.QWEN_3_7_FLASH),
+      pinnedTools: [{ toolId: "tool-help" }],
+      systemPrompt,
+      toolExecutionContext: rootlessToolExecutionContext(),
+    });
+    const checked = await asSchema(
+      tools?.["execute-tool"]?.inputSchema,
+    ).validate?.({ input: { toolName: "generate_image" } });
+    return checked?.success;
+  };
+  expect(await call("Pictures: `generate_image`.")).toBe(true);
+  expect(await call("Fixture")).toBe(false);
+});
+
+it("recognises a tool the changing part of the prompt names, without listing it", async () => {
+  const systemPrompt = "Fixture";
+  const result = await ToolsSetupHandler.setupStreamingTools({
+    ...setup,
+    pinnedTools: [{ toolId: "tool-help" }],
+    systemPrompt,
+    trailingPrompt:
+      'Example: {"toolName":"rename-thread","input":{"title":"Weekend plans"}}',
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  expect(result.systemPrompt).not.toContain("rename-thread");
+  const input = { title: "Fox pictures", description: "Two fox pictures." };
+  expect(
+    await asSchema(result.tools?.["execute-tool"]?.inputSchema).validate?.({
+      input,
+    }),
+  ).toMatchObject({ value: { toolName: "rename-thread", input } });
+});
+
+it("gives MiniMax the everyday tools its prompt names with their own schemas", async () => {
+  const systemPrompt = "Use `generate_image`, `fetch-url` and `skill-create`.";
+  const names = await offered({ systemPrompt });
+  expect(names).toEqual(
+    expect.arrayContaining(["generate_image", "fetch-url-content"]),
+  );
+  expect(names).not.toContain("skill-create");
+  expect(names).not.toContain("concat_image");
+  expect(
+    await offered({
+      systemPrompt,
+      deniedToolIds: new Set(["generate_image"]),
+    }),
+  ).not.toContain("generate_image");
 });

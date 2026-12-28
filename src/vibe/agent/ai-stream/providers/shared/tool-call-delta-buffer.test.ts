@@ -358,6 +358,15 @@ describe("repairToolArguments", () => {
         repair: "surplus-close",
       });
     }
+    // arya ends a list of calls with its markup tag.
+    for (const extra of ["}]</tool_calls>", "}\n]\n</tool_call>\n", "</a></b>"]) {
+      expect(repairToolArguments(`${call}${extra}`)).toEqual({
+        text: call,
+        repair: "surplus-close",
+      });
+    }
+    expect(repairToolArguments('{"a":"</b>').repair).toBe("unparsable");
+    expect(repairToolArguments(`${call}</b> more`).repair).toBe("unparsable");
     expect(repairToolArguments(call.slice(0, -1)).repair).toBe("unparsable");
     expect(repairToolArguments(`${call}} and more`).repair).toBe("unparsable");
   });

@@ -1852,6 +1852,7 @@ async function prepareAiStream(
         locale,
         logger,
         systemPrompt: builtSystemPrompt,
+        trailingPrompt: trailingSystemMessage,
         toolConfirmationResults,
         toolExecutionContext,
       });

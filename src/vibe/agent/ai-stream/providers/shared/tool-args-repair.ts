@@ -68,16 +68,29 @@ function topLevelKeyCount(text: string): number {
 
 const MAX_SPLIT_CANDIDATES = 64;
 
+/** `</tool_calls>`, or arya's `</｜DSML｜ parameter>`, also cut off in the middle. */
+const CLOSING_TAG = /<\/[\w:.｜|\s-]+>?$/;
+
 /**
- * A complete object followed by nothing but further closing brackets
- * (`{"toolName":"x","input":{...}}}]`, kimi, arya and deepseek writing the end
- * of a call list, prod 2026-12-27 35b4mJKB): the object is the whole call. An
- * object cut off before its end never parses, so it is never touched.
+ * A complete object followed by nothing but further closing brackets and
+ * closing tags (`{"toolName":"x","input":{...}}}]</tool_calls>`, kimi, arya and
+ * deepseek writing the end of a call list, prod 2026-12-27 35b4mJKB): the
+ * object is the whole call. An object cut off before its end never parses, so
+ * it is never touched, and a tag inside a string is no end of an object.
  */
+
 function withoutSurplusClosers(text: string): string | null {
   let end = text.length;
-  while (end > 0 && /[}\]\s]/.test(text.charAt(end - 1))) {
-    end -= 1;
+  while (end > 0) {
+    if (/[}\]\s]/.test(text.charAt(end - 1))) {
+      end -= 1;
+      continue;
+    }
+    const tag = CLOSING_TAG.exec(text.slice(Math.max(0, end - 48), end))?.[0];
+    if (!tag) {
+      break;
+    }
+    end -= tag.length;
   }
   for (let at = end; at < text.length; at += 1) {
     if (text[at] === "}") {
@@ -107,8 +120,8 @@ function withoutTrailingCommas(text: string): string | null {
  * all seen from hosts: an object closed too early whose remaining members
  * follow (`{"a":1}, "b":{...}}`), a complete object followed by another
  * complete object (the call sent twice), a complete object followed by
- * surplus closing brackets, and a comma before a closing bracket. Anything else is returned unchanged and reported
- * as unparsable.
+ * surplus closing brackets or tags, and a comma before a closing bracket.
+ * Anything else is returned unchanged and reported as unparsable.
  */
 export function repairToolArguments(raw: string): {
   text: string;

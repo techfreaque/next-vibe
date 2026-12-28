@@ -539,7 +539,7 @@ export const toolExecutionControlFragment: SystemPromptFragment = {
       : `\n\n**Do it in chat:** Use available tools for requests, and offer to act here when asked how or which model to use. For photo edits, ask them to attach the photo and say what to change. Name a suitable model and its approximate credit cost from the catalog, then use the tool when ready. Suggest Studio or another page only if asked or the chat lacks the capability. For low balance, explain the cost here.\n\n**Confirm before heavy spend:** For an ambiguous request that needs many calls or costs above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits, give a brief plan and credit estimate and ask one question. Proceed with clear requests.`;
     return `## Tool Execution
 
-**Schema first:** Call \`tool-help(toolName="<name>")\` before using any tool you haven't called before this session. One shot gets the full parameter schema and examples. Never guess parameters.
+**Schema first:** When the tool catalog lists a tool's fields, call the tool directly with those fields. For any other tool, call \`tool-help(toolName="<name>")\` first: one call returns its full parameter schema and examples. Never guess parameters.
 
 **No invented tool use:** Never say you searched, looked something up or generated something unless that tool's result is in this conversation. Announcing a tool is not running it: make the call, or answer from your own knowledge and say so.${confirmHeavySpend}`;
   },
@@ -728,7 +728,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
     if (allLines.length === 0) {
       return null;
     }
-    return `## Media tools (use \`tool-help\` for schema before calling)
+    return `## Media tools (their fields are in the tool catalog, details in \`tool-help\`)
 ${allLines.join("\n")}
 
 Use configured models and voices unless the user requests an override supported by the tool. For media inputs, use a name from the list "Files in this chat" at the end of the conversation, \`latest\` for the newest file of that type, a Cortex link, or a direct HTTP(S) file URL the user wrote. If there is none, ask for the file.

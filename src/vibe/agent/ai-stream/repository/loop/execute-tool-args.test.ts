@@ -1,3 +1,4 @@
+import type { WidgetData } from "next-vibe/core/utils/json";
 import { describe, expect, it } from "bun:test";
 import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
 import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
@@ -1446,6 +1447,42 @@ describe("normalizeExecuteToolArgs: XML-host residue (prod 2026-11-30)", () => {
     expect(normalizeExecuteToolArgs({ input: "toolName>tool-help" })).toEqual({
       toolName: "tool-help",
       input: {},
+    });
+  });
+
+  it("reads one rename written across two levels, and keeps two different ones", () => {
+    const rename = { title: "Trip plans", description: "Comparing trains." };
+    const call = (input: WidgetData): Record<string, WidgetData> =>
+      normalizeExecuteToolArgs({ toolName: "rename-thread", input });
+    expect(
+      call({ input: rename, title: rename.title, callbackMode: "endLoop" }),
+    ).toEqual({
+      toolName: "rename-thread",
+      callbackMode: "endLoop",
+      input: rename,
+    });
+    const conflict = { input: rename, title: "Another title" };
+    expect(call(conflict)).toEqual({
+      toolName: "rename-thread",
+      input: conflict,
+    });
+  });
+
+  it("drops a run label from a media call and reads toolId as the tool to look up", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_image",
+        input: { prompt: "A fox", taskTitle: "Fox" },
+      }),
+    ).toEqual({ toolName: "generate_image", input: { prompt: "A fox" } });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "tool-help",
+        input: { toolId: "generate_image" },
+      }),
+    ).toEqual({
+      toolName: "tool-help",
+      input: { toolName: "generate_image" },
     });
   });
 

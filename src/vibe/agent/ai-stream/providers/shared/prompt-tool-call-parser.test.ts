@@ -781,6 +781,38 @@ describe("echoed stored call rows (prod 2026-11-30, thread 117f0875)", () => {
     expect(streamed.finishReason).toBe("tool_calls");
   });
 
+  it("runs a complete call that ends in surplus closers or an unfinished DSML tag (arya, prod 35b4mJKBV7NsqGip)", () => {
+    const args = {
+      input: { prompt: "a fox, in snow", aspectRatio: "9:16" },
+      toolName: "generate_image",
+    };
+    const json = JSON.stringify(args);
+    const tools = indexPromptTools([
+      {
+        function: {
+          name: "execute-tool",
+          parameters: {
+            properties: {
+              toolName: { type: "string" },
+              input: { type: "object" },
+            },
+          },
+        },
+      },
+    ]);
+    for (const markup of [
+      `<tool_calls>execute-tool${json}}</tool_calls>`,
+      `<tool_calls>execute-tool${json}}]</tool_calls>`,
+      `<tool_calls>execute-tool${json}}]</call></tool_calls>`,
+      `<invoke name="execute-tool">${json}}]</｜DSML｜`,
+      `<invoke name="execute-tool">${json}}]</｜DSML｜ parameter></invoke>`,
+    ]) {
+      expect(parseToolCalls(markup, logger, tools).toolCalls).toEqual([
+        { name: "execute-tool", arguments: args },
+      ]);
+    }
+  });
+
   it("splits adjacent tool-call objects separated by stray ] closers (prod 35b4mJKBV7NsqGip)", () => {
     const tools = indexPromptTools([
       {

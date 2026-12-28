@@ -1604,6 +1604,7 @@ const TOOL_FIELD_ALIASES: Readonly<
   // 63yZ97QX81IBIVmV: { input: { toolName: "tool-help", toolNameArg, toolName2: null } }).
   [TOOL_HELP_ALIAS]: {
     toolNameArg: "toolName",
+    toolId: "toolName",
   },
 };
 /** Ten years: anything longer is no day count. */
@@ -1861,6 +1862,34 @@ export function renameToolFieldAliases(
   ) {
     // Generate Image already produces one image per call.
     result = without(result, "nImages");
+  }
+  if (
+    [IMAGE_GEN_ALIAS, VIDEO_GEN_ALIAS, MUSIC_GEN_ALIAS].some(
+      (alias) => toolName === alias || toolName.endsWith(`__${alias}`),
+    ) &&
+    (schemaFields === null || !schemaFields.includes("taskTitle")) &&
+    typeof result["taskTitle"] === "string"
+  ) {
+    // ai-run and coding-agent name their run with it. It is a label only and
+    // says nothing about the picture, clip or song (prod efLshwn8).
+    result = without(result, "taskTitle");
+  }
+  const repeatedRename = result["input"];
+  if (
+    toolName === THREAD_RENAME_ALIAS &&
+    isRecord(repeatedRename) &&
+    // A dispatch mode still here conflicts with the outer one.
+    !Object.hasOwn(result, "callbackMode") &&
+    Object.keys(repeatedRename).length > 0 &&
+    Object.entries(repeatedRename).every(
+      ([key, value]) =>
+        ["title", "description", "userRequested"].includes(key) &&
+        (result[key] === undefined || result[key] === value),
+    )
+  ) {
+    // One rename written across two levels. Two different titles or previews
+    // stay for validation (prod 2026-12-27 zijjnLxH).
+    result = { ...without(result, "input"), ...repeatedRename };
   }
   const preview = result["description"];
   if (

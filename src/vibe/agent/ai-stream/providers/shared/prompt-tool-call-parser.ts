@@ -36,6 +36,8 @@ import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { repairToolArguments } from "./tool-args-repair";
+
 export type JSONValue =
   | string
   | number
@@ -1115,11 +1117,15 @@ function classifyCanonical(ctx: ScanContext, start: number): Classified {
   if (!closeMatch && !(body.startsWith("[") && body.endsWith("]"))) {
     return { kind: "call", end, calls: [] };
   }
-  const calls = tryParseToolCallsJson(
-    body.startsWith("{") && !body.endsWith("]") ? `[${body}]` : body,
-    ctx.logger,
-    ctx.tools,
-  );
+  // `execute-tool{...}}]`: the name stands before the arguments, which hold
+  // the whole call. Read as a call list it arrived without any arguments.
+  const calls =
+    (/^[a-z][\w.:-]*\s*>?\s*\{/i.test(body) ? parseBody(ctx, body) : null) ??
+    tryParseToolCallsJson(
+      body.startsWith("{") && !body.endsWith("]") ? `[${body}]` : body,
+      ctx.logger,
+      ctx.tools,
+    );
   return { kind: "call", end, calls: calls ?? [] };
 }
 
@@ -1833,7 +1839,12 @@ function bodyArguments(
   params: ReadonlyMap<string, string> | undefined,
 ): JSONRecord | null {
   if (body.startsWith("{")) {
-    const value = parseJson(body) ?? parseJson(repairToolCallsJson(body).text);
+    // A complete object with surplus closers after it is the whole call. The
+    // wider repair below would drop its fields (arya, prod 35b4mJKB).
+    const value =
+      parseJson(body) ??
+      parseJson(repairToolArguments(body).text) ??
+      parseJson(repairToolCallsJson(body).text);
     return asRecord(value) ?? null;
   }
   const pairs: Array<[string, string]> = [];
