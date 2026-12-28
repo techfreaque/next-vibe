@@ -400,8 +400,11 @@ async function submitWhileFirstResponseIsOpen({
         return bound;
       }
       return Object.assign(
-        async (...args: Parameters<typeof bound>): Promise<Response> => {
-          const response = await bound(...args);
+        async (
+          input: string | URL | Request,
+          init?: RequestInit,
+        ): Promise<Response> => {
+          const response = await bound(input, init);
           if (
             response.headers.get("content-type")?.includes("text/event-stream")
           ) {
