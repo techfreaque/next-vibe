@@ -1,2 +1,3 @@
-// AUTO-GENERATED from src/_pages/_root/llms.txt/root-route.ts. Add "use custom" to this file to preserve customizations.
-export * from "../../_pages/_root/llms.txt/root-route";
+// AUTO-GENERATED from src/llms.txt/route.ts. Add "use custom" to this file to preserve customizations.
+export * from "../../llms.txt/route";
+export { GET as POST } from "../../llms.txt/route";

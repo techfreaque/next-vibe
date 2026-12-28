@@ -408648,6 +408648,122 @@
     "credits": 0
   },
   {
+    "toolName": "llms-full-txt",
+    "title": "Guida completa al sito per i modelli linguistici",
+    "titleShort": "Guida completa al sito per i modelli linguistici",
+    "description": "Leggi il documento pubblico.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Lingua o regione",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Documento",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Guida completa al sito per i modelli linguistici"],
+    "aliases": ["llms-full-txt"],
+    "credits": 0
+  },
+  {
+    "toolName": "llms-txt",
+    "title": "Guida al sito per i modelli linguistici",
+    "titleShort": "Guida al sito per i modelli linguistici",
+    "description": "Leggi il documento pubblico.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Lingua o regione",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Documento",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Guida al sito per i modelli linguistici"],
+    "aliases": ["llms-txt"],
+    "credits": 0
+  },
+  {
     "toolName": "messenger_accounts_create_POST",
     "title": "Crea account di messaggistica",
     "titleShort": "Nuovo account",
@@ -446610,6 +446726,64 @@
     "category": "messenger",
     "tags": ["Casella della piattaforma"],
     "aliases": ["system-mail-report"],
+    "credits": 0
+  },
+  {
+    "toolName": "models-changelog-xml",
+    "title": "Feed degli aggiornamenti dei modelli",
+    "titleShort": "Feed degli aggiornamenti dei modelli",
+    "description": "Leggi il documento pubblico.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Lingua o regione",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Documento",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Feed degli aggiornamenti dei modelli"],
+    "aliases": ["models-changelog-xml"],
     "credits": 0
   },
   {
@@ -609459,6 +609633,85 @@
     "credits": 0
   },
   {
+    "toolName": "sitemap-xml",
+    "title": "Mappa del sito",
+    "titleShort": "Mappa del sito",
+    "description": "Leggi il documento pubblico.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Lingua o regione",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "type": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Sezione della mappa del sito",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Documento",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Mappa del sito"],
+    "aliases": ["sitemap-xml"],
+    "credits": 0
+  },
+  {
     "toolName": "ssh_connections_id_GET",
     "title": "Connessione SSH",
     "titleShort": "Connessione SSH",
@@ -756187,7 +756440,7 @@
     "toolName": "coding-agent",
     "title": "Avvia agente di programmazione",
     "titleShort": "Agente di programmazione",
-    "description": "Avvia Claude Code, OpenCode, Codex o Antigravity. Riutilizza il nome per riprendere una sessione di Claude Code, Codex o Antigravity. interactiveMode=true apre un terminale.",
+    "description": "Avvia Claude Code, Codex o Antigravity. Riutilizza il nome per continuare la conversazione. interactiveMode=true apre un terminale.",
     "fields": {
       "usage": {
         "request": "data",
@@ -756267,7 +756520,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Provider",
-          "description": "CLI da usare: claude-code, open-code, codex o antigravity. Predefinito codex per nuovi agenti con nome, claude-code per esecuzioni senza nome.",
+          "description": "CLI da usare: claude-code, open-code, codex o antigravity. Predefinito codex per nuovi agenti con nome, claude-code per esecuzioni senza nome. open-code funziona solo con interactiveMode=true.",
           "columns": 6,
           "options": [
             {

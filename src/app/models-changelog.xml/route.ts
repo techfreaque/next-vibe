@@ -1,2 +1,3 @@
-// AUTO-GENERATED from src/_pages/_root/models-changelog.xml/root-route.ts. Add "use custom" to this file to preserve customizations.
-export * from "../../_pages/_root/models-changelog.xml/root-route";
+// AUTO-GENERATED from src/models-changelog.xml/route.ts. Add "use custom" to this file to preserve customizations.
+export * from "../../models-changelog.xml/route";
+export { GET as POST } from "../../models-changelog.xml/route";

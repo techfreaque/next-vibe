@@ -1185,3 +1185,5 @@ export const API_ROUTE_INDEX: ReadonlyArray<readonly [string, string]> = [
   ["vibe/tooling/vibe-deps", "POST"],
   ["vibe/tooling/vibe-stage", "POST"],
 ];
+
+export const ROOT_ENDPOINT_PATHS: readonly string[] = ["/llms-full.txt","/llms.txt","/models-changelog.xml","/sitemap.xml"];

@@ -7054,6 +7054,180 @@
     "credits": 0
   },
   {
+    "toolName": "llms-full-txt",
+    "title": "Full site guide for language models",
+    "titleShort": "Full site guide for language models",
+    "description": "Read the public document.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Language or locale",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Document",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Full site guide for language models"],
+    "aliases": ["llms-full-txt"],
+    "credits": 0
+  },
+  {
+    "toolName": "llms-txt",
+    "title": "Site guide for language models",
+    "titleShort": "Site guide for language models",
+    "description": "Read the public document.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Language or locale",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Document",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Site guide for language models"],
+    "aliases": ["llms-txt"],
+    "credits": 0
+  },
+  {
+    "toolName": "models-changelog-xml",
+    "title": "Model changelog feed",
+    "titleShort": "Model changelog feed",
+    "description": "Read the public document.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Language or locale",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Document",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Model changelog feed"],
+    "aliases": ["models-changelog-xml"],
+    "credits": 0
+  },
+  {
     "toolName": "newsletter-confirm",
     "title": "Confirm Newsletter Email",
     "titleShort": "Confirm email",
@@ -10094,6 +10268,85 @@
     "instanceId": "local",
     "category": "payments",
     "tags": ["payment", "invoice"],
+    "credits": 0
+  },
+  {
+    "toolName": "sitemap-xml",
+    "title": "Sitemap",
+    "titleShort": "Sitemap",
+    "description": "Read the public document.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Language or locale",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "type": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Sitemap section",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Document",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Sitemap"],
+    "aliases": ["sitemap-xml"],
     "credits": 0
   },
   {

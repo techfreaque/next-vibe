@@ -408635,6 +408635,122 @@
     "credits": 0
   },
   {
+    "toolName": "llms-full-txt",
+    "title": "भाषा मॉडलों के लिए साइट की पूरी मार्गदर्शिका",
+    "titleShort": "भाषा मॉडलों के लिए साइट की पूरी मार्गदर्शिका",
+    "description": "सार्वजनिक दस्तावेज़ पढ़ें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "भाषा या क्षेत्र",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "दस्तावेज़",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["भाषा मॉडलों के लिए साइट की पूरी मार्गदर्शिका"],
+    "aliases": ["llms-full-txt"],
+    "credits": 0
+  },
+  {
+    "toolName": "llms-txt",
+    "title": "भाषा मॉडलों के लिए साइट की मार्गदर्शिका",
+    "titleShort": "भाषा मॉडलों के लिए साइट की मार्गदर्शिका",
+    "description": "सार्वजनिक दस्तावेज़ पढ़ें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "भाषा या क्षेत्र",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "दस्तावेज़",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["भाषा मॉडलों के लिए साइट की मार्गदर्शिका"],
+    "aliases": ["llms-txt"],
+    "credits": 0
+  },
+  {
     "toolName": "messenger_accounts_create_POST",
     "title": "मैसेंजर अकाउंट बनाएँ",
     "titleShort": "नया अकाउंट",
@@ -446597,6 +446713,64 @@
     "category": "messenger",
     "tags": ["प्लेटफ़ॉर्म मेलबॉक्स"],
     "aliases": ["system-mail-report"],
+    "credits": 0
+  },
+  {
+    "toolName": "models-changelog-xml",
+    "title": "मॉडल अपडेट फ़ीड",
+    "titleShort": "मॉडल अपडेट फ़ीड",
+    "description": "सार्वजनिक दस्तावेज़ पढ़ें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "भाषा या क्षेत्र",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "दस्तावेज़",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["मॉडल अपडेट फ़ीड"],
+    "aliases": ["models-changelog-xml"],
     "credits": 0
   },
   {
@@ -609415,6 +609589,85 @@
     "credits": 0
   },
   {
+    "toolName": "sitemap-xml",
+    "title": "साइटमैप",
+    "titleShort": "साइटमैप",
+    "description": "सार्वजनिक दस्तावेज़ पढ़ें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "भाषा या क्षेत्र",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "type": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "साइटमैप का अनुभाग",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "दस्तावेज़",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["साइटमैप"],
+    "aliases": ["sitemap-xml"],
+    "credits": 0
+  },
+  {
     "toolName": "ssh_connections_id_GET",
     "title": "SSH कनेक्शन",
     "titleShort": "SSH कनेक्शन",
@@ -756143,7 +756396,7 @@
     "toolName": "coding-agent",
     "title": "कोडिंग एजेंट चलाएँ",
     "titleShort": "कोडिंग एजेंट",
-    "description": "Claude Code, OpenCode, Codex या Antigravity चलाएँ। Claude Code, Codex या Antigravity की बातचीत जारी रखने के लिए वही नाम दें। interactiveMode=true टर्मिनल खोलता है।",
+    "description": "Claude Code, Codex या Antigravity चलाएँ। बातचीत जारी रखने के लिए वही नाम दें। interactiveMode=true टर्मिनल खोलता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -756223,7 +756476,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "प्रोवाइडर",
-          "description": "कौन सा कोडिंग एजेंट CLI इस्तेमाल करना है: claude-code, open-code, codex या antigravity। नए नाम वाले एजेंट के लिए डिफ़ॉल्ट codex और बिना नाम की रन के लिए claude-code।",
+          "description": "कौन सा कोडिंग एजेंट CLI इस्तेमाल करना है: claude-code, open-code, codex या antigravity। नए नाम वाले एजेंट के लिए डिफ़ॉल्ट codex और बिना नाम की रन के लिए claude-code। open-code सिर्फ़ interactiveMode=true के साथ चलता है।",
           "columns": 6,
           "options": [
             {

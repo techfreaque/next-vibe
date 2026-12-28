@@ -1,2 +1,3 @@
-// AUTO-GENERATED from src/_pages/_root/sitemap.xml/root-route.ts. Add "use custom" to this file to preserve customizations.
-export * from "../../_pages/_root/sitemap.xml/root-route";
+// AUTO-GENERATED from src/sitemap.xml/route.ts. Add "use custom" to this file to preserve customizations.
+export * from "../../sitemap.xml/route";
+export { GET as POST } from "../../sitemap.xml/route";

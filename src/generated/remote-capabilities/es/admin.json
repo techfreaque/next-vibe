@@ -408668,6 +408668,122 @@
     "credits": 0
   },
   {
+    "toolName": "llms-full-txt",
+    "title": "Guía completa del sitio para modelos de lenguaje",
+    "titleShort": "Guía completa del sitio para modelos de lenguaje",
+    "description": "Lee el documento público.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Idioma o región",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Documento",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Guía completa del sitio para modelos de lenguaje"],
+    "aliases": ["llms-full-txt"],
+    "credits": 0
+  },
+  {
+    "toolName": "llms-txt",
+    "title": "Guía del sitio para modelos de lenguaje",
+    "titleShort": "Guía del sitio para modelos de lenguaje",
+    "description": "Lee el documento público.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Idioma o región",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Documento",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Guía del sitio para modelos de lenguaje"],
+    "aliases": ["llms-txt"],
+    "credits": 0
+  },
+  {
     "toolName": "messenger_accounts_create_POST",
     "title": "Crear cuenta de mensajería",
     "titleShort": "Nueva cuenta",
@@ -446630,6 +446746,64 @@
     "category": "messenger",
     "tags": ["Buzón de la plataforma"],
     "aliases": ["system-mail-report"],
+    "credits": 0
+  },
+  {
+    "toolName": "models-changelog-xml",
+    "title": "Canal de novedades de modelos",
+    "titleShort": "Canal de novedades de modelos",
+    "description": "Lee el documento público.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Idioma o región",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Documento",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Canal de novedades de modelos"],
+    "aliases": ["models-changelog-xml"],
     "credits": 0
   },
   {
@@ -609469,6 +609643,85 @@
     "credits": 0
   },
   {
+    "toolName": "sitemap-xml",
+    "title": "Mapa del sitio",
+    "titleShort": "Mapa del sitio",
+    "description": "Lee el documento público.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Idioma o región",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "type": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Sección del mapa del sitio",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Documento",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Mapa del sitio"],
+    "aliases": ["sitemap-xml"],
+    "credits": 0
+  },
+  {
     "toolName": "ssh_connections_id_GET",
     "title": "SSH Connection",
     "titleShort": "SSH Connection",
@@ -756197,7 +756450,7 @@
     "toolName": "coding-agent",
     "title": "Ejecutar agente de programación",
     "titleShort": "Agente de programación",
-    "description": "Inicia Claude Code, OpenCode, Codex o Antigravity. Reutiliza el nombre para retomar una sesión de Claude Code, Codex o Antigravity. interactiveMode=true abre una terminal.",
+    "description": "Inicia Claude Code, Codex o Antigravity. Reutiliza el nombre para seguir la conversación. interactiveMode=true abre una terminal.",
     "fields": {
       "usage": {
         "request": "data",
@@ -756277,7 +756530,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Proveedor",
-          "description": "CLI a usar: claude-code, open-code, codex o antigravity. Por defecto codex para nuevos agentes con nombre y claude-code para ejecuciones sin nombre.",
+          "description": "CLI a usar: claude-code, open-code, codex o antigravity. Por defecto codex para nuevos agentes con nombre y claude-code para ejecuciones sin nombre. open-code solo funciona con interactiveMode=true.",
           "columns": 6,
           "options": [
             {

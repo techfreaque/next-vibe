@@ -7054,6 +7054,180 @@
     "credits": 0
   },
   {
+    "toolName": "llms-full-txt",
+    "title": "Panduan lengkap situs untuk model bahasa",
+    "titleShort": "Panduan lengkap situs untuk model bahasa",
+    "description": "Baca dokumen publik.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Bahasa atau wilayah",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Dokumen",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Panduan lengkap situs untuk model bahasa"],
+    "aliases": ["llms-full-txt"],
+    "credits": 0
+  },
+  {
+    "toolName": "llms-txt",
+    "title": "Panduan situs untuk model bahasa",
+    "titleShort": "Panduan situs untuk model bahasa",
+    "description": "Baca dokumen publik.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Bahasa atau wilayah",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Dokumen",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Panduan situs untuk model bahasa"],
+    "aliases": ["llms-txt"],
+    "credits": 0
+  },
+  {
+    "toolName": "models-changelog-xml",
+    "title": "Umpan pembaruan model",
+    "titleShort": "Umpan pembaruan model",
+    "description": "Baca dokumen publik.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Bahasa atau wilayah",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Dokumen",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Umpan pembaruan model"],
+    "aliases": ["models-changelog-xml"],
+    "credits": 0
+  },
+  {
     "toolName": "newsletter-confirm",
     "title": "Konfirmasi email buletin",
     "titleShort": "Konfirmasi email",
@@ -10094,6 +10268,85 @@
     "instanceId": "local",
     "category": "payments",
     "tags": ["payment", "invoice"],
+    "credits": 0
+  },
+  {
+    "toolName": "sitemap-xml",
+    "title": "Peta situs",
+    "titleShort": "Peta situs",
+    "description": "Baca dokumen publik.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Bahasa atau wilayah",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "type": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Bagian peta situs",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Dokumen",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Peta situs"],
+    "aliases": ["sitemap-xml"],
     "credits": 0
   },
   {

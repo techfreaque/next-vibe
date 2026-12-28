@@ -408640,6 +408640,122 @@
     "credits": 0
   },
   {
+    "toolName": "llms-full-txt",
+    "title": "Vollständiger Website-Leitfaden für Sprachmodelle",
+    "titleShort": "Vollständiger Website-Leitfaden für Sprachmodelle",
+    "description": "Öffentliches Dokument lesen.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Sprache oder Region",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Dokument",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Vollständiger Website-Leitfaden für Sprachmodelle"],
+    "aliases": ["llms-full-txt"],
+    "credits": 0
+  },
+  {
+    "toolName": "llms-txt",
+    "title": "Website-Leitfaden für Sprachmodelle",
+    "titleShort": "Website-Leitfaden für Sprachmodelle",
+    "description": "Öffentliches Dokument lesen.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Sprache oder Region",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Dokument",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Website-Leitfaden für Sprachmodelle"],
+    "aliases": ["llms-txt"],
+    "credits": 0
+  },
+  {
     "toolName": "messenger_accounts_create_POST",
     "title": "Messenger-Konto erstellen",
     "titleShort": "Neues Konto",
@@ -446602,6 +446718,64 @@
     "category": "messenger",
     "tags": ["Plattform-Postfach"],
     "aliases": ["system-mail-report"],
+    "credits": 0
+  },
+  {
+    "toolName": "models-changelog-xml",
+    "title": "Feed für Modelländerungen",
+    "titleShort": "Feed für Modelländerungen",
+    "description": "Öffentliches Dokument lesen.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Sprache oder Region",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Dokument",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Feed für Modelländerungen"],
+    "aliases": ["models-changelog-xml"],
     "credits": 0
   },
   {
@@ -609436,6 +609610,85 @@
     "credits": 0
   },
   {
+    "toolName": "sitemap-xml",
+    "title": "Sitemap",
+    "titleShort": "Sitemap",
+    "description": "Öffentliches Dokument lesen.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Sprache oder Region",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "type": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Sitemap-Abschnitt",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Dokument",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Sitemap"],
+    "aliases": ["sitemap-xml"],
+    "credits": 0
+  },
+  {
     "toolName": "ssh_connections_id_GET",
     "title": "SSH-Verbindung",
     "titleShort": "SSH-Verbindung",
@@ -756164,7 +756417,7 @@
     "toolName": "coding-agent",
     "title": "Coding-Agent ausführen",
     "titleShort": "Coding-Agent",
-    "description": "Starte Claude Code, OpenCode, Codex oder Antigravity. Claude Code, Codex und Antigravity setzen ihre Sitzung unter demselben Namen fort. interactiveMode=true öffnet ein Terminal.",
+    "description": "Starte Claude Code, Codex oder Antigravity. Unter demselben Namen geht das Gespräch weiter. interactiveMode=true öffnet ein Terminal.",
     "fields": {
       "usage": {
         "request": "data",
@@ -756244,7 +756497,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Anbieter",
-          "description": "Welches CLI genutzt wird: claude-code, open-code, codex oder antigravity. Standard ist codex für neue benannte Agenten und claude-code für unbenannte Läufe.",
+          "description": "Welches CLI genutzt wird: claude-code, open-code, codex oder antigravity. Standard ist codex für neue benannte Agenten und claude-code für unbenannte Läufe. open-code läuft nur mit interactiveMode=true.",
           "columns": 6,
           "options": [
             {

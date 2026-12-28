@@ -408640,6 +408640,122 @@
     "credits": 0
   },
   {
+    "toolName": "llms-full-txt",
+    "title": "Úplný sprievodca webom pre jazykové modely",
+    "titleShort": "Úplný sprievodca webom pre jazykové modely",
+    "description": "Prečítajte si verejný dokument.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Jazyk alebo región",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Dokument",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Úplný sprievodca webom pre jazykové modely"],
+    "aliases": ["llms-full-txt"],
+    "credits": 0
+  },
+  {
+    "toolName": "llms-txt",
+    "title": "Sprievodca webom pre jazykové modely",
+    "titleShort": "Sprievodca webom pre jazykové modely",
+    "description": "Prečítajte si verejný dokument.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Jazyk alebo región",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Dokument",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Sprievodca webom pre jazykové modely"],
+    "aliases": ["llms-txt"],
+    "credits": 0
+  },
+  {
     "toolName": "messenger_accounts_create_POST",
     "title": "Vytvoriť účet na odosielanie správ",
     "titleShort": "Nový účet",
@@ -446602,6 +446718,64 @@
     "category": "messenger",
     "tags": ["Poštová schránka platformy"],
     "aliases": ["system-mail-report"],
+    "credits": 0
+  },
+  {
+    "toolName": "models-changelog-xml",
+    "title": "Kanál zmien modelov",
+    "titleShort": "Kanál zmien modelov",
+    "description": "Prečítajte si verejný dokument.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Jazyk alebo región",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Dokument",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Kanál zmien modelov"],
+    "aliases": ["models-changelog-xml"],
     "credits": 0
   },
   {
@@ -609418,6 +609592,85 @@
     "credits": 0
   },
   {
+    "toolName": "sitemap-xml",
+    "title": "Mapa webu",
+    "titleShort": "Mapa webu",
+    "description": "Prečítajte si verejný dokument.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "locale": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Jazyk alebo región",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "type": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Časť mapy webu",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "text",
+          "label": "Dokument",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "publishing",
+    "tags": ["Mapa webu"],
+    "aliases": ["sitemap-xml"],
+    "credits": 0
+  },
+  {
     "toolName": "ssh_connections_id_GET",
     "title": "Pripojenie SSH",
     "titleShort": "Pripojenie SSH",
@@ -756146,7 +756399,7 @@
     "toolName": "coding-agent",
     "title": "Spustiť programátorského agenta",
     "titleShort": "Programátorský agent",
-    "description": "Spusti Claude Code, OpenCode, Codex alebo Antigravity. Použi rovnaký názov na pokračovanie v Claude Code, Codexe alebo Antigravity. interactiveMode=true otvorí terminál.",
+    "description": "Spusti Claude Code, Codex alebo Antigravity. Pod rovnakým názvom rozhovor pokračuje. interactiveMode=true otvorí terminál.",
     "fields": {
       "usage": {
         "request": "data",
@@ -756226,7 +756479,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Poskytovateľ",
-          "description": "Príkazový nástroj agenta: claude-code, open-code, codex alebo antigravity. Predvolene codex pre nových pomenovaných agentov a claude-code bez názvu.",
+          "description": "Príkazový nástroj agenta: claude-code, open-code, codex alebo antigravity. Predvolene codex pre nových pomenovaných agentov a claude-code bez názvu. open-code funguje len s interactiveMode=true.",
           "columns": 6,
           "options": [
             {
