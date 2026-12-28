@@ -24,6 +24,7 @@ import {
 import { chatMessages, chatThreads, type ToolCall } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { createFolderContentsEmitter } from "../../../chat/folder-contents/[rootFolderId]/emitter";
+import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import {
   createMessagesEmitter,
   createMessagesGetEmitter,
@@ -34,7 +35,11 @@ import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { createFixtureFetch } from "../../testing/fetch-cache";
-import { buildToolResultOutput } from "../context/tool-output";
+import { buildToolResultOutput, nameToolOutput } from "../context/tool-output";
+import {
+  boundToolResultForModel,
+  toolResultCharLimit,
+} from "../context/tool-result-bound";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import { type ToolExecutionContextImpl } from "../core/stream";
 import { releaseThreadRun, type ThreadRunClaim } from "../core/streaming-state";
@@ -204,13 +209,21 @@ export async function injectPendingWakeUpResults(params: {
     // Modality-aware output (image passthrough when the model can see it) —
     // the same shaping the converter applies to deferred messages on the
     // next full-context turn.
-    const output = await buildToolResultOutput(
-      logger,
-      payload.wakeUpResult,
-      toolName,
-      modelConfig,
-      true,
-      createFixtureFetch(toolExecutionContext, logger),
+    const names = chatMediaNames(toolExecutionContext);
+    const output = boundToolResultForModel(
+      await nameToolOutput(
+        await buildToolResultOutput(
+          logger,
+          payload.wakeUpResult,
+          toolName,
+          modelConfig,
+          true,
+          createFixtureFetch(toolExecutionContext, logger),
+          names,
+        ),
+        names,
+      ),
+      toolResultCharLimit(modelConfig.contextWindow),
     );
     extended.push(
       {

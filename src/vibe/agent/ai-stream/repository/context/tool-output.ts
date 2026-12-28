@@ -13,6 +13,10 @@ import { z } from "zod";
 
 import type { ChatMediaNames } from "../../../chat/storage/chat-media-names";
 import {
+  withoutInlineFiles,
+  withoutInlineMedia,
+} from "../../../chat/storage/inline-media";
+import {
   mediaMarkdownLink,
   parseStorageFileRef,
 } from "../../../chat/storage/storage-url";
@@ -228,7 +232,18 @@ export async function nameToolOutput(
   names: ChatMediaNames | undefined,
 ): Promise<ShapedToolResultOutput | { type: "text"; value: string }> {
   if (!names) {
-    return output;
+    // Counting tokens or writing a history file: the bytes still never count
+    // or go out as text.
+    return output.type === "content"
+      ? output
+      : output.type === "text"
+        ? { type: "text", value: withoutInlineFiles(output.value) }
+        : {
+            type: "json",
+            value: toolJson.parse(
+              withoutInlineMedia(toolJson.parse(output.value)),
+            ),
+          };
   }
   switch (output.type) {
     case "json":

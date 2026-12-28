@@ -116,6 +116,7 @@ import {
 } from "../../providers/shared/upstream-cost";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { rememberAnnouncedImageLimit } from "../context/media-limits";
+import { nameStepMedia } from "../context/step-media-names";
 import {
   minimumOutputTokens,
   promptFitsContextWindow,
@@ -1131,11 +1132,14 @@ export class StreamLoop implements StreamLoopState {
     // not the SDK's "unavailable tool" error.
     const nextMessages = [
       ...this.lastPromptMessages,
-      ...this.truncatedToolCalls.apply(
-        this.fallbackToolOutputs.apply(
-          this.replacedAttempts.apply(lastStep.response.messages),
+      ...(await nameStepMedia(
+        this.truncatedToolCalls.apply(
+          this.fallbackToolOutputs.apply(
+            this.replacedAttempts.apply(lastStep.response.messages),
+          ),
         ),
-      ),
+        chatMediaNames(this.p.toolExecutionContext),
+      )),
     ];
     const budgetModel = this.wireBillingModel
       ? await getOpenUncensoredBudgetModel(

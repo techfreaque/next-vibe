@@ -9,7 +9,11 @@ import type { WidgetData } from "next-vibe/core/utils/json";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { inlineMediaType } from "./inline-media";
+import {
+  inlineFilePlaceholder,
+  inlineMediaType,
+  replaceInlineFiles,
+} from "./inline-media";
 import {
   buildStorageFilePath,
   documentationMediaUrl,
@@ -505,17 +509,27 @@ export class ChatMediaNames {
     return value;
   }
 
-  async modelText(value: string): Promise<string> {
+  private inlineName(uri: string, mimeType: string): string {
+    return this.add(uri, attachmentExtension("", mimeType), uri, mimeType).name;
+  }
+
+  /** `typed`: the user wrote this text, so a file they pasted in it stays. */
+  async modelText(value: string, typed = false): Promise<string> {
     // An incognito picture is its own bytes, and a stored call can hold them as
     // an argument: the model reads the name, never 300,000 characters.
     // Naming it does not make it the newest file.
     const inlineType = inlineMediaType(value);
     if (inlineType) {
-      const extension = attachmentExtension("", inlineType);
-      return this.add(value, extension, value, inlineType).name;
+      return this.inlineName(value, inlineType);
     }
-    let rewritten = value;
-    const urls = [...new Set(findStorageUrls(value))].filter(
+    let rewritten = typed
+      ? value
+      : replaceInlineFiles(value, (uri, mimeType) =>
+          inlineMediaType(uri)
+            ? this.inlineName(uri, mimeType)
+            : inlineFilePlaceholder(mimeType),
+        );
+    const urls = [...new Set(findStorageUrls(rewritten))].filter(
       (url) => mediaExtension(url) !== undefined,
     );
     // Looked up side by side: one after the other, a text with many links

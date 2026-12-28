@@ -30,7 +30,10 @@ import {
   chatMediaNames,
   uploadedAs,
 } from "../../../chat/storage/chat-media-names";
-import { withoutInlineMedia } from "../../../chat/storage/inline-media";
+import {
+  withoutInlineFiles,
+  withoutInlineMedia,
+} from "../../../chat/storage/inline-media";
 import {
   buildStorageFilePath,
   parseStorageFileRef,
@@ -288,7 +291,7 @@ async function buildOutputForToolCall(
   return toolCall.error
     ? {
         type: "error-text" as const,
-        value: buildErrorChainMessage(toolCall.error),
+        value: withoutInlineFiles(buildErrorChainMessage(toolCall.error)),
       }
     : isResolvedDispatch
       ? {
@@ -1710,13 +1713,21 @@ export async function toAiSdkMessages(
       }
     }
 
-    if (mediaNames && !Array.isArray(converted)) {
+    // What the user typed stays as typed, also a page with a picture in it.
+    if (!Array.isArray(converted)) {
+      const typed = converted.role === "user";
+      const readable = async (text: string): Promise<string> =>
+        mediaNames
+          ? await mediaNames.modelText(text, typed)
+          : typed
+            ? text
+            : withoutInlineFiles(text);
       if (typeof converted.content === "string") {
-        converted.content = await mediaNames.modelText(converted.content);
+        converted.content = await readable(converted.content);
       } else if (converted.role === "assistant" || converted.role === "user") {
         for (const part of converted.content) {
           if (part.type === "text") {
-            part.text = await mediaNames.modelText(part.text);
+            part.text = await readable(part.text);
           }
         }
       }
