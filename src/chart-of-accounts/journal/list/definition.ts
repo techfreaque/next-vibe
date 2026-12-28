@@ -31,10 +31,15 @@ import {
   JournalSourceTypeOptions,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { accountingDateSchema } from "../../shared/calendar-date";
 import entryDetail from "../[entryId]/get/definition";
 
 const CoaJournalListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CoaJournalListWidget })),
+);
+
+const journalDateSchema = accountingDateSchema.transform((date) =>
+  date.toISOString().slice(0, 10),
 );
 
 const JournalCollectionControls = lazyWidget(() =>
@@ -105,7 +110,7 @@ const fields = customWidgetObject({
       description: "journalList.dateFrom.description" as const,
       placeholder: "journalList.dateFrom.placeholder" as const,
       columns: 6,
-      schema: z.string().optional(),
+      schema: journalDateSchema.optional(),
     }),
     dateTo: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
@@ -114,7 +119,7 @@ const fields = customWidgetObject({
       description: "journalList.dateTo.description" as const,
       placeholder: "journalList.dateTo.placeholder" as const,
       columns: 6,
-      schema: z.string().optional(),
+      schema: journalDateSchema.optional(),
     }),
     page: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,

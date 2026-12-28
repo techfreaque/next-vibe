@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Buchungsjournal als CSV",
   description:
     "Exportiere gebuchte Journalzeilen samt Stornos für ein Unternehmen in einer Währung.",
+  search: "Buchungsnummer, Beschreibung oder Referenz",
   company: "Unternehmen",
   currency: "Währung",
   currencyHint: "Gib einen dreistelligen Währungscode ein, zum Beispiel EUR.",

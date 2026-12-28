@@ -154,6 +154,7 @@ function useJournalExport(enabled: boolean): {
             ...(dateTo ? { dateTo: new Date(`${dateTo}T00:00:00.000Z`) } : {}),
             ...(parsedStatus.success ? { status: parsedStatus.data } : {}),
             ...(parsedSource.success ? { sourceType: parsedSource.data } : {}),
+            search: form.getValues("search"),
           }
         : undefined,
     });

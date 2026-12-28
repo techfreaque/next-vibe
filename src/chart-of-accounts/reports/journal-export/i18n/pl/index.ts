@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Eksport dziennika do CSV",
   description:
     "Pobierz zaksięgowane pozycje dziennika wraz z korektami dla jednej firmy i waluty.",
+  search: "Numer zapisu, opis lub numer referencyjny",
   company: "Firma",
   currency: "Waluta",
   currencyHint: "Wpisz trzyliterowy kod waluty, np. EUR.",

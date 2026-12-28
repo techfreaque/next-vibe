@@ -68,6 +68,7 @@ describe("Journal export period scope", () => {
 
       const filters = new URLSearchParams({
         "arg.companyId": companyId,
+        "arg.search": "Demo_50%",
         "arg.periodId": periodId,
         "arg.dateFrom": "2023-02-12",
         "arg.status": JournalEntryStatus.POSTED,
@@ -113,6 +114,7 @@ describe("Journal export period scope", () => {
       );
       const scope = new URL(page.url()).searchParams;
       expect(scope.get("arg.companyId")).toBe(companyId);
+      expect(scope.get("arg.search")).toBe("Demo_50%");
       expect(scope.get("arg.periodId")).toBe(periodId);
       expect(scope.get("arg.dateFrom")?.slice(0, 10)).toBe("2023-02-12");
       expect(scope.get("arg.dateTo")?.slice(0, 10)).toBe("2023-03-31");

@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Esportazione CSV del giornale",
   description:
     "Esporta le righe contabilizzate e i relativi storni per un’azienda e una valuta.",
+  search: "Numero di registrazione, descrizione o riferimento",
   company: "Azienda",
   currency: "Valuta",
   currencyHint: "Inserisci un codice valuta di tre lettere, per esempio EUR.",

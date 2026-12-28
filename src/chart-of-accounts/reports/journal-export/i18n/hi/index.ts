@@ -3,6 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "जर्नल CSV एक्सपोर्ट",
   description: "एक कंपनी और मुद्रा की पोस्ट हुई जर्नल लाइनें, उलटाव समेत, एक्सपोर्ट करें।",
+  search: "प्रविष्टि क्रमांक, विवरण या संदर्भ",
   company: "कंपनी",
   currency: "मुद्रा",
   currencyHint: "तीन अक्षर का मुद्रा कोड डालें, जैसे EUR।",

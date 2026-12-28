@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Export CSV du journal",
   description:
     "Exportez les écritures comptabilisées et leurs contrepassations pour une entreprise et une devise.",
+  search: "Numéro d’écriture, libellé ou référence",
   company: "Entreprise",
   currency: "Devise",
   currencyHint: "Saisissez un code de devise à trois lettres, par exemple EUR.",

@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Exportar livro diário em CSV",
   description:
     "Exporte as partidas dos lançamentos efetivados, incluindo estornos, para uma empresa e uma moeda.",
+  search: "Número do lançamento, descrição ou referência",
   company: "Empresa",
   currency: "Moeda",
   currencyHint: "Informe o código de três letras da moeda, como EUR.",

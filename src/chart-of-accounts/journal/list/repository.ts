@@ -4,19 +4,7 @@
 
 import "server-only";
 
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gte,
-  ilike,
-  inArray,
-  lte,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -35,6 +23,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { journalEntries, journalEntryLines } from "../../db";
 import { LineType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { journalSelection } from "../../shared/journal-selection";
 import type {
   CoaJournalListRequestOutput,
   CoaJournalListResponseOutput,
@@ -87,41 +76,12 @@ export class CoaJournalListRepository {
         }
       }
 
-      const conditions =
+      const where = and(
         companyIds.length === 1
-          ? [eq(journalEntries.companyId, companyIds[0])]
-          : [inArray(journalEntries.companyId, companyIds)];
-
-      if (data.periodId) {
-        conditions.push(eq(journalEntries.periodId, data.periodId));
-      }
-      if (data.status) {
-        conditions.push(eq(journalEntries.status, data.status));
-      }
-      if (data.sourceType) {
-        conditions.push(eq(journalEntries.sourceType, data.sourceType));
-      }
-      if (data.dateFrom) {
-        conditions.push(gte(journalEntries.date, new Date(data.dateFrom)));
-      }
-      if (data.dateTo) {
-        conditions.push(lte(journalEntries.date, new Date(data.dateTo)));
-      }
-      const searchTerm = data.search?.trim();
-      if (searchTerm) {
-        const pattern = `%${searchTerm.replace(/[\\%_]/g, "\\$&")}%`;
-        const searchCondition = or(
-          ilike(journalEntries.entryNumber, pattern),
-          ilike(journalEntries.description, pattern),
-          ilike(journalEntries.memo, pattern),
-          sql`${journalEntries.sourceId}::text ilike ${pattern}`,
-        );
-        if (searchCondition) {
-          conditions.push(searchCondition);
-        }
-      }
-
-      const where = and(...conditions);
+          ? eq(journalEntries.companyId, companyIds[0])
+          : inArray(journalEntries.companyId, companyIds),
+        journalSelection(data),
+      );
 
       const [{ value: totalCount }] = await db
         .select({ value: count() })

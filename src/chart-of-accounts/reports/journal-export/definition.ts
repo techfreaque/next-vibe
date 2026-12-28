@@ -102,6 +102,18 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.enum(JournalSourceTypeDB).optional(),
       }),
+      search: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "search",
+        schema: z.string().trim().max(120).optional(),
+      }),
+      searchOut: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "search",
+        schema: z.string().optional(),
+        hidden: true,
+      }),
       companyIdOut: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "company",
