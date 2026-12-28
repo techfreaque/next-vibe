@@ -1846,7 +1846,7 @@ export const ENV_KEYS = [
       group: "media",
       keyUrl: "https://app.edenai.run/user/settings#api",
       check: {
-        url: "https://api.edenai.run/v2/cost_management/credits/",
+        url: "https://api.edenai.run/v3/credits",
         method: "GET",
         auth: "bearer",
       },

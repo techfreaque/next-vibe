@@ -26,7 +26,7 @@ AGENTS.md is the project-wide guide for every coding agent. Instance-specific fa
 6. **No raw `fetch()`.** Own endpoints: `useEndpoint` hooks in components and CLI widgets, `RouteExecuteRepository.runInProcessTyped({ definition, input, urlPathParams, instanceId, user, locale })` server-side, `sendTestRequest` in tests. Pre-login bootstrap only via `RemoteTransport` (`src/vibe/remote-connection/transport.ts`). Third-party APIs get `// oxlint-disable-next-line restricted/no-raw-fetch -- external API`.
 7. **Never pin user-visible text to one locale.** Store stable ids or translation keys; translate at display time in the viewer's locale.
 8. **Every endpoint gets a widget.** One `widget.tsx` handles all platforms. Read `docs/patterns/widget.md` first.
-9. **Never link `/tools/*` pages** from the product, site, emails, docs or `llms.txt`. Tool pages are admin surfaces, not destinations; build a proper page instead.
+9. **Keep `/tools/*` links in admin surfaces and admin-only emails.** In admin emails, link directly to the tool with its record or filter filled in. Use dedicated product pages in customer emails, public pages, docs and `llms.txt`.
 10. **Fix what you find.** Type error, broken import, dead code, inconsistent pattern: fix it now. Flag only large architectural changes.
 
 ## Where Is What

@@ -79,6 +79,7 @@
                     "FEEDBACK": "subject.feedback",
                     "COMPLAINT": "subject.complaint",
                     "PARTNERSHIP": "subject.partnership",
+                    "INVESTMENT": "subject.investment",
                     "OTHER": "subject.other"
                   }
                 },
@@ -95,6 +96,7 @@
                   "FEEDBACK": "subject.feedback",
                   "COMPLAINT": "subject.complaint",
                   "PARTNERSHIP": "subject.partnership",
+                  "INVESTMENT": "subject.investment",
                   "OTHER": "subject.other"
                 },
                 "options": [
@@ -109,6 +111,7 @@
                   "subject.feedback",
                   "subject.complaint",
                   "subject.partnership",
+                  "subject.investment",
                   "subject.other"
                 ]
               }
@@ -164,6 +167,10 @@
             {
               "value": "subject.partnership",
               "label": "subject.partnership"
+            },
+            {
+              "value": "subject.investment",
+              "label": "subject.investment"
             },
             {
               "value": "subject.other",
@@ -11758,6 +11765,97 @@
                   },
                   "type": "transform"
                 }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "plannedChange": {
+          "type": "text",
+          "label": "Kapan Anda ingin mengganti paket?",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "currency": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "amountMinor": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          {}
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "plan": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.plan.subscription": "enums.plan.subscription",
+                          "enums.plan.plus": "enums.plan.plus",
+                          "enums.plan.pro": "enums.plan.pro",
+                          "enums.plan.ultra": "enums.plan.ultra"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.plan.subscription": "enums.plan.subscription",
+                        "enums.plan.plus": "enums.plan.plus",
+                        "enums.plan.pro": "enums.plan.pro",
+                        "enums.plan.ultra": "enums.plan.ultra"
+                      },
+                      "options": [
+                        "enums.plan.subscription",
+                        "enums.plan.plus",
+                        "enums.plan.pro",
+                        "enums.plan.ultra"
+                      ]
+                    },
+                    "at": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "quoteKey": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
               }
             },
             "type": "optional"
@@ -28343,6 +28441,51 @@
                 },
                 "schemaType": "primitive"
               },
+              "standardName": {
+                "type": "text",
+                "hidden": true,
+                "label": "Nama",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "dreams": "dreams",
+                              "autopilot": "autopilot",
+                              "mama": "mama",
+                              "subagents": "subagents"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "dreams": "dreams",
+                            "autopilot": "autopilot",
+                            "mama": "mama",
+                            "subagents": "subagents"
+                          },
+                          "options": [
+                            "dreams",
+                            "autopilot",
+                            "mama",
+                            "subagents"
+                          ]
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "sortOrder": {
                 "type": "text",
                 "label": "Urutan tampil",
@@ -29949,6 +30092,51 @@
                     "type": "string"
                   },
                   "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "standardKind": {
+                "type": "text",
+                "hidden": true,
+                "label": "Nama",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "dreams": "dreams",
+                              "autopilot": "autopilot",
+                              "mama": "mama",
+                              "subagents": "subagents"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "dreams": "dreams",
+                            "autopilot": "autopilot",
+                            "mama": "mama",
+                            "subagents": "subagents"
+                          },
+                          "options": [
+                            "dreams",
+                            "autopilot",
+                            "mama",
+                            "subagents"
+                          ]
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true
