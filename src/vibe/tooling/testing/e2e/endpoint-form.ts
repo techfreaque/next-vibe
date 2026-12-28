@@ -464,6 +464,26 @@ export class EndpointForm<TEndpoint extends CreateApiEndpointAny> {
     return call;
   }
 
+  /**
+   * Wait until the form is shown, or until the page's own read was refused: a
+   * tool page then shows a notice in the form's place. Waiting for the form
+   * alone passed only while the refusal came after the first paint.
+   */
+  async waitUntilReady(timeout: number): Promise<void> {
+    const shown = this.root.waitFor({ state: "visible", timeout });
+    if (this.endpoint.method !== Methods.GET) {
+      await shown;
+      return;
+    }
+    await Promise.race([
+      shown,
+      this.recorder.waitFor(0, timeout).then((call) =>
+        // The states resolveToolPageState answers with "unavailable".
+        call && [401, 403, 404].includes(call.status) ? undefined : shown,
+      ),
+    ]);
+  }
+
   /** The form owning this endpoint's fields (`[data-hydrated]` root). */
   get root(): Locator {
     // `[data-hydrated]` is set by <Form> only once React owns it, so a visible

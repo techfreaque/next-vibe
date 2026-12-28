@@ -449,10 +449,7 @@ export function useE2E(
                 if (openOptions.ready) {
                   await openOptions.ready(page);
                 } else if (form.hasInputs) {
-                  await form.root.waitFor({
-                    state: "visible",
-                    timeout: E2E_HYDRATION_TIMEOUT_MS,
-                  });
+                  await form.waitUntilReady(E2E_HYDRATION_TIMEOUT_MS);
                 } else {
                   await page.waitForLoadState("networkidle", {
                     timeout: E2E_HYDRATION_TIMEOUT_MS,
