@@ -3,9 +3,49 @@ import { expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
 
 import { installGlobalErrorListeners } from "./global-error-listeners";
+import { OperationalOutcome } from "./operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
-it("names the page lifecycle reason on a resource check that pagehide ended", () => {
+/** jsdom marks every dispatched event as made by a script. */
+const browserEvents = new WeakSet<Event>();
+
+/** The page's own report of a failed load. */
+function fireBrowserError(page: JSDOM, target: HTMLElement): void {
+  const event = new page.window.Event("error");
+  browserEvents.add(event);
+  target.dispatchEvent(event);
+}
+
+function withBrowserEvents(page: JSDOM): void {
+  const listen = page.window.addEventListener.bind(page.window);
+  page.window.addEventListener = (
+    type: string,
+    handler: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void =>
+    listen(
+      type,
+      (event: Event) => {
+        const seen = browserEvents.has(event)
+          ? new Proxy(event, {
+              get: (of, key) =>
+                key === "isTrusted" ? true : Reflect.get(of, key, of),
+            })
+          : event;
+        if (typeof handler === "function") {
+          handler(seen);
+        } else {
+          handler.handleEvent(seen);
+        }
+      },
+      options,
+    );
+}
+
+/** Runs `run` in a page with our listeners; returns the rows they logged. */
+function rowsOfPage(
+  run: (page: JSDOM) => void,
+): { message: string; context: LoggerMetadata }[] {
   const page = new JSDOM("<!doctype html><html><body></body></html>", {
     url: "https://example.com/en-US/story",
   });
@@ -55,27 +95,10 @@ it("names the page lifecycle reason on a resource check that pagehide ended", ()
     vibe: () => undefined,
   };
   try {
+    withBrowserEvents(page);
     installGlobalErrorListeners(logger);
-    const image = page.window.document.createElement("img");
-    image.src = "https://example.com/images/badges/devhub.svg";
-    page.window.document.body.append(image);
-    image.dispatchEvent(new page.window.Event("error"));
-    page.window.dispatchEvent(
-      Object.assign(new page.window.Event("pagehide"), { persisted: false }),
-    );
-    expect(rows).toContainEqual(
-      expect.objectContaining({
-        message: "Resource failed to load: <img>",
-        context: expect.objectContaining({
-          resourceLoadContext: expect.objectContaining({
-            lifecycle: expect.objectContaining({
-              reason: "teardown",
-              pagehideAfterFailureMs: expect.any(Number),
-            }),
-          }),
-        }),
-      }),
-    );
+    run(page);
+    return rows;
   } finally {
     keys.forEach((key, index) => {
       const descriptor = saved[index];
@@ -86,4 +109,41 @@ it("names the page lifecycle reason on a resource check that pagehide ended", ()
       }
     });
   }
+}
+
+// One page for both: the listeners are installed once per process.
+it("reports a load the browser failed with its lifecycle reason, and script-made error events once as what they are", () => {
+  const rows = rowsOfPage((page) => {
+    const badge = (src: string): HTMLImageElement => {
+      const image = page.window.document.createElement("img");
+      image.src = src;
+      page.window.document.body.append(image);
+      return image;
+    };
+    for (const src of ["data:image/svg+xml,<svg/>", "/images/badges/a.svg"]) {
+      badge(src).dispatchEvent(new page.window.Event("error"));
+    }
+    fireBrowserError(page, badge("/images/badges/devhub.svg"));
+    page.window.dispatchEvent(
+      Object.assign(new page.window.Event("pagehide"), { persisted: false }),
+    );
+  });
+  expect(rows).toEqual([
+    {
+      message: OperationalOutcome.SCRIPT_MADE_LOAD_ERROR,
+      context: expect.objectContaining({ tag: "img" }),
+    },
+    {
+      message: "Resource failed to load: <img>",
+      context: expect.objectContaining({
+        resource: "/images/badges/devhub.svg",
+        resourceLoadContext: expect.objectContaining({
+          lifecycle: expect.objectContaining({
+            reason: "teardown",
+            pagehideAfterFailureMs: expect.any(Number),
+          }),
+        }),
+      }),
+    },
+  ]);
 });

@@ -2695,12 +2695,49 @@ export function isRecoveredSameOriginEdgeImage(details: {
   );
 }
 
+/** Pages where a script's own error events were recorded already. */
+const scriptMadeErrorPages = new WeakSet<Document>();
+
+/**
+ * Only the browser knows whether a load failed, and its events are trusted. A
+ * script can fire `error` on any element (prod 1QeZgWzBuk0k-VjB and
+ * W02o2NYy06N3aZDj 2026-12-28: automated visits did so on every footer badge,
+ * also on lazy images that were never requested, on embedded data: images and
+ * on badges whose whole body had arrived). If such an image is broken too, the
+ * browser reports that with an event of its own. Recorded once per page.
+ */
+function isScriptMadeLoadError(
+  logger: EndpointLogger,
+  event: Event,
+  target: HTMLElement,
+): boolean {
+  if (event.isTrusted) {
+    return false;
+  }
+  if (!scriptMadeErrorPages.has(target.ownerDocument)) {
+    scriptMadeErrorPages.add(target.ownerDocument);
+    const image = target instanceof HTMLImageElement ? target : null;
+    logger.info(OperationalOutcome.SCRIPT_MADE_LOAD_ERROR, {
+      tag: target.tagName.toLowerCase(),
+      element: describeElement(target),
+      ...(image && {
+        imageComplete: image.complete,
+        imageDecoded: image.complete && image.naturalWidth > 0,
+      }),
+    });
+  }
+  return true;
+}
+
 function handleWindowError(logger: EndpointLogger, event: Event): void {
   // Resource load failure (script/img/link/media): fires on the element,
   // reaches window only in the capture phase, and is not an ErrorEvent.
   if (!(event instanceof ErrorEvent)) {
     const target = event.target;
     if (target instanceof HTMLElement) {
+      if (isScriptMadeLoadError(logger, event, target)) {
+        return;
+      }
       const failedAt =
         typeof performance === "undefined" ? null : performance.now();
       const tag = target.tagName.toLowerCase();

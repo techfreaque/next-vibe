@@ -161,6 +161,28 @@ describe("page lifecycle", () => {
     });
   });
 
+  it("classifies a request the unload cut as teardown also when its failure arrives after pagehide", () => {
+    const page = fakePage();
+    const startedAt = page.now();
+    page.advance(765);
+    page.fire("pagehide", false);
+    page.advance(9);
+    const failedAt = page.now();
+    expect(page.lifecycle.lifecycleCause({ startedAt, failedAt })).toEqual({
+      reason: "teardown",
+      evidence: { failureAfterPagehideMs: 9 },
+    });
+    // Started after the pagehide, or the page came back: not this unload.
+    expect(
+      page.lifecycle.lifecycleCause({ startedAt: failedAt, failedAt }),
+    ).toBeNull();
+    page.fire("pageshow", true);
+    page.advance(5);
+    expect(
+      page.lifecycle.lifecycleCause({ startedAt, failedAt: page.now() }),
+    ).toBeNull();
+  });
+
   it("keeps a failure 1.5 s before pagehide unexplained unless the browser cancelled the load", () => {
     const page = fakePage();
     const startedAt = page.now();

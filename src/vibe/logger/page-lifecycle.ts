@@ -359,6 +359,22 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
       }
     }
 
+    // The page was already unloading when the operation ended: the browser
+    // cut it, however the request itself was doing (prod g94ezCHrj-4u6DOD: the
+    // body of a 200 broke 9 ms after pagehide). A cached page runs again and
+    // settles its own failures, so only a page that never came back counts.
+    if (
+      pagehide?.persisted === false &&
+      pagehide.at >= startedAt &&
+      pagehide.at < failedAt &&
+      (lastAt.get("pageshow") ?? -1) < pagehide.at
+    ) {
+      return {
+        reason: "teardown",
+        evidence: { failureAfterPagehideMs: failedAt - pagehide.at },
+      };
+    }
+
     const sleep = sleeps()
       .filter(
         (s) =>

@@ -63,6 +63,10 @@ export const OperationalOutcome = {
     "[TTS-PLAY] Autoplay blocked by the browser, tap-to-play offered",
   LOCAL_MEDIA_FORMAT_UNSUPPORTED:
     "[media] Local file codec unsupported by the browser, file row shown",
+  // A script on the page sent out `error` events of its own. The browser did
+  // not report any failed load: its events are trusted, a script's never are.
+  SCRIPT_MADE_LOAD_ERROR:
+    "[browser] A script fired load error events the browser never reported",
   FOREIGN_SOURCELESS_IMAGE:
     "[browser] Injected image without a source failed to load",
   FOREIGN_SOURCELESS_MEDIA:
@@ -693,6 +697,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED,
   OperationalOutcome.TRANSLATOR_STYLESHEET_LOAD_FAILED,
   OperationalOutcome.TRANSLATOR_IMAGE_LOAD_FAILED,
+  OperationalOutcome.SCRIPT_MADE_LOAD_ERROR,
   OperationalOutcome.FOREIGN_SOURCELESS_IMAGE,
   OperationalOutcome.FOREIGN_SOURCELESS_MEDIA,
   OperationalOutcome.TTS_AUTOPLAY_BLOCKED,
