@@ -7,11 +7,14 @@ export const translations = {
   settings: {
     stripeAccountLabelHint: "A note for you. Customers do not see it.",
     invalidBic: "The BIC {{value}} is not correct. It has 8 or 11 characters.",
-    invalidIban: "The IBAN {{value}} is not correct. Compare it with your bank statement.",
-    noBankHint: "Customers cannot see where to transfer the money. Add the account holder and the IBAN.",
+    invalidIban:
+      "The IBAN {{value}} is not correct. Compare it with your bank statement.",
+    noBankHint:
+      "Customers cannot see where to transfer the money. Add the account holder and the IBAN.",
     noBankTitle: "Your invoices show no bank account",
     title: "Payment settings",
-    description: "How your customers pay: by bank transfer, online, or on a regular invoice.",
+    description:
+      "How your customers pay: by bank transfer, online, or on a regular invoice.",
     saveTitle: "Edit payment settings",
     saveSuccess: "Payment settings saved",
     loadSuccess: "Payment settings loaded",
@@ -28,7 +31,8 @@ export const translations = {
     onlinePaymentsPaused:
       "Pay-online links are off right now: no card provider for invoice payments is active. Customers pay by bank transfer to the account above.",
     recurringSection: "Recurring invoices",
-    recurringInvoicesEnabled: "Issue recurring invoices automatically on their date",
+    recurringInvoicesEnabled:
+      "Issue recurring invoices automatically on their date",
     saveAction: "Save settings",
     editAction: "Edit settings",
     notConfigured: "Not configured",

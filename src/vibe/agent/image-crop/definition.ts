@@ -284,14 +284,12 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        inputMediaUrl:
-          "https://example.com/photo.png",
+        inputMediaUrl: "https://example.com/photo.png",
         aspectRatio: "1:1",
         fit: "crop",
       },
       box: {
-        inputMediaUrl:
-          "https://example.com/photo.png",
+        inputMediaUrl: "https://example.com/photo.png",
         x: 120,
         y: 40,
         cropWidth: 800,
@@ -301,16 +299,14 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
-        imageUrl:
-          "https://example.com/cropped-image.webp",
+        imageUrl: "https://example.com/cropped-image.webp",
         width: 1536,
         height: 1536,
         sourceWidth: 1536,
         sourceHeight: 2048,
       },
       box: {
-        imageUrl:
-          "https://example.com/cropped-image.webp",
+        imageUrl: "https://example.com/cropped-image.webp",
         width: 800,
         height: 800,
         sourceWidth: 1536,

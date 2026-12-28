@@ -1,5 +1,6 @@
 "use client";
 
+import type { WidgetData } from "next-vibe/core/utils/json";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -10,7 +11,6 @@ import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import type { WidgetData } from "next-vibe/core/utils/json";
 import {
   formatDocDate,
   formatMoney,

@@ -8,12 +8,16 @@ export const translations: typeof enTranslations = {
   },
   settings: {
     stripeAccountLabelHint: "Une note pour vous. Les clients ne la voient pas.",
-    invalidBic: "Le BIC {{value}} n’est pas correct. Il compte 8 ou 11 caractères.",
-    invalidIban: "L’IBAN {{value}} n’est pas correct. Comparez-le avec votre relevé bancaire.",
-    noBankHint: "Les clients ne savent pas où virer l’argent. Ajoutez le titulaire et l’IBAN.",
+    invalidBic:
+      "Le BIC {{value}} n’est pas correct. Il compte 8 ou 11 caractères.",
+    invalidIban:
+      "L’IBAN {{value}} n’est pas correct. Comparez-le avec votre relevé bancaire.",
+    noBankHint:
+      "Les clients ne savent pas où virer l’argent. Ajoutez le titulaire et l’IBAN.",
     noBankTitle: "Vos factures n’indiquent aucun compte bancaire",
     title: "Réglages de paiement",
-    description: "Comment vos clients vous paient : par virement, en ligne ou par factures récurrentes.",
+    description:
+      "Comment vos clients vous paient : par virement, en ligne ou par factures récurrentes.",
     saveTitle: "Modifier les réglages de paiement",
     saveSuccess: "Paramètres enregistrés",
     loadSuccess: "Paramètres chargés",
@@ -31,7 +35,8 @@ export const translations: typeof enTranslations = {
     onlinePaymentsPaused:
       "Les liens de paiement en ligne sont coupés pour l'instant : aucun prestataire de carte n'encaisse les factures. Vos clients paient par virement sur le compte ci-dessus.",
     recurringSection: "Factures récurrentes",
-    recurringInvoicesEnabled: "Émettre automatiquement les factures récurrentes à leur date",
+    recurringInvoicesEnabled:
+      "Émettre automatiquement les factures récurrentes à leur date",
     saveAction: "Enregistrer",
     editAction: "Modifier les paramètres",
     notConfigured: "Non configuré",

@@ -13,11 +13,21 @@ import {
   CORTEX_SEARCH_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../../cortex/constants";
-import { type SkillToolConfigItem, SKILLS_LIST_ALIAS, tool } from "../../constants";
+import {
+  SKILLS_LIST_ALIAS,
+  type SkillToolConfigItem,
+  tool,
+} from "../../constants";
 import { FAVORITES_LIST_ALIAS } from "../../favorites/constants";
 
 const publish = [CORTEX_LIST_ALIAS, CORTEX_READ_ALIAS, CORTEX_WRITE_ALIAS];
-const edit = [...publish, CORTEX_EDIT_ALIAS, CORTEX_PIN_ALIAS, CORTEX_PROTECT_ALIAS, CORTEX_AUDIT_ALIAS];
+const edit = [
+  ...publish,
+  CORTEX_EDIT_ALIAS,
+  CORTEX_PIN_ALIAS,
+  CORTEX_PROTECT_ALIAS,
+  CORTEX_AUDIT_ALIAS,
+];
 
 // These capabilities fill a skill's allowlist only. Endpoint roles and folder
 // permissions still apply. Destructive tools need a separate explicit grant.

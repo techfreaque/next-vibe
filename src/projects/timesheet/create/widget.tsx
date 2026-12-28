@@ -3,8 +3,8 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetLocale,

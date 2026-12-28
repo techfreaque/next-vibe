@@ -9,9 +9,11 @@ export const translations = {
     plan: "Plan",
     why: "Why it happened",
     needs: "Needs you",
-    review: "Review the authorization in Payment risk. Confirm whether Whop captured it or is still holding it.",
+    review:
+      "Review the authorization in Payment risk. Confirm whether Whop captured it or is still holding it.",
     done: "No further action",
-    voidNext: "The authorization was cancelled. No card charge needs reversing.",
+    voidNext:
+      "The authorization was cancelled. No card charge needs reversing.",
     handled: "The authorization has been handled.",
   },
   title: "Whop payment holds",

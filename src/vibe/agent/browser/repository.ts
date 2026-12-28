@@ -455,7 +455,9 @@ type ChromeStatus = "ready" | "not-ready" | "missing";
 
 async function ensureChrome(logger: EndpointLogger): Promise<ChromeStatus> {
   if (requireTestPreload()) {
-    abortTest("Browser tools use the shared Chromium profile. Launch an isolated browser in tests.");
+    abortTest(
+      "Browser tools use the shared Chromium profile. Launch an isolated browser in tests.",
+    );
   }
   if (await isChromeReady()) {
     return "ready";

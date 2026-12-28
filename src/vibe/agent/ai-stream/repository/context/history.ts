@@ -30,11 +30,11 @@ import {
 import { fetchAncestorBranch } from "../core/tree-walk";
 import { stripAttachmentsFromMessages } from "./attachments";
 import { type MediaPreparation, toAiSdkMessages } from "./convert";
-import { attachInlineMedia } from "./inline-media";
 import {
   failedAttemptNote,
   fetchFailedAttemptCalls,
 } from "./failed-attempt-calls";
+import { attachInlineMedia } from "./inline-media";
 
 // ─── Stage: fetch (history DB/incognito, branch walk) ───
 // Full-history fetch (DB via MessagesRepository / passed incognito history) lives

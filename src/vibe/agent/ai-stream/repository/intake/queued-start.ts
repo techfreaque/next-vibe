@@ -26,8 +26,8 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import { chatMessages } from "../../../chat/db";
+import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import { emitSetupError } from "../errors/errors";
 
 /** The message a run answers that was taken from the queue. */

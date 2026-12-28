@@ -19,8 +19,8 @@ import type { ChatModelSelection } from "../ai-stream/models";
 import {
   type ChatModelOption,
   chatModelOptions,
-  getBestChatModel,
   filterChatModels,
+  getBestChatModel,
   isLegacyChatModel,
 } from "../ai-stream/models";
 import type {

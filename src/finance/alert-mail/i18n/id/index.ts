@@ -22,19 +22,23 @@ export const translations: typeof enTranslations = {
     unexplained: "Selisih tak terjelaskan",
     unavailable: "Saldo penyedia tidak dapat dibaca.",
     exhausted: "Penyedia menolak permintaan karena kuotanya habis.",
-    topUp: "Periksa saldo dan batas kunci API. Isi ulang saldo atau naikkan batas jika diperlukan.",
+    topUp:
+      "Periksa saldo dan batas kunci API. Isi ulang saldo atau naikkan batas jika diperlukan.",
   },
   action: "Yang perlu dilakukan",
   buyers: "Pembeli",
   paid: "Pembelian dibayar",
   declined: "Penolakan bank",
   sincePaid: "Jam sejak pembayaran terakhir",
-  margins: "Periksa harga dan tagihan penyedia yang paling besar pengaruhnya terhadap biaya.",
+  margins:
+    "Periksa harga dan tagihan penyedia yang paling besar pengaruhnya terhadap biaya.",
   spend: "Bandingkan pengeluaran terbaru penyedia dengan catatan pemakaian.",
   refunds: "Cari penyebab yang sama di balik pengembalian dana.",
-  disputes: "Buka pembayaran yang disengketakan dan periksa batas waktu tanggapan.",
+  disputes:
+    "Buka pembayaran yang disengketakan dan periksa batas waktu tanggapan.",
   cancellations: "Cari penyebab yang sama di balik pembatalan.",
   billing: "Bandingkan tagihan penyedia dengan catatan pemakaian.",
   checkout: "Periksa pembayaran kartu dan webhook pembayaran.",
-  checkoutDeclined: "Cari kesamaan pada pembelian yang belum selesai. Beberapa percobaan mencapai bank.",
+  checkoutDeclined:
+    "Cari kesamaan pada pembelian yang belum selesai. Beberapa percobaan mencapai bank.",
 };

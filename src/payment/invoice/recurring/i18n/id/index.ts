@@ -8,12 +8,16 @@ export const translations: typeof enTranslations = {
   },
   settings: {
     stripeAccountLabelHint: "Catatan untuk Anda. Pelanggan tidak melihatnya.",
-    invalidBic: "BIC {{value}} tidak benar. BIC terdiri dari 8 atau 11 karakter.",
-    invalidIban: "IBAN {{value}} tidak benar. Cocokkan dengan rekening koran Anda.",
-    noBankHint: "Pelanggan tidak tahu harus mentransfer ke mana. Tambahkan pemilik rekening dan IBAN.",
+    invalidBic:
+      "BIC {{value}} tidak benar. BIC terdiri dari 8 atau 11 karakter.",
+    invalidIban:
+      "IBAN {{value}} tidak benar. Cocokkan dengan rekening koran Anda.",
+    noBankHint:
+      "Pelanggan tidak tahu harus mentransfer ke mana. Tambahkan pemilik rekening dan IBAN.",
     noBankTitle: "Faktur Anda tidak mencantumkan rekening bank",
     title: "Pengaturan pembayaran",
-    description: "Cara pelanggan membayar Anda: transfer bank, online, atau faktur berulang.",
+    description:
+      "Cara pelanggan membayar Anda: transfer bank, online, atau faktur berulang.",
     saveTitle: "Ubah pengaturan pembayaran",
     saveSuccess: "Pengaturan pembayaran disimpan",
     loadSuccess: "Pengaturan pembayaran dimuat",
@@ -30,7 +34,8 @@ export const translations: typeof enTranslations = {
     onlinePaymentsPaused:
       "Tautan bayar online sedang nonaktif: belum ada penyedia kartu untuk pembayaran faktur. Pelanggan membayar lewat transfer ke rekening di atas.",
     recurringSection: "Faktur berulang",
-    recurringInvoicesEnabled: "Terbitkan faktur berulang otomatis pada tanggalnya",
+    recurringInvoicesEnabled:
+      "Terbitkan faktur berulang otomatis pada tanggalnya",
     saveAction: "Simpan pengaturan",
     editAction: "Edit pengaturan",
     notConfigured: "Belum diatur",

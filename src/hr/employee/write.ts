@@ -161,9 +161,7 @@ export async function prepareEmployeeValues(
       ? (stored?.startDate ?? null)
       : values.startDate;
   const endDate =
-    values.endDate === undefined
-      ? (stored?.endDate ?? null)
-      : values.endDate;
+    values.endDate === undefined ? (stored?.endDate ?? null) : values.endDate;
   if (startDate && endDate && endDate < startDate) {
     return hrInvalid(t("errors.invalidDates"));
   }

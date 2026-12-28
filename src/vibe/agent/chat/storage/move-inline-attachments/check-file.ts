@@ -7,8 +7,7 @@ import { fileTypeFromStart } from "../inline-media";
 
 const MAX_ENCODED_FILE_BYTES = 4 * Math.ceil(MAX_UPLOAD_BYTES / 3);
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
-const MEDIA_TYPE =
-  /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;
+const MEDIA_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;
 
 /** The names under which a file whose start is recognized can be stored. */
 const NAMES: readonly (readonly [string, RegExp])[] = [

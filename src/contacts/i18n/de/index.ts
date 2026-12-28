@@ -162,8 +162,7 @@ export const translations: typeof enTranslations = {
     },
     customerPaymentTermsDays: {
       label: "Zahlungsziel Kunde (Tage)",
-      description:
-        "Tage bis zur Fälligkeit einer Rechnung an diesen Kunden.",
+      description: "Tage bis zur Fälligkeit einer Rechnung an diesen Kunden.",
       placeholder: "14",
     },
     vendorPaymentTermsDays: {

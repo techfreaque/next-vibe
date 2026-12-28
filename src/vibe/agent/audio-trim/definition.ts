@@ -216,16 +216,14 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        inputAudioUrl:
-          "https://example.com/chapter-1.mp3",
+        inputAudioUrl: "https://example.com/chapter-1.mp3",
         startMs: 12500,
         endMs: 95000,
       },
     },
     responses: {
       default: {
-        audioUrl:
-          "https://example.com/trimmed-audio.mp3",
+        audioUrl: "https://example.com/trimmed-audio.mp3",
         durationSeconds: 82.5,
         durationMs: 82500,
         trimmedStartMs: 12500,

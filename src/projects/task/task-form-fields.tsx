@@ -14,13 +14,13 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
 import { TextArrayFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-array-field/widget";
-import type { JSX } from "react";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import type { JSX } from "react";
 
 import { ProjectTaskStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
-import type updateDefinition from "./[taskId]/update/definition";
 import type { TaskGetResponseOutput } from "./[taskId]/get/definition";
+import type updateDefinition from "./[taskId]/update/definition";
 import type createDefinition from "./create/definition";
 import type { taskEditableFields } from "./fields";
 

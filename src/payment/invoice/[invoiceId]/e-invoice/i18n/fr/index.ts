@@ -44,7 +44,8 @@ export const translations: typeof enTranslations = {
     groupInvoice: "Facture",
     groupCustomer: "Client",
     groupCompany: "Votre entreprise",
-    frozenHint: "Une facture émise ne change plus. Complétez ces informations pour les prochaines. Si le client a besoin de celle-ci au format électronique, annulez-la et émettez-la à nouveau.",
+    frozenHint:
+      "Une facture émise ne change plus. Complétez ces informations pour les prochaines. Si le client a besoin de celle-ci au format électronique, annulez-la et émettez-la à nouveau.",
     missingFrozen: "Cette facture a été émise sans ces informations",
     peppol: "Télécharger le XML Peppol",
     slovak: "Télécharger le XML eFaktúra",

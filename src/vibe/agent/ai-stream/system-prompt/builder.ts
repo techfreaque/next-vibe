@@ -43,8 +43,8 @@ import {
   folderProjectFragment,
 } from "../../chat/folders/system-prompt";
 import {
-  THREAD_MESSAGES_ALIAS,
   THREAD_MESSAGE_SEARCH_TOOL,
+  THREAD_MESSAGES_ALIAS,
 } from "../../chat/threads/[threadId]/messages/constants";
 import { THREAD_MEDIA_LIST_ALIAS } from "../../chat/threads/media/constants";
 import { carriedRulesRecorder } from "../../cortex/rules/record";

@@ -24,8 +24,8 @@ import { PAID_NET_CASH_PER_CREDIT_USD } from "@/products/constants";
 
 import {
   ApiProvider,
-  getProviderFundingFactor,
   getListedSettlementFactor,
+  getProviderFundingFactor,
   providerUsdToCredits,
 } from "./models";
 
@@ -269,10 +269,8 @@ export const MEDIA_MODEL_COST_EVIDENCE: readonly MediaModelCostEvidence[] = [
 /** Revenue (net cash) the platform keeps per USD of listed provider tariff. */
 export function revenuePerTariffUsd(apiProvider: ApiProvider): number {
   return (
-    providerUsdToCredits(
-      getListedSettlementFactor(apiProvider),
-      apiProvider,
-    ) * PAID_NET_CASH_PER_CREDIT_USD
+    providerUsdToCredits(getListedSettlementFactor(apiProvider), apiProvider) *
+    PAID_NET_CASH_PER_CREDIT_USD
   );
 }
 

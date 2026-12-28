@@ -68,8 +68,7 @@ export function assessMediaRequest(params: {
   } = params;
   const attachedMedia = getAttachmentMedia(attachments);
   const needsAttachmentSupport =
-    !!model &&
-    attachedMedia.some((media) => !modelInputs.includes(media));
+    !!model && attachedMedia.some((media) => !modelInputs.includes(media));
   const canBridgeAttachments = attachedMedia.every(
     (media) => acceptedMedia[media],
   );

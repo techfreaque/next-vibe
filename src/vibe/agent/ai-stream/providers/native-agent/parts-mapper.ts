@@ -15,11 +15,11 @@ import type {
 } from "@ai-sdk/provider";
 
 import {
+  addUsage,
   emptyUsage,
   type NativeEvent,
   type NativeTurnStatus,
   type NativeUsage,
-  addUsage,
 } from "../../../coding-agent/runtime/native-events";
 import { truncate } from "./seed-transcript";
 import { type NativeCli, nativeToolName } from "./tool-name";

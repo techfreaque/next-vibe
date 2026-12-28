@@ -110,8 +110,10 @@ export const translations: typeof enTranslations = {
     automatedSignups: "Inscriptions automatisées",
     automatedSignupsHint:
       "Comprises dans les inscriptions. De nombreux comptes en une heure avec le même navigateur obsolète, sans aucune activité sur la page",
-    bridgeWithoutAutomated: "La comparaison ne tient pas compte des inscriptions automatisées.",
-    visitorToSignupHint: "Inscriptions hors automatisées, divisées par les visites humaines",
+    bridgeWithoutAutomated:
+      "La comparaison ne tient pas compte des inscriptions automatisées.",
+    visitorToSignupHint:
+      "Inscriptions hors automatisées, divisées par les visites humaines",
     visitorToSignupNoVisits: "Aucune visite enregistrée sur cette période",
     botsExcludedChip: "{{count}} visites de bots exclues",
     coverageUnknownChip:

@@ -12,12 +12,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation } from "../i18n";
 
 /** One SSE chunk of an OpenRouter chat completion with audio output. */

@@ -30,8 +30,11 @@ export function projectPgliteLocation(
   path: string,
   root: string,
 ): ProjectPgliteLocation | null {
-  const atlas = path === join(root, LEGACY_ATLAS_DB) || path === join(root, ATLAS_DB_PATH);
-  const hermes = path === join(root, LEGACY_HERMES_DB) || path === join(root, HERMES_DB_PATH);
+  const atlas =
+    path === join(root, LEGACY_ATLAS_DB) || path === join(root, ATLAS_DB_PATH);
+  const hermes =
+    path === join(root, LEGACY_HERMES_DB) ||
+    path === join(root, HERMES_DB_PATH);
   if (!atlas && !hermes) {
     return null;
   }
@@ -39,7 +42,11 @@ export function projectPgliteLocation(
   return {
     path: join(root, atlas ? ATLAS_DB_PATH : HERMES_DB_PATH),
     legacyPath: join(root, atlas ? LEGACY_ATLAS_DB : LEGACY_HERMES_DB),
-    holdPath: join(root, LOCAL_STATE_DIR, `${atlas ? LEGACY_ATLAS_DB : LEGACY_HERMES_DB}.hold-move`),
+    holdPath: join(
+      root,
+      LOCAL_STATE_DIR,
+      `${atlas ? LEGACY_ATLAS_DB : LEGACY_HERMES_DB}.hold-move`,
+    ),
   };
 }
 
@@ -49,7 +56,7 @@ export function projectPgliteUrl(url: string, root: string): string {
   return pathToFileURL(
     location && existsSync(location.holdPath) && existsSync(location.legacyPath)
       ? location.legacyPath
-      : location?.path ?? path,
+      : (location?.path ?? path),
   ).href;
 }
 
@@ -71,8 +78,12 @@ export function renameClosedPgliteDirectory(
 ): Error | undefined {
   if (
     !lstatSync(source, { throwIfNoEntry: false })?.isDirectory() ||
-    !lstatSync(join(source, "PG_VERSION"), { throwIfNoEntry: false })?.isFile() ||
-    !lstatSync(join(source, "global", "pg_control"), { throwIfNoEntry: false })?.isFile() ||
+    !lstatSync(join(source, "PG_VERSION"), {
+      throwIfNoEntry: false,
+    })?.isFile() ||
+    !lstatSync(join(source, "global", "pg_control"), {
+      throwIfNoEntry: false,
+    })?.isFile() ||
     lstatSync(join(source, "postmaster.pid"), { throwIfNoEntry: false }) ||
     lstatSync(destination, { throwIfNoEntry: false })
   ) {

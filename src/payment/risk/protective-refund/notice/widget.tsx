@@ -36,10 +36,7 @@ export function RefundNoticeListWidget(): JSX.Element {
   });
   return (
     <WidgetShell>
-      <WidgetHeader
-        title={t("list.title")}
-        subtitle={t("list.description")}
-      />
+      <WidgetHeader title={t("list.title")} subtitle={t("list.description")} />
       <FormAlertWidget field={{}} />
       {data?.cases.length === 0 && (
         <P className="m-0 text-sm">{t("list.empty")}</P>
@@ -97,10 +94,7 @@ export function RefundNoticeSettleWidget({
           <UuidFieldWidget fieldName="caseId" field={children.caseId} />
           <SelectFieldWidget fieldName="action" field={children.action} />
           {action !== NoticeAction.RESEND && (
-            <TextFieldWidget
-              fieldName="messageId"
-              field={children.messageId}
-            />
+            <TextFieldWidget fieldName="messageId" field={children.messageId} />
           )}
           <SubmitButtonWidget<typeof definitions.POST>
             field={children.submit}

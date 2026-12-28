@@ -62,7 +62,14 @@ export async function seedWalletFixture(
     ).success,
   ).toBe(true);
   const own = await CreditRepository.reserveModelRequest(
-    { user, apiProvider: undefined, model, desired: 3, minimum: 3, nativeRun: run },
+    {
+      user,
+      apiProvider: undefined,
+      model,
+      desired: 3,
+      minimum: 3,
+      nativeRun: run,
+    },
     logger,
     creditsT,
     defaultLocale,
@@ -153,10 +160,7 @@ export async function settleLiveWalletFixture(
  * the price from before the paid price steps, so they are debited less.
  */
 function expectDebitsPay(
-  debits: Pick<
-    typeof creditTransactions.$inferSelect,
-    "amount" | "metadata"
-  >[],
+  debits: Pick<typeof creditTransactions.$inferSelect, "amount" | "metadata">[],
   listed: number,
 ): void {
   const debited = (free: boolean): number =>

@@ -1,7 +1,4 @@
-import {
-  type DirectLaneResult,
-  skipsHtmlConversion,
-} from "./direct-fetch";
+import { type DirectLaneResult, skipsHtmlConversion } from "./direct-fetch";
 import { botChallengeMarker } from "./direct-first";
 
 /** Visible text an early direct answer needs before it replaces the scraper. */

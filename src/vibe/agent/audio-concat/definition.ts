@@ -161,8 +161,7 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
-        audioUrl:
-          "https://example.com/joined-audio.mp3",
+        audioUrl: "https://example.com/joined-audio.mp3",
         durationSeconds: 412.6,
         clipCount: 2,
       },

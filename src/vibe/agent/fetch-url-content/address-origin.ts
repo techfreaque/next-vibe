@@ -163,7 +163,10 @@ export function addressOrigin(
   const found = from(patterns.address);
   return found
     ? { addressOrigin: found }
-    : { addressOrigin: "nowhere", hostOrigin: from(patterns.host) ?? "nowhere" };
+    : {
+        addressOrigin: "nowhere",
+        hostOrigin: from(patterns.host) ?? "nowhere",
+      };
 }
 
 const DEAD_ADDRESS_OUTCOME = {
@@ -180,7 +183,10 @@ const DEAD_ADDRESS_OUTCOME = {
 /** Counts one address that leads nowhere (404, 410, unknown host) by source. */
 export function countDeadAddress(
   evidence: AddressOriginEvidence,
-  detail: { targetHost: string | null | undefined; statusCode: number | undefined },
+  detail: {
+    targetHost: string | null | undefined;
+    statusCode: number | undefined;
+  },
   logger: EndpointLogger,
 ): void {
   logger.info(DEAD_ADDRESS_OUTCOME[evidence.addressOrigin], {

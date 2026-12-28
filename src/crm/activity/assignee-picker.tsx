@@ -76,7 +76,9 @@ export function ActivityAssigneePicker({
 
   return (
     <Div className="min-w-0 space-y-2">
-      <Label htmlFor={id} className="flex min-h-5 items-center">{text.label}</Label>
+      <Label htmlFor={id} className="flex min-h-5 items-center">
+        {text.label}
+      </Label>
       <Select
         value={selection}
         disabled={!companyId || !read?.data}
@@ -101,17 +103,11 @@ export function ActivityAssigneePicker({
               {text.self}
             </SelectItem>
           )}
-          <SelectItem
-            value={UNASSIGNED}
-            label={text.unassigned}
-          >
+          <SelectItem value={UNASSIGNED} label={text.unassigned}>
             {text.unassigned}
           </SelectItem>
           {members.map((member) => {
-            const name =
-              member.name ??
-              member.email ??
-              text.placeholder;
+            const name = member.name ?? member.email ?? text.placeholder;
             return (
               <SelectItem
                 key={member.userId}

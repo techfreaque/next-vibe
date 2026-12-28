@@ -2,8 +2,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { z } from "zod";
 
 import {
-  ChatModelId,
   chatModelDefinitions,
+  ChatModelId,
   chatModelOptionsIndex,
   isChatModelId,
 } from "../ai-stream/models";

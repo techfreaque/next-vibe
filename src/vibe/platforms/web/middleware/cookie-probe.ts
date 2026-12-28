@@ -47,9 +47,7 @@ export function answerLostCookieProbe(
   createEndpointLogger(false, defaultLocale).info(
     OperationalOutcome.GUEST_COOKIES_NOT_SENT,
     {
-      [OUTCOME_DIMENSION_KEY]: refusedDimension(
-        describeHttpCaller(request),
-      ),
+      [OUTCOME_DIMENSION_KEY]: refusedDimension(describeHttpCaller(request)),
       cookieHeaderPresent: request.headers.has("cookie"),
     },
   );

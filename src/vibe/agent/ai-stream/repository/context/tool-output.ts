@@ -31,7 +31,10 @@ import { AUDIO_GEN_TOOL_NAME } from "../../../music-generation/constants";
 import { VIDEO_GEN_TOOL_NAME } from "../../../video-generation/constants";
 import type { ChatModelOption } from "../../models";
 import { resolveImageMediaType } from "./image-media-type";
-import { boundToolResultForModel, toolResultCharLimit } from "./tool-result-bound";
+import {
+  boundToolResultForModel,
+  toolResultCharLimit,
+} from "./tool-result-bound";
 
 // ─── Stage: shape tool results (media-aware buildToolResultOutput) ───
 

@@ -44,7 +44,8 @@ export const translations: typeof enTranslations = {
     groupInvoice: "Rechnung",
     groupCustomer: "Kunde",
     groupCompany: "Ihr Unternehmen",
-    frozenHint: "Eine ausgestellte Rechnung ändert sich nicht mehr. Ergänzen Sie die Angaben für die nächsten Rechnungen. Braucht der Kunde diese als E-Rechnung, stornieren Sie sie und stellen Sie sie neu aus.",
+    frozenHint:
+      "Eine ausgestellte Rechnung ändert sich nicht mehr. Ergänzen Sie die Angaben für die nächsten Rechnungen. Braucht der Kunde diese als E-Rechnung, stornieren Sie sie und stellen Sie sie neu aus.",
     missingFrozen: "Diese Rechnung wurde ohne diese Angaben ausgestellt",
     peppol: "Peppol-XML herunterladen",
     slovak: "eFaktúra-XML herunterladen",

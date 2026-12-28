@@ -1,4 +1,3 @@
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
 import { coreClientEnv } from "next-vibe/core/env-client";
@@ -6,6 +5,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatLocaleDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { success } from "next-vibe/core/route/response.schema";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { isValidEnumValue } from "next-vibe/unified-ui/_shared/enum";
 import type { ReactElement, ReactNode } from "react";
 import { z } from "zod";

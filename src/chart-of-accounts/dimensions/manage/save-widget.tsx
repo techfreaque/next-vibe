@@ -29,8 +29,8 @@ import {
   useWorkspaceCompany,
 } from "@/companies/_shared/workspace-company-context";
 
-import definitions from "./definition";
 import { ChoiceField } from "./choice-field";
+import definitions from "./definition";
 
 /** One form for a cost centre or an assignment rule, new or existing. */
 export function DimensionsSaveWidget({

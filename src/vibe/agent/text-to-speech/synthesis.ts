@@ -13,7 +13,6 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
-import { recordUndeliveredEdenReceipt } from "../models/eden-ai-receipts";
 import { FIXTURE_REPLAY_HEADER } from "../ai-stream/testing/fetch-cache";
 import { concatMp3, parseMp3 } from "../audio-concat/mp3";
 import { agentEnv } from "../env";
@@ -29,6 +28,7 @@ import {
   parseEdenAiCost,
   parseEdenAiTtsProviderModel,
 } from "../models/eden-ai";
+import { recordUndeliveredEdenReceipt } from "../models/eden-ai-receipts";
 import { ApiProvider, filterRoleModels } from "../models/models";
 import { isDeliveredMediaUrl } from "../shared/delivered-media";
 import { parseBase64DataUri } from "../shared/media-generation";

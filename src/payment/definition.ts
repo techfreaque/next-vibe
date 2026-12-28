@@ -33,7 +33,9 @@ import {
 import { scopedTranslation } from "./i18n";
 
 const PaymentInfoWidget = lazyWidget(() =>
-  import("./payment-info-widget").then((module) => ({ default: module.PaymentInfoWidget })),
+  import("./payment-info-widget").then((module) => ({
+    default: module.PaymentInfoWidget,
+  })),
 );
 
 /**

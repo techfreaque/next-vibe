@@ -29,12 +29,12 @@ import {
   parseAimlapiEndUserBlockUntil,
 } from "../../shared/aimlapi-guard";
 import { MediaJobPoll } from "../../shared/media-job-poll";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation, type VideoGenerationT } from "../i18n";
 import { withPendingVideoJob } from "./pending-job";
 

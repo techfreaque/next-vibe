@@ -206,16 +206,13 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        imageUrl:
-          "https://example.com/cover.png",
-        audioUrl:
-          "https://example.com/chapter-1.mp3",
+        imageUrl: "https://example.com/cover.png",
+        audioUrl: "https://example.com/chapter-1.mp3",
       },
     },
     responses: {
       default: {
-        videoUrl:
-          "https://example.com/image-audio-video.mp4",
+        videoUrl: "https://example.com/image-audio-video.mp4",
         durationSeconds: 412.6,
         width: 1024,
         height: 1024,

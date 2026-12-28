@@ -95,7 +95,8 @@ export const translations: typeof enTranslations = {
     openDocument: "Abrir documento",
     hide: "Ocultar",
     show: "Mostrar",
-    uncheckedHint: "Foram lançados sem os dados fiscais, por exemplo por importação. Os valores estão na declaração. Compare o IVA com o documento original.",
+    uncheckedHint:
+      "Foram lançados sem os dados fiscais, por exemplo por importação. Os valores estão na declaração. Compare o IVA com o documento original.",
     unchecked: "Não foi possível verificar sozinho: {{count}}",
     differences: "Não batem: {{count}}",
     allGood: "Todos os documentos batem com a contabilidade.",
@@ -254,7 +255,8 @@ export const translations: typeof enTranslations = {
       "A empresa não tem número fiscal (Steuernummer) cadastrado. Adicione-o nas configurações da empresa antes do envio pelo ELSTER.",
     customerVatIds:
       "{{count}} faturas de clientes sem número de IVA entram na seção D.2.",
-    unmappedRates: "{{count}} valores usam uma taxa de IVA sem linha nesta declaração. Eles faltam nos números abaixo.",
+    unmappedRates:
+      "{{count}} valores usam uma taxa de IVA sem linha nesta declaração. Eles faltam nos números abaixo.",
     b32Required:
       "O IVA deduzido de faturas simplificadas chegou a 3.000 EUR. Liste as faturas por fornecedor na seção B.3.2 antes do envio.",
   },

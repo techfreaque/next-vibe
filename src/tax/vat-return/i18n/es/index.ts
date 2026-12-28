@@ -90,7 +90,8 @@ export const translations: typeof enTranslations = {
     openDocument: "Abrir documento",
     hide: "Ocultar",
     show: "Mostrar",
-    uncheckedHint: "Se contabilizaron sin sus datos fiscales, por ejemplo al importarlos. Sus importes están en la declaración. Compara el IVA con el documento original.",
+    uncheckedHint:
+      "Se contabilizaron sin sus datos fiscales, por ejemplo al importarlos. Sus importes están en la declaración. Compara el IVA con el documento original.",
     unchecked: "No se pudieron comprobar solos: {{count}}",
     differences: "No cuadran: {{count}}",
     allGood: "Todos los documentos coinciden con la contabilidad.",
@@ -254,7 +255,8 @@ export const translations: typeof enTranslations = {
       "La empresa no tiene un número fiscal configurado. Añádalo antes de exportar.",
     customerVatIds:
       "{{count}} facturas a clientes sin NIF-IVA se declaran en D.2.",
-    unmappedRates: "{{count}} importes llevan un tipo de IVA que no tiene casilla en esta declaración. Faltan en las cifras de abajo.",
+    unmappedRates:
+      "{{count}} importes llevan un tipo de IVA que no tiene casilla en esta declaración. Faltan en las cifras de abajo.",
     b32Required:
       "El IVA deducido de facturas simplificadas ha llegado a 3.000 EUR. Detállelas por proveedor en B.3.2 antes de presentar.",
   },

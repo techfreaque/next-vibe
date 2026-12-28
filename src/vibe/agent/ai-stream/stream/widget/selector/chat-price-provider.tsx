@@ -176,7 +176,10 @@ export function ChatPriceProvider({
   const { basis, holdsPicture } = useMemo(() => {
     const leafId = messages && shownLeafId(messages, leafMessageId);
     if (!messages || !leafId) {
-      return { basis: { turns: [], promptTokens: undefined }, holdsPicture: false };
+      return {
+        basis: { turns: [], promptTokens: undefined },
+        holdsPicture: false,
+      };
     }
     const branch = shownBranch(messages, leafId);
     return {
@@ -199,8 +202,7 @@ export function ChatPriceProvider({
   const attachesPicture = useChatInputStore((state) =>
     state.attachments.some((file) => file.type.startsWith("image/")),
   );
-  const needsPictureRoute =
-    enabled && (attachesPicture || holdsPicture);
+  const needsPictureRoute = enabled && (attachesPicture || holdsPicture);
   const priceRoute = useCallback(
     (modelId: string): ChatModelOption | undefined =>
       user && availability && isChatModelId(modelId)

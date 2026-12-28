@@ -407,8 +407,7 @@ export function inspectWhopRefunds(
     (payment.dispute_alerted_at && !flaggedForRefund) ||
     (payment.substatus &&
       (WHOP_DISPUTED_SUBSTATUSES.has(payment.substatus) ||
-        (WHOP_INQUIRY_SUBSTATUSES.has(payment.substatus) &&
-          !flaggedForRefund)))
+        (WHOP_INQUIRY_SUBSTATUSES.has(payment.substatus) && !flaggedForRefund)))
   ) {
     return {
       state: "unsupported",

@@ -5,6 +5,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
@@ -12,7 +13,6 @@ import {
   useWidgetNavigation,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { type JSX, type ReactNode, useMemo } from "react";

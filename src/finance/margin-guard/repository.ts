@@ -337,7 +337,9 @@ export class FinanceMarginGuardRepository {
   /** Match settled attempts and owner receipts to actual wallet captures. */
   private static async walletCosts(
     coverage: readonly WalletCoverage[],
-  ): Promise<Map<string, { absorbed: number; reported: number; ownerUsage: number }>> {
+  ): Promise<
+    Map<string, { absorbed: number; reported: number; ownerUsage: number }>
+  > {
     const attempts = providerGenerationAttempts;
     const ownerProvider = sql<string>`substr(${agentUsageLedger.source}, length('api-key:') + 1)`;
     const ownerCoverage = coverage.map(({ apiProviders, periods }) => ({
@@ -479,7 +481,8 @@ export class FinanceMarginGuardRepository {
       const model = entry(row.apiProvider, row.modelId);
       model.absorbedCostUsd += row.absorbedUsd;
       model.absorbedAttempts += row.attempts;
-      model.ownerUsageUsd = (model.ownerUsageUsd ?? 0) + (row.ownerUsageUsd ?? 0);
+      model.ownerUsageUsd =
+        (model.ownerUsageUsd ?? 0) + (row.ownerUsageUsd ?? 0);
       model.ownerUsageRecords =
         (model.ownerUsageRecords ?? 0) + (row.ownerUsageRecords ?? 0);
     }

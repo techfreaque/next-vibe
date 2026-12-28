@@ -23,6 +23,7 @@ import { v4 as uuidv4 } from "uuid";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { selectLiveHistory, walkBranch } from "../../../chat/live-history";
+import { scopedTranslation as noticeTranslation } from "../../compaction/i18n";
 import type { ChatModelId, ChatModelOption } from "../../models";
 import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import type { AiStreamT } from "../../stream/i18n";
@@ -47,8 +48,6 @@ import {
   runCompactingLLM,
   withCompactingPreservationRules,
 } from "./core";
-import type { DecideCompaction } from "./notice";
-import { scopedTranslation as noticeTranslation } from "../../compaction/i18n";
 import { keptMessageIds } from "./kept-messages";
 import {
   buildMidStreamCompactedMessages,
@@ -61,6 +60,7 @@ import {
   RECENT_TURNS_TO_KEEP,
   unansweredAfterCompacting,
 } from "./mid-stream-partition";
+import type { DecideCompaction } from "./notice";
 
 function estimateTokens(message: ModelMessage): number {
   return estimateModelMessageTokens([message]);

@@ -9,11 +9,14 @@ export const translations: typeof enTranslations = {
   settings: {
     stripeAccountLabelHint: "Una nota para usted. Los clientes no la ven.",
     invalidBic: "El BIC {{value}} no es correcto. Tiene 8 u 11 caracteres.",
-    invalidIban: "El IBAN {{value}} no es correcto. Compárelo con su extracto bancario.",
-    noBankHint: "Los clientes no ven a dónde transferir el dinero. Añada el titular y el IBAN.",
+    invalidIban:
+      "El IBAN {{value}} no es correcto. Compárelo con su extracto bancario.",
+    noBankHint:
+      "Los clientes no ven a dónde transferir el dinero. Añada el titular y el IBAN.",
     noBankTitle: "Sus facturas no muestran ninguna cuenta bancaria",
     title: "Ajustes de cobro",
-    description: "Cómo le pagan sus clientes: por transferencia, en línea o con facturas recurrentes.",
+    description:
+      "Cómo le pagan sus clientes: por transferencia, en línea o con facturas recurrentes.",
     saveTitle: "Editar ajustes de cobro",
     saveSuccess: "Configuración guardada",
     loadSuccess: "Configuración cargada",
@@ -30,7 +33,8 @@ export const translations: typeof enTranslations = {
     onlinePaymentsPaused:
       "Los enlaces de pago online están desactivados: ahora mismo no hay ningún proveedor de tarjetas para cobrar facturas. Tus clientes pagan por transferencia a la cuenta de arriba.",
     recurringSection: "Facturas recurrentes",
-    recurringInvoicesEnabled: "Emitir las facturas recurrentes automáticamente en su fecha",
+    recurringInvoicesEnabled:
+      "Emitir las facturas recurrentes automáticamente en su fecha",
     saveAction: "Guardar configuración",
     editAction: "Editar ajustes",
     notConfigured: "Sin configurar",

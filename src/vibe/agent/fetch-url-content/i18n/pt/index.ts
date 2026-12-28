@@ -153,8 +153,7 @@ export const translations: typeof enTranslations = {
         network: {
           timeout:
             "A conexão com o site excedeu o tempo limite. Use outra fonte ou tente novamente mais tarde.",
-          dns:
-            "Nenhum site foi encontrado neste endereço. Não tente adivinhar outro: pesquise o site ou confira como o link foi escrito.",
+          dns: "Nenhum site foi encontrado neste endereço. Não tente adivinhar outro: pesquise o site ou confira como o link foi escrito.",
           tls: "Não foi possível estabelecer uma conexão segura com o site. Confira a URL ou use outra fonte.",
           reset:
             "A conexão com o site foi interrompida. Use outra fonte ou tente novamente mais tarde.",

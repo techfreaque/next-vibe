@@ -20,7 +20,7 @@ import {
 import { excludePeriodClosing } from "@/finance/supplier-evidence/monthly";
 
 import type { BudgetAccountType } from "./enum";
-import { ledgerUnitsToCents, centsToMajor, resolveAccountKind } from "./model";
+import { centsToMajor, ledgerUnitsToCents, resolveAccountKind } from "./model";
 import { MONTHS } from "./plan";
 
 /** Booked income and cost lines of a company in a time window. */

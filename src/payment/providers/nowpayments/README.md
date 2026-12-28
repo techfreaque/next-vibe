@@ -564,6 +564,7 @@ const session = await provider.createCheckoutSession(
 The reconciliation task requires a positive payout amount on the authenticated payment response. It grants the purchased credits multiplied by the received share of the coin quote. A subscription keeps its normal prepaid period and full renewal price. Annual subscriptions use the scaled monthly grant for the remaining months of that same invoice. Credit packs receive scaled permanent credits. Billing and email show the shortfall and direct buyers to support to arrange the remainder.
 
 Automatic grants apply when a payment first becomes partial following rollout, including payments on older invoices. Configure `NOWPAYMENTS_MANUAL_PARTIAL_CREDITS` with comma-separated `payment-id:credit-ledger-transaction-uuid` pairs for deposits already recorded as partial and compensated. Reconciliation checks the existing compensation receipt and its owner before recording the link. Historical links do not send a new email.
+
 - [ ] Implement payment status polling fallback
 - [ ] Add currency conversion display
 - [ ] Support for custom payment timeouts

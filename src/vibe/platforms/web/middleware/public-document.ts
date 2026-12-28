@@ -1,6 +1,6 @@
+import { isCreateKind } from "next-vibe/agent/media-studio/create-kinds";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
-import { isCreateKind } from "next-vibe/agent/media-studio/create-kinds";
 import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";
 
 export const DEGRADED_PUBLIC_DOCUMENT_HEADER = "x-vibe-leadless-document";

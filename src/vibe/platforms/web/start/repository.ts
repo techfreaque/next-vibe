@@ -15,8 +15,6 @@ import { loadavg } from "node:os";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { setTimeout as waitForTimer } from "node:timers/promises";
 
-import { allowProcessExit } from "../../../core/utils/allow-process-exit";
-
 // Also populates NEXT_PUBLIC_AGENT_* before runtime env patching.
 import { agentEnv } from "../../../agent/env";
 import { coreEnv } from "../../../core/env";
@@ -27,6 +25,7 @@ import {
   type ResponseType,
   success,
 } from "../../../core/route/response.schema";
+import { allowProcessExit } from "../../../core/utils/allow-process-exit";
 import { parseError } from "../../../core/utils/parse-error";
 import { databaseEnv, usesPglite } from "../../../database/env";
 import { readProcMeminfo } from "../../../database/health/repository";

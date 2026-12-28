@@ -98,7 +98,9 @@ async function handOver(
       sql`, `,
     )}
     ${sql.join(
-      parts.map(({ name }) => sql`SELECT id, kind, user_id, lead_id FROM ${name}`),
+      parts.map(
+        ({ name }) => sql`SELECT id, kind, user_id, lead_id FROM ${name}`,
+      ),
       sql` UNION ALL `,
     )}
   `);

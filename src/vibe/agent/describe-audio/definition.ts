@@ -152,8 +152,7 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        fileUrl:
-          "https://example.com/chapter-1.mp3",
+        fileUrl: "https://example.com/chapter-1.mp3",
         context: "Check for muffled sound, clipping and artifacts.",
       },
     },

@@ -240,9 +240,7 @@ export class ProjectStoryImportRepository {
         const source = await commitCortex(
           caller,
           async (store) => {
-            const add = (
-              path: string,
-            ): ReturnType<typeof store.put> =>
+            const add = (path: string): ReturnType<typeof store.put> =>
               store.put(path, CortexRevisionOperation.CREATE, (existing) =>
                 existing
                   ? this.problem(locale, "changed")
@@ -253,7 +251,10 @@ export class ProjectStoryImportRepository {
               .select({ id: cortexNodes.id })
               .from(cortexNodes)
               .where(
-                and(eq(cortexNodes.userId, ownerId), eq(cortexNodes.path, path)),
+                and(
+                  eq(cortexNodes.userId, ownerId),
+                  eq(cortexNodes.path, path),
+                ),
               );
             return await add(
               taken ? `${directory}/${randomUUID()}-${name}` : path,

@@ -1,1 +1,4 @@
-export { type InternalMailContent, renderInternalMail } from "./internal-mail.email";
+export {
+  type InternalMailContent,
+  renderInternalMail,
+} from "./internal-mail.email";

@@ -5,6 +5,7 @@ import { H2, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { CardLink, PageSection } from "@/_pages/story/_shared/marketing";
+
 import { searchTopicCopy, searchTopicLinkLabel } from "./copy";
 import { scopedTranslation } from "./i18n";
 import { isSearchTopicPath, SEARCH_TOPIC_LINKS } from "./paths";

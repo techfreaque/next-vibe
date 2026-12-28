@@ -8,7 +8,8 @@ export const translations: typeof enTranslations = {
   },
   pageRetry: {
     title: "Halaman ini butuh waktu lebih lama",
-    description: "Halaman akan dimuat ulang sendiri. Anda tidak perlu melakukan apa pun.",
+    description:
+      "Halaman akan dimuat ulang sendiri. Anda tidak perlu melakukan apa pun.",
     reload: "Muat sekarang",
   },
   formNotSent: {

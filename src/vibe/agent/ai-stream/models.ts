@@ -818,7 +818,10 @@ export function getChatModelSuccessorSuggestion(
   return successorId === modelId
     ? null
     : getBestChatModel(
-        { selectionType: ModelSelectionType.MANUAL, manualModelId: successorId },
+        {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: successorId,
+        },
         user,
         availability,
       );

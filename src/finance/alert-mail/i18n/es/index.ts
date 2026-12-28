@@ -22,19 +22,22 @@ export const translations: typeof enTranslations = {
     unexplained: "Diferencia sin explicar",
     unavailable: "No se pudo consultar el saldo del proveedor.",
     exhausted: "El proveedor rechaza las solicitudes porque se agotó su cuota.",
-    topUp: "Comprueba el saldo y el límite de la clave de API. Recarga el saldo o aumenta el límite si hace falta.",
+    topUp:
+      "Comprueba el saldo y el límite de la clave de API. Recarga el saldo o aumenta el límite si hace falta.",
   },
   action: "Qué hacer",
   buyers: "Compradores",
   paid: "Compras pagadas",
   declined: "Rechazos del banco",
   sincePaid: "Horas desde el último pago",
-  margins: "Revisa los precios y cargos de proveedores que más pesan en el coste.",
+  margins:
+    "Revisa los precios y cargos de proveedores que más pesan en el coste.",
   spend: "Compara el gasto reciente del proveedor con el registro de uso.",
   refunds: "Busca un motivo común en las devoluciones.",
   disputes: "Abre los pagos en disputa y comprueba los plazos de respuesta.",
   cancellations: "Busca un motivo común en las cancelaciones.",
   billing: "Compara la factura del proveedor con el registro de uso.",
   checkout: "Revisa el pago con tarjeta y los webhooks de pagos.",
-  checkoutDeclined: "Revisa qué tienen en común las compras sin terminar. Algunos intentos llegaron al banco.",
+  checkoutDeclined:
+    "Revisa qué tienen en común las compras sin terminar. Algunos intentos llegaron al banco.",
 };

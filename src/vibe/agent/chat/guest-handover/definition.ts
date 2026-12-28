@@ -33,7 +33,8 @@ const GuestHandoverKinds = ["studio", "folder", "chat"] as const;
 export type GuestHandoverKind = (typeof GuestHandoverKinds)[number];
 
 /** `kind:row id:visitor id`, as the result returns it. */
-const UNDO_KEY = /^(studio|folder|chat)(:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}){2}$/;
+const UNDO_KEY =
+  /^(studio|folder|chat)(:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}){2}$/;
 
 const { POST } = createEndpoint({
   scopedTranslation,

@@ -1,17 +1,17 @@
 export const dynamic = "force-dynamic";
 
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
-import type { JSX } from "react";
-
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
 import {
   studioData,
   studioHubModels,
   type StudioKindSummary,
   type StudioPageData,
 } from "next-vibe/agent/media-studio/studio-data";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import type { JSX } from "react";
+
 import { StudioHub } from "./hub-client";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;

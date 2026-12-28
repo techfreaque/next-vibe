@@ -56,7 +56,8 @@ export const translations = {
     },
     defaultTaxRate: {
       label: "VAT",
-      description: "Used on new quotes and invoices. As a decimal: 0.19 for 19%",
+      description:
+        "Used on new quotes and invoices. As a decimal: 0.19 for 19%",
       placeholder: "0.19",
     },
     categoryId: {

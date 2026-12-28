@@ -1,8 +1,6 @@
 import "server-only";
 
 import { and, eq } from "drizzle-orm";
-import { canManageCompanyDocuments } from "@/finance/document-company-scope";
-
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -18,6 +16,7 @@ import { accountNodes } from "@/chart-of-accounts/db";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 import { companyPaymentSettings } from "@/payment/db";
 
 import {

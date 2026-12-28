@@ -26,7 +26,9 @@ export function changeRow<Row extends { id: string }>(
     apply: () =>
       list.update((rows) => {
         before = rows.find((row) => row.id === id);
-        return rows.map((row) => (row.id === id ? { ...row, ...updates } : row));
+        return rows.map((row) =>
+          row.id === id ? { ...row, ...updates } : row,
+        );
       }),
     undo: () => {
       const shown = before;

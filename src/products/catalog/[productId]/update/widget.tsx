@@ -80,8 +80,7 @@ export function CatalogUpdateWidget({
       {
         name: chosen?.name ?? product.name,
         type:
-          chosen?.type ??
-          ProductTypeDB.find((value) => value === product.type),
+          chosen?.type ?? ProductTypeDB.find((value) => value === product.type),
         productDescription:
           chosen?.productDescription ?? product.description ?? undefined,
         sku: chosen?.sku ?? product.sku ?? undefined,

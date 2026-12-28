@@ -9,11 +9,14 @@ export const translations: typeof enTranslations = {
   settings: {
     stripeAccountLabelHint: "Eine Notiz für Sie. Kunden sehen sie nicht.",
     invalidBic: "Der BIC {{value}} stimmt nicht. Er hat 8 oder 11 Zeichen.",
-    invalidIban: "Die IBAN {{value}} stimmt nicht. Vergleichen Sie sie mit Ihrem Kontoauszug.",
-    noBankHint: "Kunden sehen nicht, wohin sie überweisen sollen. Tragen Sie Kontoinhaber und IBAN ein.",
+    invalidIban:
+      "Die IBAN {{value}} stimmt nicht. Vergleichen Sie sie mit Ihrem Kontoauszug.",
+    noBankHint:
+      "Kunden sehen nicht, wohin sie überweisen sollen. Tragen Sie Kontoinhaber und IBAN ein.",
     noBankTitle: "Auf Ihren Rechnungen steht kein Bankkonto",
     title: "Zahlungseinstellungen",
-    description: "Wie Ihre Kunden zahlen: per Überweisung, online oder über wiederkehrende Rechnungen.",
+    description:
+      "Wie Ihre Kunden zahlen: per Überweisung, online oder über wiederkehrende Rechnungen.",
     saveTitle: "Zahlungseinstellungen bearbeiten",
     saveSuccess: "Zahlungseinstellungen gespeichert",
     loadSuccess: "Zahlungseinstellungen geladen",
@@ -30,7 +33,8 @@ export const translations: typeof enTranslations = {
     onlinePaymentsPaused:
       "Online-Zahlungslinks sind gerade aus: Für Rechnungszahlungen ist kein Kartenanbieter aktiv. Kunden zahlen per Überweisung auf das Konto oben.",
     recurringSection: "Wiederkehrende Rechnungen",
-    recurringInvoicesEnabled: "Wiederkehrende Rechnungen am Stichtag automatisch ausstellen",
+    recurringInvoicesEnabled:
+      "Wiederkehrende Rechnungen am Stichtag automatisch ausstellen",
     saveAction: "Einstellungen speichern",
     editAction: "Einstellungen bearbeiten",
     notConfigured: "Nicht eingerichtet",

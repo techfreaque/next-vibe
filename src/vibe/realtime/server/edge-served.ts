@@ -37,7 +37,8 @@ const MINUTE_MS = 60_000;
 const FLUSH_MS = 10_000;
 const TTL_SECONDS = OUTAGE_EVIDENCE_TTL_MS / 1000;
 /** Counts older than this may be gone, so no longer window has a proof. */
-export const EDGE_SERVED_MAX_WINDOW_MINUTES = OUTAGE_EVIDENCE_TTL_MS / MINUTE_MS;
+export const EDGE_SERVED_MAX_WINDOW_MINUTES =
+  OUTAGE_EVIDENCE_TTL_MS / MINUTE_MS;
 
 /** Where the counts live; swapped in tests. */
 export interface EdgeServedStore {

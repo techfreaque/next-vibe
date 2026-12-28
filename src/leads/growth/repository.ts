@@ -16,8 +16,8 @@ import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
 import type { DeviceType } from "next-vibe/identity/lead/enum";
 import { firstVisitorOf } from "next-vibe/identity/lead/first-visitor";
-import { hasVisitObjection } from "next-vibe/identity/lead/visit-objection";
 import { parseLeadUserAgent } from "next-vibe/identity/lead/user-agent";
+import { hasVisitObjection } from "next-vibe/identity/lead/visit-objection";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
@@ -170,11 +170,7 @@ export class GrowthJourneyRepository {
           .from(leads)
           .where(eq(leads.id, leadId))
           .for("no key update");
-        if (
-          !lead ||
-          lead.isBot ||
-          (await hasVisitObjection([visitorId], tx))
-        ) {
+        if (!lead || lead.isBot || (await hasVisitObjection([visitorId], tx))) {
           return;
         }
         const resolvedDeviceType =

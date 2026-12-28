@@ -43,7 +43,8 @@ export const translations: typeof enTranslations = {
     groupInvoice: "Faktur",
     groupCustomer: "Pelanggan",
     groupCompany: "Perusahaan Anda",
-    frozenHint: "Faktur yang sudah terbit tidak berubah lagi. Lengkapi datanya untuk faktur berikutnya. Jika pelanggan memerlukan faktur ini sebagai e-faktur, batalkan lalu terbitkan ulang.",
+    frozenHint:
+      "Faktur yang sudah terbit tidak berubah lagi. Lengkapi datanya untuk faktur berikutnya. Jika pelanggan memerlukan faktur ini sebagai e-faktur, batalkan lalu terbitkan ulang.",
     missingFrozen: "Faktur ini terbit tanpa data berikut",
     peppol: "Unduh Peppol XML",
     slovak: "Unduh eFaktúra XML",

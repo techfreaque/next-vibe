@@ -31,7 +31,8 @@ export const translations: typeof enTranslations = {
   },
   reviewMail: {
     action: "Čo urobiť",
-    decide: "Otvorte kontrolu platieb a rozhodnite, ktoré platby ponechať a ktoré vrátiť.",
+    decide:
+      "Otvorte kontrolu platieb a rozhodnite, ktoré platby ponechať a ktoré vrátiť.",
     verifyOutcome: "Otvor spis platby a over zaznamenaný výsledok.",
     reviewList: "Platby na kontrolu",
     automaticRefunds: "Automatické vrátenia",

@@ -151,8 +151,7 @@ export const translations: typeof enTranslations = {
         network: {
           timeout:
             "Die Verbindung zur Website hat zu lange gedauert. Versuche es später erneut oder nutze eine andere Quelle.",
-          dns:
-            "Unter dieser Adresse wurde keine Website gefunden. Rate keine andere: Suche nach der Website oder prüfe die Schreibweise des Links.",
+          dns: "Unter dieser Adresse wurde keine Website gefunden. Rate keine andere: Suche nach der Website oder prüfe die Schreibweise des Links.",
           tls: "Zur Website konnte keine sichere Verbindung aufgebaut werden. Prüfe den Link oder nutze eine andere Quelle.",
           reset:
             "Die Verbindung zur Website wurde getrennt. Versuche es später erneut oder nutze eine andere Quelle.",

@@ -47,7 +47,13 @@ export async function readGatewayWallet(
   const logger = createEndpointLogger(false, defaultLocale);
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const pool = await CreditRepository.reserveModelRequest(
-    { user, apiProvider: undefined, model: ChatModelId.NATIVE_AGY_NEON, desired: 0, minimum: 0 },
+    {
+      user,
+      apiProvider: undefined,
+      model: ChatModelId.NATIVE_AGY_NEON,
+      desired: 0,
+      minimum: 0,
+    },
     logger,
     t,
     defaultLocale,
@@ -57,10 +63,17 @@ export async function readGatewayWallet(
       new Error("Could not read the synthetic credit pool"),
     );
   }
-  const balance = await CreditRepository.getBalance(user, logger, t, defaultLocale);
+  const balance = await CreditRepository.getBalance(
+    user,
+    logger,
+    t,
+    defaultLocale,
+  );
   if (!balance.success) {
     return Promise.reject(
-      new Error(`Could not read the synthetic wallet balance: ${balance.message}`),
+      new Error(
+        `Could not read the synthetic wallet balance: ${balance.message}`,
+      ),
     );
   }
   const usage = await db

@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 import {
+  COMPACTION_NOTICE_EVENT,
   type CompactionChoice,
   type CompactionNotice,
-  COMPACTION_NOTICE_EVENT,
 } from "../../agent/ai-stream/compaction-notice";
 import type { EndpointLogger } from "../../logger/types";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";

@@ -10,6 +10,7 @@ import { requirePublicFolderConsent } from "next-vibe/agent/chat/permissions/pub
 import { scopedTranslation as shareLinksScopedTranslation } from "next-vibe/agent/chat/threads/[threadId]/share-links/i18n";
 import { ShareLinksRepository } from "next-vibe/agent/chat/threads/[threadId]/share-links/repository";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { scopedTranslation } from "next-vibe/core/i18n/shared";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
@@ -20,8 +21,6 @@ import { P } from "next-vibe/ui/components/typography";
 import { notFound } from "next-vibe/ui/lib/not-found";
 import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
-
-import { scopedTranslation } from "next-vibe/core/i18n/shared";
 
 interface SharedTokenPageProps {
   params: Promise<{

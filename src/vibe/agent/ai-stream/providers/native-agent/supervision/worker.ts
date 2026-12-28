@@ -14,6 +14,7 @@ import {
   isPrivateFile,
   nativeSupervisionPaths,
 } from "./paths";
+import { descendantProcesses, endProcesses } from "./process-identity";
 import {
   clientFrameSchema,
   MAX_CONTROL_FRAME_BYTES,
@@ -25,7 +26,6 @@ import {
   type NativeTerminal,
   type SupervisedNativeRunner,
 } from "./protocol";
-import { descendantProcesses, endProcesses } from "./process-identity";
 import { NATIVE_TEST_LIFETIME_ARG } from "./test-lifetime";
 
 const MAX_CLIENTS = 32;

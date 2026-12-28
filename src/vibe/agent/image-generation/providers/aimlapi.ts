@@ -32,6 +32,7 @@ import {
   aimlapiGuard,
   parseAimlapiEndUserBlockUntil,
 } from "../../shared/aimlapi-guard";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { markMediaFailureLogged } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
 import {
@@ -39,7 +40,6 @@ import {
   readProviderResponseDate,
 } from "../../shared/provider-job-id";
 import { parseRetryAfterMs } from "../../shared/retry-after";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { parseAspectRatio } from "../aspect-ratio";
 import { scopedTranslation } from "../i18n";
 import {

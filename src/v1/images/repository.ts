@@ -10,7 +10,6 @@ import "server-only";
 
 import { createFixtureFetch } from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { retiredModelMessage } from "next-vibe/agent/models/retired-model-message";
 import {
   IMAGE_ASPECT_RATIOS,
   type ImageAspectRatio,
@@ -27,6 +26,7 @@ import { scopedTranslation as imageScopedTranslation } from "next-vibe/agent/ima
 import type { ImageGenModelOption } from "next-vibe/agent/image-generation/models";
 import { ImageGenerationRepository } from "next-vibe/agent/image-generation/repository";
 import { isModelOptionImageBased } from "next-vibe/agent/models/models";
+import { retiredModelMessage } from "next-vibe/agent/models/retired-model-message";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";

@@ -20,8 +20,8 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { CampaignType } from "@/messenger/accounts/enum";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
 import { chatMessages } from "../../chat/db";
@@ -49,10 +49,10 @@ import { WebSearchToolPriceFetcher } from "../model-prices/providers/web-search-
 import { toolPriceCatalogChanges } from "../model-prices/tool-prices";
 import { ApiProvider } from "../models";
 import {
+  EARLIER_SCANS_COMPARED,
   FIRST_SCAN_LOOKBACK_DAYS,
   HISTORY_LIMIT,
   LOOKBACK_MARGIN_HOURS,
-  EARLIER_SCANS_COMPARED,
   MODEL_CATALOG_REPORT_RECIPIENTS,
   OBSERVED_COST_MAX_ROWS,
   OBSERVED_COST_WINDOW_DAYS,
@@ -374,7 +374,11 @@ export class ModelCatalogScanRepository {
       let row = inserted;
       if (data.sendEmail) {
         const mailLocale = getInternalMailLocale();
-        const mail = buildModelCatalogScanMail(report, inserted.createdAt, mailLocale);
+        const mail = buildModelCatalogScanMail(
+          report,
+          inserted.createdAt,
+          mailLocale,
+        );
         const emailedTo: string[] = [];
         const errors: string[] = [];
         for (const to of MODEL_CATALOG_REPORT_RECIPIENTS) {

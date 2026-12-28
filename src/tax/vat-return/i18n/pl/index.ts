@@ -94,7 +94,8 @@ export const translations: typeof enTranslations = {
     openDocument: "Otwórz dokument",
     hide: "Ukryj",
     show: "Pokaż",
-    uncheckedHint: "Zaksięgowano je bez danych podatkowych, na przykład przy imporcie. Ich kwoty są w deklaracji. Porównaj VAT z oryginałem dokumentu.",
+    uncheckedHint:
+      "Zaksięgowano je bez danych podatkowych, na przykład przy imporcie. Ich kwoty są w deklaracji. Porównaj VAT z oryginałem dokumentu.",
     unchecked: "Nie udało się sprawdzić automatycznie: {{count}}",
     differences: "Nie zgadza się: {{count}}",
     allGood: "Wszystkie dokumenty zgadzają się z księgami.",
@@ -251,7 +252,8 @@ export const translations: typeof enTranslations = {
       "Firma nie ma wpisanego numeru podatkowego. Uzupełnij go w ustawieniach firmy przed eksportem.",
     customerVatIds:
       "{{count}} faktur dla klientów bez numeru VAT trafia do sekcji D.2.",
-    unmappedRates: "{{count}} kwot ma stawkę VAT, dla której w tej deklaracji nie ma pozycji. Brakuje ich w liczbach poniżej.",
+    unmappedRates:
+      "{{count}} kwot ma stawkę VAT, dla której w tej deklaracji nie ma pozycji. Brakuje ich w liczbach poniżej.",
     b32Required:
       "VAT odliczony z faktur uproszczonych osiągnął 3000 EUR. Przed złożeniem wykaż je w B.3.2 osobno dla każdego dostawcy.",
   },

@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
     plan: "Plan",
     why: "Powód",
     needs: "Wymagana interwencja",
-    review: "Sprawdź ryzyko płatności i ustal, czy Whop pobrał środki, czy nadal je blokuje.",
+    review:
+      "Sprawdź ryzyko płatności i ustal, czy Whop pobrał środki, czy nadal je blokuje.",
     done: "Dalsze działania zbędne",
     voidNext: "Blokada została zwolniona. Nie ma środków do zwrotu.",
     handled: "Blokada została rozpatrzona.",

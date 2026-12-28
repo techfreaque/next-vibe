@@ -16,6 +16,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { resolveWalletProviderApiKey } from "../../env";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import {
   markRetryableElsewhere,
   type SlowProviderJob,
@@ -26,7 +27,6 @@ import {
 } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
 import { extractModelsLabJobId } from "../../shared/provider-job-id";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { prepareInlineFrameImage } from "../../video-generation/providers/inline-frame-image";
 import {
   modelsLabImageDimensions,
@@ -35,11 +35,11 @@ import {
 } from "../aspect-ratio";
 import { scopedTranslation } from "../i18n";
 import { imageGenModelsAcceptingReference } from "../models";
-import { imageReferenceRefusal } from "../reference-refusal";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
 } from "../provider-error";
+import { imageReferenceRefusal } from "../reference-refusal";
 
 const modelsLabImageResponse = z.object({
   status: z.string(),

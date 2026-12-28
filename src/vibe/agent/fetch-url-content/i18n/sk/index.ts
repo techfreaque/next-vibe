@@ -152,8 +152,7 @@ export const translations: typeof enTranslations = {
         network: {
           timeout:
             "Web neodpovedal včas. Skús to neskôr alebo použi iný zdroj.",
-          dns:
-            "Na tejto adrese sa nenašiel žiadny web. Neskúšaj hádať inú: web vyhľadaj alebo skontroluj, či je odkaz napísaný správne.",
+          dns: "Na tejto adrese sa nenašiel žiadny web. Neskúšaj hádať inú: web vyhľadaj alebo skontroluj, či je odkaz napísaný správne.",
           tls: "Nepodarilo sa vytvoriť zabezpečené spojenie s webom. Skontroluj odkaz alebo použi iný zdroj.",
           reset:
             "Spojenie s webom sa prerušilo. Skús to neskôr alebo použi iný zdroj.",

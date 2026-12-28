@@ -403,8 +403,7 @@ export const translations: typeof enTranslations = {
     colTax: "IVA",
     colAmount: "Importo",
     refusedTitle: "Rifiutata",
-    receiptsMissing:
-      "Allegare almeno un giustificativo prima dell'invio.",
+    receiptsMissing: "Allegare almeno un giustificativo prima dell'invio.",
     blocked: "Questo passaggio al momento non è possibile per questa nota.",
   },
   errors: {

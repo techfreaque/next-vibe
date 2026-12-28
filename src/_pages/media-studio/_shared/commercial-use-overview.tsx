@@ -5,6 +5,8 @@
  * adds no legal wording of its own. Used on the /media-studio hub, the /media-studio tool pages and /models.
  */
 
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+import type { CommercialUseRow } from "next-vibe/agent/media-studio/studio-types";
 import {
   CommercialUse,
   type CommercialUseInfo,
@@ -26,8 +28,6 @@ import type { JSX } from "react";
 import { configScopedTranslation } from "@/env/i18n";
 
 import { scopedTranslation as termsTranslation } from "../../story/terms-of-service/i18n";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
-import type { CommercialUseRow } from "next-vibe/agent/media-studio/studio-types";
 
 /** Restricted first: that is what a buyer needs to see before using output. */
 const STATUS_ORDER = [

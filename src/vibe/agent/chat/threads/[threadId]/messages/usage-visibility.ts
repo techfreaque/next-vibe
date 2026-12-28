@@ -204,7 +204,11 @@ const PRIVATE_TURN_COST_KEYS = [
   "turnCreditLimit",
 ] as const;
 
-const NESTED_COST_KEYS = ["generatedMedia", "pipelineSteps", "variants"] as const;
+const NESTED_COST_KEYS = [
+  "generatedMedia",
+  "pipelineSteps",
+  "variants",
+] as const;
 
 function withoutNestedCost(value: WidgetData): WidgetData {
   if (Array.isArray(value)) {

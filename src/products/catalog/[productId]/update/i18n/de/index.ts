@@ -58,7 +58,8 @@ export const translations: typeof enTranslations = {
     },
     defaultTaxRate: {
       label: "MwSt.",
-      description: "Steht so auf neuen Angeboten und Rechnungen. Als Dezimalzahl: 0,19 für 19 %",
+      description:
+        "Steht so auf neuen Angeboten und Rechnungen. Als Dezimalzahl: 0,19 für 19 %",
       placeholder: "0,19",
     },
     categoryId: {

@@ -11,9 +11,11 @@ export const translations: typeof enTranslations = {
     plan: "Piano",
     why: "Motivo",
     needs: "Serve un intervento",
-    review: "Controlla il rischio del pagamento e verifica se Whop ha addebitato o mantiene l’importo bloccato.",
+    review:
+      "Controlla il rischio del pagamento e verifica se Whop ha addebitato o mantiene l’importo bloccato.",
     done: "Nessun altro intervento",
-    voidNext: "L’autorizzazione è stata annullata. Non c’è alcun addebito da stornare.",
+    voidNext:
+      "L’autorizzazione è stata annullata. Non c’è alcun addebito da stornare.",
     handled: "L’autorizzazione è stata gestita.",
   },
   title: "Autorizzazioni Whop in sospeso",

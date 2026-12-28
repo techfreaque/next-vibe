@@ -23,7 +23,6 @@ import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-d
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 
 import { TimeOffUnit } from "../../../enum";
-
 import { HrActionPage } from "../../../shared/action-page";
 import { useAmountLabel } from "../../../shared/widget-parts";
 import balanceDefinition from "../../balance/definition";

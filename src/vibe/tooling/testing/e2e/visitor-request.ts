@@ -57,9 +57,7 @@ export async function visitorRequest(
       const response = await fetch(target, {
         method,
         credentials: "same-origin",
-        ...(body === null
-          ? {}
-          : { headers: requestHeaders, body }),
+        ...(body === null ? {} : { headers: requestHeaders, body }),
       });
       return { status: response.status, text: await response.text() };
     },

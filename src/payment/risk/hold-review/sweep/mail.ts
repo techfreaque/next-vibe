@@ -1,6 +1,6 @@
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { scopedTranslation as productTranslation } from "@/products/i18n";

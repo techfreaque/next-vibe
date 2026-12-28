@@ -29,6 +29,7 @@ import {
   parseBase64DataUri,
   rejectMissingRemoteImage,
 } from "../../shared/media-generation";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
@@ -39,7 +40,6 @@ import {
   isDeadLinkKind,
 } from "../../shared/remote-media-reference";
 import { parseRetryAfterMs } from "../../shared/retry-after";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { parseAspectRatio } from "../aspect-ratio";
 import { ImageSize } from "../enum";
 import { scopedTranslation } from "../i18n";

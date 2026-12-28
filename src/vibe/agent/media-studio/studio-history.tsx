@@ -1,5 +1,6 @@
 "use client";
 
+import type { CreateKind } from "next-vibe/agent/media-studio/create-kinds";
 import { MEDIA_HISTORY_PAGE_SIZE } from "next-vibe/agent/media-studio/history/constants";
 import mediaHistoryDefinitions, {
   type MediaHistoryResponseOutput,
@@ -12,8 +13,6 @@ import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
-
-import type { CreateKind } from "next-vibe/agent/media-studio/create-kinds";
 
 const studioHistoryEndpoint = { GET: mediaHistoryDefinitions.GET };
 

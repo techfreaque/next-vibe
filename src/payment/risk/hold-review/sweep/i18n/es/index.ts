@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
     plan: "Plan",
     why: "Motivo",
     needs: "Requiere atención",
-    review: "Revisa el riesgo del pago y confirma si Whop hizo el cobro o sigue reteniendo el importe.",
+    review:
+      "Revisa el riesgo del pago y confirma si Whop hizo el cobro o sigue reteniendo el importe.",
     done: "Sin más acciones",
     voidNext: "Se anuló la autorización. No hay ningún cobro que devolver.",
     handled: "La autorización ya se gestionó.",

@@ -38,7 +38,10 @@ import {
   ownFilePathsOfCurrentChat,
   resolveMediaSource,
 } from "./media-generation";
-import { isMediaHtmlDocument, sharePageImageUrl } from "./remote-media-reference";
+import {
+  isMediaHtmlDocument,
+  sharePageImageUrl,
+} from "./remote-media-reference";
 
 export interface OwnMediaFile {
   bytes: Buffer;

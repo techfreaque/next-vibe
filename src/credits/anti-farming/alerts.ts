@@ -10,7 +10,6 @@
  * context, never scored.
  */
 
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import "server-only";
 
 import { and, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
@@ -18,6 +17,7 @@ import { coreEnv } from "next-vibe/core/env";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 

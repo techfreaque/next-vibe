@@ -315,7 +315,7 @@ export class RequestMedia {
       }
       const chars = base64Length(data);
       // The head is already in the text.
-      for (let start = HEAD_CHARS; start < chars; ) {
+      for (let start = HEAD_CHARS; start < chars;) {
         const end = Math.min(start + SLICE_CHARS, chars);
         offset += bytes.write(this.slice(data, start, end), offset, "latin1");
         turn += end - start;

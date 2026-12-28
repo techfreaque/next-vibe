@@ -7,12 +7,12 @@ import "server-only";
 import { createHmac } from "node:crypto";
 
 import { and, eq, isNull, sql } from "drizzle-orm";
+import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { VISITOR_PASS_COOKIE_NAME } from "@/env/constants";
 
 import { db } from "../../database";
 import type { EndpointLogger } from "../../logger/types";
-import type { NextRequest } from "next-vibe/ui/lib/request";
 import { identityEnv } from "../env";
 import { leads, visitorPassExchanges, visitorPassStart } from "./db";
 import { ipSubnetKey } from "./ip-key";
@@ -150,8 +150,7 @@ export async function resolveVisitor(
     logger.error("Visitor id used by a second browser after its exchange", {
       leadId,
       exchangedAt: facts?.exchange?.at.toISOString() ?? null,
-      sameNetwork:
-        facts?.exchange?.networkHash === evidence.client.networkHash,
+      sameNetwork: facts?.exchange?.networkHash === evidence.client.networkHash,
       sameBrowser: facts?.exchange?.browser === evidence.client.browser,
     });
   }

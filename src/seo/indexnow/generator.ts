@@ -28,11 +28,11 @@ import {
   writeGeneratedFile,
 } from "next-vibe/core/generators/shared/utils";
 
+import { GENERATED_DIR, getProjectRoot } from "@/env/paths";
 import {
   isSearchTopicPath,
   SEARCH_TOPIC_LINKS,
 } from "@/seo/search-topics/paths";
-import { GENERATED_DIR, getProjectRoot } from "@/env/paths";
 
 const OUTPUT_FILE = `${GENERATED_DIR}/seo/page-revisions.ts`;
 const PAGES_REL_DIR = "src/_pages";

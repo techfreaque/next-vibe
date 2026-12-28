@@ -29,8 +29,7 @@ export const translations: typeof enTranslations = {
     },
     sku: {
       label: "Referencia",
-      description:
-        "Tu propio código para este producto",
+      description: "Tu propio código para este producto",
       placeholder: "WD-001",
     },
     type: {

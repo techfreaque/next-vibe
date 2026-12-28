@@ -13,10 +13,10 @@ import { Div } from "next-vibe/ui/components/div";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 
 import { CardLink, PageSection } from "../../story/_shared/marketing";
 import { guideCards } from "../../story/blog/guide-cards";
-import type { BlogPostSlug } from "@/seo/blog-posts";
 import {
   COMPARE_HUB_PATH,
   PLATFORMS,

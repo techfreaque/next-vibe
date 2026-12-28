@@ -111,16 +111,18 @@ export async function listNoticeProblems(
     .innerJoin(users, eq(users.id, protectiveRefundCases.userId))
     .where(or(abandoned, bounced, notSent, unfinished))
     .orderBy(asc(protectiveRefundCases.createdAt));
-  return rows.map(({ caseId, userId, since, claimedAt, sentAt, completedAt }) => ({
-    caseId,
-    userId,
-    since,
-    reason: sentAt
-      ? NoticeProblem.BOUNCED
-      : claimedAt
-        ? NoticeProblem.ABANDONED
-        : completedAt
-          ? NoticeProblem.NOT_SENT
-          : NoticeProblem.UNFINISHED,
-  }));
+  return rows.map(
+    ({ caseId, userId, since, claimedAt, sentAt, completedAt }) => ({
+      caseId,
+      userId,
+      since,
+      reason: sentAt
+        ? NoticeProblem.BOUNCED
+        : claimedAt
+          ? NoticeProblem.ABANDONED
+          : completedAt
+            ? NoticeProblem.NOT_SENT
+            : NoticeProblem.UNFINISHED,
+    }),
+  );
 }

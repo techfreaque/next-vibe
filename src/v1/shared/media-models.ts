@@ -12,10 +12,10 @@ import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   filterImageGenModels,
   getImageGenModelById,
+  getImageModelRetirement,
   ImageGenModelId,
   type ImageGenModelOption,
   imageGenModelOptions,
-  getImageModelRetirement,
 } from "next-vibe/agent/image-generation/models";
 import {
   ApiProvider,
@@ -42,8 +42,8 @@ import {
 } from "next-vibe/agent/speech-to-text/models";
 import {
   getTtsEngineId,
-  TtsModelId,
   ttsModelDefinitions,
+  TtsModelId,
   type TtsModelOption,
   ttsModelOptions,
 } from "next-vibe/agent/text-to-speech/models";

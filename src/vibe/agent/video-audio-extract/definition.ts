@@ -183,14 +183,12 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        inputVideoUrl:
-          "https://example.com/chapter-1.mp4",
+        inputVideoUrl: "https://example.com/chapter-1.mp4",
       },
     },
     responses: {
       default: {
-        audioUrl:
-          "https://example.com/video-audio.m4a",
+        audioUrl: "https://example.com/video-audio.m4a",
         durationSeconds: 1106.4,
         codec: "aac",
         sourceCodec: "aac",

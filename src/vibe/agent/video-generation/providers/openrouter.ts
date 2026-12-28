@@ -25,6 +25,7 @@ import {
   isRetryablePollStatus,
   MediaJobPoll,
 } from "../../shared/media-job-poll";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
 import { pollDelay } from "../../shared/poll-delay";
 import {
@@ -32,7 +33,6 @@ import {
   normalizeProviderJobId,
   readProviderResponseDate,
 } from "../../shared/provider-job-id";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation } from "../i18n";
 import { prepareInlineFrameImage } from "./inline-frame-image";
 import { withPendingVideoJob } from "./pending-job";

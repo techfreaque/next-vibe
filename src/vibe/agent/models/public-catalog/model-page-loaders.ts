@@ -8,7 +8,6 @@
  * blog/products registries) into the browser bundle.
  */
 
-import type { FaqItem } from "@/seo/faq-structured-data";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
@@ -17,6 +16,8 @@ import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 import { permanentRedirect } from "next-vibe/ui/lib/redirect";
 
 import type { AnswerAverages } from "@/credits/answer-averages";
+import type { BlogPostSlug } from "@/seo/blog-posts";
+import type { FaqItem } from "@/seo/faq-structured-data";
 import {
   resolveV1ImageModel,
   resolveV1MusicModel,
@@ -25,7 +26,6 @@ import {
   resolveV1VideoModel,
 } from "@/v1/shared/media-models";
 
-import type { BlogPostSlug } from "@/seo/blog-posts";
 import { scopedTranslation } from "./i18n";
 import {
   buildModelHistoryView,
@@ -55,6 +55,7 @@ import {
   type MediaType,
 } from "./model-media-facts";
 import {
+  type BestForContent,
   bestForContent,
   chatModelBlogSlugs,
   chatModelFaq,
@@ -69,9 +70,8 @@ import {
   mediaModelMeta,
   mediaPlanPricing,
   type ModelLandingKey,
-  nearestRows,
   type NearestRow,
-  type BestForContent,
+  nearestRows,
   type PlanPricing,
   type RelatedModel,
 } from "./model-seo";

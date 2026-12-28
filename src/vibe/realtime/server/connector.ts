@@ -1039,14 +1039,14 @@ class WsConnection {
       }
 
       const synced = {
-          lastSyncedAt: new Date(),
-          updatedAt: new Date(),
-          syncCursors: updatedCursors,
-          pushCursors: updatedPushCursors,
-          // The peer stored our pushed snapshot — don't send it again.
-          ...(sendCapabilities
-            ? { sentCapabilitiesVersion: capabilityVersion }
-            : {}),
+        lastSyncedAt: new Date(),
+        updatedAt: new Date(),
+        syncCursors: updatedCursors,
+        pushCursors: updatedPushCursors,
+        // The peer stored our pushed snapshot — don't send it again.
+        ...(sendCapabilities
+          ? { sentCapabilitiesVersion: capabilityVersion }
+          : {}),
       };
       if (caps.length === 0) {
         await db

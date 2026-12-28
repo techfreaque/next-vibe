@@ -60,6 +60,7 @@ import {
   RESPONSE_SHAPE_METADATA_KEY,
   streamResponseSchema,
 } from "./shared/streaming-tool-call-processor";
+import { repairToolArguments } from "./shared/tool-args-repair";
 import {
   convertDeveloperToSystemMessages,
   convertToolMessagesToUserMessages,
@@ -69,7 +70,6 @@ import {
   type OpenAITool,
   parseToolCalls,
 } from "./shared/tool-calling-prompt-engineering";
-import { repairToolArguments } from "./shared/tool-args-repair";
 import { readUncensoredAiCostUsd } from "./shared/upstream-cost";
 
 /**

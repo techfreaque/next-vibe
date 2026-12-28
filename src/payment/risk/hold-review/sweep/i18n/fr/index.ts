@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
     plan: "Offre",
     why: "Motif",
     needs: "Intervention requise",
-    review: "Vérifiez le risque du paiement et confirmez si Whop a débité la carte ou maintient la réservation.",
+    review:
+      "Vérifiez le risque du paiement et confirmez si Whop a débité la carte ou maintient la réservation.",
     done: "Aucune autre action",
     voidNext: "L’autorisation a été annulée. Aucun débit à rembourser.",
     handled: "L’autorisation a été traitée.",

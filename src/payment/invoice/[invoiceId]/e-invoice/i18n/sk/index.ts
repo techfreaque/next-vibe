@@ -43,7 +43,8 @@ export const translations: typeof enTranslations = {
     groupInvoice: "Faktúra",
     groupCustomer: "Odberateľ",
     groupCompany: "Vaša firma",
-    frozenHint: "Vystavená faktúra sa už nemení. Doplňte údaje pre ďalšie faktúry. Ak odberateľ potrebuje túto ako e-faktúru, stornujte ju a vystavte znova.",
+    frozenHint:
+      "Vystavená faktúra sa už nemení. Doplňte údaje pre ďalšie faktúry. Ak odberateľ potrebuje túto ako e-faktúru, stornujte ju a vystavte znova.",
     missingFrozen: "Táto faktúra bola vystavená bez týchto údajov",
     peppol: "Stiahnuť XML Peppol",
     slovak: "Stiahnuť XML eFaktúry",

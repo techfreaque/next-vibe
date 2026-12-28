@@ -261,15 +261,13 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
-        imageUrl:
-          "https://example.com/combined-image.png",
+        imageUrl: "https://example.com/combined-image.png",
         width: 2048,
         height: 1024,
         imageCount: 2,
       },
       grid: {
-        imageUrl:
-          "https://example.com/combined-image.webp",
+        imageUrl: "https://example.com/combined-image.webp",
         width: 2064,
         height: 2064,
         imageCount: 4,

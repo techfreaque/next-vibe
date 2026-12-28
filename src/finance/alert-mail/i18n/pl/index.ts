@@ -22,7 +22,8 @@ export const translations: typeof enTranslations = {
     unexplained: "Niewyjaśniona różnica",
     unavailable: "Nie udało się odczytać salda u dostawcy.",
     exhausted: "Dostawca odrzuca wywołania, bo jego limit został wyczerpany.",
-    topUp: "Sprawdź saldo i limit klucza API, a w razie potrzeby doładuj konto lub podnieś limit.",
+    topUp:
+      "Sprawdź saldo i limit klucza API, a w razie potrzeby doładuj konto lub podnieś limit.",
   },
   action: "Co zrobić",
   buyers: "Kupujący",
@@ -36,5 +37,6 @@ export const translations: typeof enTranslations = {
   cancellations: "Sprawdź, czy rezygnacje miały wspólną przyczynę.",
   billing: "Porównaj rachunek dostawcy z rejestrem zużycia.",
   checkout: "Sprawdź płatność kartą i webhooki płatności.",
-  checkoutDeclined: "Sprawdź, co łączy niedokończone zakupy. Część prób dotarła do banku.",
+  checkoutDeclined:
+    "Sprawdź, co łączy niedokończone zakupy. Część prób dotarła do banku.",
 };

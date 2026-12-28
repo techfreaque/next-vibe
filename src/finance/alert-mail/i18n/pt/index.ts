@@ -22,7 +22,8 @@ export const translations: typeof enTranslations = {
     unexplained: "Diferença sem explicação",
     unavailable: "Não foi possível consultar o saldo do provedor.",
     exhausted: "O provedor está recusando chamadas porque sua cota acabou.",
-    topUp: "Confira o saldo e o limite da chave da API. Recarregue ou aumente o limite se necessário.",
+    topUp:
+      "Confira o saldo e o limite da chave da API. Recarregue ou aumente o limite se necessário.",
   },
   action: "O que fazer",
   buyers: "Compradores",
@@ -36,5 +37,6 @@ export const translations: typeof enTranslations = {
   cancellations: "Procure uma causa comum nos cancelamentos.",
   billing: "Compare a fatura do provedor com o registro de uso.",
   checkout: "Confira o pagamento com cartão e os webhooks de pagamento.",
-  checkoutDeclined: "Veja o que as compras pendentes têm em comum. Algumas tentativas chegaram ao banco.",
+  checkoutDeclined:
+    "Veja o que as compras pendentes têm em comum. Algumas tentativas chegaram ao banco.",
 };

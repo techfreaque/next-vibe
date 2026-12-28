@@ -35,10 +35,7 @@ function otherModelRule(
       : "use no other model: the user picked this one and nobody can approve a change here. Stop, and say in your answer what it cannot do and which model could, with its price";
 }
 
-function imageLine(
-  model: ImageGenModelOption,
-  someoneToAsk: boolean,
-): string {
+function imageLine(model: ImageGenModelOption, someoneToAsk: boolean): string {
   const created = getImagePromptLimit(model.id, false);
   if (!model.inputs.includes("image")) {
     const edit = someoneToAsk
@@ -94,9 +91,7 @@ export function mediaModelsNote(params: {
   const rule = (model: string | undefined): string =>
     otherModelRule(model, params.someoneToAsk);
   const lines = [
-    image &&
-      mayCall(IMAGE_GEN_ALIAS) &&
-      imageLine(image, someoneToAsk),
+    image && mayCall(IMAGE_GEN_ALIAS) && imageLine(image, someoneToAsk),
     video && mayCall(VIDEO_GEN_ALIAS) && videoLine(video, rule(picked.video)),
     music && mayCall(MUSIC_GEN_ALIAS) && musicLine(music, rule(picked.music)),
   ].filter((line): line is string => typeof line === "string");

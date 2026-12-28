@@ -14,12 +14,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation } from "../i18n";
 
 const replicatePredictionSchema = z.object({

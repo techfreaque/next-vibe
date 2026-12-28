@@ -58,10 +58,7 @@ export function selectLiveHistory<Row extends HistoryRow>(
  */
 export function walkBranch<
   Row extends Pick<ChatMessage, "id" | "parentId" | "metadata">,
->(
-  rows: readonly Row[],
-  tipId: string | null | undefined,
-): Row[] {
+>(rows: readonly Row[], tipId: string | null | undefined): Row[] {
   const byId = new Map(rows.map((row) => [row.id, row]));
   const branch: Row[] = [];
   // A corrupt parent cycle must end the walk instead of looping forever.
@@ -100,17 +97,15 @@ export function sentParentId(
 }
 
 /** The end of the branch below `startId`: the newest child at each level. */
-export function walkToLeaf(
-  rows: readonly LeafRow[],
-  startId: string,
-): string {
+export function walkToLeaf(rows: readonly LeafRow[], startId: string): string {
   const newestChild = new Map<string, LeafRow>();
   for (const row of rows) {
     const known = row.parentId ? newestChild.get(row.parentId) : undefined;
     if (
       row.parentId &&
       (!known ||
-        new Date(row.createdAt).getTime() >= new Date(known.createdAt).getTime())
+        new Date(row.createdAt).getTime() >=
+          new Date(known.createdAt).getTime())
     ) {
       newestChild.set(row.parentId, row);
     }

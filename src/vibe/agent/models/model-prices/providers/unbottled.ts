@@ -52,9 +52,9 @@ import {
 import type { ModelDefinition, ModelProviderConfig } from "../../models";
 import {
   ApiProvider,
+  getListedSettlementFactor,
   getProviderFundingFactor,
   getProviderMarkupFactor,
-  getListedSettlementFactor,
 } from "../../models";
 import { tokenTariffs } from "../../token-tariffs";
 import { parseNumberMap } from "../source-patch";

@@ -408,8 +408,7 @@ export const translations: typeof enTranslations = {
     colTax: "TVA",
     colAmount: "Montant",
     refusedTitle: "Refusée",
-    receiptsMissing:
-      "Joignez au moins un justificatif avant de soumettre.",
+    receiptsMissing: "Joignez au moins un justificatif avant de soumettre.",
     blocked: "Cette étape n'est pas possible pour cette note pour le moment.",
   },
   errors: {

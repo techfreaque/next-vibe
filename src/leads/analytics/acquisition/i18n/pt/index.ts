@@ -109,7 +109,8 @@ export const translations: typeof enTranslations = {
     automatedSignupsHint:
       "Incluídos em Cadastros. Muitas contas em uma hora com o mesmo navegador desatualizado, sem nenhuma atividade na página",
     bridgeWithoutAutomated: "A comparação não inclui cadastros automáticos.",
-    visitorToSignupHint: "Cadastros sem os automáticos, divididos por visitas humanas",
+    visitorToSignupHint:
+      "Cadastros sem os automáticos, divididos por visitas humanas",
     visitorToSignupNoVisits: "Nenhuma visita registrada neste período",
     botsExcludedChip: "{{count}} visitas de bots excluídas",
     coverageUnknownChip:

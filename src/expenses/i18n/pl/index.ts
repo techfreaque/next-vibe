@@ -403,8 +403,7 @@ export const translations: typeof enTranslations = {
     colTax: "VAT",
     colAmount: "Kwota",
     refusedTitle: "Odrzucone",
-    receiptsMissing:
-      "Przed wysłaniem załącz co najmniej jeden paragon.",
+    receiptsMissing: "Przed wysłaniem załącz co najmniej jeden paragon.",
     blocked: "Ten krok nie jest teraz możliwy dla tego rozliczenia.",
   },
   errors: {

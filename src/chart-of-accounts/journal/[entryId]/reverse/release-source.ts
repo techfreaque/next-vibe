@@ -10,13 +10,13 @@ import {
 import type { JournalEntry } from "../../../db";
 import { journalEntries } from "../../../db";
 import { JournalEntryStatus, JournalSourceType } from "../../../enum";
-import { journalAccrualInstallments } from "../../accruals/db";
 import {
   accountingProvisionEvents,
   accountingProvisions,
 } from "../../../provisions/db";
 import { deriveProvisionStatus } from "../../../provisions/model";
 import type { LedgerTransaction } from "../../../shared/ledger-write";
+import { journalAccrualInstallments } from "../../accruals/db";
 
 /**
  * A loan instalment, an accrual month or a provision step was booked by this entry. When the

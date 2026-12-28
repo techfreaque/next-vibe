@@ -283,7 +283,11 @@ const { GET } = createEndpoint({
       rows: "orders",
       identity: "id",
       title: "orderNumber",
-      presentation: { heading: "partnerName", reference: "orderNumber", priority: ["commitmentDate", "invoiceStatus", "total"] },
+      presentation: {
+        heading: "partnerName",
+        reference: "orderNumber",
+        priority: ["commitmentDate", "invoiceStatus", "total"],
+      },
       columns: [
         "orderNumber",
         "partnerName",
@@ -336,9 +340,15 @@ const { GET } = createEndpoint({
             when: { field: "canInvoice", in: [true] },
           },
         ),
-        resourceViewRef(fields, "orders", orderCancel.POST, {
-          urlPathParams: { orderId: "id" },
-        }, { when: { field: "canCancel", in: [true] } }),
+        resourceViewRef(
+          fields,
+          "orders",
+          orderCancel.POST,
+          {
+            urlPathParams: { orderId: "id" },
+          },
+          { when: { field: "canCancel", in: [true] } },
+        ),
       ],
     },
   },

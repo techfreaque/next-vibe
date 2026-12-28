@@ -21,20 +21,25 @@ export const translations: typeof enTranslations = {
     ledger: "Costo contabilizzato",
     unexplained: "Differenza senza spiegazione",
     unavailable: "Impossibile leggere il saldo del fornitore.",
-    exhausted: "Il fornitore rifiuta le richieste perché la sua quota è esaurita.",
-    topUp: "Controlla il saldo e il limite della chiave API. Se serve, ricarica il saldo o alza il limite.",
+    exhausted:
+      "Il fornitore rifiuta le richieste perché la sua quota è esaurita.",
+    topUp:
+      "Controlla il saldo e il limite della chiave API. Se serve, ricarica il saldo o alza il limite.",
   },
   action: "Cosa fare",
   buyers: "Acquirenti",
   paid: "Acquisti pagati",
   declined: "Rifiuti della banca",
   sincePaid: "Ore dall’ultimo pagamento",
-  margins: "Verifica prezzi e addebiti dei fornitori che incidono di più sui costi.",
-  spend: "Confronta le spese recenti del fornitore con il registro dell’utilizzo.",
+  margins:
+    "Verifica prezzi e addebiti dei fornitori che incidono di più sui costi.",
+  spend:
+    "Confronta le spese recenti del fornitore con il registro dell’utilizzo.",
   refunds: "Controlla se i rimborsi hanno una causa comune.",
   disputes: "Apri i pagamenti contestati e controlla i termini di risposta.",
   cancellations: "Controlla se le disdette hanno una causa comune.",
   billing: "Confronta la fattura del fornitore con il registro dell’utilizzo.",
   checkout: "Controlla il pagamento con carta e i webhook dei pagamenti.",
-  checkoutDeclined: "Cerca cosa accomuna gli acquisti incompleti. Alcuni tentativi hanno raggiunto la banca.",
+  checkoutDeclined:
+    "Cerca cosa accomuna gli acquisti incompleti. Alcuni tentativi hanno raggiunto la banca.",
 };

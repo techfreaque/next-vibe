@@ -21,8 +21,10 @@ export const translations: typeof enTranslations = {
     ledger: "Kosten laut Buchung",
     unexplained: "Ungeklärte Differenz",
     unavailable: "Das Anbieterguthaben konnte nicht abgerufen werden.",
-    exhausted: "Der Anbieter lehnt Aufrufe ab, weil das Kontingent aufgebraucht ist.",
-    topUp: "Prüfe Guthaben und API-Schlüssellimit. Lade bei Bedarf auf oder erhöhe das Schlüssellimit.",
+    exhausted:
+      "Der Anbieter lehnt Aufrufe ab, weil das Kontingent aufgebraucht ist.",
+    topUp:
+      "Prüfe Guthaben und API-Schlüssellimit. Lade bei Bedarf auf oder erhöhe das Schlüssellimit.",
   },
   action: "Was jetzt zu tun ist",
   buyers: "Käufer",
@@ -30,11 +32,13 @@ export const translations: typeof enTranslations = {
   declined: "Bankablehnungen",
   sincePaid: "Stunden seit der letzten Zahlung",
   margins: "Prüfe Preise und Anbietergebühren bei den größten Kostentreibern.",
-  spend: "Vergleiche den jüngsten Anbieterverbrauch mit den erfassten Buchungen.",
+  spend:
+    "Vergleiche den jüngsten Anbieterverbrauch mit den erfassten Buchungen.",
   refunds: "Prüfe die Erstattungsgründe auf Gemeinsamkeiten.",
   disputes: "Öffne die strittigen Zahlungen und prüfe die Antwortfristen.",
   cancellations: "Prüfe die Kündigungsgründe auf Gemeinsamkeiten.",
   billing: "Gleiche die Anbieterrechnung mit den Verbrauchsbuchungen ab.",
   checkout: "Prüfe den Karten-Checkout und die Zahlungs-Webhooks.",
-  checkoutDeclined: "Prüfe, was die abgebrochenen Checkouts gemeinsam haben. Einige Versuche erreichten die Bank.",
+  checkoutDeclined:
+    "Prüfe, was die abgebrochenen Checkouts gemeinsam haben. Einige Versuche erreichten die Bank.",
 };

@@ -152,8 +152,7 @@ export const translations: typeof enTranslations = {
         network: {
           timeout:
             "Koneksi ke situs melebihi batas waktu. Coba sumber lain atau ulangi nanti.",
-          dns:
-            "Tidak ada situs yang ditemukan di alamat ini. Jangan menebak alamat lain: cari situsnya atau periksa ejaan tautannya.",
+          dns: "Tidak ada situs yang ditemukan di alamat ini. Jangan menebak alamat lain: cari situsnya atau periksa ejaan tautannya.",
           tls: "Koneksi aman ke situs gagal dibuat. Periksa URL atau coba sumber lain.",
           reset:
             "Koneksi ke situs terputus. Coba sumber lain atau ulangi nanti.",

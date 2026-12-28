@@ -150,8 +150,7 @@ export const translations: typeof enTranslations = {
         network: {
           timeout:
             "Witryna nie odpowiedziała na czas. Spróbuj ponownie później lub wybierz inne źródło.",
-          dns:
-            "Pod tym adresem nie znaleziono żadnej witryny. Nie zgaduj innego: wyszukaj witrynę albo sprawdź pisownię linku.",
+          dns: "Pod tym adresem nie znaleziono żadnej witryny. Nie zgaduj innego: wyszukaj witrynę albo sprawdź pisownię linku.",
           tls: "Nie udało się połączyć bezpiecznie z witryną. Sprawdź link lub wybierz inne źródło.",
           reset:
             "Połączenie z witryną zostało przerwane. Spróbuj ponownie później lub wybierz inne źródło.",

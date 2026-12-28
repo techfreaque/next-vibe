@@ -41,7 +41,8 @@ export const translations = {
     groupInvoice: "Invoice",
     groupCustomer: "Customer",
     groupCompany: "Your company",
-    frozenHint: "An issued invoice no longer changes. Add the details for your next invoices. If the customer needs this one as an e-invoice, cancel it and issue it again.",
+    frozenHint:
+      "An issued invoice no longer changes. Add the details for your next invoices. If the customer needs this one as an e-invoice, cancel it and issue it again.",
     missingFrozen: "This invoice was issued without these details",
     peppol: "Download Peppol XML",
     slovak: "Download eFaktúra XML",

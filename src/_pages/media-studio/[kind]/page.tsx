@@ -6,6 +6,12 @@
 
 export const dynamic = "force-dynamic";
 
+import {
+  type CreateKind,
+  isCreateKind,
+} from "next-vibe/agent/media-studio/create-kinds";
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+import { studioData } from "next-vibe/agent/media-studio/studio-data";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { notFound } from "next-vibe/ui/lib/not-found";
@@ -13,12 +19,6 @@ import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 
-import {
-  type CreateKind,
-  isCreateKind,
-} from "next-vibe/agent/media-studio/create-kinds";
-import { studioData } from "next-vibe/agent/media-studio/studio-data";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
 import { CreatePageClient } from "./page-client";
 
 interface Props {

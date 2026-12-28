@@ -5,6 +5,12 @@ import { signableChatFilePath } from "next-vibe/agent/chat/storage/signed-file-u
 import { isStorageUrl } from "next-vibe/agent/chat/storage/storage-url";
 import { useSignedChatFileUrl } from "next-vibe/agent/chat/storage/use-signed-file-url";
 import { scopedTranslation as imageTranslation } from "next-vibe/agent/image-generation/i18n";
+import {
+  IMAGE_MODE_PARAM,
+  IMAGE_MODES,
+  type ImageMode,
+} from "next-vibe/agent/media-studio/create-kinds";
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { base64MediaHeader } from "next-vibe/core/utils/base64-media-header";
 import { parseUrl } from "next-vibe/core/utils/parse-url";
@@ -27,13 +33,6 @@ import {
   useWidgetLocale,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { type JSX, useEffect, useId, useRef, useState } from "react";
-
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
-import {
-  IMAGE_MODE_PARAM,
-  IMAGE_MODES,
-  type ImageMode,
-} from "next-vibe/agent/media-studio/create-kinds";
 
 const MODE_ICONS = {
   generate: ImageIcon,

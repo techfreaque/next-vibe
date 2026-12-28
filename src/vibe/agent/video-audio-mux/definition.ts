@@ -240,10 +240,8 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        inputVideoUrl:
-          "https://example.com/scene-1.mp4",
-        audioUrl:
-          "https://example.com/music.mp3",
+        inputVideoUrl: "https://example.com/scene-1.mp4",
+        audioUrl: "https://example.com/music.mp3",
         audioMode: "replace",
         audioVolume: 1,
         audioFit: "trim",
@@ -251,8 +249,7 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
-        videoUrl:
-          "https://example.com/video-audio-mux.mp4",
+        videoUrl: "https://example.com/video-audio-mux.mp4",
         durationSeconds: 10,
         width: 1280,
         height: 720,

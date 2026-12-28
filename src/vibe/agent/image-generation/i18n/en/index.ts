@@ -171,8 +171,7 @@ export const translations = {
       noImageReferenceModel:
         "{{model}} does not accept a reference image. No available model can use a reference image here.",
       referenceEditPrice: "{{credits}} credits at default settings",
-      referenceEditEstimate:
-        "about {{credits}} credits, based on token use",
+      referenceEditEstimate: "about {{credits}} credits, based on token use",
       generationFailed: "Image generation failed",
       generationFailedWithReason: "Image generation failed: {{error}}",
       contentRejected:

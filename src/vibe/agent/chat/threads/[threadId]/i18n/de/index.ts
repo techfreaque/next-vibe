@@ -203,7 +203,8 @@ export const translations: typeof enTranslations = {
     },
     defaultFavorite: {
       label: "Gespeicherter Skill",
-      description: "Gespeicherter Skill, dessen Einstellungen dieser Chat nutzt",
+      description:
+        "Gespeicherter Skill, dessen Einstellungen dieser Chat nutzt",
     },
     systemPrompt: {
       label: "System-Prompt",

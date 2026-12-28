@@ -206,16 +206,14 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        inputVideoUrl:
-          "https://example.com/scene-1.mp4",
+        inputVideoUrl: "https://example.com/scene-1.mp4",
         startMs: 1250,
         endMs: 4500,
       },
     },
     responses: {
       default: {
-        videoUrl:
-          "https://example.com/trimmed-video.mp4",
+        videoUrl: "https://example.com/trimmed-video.mp4",
         durationSeconds: 3.25,
         durationMs: 3250,
         trimmedStartMs: 1250,

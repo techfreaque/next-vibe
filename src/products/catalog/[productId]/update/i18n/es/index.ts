@@ -58,7 +58,8 @@ export const translations: typeof enTranslations = {
     },
     defaultTaxRate: {
       label: "IVA",
-      description: "Se usa en presupuestos y facturas nuevos. En decimal: 0.19 para el 19 %",
+      description:
+        "Se usa en presupuestos y facturas nuevos. En decimal: 0.19 para el 19 %",
       placeholder: "0.19",
     },
     categoryId: {

@@ -3,6 +3,10 @@ import "server-only";
 import { type SQL, sql } from "drizzle-orm";
 import { chatMessages, chatThreads } from "next-vibe/agent/chat/db";
 import { ChatMessageRole } from "next-vibe/agent/chat/enum";
+import {
+  type CreateKind,
+  isCreateKind,
+} from "next-vibe/agent/media-studio/create-kinds";
 import { studioGenerations } from "next-vibe/agent/media-studio/db";
 import { getPreferredName } from "next-vibe/core/core-utils/path";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -11,10 +15,6 @@ import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import {
-  type CreateKind,
-  isCreateKind,
-} from "next-vibe/agent/media-studio/create-kinds";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import {

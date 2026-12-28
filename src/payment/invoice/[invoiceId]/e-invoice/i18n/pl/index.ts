@@ -43,7 +43,8 @@ export const translations: typeof enTranslations = {
     groupInvoice: "Faktura",
     groupCustomer: "Klient",
     groupCompany: "Państwa firma",
-    frozenHint: "Wystawiona faktura już się nie zmienia. Uzupełnij dane dla kolejnych faktur. Jeśli klient potrzebuje tej jako e-faktury, anuluj ją i wystaw ponownie.",
+    frozenHint:
+      "Wystawiona faktura już się nie zmienia. Uzupełnij dane dla kolejnych faktur. Jeśli klient potrzebuje tej jako e-faktury, anuluj ją i wystaw ponownie.",
     missingFrozen: "Tę fakturę wystawiono bez tych danych",
     peppol: "Pobierz XML Peppol",
     slovak: "Pobierz XML eFaktúra",

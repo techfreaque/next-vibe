@@ -271,9 +271,10 @@ async function checkCandidatePage(
       const finalPath = new URL(page.url()).pathname;
       const requestedPage = path.split("/").slice(2).join("/");
       const finalPage = finalPath.split("/").slice(2).join("/");
-      const expected = requestedPage === "subscription"
-        ? finalPage === "subscription/overview"
-        : finalPage === requestedPage;
+      const expected =
+        requestedPage === "subscription"
+          ? finalPage === "subscription/overview"
+          : finalPage === requestedPage;
       if (!expected) {
         errors.push(`Unexpected subscription destination ${finalPath}`);
       }

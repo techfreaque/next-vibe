@@ -59,13 +59,13 @@ import {
 import { EndpointsPage } from "../../unified-ui/renderers/web/EndpointsPage";
 import type endpoints from "./definition";
 import exportEnvEndpoints from "./export-env/definition";
-import { setupAdminEmailSchema } from "./setup-save";
 import {
   ADMIN_SETUP_KEYS,
   EXTRA_SETUP_KEYS,
   S3_REQUIRED_SETUP_KEYS,
 } from "./setup/fields";
 import { scopedTranslation as setupTranslation } from "./setup/i18n";
+import { setupAdminEmailSchema } from "./setup-save";
 
 export const SetupSettingsContext = createContext<{
   stage: "admin" | "extras";

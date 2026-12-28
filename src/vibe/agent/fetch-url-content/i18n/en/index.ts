@@ -150,8 +150,7 @@ export const translations = {
         network: {
           timeout:
             "The connection to the site timed out. Try another source or retry later.",
-          dns:
-            "No website was found at this address. Don’t guess another one: search for the site, or check the spelling of the link.",
+          dns: "No website was found at this address. Don’t guess another one: search for the site, or check the spelling of the link.",
           tls: "A secure connection to the site could not be established. Check the URL or try another source.",
           reset:
             "The site connection was reset. Try another source or retry later.",

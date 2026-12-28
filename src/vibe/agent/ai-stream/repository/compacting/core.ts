@@ -71,11 +71,11 @@ import {
   deductAndEmitCredits,
   type DeductAndEmitCreditsParams,
 } from "../core/db-writer/credits";
+import { ProviderFactory } from "../core/infra";
 import {
   type InlineThinkEvent,
   InlineThinkSplitter,
 } from "../core/inline-think-splitter";
-import { ProviderFactory } from "../core/infra";
 import { worstCaseInputCredits } from "../core/input-cost-gate";
 import {
   affordableOutputTokens,
@@ -85,8 +85,8 @@ import {
 import { estimatedContextOutputRoom } from "../core/output-token-limit";
 import { estimateRequestMessageTokens } from "../core/request-input";
 import {
-  nextRouteAfter,
   activeFamilyHoldForModel,
+  nextRouteAfter,
   withRouteRefusalFailover,
 } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
@@ -177,7 +177,9 @@ export function capOversizedCompactingText(
     const serialized = JSON.stringify(shortened);
     return serialized.length > 2 * charCap ? cap(serialized) : shortened;
   };
-  const capCallInput = (input: ToolCallPart["input"]): ToolCallPart["input"] => {
+  const capCallInput = (
+    input: ToolCallPart["input"],
+  ): ToolCallPart["input"] => {
     const parsed = z.json().safeParse(input);
     if (!parsed.success) {
       return input;

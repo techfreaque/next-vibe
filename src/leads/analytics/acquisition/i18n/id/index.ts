@@ -111,8 +111,10 @@ export const translations: typeof enTranslations = {
     automatedSignups: "Pendaftaran otomatis",
     automatedSignupsHint:
       "Sudah termasuk dalam Pendaftaran. Banyak akun dalam satu jam dari satu versi browser lama, tanpa aktivitas di halaman",
-    bridgeWithoutAutomated: "Perbandingan ini tidak menghitung pendaftaran otomatis.",
-    visitorToSignupHint: "Pendaftaran tanpa yang otomatis, dibagi kunjungan manusia",
+    bridgeWithoutAutomated:
+      "Perbandingan ini tidak menghitung pendaftaran otomatis.",
+    visitorToSignupHint:
+      "Pendaftaran tanpa yang otomatis, dibagi kunjungan manusia",
     visitorToSignupNoVisits: "Belum ada kunjungan tercatat di periode ini",
     botsExcludedChip: "{{count}} kunjungan bot dikecualikan",
     coverageUnknownChip:

@@ -3,7 +3,6 @@
  * Refactored to separate template from business logic
  */
 
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { Link } from "@react-email/link";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -14,6 +13,7 @@ import {
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { ReactElement } from "react";
 import { z } from "zod";
 

@@ -208,21 +208,18 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        videoUrl:
-          "https://example.com/scene-1.mp4",
+        videoUrl: "https://example.com/scene-1.mp4",
         position: "last",
       },
       atTimestamp: {
-        videoUrl:
-          "https://example.com/scene-1.mp4",
+        videoUrl: "https://example.com/scene-1.mp4",
         timestamp: "0:14.9",
         format: "png",
       },
     },
     responses: {
       default: {
-        imageUrl:
-          "https://example.com/video-frame.webp",
+        imageUrl: "https://example.com/video-frame.webp",
         timestampSeconds: 14.96,
         videoDurationSeconds: 15,
         width: 720,

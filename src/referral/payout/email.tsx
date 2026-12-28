@@ -7,8 +7,8 @@ import { Hr } from "@react-email/hr";
 import { Section } from "@react-email/section";
 import { Text as Span } from "@react-email/text";
 import { eq } from "drizzle-orm";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -20,10 +20,10 @@ import { users } from "next-vibe/identity/user/db";
 import type { ReactElement } from "react";
 import { z } from "zod";
 
-import { InternalMailRequesterLocale } from "@/messenger/providers/email/smtp-client/components/internal-mail-requester-locale.email";
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
+import { InternalMailRequesterLocale } from "@/messenger/providers/email/smtp-client/components/internal-mail-requester-locale.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import {
   createTrackingContext,

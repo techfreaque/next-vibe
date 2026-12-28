@@ -154,8 +154,7 @@ export const translations: typeof enTranslations = {
         network: {
           timeout:
             "Le site a mis trop de temps à répondre. Réessaie plus tard ou utilise une autre source.",
-          dns:
-            "Aucun site n’a été trouvé à cette adresse. N’en devine pas une autre : cherche le site ou vérifie l’orthographe du lien.",
+          dns: "Aucun site n’a été trouvé à cette adresse. N’en devine pas une autre : cherche le site ou vérifie l’orthographe du lien.",
           tls: "Impossible d’établir une connexion sécurisée au site. Vérifie le lien ou utilise une autre source.",
           reset:
             "La connexion au site a été coupée. Réessaie plus tard ou utilise une autre source.",

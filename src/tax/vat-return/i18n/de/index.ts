@@ -92,7 +92,8 @@ export const translations: typeof enTranslations = {
     openDocument: "Beleg öffnen",
     hide: "Ausblenden",
     show: "Anzeigen",
-    uncheckedHint: "Diese Belege wurden ohne Steuerangaben gebucht, zum Beispiel über einen Import. Ihre Beträge sind in der Voranmeldung enthalten. Vergleichen Sie die Steuer mit dem Originalbeleg.",
+    uncheckedHint:
+      "Diese Belege wurden ohne Steuerangaben gebucht, zum Beispiel über einen Import. Ihre Beträge sind in der Voranmeldung enthalten. Vergleichen Sie die Steuer mit dem Originalbeleg.",
     unchecked: "Nicht automatisch prüfbar: {{count}}",
     differences: "Stimmt nicht überein: {{count}}",
     allGood: "Alle Belege stimmen mit der Buchhaltung überein.",
@@ -118,8 +119,10 @@ export const translations: typeof enTranslations = {
       supplierCreditNote: "Lieferantengutschrift",
     },
     reason: {
-      sourceAmount: "Die Steuer dieser Position ergibt sich nicht aus Menge × Preis × Satz.",
-      postedAmount: "In der Buchhaltung steht ein anderer Steuerbetrag als auf dem Beleg.",
+      sourceAmount:
+        "Die Steuer dieser Position ergibt sich nicht aus Menge × Preis × Satz.",
+      postedAmount:
+        "In der Buchhaltung steht ein anderer Steuerbetrag als auf dem Beleg.",
       unresolvedRate: "Passt dieser Steuersatz zu Land und Datum?",
       missingHistory: "Zu diesem Beleg sind keine Steuerangaben gespeichert.",
       missingLines: "Dieser Beleg hat keine Positionen zum Prüfen.",
@@ -256,7 +259,8 @@ export const translations: typeof enTranslations = {
       "Das Unternehmen hat keine Steuernummer hinterlegt. Ergänzen Sie diese in den Unternehmensdaten vor dem ELSTER-Export.",
     customerVatIds:
       "{{count}} Rechnungen an Kunden ohne USt-IdNr. werden in D.2 gemeldet.",
-    unmappedRates: "{{count}} Beträge haben einen Steuersatz, für den es in der Voranmeldung keine Zeile gibt. Sie fehlen in den Zahlen unten.",
+    unmappedRates:
+      "{{count}} Beträge haben einen Steuersatz, für den es in der Voranmeldung keine Zeile gibt. Sie fehlen in den Zahlen unten.",
     b32Required:
       "Die Vorsteuer aus vereinfachten Rechnungen hat 3.000 EUR erreicht. Melden Sie diese vor der Einreichung je Lieferant in B.3.2.",
   },

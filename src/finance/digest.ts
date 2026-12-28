@@ -26,7 +26,6 @@ import {
   RevenueSources,
   SourceRunStatus,
 } from "./enum";
-
 import { scopedTranslation } from "./i18n";
 
 export type DigestRow = Record<string, string | number | null>;

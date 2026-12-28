@@ -12,8 +12,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
-import { extractHeaderRequestId } from "../../shared/provider-job-id";
 import { MediaRequestTrace } from "../../shared/media-request-trace";
+import { extractHeaderRequestId } from "../../shared/provider-job-id";
 import { scopedTranslation } from "../i18n";
 
 interface OpenAIImageResponse {

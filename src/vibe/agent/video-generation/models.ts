@@ -1,5 +1,3 @@
-import type { ModelRetirement } from "../models/requested-model";
-
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { z } from "zod";
 
@@ -26,6 +24,7 @@ import {
   type ModelProviderConfig,
   type ModelProviderConfigVideoBased,
 } from "../models/models";
+import type { ModelRetirement } from "../models/requested-model";
 import type { FiltersModelSelection } from "../models/selection";
 import {
   filtersSelectionSchema,

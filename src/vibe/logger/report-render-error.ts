@@ -20,8 +20,8 @@ import {
   toThrownError,
 } from "./client-context";
 import { classifyErrorSource, scriptProxyFromFrame } from "./error-source";
-import { renderLoopMetadata } from "./render-loop-monitor";
 import { receivedScripts } from "./received-scripts";
+import { renderLoopMetadata } from "./render-loop-monitor";
 import {
   executingScriptEvidence,
   navigationTimingEvidence,

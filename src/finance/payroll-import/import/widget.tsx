@@ -42,8 +42,8 @@ import {
   parsePayrollImportPayload,
   SAMPLE_SYNTHETIC_PAYROLL_CSV,
 } from "../parser";
-import type definition from "./definition";
 import { PayrollCsvMapping } from "./csv-mapping";
+import type definition from "./definition";
 import { ManualPayrollLines } from "./manual-lines";
 
 export function PayrollImportWidget({

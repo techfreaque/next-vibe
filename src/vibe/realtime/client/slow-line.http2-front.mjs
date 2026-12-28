@@ -5,8 +5,8 @@
  */
 
 import { readFileSync } from "node:fs";
-import { createSecureServer } from "node:http2";
 import { request } from "node:http";
+import { createSecureServer } from "node:http2";
 import { connect } from "node:net";
 
 const [port, hubPort, appPort, key, cert] = process.argv.slice(2);
@@ -16,7 +16,9 @@ const front = createSecureServer(
   { allowHTTP1: true, key: readFileSync(key), cert: readFileSync(cert) },
   (incoming, outgoing) => {
     const headers = Object.fromEntries(
-      Object.entries(incoming.headers).filter(([name]) => !name.startsWith(":")),
+      Object.entries(incoming.headers).filter(
+        ([name]) => !name.startsWith(":"),
+      ),
     );
     const forward = request(
       {
@@ -24,7 +26,10 @@ const front = createSecureServer(
         port: backend(incoming.url),
         path: incoming.url,
         method: incoming.method,
-        headers: { ...headers, host: incoming.headers[":authority"] ?? headers.host },
+        headers: {
+          ...headers,
+          host: incoming.headers[":authority"] ?? headers.host,
+        },
       },
       (answer) => {
         const kept = Object.entries(answer.headers).filter(
@@ -45,9 +50,7 @@ front.on("upgrade", (incoming, socket, head) => {
     const lines = incoming.rawHeaders.flatMap((name, index) =>
       index % 2 === 0 ? [`${name}: ${incoming.rawHeaders[index + 1]}`] : [],
     );
-    hub.write(
-      `GET ${incoming.url} HTTP/1.1\r\n${lines.join("\r\n")}\r\n\r\n`,
-    );
+    hub.write(`GET ${incoming.url} HTTP/1.1\r\n${lines.join("\r\n")}\r\n\r\n`);
     hub.write(head);
     hub.pipe(socket).pipe(hub);
   });

@@ -684,14 +684,18 @@ export async function dispatchClearProtectiveRefund(
           subject: t("reviewMail.clearSubject", { id: paymentId.slice(0, 8) }),
           content: {
             headline: t("reviewMail.clearIntro"),
-            figures: [{
-              label: t("reviewMail.risk"),
-              value: `${number.format(assessment.score)} / ${number.format(PAYMENT_RISK_SCORE_MAX)}`,
-            }],
-            sections: [{
-              title: t("reviewMail.signals"),
-              paragraphs: signals.map(({ code }) => riskT(code)),
-            }],
+            figures: [
+              {
+                label: t("reviewMail.risk"),
+                value: `${number.format(assessment.score)} / ${number.format(PAYMENT_RISK_SCORE_MAX)}`,
+              },
+            ],
+            sections: [
+              {
+                title: t("reviewMail.signals"),
+                paragraphs: signals.map(({ code }) => riskT(code)),
+              },
+            ],
           },
           action: t("reviewMail.decide"),
         },

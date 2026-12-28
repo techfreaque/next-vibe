@@ -3,8 +3,8 @@
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { RecordTable } from "next-vibe/ui/components/record-table";
-import { P } from "next-vibe/ui/components/typography";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { P } from "next-vibe/ui/components/typography";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,

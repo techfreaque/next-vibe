@@ -32,8 +32,10 @@ export const translations: typeof enTranslations = {
   },
   reviewMail: {
     action: "Qué hacer",
-    decide: "Abre la revisión y decide qué pagos conservar y cuáles reembolsar.",
-    verifyOutcome: "Abre el expediente del pago y comprueba el resultado registrado.",
+    decide:
+      "Abre la revisión y decide qué pagos conservar y cuáles reembolsar.",
+    verifyOutcome:
+      "Abre el expediente del pago y comprueba el resultado registrado.",
     reviewList: "Pagos por revisar",
     automaticRefunds: "Reembolsos automáticos",
     amount: "Importe",

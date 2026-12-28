@@ -17,6 +17,14 @@ import {
   StoredVideo,
 } from "next-vibe/agent/chat/storage/stored-media";
 import { IMAGE_UPSCALER } from "next-vibe/agent/image-upscale/models";
+import {
+  CREATE_KINDS,
+  CREATE_MODEL_PARAM,
+  createHref,
+  type CreateKind,
+  imageToolHref,
+  rerunHref,
+} from "next-vibe/agent/media-studio/create-kinds";
 import { VideoFrameAction } from "next-vibe/agent/video-frame/frame-action";
 import { VideoUpscaleAction } from "next-vibe/agent/video-upscale/action";
 import { Button, buttonVariants } from "next-vibe/ui/components/button";
@@ -67,14 +75,6 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { type JSX, useEffect, useRef, useState } from "react";
 
-import {
-  CREATE_KINDS,
-  CREATE_MODEL_PARAM,
-  createHref,
-  type CreateKind,
-  imageToolHref,
-  rerunHref,
-} from "next-vibe/agent/media-studio/create-kinds";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { getMediaModelName } from "../model-name";

@@ -132,8 +132,8 @@ export function LanguageSelectFieldWidget<
             t={tField}
           >
             {(accessibility) => (
-            <Div className="flex items-center gap-2">
-              <Div className="min-w-0 flex-1">
+              <Div className="flex items-center gap-2">
+                <Div className="min-w-0 flex-1">
                   <Select
                     onValueChange={(value) => formField.onChange(value)}
                     value={current}
@@ -146,7 +146,9 @@ export function LanguageSelectFieldWidget<
                     >
                       <SelectValue
                         placeholder={
-                          field.placeholder ? tField(field.placeholder) : undefined
+                          field.placeholder
+                            ? tField(field.placeholder)
+                            : undefined
                         }
                       />
                     </SelectTrigger>
@@ -158,22 +160,25 @@ export function LanguageSelectFieldWidget<
                       ))}
                     </SelectContent>
                   </Select>
+                </Div>
+                {canClear && current && field.label && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    disabled={isDisabled || field.disabled || field.readonly}
+                    aria-label={widgetT(
+                      "widgets.formFields.entityPicker.clear",
+                      {
+                        label: tField(field.label),
+                      },
+                    )}
+                    onClick={() => formField.onChange("")}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </Button>
+                )}
               </Div>
-              {canClear && current && field.label && (
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  disabled={isDisabled || field.disabled || field.readonly}
-                  aria-label={widgetT("widgets.formFields.entityPicker.clear", {
-                    label: tField(field.label),
-                  })}
-                  onClick={() => formField.onChange("")}
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </Button>
-              )}
-            </Div>
             )}
           </FieldFrame>
         );

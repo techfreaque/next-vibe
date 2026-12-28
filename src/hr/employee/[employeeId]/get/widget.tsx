@@ -135,179 +135,177 @@ export function EmployeeGetWidget(): JSX.Element {
       ]}
     >
       <Div className="flex min-w-0 flex-col gap-4">
-          <SectionGroup title={t("widget.sectionWork")}>
+        <SectionGroup title={t("widget.sectionWork")}>
+          <DetailGrid columns={2}>
+            {data.employeeNumber && (
+              <DetailField
+                label={t("fields.employeeNumber.label")}
+                value={data.employeeNumber}
+              />
+            )}
+            <DetailField
+              label={t("fields.employmentType.label")}
+              value={t(data.employmentType)}
+            />
+            <DetailField
+              label={t("fields.departmentId.label")}
+              value={data.departmentName}
+            />
+            {data.managerName && (
+              <DetailField
+                label={t("fields.managerId.label")}
+                value={data.managerName}
+              />
+            )}
+            <DetailField
+              label={t("fields.weeklyHours.label")}
+              value={
+                data.weeklyHours === null ? null : String(data.weeklyHours)
+              }
+            />
+            <DetailField
+              label={t("fields.workWeek.label")}
+              value={
+                (data.workWeek ?? DEFAULT_WORK_WEEK)
+                  .map((value) => t(value))
+                  .join(", ") || t("widget.datedShiftsOnly")
+              }
+            />
+            {data.extraWorkDays.length > 0 && (
+              <DetailField
+                label={t("fields.extraWorkDays.label")}
+                value={data.extraWorkDays.map(day).join(", ")}
+              />
+            )}
+            {data.daysOff.length > 0 && (
+              <DetailField
+                label={t("fields.daysOff.label")}
+                value={data.daysOff.map(day).join(", ")}
+              />
+            )}
+            {data.country && (
+              <DetailField
+                label={t("fields.country.label")}
+                value={
+                  data.country
+                    ? formatCountryDisplayName(data.country, locale)
+                    : null
+                }
+              />
+            )}
+            <DetailField
+              label={t("fields.startDate.label")}
+              value={day(data.startDate)}
+            />
+            {data.endDate && (
+              <DetailField
+                label={t("fields.endDate.label")}
+                value={day(data.endDate)}
+              />
+            )}
+            {data.workEmail && (
+              <DetailField
+                label={t("fields.workEmail.label")}
+                value={data.workEmail}
+              />
+            )}
+            {data.workPhone && (
+              <DetailField
+                label={t("fields.workPhone.label")}
+                value={data.workPhone}
+              />
+            )}
+            <DetailField
+              label={t("fields.loginEmail.label")}
+              value={data.loginEmail ?? t("widget.noLogin")}
+            />
+          </DetailGrid>
+        </SectionGroup>
+        {data.canSeePrivate &&
+        (data.iban || data.hourlyCost !== null || data.notes) ? (
+          <SectionGroup title={t("widget.sectionPrivate")}>
             <DetailGrid columns={2}>
-              {data.employeeNumber && (
+              {data.iban && (
                 <DetailField
-                  label={t("fields.employeeNumber.label")}
-                  value={data.employeeNumber}
+                  label={t("fields.iban.label")}
+                  value={data.iban}
+                  mono
                 />
               )}
               <DetailField
-                label={t("fields.employmentType.label")}
-                value={t(data.employmentType)}
-              />
-              <DetailField
-                label={t("fields.departmentId.label")}
-                value={data.departmentName}
-              />
-              {data.managerName && (
-                <DetailField
-                  label={t("fields.managerId.label")}
-                  value={data.managerName}
-                />
-              )}
-              <DetailField
-                label={t("fields.weeklyHours.label")}
+                label={t("fields.hourlyCost.label")}
                 value={
-                  data.weeklyHours === null ? null : String(data.weeklyHours)
+                  data.hourlyCost === null ? null : String(data.hourlyCost)
                 }
               />
-              <DetailField
-                label={t("fields.workWeek.label")}
-                value={
-                  (data.workWeek ?? DEFAULT_WORK_WEEK)
-                    .map((value) => t(value))
-                    .join(", ") || t("widget.datedShiftsOnly")
-                }
-              />
-              {data.extraWorkDays.length > 0 && (
+              {data.notes && (
                 <DetailField
-                  label={t("fields.extraWorkDays.label")}
-                  value={data.extraWorkDays.map(day).join(", ")}
+                  label={t("fields.notes.label")}
+                  value={data.notes}
                 />
               )}
-              {data.daysOff.length > 0 && (
-                <DetailField
-                  label={t("fields.daysOff.label")}
-                  value={data.daysOff.map(day).join(", ")}
-                />
-              )}
-              {data.country && (
-                <DetailField
-                  label={t("fields.country.label")}
-                  value={
-                    data.country
-                      ? formatCountryDisplayName(data.country, locale)
-                      : null
-                  }
-                />
-              )}
-              <DetailField
-                label={t("fields.startDate.label")}
-                value={day(data.startDate)}
-              />
-              {data.endDate && (
-                <DetailField
-                  label={t("fields.endDate.label")}
-                  value={day(data.endDate)}
-                />
-              )}
-              {data.workEmail && (
-                <DetailField
-                  label={t("fields.workEmail.label")}
-                  value={data.workEmail}
-                />
-              )}
-              {data.workPhone && (
-                <DetailField
-                  label={t("fields.workPhone.label")}
-                  value={data.workPhone}
-                />
-              )}
-              <DetailField
-                label={t("fields.loginEmail.label")}
-                value={data.loginEmail ?? t("widget.noLogin")}
-              />
             </DetailGrid>
           </SectionGroup>
-          {data.canSeePrivate &&
-          (data.iban || data.hourlyCost !== null || data.notes) ? (
-            <SectionGroup title={t("widget.sectionPrivate")}>
-              <DetailGrid columns={2}>
-                {data.iban && (
-                  <DetailField
-                    label={t("fields.iban.label")}
-                    value={data.iban}
-                    mono
-                  />
-                )}
-                <DetailField
-                  label={t("fields.hourlyCost.label")}
-                  value={
-                    data.hourlyCost === null ? null : String(data.hourlyCost)
-                  }
-                />
-                {data.notes && (
-                  <DetailField
-                    label={t("fields.notes.label")}
-                    value={data.notes}
-                  />
-                )}
-              </DetailGrid>
-            </SectionGroup>
-          ) : null}
-          {data.balances.length > 0 ? (
-            <SectionGroup
-              title={t("widget.sectionTimeOff", { year: String(data.year) })}
-            >
-              <RecordTable
-                label={t("widget.sectionTimeOff", { year: String(data.year) })}
-                columns={[
-                  { id: "type", label: t("fields.typeId.label") },
-                  {
-                    id: "allocated",
-                    label: t("response.allocated"),
-                    numeric: true,
-                  },
-                  { id: "taken", label: t("response.taken"), numeric: true },
-                  {
-                    id: "pending",
-                    label: t("response.pending"),
-                    numeric: true,
-                  },
-                  {
-                    id: "remaining",
-                    label: t("response.remaining"),
-                    numeric: true,
-                  },
-                ]}
-                rows={data.balances.map((balance) => ({
-                  id: balance.typeId,
-                  cells: {
-                    type: balance.typeName,
-                    allocated:
-                      balance.remaining === null
-                        ? ""
-                        : String(balance.allocated),
-                    taken: String(balance.taken),
-                    pending: String(balance.pending),
-                    remaining:
-                      balance.remaining === null
-                        ? t("widget.unlimited")
-                        : String(balance.remaining),
-                  },
-                }))}
-                compact={
-                  <Div className="divide-y rounded-sm border">
-                    {data.balances.map((balance) => (
-                      <Div
-                        key={balance.typeId}
-                        className="flex justify-between gap-3 px-3 py-2 text-sm"
-                      >
-                        <Span>{balance.typeName}</Span>
-                        <Span className="tabular-nums text-muted-foreground">
-                          {balance.remaining === null
-                            ? t("widget.unlimited")
-                            : amount(balance.remaining, balance.unit)}
-                        </Span>
-                      </Div>
-                    ))}
-                  </Div>
-                }
-              />
-            </SectionGroup>
-          ) : null}
+        ) : null}
+        {data.balances.length > 0 ? (
+          <SectionGroup
+            title={t("widget.sectionTimeOff", { year: String(data.year) })}
+          >
+            <RecordTable
+              label={t("widget.sectionTimeOff", { year: String(data.year) })}
+              columns={[
+                { id: "type", label: t("fields.typeId.label") },
+                {
+                  id: "allocated",
+                  label: t("response.allocated"),
+                  numeric: true,
+                },
+                { id: "taken", label: t("response.taken"), numeric: true },
+                {
+                  id: "pending",
+                  label: t("response.pending"),
+                  numeric: true,
+                },
+                {
+                  id: "remaining",
+                  label: t("response.remaining"),
+                  numeric: true,
+                },
+              ]}
+              rows={data.balances.map((balance) => ({
+                id: balance.typeId,
+                cells: {
+                  type: balance.typeName,
+                  allocated:
+                    balance.remaining === null ? "" : String(balance.allocated),
+                  taken: String(balance.taken),
+                  pending: String(balance.pending),
+                  remaining:
+                    balance.remaining === null
+                      ? t("widget.unlimited")
+                      : String(balance.remaining),
+                },
+              }))}
+              compact={
+                <Div className="divide-y rounded-sm border">
+                  {data.balances.map((balance) => (
+                    <Div
+                      key={balance.typeId}
+                      className="flex justify-between gap-3 px-3 py-2 text-sm"
+                    >
+                      <Span>{balance.typeName}</Span>
+                      <Span className="tabular-nums text-muted-foreground">
+                        {balance.remaining === null
+                          ? t("widget.unlimited")
+                          : amount(balance.remaining, balance.unit)}
+                      </Span>
+                    </Div>
+                  ))}
+                </Div>
+              }
+            />
+          </SectionGroup>
+        ) : null}
         {data.directReports.length > 0 && (
           <SectionGroup title={t("response.directReports")}>
             <Div className="flex flex-col divide-y">

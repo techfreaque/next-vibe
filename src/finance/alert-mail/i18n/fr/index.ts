@@ -22,19 +22,23 @@ export const translations: typeof enTranslations = {
     unexplained: "Écart inexpliqué",
     unavailable: "Impossible de lire le solde du fournisseur.",
     exhausted: "Le fournisseur refuse les appels, car son quota est épuisé.",
-    topUp: "Vérifiez le solde et la limite de la clé API. Rechargez le solde ou relevez la limite au besoin.",
+    topUp:
+      "Vérifiez le solde et la limite de la clé API. Rechargez le solde ou relevez la limite au besoin.",
   },
   action: "Que faire",
   buyers: "Acheteurs",
   paid: "Achats payés",
   declined: "Refus bancaires",
   sincePaid: "Heures depuis le dernier paiement",
-  margins: "Vérifiez les tarifs et les frais des fournisseurs les plus coûteux.",
-  spend: "Comparez les dépenses récentes du fournisseur au registre d’utilisation.",
+  margins:
+    "Vérifiez les tarifs et les frais des fournisseurs les plus coûteux.",
+  spend:
+    "Comparez les dépenses récentes du fournisseur au registre d’utilisation.",
   refunds: "Cherchez une cause commune dans les motifs de remboursement.",
   disputes: "Ouvrez les paiements contestés et vérifiez les délais de réponse.",
   cancellations: "Cherchez une cause commune dans les motifs de résiliation.",
   billing: "Comparez la facture du fournisseur au registre d’utilisation.",
   checkout: "Vérifiez le parcours de paiement par carte et les webhooks.",
-  checkoutDeclined: "Repérez les points communs aux paiements inachevés. Certaines tentatives sont arrivées jusqu’à la banque.",
+  checkoutDeclined:
+    "Repérez les points communs aux paiements inachevés. Certaines tentatives sont arrivées jusqu’à la banque.",
 };

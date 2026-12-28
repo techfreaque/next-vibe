@@ -11,9 +11,11 @@ export const translations: typeof enTranslations = {
     plan: "Plano",
     why: "Motivo",
     needs: "Precisa de atenção",
-    review: "Revise o risco do pagamento e confirme se a Whop fez a cobrança ou ainda retém o valor.",
+    review:
+      "Revise o risco do pagamento e confirme se a Whop fez a cobrança ou ainda retém o valor.",
     done: "Nenhuma ação adicional",
-    voidNext: "A autorização foi cancelada. Nenhuma cobrança precisa de estorno.",
+    voidNext:
+      "A autorização foi cancelada. Nenhuma cobrança precisa de estorno.",
     handled: "A autorização já foi tratada.",
   },
   title: "Autorizações pendentes da Whop",

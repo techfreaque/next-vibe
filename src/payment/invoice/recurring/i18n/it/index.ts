@@ -9,11 +9,14 @@ export const translations: typeof enTranslations = {
   settings: {
     stripeAccountLabelHint: "Una nota per Lei. I clienti non la vedono.",
     invalidBic: "Il BIC {{value}} non è corretto. Ha 8 o 11 caratteri.",
-    invalidIban: "L’IBAN {{value}} non è corretto. Lo confronti con l’estratto conto.",
-    noBankHint: "I clienti non vedono dove fare il bonifico. Aggiunga intestatario e IBAN.",
+    invalidIban:
+      "L’IBAN {{value}} non è corretto. Lo confronti con l’estratto conto.",
+    noBankHint:
+      "I clienti non vedono dove fare il bonifico. Aggiunga intestatario e IBAN.",
     noBankTitle: "Sulle Sue fatture non c’è un conto bancario",
     title: "Impostazioni di pagamento",
-    description: "Come La pagano i clienti: con bonifico, online o con fatture ricorrenti.",
+    description:
+      "Come La pagano i clienti: con bonifico, online o con fatture ricorrenti.",
     saveTitle: "Modifica impostazioni di pagamento",
     saveSuccess: "Impostazioni salvate",
     loadSuccess: "Impostazioni caricate",
@@ -30,7 +33,8 @@ export const translations: typeof enTranslations = {
     onlinePaymentsPaused:
       "I link di pagamento online sono spenti: al momento nessun circuito carte incassa le fatture. I clienti pagano con bonifico sul conto qui sopra.",
     recurringSection: "Fatture ricorrenti",
-    recurringInvoicesEnabled: "Emettere le fatture ricorrenti in automatico alla data prevista",
+    recurringInvoicesEnabled:
+      "Emettere le fatture ricorrenti in automatico alla data prevista",
     saveAction: "Salva impostazioni",
     editAction: "Modifica impostazioni",
     notConfigured: "Non configurato",

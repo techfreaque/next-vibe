@@ -43,10 +43,11 @@ export async function persistMessageIfIncognito(
   if (!isIncognitoFolder(rootFolderId)) {
     return;
   }
-  const [{ getCachedMessages, patchMessage }, { saveMessage }] = await Promise.all([
-    import("../threads/[threadId]/messages/hooks/update-messages"),
-    import("./storage"),
-  ]);
+  const [{ getCachedMessages, patchMessage }, { saveMessage }] =
+    await Promise.all([
+      import("../threads/[threadId]/messages/hooks/update-messages"),
+      import("./storage"),
+    ]);
   const msgs = getCachedMessages(threadId, DefaultFolderId.INCOGNITO, logger);
   const msg = msgs.find((m) => m.id === msgId);
   if (msg && !(skipOptimistic && msg.metadata?.isOptimistic)) {

@@ -79,7 +79,11 @@ export function withSdkImageFileParts(
         if (part.type === "file" && typeof part.data === "string") {
           const inline = taggedInline(part.data, part.mediaType);
           return inline
-            ? { ...part, data: inline.data, mediaType: inline.mediaType ?? part.mediaType }
+            ? {
+                ...part,
+                data: inline.data,
+                mediaType: inline.mediaType ?? part.mediaType,
+              }
             : part;
         }
         return part;

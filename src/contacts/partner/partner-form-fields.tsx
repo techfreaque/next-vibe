@@ -79,9 +79,7 @@ export function PartnerFormFields({
   return (
     <>
       <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
-        <Div className="@lg:col-span-2">
-          {nameField}
-        </Div>
+        <Div className="@lg:col-span-2">{nameField}</Div>
         <SelectFieldWidget fieldName="kind" field={fields.kind} />
         {isChild ? (
           <SelectFieldWidget

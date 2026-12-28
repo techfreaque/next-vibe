@@ -259,8 +259,7 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
-        videoUrl:
-          "https://example.com/joined-video.mp4",
+        videoUrl: "https://example.com/joined-video.mp4",
         durationSeconds: 16.1,
         clipCount: 2,
         reencoded: false,

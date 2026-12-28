@@ -35,8 +35,8 @@ import type React from "react";
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
-
 import { Logo } from "@/vibe/ui/branding/logo";
+
 import { scopedTranslation as helpTranslation } from "../../help/i18n";
 import { SITE_CONTAINER } from "../constants";
 import { scopedTranslation as investTranslation } from "../invest/i18n";

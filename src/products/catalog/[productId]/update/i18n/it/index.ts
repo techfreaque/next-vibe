@@ -58,7 +58,8 @@ export const translations: typeof enTranslations = {
     },
     defaultTaxRate: {
       label: "IVA",
-      description: "Usata su nuovi preventivi e fatture. In decimale: 0,19 per il 19%",
+      description:
+        "Usata su nuovi preventivi e fatture. In decimale: 0,19 per il 19%",
       placeholder: "0.19",
     },
     categoryId: {

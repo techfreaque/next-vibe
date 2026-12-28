@@ -39,7 +39,6 @@ import { observeMediaProviderFetch } from "../ai-stream/providers/shared/stream-
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { readSpeechLanguagePreference } from "../chat/settings/speech-language";
 import { agentEnv } from "../env";
-import { recordUndeliveredEdenReceipt } from "../models/eden-ai-receipts";
 import {
   buildMissingKeyMessage,
   getNanoGptSetup,
@@ -60,6 +59,7 @@ import {
   edenAiUploadResponseSchema,
   parseEdenAiCost,
 } from "../models/eden-ai";
+import { recordUndeliveredEdenReceipt } from "../models/eden-ai-receipts";
 import {
   ApiProvider,
   providerUsdToCredits,
@@ -1609,9 +1609,9 @@ export class SpeechToTextRepository {
           ? "compact-retry"
           : compactFirst
             ? "compact"
-          : needsWavTranscode
-            ? "wav-transcode"
-            : "original",
+            : needsWavTranscode
+              ? "wav-transcode"
+              : "original",
       },
       providerCostUsd:
         target === "openRouter"

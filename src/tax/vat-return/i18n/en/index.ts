@@ -85,7 +85,8 @@ export const translations = {
     openDocument: "Open document",
     hide: "Hide",
     show: "Show",
-    uncheckedHint: "These were booked without their tax details, for example by an import. Their amounts are in the return. Compare the VAT with the original document.",
+    uncheckedHint:
+      "These were booked without their tax details, for example by an import. Their amounts are in the return. Compare the VAT with the original document.",
     unchecked: "Could not be checked automatically: {{count}}",
     differences: "Does not add up: {{count}}",
     allGood: "Every document matches the books.",
@@ -244,7 +245,8 @@ export const translations = {
       "The company has no tax number (Steuernummer) configured. Add it in company settings before submitting to ELSTER.",
     customerVatIds:
       "{{count}} invoices have customers without a VAT ID and are reported in D.2.",
-    unmappedRates: "{{count}} amounts use a VAT rate this return has no line for. They are missing from the figures below.",
+    unmappedRates:
+      "{{count}} amounts use a VAT rate this return has no line for. They are missing from the figures below.",
     b32Required:
       "Deducted VAT from simplified invoices reached 3,000 EUR. List them per supplier in B.3.2 before submitting.",
   },

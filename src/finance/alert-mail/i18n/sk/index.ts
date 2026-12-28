@@ -21,8 +21,10 @@ export const translations: typeof enTranslations = {
     ledger: "Evidované náklady",
     unexplained: "Nevysvetlený rozdiel",
     unavailable: "Zostatok u poskytovateľa sa nepodarilo načítať.",
-    exhausted: "Poskytovateľ odmieta požiadavky, pretože jeho limit je vyčerpaný.",
-    topUp: "Over zostatok a limit API kľúča. Podľa potreby dobi zostatok alebo zvýš limit.",
+    exhausted:
+      "Poskytovateľ odmieta požiadavky, pretože jeho limit je vyčerpaný.",
+    topUp:
+      "Over zostatok a limit API kľúča. Podľa potreby dobi zostatok alebo zvýš limit.",
   },
   action: "Čo urobiť",
   buyers: "Kupujúci",
@@ -36,5 +38,6 @@ export const translations: typeof enTranslations = {
   cancellations: "Overte, či majú zrušenia spoločnú príčinu.",
   billing: "Porovnajte faktúru poskytovateľa so záznamami o spotrebe.",
   checkout: "Skontrolujte platbu kartou a platobné webhooky.",
-  checkoutDeclined: "Skontrolujte, čo spája nedokončené nákupy. Niektoré pokusy sa dostali do banky.",
+  checkoutDeclined:
+    "Skontrolujte, čo spája nedokončené nákupy. Niektoré pokusy sa dostali do banky.",
 };

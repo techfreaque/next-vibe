@@ -1,8 +1,8 @@
 "use client";
 
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { KpiGrid } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { RecordTable } from "next-vibe/ui/components/record-table";

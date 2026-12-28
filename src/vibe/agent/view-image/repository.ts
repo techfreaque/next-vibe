@@ -17,13 +17,13 @@ import {
 } from "../ai-stream/repository/context/image-media-type";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
-import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
 import {
   fetchStorageFileAsBase64,
   LINKED_MEDIA_LIMIT_MB,
   mimeFromUrl,
   type StorageFileReadFailure,
 } from "../chat/storage/url-utils";
+import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
 import {
   rejectPdfInImageTool,
   resolveMediaSource,

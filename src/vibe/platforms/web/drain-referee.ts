@@ -19,7 +19,6 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { allowProcessExit } from "../../core/utils/allow-process-exit";
-
 import type { EndpointLogger } from "../../logger/types";
 import { realtimeEnv } from "../../realtime/server/env";
 import { requestReceiptRedisConnection } from "../../realtime/server/request-receipts";

@@ -13,6 +13,7 @@ import {
 } from "next-vibe/agent/image-generation/models";
 import { priceImageGeneration } from "next-vibe/agent/image-generation/pricing";
 import { getImagePromptLimit } from "next-vibe/agent/image-generation/prompt-limits";
+import type { ImageMode } from "next-vibe/agent/media-studio/create-kinds";
 import {
   fitImageDefaults,
   fitVideoDefaults,
@@ -21,6 +22,13 @@ import {
   videoRouteSupport,
 } from "next-vibe/agent/media-studio/defaults/apply";
 import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+import { StudioDefaultsControl } from "next-vibe/agent/media-studio/studio-defaults";
+import {
+  findStudioModel,
+  matchEnumValue,
+  type StudioModel,
+} from "next-vibe/agent/media-studio/studio-types";
 import { mediaRefusalQuote } from "next-vibe/agent/models/media-refusal";
 import { VIDEO_ASPECT_RATIOS } from "next-vibe/agent/video-generation/aspect-ratio";
 import videoDefinitions from "next-vibe/agent/video-generation/definition";
@@ -52,21 +60,13 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { type JSX, useId, useState } from "react";
 import { useWatch } from "react-hook-form";
 
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
-import type { ImageMode } from "next-vibe/agent/media-studio/create-kinds";
 import {
   ImageModeSwitch,
   isValidStudioMediaReference,
   SourceImageInput,
   useStudioSourceImage,
 } from "./image-modes";
-import { StudioDefaultsControl } from "next-vibe/agent/media-studio/studio-defaults";
 import { StudioForm, StudioSelect } from "./studio-form";
-import {
-  findStudioModel,
-  matchEnumValue,
-  type StudioModel,
-} from "next-vibe/agent/media-studio/studio-types";
 
 const dirty = { shouldDirty: true };
 const asOption = <T extends string>(value: T): { value: T; label: string } => ({

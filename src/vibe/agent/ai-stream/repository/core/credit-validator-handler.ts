@@ -70,7 +70,12 @@ export class CreditValidatorHandler {
     if (params.executionLoad && isOwnerMetered(user, params.executionLoad)) {
       // modelCost buys wallet admission and holds. The settlement pipeline
       // still prices model usage from the selected route and its receipts.
-      return success({ effectiveLeadId: leadId, modelCost: 0, balance: 0, walletBalance: 0 });
+      return success({
+        effectiveLeadId: leadId,
+        modelCost: 0,
+        balance: 0,
+        walletBalance: 0,
+      });
     }
     const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
 

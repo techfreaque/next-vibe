@@ -1,3 +1,7 @@
+import { createHref } from "next-vibe/agent/media-studio/create-kinds";
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+import { HUB_HISTORY_PAGE_SIZE } from "next-vibe/agent/media-studio/studio-constants";
+import { StudioHistory } from "next-vibe/agent/media-studio/studio-history";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { Link } from "next-vibe/ui/components/link";
@@ -11,16 +15,12 @@ import {
 } from "@/products/credit-money";
 
 import { CommercialUseOverview } from "./_shared/commercial-use-overview";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
-import { HUB_HISTORY_PAGE_SIZE } from "next-vibe/agent/media-studio/studio-constants";
-import { StudioHistory } from "next-vibe/agent/media-studio/studio-history";
 import { StudioSessionRetry } from "./_shared/studio-session-retry";
 import {
   STUDIO_ICONS,
   STUDIO_PALETTES,
   StudioShell,
 } from "./_shared/studio-shell";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
 import type { StudioHubData } from "./page";
 
 function StudioCard({

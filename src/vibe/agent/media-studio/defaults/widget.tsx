@@ -6,6 +6,7 @@
  * CLI / MCP / AI: plain lines, one per tool.
  */
 
+import { createHref } from "next-vibe/agent/media-studio/create-kinds";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { isAgentPlatform, isCliPlatform } from "next-vibe/platforms/platforms";
 import { Div } from "next-vibe/ui/components/div";
@@ -23,8 +24,6 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
-
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
 
 import { ImageQuality, ImageSize } from "../../image-generation/enum";
 import { getImageGenModelById } from "../../image-generation/models";

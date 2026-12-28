@@ -5,6 +5,7 @@
  */
 
 import "server-only";
+
 import { linkAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";

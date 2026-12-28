@@ -59,7 +59,8 @@ export async function openLine(hubPort: number): Promise<Line> {
     visitors.set(visitor, false);
     visitor.on("close", () => visitors.delete(visitor));
     visitor.on("data", (chunk) => {
-      const line = Buffer.from(chunk).toString("latin1").split("\r\n", 1)[0] ?? "";
+      const line =
+        Buffer.from(chunk).toString("latin1").split("\r\n", 1)[0] ?? "";
       if (line.startsWith("GET /ws/events?")) {
         visitors.set(visitor, !line.includes("streamId="));
       }

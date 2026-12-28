@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
     plan: "Program",
     why: "Dôvod",
     needs: "Treba zasiahnuť",
-    review: "Skontrolujte riziko platby a overte, či Whop sumu stiahol alebo ju stále rezervuje.",
+    review:
+      "Skontrolujte riziko platby a overte, či Whop sumu stiahol alebo ju stále rezervuje.",
     done: "Ďalší zásah netreba",
     voidNext: "Rezervácia bola zrušená. Nie je čo vracať.",
     handled: "Rezervácia bola spracovaná.",

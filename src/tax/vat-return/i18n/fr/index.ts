@@ -94,7 +94,8 @@ export const translations: typeof enTranslations = {
     openDocument: "Ouvrir le document",
     hide: "Masquer",
     show: "Afficher",
-    uncheckedHint: "Ils ont été comptabilisés sans leurs informations fiscales, par exemple lors d’un import. Leurs montants figurent dans la déclaration. Comparez la TVA avec le document d’origine.",
+    uncheckedHint:
+      "Ils ont été comptabilisés sans leurs informations fiscales, par exemple lors d’un import. Leurs montants figurent dans la déclaration. Comparez la TVA avec le document d’origine.",
     unchecked: "Impossible à vérifier automatiquement : {{count}}",
     differences: "Ne concordent pas : {{count}}",
     allGood: "Tous les documents concordent avec la comptabilité.",
@@ -120,10 +121,13 @@ export const translations: typeof enTranslations = {
       supplierCreditNote: "Avoir fournisseur",
     },
     reason: {
-      sourceAmount: "La TVA de cette ligne ne correspond pas à quantité × prix × taux.",
+      sourceAmount:
+        "La TVA de cette ligne ne correspond pas à quantité × prix × taux.",
       postedAmount: "La comptabilité indique une autre TVA que le document.",
-      unresolvedRate: "Ce taux de TVA est-il le bon pour ce pays et cette date ?",
-      missingHistory: "Aucune information fiscale n’est enregistrée avec ce document.",
+      unresolvedRate:
+        "Ce taux de TVA est-il le bon pour ce pays et cette date ?",
+      missingHistory:
+        "Aucune information fiscale n’est enregistrée avec ce document.",
       missingLines: "Ce document n’a pas de lignes à vérifier.",
       sourceTotals: "Les lignes ne donnent pas le total du document.",
       missingPosting: "Ce document n’est pas encore comptabilisé.",
@@ -255,7 +259,8 @@ export const translations: typeof enTranslations = {
       "L'entreprise n'a pas de numéro fiscal configuré. Ajoutez-le avant l'export.",
     customerVatIds:
       "{{count}} factures concernent des clients sans numéro de TVA et sont déclarées en D.2.",
-    unmappedRates: "{{count}} montants ont un taux de TVA sans ligne dans cette déclaration. Ils manquent dans les chiffres ci-dessous.",
+    unmappedRates:
+      "{{count}} montants ont un taux de TVA sans ligne dans cette déclaration. Ils manquent dans les chiffres ci-dessous.",
     b32Required:
       "La TVA déduite sur les factures simplifiées a atteint 3 000 EUR. Détaillez-les par fournisseur en B.3.2 avant le dépôt.",
   },

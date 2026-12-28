@@ -91,7 +91,8 @@ export const translations: typeof enTranslations = {
     openDocument: "Apri documento",
     hide: "Nascondi",
     show: "Mostra",
-    uncheckedHint: "Sono stati registrati senza i dati fiscali, ad esempio con un’importazione. Gli importi sono nella dichiarazione. Confronta l’IVA con il documento originale.",
+    uncheckedHint:
+      "Sono stati registrati senza i dati fiscali, ad esempio con un’importazione. Gli importi sono nella dichiarazione. Confronta l’IVA con il documento originale.",
     unchecked: "Non verificabili in automatico: {{count}}",
     differences: "Non tornano: {{count}}",
     allGood: "Tutti i documenti coincidono con la contabilità.",
@@ -118,7 +119,8 @@ export const translations: typeof enTranslations = {
     },
     reason: {
       sourceAmount: "L’IVA di questa riga non è quantità × prezzo × aliquota.",
-      postedAmount: "In contabilità c’è un’IVA diversa da quella del documento.",
+      postedAmount:
+        "In contabilità c’è un’IVA diversa da quella del documento.",
       unresolvedRate: "Questa aliquota è giusta per il paese e la data?",
       missingHistory: "Con questo documento non sono salvati dati fiscali.",
       missingLines: "Questo documento non ha righe da controllare.",
@@ -252,7 +254,8 @@ export const translations: typeof enTranslations = {
       "L'azienda non ha un codice fiscale configurato. Lo inserisca prima dell'esportazione.",
     customerVatIds:
       "{{count}} fatture a clienti senza partita IVA sono riportate in D.2.",
-    unmappedRates: "{{count}} importi hanno un’aliquota senza rigo in questa dichiarazione. Mancano nelle cifre qui sotto.",
+    unmappedRates:
+      "{{count}} importi hanno un’aliquota senza rigo in questa dichiarazione. Mancano nelle cifre qui sotto.",
     b32Required:
       "L'IVA detratta dalle fatture semplificate ha raggiunto 3.000 EUR. Le indichi per fornitore in B.3.2 prima dell'invio.",
   },

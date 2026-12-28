@@ -401,8 +401,7 @@ export const translations: typeof enTranslations = {
     colTax: "PPN",
     colAmount: "Jumlah",
     refusedTitle: "Ditolak",
-    receiptsMissing:
-      "Lampirkan minimal satu struk sebelum mengajukan.",
+    receiptsMissing: "Lampirkan minimal satu struk sebelum mengajukan.",
     blocked: "Langkah ini belum bisa dilakukan untuk laporan ini.",
   },
   errors: {
