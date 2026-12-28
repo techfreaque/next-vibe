@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     title: "Répertoires montés",
     titleShort: "Montages",
     description:
-      "Raccourcis de répertoires nommés pour cette connexion. Chaque montage apparaît sous /ssh/<connection>/<name>/ dans cortex. Les terminaux démarrent dans le répertoire du montage par défaut.",
+      "Raccourcis de répertoires nommés pour cette connexion. Chaque montage apparaît sous /ssh/<connection>/<name>/ dans cortex. Les terminaux démarrent dans le répertoire du montage par défaut. Indique l’UUID de la connexion dans id.",
     fields: {
       connectionId: {
         label: "Connexion",
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     title: "Ajouter un montage",
     titleShort: "Ajouter un montage",
     description:
-      "Ajouter un raccourci de répertoire nommé. Le nom devient un segment de chemin : /ssh/<connection>/<name>/",
+      "Ajoute un raccourci vers un dossier. Indique l’UUID de la connexion dans id et le chemin absolu du dossier distant dans path. Le raccourci reprend le nom du dernier dossier du chemin.",
     fields: {
       connectionId: {
         label: "ID de connexion",

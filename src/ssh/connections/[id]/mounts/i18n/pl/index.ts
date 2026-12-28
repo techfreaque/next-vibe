@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     title: "Zamontowane katalogi",
     titleShort: "Punkty montowania",
     description:
-      "Nazwane skróty katalogów dla tego połączenia. Każdy punkt montowania pojawia się jako /ssh/<połączenie>/<nazwa>/ w cortex. Terminale startują w domyślnym katalogu.",
+      "Nazwane skróty katalogów dla tego połączenia. Każdy punkt montowania pojawia się jako /ssh/<połączenie>/<nazwa>/ w cortex. Terminale startują w domyślnym katalogu. Podaj UUID połączenia w polu id.",
     fields: {
       connectionId: {
         label: "Połączenie",
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     title: "Dodaj punkt montowania",
     titleShort: "Dodaj",
     description:
-      "Dodaj nazwany skrót katalogu. Nazwa staje się segmentem ścieżki: /ssh/<połączenie>/<nazwa>/",
+      "Dodaj skrót do katalogu. W polu id podaj UUID połączenia, a w polu path bezwzględną ścieżkę do katalogu na zdalnym komputerze. Skrót przejmie nazwę ostatniego katalogu w ścieżce.",
     fields: {
       connectionId: {
         label: "ID połączenia",

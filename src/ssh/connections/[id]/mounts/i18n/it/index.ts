@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     title: "Regole montate",
     titleShort: "Montanti",
     description:
-      "Scorciatoie di directory nominate per questa connessione. Ogni supporto appare come /ssh/ <connection> / <name> / in cortex. I terminali iniziano nella directory di default mount.",
+      "Scorciatoie di directory nominate per questa connessione. Ogni supporto appare come /ssh/ <connection> / <name> / in cortex. I terminali iniziano nella directory di default mount. Passa l’UUID della connessione in id.",
     fields: {
       connectionId: {
         label: "Connessione",
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     title: "Aggiungi il supporto",
     titleShort: "Aggiungi il supporto",
     description:
-      "Aggiungi un collegamento di directory chiamato. Il nome diventa un segmento di percorso: /ssh/ <connection> / <name> /",
+      "Crea un collegamento a una cartella. Passa l’UUID della connessione in id e il percorso assoluto della cartella remota in path. Il collegamento prende il nome dell’ultima cartella nel percorso.",
     fields: {
       connectionId: {
         label: "Connessione ID",

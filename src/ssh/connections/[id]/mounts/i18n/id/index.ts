@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     title: "Direktori terpasang",
     titleShort: "Mount",
     description:
-      "Pintasan direktori bernama untuk koneksi ini. Setiap mount tampil sebagai /ssh/<connection>/<name>/ di cortex. Terminal dimulai di direktori mount bawaan.",
+      "Pintasan direktori bernama untuk koneksi ini. Setiap mount tampil sebagai /ssh/<connection>/<name>/ di cortex. Terminal dimulai di direktori mount bawaan. Masukkan UUID koneksi di id.",
     fields: {
       connectionId: {
         label: "Koneksi",
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     title: "Tambah mount",
     titleShort: "Tambah mount",
     description:
-      "Tambahkan pintasan direktori bernama. Namanya menjadi segmen jalur: /ssh/<connection>/<name>/",
+      "Tambahkan pintasan folder. Masukkan UUID koneksi di id dan lokasi absolut folder di mesin jarak jauh di path. Pintasan memakai nama folder terakhir pada lokasi tersebut.",
     fields: {
       connectionId: {
         label: "ID koneksi",

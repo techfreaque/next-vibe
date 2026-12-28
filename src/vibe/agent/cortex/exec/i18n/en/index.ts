@@ -3,7 +3,7 @@ export const translations = {
     title: "Execute Command",
     titleShort: "Run Command",
     description:
-      "Run a shell command on a machine. Only works on /ssh/ paths. Persistent terminal — cwd carries over between calls. New sessions start in the default mount directory if configured.",
+      "Run a shell command on a machine. Only works on /ssh/ paths. Persistent terminal — cwd carries over between calls. New sessions start in the default mount directory if configured. Use the full /ssh/ path returned by cortex-list. To resume a terminal, copy terminalId from cortex-exec or cortex-terminals. Omit terminalId to use the default terminal.",
     dynamicTitle: "{{path}}: {{command}}",
     status: {
       loading: "Running...",

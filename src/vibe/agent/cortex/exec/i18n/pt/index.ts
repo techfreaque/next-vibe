@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Executar comando",
     titleShort: "Executar comando",
     description:
-      "Execute um comando do shell em uma máquina. Aceita apenas caminhos /ssh/. O terminal mantém o diretório de trabalho entre chamadas. Novas sessões começam no diretório de montagem padrão, se houver um configurado.",
+      "Execute um comando do shell em uma máquina. Aceita apenas caminhos /ssh/. O terminal mantém o diretório de trabalho entre chamadas. Novas sessões começam no diretório de montagem padrão, se houver um configurado. Use o caminho /ssh/ completo retornado por cortex-list. Para retomar uma sessão do terminal, copie terminalId de cortex-exec ou cortex-terminals. Sem terminalId, será usado o terminal padrão.",
     dynamicTitle: "{{path}}: {{command}}",
     status: {
       loading: "Executando...",

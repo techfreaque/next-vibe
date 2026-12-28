@@ -11,7 +11,7 @@ export const translations = {
     title: "Mounted Directories",
     titleShort: "Mounts",
     description:
-      "Named directory shortcuts for this connection. Each mount appears as /ssh/<connection>/<name>/ in cortex. Terminals start in the default mount directory.",
+      "Named directory shortcuts for this connection. Each mount appears as /ssh/<connection>/<name>/ in cortex. Terminals start in the default mount directory. Pass the connection UUID as id.",
     fields: {
       connectionId: {
         label: "Connection",
@@ -57,7 +57,7 @@ export const translations = {
     title: "Add Mount",
     titleShort: "Add Mount",
     description:
-      "Add a named directory shortcut. The name becomes a path segment: /ssh/<connection>/<name>/",
+      "Add a directory shortcut using the connection UUID as id and the absolute remote directory as path. The final directory name becomes the shortcut name.",
     fields: {
       connectionId: {
         label: "Connection ID",

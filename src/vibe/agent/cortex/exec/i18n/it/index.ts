@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Esegui il comando",
     titleShort: "Comando",
     description:
-      "Eseguire un comando shell su una macchina. Funziona solo su /ssh/ percorsi. Terminale persistente. cwd porta avanti tra le chiamate. Se configurate, si avviano nuove sessioni nella directory di mount predefinita.",
+      "Eseguire un comando shell su una macchina. Funziona solo su /ssh/ percorsi. Terminale persistente. cwd porta avanti tra le chiamate. Se configurate, si avviano nuove sessioni nella directory di mount predefinita. Usa il percorso /ssh/ completo restituito da cortex-list. Per riprendere una sessione, copia terminalId da cortex-exec o cortex-terminals. Senza terminalId viene usato il terminale predefinito.",
     dynamicTitle: "{{path}}: {{command}}",
     status: {
       loading: "Esecuzione in corso...",

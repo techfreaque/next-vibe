@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Spustiť príkaz",
     titleShort: "Spustiť príkaz",
     description:
-      "Spustí príkaz shellu na počítači s cestou pod /ssh/. Terminál si medzi volaniami zachová pracovný adresár (cwd). Nová relácia sa otvorí v predvolenom adresári pripojeného úložiska, ak je nastavený.",
+      "Spustí príkaz shellu na počítači s cestou pod /ssh/. Terminál si medzi volaniami zachová pracovný adresár (cwd). Nová relácia sa otvorí v predvolenom adresári pripojeného úložiska, ak je nastavený. Použi celú cestu /ssh/ z výstupu cortex-list. Ak chceš pokračovať v relácii terminálu, skopíruj terminalId z cortex-exec alebo cortex-terminals. Bez terminalId sa použije predvolený terminál.",
     dynamicTitle: "{{path}}: {{command}}",
     status: {
       loading: "Prebieha…",

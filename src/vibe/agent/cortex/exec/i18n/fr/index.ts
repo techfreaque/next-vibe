@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Exécuter une commande",
     titleShort: "Lancer une commande",
     description:
-      "Exécute une commande shell sur une machine. Fonctionne uniquement sur les chemins /ssh/. Terminal persistant : le cwd est conservé d'un appel à l'autre. Les nouvelles sessions démarrent dans le répertoire de montage par défaut s'il est configuré.",
+      "Exécute une commande shell sur une machine. Fonctionne uniquement sur les chemins /ssh/. Terminal persistant : le cwd est conservé d'un appel à l'autre. Les nouvelles sessions démarrent dans le répertoire de montage par défaut s'il est configuré. Utilise le chemin /ssh/ complet renvoyé par cortex-list. Pour reprendre un terminal, copie terminalId depuis cortex-exec ou cortex-terminals. Sans terminalId, le terminal par défaut est utilisé.",
     dynamicTitle: "{{path}} : {{command}}",
     status: {
       loading: "Exécution...",

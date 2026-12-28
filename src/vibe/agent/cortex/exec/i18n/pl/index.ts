@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
     title: "Wykonaj polecenie",
     titleShort: "Wykonaj polecenie",
     description:
-      "Wykonaj polecenie na maszynie. Tylko ścieżki /ssh/. Trwały terminal — katalog roboczy przenosi się między wywołaniami. Nowe sesje startują w domyślnym punkcie montowania, jeśli skonfigurowany.",
+      "Wykonaj polecenie na maszynie. Tylko ścieżki /ssh/. Trwały terminal — katalog roboczy przenosi się między wywołaniami. Nowe sesje startują w domyślnym punkcie montowania, jeśli skonfigurowany. Użyj pełnej ścieżki /ssh/ zwróconej przez cortex-list. Aby wrócić do sesji terminala, skopiuj terminalId z cortex-exec lub cortex-terminals. Bez terminalId zostanie użyty domyślny terminal.",
     dynamicTitle: "{{path}}: {{command}}",
     status: {
       loading: "Wykonywanie...",

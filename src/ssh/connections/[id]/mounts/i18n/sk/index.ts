@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     title: "Pripojené adresáre",
     titleShort: "Pripojené adresáre",
     description:
-      "Pomenované odkazy na adresáre tohto pripojenia. V Cortex sa každý z nich zobrazí pod cestou /ssh/<connection>/<name>/. Terminály sa otvárajú v predvolenom pripojenom adresári.",
+      "Pomenované odkazy na adresáre tohto pripojenia. V Cortex sa každý z nich zobrazí pod cestou /ssh/<connection>/<name>/. Terminály sa otvárajú v predvolenom pripojenom adresári. Do poľa id zadaj UUID pripojenia.",
     fields: {
       connectionId: {
         label: "Pripojenie",
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     title: "Pripojiť adresár",
     titleShort: "Pripojiť adresár",
     description:
-      "Pridajte pomenovaný odkaz na adresár. Názov sa stane súčasťou cesty /ssh/<connection>/<name>/.",
+      "Pridaj odkaz na priečinok. Do poľa id zadaj UUID pripojenia a do poľa path absolútnu cestu k vzdialenému priečinku. Odkaz prevezme názov posledného priečinka v ceste.",
     fields: {
       connectionId: {
         label: "ID pripojenia",
