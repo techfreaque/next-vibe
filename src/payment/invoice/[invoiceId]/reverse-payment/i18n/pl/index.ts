@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
     title: "Wpłata cofnięta",
     description: "Faktura jest znów nieopłacona.",
   },
+  noPayments:
+    "Na tym dokumencie nie ma zaksięgowanych płatności, które można cofnąć.",
   invalidDate: "Podaj datę od dnia wpłaty do dzisiaj.",
   noPeriod: "Dla tej daty nie ma otwartego okresu księgowego.",
   invalidReceipt: "Tej wpłaty nie można cofnąć dla tej faktury.",

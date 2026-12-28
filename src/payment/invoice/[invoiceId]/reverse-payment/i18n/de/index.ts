@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
     title: "Zahlung zurückgenommen",
     description: "Die Rechnung ist wieder offen.",
   },
+  noPayments:
+    "Zu diesem Beleg gibt es keine gebuchten Zahlungen, die Sie rückgängig machen können.",
   invalidDate:
     "Das Stornodatum muss zwischen dem Zahlungseingang und heute liegen.",
   noPeriod: "Für dieses Datum gibt es keine offene Buchungsperiode.",

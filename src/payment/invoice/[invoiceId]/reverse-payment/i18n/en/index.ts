@@ -21,6 +21,7 @@ export const translations = {
     title: "Payment undone",
     description: "The invoice is open again.",
   },
+  noPayments: "This document has no posted payments you can undo.",
   invalidDate: "Enter a date from the original receipt date through today.",
   noPeriod: "There is no open accounting period for this date.",
   invalidReceipt: "This receipt cannot be reversed for this invoice.",

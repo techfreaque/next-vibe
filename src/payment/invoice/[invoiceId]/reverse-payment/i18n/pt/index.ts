@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
     title: "Pagamento desfeito",
     description: "A fatura está em aberto de novo.",
   },
+  noPayments:
+    "Este documento não tem pagamentos contabilizados que possam ser estornados.",
   invalidDate: "Informe uma data entre a do recebimento original e hoje.",
   noPeriod: "Nenhum período contábil está aberto para essa data.",
   invalidReceipt: "Não é possível estornar este recebimento para esta fatura.",

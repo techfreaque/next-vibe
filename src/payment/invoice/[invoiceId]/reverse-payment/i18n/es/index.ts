@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
     title: "Pago anulado",
     description: "La factura vuelve a estar pendiente.",
   },
+  noPayments: "Este documento no tiene pagos contabilizados que puedas anular.",
   invalidDate: "Elige una fecha entre la del cobro y la de hoy.",
   noPeriod: "No hay un período contable abierto para esta fecha.",
   invalidReceipt: "Este cobro no puede revertirse para esta factura.",

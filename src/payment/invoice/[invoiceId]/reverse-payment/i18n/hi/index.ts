@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
     title: "भुगतान रद्द हुआ",
     description: "बिल फिर से बकाया है।",
   },
+  noPayments: "इस दस्तावेज़ में कोई दर्ज भुगतान नहीं है जिसे रद्द किया जा सके।",
   invalidDate: "मूल रसीद की तारीख़ से आज तक की कोई तारीख़ डालें।",
   noPeriod: "इस तारीख़ के लिए कोई खुली अकाउंटिंग अवधि नहीं है।",
   invalidReceipt: "इस इनवॉइस के लिए यह रसीद उलटी नहीं जा सकती।",

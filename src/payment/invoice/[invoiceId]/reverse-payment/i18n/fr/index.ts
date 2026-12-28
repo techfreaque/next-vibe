@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
     title: "Paiement annulé",
     description: "La facture est de nouveau impayée.",
   },
+  noPayments:
+    "Ce document ne comporte aucun paiement comptabilisé que vous puissiez annuler.",
   invalidDate:
     "Choisissez une date comprise entre la date d’encaissement et aujourd’hui.",
   noPeriod: "Aucune période comptable ouverte ne couvre cette date.",

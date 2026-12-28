@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
     title: "Pembayaran dibatalkan",
     description: "Faktur kembali belum lunas.",
   },
+  noPayments:
+    "Tidak ada pembayaran yang sudah dibukukan pada dokumen ini yang bisa dibatalkan.",
   invalidDate:
     "Pilih tanggal mulai dari tanggal penerimaan awal hingga hari ini.",
   noPeriod: "Tidak ada periode akuntansi terbuka untuk tanggal ini.",

@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
     title: "Pagamento annullato",
     description: "La fattura è di nuovo da pagare.",
   },
+  noPayments:
+    "Per questo documento non ci sono pagamenti contabilizzati da stornare.",
   invalidDate: "Scegli una data dalla data dell’incasso a oggi.",
   noPeriod: "Nessun periodo contabile aperto include questa data.",
   invalidReceipt: "Questo incasso non può essere stornato per questa fattura.",
