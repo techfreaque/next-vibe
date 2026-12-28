@@ -56,7 +56,11 @@ describe("describeToolArgShape", () => {
 describe("normalizeExecuteToolArgs", () => {
   it("unwraps a same-target envelope behind an input-only layer", () => {
     const toolName = "rename-thread";
-    const fields = { title: "Work plan", description: "Review the draft.", userRequested: true };
+    const fields = {
+      title: "Work plan",
+      description: "Review the draft.",
+      userRequested: true,
+    };
     const input = { input: { toolName, input: fields } };
     expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
       toolName,
@@ -706,23 +710,27 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
-  it("uses the supplied favorite ID for deletion and rejects conflicting IDs", () => {
-    const toolName = "favorite-delete";
-    const input = { favoriteId: "f1" };
-    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
-      toolName,
-      input: { id: "f1" },
-    });
-    expect(renameToolFieldAliases(toolName, ["id"], input)).toEqual({
-      id: "f1",
-    });
+  it.each(["favorite-delete", "favorite-get"])(
+    "%s uses the supplied favorite ID and rejects conflicting IDs",
+    (toolName) => {
+      const input = { favoriteId: "f1" };
+      expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+        toolName,
+        input: { id: "f1" },
+      });
+      expect(renameToolFieldAliases(toolName, ["id"], input)).toEqual({
+        id: "f1",
+      });
 
-    const conflicting = { ...input, id: "f2" };
-    expect(normalizeExecuteToolArgs({ toolName, input: conflicting })).toEqual({
-      toolName,
-      input: conflicting,
-    });
-  });
+      const conflicting = { ...input, id: "f2" };
+      expect(
+        normalizeExecuteToolArgs({ toolName, input: conflicting }),
+      ).toEqual({
+        toolName,
+        input: conflicting,
+      });
+    },
+  );
 
   it("unwraps a quoted image reference", () => {
     for (const wrapped of [
@@ -804,9 +812,9 @@ describe("normalizeExecuteToolArgs", () => {
       toolName: "models",
       input: expected,
     });
-    expect(renameToolFieldAliases("models", ["modelType", "query"], input)).toEqual(
-      expected,
-    );
+    expect(
+      renameToolFieldAliases("models", ["modelType", "query"], input),
+    ).toEqual(expected);
     const conflicting = { ...input, query: "llama" };
     expect(
       renameToolFieldAliases("models", ["modelType", "query"], conflicting),
@@ -1606,7 +1614,9 @@ describe("unwrapSelfToolEnvelope", () => {
     const conflicting = {
       input: { toolName, input, title: "Other plan" },
     };
-    expect(unwrapSelfToolEnvelope(toolName, fields, conflicting)).toEqual(conflicting.input);
+    expect(unwrapSelfToolEnvelope(toolName, fields, conflicting)).toEqual(
+      conflicting.input,
+    );
     expect(unwrapSelfToolEnvelope(toolName, ["input"], outer)).toBe(outer);
   });
 
@@ -1618,7 +1628,9 @@ describe("unwrapSelfToolEnvelope", () => {
       { toolName: "web-search", input: { input: call } },
       { input: JSON.stringify({ input: JSON.stringify(call) }) },
     ]) {
-      expect(unwrapSelfToolEnvelope("web-search", fields, wrapped)).toEqual(call);
+      expect(unwrapSelfToolEnvelope("web-search", fields, wrapped)).toEqual(
+        call,
+      );
     }
     const conflicting = { input: { input: { query: "a" }, query: "b" } };
     expect(unwrapSelfToolEnvelope("web-search", fields, conflicting)).toEqual({
@@ -2164,7 +2176,10 @@ describe("normalizeExecuteToolArgs: hand-written JSON around a source file (prod
       input: body,
     });
     const remote = { ...request, instanceId: "fixture-peer" };
-    expect(normalizeExecuteToolArgs(remote)).toEqual({ ...remote, input: body });
+    expect(normalizeExecuteToolArgs(remote)).toEqual({
+      ...remote,
+      input: body,
+    });
   });
 
   it("leaves text after the object as a string", () => {
@@ -3152,7 +3167,10 @@ describe("normalizeExecuteToolArgs: a complete call under arguments (prod 2026-1
 describe("names and spellings with one reading (prod 2026-12-27)", () => {
   it("reads the longer text and the title of a rename", () => {
     expect(
-      renameToolFieldAliases("rename-thread", null, { title: "A", detail: "B" }),
+      renameToolFieldAliases("rename-thread", null, {
+        title: "A",
+        detail: "B",
+      }),
     ).toEqual({ title: "A", description: "B" });
   });
 
@@ -3166,7 +3184,13 @@ describe("names and spellings with one reading (prod 2026-12-27)", () => {
     const read = (url: string): string =>
       String(renameToolFieldAliases("fetch-url", null, { url })["url"]);
     expect(read("example.com/a?b=c")).toBe("https://example.com/a?b=c");
-    for (const kept of ["http://example.com", "/documents/a.md", "localhost:3000", "10.0.0.1", "two words.com"]) {
+    for (const kept of [
+      "http://example.com",
+      "/documents/a.md",
+      "localhost:3000",
+      "10.0.0.1",
+      "two words.com",
+    ]) {
       expect(read(kept)).toBe(kept);
     }
   });

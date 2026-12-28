@@ -86,6 +86,7 @@ import {
 } from "next-vibe/agent/skills/enum";
 import {
   FAVORITE_DELETE_ALIAS,
+  FAVORITE_GET_ALIAS,
   FAVORITE_UPDATE_ALIAS,
 } from "next-vibe/agent/skills/favorites/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "next-vibe/agent/text-to-speech/constants";
@@ -1653,6 +1654,9 @@ const TOOL_FIELD_ALIASES: Readonly<
     favoriteId: "id",
   },
   [FAVORITE_DELETE_ALIAS]: {
+    favoriteId: "id",
+  },
+  [FAVORITE_GET_ALIAS]: {
     favoriteId: "id",
   },
   // qwen4 filtered the model list by provider (prod 2026-12-19 93s-qzbQ:
