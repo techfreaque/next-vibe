@@ -4,11 +4,7 @@ import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
-import {
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "next-vibe/ui/components/dialog";
+import { DialogDescription, DialogTitle } from "next-vibe/ui/components/dialog";
 import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { Maximize } from "next-vibe/ui/components/icons/Maximize";
 import { Link } from "next-vibe/ui/components/link";
@@ -44,7 +40,7 @@ export function CortexModalContent({
   }
 
   return (
-    <DialogContent className="block h-dvh max-h-dvh w-full max-w-none overflow-hidden p-0 sm:h-[88dvh] sm:max-w-[min(94vw,80rem)]">
+    <>
       <DialogDescription className="sr-only">
         {t("description")}
       </DialogDescription>
@@ -76,6 +72,6 @@ export function CortexModalContent({
         user={user}
         platform={platform}
       />
-    </DialogContent>
+    </>
   );
 }
