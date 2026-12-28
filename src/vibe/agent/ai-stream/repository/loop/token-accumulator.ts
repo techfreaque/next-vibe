@@ -13,15 +13,14 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { UsageUpstreamCost } from "@/credits/db";
+import { toLedgerCredits } from "@/credits/precision";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import { mediaRefusalCredits } from "../../../models/media-refusal";
 import {
   ApiProvider,
   calculateCreditCost,
-  calculateTokenCostUsd,
   DEFAULT_ESTIMATED_IMAGE_OUTPUT_TOKENS,
-  getListedSettlementFactor,
   listedCostToCredits,
   type ModelOptionTokenBased,
   upstreamCostToCredits,
@@ -29,6 +28,11 @@ import {
 import { activeTokenRates } from "../../../models/token-tariffs";
 import type { ChatModelOption } from "../../models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
+import {
+  capAtShownPrice,
+  listedTokenCostUsd as tokenCostUsd,
+  type PricedTokens,
+} from "../../providers/shown-price";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import {
   chargedOutputTokens,
@@ -54,6 +58,9 @@ export type TokenCounters = Pick<
   | "upstreamCostSteps"
   | "upstreamCostMissingSteps"
   | "upstreamProvider"
+  | "shownPrice"
+  | "shownPriceWaivedCredits"
+  | "shownPriceCarriedUsd"
 >;
 
 /** How a standalone stream reached billing when usage can be incomplete. */
@@ -251,6 +258,8 @@ export interface CutOffStepEstimate {
   credits: number;
   /** Provider price of what `credits` covers, before the markup. */
   chargedUsd: number;
+  /** The tokens `chargedUsd` prices. */
+  chargedTokens?: PricedTokens;
   /** Likeliest provider cost (listed or flat tariff; 0 for flat-plan Gab). */
   estimatedUsd: number;
   /** Text estimate + the estimated image tokens. */
@@ -265,22 +274,6 @@ interface OpenRouterFallbackPrice {
   fallbackUsd: number;
   fallbackMultiplier: number;
   maxInputTokenCost: number | undefined;
-}
-
-function tokenCostUsd(model: UpstreamBilledModel, step: StepTokens): number {
-  return (
-    calculateTokenCostUsd(
-      model,
-      step.inputTokens,
-      step.outputTokens,
-      step.cachedInputTokens,
-      step.cacheWriteTokens,
-      step.imageOutputTokens ?? 0,
-      step.hourWriteTokens ?? 0,
-      step.requestStartedAt,
-      step.promptCountKnown,
-    ) * getListedSettlementFactor(model.apiProvider)
-  );
 }
 
 function openRouterFallbackPrice(
@@ -363,13 +356,14 @@ export function estimateCutOffStepCost(
         ? 0
         : modelConfig.creditCost * CREDIT_VALUE_USD
       : listedUsd;
+  const chargedTokens = {
+    ...prompt.charge,
+    ...shared,
+    outputTokens: chargedOutputTokens(outputChars) + imageOutputTokens,
+  };
   const chargedUsd = Math.min(
     listedUsd,
-    tokenCostUsd(modelConfig, {
-      ...prompt.charge,
-      ...shared,
-      outputTokens: chargedOutputTokens(outputChars) + imageOutputTokens,
-    }),
+    tokenCostUsd(modelConfig, chargedTokens),
   );
   return {
     credits:
@@ -377,6 +371,7 @@ export function estimateCutOffStepCost(
         ? calculateCreditCost(modelConfig, 0, 0)
         : listedCostToCredits(chargedUsd, modelConfig),
     chargedUsd,
+    chargedTokens,
     estimatedUsd,
     completionTokens,
     imageOutputTokens,
@@ -400,26 +395,49 @@ export interface CutOffReceipt {
  * (OpenRouter), else the low end of cut-off-prompt.ts. A provider can bill a
  * stopped request without its cache discount or go on generating; that
  * difference is ours, stays in the booked cost and is counted
- * (`cutOffCarriedUsd`, margin guard).
+ * (`cutOffCarriedUsd`, margin guard). Like a finished step it costs at most
+ * the shown price (`shownPriceCarriedUsd`).
  */
 export function chargeCutOffStep(
   modelConfig: ChatModelOption,
   estimate: CutOffStepEstimate,
   receipt: CutOffReceipt | null,
-): { credits: number; carriedUsd: number } {
+  shownPrice?: ChatModelOption,
+): { credits: number; carriedUsd: number; shownPriceCarriedUsd?: number } {
+  const atShownPrice = (
+    tokens: PricedTokens | undefined,
+    credits: number,
+    costUsd: number,
+  ): { credits: number; shownPriceCarriedUsd?: number } => {
+    const capped = capAtShownPrice(modelConfig, shownPrice, tokens, {
+      credits,
+      costUsd,
+    });
+    return {
+      credits: capped.credits,
+      ...(capped.carriedUsd > 0 && { shownPriceCarriedUsd: capped.carriedUsd }),
+    };
+  };
   if (typeof modelConfig.creditCost === "number") {
-    return { credits: estimate.credits, carriedUsd: 0 };
+    return {
+      credits: estimate.credits,
+      carriedUsd: 0,
+    };
   }
   if (receipt === null) {
     return {
-      credits: estimate.credits,
+      ...atShownPrice(
+        estimate.chargedTokens,
+        estimate.credits,
+        estimate.chargedUsd,
+      ),
       carriedUsd: Math.max(0, estimate.estimatedUsd - estimate.chargedUsd),
     };
   }
   const promptTokens = receipt.nativePromptTokens ?? 0;
-  const capUsd =
+  const paidTokens =
     promptTokens > 0
-      ? tokenCostUsd(modelConfig, {
+      ? {
           inputTokens: promptTokens,
           cachedInputTokens: Math.min(
             promptTokens,
@@ -432,12 +450,20 @@ export function chargeCutOffStep(
           ),
           imageOutputTokens: estimate.imageOutputTokens,
           requestStartedAt: estimate.requestStartedAt,
-        })
+        }
+      : estimate.chargedTokens;
+  const capUsd =
+    promptTokens > 0 && paidTokens
+      ? tokenCostUsd(modelConfig, paidTokens)
       : estimate.chargedUsd;
   return {
-    credits: Math.min(
-      upstreamCostToCredits(receipt.costUsd, modelConfig),
-      listedCostToCredits(capUsd, modelConfig),
+    ...atShownPrice(
+      paidTokens,
+      Math.min(
+        upstreamCostToCredits(receipt.costUsd, modelConfig),
+        listedCostToCredits(capUsd, modelConfig),
+      ),
+      Math.min(receipt.costUsd, capUsd),
     ),
     carriedUsd: Math.max(0, receipt.costUsd - capUsd),
   };
@@ -632,12 +658,50 @@ export class TokenAccumulator {
   }
 
   /**
-   * Record one finished step's REAL upstream cost (actual-cost models only).
-   * A step without a reported cost (stream cut, provider omitted it) falls
-   * back to an estimate and logs a warning. Returns the step's credit cost
-   * when invoice or tariff accounting applies, for the live usage event.
+   * Record one finished step's cost and what the person pays for it: never
+   * more than the price shown for the model, whichever host served the step
+   * (shown-price.ts). Returns the step's credit cost when invoice or tariff
+   * accounting applies, for the live usage event.
    */
   static recordUpstreamCost(
+    ...args: Parameters<typeof TokenAccumulator.recordStepCost>
+  ): number | undefined {
+    const [ctx, modelConfig, step] = args;
+    const costBefore = ctx.upstreamCostUsd + ctx.upstreamFallbackCostUsd;
+    const recordedCredits = TokenAccumulator.recordStepCost(...args);
+    if (
+      !ctx.shownPrice ||
+      typeof modelConfig.creditCost === "number" ||
+      modelConfig.apiProvider === ApiProvider.UNBOTTLED
+    ) {
+      return recordedCredits;
+    }
+    const costUsd =
+      recordedCredits === undefined
+        ? tokenCostUsd(modelConfig, step)
+        : ctx.upstreamCostUsd + ctx.upstreamFallbackCostUsd - costBefore;
+    const credits =
+      recordedCredits ?? listedCostToCredits(costUsd, modelConfig);
+    const charge = capAtShownPrice(modelConfig, ctx.shownPrice, step, {
+      credits,
+      costUsd,
+    });
+    if (charge.credits < credits) {
+      ctx.shownPriceWaivedCredits =
+        (ctx.shownPriceWaivedCredits ?? 0) + credits - charge.credits;
+      ctx.shownPriceCarriedUsd =
+        (ctx.shownPriceCarriedUsd ?? 0) + charge.carriedUsd;
+    }
+    return charge.credits < credits ? charge.credits : recordedCredits;
+  }
+
+  /**
+   * Record one finished step's REAL upstream cost (actual-cost models only).
+   * A step without a reported cost (stream cut, provider omitted it) falls
+   * back to an estimate and logs a warning. Returns the step's credits at
+   * the serving route's price.
+   */
+  private static recordStepCost(
     ctx: TokenCounters,
     modelConfig: UpstreamBilledModel,
     step: StepTokens,
@@ -879,14 +943,40 @@ export class TokenAccumulator {
     return credits;
   }
 
+  /** What the finished steps are charged, at most at the shown price. */
+  static resolveCharge(
+    ctx: TokenCounters,
+    modelConfig: UpstreamBilledModel,
+    tokens: StepTokens,
+  ): TurnCharge {
+    const charge = TokenAccumulator.resolveRouteCharge(
+      ctx,
+      modelConfig,
+      tokens,
+    );
+    const { upstreamCost } = charge;
+    const waived = ctx.shownPriceWaivedCredits ?? 0;
+    const carriedUsd = ctx.shownPriceCarriedUsd ?? 0;
+    return waived === 0
+      ? charge
+      : {
+          credits: toLedgerCredits(Math.max(0, charge.credits - waived)),
+          upstreamCost: upstreamCost && {
+            ...upstreamCost,
+            ...(carriedUsd > 0 && { shownPriceCarriedUsd: carriedUsd }),
+          },
+        };
+  }
+
   /**
-   * What the accumulated finished steps are charged. Actual-cost models with
+   * What the accumulated finished steps cost at the serving route's price.
+   * Actual-cost models with
    * at least one costed step: (real cost + fallback token cost of uncosted
    * steps) x markup at ledger precision. Everything else (other providers,
    * or no step reported a cost at all): fallback token rates or one flat
    * charge per finished request.
    */
-  static resolveCharge(
+  private static resolveRouteCharge(
     ctx: TokenCounters,
     modelConfig: UpstreamBilledModel,
     tokens: StepTokens,
@@ -901,7 +991,7 @@ export class TokenAccumulator {
       const regularSteps = ctx.tokenStepCount - steps;
       const regular =
         regularSteps > 0
-          ? TokenAccumulator.resolveCharge(
+          ? TokenAccumulator.resolveRouteCharge(
               {
                 ...ctx,
                 tokenStepCount: regularSteps,
@@ -1110,6 +1200,8 @@ export class TokenAccumulator {
       upstreamCostSteps: ctx.upstreamCostSteps,
       upstreamCostMissingSteps: ctx.upstreamCostMissingSteps,
       upstreamProvider: ctx.upstreamProvider,
+      shownPriceWaivedCredits: ctx.shownPriceWaivedCredits,
+      shownPriceCarriedUsd: ctx.shownPriceCarriedUsd,
     };
   }
 
@@ -1149,6 +1241,11 @@ export class TokenAccumulator {
       upstreamCostMissingSteps:
         ctx.upstreamCostMissingSteps - base.upstreamCostMissingSteps,
       upstreamProvider: ctx.upstreamProvider,
+      shownPriceWaivedCredits:
+        (ctx.shownPriceWaivedCredits ?? 0) -
+        (base.shownPriceWaivedCredits ?? 0),
+      shownPriceCarriedUsd:
+        (ctx.shownPriceCarriedUsd ?? 0) - (base.shownPriceCarriedUsd ?? 0),
     };
   }
 

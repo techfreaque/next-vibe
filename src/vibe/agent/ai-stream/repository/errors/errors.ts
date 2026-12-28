@@ -58,8 +58,8 @@ import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
 import {
   AbortReason,
   cutOffFinish,
-  isReplaced,
   isProviderTimeoutAbort,
+  isReplaced,
   isStreamAbort,
   type StreamAbortError,
   StreamErrorType,
@@ -378,8 +378,7 @@ export async function emitSetupError(params: {
     user,
     persist:
       !isIncognito &&
-      (isAnswered ||
-        (!isCreditError && !params.threadUncreated)),
+      (isAnswered || (!isCreditError && !params.threadUncreated)),
     logger,
     cronTaskId,
     cronCreditReason:
@@ -546,14 +545,19 @@ export function resolveCutOffUpstreamCost(params: {
   costResult: CutOffCostResult | null;
   stepEstimate: CutOffStepEstimate;
   billsCutOffStep: boolean;
+  shownPrice?: ChatModelOption;
 }): UsageUpstreamCost | undefined {
   const { modelConfig, costResult, stepEstimate, billsCutOffStep } = params;
-  const { carriedUsd } = chargeCutOffStep(
+  const { carriedUsd, shownPriceCarriedUsd } = chargeCutOffStep(
     modelConfig,
     stepEstimate,
     costResult?.kind === "reconciled" ? costResult : null,
+    params.shownPrice,
   );
-  const carried = carriedUsd > 0 ? { cutOffCarriedUsd: carriedUsd } : {};
+  const carried = {
+    ...(carriedUsd > 0 && { cutOffCarriedUsd: carriedUsd }),
+    ...(shownPriceCarriedUsd && { shownPriceCarriedUsd }),
+  };
   if (
     costResult?.kind === "reconciled" &&
     typeof modelConfig.creditCost !== "number"
@@ -903,6 +907,7 @@ export class AbortErrorHandler {
                   modelConfig,
                   stepEstimate,
                   result?.kind === "reconciled" ? result : null,
+                  ctx.shownPrice,
                 ).credits;
           const modelCreditCost = lateLookupFollows
             ? 0
@@ -1019,6 +1024,7 @@ export class AbortErrorHandler {
                 costResult: result,
                 stepEstimate,
                 billsCutOffStep,
+                shownPrice: ctx.shownPrice,
               });
               await dbWriter.deductAndEmitCredits({
                 onSettled: (debit) => {

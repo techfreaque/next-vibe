@@ -3842,8 +3842,10 @@ it("counts a tool refusal the balance stop kept from the model as a stopped turn
   // Prod 6rxeCp + kfk2vz (2026-12-08 13:51): UncensoredLM sent generate_image
   // a reference the tool refused, the 400 was stored as the tool result, and
   // the balance could not pay the step that would have carried it back.
+  // The rejected-only step is free. Another request holds the balance
+  // before the model can receive the rejection.
   const timing = new TurnTiming(performance.now());
-  const { loop, replay, notice } = makeToolLoop({
+  const { loop, replay, reserve, notice } = makeToolLoop({
     turnStepLimit: 5,
     creditBalance: 7,
     model: ChatModelId.UNCENSORED_LM_V1_2,
@@ -3859,14 +3861,23 @@ it("counts a tool refusal the balance stop kept from the model as a stopped turn
       },
     ],
   });
-  spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
-    fail({
+  spyOn(RouteExecuteRepository, "execute").mockImplementation(async () => {
+    reserve.mockResolvedValue(
+      success({
+        holdId: null,
+        granted: 0,
+        available: 0.5,
+        spendable: 7,
+        reserved: 6.5,
+      }),
+    );
+    return fail({
       message: t("errors.toolExecutionErrorDetail", {
         error: "The link on example.test opens a web page, not an image file",
       }),
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
-    }),
-  );
+    });
+  });
   const warn = spyOn(loop.p.logger, "warn");
   const info = spyOn(loop.p.logger, "info");
 

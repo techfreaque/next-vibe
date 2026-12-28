@@ -15,6 +15,7 @@ import {
   rootlessToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
+import * as accountAccess from "next-vibe/identity/auth/account-access";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -24,7 +25,7 @@ import { CreditRepository } from "@/credits/repository";
 
 import { ThreadStreamingState } from "../../../chat/enum";
 import { OPENUNCENSORED_BASE_URL } from "../../../models/model-prices/providers/openuncensored";
-import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
+import { ApiProvider, calculateCreditCost, upstreamCostToCredits } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
 import { createOpenUncensored } from "../../providers/openuncensored";
@@ -94,6 +95,7 @@ it("bills the request a NanoGPT turn failed over to OpenUncensored as its own ro
     );
   }
   const logger = createEndpointLogger(false, locale);
+  spyOn(accountAccess, "isAgentAccessSuspended").mockResolvedValue(false);
   spyOn(logger, "warn").mockImplementation(() => undefined);
   spyOn(logger, "error").mockImplementation(() => undefined);
   const threadId = crypto.randomUUID();
@@ -175,6 +177,7 @@ it("bills the request a NanoGPT turn failed over to OpenUncensored as its own ro
   const loop = new StreamLoop({
     provider,
     modelConfig: NANO_ROUTE,
+    shownPrice: NANO_ROUTE,
     messages: [{ role: "user", content: "Answer me." }],
     streamAbortController: stream.AbortControllerSetup.setupAbortController(),
     systemPrompt: "",
@@ -218,12 +221,15 @@ it("bills the request a NanoGPT turn failed over to OpenUncensored as its own ro
       row.type === "model" && row.apiProvider === ApiProvider.OPENUNCENSORED,
   );
   expect(failoverRows).toHaveLength(1);
+  const shown = calculateCreditCost(NANO_ROUTE, 40, 12);
+  const oldCharge = upstreamCostToCredits(OU_COST_USD, OU_ROUTE);
   expect(failoverRows[0]).toMatchObject({
-    amount: upstreamCostToCredits(OU_COST_USD, OU_ROUTE),
+    amount: shown,
     meterChargeKey: "failover:0",
     providerJob: { providerJobId: "ou_failover_fixture" },
     upstreamCost: {
       upstreamCostUsd: OU_COST_USD,
+      shownPriceCarriedUsd: expect.closeTo(OU_COST_USD * (1 - shown / oldCharge), 10),
       upstreamProvider: ApiProvider.OPENUNCENSORED,
       billingBasis: "upstream_cost",
     },

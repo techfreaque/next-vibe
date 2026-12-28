@@ -218,6 +218,12 @@ export interface UsageUpstreamCost {
    */
   cutOffCarriedUsd?: number;
   /**
+   * Part of the cost (USD, no markup, inside the two costs above) that lies
+   * over the price shown for the model: we sent the request to a dearer host
+   * and the person pays the shown price (ai-stream/providers/shown-price.ts).
+   */
+  shownPriceCarriedUsd?: number;
+  /**
    * Why nobody pays this charge. The ledger row has amount 0, the full cost
    * and this reason; the cost is ours (`absorbedCostUsd`).
    */

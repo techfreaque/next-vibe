@@ -5315,6 +5315,10 @@ export class CreditRepository {
               ledgerCost.cutOffCarriedUsd
                 ? sql`|| jsonb_build_object('cutOffCarriedUsd', ${ledgerCost.cutOffCarriedUsd}::numeric * ${share})`
                 : sql``
+            } ${
+              ledgerCost.shownPriceCarriedUsd
+                ? sql`|| jsonb_build_object('shownPriceCarriedUsd', ${ledgerCost.shownPriceCarriedUsd}::numeric * ${share})`
+                : sql``
             }`,
             })
             .where(inArray(creditTransactions.id, invoiceRows));

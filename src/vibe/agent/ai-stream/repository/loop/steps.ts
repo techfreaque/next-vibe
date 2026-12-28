@@ -42,14 +42,23 @@ import {
   stepProducedOutput,
   TURN_STILL_OPEN_INSTRUCTIONS,
 } from "./helpers";
-import { absorbProviderCutStep, reportedUncensoredCost } from "./provider-cut";
+import {
+  absorbProviderCutStep,
+  priceProviderCutStep,
+  reportedUncensoredCost,
+} from "./provider-cut";
 import { recordBilledProviderRequestIds } from "./provider-request-ids";
 import type { StreamLoopState } from "./state";
 import {
   type MessageNormalizationPhase,
   sanitizeStepMessages,
 } from "./step-message-normalization";
-import { classifyStep, type FinishedStep } from "./step-outcome";
+import {
+  classifyStep,
+  deliveredBy,
+  type FinishedCall,
+  type FinishedStep,
+} from "./step-outcome";
 import {
   producedImageFile,
   readCacheUsage,
@@ -990,6 +999,8 @@ export interface StepReport {
   toolCallCount: number;
   /** The tools those calls targeted (execute-tool's wrapped target). */
   toolNames?: readonly string[];
+  /** Results of all calls, when the SDK has finished them. */
+  finishedCalls?: readonly Pick<FinishedCall, "succeeded">[];
   /** The step called tools and every one was the silent rename-thread. */
   onlyRenameCalls: boolean;
   /** The step called tools and every one was read-only housekeeping
@@ -1004,7 +1015,7 @@ export interface StepReport {
 export function onStepFinish(
   state: StreamLoopState,
   stepResult: StepReport,
-): void {
+): undefined | Promise<void> {
   const { ctx, modelConfig } = state.p;
 
   const answer = splitInlineThink(stepResult.text).text;
@@ -1081,6 +1092,13 @@ export function onStepFinish(
     model: modelConfig,
     finishReason: stepResult.finishReason,
     producedOutput,
+    toolStepDelivery: stepResult.finishedCalls?.length
+      ? deliveredBy({
+          answerText: ctx.sdkLastStepWroteAnswer,
+          mediaCount: stepResult.files?.length ?? 0,
+          calls: stepResult.finishedCalls,
+        })
+      : undefined,
     emptyContinuation,
     continuesPaidTurn: followedToolResults && ctx.tokenStepCount > 0,
     metered,
@@ -1104,6 +1122,67 @@ export function onStepFinish(
   // left for the abort path's estimate.
   ctx.stepImageCount = 0;
 
+  if (outcome.kind === "waived") {
+    ctx.emptyModelSteps += 1;
+    const providerRequestId =
+      recordBilledProviderRequestIds(
+        state.p.provider,
+        withActiveProviderReceiptId(
+          stepResult.response,
+          stepResult.providerMetadata,
+          modelConfig.apiProvider,
+        ),
+        undefined,
+      ) ?? ctx.activeProviderRequestId;
+    finished.requestId = providerRequestId ?? null;
+    if (
+      finished.failedOver ||
+      modelConfig.apiProvider === ApiProvider.OPENUNCENSORED
+    ) {
+      // The wire settlement owns this request and already has its cost.
+      ctx.unchargedRequests.push({
+        reason: outcome.reason,
+        requestId: providerRequestId ?? null,
+        startedAt: ctx.stepPricingStartedAt,
+        finishedAt: Date.now(),
+      });
+      return undefined;
+    }
+    const { costUsd, costSource } = priceProviderCutStep(modelConfig, {
+      cause: "empty-stop",
+      inputTokens,
+      outputTokens,
+      streamedOutputChars: 0,
+      promptTokensEstimate: ctx.lastStepInputTokens,
+      providerRequestId: finished.requestId,
+      startedAt: ctx.stepPricingStartedAt,
+      messageId: null,
+      reportedCostUsd:
+        modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
+          ? reportedUncensoredCost(upstream)
+          : upstream.costUsd,
+    });
+    const usageIsReported = costSource === "provider-reported";
+    return ctx.dbWriter.deductAndEmitCredits({
+      user: state.p.user,
+      amount: calculateCreditCost(modelConfig, 0, 0),
+      waived: outcome.reason,
+      feature: state.p.model,
+      type: "model",
+      model: state.p.model,
+      apiProvider: modelConfig.apiProvider,
+      providerJob: providerRequestId
+        ? { providerJobId: providerRequestId }
+        : undefined,
+      upstreamCost: {
+        upstreamCostUsd: usageIsReported ? costUsd : 0,
+        fallbackCostUsd: usageIsReported ? 0 : costUsd,
+        upstreamProvider: upstream.provider,
+        billingBasis: usageIsReported ? "upstream_cost" : "token_price",
+      },
+    });
+  }
+
   if (outcome.kind === "refusal-receipt") {
     const priced = TokenAccumulator.recordGabRefusal(ctx, stepResult.usage.raw);
     finished.requestId =
@@ -1115,7 +1194,7 @@ export function onStepFinish(
     if (!priced) {
       ctx.emptyModelSteps += 1;
     }
-    return;
+    return undefined;
   }
 
   // The user pays nothing for an absorbed step; the request is provider cost
@@ -1154,7 +1233,7 @@ export function onStepFinish(
     ) {
       // These requests are priced once using their wire receipts: a step the
       // next route served has its own failover charge row.
-      return;
+      return undefined;
     }
     const gabCost =
       modelConfig.apiProvider === ApiProvider.GAB_AI &&
@@ -1194,7 +1273,7 @@ export function onStepFinish(
       },
       state.p.logger,
     );
-    return;
+    return undefined;
   }
 
   // Keep empty responses out of the visible-turn token counters.
@@ -1261,7 +1340,7 @@ export function onStepFinish(
         emptySteps: ctx.emptyModelSteps,
       },
     );
-    return;
+    return undefined;
   }
 
   // A NanoGPT step failed over to the model's next route reports that
@@ -1330,4 +1409,5 @@ export function onStepFinish(
       stepCreditCost,
     });
   }
+  return undefined;
 }
