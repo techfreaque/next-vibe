@@ -20,6 +20,7 @@ import {
   GIT_REPO_SELECTOR_ENV_KEYS,
   runDeployGate,
 } from "./deploy-gate";
+import { imagePushEnv } from "./env";
 import { scopedTranslation } from "./i18n";
 import { buildSnapshotBashArgs, resolveImageBuildScriptPath } from "./transfer";
 
@@ -59,6 +60,7 @@ afterEach(() => {
 describe("deploy-gate git environment isolation", () => {
   it("strips all parent git selector env vars in buildGateGitEnv and buildGateChildEnv", () => {
     const poisoned: NodeJS.ProcessEnv = {
+      NODE_ENV: "test",
       PATH: "/usr/bin",
       PROJECT_ROOT: "/foreign/repo",
       GIT_DIR: "/foreign/repo/.git",
@@ -126,8 +128,24 @@ if (cmd === "gen") {
 }
 `,
     );
-    writeFileSync(join(contextDir, ".gitignore"), "node_modules\n/.tmp\n/.env\n");
+    writeFileSync(
+      join(contextDir, ".gitignore"),
+      "node_modules\n/.tmp\n/.env\n",
+    );
     writeFileSync(join(contextDir, "export-only.txt"), "from-export\n");
+    const releaseTools = join(
+      contextDir,
+      "src",
+      "vibe",
+      "tooling",
+      "testing",
+      "ci",
+    );
+    mkdirSync(releaseTools, { recursive: true });
+    writeFileSync(
+      join(releaseTools, "run-release.sh"),
+      'test "$(git rev-parse --show-toplevel)" = "$PWD"\n',
+    );
 
     // Poison process.env with parent git repo selectors.
     const savedEnv: Record<string, string | undefined> = {
@@ -144,6 +162,8 @@ if (cmd === "gen") {
     const logger = createEndpointLogger(false, "en-US");
     const { t } = scopedTranslation.scopedT("en-US");
 
+    const testLane = imagePushEnv.VIBE_OPS_DEPLOY_TEST_LANE;
+    imagePushEnv.VIBE_OPS_DEPLOY_TEST_LANE = undefined;
     try {
       const result = await runDeployGate(
         {
@@ -160,6 +180,7 @@ if (cmd === "gen") {
 
       expect(result.success).toBe(true);
     } finally {
+      imagePushEnv.VIBE_OPS_DEPLOY_TEST_LANE = testLane;
       for (const [key, value] of Object.entries(savedEnv)) {
         if (value === undefined) {
           delete process.env[key];
