@@ -11,7 +11,7 @@ import { delimiter, isAbsolute, join } from "node:path";
 import { createInterface } from "node:readline";
 
 import { externalProcessEnv } from "next-vibe/env/derived-env";
-import { CODING_AGENT_CHILD_ENV } from "next-vibe/tooling/check/repository/agent-guard";
+import { codingAgentChildEnv } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
 import { readQuotaSnapshot, saveQuotaSnapshot } from "../../runtime/journal";
@@ -491,8 +491,10 @@ export class AntigravityRun {
       cwd: this.input.cwd,
       // Marks every command the agent runs as coming from a coding agent.
       env: {
-        ...externalProcessEnv(this.options.env ?? process.env),
-        ...CODING_AGENT_CHILD_ENV,
+        ...codingAgentChildEnv(
+          externalProcessEnv(this.options.env ?? process.env),
+          this.input.cwd,
+        ),
       },
       stdio: "pipe",
       detached: process.platform !== "win32",

@@ -21,7 +21,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { CODING_AGENT_CHILD_ENV } from "next-vibe/tooling/check/repository/agent-guard";
+import { codingAgentChildEnv } from "next-vibe/tooling/check/repository/agent-guard";
 
 import type { RunRequestOutput, RunResponseOutput } from "./definition";
 import { CodingAgentProvider } from "./enum";
@@ -196,10 +196,9 @@ function spawnTerminal(
     {
       cwd,
       env: {
-        ...externalProcessEnv(process.env),
+        ...codingAgentChildEnv(externalProcessEnv(process.env), cwd),
         // A nested Claude Code refuses to start while it sees its parent's mark.
         CLAUDECODE: undefined,
-        ...CODING_AGENT_CHILD_ENV,
       },
       stdio: "ignore",
       detached: true,

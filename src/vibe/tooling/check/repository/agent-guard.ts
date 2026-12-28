@@ -11,7 +11,8 @@
  * marker name to set it on every agent it spawns.
  */
 
-import { isAbsolute, join, resolve, sep } from "node:path";
+import { existsSync } from "node:fs";
+import { delimiter, dirname, isAbsolute, join, resolve, sep } from "node:path";
 
 /** Set to "1" by `vibe coding-agent` for every agent it spawns. */
 export const CODING_AGENT_ENV_MARKER = "VIBE_CODING_AGENT";
@@ -35,6 +36,29 @@ export const CODING_AGENT_CHILD_ENV: Readonly<Record<string, string>> = {
 };
 
 type Env = Readonly<Record<string, string | undefined>>;
+
+/** Install the checkout's command guard for all provider launchers. */
+export function codingAgentChildEnv<E extends Env>(env: E, cwd: string): E {
+  let directory = resolve(cwd);
+  while (true) {
+    const guard = join(directory, "scripts", "agent-bin");
+    if (existsSync(join(guard, "repo-copy-guard.py"))) {
+      const path = (env.PATH ?? "")
+        .split(delimiter)
+        .filter((entry) => entry !== guard);
+      return {
+        ...env,
+        ...CODING_AGENT_CHILD_ENV,
+        PATH: [guard, ...path].join(delimiter),
+      };
+    }
+    const parent = dirname(directory);
+    if (parent === directory) {
+      return { ...env, ...CODING_AGENT_CHILD_ENV };
+    }
+    directory = parent;
+  }
+}
 
 export function isCodingAgentEnv(env: Env): string | undefined {
   return CODING_AGENT_ENV_KEYS.find((key) => {

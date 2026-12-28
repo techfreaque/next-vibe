@@ -2,7 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
 import { externalProcessEnv } from "next-vibe/env/derived-env";
-import { CODING_AGENT_CHILD_ENV } from "next-vibe/tooling/check/repository/agent-guard";
+import { codingAgentChildEnv } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
 import { AgentStatus } from "../enum";
@@ -74,9 +74,11 @@ export class StructuredRun {
       cwd: this.input.cwd,
       // The marker tells tools (e.g. `vibe check`) a coding agent is calling.
       env: {
-        ...externalProcessEnv(this.ports.env ?? process.env),
+        ...codingAgentChildEnv(
+          externalProcessEnv(this.ports.env ?? process.env),
+          this.input.cwd,
+        ),
         CLAUDECODE: undefined,
-        ...CODING_AGENT_CHILD_ENV,
       },
       stdio: [
         this.ports.stdin === undefined ? "ignore" : "pipe",
