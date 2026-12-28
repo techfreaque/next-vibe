@@ -23,7 +23,7 @@ import {
   addWindowListener,
   getVisibilityState,
 } from "next-vibe/ui/lib/dom";
-import { getCurrentUrl } from "next-vibe/ui/lib/location";
+import { assignUrl, getCurrentUrl } from "next-vibe/ui/lib/location";
 import {
   useWidgetLocale,
   useWidgetLogger,
@@ -521,7 +521,11 @@ export function SignupConfirmationStep({
           confirmedElsewhere ? (
             <Link href={loginHref}>{t("confirmation.login")}</Link>
           ) : (
-            <Link href={retryHref}>{t("confirmation.retry")}</Link>
+            // A fresh page: the form still holds the finished signup, and an
+            // in-page navigation would show this step again.
+            <Link href={retryHref} onNavigate={() => assignUrl(retryHref)}>
+              {t("confirmation.retry")}
+            </Link>
           )
         ) : (
           pendingId &&

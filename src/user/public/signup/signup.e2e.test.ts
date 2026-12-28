@@ -11,6 +11,7 @@ import { UserRepository } from "next-vibe/identity/user/repository";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { E2E_HYDRATION_TIMEOUT_MS } from "next-vibe/tooling/testing/e2e/config";
 import { submitAndConfirmSignup } from "next-vibe/tooling/testing/e2e/signup";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
@@ -78,48 +79,65 @@ describe("E2E: signup page", () => {
     },
   );
 
-  e2e.it("shows an Office 365 bounce after polling and focuses the address action", async ({ goto, page }) => {
-    const report = await parseDeliveryReport(
-      await readFile(new URL("./bounces/fixtures/office365-policy.eml", import.meta.url)),
-    );
-    const failure = report?.failures[0];
-    if (!failure) {
-      return expect.fail("Expected a failed recipient in the Office 365 sample");
-    }
-    let bounced = false;
-    await page.clock.install();
-    await page.route(
-      (url) => url.pathname.endsWith("/user/public/signup"),
-      async (route) => {
-        if (route.request().method() !== "PATCH") {
-          return route.fallback();
-        }
-        await route.fulfill({
-          json: {
-            success: true,
-            data: {
-              address: failure.recipient,
-              bounced,
-              message: t(bounced ? failure.reason : "confirmation.sent", {
-                email: failure.recipient,
-              }),
+  e2e.it(
+    "shows an Office 365 bounce after polling and focuses the address action",
+    async ({ goto, page }) => {
+      const report = await parseDeliveryReport(
+        await readFile(
+          new URL("./bounces/fixtures/office365-policy.eml", import.meta.url),
+        ),
+      );
+      const failure = report?.failures[0];
+      if (!failure) {
+        return expect.fail(
+          "Expected a failed recipient in the Office 365 sample",
+        );
+      }
+      let bounced = false;
+      await page.clock.install();
+      await page.route(
+        (url) => url.pathname.endsWith("/user/public/signup"),
+        async (route) => {
+          if (route.request().method() !== "PATCH") {
+            return route.fallback();
+          }
+          await route.fulfill({
+            json: {
+              success: true,
+              data: {
+                address: failure.recipient,
+                bounced,
+                message: t(bounced ? failure.reason : "confirmation.sent", {
+                  email: failure.recipient,
+                }),
+              },
             },
-          },
-        });
-      },
-    );
-    await goto(`${SIGNUP_PAGE}?pending=59326fcc-8877-49ee-85cb-63b4195d35b0`);
-    await page.getByText(t("confirmation.sent", { email: failure.recipient })).waitFor();
-    bounced = true;
-    await page.clock.fastForward(15_000);
-    const alert = page.getByRole("alert").filter({ hasText: t("confirmation.bouncePolicy") });
-    await alert.waitFor();
-    expect(await page.getByRole("button", { name: t("confirmation.resend") }).count()).toBe(0);
-    const changeAddress = page.getByRole("button", { name: t("confirmation.changeAddress") });
-    await changeAddress.and(page.locator(":focus")).waitFor();
-    await changeAddress.click();
-    await page.getByLabel(t("confirmation.email"), { exact: true }).waitFor();
-  });
+          });
+        },
+      );
+      await goto(`${SIGNUP_PAGE}?pending=59326fcc-8877-49ee-85cb-63b4195d35b0`);
+      await page
+        .getByText(t("confirmation.sent", { email: failure.recipient }))
+        .waitFor();
+      bounced = true;
+      await page.clock.fastForward(15_000);
+      const alert = page
+        .getByRole("alert")
+        .filter({ hasText: t("confirmation.bouncePolicy") });
+      await alert.waitFor();
+      expect(
+        await page
+          .getByRole("button", { name: t("confirmation.resend") })
+          .count(),
+      ).toBe(0);
+      const changeAddress = page.getByRole("button", {
+        name: t("confirmation.changeAddress"),
+      });
+      await changeAddress.and(page.locator(":focus")).waitFor();
+      await changeAddress.click();
+      await page.getByLabel(t("confirmation.email"), { exact: true }).waitFor();
+    },
+  );
 
   e2e.it(
     "refreshes pending confirmation when another tab finishes signup",
@@ -138,14 +156,23 @@ describe("E2E: signup page", () => {
             json: {
               success: true,
               data: confirmed
-                ? { address: "", alreadyConfirmed: true, message: t("confirmation.alreadyConfirmed") }
-                : { address, message: t("confirmation.sent", { email: address }) },
+                ? {
+                    address: "",
+                    alreadyConfirmed: true,
+                    message: t("confirmation.alreadyConfirmed"),
+                  }
+                : {
+                    address,
+                    message: t("confirmation.sent", { email: address }),
+                  },
             },
           });
         },
       );
       await goto(`${SIGNUP_PAGE}?pending=${pendingId}`);
-      await page.getByText(t("confirmation.sent", { email: address })).waitFor();
+      await page
+        .getByText(t("confirmation.sent", { email: address }))
+        .waitFor();
       confirmed = true;
       const sender = await context.newPage();
       try {
@@ -161,8 +188,14 @@ describe("E2E: signup page", () => {
           });
           channel.close();
         });
-        await page.getByText(t("confirmation.alreadyConfirmed")).waitFor({ timeout: 8_000 });
-        expect(await page.getByRole("button", { name: t("confirmation.resend") }).count()).toBe(0);
+        await page
+          .getByText(t("confirmation.alreadyConfirmed"))
+          .waitFor({ timeout: 8_000 });
+        expect(
+          await page
+            .getByRole("button", { name: t("confirmation.resend") })
+            .count(),
+        ).toBe(0);
       } finally {
         await sender.close();
       }
@@ -209,7 +242,9 @@ describe("E2E: signup page", () => {
           });
         },
       );
-      const resend = page.getByRole("button", { name: t("confirmation.resend") });
+      const resend = page.getByRole("button", {
+        name: t("confirmation.resend"),
+      });
       await gotoReady(`${SIGNUP_PAGE}?pending=${crypto.randomUUID()}`, () =>
         resend.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS }),
       );
@@ -232,6 +267,88 @@ describe("E2E: signup page", () => {
       expect(await page.getByRole("alert").count()).toBe(0);
       expect(statusReads).toBe(2);
       expect(resendCount).toBe(1);
+    },
+  );
+
+  // iPhones cancel what a page still asks for once it starts loading again
+  // (prod ewcoFKdhwNHS5FCe 12-28: the first status check died in 2-39 ms).
+  e2e.it(
+    "shows the confirmation step without loading the page again and starts over with an empty form",
+    async ({ open, page, uniqueEmail }) => {
+      const pendingId = crypto.randomUUID();
+      const email = uniqueEmail("signup-step");
+      let gone = false;
+      let statusChecks = 0;
+      const form = await open(endpoint, { path: SIGNUP_PAGE });
+      await page.route(
+        (url) =>
+          url.pathname.startsWith("/api/") &&
+          url.pathname.endsWith("/user/public/signup"),
+        async (route) => {
+          if (route.request().method() === "POST") {
+            return route.fulfill({
+              json: {
+                success: true,
+                data: { pendingId, message: t("confirmation.sent", { email }) },
+              },
+            });
+          }
+          statusChecks++;
+          await route.fulfill(
+            gone
+              ? {
+                  status: 404,
+                  json: {
+                    success: false,
+                    message: t("confirmation.expired"),
+                    errorType: ErrorResponseTypes.NOT_FOUND,
+                  },
+                }
+              : {
+                  json: {
+                    success: true,
+                    data: {
+                      address: email,
+                      message: t("confirmation.sent", { email }),
+                    },
+                  },
+                },
+          );
+        },
+      );
+      await form.fill({
+        privateName: "E2E Signup",
+        publicName: "E2ESignup",
+        email,
+        password: PASSWORD,
+        confirmPassword: PASSWORD,
+        subscribeToNewsletter: false,
+        acceptTerms: true,
+      });
+      let pageLoads = 0;
+      page.on("request", (request) => {
+        if (
+          request.isNavigationRequest() &&
+          request.frame() === page.mainFrame()
+        ) {
+          pageLoads++;
+        }
+      });
+      await form.submitButton.click();
+      await page.getByLabel(t("confirmation.code"), { exact: true }).waitFor();
+      while (statusChecks === 0) {
+        await page.waitForTimeout(100);
+      }
+      expect(new URL(page.url()).searchParams.get("pending")).toBe(pendingId);
+      expect(pageLoads).toBe(0);
+
+      gone = true;
+      await page.evaluate(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await page.getByRole("link", { name: t("confirmation.retry") }).click();
+      await form.submitButton.waitFor();
+      expect(new URL(page.url()).searchParams.has("pending")).toBe(false);
     },
   );
 
@@ -265,42 +382,48 @@ describe("E2E: signup page", () => {
     },
   );
 
-  e2e.it("refuses to continue until the terms are accepted", async ({ open, uniqueEmail }) => {
-    const form = await open(endpoint, { path: SIGNUP_PAGE });
-    await form.fill({
-      privateName: "E2E Terms",
-      publicName: "E2ETerms",
-      email: uniqueEmail("terms"),
-      password: PASSWORD,
-      confirmPassword: PASSWORD,
-      acceptTerms: false,
-    });
+  e2e.it(
+    "refuses to continue until the terms are accepted",
+    async ({ open, uniqueEmail }) => {
+      const form = await open(endpoint, { path: SIGNUP_PAGE });
+      await form.fill({
+        privateName: "E2E Terms",
+        publicName: "E2ETerms",
+        email: uniqueEmail("terms"),
+        password: PASSWORD,
+        confirmPassword: PASSWORD,
+        acceptTerms: false,
+      });
 
-    const result = await form.submit();
-    expect(result.sent).toBe(false);
-    if (result.sent) return;
-    expect(Object.keys(result.fieldErrors)).toEqual(["acceptTerms"]);
-  });
+      const result = await form.submit();
+      expect(result.sent).toBe(false);
+      if (result.sent) return;
+      expect(Object.keys(result.fieldErrors)).toEqual(["acceptTerms"]);
+    },
+  );
 
-  e2e.it("tells the user when the passwords don't match", async ({ open, uniqueEmail }) => {
-    const form = await open(endpoint, { path: SIGNUP_PAGE });
-    await form.fill({
-      privateName: "E2E Mismatch",
-      publicName: "E2EMismatch",
-      email: uniqueEmail("mismatch"),
-      password: PASSWORD,
-      confirmPassword: `${PASSWORD}-different`,
-      acceptTerms: true,
-    });
+  e2e.it(
+    "tells the user when the passwords don't match",
+    async ({ open, uniqueEmail }) => {
+      const form = await open(endpoint, { path: SIGNUP_PAGE });
+      await form.fill({
+        privateName: "E2E Mismatch",
+        publicName: "E2EMismatch",
+        email: uniqueEmail("mismatch"),
+        password: PASSWORD,
+        confirmPassword: `${PASSWORD}-different`,
+        acceptTerms: true,
+      });
 
-    const result = await form.submit();
-    expect(result.sent).toBe(false);
-    if (result.sent) return;
-    expect(result.blockedBy).toBe("app");
-    expect(result.fieldErrors).toEqual({
-      confirmPassword: t("fields.confirmPassword.validation.mismatch"),
-    });
-  });
+      const result = await form.submit();
+      expect(result.sent).toBe(false);
+      if (result.sent) return;
+      expect(result.blockedBy).toBe("app");
+      expect(result.fieldErrors).toEqual({
+        confirmPassword: t("fields.confirmPassword.validation.mismatch"),
+      });
+    },
+  );
 
   e2e.it("rejects an email that already has an account", async ({ open }) => {
     const form = await open(endpoint, { path: SIGNUP_PAGE });

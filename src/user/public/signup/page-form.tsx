@@ -4,7 +4,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
-import { replaceUrl } from "next-vibe/ui/lib/location";
+import { silentReplaceState } from "next-vibe/ui/lib/location";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 
 import { CALLBACK_URL_PARAM } from "@/user/public/login/callback-url";
@@ -54,7 +54,10 @@ export default function SignUpForm({
               if (callbackUrl) {
                 search.set(CALLBACK_URL_PARAM, callbackUrl);
               }
-              replaceUrl(`/${locale}/user/signup?${search.toString()}`);
+              // The confirmation step is already on screen. Only the address
+              // changes, so a reload finds it again: loading the page a second
+              // time made iPhones cancel the step's first status check.
+              silentReplaceState(`/${locale}/user/signup?${search.toString()}`);
             },
           },
         },
