@@ -26,21 +26,21 @@ A change that works and leaves the code messier is not done.
 
 **Where does this go?** Take the first line that fits.
 
-| What you have                                             | Where it goes                                                                                               |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Something that already exists in a similar form           | Into that code, extended                                                                                    |
-| An action or query for people, AI, CLI or cron            | An endpoint in the domain that owns the data. Any app could use it: `src/vibe/<area>/`. Only this app: `src/<domain>/` |
-| The screen of an endpoint                                 | Its `widget.tsx`. `/tools` is built from the definitions: never write a page around a tool                    |
-| A page with its own public address                        | `src/_pages/<route>/`: a thin shell with the route files and what only this page shows. It renders the widget of the feature |
-| Code a page shares with a widget, a mail or another page  | The module of the feature. Nothing outside a page folder imports from it                                      |
-| A component or hook without a subject                     | `src/vibe/ui/`                                                                                              |
-| A public document such as `/sitemap.xml`                  | A normal endpoint mounted at the site root (`docs/patterns/definition.md`)                                  |
-| A static file that needs a fixed public address           | `public/`                                                                                                   |
-| A command, maintenance job or build step                  | A vibe tool in the owning module, not a file in `scripts/`                                                    |
-| Output that can be made again, and anything that runs once | `.tmp/`. Never committed                                                                                     |
-| Local data that must survive (databases, chats, sessions) | `chat-data/`                                                                                                |
-| Server setup that must work while the app is down         | `ha/`                                                                                                       |
-| None of these                                             | Propose a place. No new folder or file at the root, in `src/` or in `src/vibe/` on your own                   |
+| What you have                                              | Where it goes                                                                                                                |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Something that already exists in a similar form            | Into that code, extended                                                                                                     |
+| An action or query for people, AI, CLI or cron             | An endpoint in the domain that owns the data. Any app could use it: `src/vibe/<area>/`. Only this app: `src/<domain>/`       |
+| The screen of an endpoint                                  | Its `widget.tsx`. `/tools` is built from the definitions: never write a page around a tool                                   |
+| A page with its own public address                         | `src/_pages/<route>/`: a thin shell with the route files and what only this page shows. It renders the widget of the feature |
+| Code a page shares with a widget, a mail or another page   | The module of the feature. Nothing outside a page folder imports from it                                                     |
+| A component or hook without a subject                      | `src/vibe/ui/`                                                                                                               |
+| A public document such as `/sitemap.xml`                   | A normal endpoint mounted at the site root (`docs/patterns/definition.md`)                                                   |
+| A static file that needs a fixed public address            | `public/`                                                                                                                    |
+| A command, maintenance job or build step                   | A vibe tool in the owning module, not a file in `scripts/`                                                                   |
+| Output that can be made again, and anything that runs once | `.tmp/`. Never committed                                                                                                     |
+| Local data that must survive (databases, chats, sessions)  | `chat-data/`                                                                                                                 |
+| Server setup that must work while the app is down          | `ha/`                                                                                                                        |
+| None of these                                              | Propose a place. No new folder or file at the root, in `src/` or in `src/vibe/` on your own                                  |
 
 The framework (`src/vibe/`) never imports app code. Check with `vibe deps --mode=boundaries`.
 
@@ -82,26 +82,26 @@ Every fix answers these five points in its report:
 
 ## Where Is What
 
-| Path                        | What lives there                                                                                               |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `src/vibe/`                 | The framework, imported as `next-vibe/<area>/...`                                                              |
-| `src/vibe/core/`            | Endpoint definitions, route handling, i18n, permissions, generators                                            |
-| `src/vibe/agent/`           | AI: `ai-stream` (the loop), `chat`, `skills`, `cortex` (memory and files), `models`, `coding-agent`, media generation |
-| `src/vibe/platforms/`       | Surfaces: `web`, `cli`, `mcp`, `react-native`, `electron`, `ai`, `vibe-frame`                                    |
-| `src/vibe/ui/`              | Cross-platform components and hooks                                                                            |
-| `src/vibe/unified-ui/`      | Renders definitions as UI on every surface                                                                     |
-| `src/vibe/realtime/`        | WebSocket channels, emitters, pubsub server                                                                    |
-| `src/vibe/remote-connection/` | Connections between instances                                                                                 |
-| `src/vibe/database/`        | DB setup, migrations, seeds, `sql`                                                                             |
-| `src/vibe/logger/`          | Logger and error log                                                                                           |
-| `src/vibe/tasks/`           | Cron tasks and task runner                                                                                     |
-| `src/vibe/tooling/`         | `check`, dev server and builder, `image-push`, `release`, testing, `vibe-deps`                                 |
-| `src/<domain>/`             | App domains, flat: `user`, `leads`, `credits`, `payment`, `subscription`, `finance`, `inventory`, `v1`, ...      |
-| `src/_pages/`               | Pages. `src/app/` holds generated Next.js shims (`"use custom"` keeps a hand edit)                               |
-| `src/generated/`            | Output of `vibe gen`. Never edit, except the files under Gotchas                                               |
-| `drizzle/`                  | Migrations from `vibe dgen`                                                                                    |
-| `docs/patterns/`, `docs/guides/` | One doc per file type, and how-tos                                                                        |
-| `ha/`                       | Optional multi-server setup: routing, failover, monitoring (`ha/README.md`)                                      |
+| Path                             | What lives there                                                                                                      |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `src/vibe/`                      | The framework, imported as `next-vibe/<area>/...`                                                                     |
+| `src/vibe/core/`                 | Endpoint definitions, route handling, i18n, permissions, generators                                                   |
+| `src/vibe/agent/`                | AI: `ai-stream` (the loop), `chat`, `skills`, `cortex` (memory and files), `models`, `coding-agent`, media generation |
+| `src/vibe/platforms/`            | Surfaces: `web`, `cli`, `mcp`, `react-native`, `electron`, `ai`, `vibe-frame`                                         |
+| `src/vibe/ui/`                   | Cross-platform components and hooks                                                                                   |
+| `src/vibe/unified-ui/`           | Renders definitions as UI on every surface                                                                            |
+| `src/vibe/realtime/`             | WebSocket channels, emitters, pubsub server                                                                           |
+| `src/vibe/remote-connection/`    | Connections between instances                                                                                         |
+| `src/vibe/database/`             | DB setup, migrations, seeds, `sql`                                                                                    |
+| `src/vibe/logger/`               | Logger and error log                                                                                                  |
+| `src/vibe/tasks/`                | Cron tasks and task runner                                                                                            |
+| `src/vibe/tooling/`              | `check`, dev server and builder, `image-push`, `release`, testing, `vibe-deps`                                        |
+| `src/<domain>/`                  | App domains, flat: `user`, `leads`, `credits`, `payment`, `subscription`, `finance`, `inventory`, `v1`, ...           |
+| `src/_pages/`                    | Pages. `src/app/` holds generated Next.js shims (`"use custom"` keeps a hand edit)                                    |
+| `src/generated/`                 | Output of `vibe gen`. Never edit, except the files under Gotchas                                                      |
+| `drizzle/`                       | Migrations from `vibe dgen`                                                                                           |
+| `docs/patterns/`, `docs/guides/` | One doc per file type, and how-tos                                                                                    |
+| `ha/`                            | Optional multi-server setup: routing, failover, monitoring (`ha/README.md`)                                           |
 
 ```
 src/<domain>/<feature>/
@@ -117,19 +117,19 @@ src/<domain>/<feature>/
 
 One checkout can run two local instances and reach any number of connected ones.
 
-| Instance                       | CLI flag                                 | Role                                                                             |
-| ------------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------- |
-| **Atlas**                      | _(none)_                                 | Development. Coding agents work here                                             |
-| **Hermes**                     | `--hermes`                               | A second local instance with its own database (`docker-compose.preview.yml`), for daily use or preview |
-| A connected one, by its label  | `--remote=<id>` (`--thea` = `--remote=thea`) | Any other installation, such as your production                              |
+| Instance                      | CLI flag                                     | Role                                                                                                   |
+| ----------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Atlas**                     | _(none)_                                     | Development. Coding agents work here                                                                   |
+| **Hermes**                    | `--hermes`                                   | A second local instance with its own database (`docker-compose.preview.yml`), for daily use or preview |
+| A connected one, by its label | `--remote=<id>` (`--thea` = `--remote=thea`) | Any other installation, such as your production                                                        |
 
 `--hermes --remote=<id>` uses the connection of Hermes and needs its database and a reachable peer.
 
-| Server      | Command                          | PID file               | Log file               |
-| ----------- | -------------------------------- | ---------------------- | ---------------------- |
-| Atlas dev   | `vibe dev`                       | `.tmp/.atlas.pid`      | `.tmp/.atlas.log`      |
+| Server      | Command                           | PID file               | Log file               |
+| ----------- | --------------------------------- | ---------------------- | ---------------------- |
+| Atlas dev   | `vibe dev`                        | `.tmp/.atlas.pid`      | `.tmp/.atlas.log`      |
 | Hermes dev  | `vibe --hermes dev --watch=false` | `.tmp/.hermes-dev.pid` | `.tmp/.hermes-dev.log` |
-| Hermes prod | `vibe rebuild`                   | `.tmp/.hermes.pid`     | `.tmp/.hermes.log`     |
+| Hermes prod | `vibe rebuild`                    | `.tmp/.hermes.pid`     | `.tmp/.hermes.log`     |
 
 - Port: `grep "^PORT:" <pid file>`. A last log line `--- server offline ---` means stopped.
 - Each role has one server per project. Starting it again replaces the running one, so check first and never replace one that others use.
@@ -138,18 +138,18 @@ One checkout can run two local instances and reach any number of connected ones.
 
 ## Commands
 
-| Task                              | Command                                                                                                 |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Check, lint and format            | `vibe check <touched files>`. Never start `tsgo`, `tsc` or `eslint` directly                                   |
-| Codegen                           | `vibe gen` (`--force` ignores the cache, `--commit` commits generated output that HEAD lacks)                |
-| Migration                         | `vibe dgen`, review the SQL, then `vibe migrate` (Hermes only migrates: `vibe --hermes migrate`)                          |
-| Seeds, SQL                        | `vibe seed`, `vibe sql "SELECT ..."` or `--queryFile=<path>`                                                |
-| Tests                             | `bun test --bail --isolate <file>`                                                                        |
-| Imports, dead code, wrong places  | `vibe deps --mode=<unused\|unused-symbols\|unused-i18n\|needs-move\|cross-domain\|boundaries\|page-violations>` |
-| Find a tool, see its fields       | `vibe tool-help <query>`                                                                                  |
-| Run any endpoint                  | `vibe <alias> --field=value` (`-i` interactive, `-o json`)                                                  |
-| Launch and steer agents           | `vibe coding-agent`, `coding-agent-list`, `coding-agent-say`, `coding-agent-interrupt`, `coding-agent-usage`  |
-| Build and roll out an image       | `vibe image-push` (`ha/README.md`)                                                                          |
+| Task                             | Command                                                                                                         |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Check, lint and format           | `vibe check <touched files>`. Never start `tsgo`, `tsc` or `eslint` directly                                    |
+| Codegen                          | `vibe gen` (`--force` ignores the cache, `--commit` commits generated output that HEAD lacks)                   |
+| Migration                        | `vibe dgen`, review the SQL, then `vibe migrate` (Hermes only migrates: `vibe --hermes migrate`)                |
+| Seeds, SQL                       | `vibe seed`, `vibe sql "SELECT ..."` or `--queryFile=<path>`                                                    |
+| Tests                            | `bun test --bail --isolate <file>`                                                                              |
+| Imports, dead code, wrong places | `vibe deps --mode=<unused\|unused-symbols\|unused-i18n\|needs-move\|cross-domain\|boundaries\|page-violations>` |
+| Find a tool, see its fields      | `vibe tool-help <query>`                                                                                        |
+| Run any endpoint                 | `vibe <alias> --field=value` (`-i` interactive, `-o json`)                                                      |
+| Launch and steer agents          | `vibe coding-agent`, `coding-agent-list`, `coding-agent-say`, `coding-agent-interrupt`, `coding-agent-usage`    |
+| Build and roll out an image      | `vibe image-push` (`ha/README.md`)                                                                              |
 
 ## Workflow
 

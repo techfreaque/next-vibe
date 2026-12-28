@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import type { FormatConfig } from "oxfmt";
 import { z } from "zod";
 
 import { coreEnv, getPackageDlxRunner } from "../../../core/env";
@@ -262,9 +263,9 @@ export default checkConfig.eslint?.buildFlatConfig?.(
 `;
   }
 
-  private static buildOxfmtConfig(
+  static buildOxfmtConfig(
     prettierConfig: CheckConfig["prettier"] & { enabled: true },
-  ): Record<string, boolean | string | number> {
+  ): FormatConfig {
     return {
       semi: prettierConfig.semi ?? true,
       singleQuote: prettierConfig.singleQuote ?? false,
@@ -276,6 +277,8 @@ export default checkConfig.eslint?.buildFlatConfig?.(
       endOfLine: prettierConfig.endOfLine ?? "lf",
       bracketSpacing: prettierConfig.bracketSpacing ?? true,
       jsxSingleQuote: prettierConfig.jsxSingleQuote ?? false,
+      bracketSameLine: prettierConfig.jsxBracketSameLine ?? false,
+      proseWrap: prettierConfig.proseWrap ?? "preserve",
     };
   }
 
@@ -593,12 +596,8 @@ export default checkConfig.eslint?.buildFlatConfig?.(
         // Generate .prettierignore from oxlint ignore patterns for oxfmt --ignore-path.
         // Always include nonExtensiveIgnorePatterns (generated/test files should never
         // be auto-formatted regardless of --extensive flag).
-        const ignorePatterns = config.oxlint.enabled
-          ? [
-              ...(config.oxlint.ignorePatterns ?? []),
-              ...(config.oxlint.nonExtensiveIgnorePatterns ?? []),
-            ]
-          : [];
+        const ignorePatterns =
+          ConfigRepositoryImpl.formatIgnorePatterns(config);
         if (config.prettier.ignoreFilePath && ignorePatterns.length > 0) {
           await ConfigRepositoryImpl.generatePrettierIgnore(
             logger,
@@ -865,11 +864,44 @@ export default checkConfig.eslint?.buildFlatConfig?.(
   // Private Methods
   // --------------------------------------------------------
 
-  private static async loadCheckConfig(
-    logger: EndpointLogger,
-  ): Promise<ResponseType<{ config: CheckConfig; configMtimeMs: number }>> {
-    const configPath = ConfigRepositoryImpl.getConfigFilePath();
+  static formatIgnorePatterns(config: CheckConfig): string[] {
+    return config.oxlint.enabled
+      ? [
+          ...(config.oxlint.ignorePatterns ?? []),
+          ...(config.oxlint.nonExtensiveIgnorePatterns ?? []),
+        ]
+      : [];
+  }
 
+  static importSortConfig(config: CheckConfig) {
+    if (!config.oxlint.enabled) {
+      return undefined;
+    }
+    const rules = Object.fromEntries(
+      Object.entries(config.oxlint.rules ?? {}).filter(([rule]) =>
+        rule.startsWith("simple-import-sort/"),
+      ),
+    );
+    if (Object.keys(rules).length === 0) {
+      return undefined;
+    }
+    const jsPlugins = config.oxlint.jsPlugins?.filter((plugin) =>
+      (typeof plugin === "string" ? plugin : plugin.path).includes(
+        "eslint-plugin-simple-import-sort",
+      ),
+    );
+    return {
+      categories: { correctness: "off" },
+      jsPlugins: ConfigRepositoryImpl.resolveJsPlugins(jsPlugins),
+      ignorePatterns: ConfigRepositoryImpl.formatIgnorePatterns(config),
+      rules,
+    };
+  }
+
+  static async loadCheckConfig(
+    logger: Pick<EndpointLogger, "debug">,
+    configPath = ConfigRepositoryImpl.getConfigFilePath(),
+  ): Promise<ResponseType<{ config: CheckConfig; configMtimeMs: number }>> {
     if (!existsSync(configPath)) {
       logger.debug("check.config.ts not found", { path: configPath });
       return failInline({

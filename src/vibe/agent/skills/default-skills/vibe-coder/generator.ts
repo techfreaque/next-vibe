@@ -14,6 +14,8 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { GeneratorDefinition } from "next-vibe/core/generators/shared/shared-inputs";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { ConfigRepositoryImpl } from "next-vibe/tooling/check/config/repository";
 
 const TARGET = "AGENTS.md";
 
@@ -27,6 +29,13 @@ export const generator: GeneratorDefinition = {
   cacheKey: "agent-docs",
   findInputs() {
     return [
+      join(process.cwd(), "check.config.ts"),
+      join(process.cwd(), "bun.lock"),
+      join(import.meta.dirname, "generator.ts"),
+      join(
+        import.meta.dirname,
+        "../../../../tooling/check/config/repository.ts",
+      ),
       join(
         process.cwd(),
         "src",
@@ -42,11 +51,30 @@ export const generator: GeneratorDefinition = {
   output: [TARGET],
   async generate(ctx) {
     const { PROJECT_INSTRUCTIONS } = await import("./skill.prompt");
-    await writeFile(
-      join(process.cwd(), TARGET),
-      HEADER + PROJECT_INSTRUCTIONS,
-      "utf-8",
-    );
+    const loaded = await ConfigRepositoryImpl.loadCheckConfig(ctx.logger);
+    const source = HEADER + PROJECT_INSTRUCTIONS;
+    let output = source;
+    if (loaded.success && loaded.data.config.prettier.enabled) {
+      const { format } = await import("oxfmt");
+      const formatted = await format(
+        TARGET,
+        source,
+        ConfigRepositoryImpl.buildOxfmtConfig(loaded.data.config.prettier),
+      );
+      if (formatted.errors.length > 0) {
+        return {
+          summary: TARGET,
+          failed: formatted.errors.map((error) => error.message).join("\n"),
+        };
+      }
+      output = formatted.code;
+    } else if (
+      !loaded.success &&
+      loaded.errorType !== ErrorResponseTypes.NOT_FOUND
+    ) {
+      return { summary: TARGET, failed: loaded.message };
+    }
+    await writeFile(join(process.cwd(), TARGET), output, "utf-8");
     ctx.logger.debug(`Wrote ${TARGET}`);
     return { summary: "agent docs (1 files)", counts: { files: 1 } };
   },
