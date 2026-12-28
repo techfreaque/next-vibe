@@ -179,17 +179,47 @@ describe("git-hooks pre-commit guard", () => {
   it("commits formatted code by path and leaves nothing behind in the index", async () => {
     const repo = createTempRepo();
     await installPreCommitHook(repo);
-    symlinkSync(join(process.cwd(), "node_modules"), join(repo, "node_modules"));
-    writeRepoFile(repo, ".tmp/.oxfmtrc.json", '{ "semi": true }');
+    symlinkSync(
+      join(process.cwd(), "node_modules"),
+      join(repo, "node_modules"),
+    );
+    writeRepoFile(
+      repo,
+      "check.config.ts",
+      `export default {
+        prettier: { enabled: true, semi: true },
+        oxlint: {
+          enabled: true,
+          jsPlugins: ["eslint-plugin-simple-import-sort"],
+          lintableExtensions: [".ts"],
+          rules: { "simple-import-sort/imports": "error" },
+        },
+      };`,
+    );
+    git(repo, ["add", "check.config.ts"]);
+    expect(git(repo, ["commit", "-m", "Configure the formatter"]).status).toBe(
+      0,
+    );
     const paths = ["src/[id]/a b.ts", "src/other.ts"];
     for (const path of paths) {
-      writeRepoFile(repo, path, "export const a=1\n");
+      writeRepoFile(
+        repo,
+        path,
+        'import { z } from "zod";\nimport { resolve } from "node:path";\nexport const a={z,resolve}\n',
+      );
     }
     git(repo, ["add", "-N", "src"]);
-    const commit = git(repo, ["commit", "-m", "One", "--", `:(literal)${paths[0]}`]);
+    const commit = git(repo, [
+      "commit",
+      "-m",
+      "One",
+      "--",
+      `:(literal)${paths[0]}`,
+    ]);
     expect(commit.stderr).toBe("");
     expect(commit.status).toBe(0);
-    const formatted = "export const a = 1;\n";
+    const formatted =
+      'import { resolve } from "node:path";\n\nimport { z } from "zod";\nexport const a = { z, resolve };\n';
     expect(git(repo, ["show", `HEAD:${paths[0]}`]).stdout).toBe(formatted);
     expect(readFileSync(join(repo, paths[0]), "utf8")).toBe(formatted);
     // The other file keeps its open state, and the committed one is clean.
@@ -210,7 +240,7 @@ describe("git-hooks pre-commit guard", () => {
     writeRepoFile(repo, paths[1], "export const = ;\n");
     const broken = git(repo, ["commit", "-m", "Broken", "--", paths[1]]);
     expect(broken.status).not.toBe(0);
-    expect(broken.stderr).toContain("does not parse");
+    expect(broken.stderr).toContain("staged formatting failed");
   });
 
   it("preserves custom hook content on install and uninstall", async () => {

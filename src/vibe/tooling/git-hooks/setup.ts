@@ -88,21 +88,26 @@ entries commitPrivateWords > "$tmp/words"
 grep -aF -f "$tmp/words" "$tmp/added" > "$tmp/match" || true
 found "words from $(git config vibe.commitPrivateWords || true)"
 
-root=$PWD; format=$root/.tmp/.oxfmtrc.json # written by vibe check
-grep -zE '\\.(ts|tsx|js|jsx|mjs|cjs)$' "$tmp/files" > "$tmp/code" || true
-if [ -s "$tmp/code" ] && [ -x node_modules/.bin/oxfmt ] && [ -f "$format" ]; then
-  git checkout-index -z --stdin --prefix="$tmp/old/" < "$tmp/code"
+root=$PWD
+formatter='${resolve(import.meta.dirname, "../check/config/format-staged.ts").replaceAll("'", "'\\''")}'
+grep -zv '^src/generated/' "$tmp/files" > "$tmp/format-paths" || true
+if [ -s "$tmp/format-paths" ] && [ -x node_modules/.bin/oxfmt ] && git show :check.config.ts > "$tmp/check.config.ts" 2>/dev/null; then
+  git checkout-index -z --stdin --prefix="$tmp/old/" < "$tmp/format-paths"
   cp -a "$tmp/old" "$tmp/new"
-  ignore=$root/.tmp/.prettierignore; [ -f "$ignore" ] || ignore=/dev/null
-  if ! (cd "$tmp/new" && "$root/node_modules/.bin/oxfmt" --config "$format" --ignore-path "$ignore" --no-error-on-unmatched-pattern .) > "$tmp/log" 2>&1; then
-    refuse 'code that does not parse' < "$tmp/log"
+  format_paths=()
+  while IFS= read -r -d '' path; do
+    if [ -f "$tmp/new/$path" ] && [ ! -L "$tmp/new/$path" ]; then format_paths+=("$path"); fi
+  done < "$tmp/format-paths"
+  if [ "\${#format_paths[@]}" -gt 0 ] && ! bun "$formatter" "$root" "$tmp/new" "$tmp/check.config.ts" "\${format_paths[@]}" > "$tmp/log" 2>&1; then
+    { printf '%s\\n' 'pre-commit guard: staged formatting failed' >&2; cat "$tmp/log" >&2; }
+    exit 1
   fi
   while IFS= read -r -d '' path; do
     if [ -L "$tmp/new/$path" ] || cmp -s "$tmp/old/$path" "$tmp/new/$path"; then continue; fi
     mode=$(git --literal-pathspecs ls-files -s -- "$path"); mode=\${mode%% *}
     printf '%s %s\\t%s\\0' "$mode" "$(git hash-object -w --path="$path" --stdin < "$tmp/new/$path")" "$path"
     if cmp -s "$path" "$tmp/old/$path"; then cat "$tmp/new/$path" > "$path"; fi # else it holds edits that are not in this commit
-  done < "$tmp/code" > "$tmp/formatted"
+  done < "$tmp/format-paths" > "$tmp/formatted"
   if [ -s "$tmp/formatted" ]; then
     git update-index -z --index-info < "$tmp/formatted"
     # \`git commit -- <paths>\` commits from an index of its own and has the shared one ready beside it.
