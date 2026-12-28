@@ -323,10 +323,6 @@ export const translations: typeof enTranslations = {
       reserve:
         "La quota {{window}} di {{model}} ({{source}}) ha raggiunto la riserva proprietario ({{used}}% usato, {{reserve}}% riserva, obiettivo {{target}}, reset {{resetsAt}}). Le richieste interattive dirette del proprietario possono ancora usare la riserva. {{details}}",
       pace: "La quota {{window}} di {{model}} ({{source}}) supera il ritmo obiettivo ({{used}}% usato vs {{target}}, {{reserve}}% riserva, reset {{resetsAt}}). Le esecuzioni autonome potranno ripartire dal {{resumesAt}}. {{details}}",
-      unknown:
-        "{{model}} ({{source}}) non ha uno snapshot di reset quota valido per il ritmo autonomo ({{reserve}}% riserva). Aggiorna l'uso o esegui in modo interattivo come proprietario. {{details}}",
-      probeFailed:
-        "{{model}} ({{source}}) non ha una misura aggiornata della quota per il ritmo autonomo ({{reserve}}% riserva): il controllo in tempo reale è fallito con {{error}}. Eseguilo in modo interattivo come proprietario o sistema la CLI. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) ha raggiunto il budget settimanale ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

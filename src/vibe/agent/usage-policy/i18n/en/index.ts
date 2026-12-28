@@ -319,10 +319,6 @@ export const translations = {
       reserve:
         "{{model}} ({{source}}) {{window}} quota reached the owner reserve ({{used}}% used, {{reserve}}% reserve, target {{target}}, resets {{resetsAt}}). Direct owner interactive requests may still use the reserve. {{details}}",
       pace: "{{model}} ({{source}}) {{window}} quota is ahead of pace ({{used}}% used vs {{target}} target, {{reserve}}% reserve, resets {{resetsAt}}). Autonomous runs can start again from {{resumesAt}}. {{details}}",
-      unknown:
-        "{{model}} ({{source}}) has no current quota reset snapshot for autonomous pacing ({{reserve}}% reserve). Refresh usage or run interactively as owner. {{details}}",
-      probeFailed:
-        "{{model}} ({{source}}) has no current quota measurement for autonomous pacing ({{reserve}}% reserve): the live quota check failed with {{error}}. Run interactively as owner or fix the CLI. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) reached its weekly budget ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

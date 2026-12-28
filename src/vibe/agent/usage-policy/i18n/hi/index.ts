@@ -316,10 +316,6 @@ export const translations: typeof enTranslations = {
       reserve:
         "{{model}} ({{source}}) का {{window}} कोटा स्वामी रिज़र्व तक पहुँच गया ({{used}}% प्रयुक्त, {{reserve}}% रिज़र्व, लक्ष्य {{target}}, रीसेट {{resetsAt}})। स्वामी के प्रत्यक्ष इंटरैक्टिव अनुरोध अभी भी रिज़र्व का उपयोग कर सकते हैं। {{details}}",
       pace: "{{model}} ({{source}}) का {{window}} कोटा लक्ष्य से आगे है ({{used}}% प्रयुक्त बनाम {{target}} लक्ष्य, {{reserve}}% रिज़र्व, रीसेट {{resetsAt}})। स्वचालित रन {{resumesAt}} से फिर शुरू हो सकेंगे। {{details}}",
-      unknown:
-        "स्वायत्त पेसिंग के लिए {{model}} ({{source}}) का वर्तमान कोटा रीसेट स्नैपशॉट उपलब्ध नहीं है ({{reserve}}% रिज़र्व)। उपयोग रीफ़्रेश करें या स्वामी के रूप में इंटरैक्टिव चलाएँ। {{details}}",
-      probeFailed:
-        "स्वायत्त पेसिंग के लिए {{model}} ({{source}}) का कोई ताज़ा कोटा माप नहीं है ({{reserve}}% रिज़र्व): लाइव कोटा जाँच {{error}} के साथ विफल रही। स्वामी के रूप में इंटरैक्टिव चलाएँ या CLI ठीक करें। {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) अपने साप्ताहिक बजट तक पहुँच गया ({{usedUsd}} / {{budgetUsd}})। {{details}}",
       sourceRunBudget:

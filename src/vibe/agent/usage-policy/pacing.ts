@@ -283,15 +283,17 @@ export function evaluateSubscription(
       nowMs,
       ownerInteractive,
     );
+  // Only a measurement refuses a run. Without one the provider decides.
+  if (weekly?.reason === "unknown") {
+    weekly.reason = null;
+  }
   return {
     weekly,
     fiveHour,
     reason:
       override?.mode === "pause"
         ? "paused"
-        : (fiveHour?.reason ??
-          weekly?.reason ??
-          (!weekly && !ownerInteractive ? "unknown" : null)),
+        : (fiveHour?.reason ?? weekly?.reason ?? null),
     reservePercent: weekly?.reservePercent ?? policy.reservePercent,
     override,
   };
@@ -431,9 +433,7 @@ export function evaluateSourceAdmission(
       ? "fiveHour"
       : pace.weekly?.reason
         ? "weekly"
-        : pace.reason === "unknown"
-          ? "weekly"
-          : null;
+        : null;
     return deny(pace.reason, blockingWindow);
   }
 

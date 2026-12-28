@@ -32,8 +32,6 @@ export interface AdmissionBlockMessageInput {
   maxValuePerRunUsd?: number | null;
   userWeeklyValueUsd?: number | null;
   grantWeeklyValueBudgetUsd?: number | null;
-  /** Why the live quota probe failed (reason "unknown"). */
-  probeError?: string | null;
 }
 
 export interface NoEligibleCandidateSummary {
@@ -184,21 +182,6 @@ export function formatAdmissionBlockMessage(
         resumesAt: formatDateTime(input.paceCatchesUpAt, locale, unavailable),
         details,
       });
-    case "unknown":
-      return input.probeError
-        ? t("errors.admission.probeFailed", {
-            model: input.model,
-            source,
-            reserve: input.reservePercent,
-            error: input.probeError,
-            details,
-          })
-        : t("errors.admission.unknown", {
-            model: input.model,
-            source,
-            reserve: input.reservePercent,
-            details,
-          });
     case "source_weekly_budget":
       return t("errors.admission.sourceWeeklyBudget", {
         model: input.model,

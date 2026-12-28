@@ -98,8 +98,12 @@ describe("choosing a Claude account", () => {
 
   it("prefers a measured account to an unmeasured one and never drops the last", () => {
     expect(
-      pick([measured("a", 1, 24, { stale: true }), measured("b", 90, 160)]),
+      pick([measured("a", 1, 24, { stale: true }), measured("b", 1, 160)]),
     ).toBe("b");
+    // Better an old measurement than an account that is over its pace.
+    expect(
+      pick([measured("a", 1, 24, { stale: true }), measured("b", 90, 160)]),
+    ).toBe("a");
     expect(pick([measured("a", 100, 24)])).toBe("a");
   });
 

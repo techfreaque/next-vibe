@@ -16,6 +16,13 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import {
+  changeSourcePolicyRow,
+  importSourcePolicyRows,
+  readSourcePolicyRows,
+  type SourcePolicyRow,
+} from "../coding-agent/runtime/journal";
+import { stateDir } from "../coding-agent/runtime/paths";
 import { agentSourcePolicies, agentUserSourceGrants } from "./db";
 import type { OverrideAction, UserSourceGrantOutput } from "./fields";
 import { scopedTranslation } from "./i18n";
@@ -81,7 +88,7 @@ function defaultPolicy(source: PolicySource): StoredSourcePolicy {
 }
 
 function decodePolicy(
-  row: typeof agentSourcePolicies.$inferSelect,
+  row: SourcePolicyRow,
   nowMs: number,
   locale: CountryLanguage,
 ): ResponseType<StoredSourcePolicy> {
@@ -89,8 +96,10 @@ function decodePolicy(
   if (!validSource.success) {
     return validSource;
   }
-  const compatible = sourcePacingSchema.safeParse(row.pacing);
-  const override = pacingOverrideSchema.nullable().safeParse(row.override);
+  const compatible = sourcePacingSchema.safeParse(JSON.parse(row.pacing));
+  const override = pacingOverrideSchema
+    .nullable()
+    .safeParse(row.override === null ? null : JSON.parse(row.override));
   if (!compatible.success || !override.success) {
     return policyReadFailure(
       locale,
@@ -101,7 +110,7 @@ function decodePolicy(
     source: validSource.data,
     pacing: compatible.data,
     override: activePacingOverride(override.data, nowMs),
-    updatedAt: row.updatedAt.toISOString(),
+    updatedAt: row.updatedAt,
   });
 }
 
@@ -116,6 +125,32 @@ function toIsoString(value: Date | string | null | undefined): string | null {
   return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
 }
 
+/**
+ * The rules belong to the machine's sign-ins, so every instance on it reads the
+ * same store, next to the quota measurements. Up to December 2026 each instance
+ * kept its own in the database; an empty store takes those over once.
+ */
+async function storedPolicies(
+  query: Pick<typeof db, "select">,
+): Promise<SourcePolicyRow[]> {
+  const dir = stateDir();
+  const stored = readSourcePolicyRows(dir);
+  if (stored.length > 0) {
+    return stored;
+  }
+  const rows = await query.select().from(agentSourcePolicies);
+  importSourcePolicyRows(
+    dir,
+    rows.map((row) => ({
+      source: row.source,
+      pacing: JSON.stringify(row.pacing),
+      override: row.override ? JSON.stringify(row.override) : null,
+      updatedAt: row.updatedAt.toISOString(),
+    })),
+  );
+  return readSourcePolicyRows(dir);
+}
+
 /** Defaults apply only after a successful lookup finds no stored policy. */
 export async function readSourcePolicy(
   source: string,
@@ -128,11 +163,9 @@ export async function readSourcePolicy(
     return validSource;
   }
   try {
-    const [row] = await query
-      .select()
-      .from(agentSourcePolicies)
-      .where(eq(agentSourcePolicies.source, validSource.data))
-      .limit(1);
+    const row = (await storedPolicies(query)).find(
+      (item) => item.source === validSource.data,
+    );
     return row
       ? decodePolicy(row, nowMs, locale)
       : success(defaultPolicy(validSource.data));
@@ -146,10 +179,7 @@ export async function readAllSourcePolicies(
   locale: CountryLanguage = defaultLocale,
 ): Promise<ResponseType<Map<PolicySource, StoredSourcePolicy>>> {
   try {
-    const rows = await db
-      .select()
-      .from(agentSourcePolicies)
-      .orderBy(asc(agentSourcePolicies.source));
+    const rows = await storedPolicies(db);
     const policies = new Map<PolicySource, StoredSourcePolicy>(
       subscriptionPolicySources.map((source) => [
         source,
@@ -189,7 +219,7 @@ export type SourcePolicyTransaction = Parameters<
   Parameters<typeof db.transaction>[0]
 >[0];
 
-/** Policy, grants, admissions and settlement share this source lock. */
+/** Grants, admissions and settlement on this instance share this source lock. */
 export async function withSourcePolicyLock<T>(
   source: string,
   action: (tx: SourcePolicyTransaction) => Promise<T>,
@@ -206,33 +236,40 @@ export async function withSourcePolicyLock<T>(
   );
 }
 
-/** Serialize read/modify/write even when two admins create the first policy row together. */
+/** Changes from several processes, or from two instances, apply one after the other. */
 async function updateSourcePolicy(
-  source: string,
+  source: PolicySource,
   locale: CountryLanguage,
   nowMs: number,
-  update: (existing: StoredSourcePolicy) => ResponseType<SourcePolicyUpdate>,
+  change: (existing: StoredSourcePolicy) => ResponseType<SourcePolicyUpdate>,
 ): Promise<ResponseType<StoredSourcePolicy>> {
   try {
-    return await withSourcePolicyLock(source, async (tx) => {
-      const current = await readSourcePolicy(source, nowMs, locale, tx);
+    await storedPolicies(db);
+    let result: ResponseType<StoredSourcePolicy> = policyReadFailure(locale);
+    changeSourcePolicyRow(stateDir(), source, (row) => {
+      const current = row
+        ? decodePolicy(row, nowMs, locale)
+        : success(defaultPolicy(source));
       if (!current.success) {
-        return current;
+        result = current;
+        return undefined;
       }
-      const result = update(current.data);
-      if (!result.success) {
-        return result;
+      const update = change(current.data);
+      if (!update.success) {
+        result = update;
+        return undefined;
       }
-      const values = { ...result.data, updatedAt: new Date(nowMs) };
-      const [saved] = await tx
-        .insert(agentSourcePolicies)
-        .values({ source, ...values })
-        .onConflictDoUpdate({ target: agentSourcePolicies.source, set: values })
-        .returning();
-      return saved
-        ? decodePolicy(saved, nowMs, locale)
-        : policyReadFailure(locale);
+      const updatedAt = new Date(nowMs).toISOString();
+      result = success({ source, ...update.data, updatedAt });
+      return {
+        pacing: JSON.stringify(update.data.pacing),
+        override: update.data.override
+          ? JSON.stringify(update.data.override)
+          : null,
+        updatedAt,
+      };
     });
+    return result;
   } catch (error) {
     return policyReadFailure(locale, parseError(error));
   }

@@ -57,8 +57,37 @@ function openJournal(dir: string): JournalDatabase {
   let ready = false;
   try {
     db.exec("PRAGMA busy_timeout = 10000");
-    db.exec("PRAGMA journal_mode = WAL");
     db.exec("PRAGMA synchronous = FULL");
+    createSchema(db);
+    ready = true;
+    return db;
+  } finally {
+    if (!ready) {
+      db.close();
+    }
+  }
+}
+
+/** Raise it with every change to the tables below. */
+const SCHEMA_VERSION = 1;
+
+function schemaVersion(db: JournalDatabase): number {
+  return z
+    .object({ user_version: z.number() })
+    .parse(db.prepare("PRAGMA user_version").get()).user_version;
+}
+
+/**
+ * Create the tables once. Several processes may open a new file together, and
+ * SQLite refuses a read that turns into a write instead of waiting for it, so
+ * the write lock comes first. Later opens only read the version.
+ */
+function createSchema(db: JournalDatabase): void {
+  if (schemaVersion(db) >= SCHEMA_VERSION) {
+    return;
+  }
+  db.exec("PRAGMA journal_mode = WAL");
+  inWriteTransaction(db, () => {
     db.exec(`
       CREATE TABLE IF NOT EXISTS events (
         cursor INTEGER PRIMARY KEY,
@@ -94,12 +123,25 @@ function openJournal(dir: string): JournalDatabase {
       CREATE TABLE IF NOT EXISTS quota_snapshots (
         key TEXT PRIMARY KEY, capturedAt REAL NOT NULL, data TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS source_policies (
+        source TEXT PRIMARY KEY, pacing TEXT NOT NULL, override TEXT, updatedAt TEXT NOT NULL
+      );
     `);
-    ready = true;
-    return db;
+    db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+  });
+}
+
+/** Takes the write lock before reading, so another writer is waited for. */
+function inWriteTransaction(db: JournalDatabase, action: () => void): void {
+  db.exec("BEGIN IMMEDIATE");
+  let saved = false;
+  try {
+    action();
+    db.exec("COMMIT");
+    saved = true;
   } finally {
-    if (!ready) {
-      db.close();
+    if (!saved) {
+      db.exec("ROLLBACK");
     }
   }
 }
@@ -341,6 +383,89 @@ export function saveQuotaSnapshot(
     `,
       [key, capturedAt, data],
     );
+  } finally {
+    db.close();
+  }
+}
+
+const sourcePolicyRowSchema = z.object({
+  source: z.string(),
+  pacing: z.string(),
+  override: z.string().nullable(),
+  updatedAt: z.string(),
+});
+/** Pacing and override of one subscription as JSON text. */
+export type SourcePolicyRow = z.infer<typeof sourcePolicyRowSchema>;
+
+function selectSourcePolicies(db: JournalDatabase): SourcePolicyRow[] {
+  return z
+    .array(sourcePolicyRowSchema)
+    .parse(
+      db
+        .prepare(
+          "SELECT source, pacing, override, updatedAt FROM source_policies ORDER BY source",
+        )
+        .all(),
+    );
+}
+
+/** The rules of this machine's subscriptions, one set for every instance on it. */
+export function readSourcePolicyRows(dir: string): SourcePolicyRow[] {
+  const db = openJournal(dir);
+  try {
+    return selectSourcePolicies(db);
+  } finally {
+    db.close();
+  }
+}
+
+/** Fill a store that holds no rules yet. Another process may do it at the same time. */
+export function importSourcePolicyRows(
+  dir: string,
+  rows: readonly SourcePolicyRow[],
+): void {
+  const db = openJournal(dir);
+  try {
+    for (const row of rows) {
+      write(
+        db,
+        "INSERT OR IGNORE INTO source_policies (source, pacing, override, updatedAt) VALUES (?, ?, ?, ?)",
+        [row.source, row.pacing, row.override, row.updatedAt],
+      );
+    }
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Read, change and save one source in a single write transaction. A second
+ * process waits for it and then sees its result, so no change is lost.
+ * `change` returns undefined to leave the row as it is.
+ */
+export function changeSourcePolicyRow(
+  dir: string,
+  source: string,
+  change: (
+    current: SourcePolicyRow | undefined,
+  ) => Omit<SourcePolicyRow, "source"> | undefined,
+): void {
+  const db = openJournal(dir);
+  try {
+    inWriteTransaction(db, () => {
+      const next = change(
+        selectSourcePolicies(db).find((row) => row.source === source),
+      );
+      if (next) {
+        write(
+          db,
+          `INSERT INTO source_policies (source, pacing, override, updatedAt) VALUES (?, ?, ?, ?)
+           ON CONFLICT(source) DO UPDATE SET
+             pacing = excluded.pacing, override = excluded.override, updatedAt = excluded.updatedAt`,
+          [source, next.pacing, next.override, next.updatedAt],
+        );
+      }
+    });
   } finally {
     db.close();
   }

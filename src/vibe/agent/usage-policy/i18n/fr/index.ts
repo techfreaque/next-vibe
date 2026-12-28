@@ -327,10 +327,6 @@ export const translations: typeof enTranslations = {
       reserve:
         "Le quota {{window}} de {{model}} ({{source}}) a atteint la réserve propriétaire ({{used}}% utilisé, {{reserve}}% réserve, cible {{target}}, réinitialisation {{resetsAt}}). Les requêtes interactives directes du propriétaire peuvent toujours utiliser la réserve. {{details}}",
       pace: "Le quota {{window}} de {{model}} ({{source}}) dépasse le rythme cible ({{used}}% utilisé contre {{target}}, {{reserve}}% réserve, réinitialisation {{resetsAt}}). Les exécutions autonomes pourront reprendre à partir du {{resumesAt}}. {{details}}",
-      unknown:
-        "{{model}} ({{source}}) n'a pas de relevé de réinitialisation actuel pour le lissage autonome ({{reserve}}% réserve). Actualisez l'utilisation ou exécutez de manière interactive en tant que propriétaire. {{details}}",
-      probeFailed:
-        "{{model}} ({{source}}) n'a pas de mesure de quota à jour pour le lissage autonome ({{reserve}}% réserve) : le relevé en direct a échoué avec {{error}}. Lancez-le en interactif en tant que propriétaire ou réparez la CLI. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) a atteint son budget hebdomadaire ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

@@ -15,7 +15,10 @@ import type { z } from "zod";
 
 import type { PacingOverride, SourcePacing } from "./pacing";
 
-/** Policies belong to the instance running the model. Storing them here separates local and preview databases. */
+/**
+ * Read once, to fill the store that all instances on a machine share
+ * (`storedPolicies` in repository.ts). Nothing writes here any more.
+ */
 export const agentSourcePolicies = pgTable("agent_source_policies", {
   source: text("source").primaryKey(),
   pacing: jsonb("pacing").$type<SourcePacing>().notNull(),

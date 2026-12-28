@@ -3,9 +3,8 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, rmdir, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, before, test } from "node:test";
 
-import { formatAdmissionBlockMessage } from "../../usage-policy/messages";
 import { defaultSourcePacing } from "../../usage-policy/pacing";
 import type { UsageResponse } from "../usage/definition";
 import * as agyRuntime from "../providers/antigravity/run";
@@ -16,7 +15,6 @@ import { probeAgyQuota } from "../usage/probes";
 import {
   attachPoliciesToUsageEntries,
   currentQuotaWindows,
-  formatProbeError,
   getCodingAgentUsageWithPacing,
   readCurrentQuota,
   readSavedQuota,
@@ -40,6 +38,28 @@ import {
 } from "../usage/snapshots";
 
 const now = Date.parse("2026-12-02T10:00:00Z") / 1000;
+
+// The real store holds this machine's rules, so the file reads its own.
+const savedHome = process.env.PCV_SUBAGENTS_HOME;
+before(async () => {
+  const dir = await mkdtemp(join(tmpdir(), "vibe-usage-state-"));
+  process.env.PCV_SUBAGENTS_HOME = dir;
+  journal.importSourcePolicyRows(dir, [
+    {
+      source: "codex",
+      pacing: JSON.stringify(defaultSourcePacing),
+      override: null,
+      updatedAt: new Date().toISOString(),
+    },
+  ]);
+});
+after(() => {
+  if (savedHome === undefined) {
+    delete process.env.PCV_SUBAGENTS_HOME;
+  } else {
+    process.env.PCV_SUBAGENTS_HOME = savedHome;
+  }
+});
 
 test("passive quota reads do not probe an uninstalled Antigravity CLI", async () => {
   const savedOverride = process.env.PCV_AGY_BIN;
@@ -544,7 +564,7 @@ test("refresh skips a fresh snapshot and probes for old or missing snapshots", a
   assert.equal(probes, 2);
 });
 
-test("an unsuccessful refresh preserves the capture time and stale exhaustion is unknown", async () => {
+test("an unsuccessful refresh preserves the capture time and an old reading counts until its reset", async () => {
   const stale = { captured_at: now - 41 * 3600 };
   const afterFailure = await refreshQuotaSnapshot(stale, now, () => Promise.resolve(undefined));
   const afterOldSample = await refreshQuotaSnapshot(stale, now, () => Promise.resolve({ captured_at: now - 7200 }));
@@ -574,8 +594,13 @@ test("an unsuccessful refresh preserves the capture time and stale exhaustion is
     now * 1000,
   );
 
-  assert.deepEqual(currentQuotaWindows(exhausted), { weekly: null, fiveHour: null });
-  assert.equal(unavailable?.policy?.reason, "unknown");
+  // An old 100% refuses nothing: a provider that is really used up says so itself.
+  assert.deepEqual(currentQuotaWindows(exhausted, now * 1000), { weekly: null, fiveHour: null });
+  assert.equal(unavailable?.policy?.reason, null);
+  const old = { ...exhausted, weekly: { ...exhausted.weekly, usedPercent: 60 } };
+  assert.equal(currentQuotaWindows(old, now * 1000).weekly?.usedPercent, 60);
+  assert.equal(currentQuotaWindows(old, (now + 90000) * 1000).weekly, null);
+  assert.equal(recommendProvider([old], now), "codex");
   assert.equal(confirmed?.policy?.reason, "exhausted");
   assert.equal(reset?.policy?.reason, null);
   assert.equal(recommendProvider([exhausted], now), null);
@@ -713,19 +738,9 @@ test("a launch re-measures a stale snapshot first and surfaces a failed probe", 
     assert.equal(probe.mock.calls.length, 1);
     assert.equal(failed.stale, true);
     assert.equal(failed.probeError?.reason, "command-timed-out");
-    assert.equal(failed.probeError && formatProbeError(failed.probeError), "command-timed-out: upstream stalled");
 
     // The usage read without a probe still shows why the last refresh failed.
     assert.equal((await readSavedQuota("codex")).probeError?.detail, "upstream stalled");
-
-    const message = formatAdmissionBlockMessage({
-      model: "GPT",
-      source: "codex",
-      reason: "unknown",
-      reservePercent: 1,
-      probeError: "command-timed-out: upstream stalled",
-    });
-    assert.match(message, /command-timed-out: upstream stalled/);
 
     const resetsAt = Math.round(Date.now() / 1000) + 86400;
     probe.mockResolvedValue({

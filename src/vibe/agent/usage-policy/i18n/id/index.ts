@@ -320,10 +320,6 @@ export const translations: typeof enTranslations = {
       reserve:
         "Kuota {{window}} {{model}} ({{source}}) mencapai cadangan pemilik ({{used}}% terpakai, {{reserve}}% cadangan, target {{target}}, reset {{resetsAt}}). Permintaan interaktif langsung pemilik tetap dapat memakai cadangan. {{details}}",
       pace: "Kuota {{window}} {{model}} ({{source}}) melebihi laju target ({{used}}% terpakai vs {{target}}, {{reserve}}% cadangan, reset {{resetsAt}}). Proses otomatis bisa dimulai lagi mulai {{resumesAt}}. {{details}}",
-      unknown:
-        "{{model}} ({{source}}) tidak memiliki snapshot reset kuota terkini untuk pengaturan laju otonom ({{reserve}}% cadangan). Segarkan penggunaan atau jalankan secara interaktif sebagai pemilik. {{details}}",
-      probeFailed:
-        "{{model}} ({{source}}) tidak punya pengukuran kuota terkini untuk pengaturan laju otonom ({{reserve}}% cadangan): pemeriksaan kuota langsung gagal dengan {{error}}. Jalankan secara interaktif sebagai pemilik atau perbaiki CLI-nya. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) mencapai anggaran mingguannya ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

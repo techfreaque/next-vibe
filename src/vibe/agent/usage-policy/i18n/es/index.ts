@@ -327,10 +327,6 @@ export const translations: typeof enTranslations = {
       reserve:
         "La cuota {{window}} de {{model}} ({{source}}) alcanzó la reserva del propietario ({{used}}% usado, {{reserve}}% reserva, objetivo {{target}}, reinicio {{resetsAt}}). Las solicitudes interactivas directas del propietario aún pueden usar la reserva. {{details}}",
       pace: "La cuota {{window}} de {{model}} ({{source}}) supera el ritmo objetivo ({{used}}% usado frente a {{target}}, {{reserve}}% reserva, reinicio {{resetsAt}}). Las ejecuciones autónomas podrán volver a iniciarse a partir del {{resumesAt}}. {{details}}",
-      unknown:
-        "{{model}} ({{source}}) no tiene una lectura actual de reinicio de cuota para el ritmo autónomo ({{reserve}}% reserva). Actualiza el uso o ejecuta de forma interactiva como propietario. {{details}}",
-      probeFailed:
-        "{{model}} ({{source}}) no tiene una medición de cuota actual para el ritmo autónomo ({{reserve}}% reserva): la consulta en vivo falló con {{error}}. Ejecútalo de forma interactiva como propietario o arregla la CLI. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) alcanzó su presupuesto semanal ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

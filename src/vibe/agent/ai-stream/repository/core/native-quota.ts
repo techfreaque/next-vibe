@@ -25,7 +25,6 @@ import {
   chooseClaudeAccount,
   claudeAccountPacing,
   currentQuotaWindows,
-  formatProbeError,
   readClaudeAccounts,
   readCurrentQuota,
   readSavedQuota,
@@ -87,8 +86,6 @@ export interface NativeQuotaBlock {
   maxValuePerRunUsd: number | null;
   userWeeklyValueUsd: number | null;
   grantWeeklyValueBudgetUsd: number | null;
-  /** Why the live quota probe failed, when an unknown quota is the reason. */
-  probeError?: string | null;
 }
 
 export function isNativePermissionDenial(reason: PolicyDenialReason): boolean {
@@ -331,12 +328,8 @@ export async function checkNativeAdmissionDecision(
         );
         const quota = chosen?.entry ?? singleQuota;
         const windows = quota
-          ? currentQuotaWindows(quota)
+          ? currentQuotaWindows(quota, nowMs)
           : { weekly: null, fiveHour: null };
-        const probeError =
-          quota?.stale && quota.probeError
-            ? formatProbeError(quota.probeError)
-            : null;
         const grant = grantResult.data;
 
         const admission = {
@@ -359,10 +352,7 @@ export async function checkNativeAdmissionDecision(
         });
         if (initialBlock) {
           return success({
-            block:
-              initialBlock.reason === "unknown"
-                ? { ...initialBlock, probeError }
-                : initialBlock,
+            block: initialBlock,
             maxValueUsd: null,
             reservation: null,
           });
@@ -491,7 +481,6 @@ export function formatNativeQuotaBlockMessage(
       maxValuePerRunUsd: block.maxValuePerRunUsd,
       userWeeklyValueUsd: block.userWeeklyValueUsd,
       grantWeeklyValueBudgetUsd: block.grantWeeklyValueBudgetUsd,
-      probeError: block.probeError ?? null,
     },
     locale,
   );
@@ -506,5 +495,6 @@ export async function checkNativeQuota(
     return null;
   }
   const quota = await readSavedQuota(provider);
-  return exhaustedWindow(provider, currentQuotaWindows(quota), Date.now());
+  const nowMs = Date.now();
+  return exhaustedWindow(provider, currentQuotaWindows(quota, nowMs), nowMs);
 }

@@ -172,12 +172,6 @@ function currentProbeError(
   }
 }
 
-/** One line for logs and refusal messages: reason, exit code and the CLI's own words. */
-export function formatProbeError(error: QuotaProbeError): string {
-  const code = error.commandCode === null ? "" : ` (${error.commandCode})`;
-  return `${error.reason}${code}${error.detail ? `: ${error.detail}` : ""}`;
-}
-
 /**
  * Refresh only an old or missing snapshot, or any snapshot when `always` is
  * set (a probe that costs no inference). Preserve its timestamp if no current
@@ -349,10 +343,7 @@ export function recommendProvider(
   const ownerInteractive = options?.ownerInteractive ?? false;
   let recommend: UsageResponse["recommend"] = null;
   let mostLeft = -1;
-  for (const { provider, stale, weekly, policy } of providers) {
-    if (stale) {
-      continue;
-    }
+  for (const { provider, weekly, policy } of providers) {
     if (policy) {
       const eligible = ownerInteractive
         ? policy.eligibleOwnerInteractive
@@ -393,12 +384,23 @@ const WINDOW_KEYS: Record<
   },
 };
 
+/**
+ * What is known about each window now. Usage only grows until a reset, so an
+ * old reading still counts until then. An old 100% does not: providers have
+ * reset a week early, and a run that is really refused says so itself.
+ */
 export function currentQuotaWindows(
   entry: Pick<UsageEntry, "weekly" | "fiveHour" | "stale">,
+  nowMs: number,
 ): Pick<UsageEntry, "weekly" | "fiveHour"> {
-  return entry.stale
-    ? { weekly: null, fiveHour: null }
-    : { weekly: entry.weekly, fiveHour: entry.fiveHour };
+  const known = (quota: UsageEntry["weekly"]): UsageEntry["weekly"] =>
+    !entry.stale ||
+    (quota?.resetsAt &&
+      Date.parse(quota.resetsAt) > nowMs &&
+      quota.usedPercent < 100)
+      ? quota
+      : null;
+  return { weekly: known(entry.weekly), fiveHour: known(entry.fiveHour) };
 }
 
 export function evaluateProviderPolicySummary(
@@ -408,7 +410,7 @@ export function evaluateProviderPolicySummary(
   nowMs: number,
   weeklyUsedUsd?: number | null,
 ): ProviderPolicySummary {
-  const windows = currentQuotaWindows(entry);
+  const windows = currentQuotaWindows(entry, nowMs);
   const autonomous = evaluateSubscription(
     windows,
     pacing,
@@ -438,8 +440,7 @@ export function evaluateProviderPolicySummary(
     override: autonomous.override,
     reason,
     eligibleAutonomous: reason === null,
-    eligibleOwnerInteractive:
-      !entry.stale && owner.reason === null && budgetReason === null,
+    eligibleOwnerInteractive: owner.reason === null && budgetReason === null,
     weeklyCeilingPercent: autonomous.weekly?.autonomousCeilingPercent ?? null,
     fiveHourCeilingPercent:
       autonomous.fiveHour?.autonomousCeilingPercent ?? null,
@@ -593,8 +594,8 @@ function neededPercentPerHour(entry: UsageEntry, nowMs: number): number {
 /**
  * The account the next run uses: the one that has to be used fastest to reach
  * 100% at the end of its own week. Accounts that unattended work may use come
- * first, then those only the owner may use, then unmeasured ones, then blocked
- * ones. `preferred` keeps its place inside its own group.
+ * first, those without a current measurement after the measured ones. Then come
+ * those only the owner may use, then blocked ones. `preferred` keeps its place inside its own group.
  */
 export function chooseClaudeAccount(
   accounts: readonly ClaudeAccountEntry[],
@@ -614,12 +615,12 @@ export function chooseClaudeAccount(
       return {
         candidate,
         group: summary.eligibleAutonomous
-          ? 0
-          : summary.eligibleOwnerInteractive
+          ? candidate.entry.stale
             ? 1
-            : candidate.entry.stale
-              ? 2
-              : 3,
+            : 0
+          : summary.eligibleOwnerInteractive
+            ? 2
+            : 3,
         preferred: candidate.account.id === preferred,
         needed: neededPercentPerHour(candidate.entry, nowMs),
       };
@@ -645,7 +646,7 @@ export function summarizeClaudeAccounts(
     email: account.email,
     signedIn: account.signedIn,
     next: account.id === next,
-    ...currentQuotaWindows(entry),
+    ...currentQuotaWindows(entry, nowMs),
     capturedAt: entry.capturedAt,
     stale: entry.stale,
     probeError: entry.probeError ?? null,
@@ -806,7 +807,10 @@ export async function getCodingAgentUsageWithPacing(
     providerEntry(QuotaProvider.CODEX, codex, now),
     providerEntry(QuotaProvider.ANTIGRAVITY_GOOGLE, agy, now),
     providerEntry(QuotaProvider.ANTIGRAVITY_CLAUDE, agy, now),
-  ].map((entry) => ({ ...entry, ...currentQuotaWindows(entry) }));
+  ].map((entry) => ({
+    ...entry,
+    ...currentQuotaWindows(entry, nowMs),
+  }));
   const weeklySpendBySource: Partial<Record<UsageEntry["provider"], number>> =
     {};
   for (const entry of rawProviders) {

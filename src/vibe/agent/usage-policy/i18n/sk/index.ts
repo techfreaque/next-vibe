@@ -321,10 +321,6 @@ export const translations: typeof enTranslations = {
       reserve:
         "Kvóta {{window}} pre {{model}} ({{source}}) dosiahla rezervu vlastníka ({{used}}% využité, {{reserve}}% rezerva, cieľ {{target}}, reset {{resetsAt}}). Priame interaktívne požiadavky vlastníka môžu rezervu naďalej použiť. {{details}}",
       pace: "Kvóta {{window}} pre {{model}} ({{source}}) je nad cieľovým tempom ({{used}}% využité vs {{target}} cieľ, {{reserve}}% rezerva, reset {{resetsAt}}). Autonómne úlohy sa budú dať znova spustiť od {{resumesAt}}. {{details}}",
-      unknown:
-        "{{model}} ({{source}}) nemá aktuálny záznam resetu kvóty pre autonómne tempo ({{reserve}}% rezerva). Obnovte využitie alebo spustite interaktívne ako vlastník. {{details}}",
-      probeFailed:
-        "{{model}} ({{source}}) nemá aktuálne meranie kvóty pre autonómne tempo ({{reserve}}% rezerva): živá kontrola zlyhala s {{error}}. Spustite interaktívne ako vlastník alebo opravte CLI. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) dosiahol svoj týždenný rozpočet ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

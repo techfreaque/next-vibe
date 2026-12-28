@@ -142,7 +142,7 @@ export function evaluateAutoNativeSelection(
       nowMs,
       weeklyUsedUsd,
     );
-    const windows = currentQuotaWindows(entry);
+    const windows = currentQuotaWindows(entry, nowMs);
     const pace = evaluateSubscription(
       windows,
       pacing,
@@ -150,29 +150,26 @@ export function evaluateAutoNativeSelection(
       nowMs,
       ownerInteractive,
     );
-    const hasFreshWeekly =
+    const hasKnownWeekly =
       windows.weekly !== null &&
       windows.weekly.resetsAt !== null &&
       Date.parse(windows.weekly.resetsAt) > nowMs;
     const ownerBlockedReason: PolicyDenialReason | null =
       summary.override?.mode === "pause"
         ? "paused"
-        : entry.stale
-          ? "unknown"
-          : !summary.eligibleOwnerInteractive
-            ? (pace.reason ??
-              (pacing.weeklyBudgetUsd !== null &&
-              weeklyUsedUsd !== null &&
-              weeklyUsedUsd >= pacing.weeklyBudgetUsd
-                ? "source_weekly_budget"
-                : "unknown"))
-            : !hasFreshWeekly
-              ? "unknown"
-              : null;
-    const reason: PolicyDenialReason | null = ownerInteractive
-      ? ownerBlockedReason
-      : summary.reason;
-    const eligible = isInstalled && reason === null && hasFreshWeekly;
+        : !summary.eligibleOwnerInteractive
+          ? (pace.reason ??
+            (pacing.weeklyBudgetUsd !== null &&
+            weeklyUsedUsd !== null &&
+            weeklyUsedUsd >= pacing.weeklyBudgetUsd
+              ? "source_weekly_budget"
+              : "unknown"))
+          : null;
+    // Choosing between subscriptions compares what is left, so it needs a reading.
+    const reason: PolicyDenialReason | null =
+      (ownerInteractive ? ownerBlockedReason : summary.reason) ??
+      (hasKnownWeekly ? null : "unknown");
+    const eligible = isInstalled && reason === null;
     const reportedWindow =
       pace.fiveHour?.reason !== null && pace.fiveHour !== null
         ? pace.fiveHour

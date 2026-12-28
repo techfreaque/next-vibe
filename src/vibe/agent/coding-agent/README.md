@@ -62,7 +62,9 @@ Check `weekly` and `fiveHour` for `claude-code`, `codex`, `antigravity-google` a
 
 Claude Code reads its statusline snapshot at `~/.claude/usage-limits.json`. Codex reads rollouts in `${CODEX_HOME:-~/.codex}/sessions` and the saved quota. Antigravity reads its saved quota and queries the signed-in CLI if none is available. Older Codex and Antigravity quota files under `~/.claude` are also accepted.
 
-With `--refresh`, snapshots that are missing or at least an hour old trigger provider checks. Codex and Claude Code use a one-line turn on the signed-in subscription. Antigravity uses `/usage` for both quota pools. If a check returns no current quota, the row shows the last snapshot time and an unknown quota. Recommendations use current measurements.
+With `--refresh`, snapshots that are missing or at least an hour old trigger provider checks. Codex and Claude Code use a one-line turn on the signed-in subscription. Antigravity uses `/usage` for both quota pools. If a check returns no current quota, the last reading and its time stay in the row and count until its window resets. Only a reading or the provider itself refuses a run: without any reading the run starts. An old reading of 100% does not refuse either, because providers sometimes reset early.
+
+The usage rules and overrides of these subscriptions live in the shared `events.sqlite`, so every instance on the machine uses the same ones. User grants stay in each instance's database.
 
 ## AI providers
 
@@ -87,7 +89,7 @@ Claude Code keeps and refreshes each login itself. The main account uses the CLI
 
 All accounts form one source, `claude-code`, with one policy, one set of grants and one override. Each account keeps its own quota measurement, and every run updates the one it used.
 
-A run takes the account that needs the most percent per hour to reach 100% at its own weekly reset. Accounts that unattended work may use come first, then those only the owner may use, then unmeasured ones, then blocked ones. The policy reserve still applies: with the default of 1%, unattended work leaves the last percent of the main account to the owner. Added accounts are used up to 100%.
+A run takes the account that needs the most percent per hour to reach 100% at its own weekly reset. Accounts that unattended work may use come first, with current readings before old or missing ones. Then come those only the owner may use, then blocked ones. The policy reserve still applies: with the default of 1%, unattended work leaves the last percent of the main account to the owner. Added accounts are used up to 100%.
 
 A conversation used within the last hour stays on its account while that account is eligible, so its prompt cache is not paid for twice. On another account the history is sent again. A named agent resumes on the account it started with. `--interactiveMode` always uses the main account.
 
@@ -100,4 +102,4 @@ A five-hour window is never paced: it only stops a run when it is used up. In th
 - **Antigravity** uses a per-turn `agy acp` process. The default is `gemini-4-neon-high`. Use `agy models` for model IDs and `agy acp --login` to sign in. Set `PCV_AGY_BIN` to an absolute executable to override discovery.
 - **MCP** configuration from `vibe setup` covers the providers’ user or project settings. Both `coding-agent-follow` and `coding-agent-usage` are available as MCP and AI tools.
 
-State lives in `~/.cache/pcv-subagents`. Use `PCV_SUBAGENTS_HOME` to choose another local directory. Each named agent has `native/<account>/agents/<name>/meta.json` and `transcript.md`. The control channel lives in `running/<name>.json` during its turn. The shared `events.sqlite` stores events, waiting messages and quota snapshots. Use the same state directory for launchers and monitors. Each turn starts and cleans up its own provider process.
+State lives in `~/.cache/pcv-subagents`. Use `PCV_SUBAGENTS_HOME` to choose another local directory. Each named agent has `native/<account>/agents/<name>/meta.json` and `transcript.md`. The control channel lives in `running/<name>.json` during its turn. The shared `events.sqlite` stores events, waiting messages, quota snapshots and usage rules. Use the same state directory for launchers and monitors. Each turn starts and cleans up its own provider process.
