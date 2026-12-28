@@ -34,6 +34,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect } from "react";
 
@@ -64,7 +65,11 @@ function stocktakeStatusVariant(
   return "muted";
 }
 
-export function InventoryStocktakeListWidget(): JSX.Element {
+export function InventoryStocktakeListWidget({
+  field: { children },
+}: {
+  field: typeof definitions.GET.fields;
+}): JSX.Element {
   const data = useWidgetValue<typeof definitions.GET>();
   const form = useWidgetForm<typeof definitions.GET>();
   const navigation = useWidgetNavigation();
@@ -165,6 +170,7 @@ export function InventoryStocktakeListWidget(): JSX.Element {
               required
               value={companyId}
               onSelect={(next) => {
+                form.setValue("warehouseId", undefined, { shouldDirty: true });
                 form.setValue("companyId", next, {
                   shouldDirty: true,
                   shouldValidate: true,
@@ -172,6 +178,12 @@ export function InventoryStocktakeListWidget(): JSX.Element {
               }}
             />
           )}
+          <EntityPickerFieldWidget
+            fieldName="warehouseId"
+            field={{ ...children.warehouseId, className: "min-w-40" }}
+            listData={{ companyId }}
+            showPrefilled
+          />
           <Div className="min-w-44">
             <Select
               value={statusFilter ?? ALL_FILTER}

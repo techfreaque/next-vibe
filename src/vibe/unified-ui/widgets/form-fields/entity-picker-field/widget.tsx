@@ -84,6 +84,7 @@ export function EntityPickerFieldWidget<
   selectedLabel,
   showLabel = true,
   showPrefilled = false,
+  onValueChange,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
@@ -95,8 +96,9 @@ export function EntityPickerFieldWidget<
   selectedLabel?: string;
   /** False when the surrounding layout already renders the field label. */
   showLabel?: boolean;
-  /** Show a prefilled selection once its human-readable label is available. */
+  /** Keep a prefilled value editable, including before its label loads. */
   showPrefilled?: boolean;
+  onValueChange?: () => void;
 }): JSX.Element | null {
   const form = useWidgetForm<CreateApiEndpointAny>();
   const navigation = useWidgetNavigation();
@@ -159,7 +161,7 @@ export function EntityPickerFieldWidget<
     };
   }, [listEndpoint]);
 
-  if (initiallyFilled && (!showPrefilled || (isFilled && !pickedLabel))) {
+  if (initiallyFilled && !showPrefilled) {
     return null;
   }
 
@@ -187,6 +189,9 @@ export function EntityPickerFieldWidget<
             shouldDirty: true,
             shouldValidate: true,
           });
+          if (pickedId !== currentValue) {
+            onValueChange?.();
+          }
           const label =
             readPickedString(value, labelField) ??
             readPickedString(value, "name") ??
@@ -269,7 +274,7 @@ export function EntityPickerFieldWidget<
             variant="secondary"
             className="min-w-0 max-w-[260px] truncate border-primary/20 bg-primary/8 font-medium text-primary"
           >
-            {pickedLabel ?? String(currentValue)}
+            {pickedLabel ?? resolvedLabel}
           </Badge>
         )}
         {control}
@@ -292,6 +297,7 @@ export function EntityPickerFieldWidget<
                 shouldDirty: true,
                 shouldValidate: true,
               });
+              onValueChange?.();
             }}
           >
             <X className="size-4" aria-hidden="true" />

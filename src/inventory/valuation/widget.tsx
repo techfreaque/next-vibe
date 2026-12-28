@@ -35,6 +35,8 @@ import {
   pickerDateFromUtcDay,
   utcDayFromPickerDate,
 } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect, useId } from "react";
 
@@ -74,7 +76,11 @@ function lotStatusVariant(
   return "muted";
 }
 
-export function InventoryValuationWidget(): JSX.Element {
+export function InventoryValuationWidget({
+  field: { children },
+}: {
+  field: typeof definitions.GET.fields;
+}): JSX.Element {
   const data = useWidgetValue<typeof definitions.GET>();
   const form = useWidgetForm<typeof definitions.GET>();
   const navigation = useWidgetNavigation();
@@ -204,6 +210,8 @@ export function InventoryValuationWidget(): JSX.Element {
               required
               value={companyId}
               onSelect={(next) => {
+                form.setValue("warehouseId", undefined, { shouldDirty: true });
+                form.setValue("productId", undefined, { shouldDirty: true });
                 form.setValue("companyId", next, {
                   shouldDirty: true,
                   shouldValidate: true,
@@ -211,6 +219,22 @@ export function InventoryValuationWidget(): JSX.Element {
               }}
             />
           )}
+          <EntityPickerFieldWidget
+            fieldName="warehouseId"
+            field={{ ...children.warehouseId, className: "min-w-40" }}
+            listData={{ companyId }}
+            showPrefilled
+          />
+          <EntityPickerFieldWidget
+            fieldName="productId"
+            field={{ ...children.productId, className: "min-w-40" }}
+            listData={{ filters: { companyId } }}
+            showPrefilled
+          />
+          <NumberFieldWidget
+            fieldName="expiringWithinDays"
+            field={{ ...children.expiringWithinDays, className: "min-w-40" }}
+          />
           <Div className="flex flex-col gap-1">
             <Label htmlFor={asOfInputId}>{t("fields.asOfDate")}</Label>
             <DatePicker
