@@ -107,7 +107,7 @@ Rules for timers:
 Parallel agents share one working tree full of uncommitted WIP. Whole-file staging drags other agents' hunks into a commit and breaks HEAD.
 
 1. Each agent writes `<dir>/<name>.patch` (built against HEAD, containing its full final content) and `<dir>/<name>.message` (commit message), and appends a line to `PATCHES.txt`.
-2. The integrator reviews each patch in the shared checkout and runs the scoped check on its files. The pre-commit hook of `vibe setup` refuses keys and local files and formats the code.
+2. The integrator reviews each patch in the shared checkout and runs the scoped check on its files, which also formats them. The pre-commit hook of `vibe setup` refuses keys and local files.
 3. Commit the reviewed paths with `git commit -m "<message>" -- <paths>`, then the generated output with `vibe gen --commit`.
 4. Verify that the shared tree contains the committed change alongside any open edits and that no conflict markers remain.
 5. For browser proof, use shared Atlas with an isolated Chromium profile. Record the paths that differ from the intended commit if they affect the result.
