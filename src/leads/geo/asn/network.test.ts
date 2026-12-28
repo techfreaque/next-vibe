@@ -5,6 +5,33 @@ import { classifyIpNetwork, parseNetworkRanges } from "./network";
 import { decodeNetworkFeed, encodeNetworkRanges, makeNetworkFeed, networkFeedPrefixes, networkFeedSources } from "./network-feeds";
 
 describe("offline IP network classification", () => {
+  it("uses verified ASN defaults and gives specific egress ranges precedence", async () => {
+    const table = await buildAsnTable([
+      "192.0.2.0,192.0.2.63,11071,InfoWest",
+      "192.0.2.64,192.0.2.127,54994,Meteverse Limited",
+      "192.0.2.128,192.0.2.191,55256,Netskope Inc",
+      "192.0.2.192,192.0.2.255,400287,City Network",
+    ].join("\n"), () => true, true);
+    expect(classifyIpNetwork(table, [], "192.0.2.1").kind).toBe("residential");
+    expect(classifyIpNetwork(table, [], "192.0.2.65")).toMatchObject({
+      kind: "hosting",
+      hosting: true,
+    });
+    expect(classifyIpNetwork(table, [], "192.0.2.129")).toMatchObject({
+      kind: "proxy",
+      hosting: false,
+    });
+    expect(classifyIpNetwork(table, [], "192.0.2.193").kind).toBe("unknown");
+    const ranges = parseNetworkRanges(["192.0.2.128/27"]);
+    expect(ranges).not.toBeNull();
+    if (ranges) {
+      expect(classifyIpNetwork(table, [{ kind: "relay", ranges, operator: null }], "192.0.2.129")).toMatchObject({
+        kind: "relay",
+        hosting: false,
+      });
+    }
+  });
+
   it("round trips the whole ASN catalog and reads the legacy hosting-only snapshot", async () => {
     const csv = [
       '192.0.2.0,192.0.2.63,25820,"IT7 Networks, Inc."',

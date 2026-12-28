@@ -131,6 +131,8 @@ const CURATED_HOSTING_ASNS: readonly number[] = [
   14956,
   // Infomaniak Network SA (cloud hosting): 2
   29222,
+  // Meteverse CDN and edge compute: https://meteversecloud.com/
+  54994,
 ];
 
 /**
@@ -138,7 +140,7 @@ const CURATED_HOSTING_ASNS: readonly number[] = [
  * rebuilt on the next geo update run (update/repository.ts) instead of
  * waiting for the next monthly DB-IP release.
  */
-export const HOSTING_RULES_VERSION = "2026-12-21";
+export const HOSTING_RULES_VERSION = "2026-12-28";
 
 /** iCloud Private Relay and WARP egress: shared by ordinary consumers */
 const CONSUMER_RELAY_ASNS: ReadonlySet<number> = new Set([

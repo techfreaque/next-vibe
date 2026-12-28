@@ -111,9 +111,37 @@ const mobileAsns = new Set([
   55836, 328309,
 ]);
 const residentialAsns = new Set([
-  2856, 3320, 5089, 5607, 6327, 6830, 7018, 7922, 10796, 11351, 11426, 12271,
-  12322, 12479, 13999, 14593, 20001, 20115, 22773, 33363, 36920,
+  2856,
+  3320,
+  5089,
+  5607,
+  6327,
+  6830,
+  7018,
+  7922,
+  10796,
+  11351,
+  11426,
+  12271,
+  12322,
+  12479,
+  13999,
+  14593,
+  20001,
+  20115,
+  22773,
+  33363,
+  36920,
+  11071, // InfoWest fixed wireless and fiber
+  17253, // TEC of Jackson fiber
+  17465, // Asianet Satellite Communications cable and fiber
+  28548, // Cablevisión cable broadband
+  51645, // ER-Telecom / Dom.ru cable and fiber
 ]);
+
+// Netskope NewEdge is a managed secure web gateway. Its shared egress
+// is proxy evidence and must stay outside the dedicated hosting pool.
+const proxyAsns = new Set([55256]);
 
 /** Positive evidence only. A bare ISP, mixed carrier or enterprise can stay unknown. */
 export function classifyIpNetwork(
@@ -127,6 +155,7 @@ export function classifyIpNetwork(
     asn === null ? null : (table?.organizations?.get(asn) ?? null);
   const asnHosting =
     asn !== null &&
+    !proxyAsns.has(asn) &&
     !mobileAsns.has(asn) &&
     !residentialAsns.has(asn) &&
     (table?.organizations
@@ -148,6 +177,9 @@ export function classifyIpNetwork(
     }
   }
   const operator = asn === 44709 ? "OMC Cloud / Kamatera" : organization;
+  if (asn !== null && proxyAsns.has(asn)) {
+    return { kind: "proxy", operator, asn, hosting: false };
+  }
   if (asnHosting) {
     return { kind: "hosting", operator, asn, hosting: true };
   }
