@@ -91,22 +91,9 @@ class FakeSocket implements RealtimeSocket {
 }
 
 it("races only a current edge-proven upgrade and elects one replay owner", async () => {
-  const navigation = new EventTarget();
   const fakeWindow = Object.assign(new EventTarget(), {
     location: { protocol: "https:", host: "example.com" },
-    navigation,
   });
-  const startDocumentNavigation = (): AbortController => {
-    const leaving = new AbortController();
-    navigation.dispatchEvent(
-      Object.assign(new Event("navigate"), {
-        destination: { sameDocument: false },
-        downloadRequest: null,
-        signal: leaving.signal,
-      }),
-    );
-    return leaving;
-  };
   const fakeDocument = Object.assign(new EventTarget(), {
     visibilityState: "visible",
     cookie: "",
@@ -259,13 +246,6 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     unusedStream.open();
     unusedStream.frame(frame);
     expect(unusedStream.sent).toEqual([]);
-    expect(events).toContainEqual(
-      expect.objectContaining({
-        level: "error",
-        message:
-          "[WS Client] Transport race candidate reported an error before cancellation",
-      }),
-    );
     expect(received).toEqual([]);
     ack(first, 7);
 
@@ -398,27 +378,20 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     expect(pollCandidate?.sent).toHaveLength(1);
     ack(pollCandidate ?? failedNetworkStream, 8);
     expect(client.describeRealtimeTransport().transport).toBe("event-stream");
-    expect(
-      events.filter(
-        ({ level, message }) =>
-          level === "error" &&
-          message ===
-            "[WS Client] Event stream race candidate failed before opening",
-      ),
-    ).toHaveLength(2);
     expect(events).toContainEqual(
       expect.objectContaining({
-        level: "error",
-        message:
-          "[WS Client] Event stream race candidate failed before opening",
+        level: "info",
+        message: OperationalOutcome.WS_REPLAY_RESTORED,
         evidence: expect.objectContaining({
-          reason: "event-stream-network:TypeError",
-          primaryReadyState: 0,
-          onlineAtClose: true,
-          visibleAtClose: true,
-          fetchTimingCandidate: expect.objectContaining({
-            resourceTimingPhase: "unavailable",
-          }),
+          raceFailures: [
+            expect.objectContaining({
+              closeReason: "event-stream-network:TypeError",
+              durationMs: 355,
+              longPoll: false,
+              onlineAtClose: true,
+              visibleAtClose: true,
+            }),
+          ],
         }),
       }),
     );
@@ -438,14 +411,6 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     );
     expect(pollAfterEof?.sent).toHaveLength(1);
     ack(pollAfterEof ?? openingStream, 8);
-    expect(events).toContainEqual(
-      expect.objectContaining({
-        level: "error",
-        message:
-          "[WS Client] Event stream race candidate failed before opening",
-        evidence: expect.objectContaining({ reason: "event-stream-no-open" }),
-      }),
-    );
 
     const beforeStall = restoreWebSocket();
     ack(beforeStall, 8);
@@ -476,66 +441,13 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
       }),
     );
 
-    // The visitor starts to leave: the browser ends the candidate, and an
-    // answer to a new request while the next page loads settles nothing.
-    const failures = (): number =>
+    // A failed second connection is a step on the way back, no error.
+    expect(
       events.filter(
         ({ level, message }) =>
-          level === "error" &&
-          message ===
-            "[WS Client] Event stream race candidate failed before opening",
-      ).length;
-    const beforeLeaving = restoreWebSocket();
-    ack(beforeLeaving, 8);
-    const upgradeWhileLeaving = reconnect(beforeLeaving);
-    const endedByLeaving = race();
-    const failuresBefore = failures();
-    const leaving = startDocumentNavigation();
-    endedByLeaving.drop(1006, "long-poll-network:response-body");
-    publishProof();
-    jest.advanceTimersByTime(3_000);
-    expect(failures()).toBe(failuresBefore);
-    // That navigation is cancelled: the page stays, so the failure counts.
-    leaving.abort();
-    publishProof();
-    expect(failures()).toBe(failuresBefore + 1);
-
-    upgradeWhileLeaving.open();
-    ack(upgradeWhileLeaving, 8);
-    // The same for a candidate that reported its error before it lost.
-    const cancelledErrors = (): number =>
-      events.filter(
-        ({ level, message }) =>
-          level === "error" &&
-          message ===
-            "[WS Client] Transport race candidate reported an error before cancellation",
-      ).length;
-    const cancelledBefore = cancelledErrors();
-    const winningUpgrade = reconnect(upgradeWhileLeaving);
-    const erroredStream = race();
-    startDocumentNavigation();
-    erroredStream.error();
-    winningUpgrade.open();
-    ack(winningUpgrade, 8);
-    expect(cancelledErrors()).toBe(cancelledBefore);
-
-    reconnect(winningUpgrade);
-    // The next page answers after 3 s; the browser ends what runs just before.
-    jest.advanceTimersByTime(3_000);
-    const endedByUnload = race();
-    endedByUnload.drop(1006, "long-poll-network:response-body");
-    jest.advanceTimersByTime(500);
-    fakeWindow.dispatchEvent(
-      Object.assign(new Event("pagehide"), { persisted: false }),
-    );
-    expect(failures()).toBe(failuresBefore + 1);
-    expect(cancelledErrors()).toBe(cancelledBefore);
-    expect(events).toContainEqual(
-      expect.objectContaining({
-        level: "debug",
-        message: "[WS Client] Race candidate ended with its page",
-      }),
-    );
+          level === "error" && /race candidate/i.test(message),
+      ),
+    ).toEqual([]);
   } finally {
     unsubscribe();
     unregister();

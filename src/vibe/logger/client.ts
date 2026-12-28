@@ -65,6 +65,7 @@ const STRUCTURED_TRANSPORT_EVIDENCE: ReadonlySet<string> = new Set([
   "httpAcrossClose",
   "httpAfterClose",
   "lastFailedHandshakeContext",
+  "raceFailures",
   "resourceLoadContext",
   "retryHandshakes",
   "slowestFailedHandshake",

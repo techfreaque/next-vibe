@@ -199,62 +199,6 @@ describe("page lifecycle", () => {
     ).toBe("teardown");
   });
 
-  it("settles whether the page was leaving at pagehide, however slowly the next document answers", () => {
-    const page = fakePage();
-    const fates: (string | null)[] = [];
-    const startedAt = page.now();
-    page.advance(100);
-    page.startDocumentNavigation();
-    page.advance(131);
-    page.lifecycle.whenPageFateKnown(
-      {
-        startedAt,
-        failedAt: page.now(),
-        navigationInterruptibleSince: startedAt,
-      },
-      (cause) => fates.push(cause?.reason ?? null),
-    );
-    // A request that still gets through while the next page loads is no proof.
-    page.lifecycle.notePageAnswered();
-    page.advance(60_000);
-    expect(fates).toEqual([]);
-    page.fire("pagehide");
-    page.fire("pagehide");
-    expect(fates).toEqual(["teardown"]);
-  });
-
-  it("settles that the page stayed with the next answer, and never by waiting", () => {
-    const page = fakePage();
-    const fates: (string | null)[] = [];
-    const fail = (): void =>
-      page.lifecycle.whenPageFateKnown(
-        { startedAt: page.now(), failedAt: page.now() },
-        (cause) => fates.push(cause?.reason ?? null),
-      );
-    fail();
-    page.advance(60_000);
-    expect(fates).toEqual([]);
-    page.lifecycle.notePageAnswered();
-    expect(fates).toEqual([null]);
-
-    // No answer ever came and the page left much later: still a failure.
-    fail();
-    page.advance(60_000);
-    page.fire("pagehide");
-    expect(fates).toEqual([null, null]);
-
-    // A navigation the visitor cancelled leaves the page in place.
-    page.fire("pageshow");
-    page.advance(1);
-    const navigation = page.startDocumentNavigation();
-    fail();
-    page.lifecycle.notePageAnswered();
-    expect(fates).toHaveLength(2);
-    navigation.abort();
-    page.lifecycle.notePageAnswered();
-    expect(fates).toEqual([null, null, null]);
-  });
-
   it("names a BFCache store page-cached, not teardown", () => {
     const page = fakePage();
     const startedAt = page.now();

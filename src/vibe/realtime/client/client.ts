@@ -59,10 +59,7 @@ import {
   pageLifecycle,
   WAKE_SETTLE_MS,
 } from "../../logger/page-lifecycle";
-import {
-  navigationTimingEvidence,
-  resourceTiming,
-} from "../../logger/resource-diagnostics";
+import { navigationTimingEvidence } from "../../logger/resource-diagnostics";
 import { noteServerBuild } from "../../logger/stale-build";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
@@ -532,7 +529,6 @@ interface EventStreamRace {
   proof: EdgeResponse;
   logger: EndpointLogger;
   primaryErrorObserved: boolean;
-  eventStreamErrorObserved: boolean;
   longPoll: boolean;
   /** Our edge answered another request since the race started. */
   edgeAnswered: boolean;
@@ -543,6 +539,25 @@ interface EventStreamRace {
 }
 
 let eventStreamRace: EventStreamRace | null = null;
+
+type RaceFailure = {
+  requestId: string;
+  upgradeRequestId: string;
+  proofRequestId: string;
+  startedAtMs: number;
+  durationMs: number;
+  closeCode: number;
+  closeReason: string;
+  longPoll: boolean;
+  onlineAtClose: boolean;
+  visibleAtClose: boolean;
+};
+/**
+ * Second connections that failed next to a pending upgrade since the last open
+ * one. Each is one step on the way back, like a failed retry: the outage has
+ * one report, and it names them.
+ */
+const raceFailures: RaceFailure[] = [];
 /** The last HTTP answer of our edge: this path worked at that moment. */
 let lastEdgeProof: EdgeResponse | null = null;
 
@@ -586,36 +601,10 @@ function closeUnusedRaceSocket(
     transport: closePrimary ? "websocket" : "event-stream",
     winner,
   };
-  if (
-    closePrimary ? race.primaryErrorObserved : race.eventStreamErrorObserved
-  ) {
-    pageLifecycle().whenPageFateKnown(
-      {
-        startedAt: race.startedAt,
-        failedAt: Date.now(),
-        navigationInterruptibleSince: race.startedAt,
-      },
-      (cause) => {
-        const lifecycle = cause?.reason ?? null;
-        if (lifecycle === "teardown") {
-          race.logger.debug(
-            "[WS Client] Race candidate ended with its page",
-            evidence,
-          );
-          return;
-        }
-        race.logger.error(
-          "[WS Client] Transport race candidate reported an error before cancellation",
-          { ...evidence, lifecycle },
-        );
-      },
-    );
-  } else {
-    race.logger.debug(
-      "[WS Client] Deliberately closed transport race candidate",
-      evidence,
-    );
-  }
+  race.logger.debug(
+    "[WS Client] Deliberately closed transport race candidate",
+    evidence,
+  );
   try {
     socket.close(1000, TRANSPORT_RACE_CLOSE_REASON);
   } catch {
@@ -667,7 +656,6 @@ function raceEventStream(proof: EdgeResponse, forcePoll = false): void {
   const raceUrl = longPoll
     ? `${streamUrl}&${EVENT_STREAM_LONG_POLL_PARAM}=1`
     : streamUrl;
-  const startedAtMonotonic = performance.now();
   let socket: RealtimeSocket;
   try {
     socket = factory(raceUrl);
@@ -692,7 +680,6 @@ function raceEventStream(proof: EdgeResponse, forcePoll = false): void {
     proof,
     logger,
     primaryErrorObserved: handshake.errorObserved,
-    eventStreamErrorObserved: false,
     longPoll,
     edgeAnswered: false,
   };
@@ -714,55 +701,26 @@ function raceEventStream(proof: EdgeResponse, forcePoll = false): void {
     openSocket(logger, null, race);
     closeUnusedRaceSocket(race, "event-stream");
   });
-  socket.addEventListener("error", () => {
-    if (eventStreamRace === race) {
-      race.eventStreamErrorObserved = true;
-    }
-  });
   socket.addEventListener("close", (event) => {
     if (eventStreamRace !== race) {
       return;
     }
     eventStreamRace = null;
-    const closedAt = Date.now();
-    const evidence = {
+    raceFailures.push({
       requestId,
       upgradeRequestId: race.upgradeRequestId,
-      firstDropRequestId,
       proofRequestId: proof.requestId,
-      edgeRequestId: proof.edgeRequestId,
-      code: event.code,
-      reason: event.reason.slice(0, 200),
-      elapsedMs: closedAt - startedAt,
-      primaryReadyState: primary.readyState,
-      primaryErrorObserved: race.primaryErrorObserved,
+      startedAtMs: startedAt,
+      durationMs: Date.now() - startedAt,
+      closeCode: event.code,
+      closeReason: event.reason.slice(0, 200),
+      longPoll,
       onlineAtClose: isOnline(),
       visibleAtClose: isTabVisible(),
-      fetchTimingCandidate: resourceTiming(raceUrl, startedAtMonotonic),
-    };
-    // Prod vklmd1_NcWJZdL0v 12-27: Firefox dropped upgrade and poll together
-    // 131 ms after the visitor started to leave and 786 ms before pagehide.
-    pageLifecycle().whenPageFateKnown(
-      {
-        startedAt,
-        failedAt: closedAt,
-        navigationInterruptibleSince: startedAt,
-      },
-      (cause) => {
-        const lifecycle = cause?.reason ?? null;
-        if (lifecycle === "teardown") {
-          logger.debug(
-            "[WS Client] Race candidate ended with its page",
-            evidence,
-          );
-          return;
-        }
-        logger.error(
-          "[WS Client] Event stream race candidate failed before opening",
-          { ...evidence, lifecycle },
-        );
-      },
-    );
+    });
+    if (raceFailures.length > MAX_FAST_RECONNECT_ATTEMPTS) {
+      raceFailures.shift();
+    }
     const lostOpeningResponse =
       event.reason === "event-stream-no-open" ||
       /^event-stream-(?:network|no-open-read-failed):(?:TypeError|NetworkError)$/.test(
@@ -1661,6 +1619,7 @@ function dropEvidence(
     failedHandshakesDuringDrop,
     firstFailedRetry,
     retryHandshakes: [...retryHandshakes],
+    ...(raceFailures.length > 0 && { raceFailures: [...raceFailures] }),
     lastFailedHandshakeRequestId,
     lastFailedHandshakeMs,
     lastFailedHandshakeCode,
@@ -1761,6 +1720,24 @@ function isMidSessionCookieLossDrop(): boolean {
       pendingDrop.socketErrorPhase === null) &&
     pendingDrop.online;
   return lostAfterOpenSocket || lostWhileClosed;
+}
+
+/**
+ * Our server answered this drop's last attempt with 401, and the page holds no
+ * session cookie: it has no identity to connect with (prod eF-H84X84MPhjLs4
+ * 12-28: a page without any cookie, upgrades and streams refused in turn while
+ * its credits read got 401 too). A WebSocket never shows the status; the event
+ * stream does. The page's API calls ask for a new identity (lost-identity.ts)
+ * and reconnectForIdentityChange resumes the connection with it.
+ */
+function isIdentityRefusedDrop(): boolean {
+  return (
+    pendingDrop !== null &&
+    readHandshakeContext().csrfCookieReadable === false &&
+    /^(?:event-stream|long-poll)-http-401$/.test(
+      retryHandshakes.at(-1)?.closeReason ?? "",
+    )
+  );
 }
 
 /**
@@ -2572,7 +2549,6 @@ function handleOpen(
 ): void {
   pageLifecycle().checkDeviceSleep();
   openedAt = Date.now();
-  pageLifecycle().notePageAnswered();
   if (readHandshakeContext().csrfCookieReadable === true) {
     sessionCookieSocketOpenedAt = openedAt;
   }
@@ -2661,6 +2637,7 @@ function handleOpen(
   failedHandshakesDuringDrop = 0;
   firstFailedRetry = null;
   retryHandshakes.length = 0;
+  raceFailures.length = 0;
   lastFailedHandshakeRequestId = null;
   lastFailedHandshakeMs = null;
   lastFailedHandshakeCode = null;
@@ -3915,7 +3892,7 @@ function openSocket(
     if (
       disconnectedAt !== null &&
       socketOpenedAt === null &&
-      isMidSessionCookieLossDrop()
+      (isMidSessionCookieLossDrop() || isIdentityRefusedDrop())
     ) {
       // Stop hammering `/ws` with doomed 401 upgrades until site cookies return
       // (or `reconnectForIdentityChange` establishes a fresh session).
@@ -4018,6 +3995,7 @@ function openSocket(
           failedHandshakesDuringDrop,
           firstFailedRetry,
           retryHandshakes: [...retryHandshakes],
+          ...(raceFailures.length > 0 && { raceFailures: [...raceFailures] }),
           lastFailedRetryTransport: lastFailedRetryTransport(),
           lastFailedHandshakeRequestId,
           lastFailedHandshakeMs,

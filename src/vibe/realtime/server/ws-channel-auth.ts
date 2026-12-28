@@ -31,6 +31,7 @@ import type { ChannelDecision } from "../../core/route/handler-realtime";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { GUEST_COOKIE_PROBE } from "../../logger/document-lead-timing";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
@@ -84,11 +85,21 @@ async function getEndpointChannels(): Promise<IndexedChannelEntry[]> {
 
 // ─── Cookie auth ──────────────────────────────────────────────────────────────
 
+function hasNoCookieButProbe(cookieHeader: string): boolean {
+  return cookieHeader
+    .split(";")
+    .every((pair) =>
+      ["", GUEST_COOKIE_PROBE].includes(pair.split("=")[0]?.trim() ?? ""),
+    );
+}
+
 /**
  * A refused upgrade from our own page (build id on the URL, same origin, our
- * public app) that carries NO Cookie header and no query credential: the
+ * public app) that carries no cookie of ours and no query credential: the
  * browser cleared or blocks this site's storage after the document set the
- * lead cookie. Classification only; the upgrade is refused either way.
+ * lead cookie. The probe the page sets while it asks for a new identity
+ * (lost-identity.ts) says the same (prod Kbwum2eucekbh8pJ 12-28 16:30).
+ * Classification only; the upgrade is refused either way.
  */
 export function isAppUpgradeWithoutCookies(input: {
   documentBuildId: string | null;
@@ -102,7 +113,7 @@ export function isAppUpgradeWithoutCookies(input: {
   return (
     input.documentBuildId !== null &&
     !input.verifiedCrawler &&
-    input.cookieHeader.length === 0 &&
+    hasNoCookieButProbe(input.cookieHeader) &&
     !input.searchParams.has("token") &&
     !input.searchParams.has("leadId") &&
     // Chrome sends no fetch metadata on the socket handshake; the Origin
@@ -144,7 +155,7 @@ export function isLeadlessAppPageUpgrade(input: {
     input.sessionCookieState === "absent" &&
     !input.searchParams.has("token") &&
     !input.searchParams.has("leadId") &&
-    input.fetchSite === "same-origin" &&
+    (input.fetchSite === "same-origin" || input.fetchSite === null) &&
     input.originRelation === "public-app" &&
     input.originHostMatchesUpgradeHost === true
   );

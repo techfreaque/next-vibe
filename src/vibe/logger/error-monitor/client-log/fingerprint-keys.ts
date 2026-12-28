@@ -215,6 +215,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "dropReportTrigger",
   "firstFailedRetry",
   "retryHandshakes",
+  "raceFailures",
   "lastFailedRetryTransport",
   "closeObservation",
   "lastFailedHandshakeRequestId",
