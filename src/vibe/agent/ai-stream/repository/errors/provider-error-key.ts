@@ -9,6 +9,7 @@
  */
 
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../../coding-agent/providers/antigravity/constants";
+import { isProviderCapacityRefusal } from "../../providers/shared/capacity-refusal";
 import { REQUEST_TEXT_FIREWALL_ERROR } from "../../providers/shared/upstream-error";
 import type { AiStreamTranslationKey } from "../../stream/i18n";
 import type { ProviderFailureDetail } from "../core/turn-timing-schema";
@@ -255,7 +256,10 @@ export function providerErrorTranslationKey(
   if (httpFailure) {
     return "errors.providerBusy";
   }
-  if (BUSY_PATTERN.test(providerErrorText)) {
+  if (
+    BUSY_PATTERN.test(providerErrorText) ||
+    isProviderCapacityRefusal(providerErrorText)
+  ) {
     return "errors.providerBusy";
   }
   return null;

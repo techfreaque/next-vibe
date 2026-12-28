@@ -19,6 +19,7 @@ import {
   routeLacksImageInput,
 } from "next-vibe/agent/ai-stream/models";
 import { isRegionRefusal as isRouteRegionRefusal } from "next-vibe/agent/ai-stream/providers/content-refusal-failover";
+import { verifiedModelEndpoints } from "next-vibe/agent/ai-stream/providers/openrouter/verified-endpoints";
 import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored";
 import { isQuotaRouteShort } from "next-vibe/agent/ai-stream/providers/quota-routes";
 import {
@@ -1067,6 +1068,10 @@ async function bill(params: {
       params.providerMetadata,
       logger,
       params.streamOutcome,
+      model.apiProvider === ApiProvider.OPENROUTER &&
+        verifiedModelEndpoints(model.providerModel)
+        ? model
+        : undefined,
     );
   logger.info(`[${params.logTag}] Call charge`, {
     model: model.id,
@@ -1159,11 +1164,18 @@ export async function billCutOffCall(params: {
     reasoningTokens: 0,
     credits: 0,
   };
+  const shownPrice =
+    model.apiProvider === ApiProvider.OPENROUTER &&
+    verifiedModelEndpoints(model.providerModel)
+      ? model
+      : undefined;
   const settle = async (costResult: CutOffCostResult): Promise<V1Totals> => {
     const { credits, carriedUsd } = chargeCutOffStep(
       model,
       stepEstimate,
       costResult.kind === "reconciled" ? costResult : null,
+      shownPrice,
+      shownPrice !== undefined,
     );
     logger.info(`[${params.logTag}] Caller hung up - cut-off call billed`, {
       model: model.id,
@@ -1194,6 +1206,8 @@ export async function billCutOffCall(params: {
         costResult,
         stepEstimate,
         billsCutOffStep: true,
+        shownPrice,
+        switchedHost: shownPrice !== undefined,
       }),
       model.apiProvider,
       { cachedInputTokens: 0, cacheWriteTokens: 0 },

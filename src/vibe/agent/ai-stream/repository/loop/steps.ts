@@ -1360,7 +1360,7 @@ export function onStepFinish(
       ...upstream,
       switchedHost:
         "generationAttempts" in state.p.provider &&
-        state.p.provider.generationAttempts.switchedHostForGeneration(
+        state.p.provider.generationAttempts.hostPriceMayDifferForGeneration(
           stepProviderJobId,
         ),
     },

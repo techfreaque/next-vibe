@@ -9,10 +9,13 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { describe, expect, it, spyOn } from "bun:test";
 
+import { withVerifiedEndpointDispatch, applyExpectedCostRouting } from "./expected-cost";
+import { withPriceLimitFallback } from "./price-limit";
 import { ROUTE_STALL_HOLD_MS } from "../route-stall-breaker";
 import {
   type FetchFn,
   fetchWithReplacement,
+  parseSseEvent,
   ATTEMPT_REPLACE_HEADER,
   attemptReplacedMarkerSchema,
 } from "./replacement-attempts";
@@ -555,5 +558,87 @@ describe("event-loop fairness", () => {
       now.mockRestore();
     }
     expect(ranDuringBurst).toBe(true);
+  });
+});
+
+
+describe("verified endpoint capacity recovery", () => {
+  const model = "moonshotai/kimi-k3";
+  const datedModel = "moonshotai/kimi-k3-20260715";
+  const price = { inputTokenCost: 0.192, outputTokenCost: 16 };
+
+  it("continues visible text on the other exact endpoint and forwards only one settlement", async () => {
+    const first = "The inventory contains two";
+    const continuation = " desks and a lamp.";
+    const body: JsonRecord = {
+      model, stream: true, messages: [{ role: "user", content: "Summarize the inventory." }],
+    };
+    const route = applyExpectedCostRouting(body, price, undefined, logger);
+    if (!route) {
+      expect.unreachable("test requires a verified endpoint ladder");
+      return;
+    }
+    const fake = fakeFetch([
+      () => sse([chunk("Wafer", { content: first }), `data: ${JSON.stringify({
+        provider: "Wafer",
+        error: { message: "no capacity available for this model right now" },
+        choices: [{ index: 0, delta: {}, finish_reason: "error" }],
+      })}
+
+`]),
+      () => sse([...words("Wafer", first), chunk("Wafer", { content: continuation }), finish("Wafer")]),
+    ]);
+    const serialize = (value: JsonRecord): string => JSON.stringify(value);
+    const dispatch = withVerifiedEndpointDispatch(
+      Object.assign(fake, { preconnect: (): void => undefined }),
+      serialize,
+      route.endpoints,
+    );
+    try {
+      const result = await run(withPriceLimitFallback(dispatch, { logger, serialize }), false, body);
+      expect(result.split("\n\n").map((event) => parseSseEvent(event).text).join("")).toBe(first + continuation);
+      expect(result).not.toContain("no capacity");
+      expect(result.match(/"usage":/g)).toHaveLength(1);
+      expect(fake.bodies).toHaveLength(2);
+      expect(fake.bodies[0]).toMatchObject({ model: datedModel, provider: { only: ["wafer/us"] } });
+      expect(fake.bodies[1]).toMatchObject({ model: datedModel, provider: { only: ["wafer/fast"] } });
+      expect(fake.bodies[1]?.["messages"]).toEqual([
+        { role: "user", content: "Summarize the inventory." },
+        { role: "assistant", content: first },
+        { role: "user", content: expect.stringContaining("Give only the continuation") },
+      ]);
+      const following: JsonRecord = { model, stream: true, messages: [] };
+      applyExpectedCostRouting(following, price, undefined, logger);
+      expect(following["provider"]).toMatchObject({ only: ["wafer/fast"] });
+    } finally {
+      clearOpenRouterHostStalls();
+    }
+  });
+
+  it("moves past a verified endpoint that refuses capacity before sending text", async () => {
+    const body: JsonRecord = { model, stream: true, messages: [] };
+    const route = applyExpectedCostRouting(body, price, undefined, logger);
+    if (!route) {
+      expect.unreachable("test requires a verified endpoint ladder");
+      return;
+    }
+    const fake = fakeFetch([
+      () => Response.json({ error: { message: "Provider capacity exhausted" } }, { status: 503 }),
+      () => sse([chunk("Wafer", { content: "Ready." }), finish("Wafer")]),
+    ]);
+    const serialize = (value: JsonRecord): string => JSON.stringify(value);
+    try {
+      const result = await run(withVerifiedEndpointDispatch(
+        Object.assign(fake, { preconnect: (): void => undefined }),
+        serialize,
+        route.endpoints,
+      ), false, body);
+      expect(result).toContain("Ready.");
+      expect(fake.bodies[0]?.["provider"]).toMatchObject({ only: ["wafer/us"] });
+      expect(fake.bodies[1]?.["provider"]).toMatchObject({ only: ["wafer/fast"] });
+      expect(ignoredOpenRouterHosts(datedModel)).toContain("wafer/us");
+    } finally {
+      clearOpenRouterHostStalls();
+    }
   });
 });

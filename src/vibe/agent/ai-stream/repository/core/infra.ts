@@ -31,6 +31,10 @@ import type { ResolvedNativeRunPolicy } from "../../providers/native-agent/optio
 import { createNativeAgent } from "../../providers/native-agent/provider";
 import type { NativeTurnSession } from "../../providers/native-agent/session";
 import { nativeWorkspaceRoot } from "../../providers/native-agent/workspace";
+import {
+  applyExpectedCostRouting,
+  withVerifiedEndpointDispatch,
+} from "../../providers/openrouter/expected-cost";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import {
   applyPriceLimit,
@@ -77,7 +81,11 @@ import {
   createUncensoredAiRejectionRecorder,
 } from "../../providers/uncensored-ai";
 import { createVeniceAI } from "../../providers/venice-ai";
-import { createFixtureFetch } from "../../testing/fetch-cache";
+import {
+  createFixtureFetch,
+  fixtureScopeOf,
+  isFixtureReplayOnly,
+} from "../../testing/fetch-cache";
 import { sortObjectKeysPreservingStrings } from "../loop/helpers";
 import type { NativeRunMeterPort } from "./native-run-meter";
 import { withProviderRequestBudget } from "./provider-request-budget";
@@ -219,12 +227,14 @@ export class ProviderFactory {
         });
 
       case ApiProvider.UNCENSORED_AI:
-        return media.provider(createUncensoredAI(
-          logger,
-          fetchImpl,
-          modelOption,
-          recordAbsorbedCharge,
-        ));
+        return media.provider(
+          createUncensoredAI(
+            logger,
+            fetchImpl,
+            modelOption,
+            recordAbsorbedCharge,
+          ),
+        );
 
       case ApiProvider.FREEDOMGPT:
         return media.provider(createFreedomGPT(logger, fetchImpl));
@@ -233,15 +243,17 @@ export class ProviderFactory {
         return media.provider(createGabAI(logger, fetchImpl));
 
       case ApiProvider.VENICE_AI:
-        return media.provider(createVeniceAI(
-          logger,
-          fetchImpl,
-          clientCache,
-          createUnreportedChatAttemptRecorder(modelOption, logger, {
-            threadId: toolExecutionContext.threadId,
-            messageId: toolExecutionContext.aiMessageId,
-          }),
-        ));
+        return media.provider(
+          createVeniceAI(
+            logger,
+            fetchImpl,
+            clientCache,
+            createUnreportedChatAttemptRecorder(modelOption, logger, {
+              threadId: toolExecutionContext.threadId,
+              messageId: toolExecutionContext.aiMessageId,
+            }),
+          ),
+        );
 
       case ApiProvider.NANO_GPT: {
         if (mode === "bridge") {
@@ -277,42 +289,48 @@ export class ProviderFactory {
                   isVeniceClaude55(failoverRoute.providerModel)
                 ? createVeniceAI(logger, fetchImpl).chatCompletionRequest
                 : undefined;
-        return media.provider(createNanoGPT(
-          logger,
-          fetchImpl,
-          clientCache,
-          modelOption.id,
-          failoverRoute && send
-            ? {
-                providerModel: modelOption.providerModel,
-                route: failoverRoute,
-                send,
-                recordAbsorbedCharge,
-              }
-            : undefined,
-          mode === "chat-stream" && failoverRoute !== undefined,
-        ));
+        return media.provider(
+          createNanoGPT(
+            logger,
+            fetchImpl,
+            clientCache,
+            modelOption.id,
+            failoverRoute && send
+              ? {
+                  providerModel: modelOption.providerModel,
+                  route: failoverRoute,
+                  send,
+                  recordAbsorbedCharge,
+                }
+              : undefined,
+            mode === "chat-stream" && failoverRoute !== undefined,
+          ),
+        );
       }
 
       case ApiProvider.OPENUNCENSORED:
-        return media.provider(createOpenUncensored(
-          logger,
-          fetchImpl,
-          clientCache,
-          modelOption,
-          rawFetchImpl,
-          failoverRoute,
-          recordAbsorbedCharge,
-        ));
+        return media.provider(
+          createOpenUncensored(
+            logger,
+            fetchImpl,
+            clientCache,
+            modelOption,
+            rawFetchImpl,
+            failoverRoute,
+            recordAbsorbedCharge,
+          ),
+        );
 
       case ApiProvider.AIMLAPI:
-        return media.provider(createAimlApi(
-          logger,
-          fetchImpl,
-          recordAbsorbedCharge,
-          modelOption.id,
-          toolExecutionContext.aimlapiSafetyIdentifier,
-        ));
+        return media.provider(
+          createAimlApi(
+            logger,
+            fetchImpl,
+            recordAbsorbedCharge,
+            modelOption.id,
+            toolExecutionContext.aimlapiSafetyIdentifier,
+          ),
+        );
 
       case ApiProvider.COMPUTE_CHEAP:
         return media.provider(createComputeCheap(logger, fetchImpl));
@@ -331,29 +349,32 @@ export class ProviderFactory {
             messageId: toolExecutionContext.aiMessageId,
           }),
         });
+        // Numbers this SDK request's HTTP attempts (2+ = resend). Keep
+        // waitForProviderStream outside generationAttempts.scope so its
+        // wire-observer body flows directly into fetchWithReplacement.
+        const forRequest = (
+          route?: NonNullable<ReturnType<typeof applyExpectedCostRouting>>,
+        ): typeof globalThis.fetch => {
+          const scopedFetch = generationAttempts.scope(rawFetchImpl, route);
+          return mode === "chat-stream"
+            ? withContextOverflowRetry(
+                waitForProviderStream(
+                  scopedFetch,
+                  timing,
+                  modelOption.apiProvider,
+                ),
+                logger,
+                "OpenRouter",
+              )
+            : mode === "api" || mode === "bridge"
+              ? waitForProviderResponse(scopedFetch, bridge)
+              : scopedFetch;
+        };
         // Custom fetch wrapper that normalizes request body for stable caching
         const customFetch = async (
           url: string | Request | URL,
           options?: RequestInit,
         ): Promise<Response> => {
-          // Numbers this SDK request's HTTP attempts (2+ = resend). Keep
-          // waitForProviderStream outside generationAttempts.scope so its
-          // wire-observer body flows directly into fetchWithReplacement.
-          const scopedFetch = generationAttempts.scope(rawFetchImpl);
-          const requestFetch =
-            mode === "chat-stream"
-              ? withContextOverflowRetry(
-                  waitForProviderStream(
-                    scopedFetch,
-                    timing,
-                    modelOption.apiProvider,
-                  ),
-                  logger,
-                  "OpenRouter",
-                )
-              : mode === "api" || mode === "bridge"
-                ? waitForProviderResponse(scopedFetch, bridge)
-                : scopedFetch;
           // Sort all object keys in request body for stable caching
           let normalizedBody = options?.body;
           let parsedBodyRecord: JsonRecord | undefined;
@@ -399,10 +420,41 @@ export class ProviderFactory {
               if (clientCache) {
                 applyClientCache(parsed, clientCache);
               }
-              applyPriceRouting(parsed);
-              if ("inputTokenCost" in modelOption) {
-                applyPriceLimit(parsed, modelOption);
+              const replay = isFixtureReplayOnly(
+                fixtureScopeOf(toolExecutionContext) ??
+                  toolExecutionContext.threadId,
+              );
+              const route =
+                !replay &&
+                typeof modelOption.inputTokenCost === "number" &&
+                typeof modelOption.outputTokenCost === "number"
+                  ? applyExpectedCostRouting(
+                      parsed,
+                      {
+                        inputTokenCost: modelOption.inputTokenCost,
+                        outputTokenCost: modelOption.outputTokenCost,
+                      },
+                      toolExecutionContext.threadId,
+                      logger,
+                    )
+                  : undefined;
+              if (route === null) {
+                return Response.json(
+                  {
+                    error: {
+                      message: "No verified OpenRouter endpoint available.",
+                    },
+                  },
+                  { status: 503 },
+                );
               }
+              if (!route) {
+                applyPriceRouting(parsed);
+                if ("inputTokenCost" in modelOption) {
+                  applyPriceLimit(parsed, modelOption);
+                }
+              }
+              const requestFetch = forRequest(route);
               logProviderRequest("openrouter", () =>
                 JSON.stringify(sortObjectKeysPreservingStrings(parsed)),
               );
@@ -413,10 +465,16 @@ export class ProviderFactory {
                 headers.get(ATTEMPT_REPLACE_HEADER) === "1";
               headers.delete(ATTEMPT_REPLACE_HEADER);
               const guardOptions = {
-                fetchImpl: withPriceLimitFallback(requestFetch, {
-                  logger,
-                  serialize: serializeSorted,
-                }),
+                fetchImpl: withPriceLimitFallback(
+                  route
+                    ? withVerifiedEndpointDispatch(
+                        requestFetch,
+                        serializeSorted,
+                        route.endpoints,
+                      )
+                    : requestFetch,
+                  { logger, serialize: serializeSorted },
+                ),
                 logger,
                 serialize: serializeSorted,
                 replaceAfterRelease,
@@ -506,7 +564,7 @@ export class ProviderFactory {
                   parsedBodyRecord,
                 )
               : { ...options, body: normalizedBody };
-          return requestFetch(url, nextInit);
+          return forRequest()(url, nextInit);
         };
 
         const provider = createOpenRouter({

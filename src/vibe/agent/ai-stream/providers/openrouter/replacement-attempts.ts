@@ -24,6 +24,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { isProviderCapacityRefusal } from "../shared/capacity-refusal";
 import {
   isJsonObject,
   isNullishString,
@@ -35,13 +36,15 @@ import {
   bindProviderRequestBody,
   forwardWireObserver,
 } from "../shared/stream-transport";
+import { VERIFIED_ENDPOINT_HEADER } from "./expected-cost";
 import {
   fitOpenRouterAffordableMaxTokens,
-  type OpenRouterAffordableFit,
   isChatCompletionBody,
   isJsonArray,
   isJsonRecord,
   type JsonRecord,
+  type OpenRouterAffordableFit,
+  recordOpenRouterHostStall,
   withIgnoredProvider,
 } from "./routing";
 
@@ -417,6 +420,73 @@ async function* retryEvents(
   yield* readSseEvents(response.body);
 }
 
+/** Strip a fully echoed prefix while keeping the replacement's SSE metadata. */
+async function* withoutEchoedPrefix(
+  events: AsyncGenerator<string>,
+  prefix: string,
+): AsyncGenerator<string> {
+  const pending: string[] = [];
+  let echoed = "";
+  let comparing = prefix.length > 0;
+  for await (const event of events) {
+    if (!comparing) {
+      yield event;
+      continue;
+    }
+    const info = parseSseEvent(event);
+    if (!info.text && !info.terminal && !info.toolCall) {
+      yield event;
+      continue;
+    }
+    const combined = echoed + info.text;
+    if (
+      combined.length < prefix.length &&
+      prefix.startsWith(combined) &&
+      !info.terminal &&
+      !info.toolCall
+    ) {
+      pending.push(event);
+      echoed = combined;
+      continue;
+    }
+    if (combined.startsWith(prefix)) {
+      for (const saved of pending) {
+        yield replaceEventText(saved, "");
+      }
+      yield replaceEventText(event, combined.slice(prefix.length));
+    } else {
+      yield* pending;
+      yield event;
+    }
+    pending.length = 0;
+    comparing = false;
+  }
+  yield* pending;
+}
+
+function replaceEventText(event: string, text: string): string {
+  return event
+    .split("\n")
+    .map((line) => {
+      if (!line.startsWith("data:")) {
+        return line;
+      }
+      const value = parseJsonObject(line.slice(5).trim());
+      const choices = value?.["choices"];
+      const first = Array.isArray(choices) ? choices[0] : undefined;
+      if (
+        !isJsonObject(first) ||
+        !isJsonObject(first["delta"]) ||
+        typeof first["delta"]["content"] !== "string"
+      ) {
+        return line;
+      }
+      first["delta"]["content"] = text;
+      return `data: ${JSON.stringify(value)}`;
+    })
+    .join("\n");
+}
+
 /**
  * Longest stretch of back-to-back event handling before the stream yields to
  * the event loop. Buffered SSE events resolve through microtasks only, so a
@@ -458,10 +528,12 @@ async function* streamWithReplacement(
   init: RequestInit | undefined,
   body: JsonRecord,
   opts: ReplacementOptions,
+  endpoint: string | null,
   onRetryBody?: (next: ReadableStream<Uint8Array> | null) => void,
 ): AsyncGenerator<string> {
   const model = typeof body["model"] === "string" ? body["model"] : "";
   let textForwarded = false;
+  const visibleText: string[] = [];
   let toolCallForwarded = false;
   let terminalForwarded = false;
   const allowFallback = allowsOtherHost(body);
@@ -528,7 +600,77 @@ async function* streamWithReplacement(
       }
       const raw = next.value;
       const info = parseSseEvent(raw);
-      host = info.provider ?? host;
+      host = endpoint ?? info.provider ?? host;
+      if (
+        host !== undefined &&
+        info.errorMessage &&
+        isProviderCapacityRefusal(info.errorMessage)
+      ) {
+        recordOpenRouterHostStall(model, host);
+        const canContinue =
+          endpoint !== null &&
+          allowFallback &&
+          !toolCallForwarded &&
+          !terminalForwarded &&
+          !attempt.signal.aborted;
+        opts.logger.error(
+          "[OpenRouter] Serving endpoint reported insufficient capacity",
+          {
+            model,
+            host,
+            continued: canContinue,
+            textForwarded,
+            toolCallForwarded,
+          },
+        );
+        if (canContinue) {
+          const messages = body["messages"];
+          const partial = visibleText.join("");
+          const continuation =
+            partial && isJsonArray(messages)
+              ? {
+                  ...body,
+                  messages: [
+                    ...messages,
+                    { role: "assistant", content: partial },
+                    {
+                      role: "user",
+                      content:
+                        "Continue the preceding answer from exactly where it stopped. Give only the continuation, without repeating any of the text already sent.",
+                    },
+                  ],
+                }
+              : body;
+          attempt.abort();
+          const retry = await retryOnOtherHost(
+            url,
+            init,
+            continuation,
+            host,
+            opts,
+          );
+          onRetryBody?.(retry.body);
+          const retryEndpoint = retry.headers.get(VERIFIED_ENDPOINT_HEADER);
+          for await (const event of withoutEchoedPrefix(
+            retryEvents(
+              retry,
+              "Continuation after an upstream capacity refusal failed",
+            ),
+            partial,
+          )) {
+            const failure = parseSseEvent(event).errorMessage;
+            if (
+              retryEndpoint &&
+              failure &&
+              isProviderCapacityRefusal(failure)
+            ) {
+              recordOpenRouterHostStall(model, retryEndpoint);
+            }
+            yield event;
+          }
+          return;
+        }
+      }
       if (
         info.errorMessage !== undefined &&
         !textForwarded &&
@@ -569,6 +711,9 @@ async function* streamWithReplacement(
           );
           return;
         }
+      }
+      if (endpoint && info.text) {
+        visibleText.push(info.text);
       }
       textForwarded ||= info.text !== "" || info.reasoning !== "";
       toolCallForwarded ||= info.toolCall;
@@ -655,6 +800,7 @@ export async function fetchWithReplacement(
     init,
     activeBody,
     opts,
+    first.headers.get(VERIFIED_ENDPOINT_HEADER),
     (next) => {
       observer?.setSource(next);
     },

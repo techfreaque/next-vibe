@@ -36,9 +36,11 @@ import "server-only";
 import type { JSONValue } from "ai";
 
 import { closedBodyEnd } from "../../provider-costs/body-end";
+import type { EndpointUsage, ExpectedCostRoute } from "./expected-cost";
 import {
   differentUpstreamHosts,
   isJsonRecord,
+  type JsonRecord,
   parseJsonValue,
 } from "./routing";
 
@@ -104,10 +106,38 @@ interface TrackedAttempt extends GenerationAttemptRecord {
   startedAtMs: number;
   taken: boolean;
   persisted: Promise<void>;
+  endpointUsage?: EndpointUsage;
+}
+
+function readEndpointUsage(usage: JsonRecord): EndpointUsage | undefined {
+  const input = usage["prompt_tokens"];
+  const output = usage["completion_tokens"];
+  const usd = usage["cost"];
+  const details = usage["prompt_tokens_details"];
+  const cached = isJsonRecord(details) ? (details["cached_tokens"] ?? 0) : 0;
+  if (
+    typeof input !== "number" ||
+    !Number.isSafeInteger(input) ||
+    input < 0 ||
+    typeof output !== "number" ||
+    !Number.isSafeInteger(output) ||
+    output < 0 ||
+    typeof cached !== "number" ||
+    !Number.isSafeInteger(cached) ||
+    cached < 0 ||
+    cached > input ||
+    typeof usd !== "number" ||
+    !Number.isFinite(usd) ||
+    usd < 0
+  ) {
+    return undefined;
+  }
+  return { input, output, cached, usd };
 }
 
 interface ChatRequest {
   latestAttempt: number;
+  expectedCostRoute: ExpectedCostRoute | undefined;
 }
 
 function isSuperseded(attempt: TrackedAttempt): boolean {
@@ -296,9 +326,12 @@ export class OpenRouterGenerationAttempts {
    * media or embedding operation the number counts its billed HTTP calls
    * (a retry without aspect ratio, embedding chunks).
    */
-  scope(fetchImpl: typeof globalThis.fetch): typeof globalThis.fetch {
+  scope(
+    fetchImpl: typeof globalThis.fetch,
+    expectedCostRoute?: ExpectedCostRoute,
+  ): typeof globalThis.fetch {
     let attemptNumber = 0;
-    const chatRequest: ChatRequest = { latestAttempt: 0 };
+    const chatRequest: ChatRequest = { latestAttempt: 0, expectedCostRoute };
     return Object.assign(
       (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         const request = classifyRequest(input, init);
@@ -405,8 +438,12 @@ export class OpenRouterGenerationAttempts {
     return hasTrackedAttempt ? null : untrackedId;
   }
 
-  /** Only earlier attempts from this SDK request can prove a host switch. */
-  switchedHostForGeneration(generationId: string | null | undefined): boolean {
+  /** A verified ladder can select a different tariff under the same provider name.
+   * For other requests only earlier attempts from this SDK request prove a switch.
+   */
+  hostPriceMayDifferForGeneration(
+    generationId: string | null | undefined,
+  ): boolean {
     if (!generationId) {
       return false;
     }
@@ -414,6 +451,9 @@ export class OpenRouterGenerationAttempts {
       (attempt) =>
         attempt.chatRequest !== null && attempt.generationId === generationId,
     );
+    if (delivered?.chatRequest?.expectedCostRoute) {
+      return true;
+    }
     return (
       delivered !== undefined &&
       this.attempts.some(
@@ -740,6 +780,10 @@ export class OpenRouterGenerationAttempts {
       boundedName(payload["provider"]) ?? attempt.upstreamProvider;
     const usage = payload["usage"];
     if (isJsonRecord(usage)) {
+      if (attempt.chatRequest?.expectedCostRoute) {
+        attempt.endpointUsage =
+          readEndpointUsage(usage) ?? attempt.endpointUsage;
+      }
       const cost = usage["cost"];
       if (typeof cost === "number" && Number.isFinite(cost) && cost >= 0) {
         attempt.reportedCostUsd = cost;
@@ -764,6 +808,19 @@ export class OpenRouterGenerationAttempts {
     attempt.endedBy = endedBy;
     attempt.endedAt = new Date(this.now());
     const ended = snapshot(attempt);
+    if (
+      endedBy === "body" &&
+      attempt.endpointUsage &&
+      (attempt.finishReason === "stop" ||
+        attempt.finishReason === "length" ||
+        attempt.finishReason === "tool_calls")
+    ) {
+      attempt.chatRequest?.expectedCostRoute?.observe(
+        attempt.endpointUsage,
+        attempt.upstreamProvider,
+        attempt.generationId,
+      );
+    }
     // The end write follows the start write, so it can never be overwritten.
     attempt.persisted = attempt.persisted.then(() =>
       this.options.recorder.ended(ended),

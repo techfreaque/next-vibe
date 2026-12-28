@@ -666,7 +666,7 @@ export async function runAbortHandler(
     cutOffStepFailedOver,
     cutOffStepSwitchedHost:
       "generationAttempts" in state.p.provider &&
-      state.p.provider.generationAttempts.switchedHostForGeneration(
+      state.p.provider.generationAttempts.hostPriceMayDifferForGeneration(
         ctx.activeProviderRequestId,
       ),
     cutOffStepSettled,

@@ -1155,13 +1155,18 @@ export class TokenAccumulator {
     providerMetadata: ProviderMetadata | undefined,
     logger: EndpointLogger,
     streamOutcome?: CostStreamOutcome,
+    shownPrice?: ChatModelOption,
   ): TurnCharge {
     const counters = TokenAccumulator.emptyCounters();
+    counters.shownPrice = shownPrice;
     TokenAccumulator.recordUpstreamCost(
       counters,
       modelConfig,
       tokens,
-      readStepUpstreamCost(providerMetadata),
+      {
+        ...readStepUpstreamCost(providerMetadata),
+        switchedHost: shownPrice !== undefined,
+      },
       logger,
       undefined,
       streamOutcome,
