@@ -48,7 +48,9 @@ export function PosOrderRemoveItemWidget({
       form.setValue("details.orderId", orderId, { shouldValidate: true });
     }
   }, [bodyOrderId, form, orderId]);
-  const order = useOrderPreview(result?.orderId ?? orderId);
+  const { order, error: previewError } = useOrderPreview(
+    result?.orderId ?? orderId,
+  );
   const selected = order?.items.find((row) => row.itemId === itemId);
   const locale = useWidgetLocale();
   const navigation = useWidgetNavigation();
@@ -102,7 +104,11 @@ export function PosOrderRemoveItemWidget({
           <EntityPickerFieldWidget
             fieldName="orderId"
             field={field.children.orderId}
+            showPrefilled={Boolean(previewError)}
           />
+          {previewError && (
+            <ResultBanner variant="warning" title={previewError} />
+          )}
           {order && (
             <>
               <DetailGrid>

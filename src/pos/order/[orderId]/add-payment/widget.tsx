@@ -8,6 +8,7 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
 import { MoreHorizontal } from "next-vibe/ui/components/icons/MoreHorizontal";
 import { Wallet } from "next-vibe/ui/components/icons/Wallet";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
@@ -24,7 +25,11 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect } from "react";
 
-import { PosPaymentMethod, PosPaymentMethodOptions } from "@/pos/enum";
+import {
+  PosOrderStatus,
+  PosPaymentMethod,
+  PosPaymentMethodOptions,
+} from "@/pos/enum";
 
 import { cashChangeDue, outstandingSaleAmount } from "../../display-totals";
 import { formatPosSettlement } from "../../format-settlement";
@@ -59,7 +64,9 @@ export function PosOrderAddPaymentWidget({
       form.setValue("details.orderId", orderId, { shouldValidate: true });
     }
   }, [bodyOrderId, form, orderId]);
-  const preview = useOrderPreview(result ? undefined : orderId);
+  const { order: preview, error: previewError } = useOrderPreview(
+    result ? undefined : orderId,
+  );
   const selectedMethod = form?.watch("details.method") ?? PosPaymentMethod.CASH;
   const amount = form?.watch("details.amount") ?? 0;
 
@@ -170,11 +177,13 @@ export function PosOrderAddPaymentWidget({
 
   // Payment form
   const isCash = selectedMethod === PosPaymentMethod.CASH;
-  const remaining = preview
-    ? outstandingSaleAmount(preview.total, preview.payments ?? [])
-    : undefined;
+  const canPay = preview?.status === PosOrderStatus.OPEN;
+  const remaining =
+    canPay && preview
+      ? outstandingSaleAmount(preview.total, preview.payments ?? [])
+      : undefined;
   const changePreview =
-    isCash && preview && amount > 0
+    isCash && canPay && preview && amount > 0
       ? cashChangeDue(amount, preview.total, preview.payments ?? [])
       : 0;
 
@@ -196,7 +205,9 @@ export function PosOrderAddPaymentWidget({
       <EntityPickerFieldWidget
         fieldName="orderId"
         field={field.children.orderId}
+        showPrefilled={Boolean(previewError)}
       />
+      {previewError && <ResultBanner variant="warning" title={previewError} />}
 
       {remaining !== undefined && preview && (
         <Div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-4 py-3">
@@ -209,68 +220,78 @@ export function PosOrderAddPaymentWidget({
         </Div>
       )}
 
-      {/* Payment method selector — large tap targets */}
-      <Div className="flex flex-col gap-2">
-        <Span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          {t("orderAddPayment.post.method.label")}
-        </Span>
-        <Div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {PosPaymentMethodOptions.map((option) => {
-            const MethodIcon = methodIcons[option.value];
-            const isSelected = selectedMethod === option.value;
-            return (
-              <Button
-                key={option.value}
-                variant={isSelected ? "default" : "outline"}
-                size="sm"
-                className="h-16 flex-col gap-1 text-sm font-semibold"
-                onClick={() =>
-                  form.setValue("details.method", option.value, {
-                    shouldDirty: true,
-                  })
-                }
-                type="button"
-              >
-                <MethodIcon className="h-5 w-5" />
-                <Span className="text-xs">{t(option.value)}</Span>
-              </Button>
-            );
-          })}
-        </Div>
-      </Div>
-
-      {/* Amount */}
-      <NumberFieldWidget
-        fieldName="details.amount"
-        presentation="money"
-        currency={preview?.currency}
-        field={withValue(
-          field.children.details.children.amount,
-          undefined,
-          null,
-        )}
-      />
-
-      {/* Change preview for cash only */}
-      {isCash && changePreview > 0 ? (
-        <Div className="flex items-center justify-between rounded-lg border bg-muted/20 px-4 py-3">
-          <Div className="flex flex-col gap-0.5">
-            <Span className="text-xs text-muted-foreground">
-              {t("orderAddPayment.post.widget.changeLabel")}
+      {preview && !canPay && (
+        <ResultBanner
+          variant="warning"
+          title={t("orderVoid.post.widget.closed")}
+        />
+      )}
+      {canPay && (
+        <>
+          {/* Payment method selector — large tap targets */}
+          <Div className="flex flex-col gap-2">
+            <Span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              {t("orderAddPayment.post.method.label")}
             </Span>
-            <Span className="text-xs text-muted-foreground">
-              {t("orderAddPayment.post.widget.changeHint")}
-            </Span>
+            <Div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {PosPaymentMethodOptions.map((option) => {
+                const MethodIcon = methodIcons[option.value];
+                const isSelected = selectedMethod === option.value;
+                return (
+                  <Button
+                    key={option.value}
+                    variant={isSelected ? "default" : "outline"}
+                    size="sm"
+                    className="h-16 flex-col gap-1 text-sm font-semibold"
+                    onClick={() =>
+                      form.setValue("details.method", option.value, {
+                        shouldDirty: true,
+                      })
+                    }
+                    type="button"
+                  >
+                    <MethodIcon className="h-5 w-5" />
+                    <Span className="text-xs">{t(option.value)}</Span>
+                  </Button>
+                );
+              })}
+            </Div>
           </Div>
-          <Span className="text-base font-mono font-bold tabular-nums">
-            {formatPosSettlement(changePreview, preview?.currency, locale)}
-          </Span>
-        </Div>
-      ) : null}
 
-      <SubmitButtonWidget<typeof definition.POST>
-        field={{ text: "orderGet.get.widget.addPayment" }}
-      />
+          {/* Amount */}
+          <NumberFieldWidget
+            fieldName="details.amount"
+            presentation="money"
+            currency={preview?.currency}
+            field={withValue(
+              field.children.details.children.amount,
+              undefined,
+              null,
+            )}
+          />
+
+          {/* Change preview for cash only */}
+          {isCash && changePreview > 0 ? (
+            <Div className="flex items-center justify-between rounded-lg border bg-muted/20 px-4 py-3">
+              <Div className="flex flex-col gap-0.5">
+                <Span className="text-xs text-muted-foreground">
+                  {t("orderAddPayment.post.widget.changeLabel")}
+                </Span>
+                <Span className="text-xs text-muted-foreground">
+                  {t("orderAddPayment.post.widget.changeHint")}
+                </Span>
+              </Div>
+              <Span className="text-base font-mono font-bold tabular-nums">
+                {formatPosSettlement(changePreview, preview?.currency, locale)}
+              </Span>
+            </Div>
+          ) : null}
+
+          <SubmitButtonWidget<typeof definition.POST>
+            field={{ text: "orderGet.get.widget.addPayment" }}
+          />
+        </>
+      )}
     </WidgetShell>
   );
 }

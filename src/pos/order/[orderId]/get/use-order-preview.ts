@@ -9,11 +9,13 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useMemo } from "react";
 import { z } from "zod";
 
-import definition, { type PosOrderGetResponseOutput } from "./definition";
+import definition from "./definition";
 
-export function useOrderPreview(
-  orderId: string | undefined,
-): PosOrderGetResponseOutput["result"] | undefined {
+export function useOrderPreview(orderId: string | undefined): {
+  order: (typeof definition.GET.types.ResponseOutput)["result"] | undefined;
+  error: string | undefined;
+  loading: boolean;
+} {
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const interactive = useWidgetIsInteractive();
@@ -31,5 +33,9 @@ export function useOrderPreview(
   );
   const read = useEndpoint(definition, options, logger, user).read;
   const order = read?.data?.result;
-  return !read?.isFetching && order?.id === orderId ? order : undefined;
+  return {
+    order: !read?.isFetching && order?.id === orderId ? order : undefined,
+    error: read?.isFetching ? undefined : read?.error?.message,
+    loading: read?.isFetching ?? false,
+  };
 }

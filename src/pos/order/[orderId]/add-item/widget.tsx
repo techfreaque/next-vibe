@@ -4,6 +4,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Input } from "next-vibe/ui/components/input";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
@@ -27,6 +28,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
+import { PosOrderStatus } from "@/pos/enum";
 import { useEffect, useState } from "react";
 
 import { useDocumentVatPolicy } from "@/finance/document-vat-rates";
@@ -67,7 +69,9 @@ export function PosOrderAddItemWidget({
   const logger = useWidgetLogger();
   const result = data?.result;
 
-  const order = useOrderPreview(result ? undefined : form.watch("orderId"));
+  const { order, error: previewError } = useOrderPreview(
+    result ? undefined : form.watch("orderId"),
+  );
   const { exemptionNotice } = useDocumentVatPolicy(
     order?.companyId ?? undefined,
     !result,
@@ -273,199 +277,225 @@ export function PosOrderAddItemWidget({
       <EntityPickerFieldWidget
         fieldName="orderId"
         field={field.children.orderId}
+        showPrefilled={Boolean(previewError)}
       />
+      {previewError && <ResultBanner variant="warning" title={previewError} />}
 
-      {/* === Product search section === */}
-      <Div className="flex flex-col gap-2">
-        <Span className="text-sm font-medium text-foreground">
-          {t("orderAddItem.post.widget.searchProduct")}
-        </Span>
-
-        {selectedProduct ? (
-          /* Selected product chip */
-          <Div className="rounded-lg border bg-muted/20 px-4 py-3 flex items-center justify-between gap-3">
-            <Div className="flex flex-col gap-0.5 min-w-0 flex-1">
-              <Span className="text-sm font-semibold truncate">
-                {selectedProduct.name}
-              </Span>
-              <Div className="flex items-center gap-2">
-                {selectedProduct.sku ? (
-                  <Span className="text-xs font-mono text-muted-foreground">
-                    {selectedProduct.sku}
-                  </Span>
-                ) : null}
-                <Span className="text-xs text-muted-foreground">
-                  {formatMoney(
-                    selectedProduct.basePrice,
-                    selectedProduct.currency,
-                    locale,
-                  )}
-                </Span>
-              </Div>
-            </Div>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-xs shrink-0"
-              onClick={handleClearProduct}
-              type="button"
-            >
-              {t("orderAddItem.post.widget.clearProduct")}
-            </Button>
-          </Div>
-        ) : (
-          /* Search input + button */
-          <Div className="flex flex-col gap-2">
-            <Div className="flex gap-2">
-              <Input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleProductSearch();
-                  }
-                }}
-                placeholder={t("orderAddItem.post.widget.searchPlaceholder")}
-                className="flex-1"
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleProductSearch}
-                type="button"
-                disabled={isSearching}
-                className="shrink-0"
-              >
-                {isSearching ? "…" : t("orderAddItem.post.widget.searchButton")}
-              </Button>
-            </Div>
-
-            {/* Search results dropdown */}
-            {searchResults.length > 0 ? (
-              <Div className="rounded-lg border overflow-hidden divide-y shadow-sm">
-                {searchResults.map((product) => (
-                  <Button
-                    key={product.id}
-                    variant="ghost"
-                    className="w-full rounded-none h-auto px-3 py-2 flex items-center justify-between text-left"
-                    onClick={() => handleSelectProduct(product)}
-                    type="button"
-                  >
-                    <Div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                      <Span className="text-sm font-medium truncate">
-                        {product.name}
-                      </Span>
-                      {product.sku ? (
-                        <Span className="text-xs font-mono text-muted-foreground">
-                          {product.sku}
-                        </Span>
-                      ) : null}
-                    </Div>
-                    <Span className="text-sm tabular-nums ml-3 shrink-0">
-                      {formatMoney(product.basePrice, product.currency, locale)}
-                    </Span>
-                  </Button>
-                ))}
-              </Div>
-            ) : searchResults.length === 0 &&
-              searchQuery &&
-              !isSearching &&
-              data !== null &&
-              data !== undefined ? (
-              <Span className="text-xs text-muted-foreground px-1">
-                {t("orderAddItem.post.widget.noProductResults")}
-              </Span>
-            ) : null}
-          </Div>
-        )}
-      </Div>
-
-      {/* === Or enter manually === */}
-      <Div className="flex items-center gap-3">
-        <Div className="flex-1 border-t" />
-        <Span className="text-xs text-muted-foreground shrink-0">
-          {t("orderAddItem.post.widget.orManual")}
-        </Span>
-        <Div className="flex-1 border-t" />
-      </Div>
-
-      {/* Item form */}
-      <Div className="flex flex-col gap-3">
-        {/* Description full width */}
-        <TextFieldWidget
-          fieldName="item.description"
-          field={withValue(
-            field.children.item.children.description,
-            undefined,
-            null,
+      {order &&
+      (order.status !== PosOrderStatus.OPEN || order.payments.length > 0) ? (
+        <ResultBanner
+          variant="warning"
+          title={t(
+            order.status !== PosOrderStatus.OPEN
+              ? "orderVoid.post.widget.closed"
+              : "orderVoid.post.widget.tendered",
           )}
         />
-        {/* Quantity + price side by side */}
-        <Div className="grid grid-cols-2 gap-3">
-          <NumberFieldWidget
-            fieldName="item.quantity"
-            presentation="quantity"
-            field={withValue(
-              field.children.item.children.quantity,
-              undefined,
-              null,
-            )}
-          />
-          <NumberFieldWidget
-            fieldName="item.unitPrice"
-            presentation="money"
-            currency={currency}
-            field={withValue(
-              field.children.item.children.unitPrice,
-              undefined,
-              null,
-            )}
-          />
-        </Div>
-        {/* Tax rate — optional, collapsed feel */}
-        {exemptionNotice ? (
-          <Span className="text-sm">{exemptionNotice}</Span>
-        ) : (
-          <NumberFieldWidget
-            fieldName="item.taxRate"
-            presentation="percent"
-            field={withValue(
-              field.children.item.children.taxRate,
-              undefined,
-              null,
-            )}
-          />
-        )}
-      </Div>
+      ) : (
+        order && (
+          <>
+            {/* === Product search section === */}
+            <Div className="flex flex-col gap-2">
+              <Span className="text-sm font-medium text-foreground">
+                {t("orderAddItem.post.widget.searchProduct")}
+              </Span>
 
-      {/* Live line total preview */}
-      {hasPreview ? (
-        <Div className="rounded-lg border bg-muted/20 px-4 py-3 flex items-center justify-between">
-          <Div className="flex flex-col gap-0.5">
-            <Span className="text-xs text-muted-foreground">
-              {description ? `${description} · ` : ""}
-              {formatQuantity(qty, locale)}{" "}
-              {t("orderAddItem.post.widget.multiplier")}{" "}
-              {formatPosSettlement(unitPrice, currency, locale)}
-              {taxRate > 0
-                ? ` + ${formatPercent(taxRate, locale)} ${t("orderAddItem.post.widget.taxNote")}`
-                : ""}
-            </Span>
-            <Span className="text-xs text-muted-foreground">
-              {t("orderAddItem.post.widget.linePreview")}
-            </Span>
-          </Div>
-          <Span className="text-base font-semibold tabular-nums">
-            {fmt(lineTotal)}
-          </Span>
-        </Div>
-      ) : null}
+              {selectedProduct ? (
+                /* Selected product chip */
+                <Div className="rounded-lg border bg-muted/20 px-4 py-3 flex items-center justify-between gap-3">
+                  <Div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                    <Span className="text-sm font-semibold truncate">
+                      {selectedProduct.name}
+                    </Span>
+                    <Div className="flex items-center gap-2">
+                      {selectedProduct.sku ? (
+                        <Span className="text-xs font-mono text-muted-foreground">
+                          {selectedProduct.sku}
+                        </Span>
+                      ) : null}
+                      <Span className="text-xs text-muted-foreground">
+                        {formatMoney(
+                          selectedProduct.basePrice,
+                          selectedProduct.currency,
+                          locale,
+                        )}
+                      </Span>
+                    </Div>
+                  </Div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs shrink-0"
+                    onClick={handleClearProduct}
+                    type="button"
+                  >
+                    {t("orderAddItem.post.widget.clearProduct")}
+                  </Button>
+                </Div>
+              ) : (
+                /* Search input + button */
+                <Div className="flex flex-col gap-2">
+                  <Div className="flex gap-2">
+                    <Input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleProductSearch();
+                        }
+                      }}
+                      placeholder={t(
+                        "orderAddItem.post.widget.searchPlaceholder",
+                      )}
+                      className="flex-1"
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleProductSearch}
+                      type="button"
+                      disabled={isSearching}
+                      className="shrink-0"
+                    >
+                      {isSearching
+                        ? "…"
+                        : t("orderAddItem.post.widget.searchButton")}
+                    </Button>
+                  </Div>
 
-      <SubmitButtonWidget<typeof definition.POST>
-        field={{ text: "orderGet.get.widget.addItem" }}
-      />
+                  {/* Search results dropdown */}
+                  {searchResults.length > 0 ? (
+                    <Div className="rounded-lg border overflow-hidden divide-y shadow-sm">
+                      {searchResults.map((product) => (
+                        <Button
+                          key={product.id}
+                          variant="ghost"
+                          className="w-full rounded-none h-auto px-3 py-2 flex items-center justify-between text-left"
+                          onClick={() => handleSelectProduct(product)}
+                          type="button"
+                        >
+                          <Div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                            <Span className="text-sm font-medium truncate">
+                              {product.name}
+                            </Span>
+                            {product.sku ? (
+                              <Span className="text-xs font-mono text-muted-foreground">
+                                {product.sku}
+                              </Span>
+                            ) : null}
+                          </Div>
+                          <Span className="text-sm tabular-nums ml-3 shrink-0">
+                            {formatMoney(
+                              product.basePrice,
+                              product.currency,
+                              locale,
+                            )}
+                          </Span>
+                        </Button>
+                      ))}
+                    </Div>
+                  ) : searchResults.length === 0 &&
+                    searchQuery &&
+                    !isSearching &&
+                    data !== null &&
+                    data !== undefined ? (
+                    <Span className="text-xs text-muted-foreground px-1">
+                      {t("orderAddItem.post.widget.noProductResults")}
+                    </Span>
+                  ) : null}
+                </Div>
+              )}
+            </Div>
+
+            {/* === Or enter manually === */}
+            <Div className="flex items-center gap-3">
+              <Div className="flex-1 border-t" />
+              <Span className="text-xs text-muted-foreground shrink-0">
+                {t("orderAddItem.post.widget.orManual")}
+              </Span>
+              <Div className="flex-1 border-t" />
+            </Div>
+
+            {/* Item form */}
+            <Div className="flex flex-col gap-3">
+              {/* Description full width */}
+              <TextFieldWidget
+                fieldName="item.description"
+                field={withValue(
+                  field.children.item.children.description,
+                  undefined,
+                  null,
+                )}
+              />
+              {/* Quantity + price side by side */}
+              <Div className="grid grid-cols-2 gap-3">
+                <NumberFieldWidget
+                  fieldName="item.quantity"
+                  presentation="quantity"
+                  field={withValue(
+                    field.children.item.children.quantity,
+                    undefined,
+                    null,
+                  )}
+                />
+                <NumberFieldWidget
+                  fieldName="item.unitPrice"
+                  presentation="money"
+                  currency={currency}
+                  field={withValue(
+                    field.children.item.children.unitPrice,
+                    undefined,
+                    null,
+                  )}
+                />
+              </Div>
+              {/* Tax rate — optional, collapsed feel */}
+              {exemptionNotice ? (
+                <Span className="text-sm">{exemptionNotice}</Span>
+              ) : (
+                <NumberFieldWidget
+                  fieldName="item.taxRate"
+                  presentation="percent"
+                  field={withValue(
+                    field.children.item.children.taxRate,
+                    undefined,
+                    null,
+                  )}
+                />
+              )}
+            </Div>
+
+            {/* Live line total preview */}
+            {hasPreview ? (
+              <Div className="rounded-lg border bg-muted/20 px-4 py-3 flex items-center justify-between">
+                <Div className="flex flex-col gap-0.5">
+                  <Span className="text-xs text-muted-foreground">
+                    {description ? `${description} · ` : ""}
+                    {formatQuantity(qty, locale)}{" "}
+                    {t("orderAddItem.post.widget.multiplier")}{" "}
+                    {formatPosSettlement(unitPrice, currency, locale)}
+                    {taxRate > 0
+                      ? ` + ${formatPercent(taxRate, locale)} ${t("orderAddItem.post.widget.taxNote")}`
+                      : ""}
+                  </Span>
+                  <Span className="text-xs text-muted-foreground">
+                    {t("orderAddItem.post.widget.linePreview")}
+                  </Span>
+                </Div>
+                <Span className="text-base font-semibold tabular-nums">
+                  {fmt(lineTotal)}
+                </Span>
+              </Div>
+            ) : null}
+
+            <SubmitButtonWidget<typeof definition.POST>
+              field={{ text: "orderGet.get.widget.addItem" }}
+            />
+          </>
+        )
+      )}
     </Div>
   );
 }

@@ -34,6 +34,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 import { useWatch } from "react-hook-form";
@@ -44,7 +45,11 @@ import { outstandingSaleAmount } from "../../display-totals";
 import { useOrderPreview } from "../get/use-order-preview";
 import type definition from "./definition";
 
-export function PosOrderRemovePaymentWidget(): JSX.Element {
+export function PosOrderRemovePaymentWidget({
+  field,
+}: {
+  field: (typeof definition.POST)["fields"];
+}): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const result = useWidgetValue<typeof definition.POST>()?.result;
   const form = useWidgetForm<typeof definition.POST>();
@@ -57,7 +62,11 @@ export function PosOrderRemovePaymentWidget(): JSX.Element {
   const onSubmit = useWidgetOnSubmit();
   const orderId = useWatch({ control: form.control, name: "orderId" });
   const paymentId = useWatch({ control: form.control, name: "paymentId" });
-  const order = useOrderPreview(result ? undefined : orderId);
+  const {
+    order,
+    error: previewError,
+    loading,
+  } = useOrderPreview(result ? undefined : orderId);
 
   const money = (amount: number, currency: string | undefined): string =>
     formatMoney(amount, currency ?? "EUR", locale);
@@ -83,7 +92,8 @@ export function PosOrderRemovePaymentWidget(): JSX.Element {
       title={t("post.title")}
       subtitle={t("post.description")}
       backButton={
-        interactive && (
+        interactive &&
+        (navigation.canGoBack || orderId) && (
           <Button
             size="sm"
             variant="ghost"
@@ -144,11 +154,16 @@ export function PosOrderRemovePaymentWidget(): JSX.Element {
     <WidgetShell layout="page" className="mx-auto max-w-2xl">
       {header}
       <FormAlertWidget field={{}} />
-      {!order ? (
-        orderId ? (
-          <LoadingBlock message={t("post.widget.loading")} />
-        ) : null
-      ) : !isOpen ? (
+      <EntityPickerFieldWidget
+        fieldName="orderId"
+        field={field.children.orderId}
+        showPrefilled={Boolean(previewError)}
+      />
+      {previewError ? (
+        <EmptyBlock title={previewError} />
+      ) : loading ? (
+        <LoadingBlock message={t("post.widget.loading")} />
+      ) : !order ? null : !isOpen ? (
         <EmptyBlock title={t("post.widget.notOpen")} />
       ) : payments.length === 0 ? (
         <EmptyBlock title={t("post.widget.noPayments")} />

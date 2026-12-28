@@ -33,7 +33,9 @@ export function PosOrderVoidWidget({
   const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.POST>();
   const orderId = useWatch({ control: form.control, name: "orderId" });
-  const order = useOrderPreview(result ? undefined : orderId);
+  const { order, error: previewError } = useOrderPreview(
+    result ? undefined : orderId,
+  );
   const locale = useWidgetLocale();
   return (
     <WidgetShell layout="page">
@@ -79,7 +81,11 @@ export function PosOrderVoidWidget({
           <EntityPickerFieldWidget
             fieldName="orderId"
             field={field.children.orderId}
+            showPrefilled={Boolean(previewError)}
           />
+          {previewError && (
+            <ResultBanner variant="warning" title={previewError} />
+          )}
           {order && (
             <>
               <DetailGrid>
