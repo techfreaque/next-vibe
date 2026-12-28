@@ -555,9 +555,11 @@ export async function createUserMessageWithAttachments(params: {
     preStored = resolved.data;
   }
 
-  const authorName = isIncognito
-    ? null
-    : await UserRepository.getUserPublicName(userId, logger);
+  // Read beside the stored row below, the next database read of this turn.
+  const publicName = isIncognito
+    ? Promise.resolve(null)
+    : UserRepository.getUserPublicName(userId, logger);
+  publicName.catch(() => undefined);
 
   let fileUploadPromise: Promise<AttachmentUploadOutcome> | undefined;
 
@@ -664,6 +666,7 @@ export async function createUserMessageWithAttachments(params: {
     !isIncognito && attachmentMetadata.length === 0
       ? await readStoredUserRow({ userMessageId, threadId, logger })
       : null;
+  const authorName = await publicName;
   if (storedRow && storedRow.attachments.length > 0) {
     attachmentMetadata = storedRow.attachments;
   }

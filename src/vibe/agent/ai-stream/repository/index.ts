@@ -1384,15 +1384,50 @@ export class AiStreamRepository {
     // every mode: an existing thread needs post access, whatever rootFolderId
     // the request claims.
     // ================================================================
-    const threadAccess = await timing.timeAccessStage("threadAccess", () =>
-      ThreadsRepository.verifyPostAccessIfThreadExists({
-        threadId: data.threadId,
-        userMessageId: data.userMessageId,
-        user,
-        logger,
-        locale,
-      }),
-    );
+    const loadSavedTurnLimits =
+      userId &&
+      (turnStepLimitOverride === undefined ||
+        turnCreditLimitOverride === undefined) &&
+      maxToolCalls === undefined
+        ? async (): Promise<{
+            turnStepLimit: number;
+            turnCreditLimit: number;
+          }> => {
+            const [row] = await db
+              .select({
+                turnStepLimit: chatSettings.turnStepLimit,
+                turnCreditLimit: chatSettings.turnCreditLimit,
+              })
+              .from(chatSettings)
+              .where(eq(chatSettings.userId, userId))
+              .limit(1);
+            return {
+              turnStepLimit:
+                turnStepLimitOverride ??
+                row?.turnStepLimit ??
+                DEFAULT_TURN_STEP_LIMIT,
+              turnCreditLimit:
+                turnCreditLimitOverride ??
+                row?.turnCreditLimit ??
+                DEFAULT_TURN_CREDIT_LIMIT,
+            };
+          }
+        : undefined;
+
+    const [threadAccess, initialTurnLimits] = await Promise.all([
+      timing.timeAccessStage("threadAccess", () =>
+        ThreadsRepository.verifyPostAccessIfThreadExists({
+          threadId: data.threadId,
+          userMessageId: data.userMessageId,
+          user,
+          logger,
+          locale,
+        }),
+      ),
+      loadSavedTurnLimits
+        ? timing.timeAccessStage("turnSettings", loadSavedTurnLimits)
+        : undefined,
+    ]);
     if (!threadAccess.success) {
       return threadAccess;
     }
@@ -1440,24 +1475,29 @@ export class AiStreamRepository {
       ) {
         return conflict;
       }
-      // A message the queue took already holds the thread's claim.
-      const admission = lease.claim
-        ? { status: "unmanaged" as const }
-        : await timing.timeAccessStage("backgroundAdmission", () =>
-            claimBackgroundMainStream({
-              threadId,
-              user,
-              logger,
-              occurrence: backgroundOccurrence,
-              userMessageId:
-                data.operation === "send"
-                  ? (data.userMessageId ?? undefined)
-                  : undefined,
-              toolRevival: isRevival,
-              canResumeWaiting:
-                isRevival || Boolean(data.toolConfirmations?.length),
-            }),
-          );
+      // A message the queue took already holds the thread's claim, and only
+      // the background folder has chats this admission manages.
+      const admission =
+        lease.claim ||
+        (!backgroundOccurrence &&
+          threadAccess.data?.thread?.rootFolderId !==
+            DefaultFolderId.BACKGROUND)
+          ? { status: "unmanaged" as const }
+          : await timing.timeAccessStage("backgroundAdmission", () =>
+              claimBackgroundMainStream({
+                threadId,
+                user,
+                logger,
+                occurrence: backgroundOccurrence,
+                userMessageId:
+                  data.operation === "send"
+                    ? (data.userMessageId ?? undefined)
+                    : undefined,
+                toolRevival: isRevival,
+                canResumeWaiting:
+                  isRevival || Boolean(data.toolConfirmations?.length),
+              }),
+            );
       if (admission.status === "claimed") {
         lease.claim = admission.claim;
         if (
@@ -1610,39 +1650,6 @@ export class AiStreamRepository {
     // NEVER for receiver loops (relayReceiver): the executor IS the loop
     // location — its copy carries loop_instance_id NULL by construction.
     // ================================================================
-    const loadSavedTurnLimits =
-      userId &&
-      (turnStepLimitOverride === undefined ||
-        turnCreditLimitOverride === undefined) &&
-      maxToolCalls === undefined
-        ? async (): Promise<{
-            turnStepLimit: number;
-            turnCreditLimit: number;
-          }> => {
-            const [row] = await db
-              .select({
-                turnStepLimit: chatSettings.turnStepLimit,
-                turnCreditLimit: chatSettings.turnCreditLimit,
-              })
-              .from(chatSettings)
-              .where(eq(chatSettings.userId, userId))
-              .limit(1);
-            return {
-              turnStepLimit:
-                turnStepLimitOverride ??
-                row?.turnStepLimit ??
-                DEFAULT_TURN_STEP_LIMIT,
-              turnCreditLimit:
-                turnCreditLimitOverride ??
-                row?.turnCreditLimit ??
-                DEFAULT_TURN_CREDIT_LIMIT,
-            };
-          }
-        : undefined;
-
-    const initialTurnLimits = loadSavedTurnLimits
-      ? await timing.timeAccessStage("turnSettings", loadSavedTurnLimits)
-      : undefined;
     const turnStepLimit =
       initialTurnLimits?.turnStepLimit ??
       turnStepLimitOverride ??
@@ -1695,10 +1702,34 @@ export class AiStreamRepository {
       return null;
     };
 
+    // Resolve relay context once for this stream — skips per-event DB queries
+    // on originInstanceId + activeConnections throughout the entire stream.
+    const remoteEventContext: Promise<ResolvedRelayContext | undefined> = userId
+      ? timing.timeAccessStage("remoteEventContext", async () =>
+          RemoteEventBridgeRepository.resolveRemoteEventContext(
+            userId,
+            // The follow-up to a background tool still answers the instance
+            // that asked in this chat.
+            answersInstanceId ??
+              (isRevival && data.threadId
+                ? ((await (
+                    await import("../../chat/threads/sync-provider")
+                  ).threadOwnerInstance(userId, data.threadId)) ?? undefined)
+                : undefined),
+          ),
+        )
+      : Promise.resolve(undefined);
+    // A turn that is queued or relayed ends before it reads this.
+    remoteEventContext.catch(() => undefined);
+
     if (!relayReceiver && !lease.claim?.backgroundMain && !drainRevivalRunId) {
       const relayResult = await timing.timeAccessStage("relayResolution", () =>
         runRelayBranch({
           data,
+          // The headless intake creates threads after the access check.
+          thread: effectiveHeadlessIntake
+            ? undefined
+            : (threadAccess.data?.thread ?? null),
           lease,
           admitTurn,
           takeThread,
@@ -1749,23 +1780,7 @@ export class AiStreamRepository {
       return queueResult;
     }
 
-    // Resolve relay context once for this stream — skips per-event DB queries
-    // on originInstanceId + activeConnections throughout the entire stream.
-    const resolvedRelayContext: ResolvedRelayContext | undefined = userId
-      ? await timing.timeAccessStage("remoteEventContext", async () =>
-          RemoteEventBridgeRepository.resolveRemoteEventContext(
-            userId,
-            // The follow-up to a background tool still answers the instance
-            // that asked in this chat.
-            answersInstanceId ??
-              (isRevival && data.threadId
-                ? ((await (
-                    await import("../../chat/threads/sync-provider")
-                  ).threadOwnerInstance(userId, data.threadId)) ?? undefined)
-                : undefined),
-          ),
-        )
-      : undefined;
+    const resolvedRelayContext = await remoteEventContext;
 
     // Incognito history is client-supplied: drop storage files it names that
     // this caller may not read before setup or compaction reads them.

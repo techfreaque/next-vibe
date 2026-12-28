@@ -52,7 +52,12 @@ import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
 } from "../../../../logger/page-build-header";
-import { chatMessages, chatThreads, type ToolCall } from "../../../chat/db";
+import {
+  chatMessages,
+  type ChatThread,
+  chatThreads,
+  type ToolCall,
+} from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
 import { ThreadStreamingState } from "../../../chat/enum";
 import { startChatMediaNames } from "../../../chat/storage/chat-media-names";
@@ -909,6 +914,7 @@ async function prepareAiStream(
   const activateStream = async (
     threadId: string,
     isNew: boolean,
+    place?: Pick<ChatThread, "rootFolderId" | "folderId">,
   ): Promise<void> => {
     if (releaseStreamControl) {
       return;
@@ -958,6 +964,8 @@ async function prepareAiStream(
       await emitStreamingState({
         threadId,
         state: ThreadStreamingState.STREAMING,
+        rootFolderId: place?.rootFolderId,
+        subFolderId: place?.folderId,
         logger,
         user,
         resolvedRelayContext,
@@ -983,12 +991,40 @@ async function prepareAiStream(
     }
   };
 
+  // ── Load favorite ONCE for all downstream resolution. It does not depend on
+  // the claim, so both are read together.
+  const turnSlot = resolveTurnSlot({
+    user,
+    favoriteIdOverride: params.favoriteIdOverride,
+    clientFavorite: data.favoriteConfig,
+    threadId: data.threadId,
+    isIncognito,
+    hasHistory: (data.messageHistory?.length ?? 0) > 0,
+    interactive: isInteractive,
+    skill: data.skill,
+    model: data.model,
+    logger,
+  });
+  turnSlot.catch(() => undefined);
+  // The account's saved Studio models are only looked up when the favorite
+  // leaves a modality open (their rank: inheritedMediaModel).
+  const savedStudioModels = turnSlot.then((favorite) =>
+    userId &&
+    (!favorite?.imageGenModelSelection || !favorite.videoGenModelSelection)
+      ? StudioDefaultsRepository.load(userId, logger)
+      : undefined,
+  );
+  savedStudioModels.catch(() => undefined);
+
   if (params.claimedRunId) {
     // Admission has already written the owner token. Never write another token
     // here, even if a newer run or a reaper won before setup was reached. A
     // stopped run goes on and ends like any stopped one, with its message kept.
     const [ownsMain] = await db
-      .select({ id: chatThreads.id })
+      .select({
+        rootFolderId: chatThreads.rootFolderId,
+        folderId: chatThreads.folderId,
+      })
       .from(chatThreads)
       .where(
         and(
@@ -1003,22 +1039,10 @@ async function prepareAiStream(
         expected: true,
       });
     }
-    await activateStream(data.threadId, false);
+    await activateStream(data.threadId, false, ownsMain);
   }
 
-  // ── Load favorite ONCE for all downstream resolution
-  const resolvedFavoriteConfig = await resolveTurnSlot({
-    user,
-    favoriteIdOverride: params.favoriteIdOverride,
-    clientFavorite: data.favoriteConfig,
-    threadId: data.threadId,
-    isIncognito,
-    hasHistory: (data.messageHistory?.length ?? 0) > 0,
-    interactive: isInteractive,
-    skill: data.skill,
-    model: data.model,
-    logger,
-  });
+  const resolvedFavoriteConfig = await turnSlot;
 
   // ONE skill/favorite context resolution (skills domain) for the three
   // cascade resolutions below (compact trigger, tool config, bridge models).
@@ -1035,14 +1059,7 @@ async function prepareAiStream(
   // Resolve bridge models via cascade: favorite → own skill → saved Studio default → other skill → system default.
   // Skill comes from the shared skills-domain resolver (variant-aware, resolved
   // once above); FavoriteConfig is structurally compatible with BridgeFavorite.
-  // The account's saved Studio models are only looked up when the favorite
-  // leaves a modality open (their rank: inheritedMediaModel).
-  const studioModels =
-    userId &&
-    (!resolvedFavoriteConfig?.imageGenModelSelection ||
-      !resolvedFavoriteConfig.videoGenModelSelection)
-      ? await StudioDefaultsRepository.load(userId, logger)
-      : undefined;
+  const studioModels = await savedStudioModels;
   const bridgeContext: BridgeContext = {
     skill: skillFavoriteContext.skill,
     favorite: resolvedFavoriteConfig ?? null,

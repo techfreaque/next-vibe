@@ -274,16 +274,35 @@ export async function runAutoQueueBranch(params: {
   // copy as accepted instead of starting a second run.
   // A dequeued message is stored by design; its run already holds the thread
   // and never gets here.
-  const [alreadyStored] = await db
-    .select({ id: chatMessages.id })
-    .from(chatMessages)
-    .where(
-      and(
-        eq(chatMessages.id, data.userMessageId),
-        eq(chatMessages.threadId, data.threadId),
-      ),
-    )
-    .limit(1);
+  const [[alreadyStored], [threadRow]] = await Promise.all([
+    db
+      .select({ id: chatMessages.id })
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.id, data.userMessageId),
+          eq(chatMessages.threadId, data.threadId),
+        ),
+      )
+      .limit(1),
+    data.operation === "send"
+      ? db
+          .select({
+            id: chatThreads.id,
+            streamingState: chatThreads.streamingState,
+            streamingRunId: chatThreads.streamingRunId,
+            rootFolderId: chatThreads.rootFolderId,
+            folderId: chatThreads.folderId,
+            userId: chatThreads.userId,
+            leadId: chatThreads.leadId,
+            originInstanceId: chatThreads.originInstanceId,
+            loopInstanceId: chatThreads.loopInstanceId,
+          })
+          .from(chatThreads)
+          .where(eq(chatThreads.id, data.threadId))
+          .limit(1)
+      : [],
+  ]);
   if (alreadyStored) {
     logger.info("[AI Stream] Duplicate send ignored (message already stored)", {
       messageId: data.userMessageId,
@@ -305,21 +324,6 @@ export async function runAutoQueueBranch(params: {
   // A stream is live iff the DB says so (streaming/waiting) — the cross-process
   // truth (was the in-process StreamRegistry.isActive, which only saw this
   // process's streams). Only queue when a stream is actually running for the thread.
-  const [threadRow] = await db
-    .select({
-      id: chatThreads.id,
-      streamingState: chatThreads.streamingState,
-      streamingRunId: chatThreads.streamingRunId,
-      rootFolderId: chatThreads.rootFolderId,
-      folderId: chatThreads.folderId,
-      userId: chatThreads.userId,
-      leadId: chatThreads.leadId,
-      originInstanceId: chatThreads.originInstanceId,
-      loopInstanceId: chatThreads.loopInstanceId,
-    })
-    .from(chatThreads)
-    .where(eq(chatThreads.id, data.threadId))
-    .limit(1);
   const nativeText = data.content ?? "";
   let expectedNativeClaim: { ownerKey: string; runId: string } | undefined;
   if (
@@ -332,12 +336,16 @@ export async function runAutoQueueBranch(params: {
     data.executionContext.mode === "local" &&
     data.role === ChatMessageRole.USER
   ) {
-    const saved = await savedNativeSteer({
-      threadId: data.threadId,
-      messageId: data.userMessageId,
-      ownerKey: user.id,
-      text: nativeText,
-    });
+    // No message was stored above, and only a running chat stores one since.
+    const saved =
+      threadRow.streamingState === ThreadStreamingState.IDLE
+        ? null
+        : await savedNativeSteer({
+            threadId: data.threadId,
+            messageId: data.userMessageId,
+            ownerKey: user.id,
+            text: nativeText,
+          });
     const native =
       saved ??
       (await steerNativeChat({

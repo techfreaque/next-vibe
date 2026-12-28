@@ -5,7 +5,17 @@
 
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull, ne, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -636,11 +646,27 @@ export class MessagesRepository {
 
     // Verify thread exists before attempting any insert - queued messages can arrive
     // after a thread is deleted, causing an FK violation that surfaces as a 500.
-    const [threadExists] = await db
-      .select({ id: chatThreads.id })
-      .from(chatThreads)
-      .where(eq(chatThreads.id, params.threadId))
-      .limit(1);
+    const readParent = async (parentId: string): Promise<boolean> => {
+      const [parent] = await db
+        .select({ id: chatMessages.id })
+        .from(chatMessages)
+        .where(
+          and(
+            eq(chatMessages.id, parentId),
+            eq(chatMessages.threadId, params.threadId),
+          ),
+        )
+        .limit(1);
+      return parent !== undefined;
+    };
+    const [[threadExists], parentStored] = await Promise.all([
+      db
+        .select({ id: chatThreads.id })
+        .from(chatThreads)
+        .where(eq(chatThreads.id, params.threadId))
+        .limit(1),
+      params.parentId ? readParent(params.parentId) : false,
+    ]);
 
     if (!threadExists) {
       params.logger.warn(
@@ -664,21 +690,12 @@ export class MessagesRepository {
     // message in the thread so the conversation stays connected.
     const resolveParent = async (
       requestedParentId: string | null,
+      stored?: boolean,
     ): Promise<string | null> => {
       if (!requestedParentId) {
         return null;
       }
-      const [parent] = await db
-        .select({ id: chatMessages.id })
-        .from(chatMessages)
-        .where(
-          and(
-            eq(chatMessages.id, requestedParentId),
-            eq(chatMessages.threadId, params.threadId),
-          ),
-        )
-        .limit(1);
-      if (parent) {
+      if (stored ?? (await readParent(requestedParentId))) {
         return requestedParentId;
       }
       // Parent wasn't committed - find the actual last message in this thread
@@ -737,7 +754,7 @@ export class MessagesRepository {
         return row;
       });
 
-    let resolvedParentId = await resolveParent(params.parentId);
+    let resolvedParentId = await resolveParent(params.parentId, parentStored);
     let insertResult = await insertUserRow(resolvedParentId);
     // The parent passed the check and was deleted before the insert could
     // hold it (prod 12-18 09:35:24 HTlhYBDMWhrjujnK: the run died on the
@@ -3399,10 +3416,7 @@ export class MessagesRemoteRepository {
       threadIds: [threadId],
       messageIds: [],
     });
-    if (
-      !ownerId ||
-      (await MessagesRemoteRepository.heldByOwnRun(threadId))
-    ) {
+    if (!ownerId || (await MessagesRemoteRepository.heldByOwnRun(threadId))) {
       return;
     }
     await db
@@ -3452,10 +3466,7 @@ export class MessagesRemoteRepository {
       threadIds: [threadId],
       messageIds: [],
     });
-    if (
-      !ownerId ||
-      (await MessagesRemoteRepository.heldByOwnRun(threadId))
-    ) {
+    if (!ownerId || (await MessagesRemoteRepository.heldByOwnRun(threadId))) {
       return;
     }
 

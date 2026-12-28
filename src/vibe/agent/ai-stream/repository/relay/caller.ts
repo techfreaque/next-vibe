@@ -138,6 +138,14 @@ async function buildRelayToolSchemas(
 
 export interface RelayBranchParams {
   inboundRemoteLoad?: boolean;
+  /**
+   * The thread as this request's access check just read it, null when there is
+   * none yet. Left out when the thread can have been created since.
+   */
+  thread?: {
+    loopInstanceId: string | null;
+    originInstanceId: string | null;
+  } | null;
   data: AiStreamPostRequestOutput;
   locale: CountryLanguage;
   logger: EndpointLogger;
@@ -252,14 +260,19 @@ export async function runRelayBranch(
   let threadExists = false;
   let threadIsForeignCopy = false;
   if (data.threadId) {
-    const [threadRow] = await db
-      .select({
-        loopInstanceId: chatThreads.loopInstanceId,
-        originInstanceId: chatThreads.originInstanceId,
-      })
-      .from(chatThreads)
-      .where(eq(chatThreads.id, data.threadId))
-      .limit(1);
+    const threadRow =
+      params.thread === undefined
+        ? (
+            await db
+              .select({
+                loopInstanceId: chatThreads.loopInstanceId,
+                originInstanceId: chatThreads.originInstanceId,
+              })
+              .from(chatThreads)
+              .where(eq(chatThreads.id, data.threadId))
+              .limit(1)
+          ).at(0)
+        : params.thread;
     threadExists = Boolean(threadRow);
     threadIsForeignCopy = Boolean(threadRow?.originInstanceId);
     if (!effectiveLoopInstanceId) {

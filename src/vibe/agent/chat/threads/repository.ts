@@ -39,7 +39,13 @@ import {
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { type ChatFolder, chatFolders, chatMessages, chatThreads } from "../db";
+import {
+  type ChatFolder,
+  chatFolders,
+  chatMessages,
+  type ChatThread,
+  chatThreads,
+} from "../db";
 import { ThreadStatus, ThreadStreamingState } from "../enum";
 import { scopedTranslation as chatScopedTranslation } from "../i18n";
 import {
@@ -112,17 +118,21 @@ export class ThreadsRepository {
     user: JwtPayloadType;
     logger: EndpointLogger;
     locale: CountryLanguage;
+    /** The row, when the caller read it right before this check. */
+    thread?: ChatThread;
   }): Promise<ResponseType<string>> {
     const { threadId, isIncognito, userId, user, logger, locale } = params;
     const { t } = scopedTranslation.scopedT(locale);
 
     // Check guest replies against the stored thread and its ownership too.
     if (!isIncognito) {
-      const [existing] = await db
-        .select()
-        .from(chatThreads)
-        .where(eq(chatThreads.id, threadId))
-        .limit(1);
+      const [existing] = params.thread
+        ? [params.thread]
+        : await db
+            .select()
+            .from(chatThreads)
+            .where(eq(chatThreads.id, threadId))
+            .limit(1);
 
       if (!existing?.id) {
         logger.error("Thread not found", { threadId, userId });
@@ -205,14 +215,34 @@ export class ThreadsRepository {
     user: JwtPayloadType;
     logger: EndpointLogger;
     locale: CountryLanguage;
-  }): Promise<ResponseType<{ threadExists: boolean }>> {
+  }): Promise<
+    ResponseType<{
+      threadExists: boolean;
+      /** Where the thread lives and runs, for the checks that follow. */
+      thread?: Pick<
+        ChatThread,
+        "rootFolderId" | "loopInstanceId" | "originInstanceId"
+      >;
+    }>
+  > {
     const { threadId, userMessageId, user, logger, locale } = params;
+    const [[taken], [existing]] = await Promise.all([
+      userMessageId
+        ? db
+            .select({ threadId: chatMessages.threadId })
+            .from(chatMessages)
+            .where(eq(chatMessages.id, userMessageId))
+            .limit(1)
+        : [],
+      threadId
+        ? db
+            .select()
+            .from(chatThreads)
+            .where(eq(chatThreads.id, threadId))
+            .limit(1)
+        : [],
+    ]);
     if (userMessageId) {
-      const [taken] = await db
-        .select({ threadId: chatMessages.threadId })
-        .from(chatMessages)
-        .where(eq(chatMessages.id, userMessageId))
-        .limit(1);
       if (taken && taken.threadId !== threadId) {
         logger.warn(
           "[AI Stream] userMessageId already used in another thread",
@@ -227,14 +257,6 @@ export class ThreadsRepository {
         });
       }
     }
-    if (!threadId) {
-      return success({ threadExists: false });
-    }
-    const [existing] = await db
-      .select()
-      .from(chatThreads)
-      .where(eq(chatThreads.id, threadId))
-      .limit(1);
     if (!existing) {
       return success({ threadExists: false });
     }
@@ -259,7 +281,7 @@ export class ThreadsRepository {
       folder = folderResult ?? null;
     }
     if (await canPostInThread(user, existing, folder, logger, locale)) {
-      return success({ threadExists: true });
+      return success({ threadExists: true, thread: existing });
     }
     const caller = httpCallerForLogger(logger);
     logger.warn(
@@ -438,6 +460,7 @@ export class ThreadsRepository {
 
     if (existing?.id) {
       const verifyResult = await ThreadsRepository.verifyExistingThread({
+        thread: existing,
         threadId,
         isIncognito,
         userId,
