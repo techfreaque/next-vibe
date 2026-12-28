@@ -31,6 +31,7 @@ import * as aimlapiProvider from "./providers/aimlapi";
 import * as modelsLabProvider from "./providers/modelslab";
 import {
   checkReferenceLimits,
+  FLUX_3_KLEIN_REFERENCE_LIMITS,
   formatAspectRatio,
   SEEDREAM_REFERENCE_LIMITS,
 } from "./reference-limits";
@@ -91,6 +92,28 @@ describe("reference limits (pure)", () => {
     ).toBeNull();
     expect(formatAspectRatio(33.03)).toBe("33:1");
     expect(formatAspectRatio(1 / 16)).toBe("1:16");
+  });
+
+  it("knows the smallest picture FLUX.3 Klein takes, in any shape", () => {
+    const limits = [];
+    for (const route of models.getImageGenRoutes(
+      models.ImageGenModelId.FLUX_3_KLEIN,
+    )) {
+      if (
+        isModelOptionImageBased(route) &&
+        route.apiProvider === ApiProvider.OPENROUTER
+      ) {
+        limits.push(route.referenceImageLimits);
+      }
+    }
+    expect(limits).toEqual([FLUX_3_KLEIN_REFERENCE_LIMITS]);
+    const judge = (width: number, height: number): string | undefined =>
+      checkReferenceLimits({ width, height }, FLUX_3_KLEIN_REFERENCE_LIMITS)
+        ?.kind;
+    expect(judge(160, 160)).toBe("tooSmall");
+    expect(judge(1024, 255)).toBe("tooSmall");
+    expect(judge(256, 256)).toBeUndefined();
+    expect(judge(9000, 256)).toBeUndefined();
   });
 
   it("puts the limits on every Seedream route that calls a provider", () => {

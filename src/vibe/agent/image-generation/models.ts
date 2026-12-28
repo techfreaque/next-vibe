@@ -39,7 +39,10 @@ import {
   ModelSelectionType,
 } from "../skills/enum";
 import { ImageSize } from "./enum";
-import { SEEDREAM_REFERENCE_LIMITS } from "./reference-limits";
+import {
+  FLUX_3_KLEIN_REFERENCE_LIMITS,
+  SEEDREAM_REFERENCE_LIMITS,
+} from "./reference-limits";
 
 export enum ImageGenModelId {
   FLUX_PRO = "flux-pro",
@@ -1461,6 +1464,7 @@ export const imageGenModelDefinitions: Record<
         id: ImageGenModelId.FLUX_3_KLEIN,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "black-forest-labs/flux-3-image-klein",
+        referenceImageLimits: FLUX_3_KLEIN_REFERENCE_LIMITS,
         creditCostPerImage: 0.9, // updated: 2026-11-13 from openrouter-api ($0.009/image at 1K)
         supportedSizes: [],
         supportedQualities: [],

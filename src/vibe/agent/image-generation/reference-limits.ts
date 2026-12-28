@@ -27,6 +27,18 @@ export const SEEDREAM_REFERENCE_LIMITS: ReferenceImageLimits = {
     "docs.byteplus.com/docs/en/modelark/image-generation-api (image parameter), 2026-12-15",
 };
 
+/**
+ * FLUX.3 Klein on OpenRouter. The docs name no input size; the provider's own
+ * refusal does: "Black Forest Labs requires input_references of at least
+ * 256x256 pixels" (prod 2wvyde2pzZZUwtRp: a 160x160 picture).
+ */
+export const FLUX_3_KLEIN_REFERENCE_LIMITS: ReferenceImageLimits = {
+  minAspectRatio: 0,
+  maxAspectRatio: Number.POSITIVE_INFINITY,
+  minSidePx: 256,
+  source: "HTTP 400 of openrouter.ai for black-forest-labs, 2026-12-28",
+};
+
 export type ReferenceLimitViolation =
   | {
       kind: "aspectRatio";
