@@ -33,6 +33,11 @@ export function getHistoryPosition(): {
   return { length: null, index: null, entryKey: null };
 }
 
+/** No page history here. */
+export function getPreviousPaths(): string[] {
+  return [];
+}
+
 export function getDocumentScrollHeight(): number {
   return 0;
 }

@@ -125,11 +125,14 @@ export function formatCurrency(
 export function formatSimpleDate(
   date: z.output<typeof dateSchema>,
   locale: CountryLanguage,
+  /** The zone whose calendar day is meant; the runtime's own by default. */
+  timeZone?: string,
 ): string {
   const dateObj = dateSchema.parse(date);
   const localeString = getLocaleString(locale);
 
   return dateObj.toLocaleDateString(localeString, {
+    timeZone,
     year: "numeric",
     month: "long",
     day: "numeric",

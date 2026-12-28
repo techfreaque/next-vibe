@@ -48,6 +48,29 @@ export function getHistoryPosition(): {
   };
 }
 
+/**
+ * Paths this tab showed before the current page, newest first, as far as the
+ * browser tells: the Navigation API's entries, else the referrer.
+ */
+export function getPreviousPaths(): string[] {
+  const { navigation } = window;
+  if (typeof navigation !== "undefined") {
+    const index = navigation.currentEntry?.index ?? 0;
+    const paths = navigation
+      .entries()
+      .slice(0, index)
+      .toReversed()
+      .flatMap((entry) => (entry.url ? [new URL(entry.url).pathname] : []));
+    if (paths.length > 0) {
+      return paths;
+    }
+  }
+  const { referrer } = document;
+  return referrer && new URL(referrer).origin === window.location.origin
+    ? [new URL(referrer).pathname]
+    : [];
+}
+
 export function getDocumentScrollHeight(): number {
   return document.documentElement.scrollHeight;
 }
