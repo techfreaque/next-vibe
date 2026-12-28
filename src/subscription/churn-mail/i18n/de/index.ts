@@ -30,7 +30,13 @@ export const translations: typeof enTranslations = {
   serviceError: "Dienstfehler erfasst",
   errorDays: "Dienstfehler ({{duration}} mit Fehlern, zuletzt am {{date}})",
   interrupted: "Abgebrochene Antworten: {{count}}",
-  limited: "Nutzungslimit erreicht: {{count}}",
+  waitsBeforePlan:
+    "Wartezeiten beim Gratis-Kontingent vor Abo-Beginn (zugeordnete Besuche)",
+  waitsSincePlan:
+    "Wartezeiten beim Gratis-Kontingent seit Abo-Beginn (zugeordnete Besuche)",
+  otherFreePoolRefusals:
+    "Weitere Ablehnungen durch das Gratis-Kontingent bei zugeordneten Besuchen",
+  turnLimits: "Antworten wegen eines Limits pro Antwort beendet",
   toolFailures: "Fehlgeschlagene Tool-Aufrufe: {{count}}",
   mediaFailures: "Fehlgeschlagene Medienerstellungen: {{count}}",
   details: "Details",

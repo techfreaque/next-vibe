@@ -139,7 +139,11 @@ async function setSlotSpend(spend: number): Promise<void> {
     .insert(publicCapSpenders)
     .values({ day, kind: "hour", key, spend })
     .onConflictDoUpdate({
-      target: [publicCapSpenders.day, publicCapSpenders.kind, publicCapSpenders.key],
+      target: [
+        publicCapSpenders.day,
+        publicCapSpenders.kind,
+        publicCapSpenders.key,
+      ],
       set: { spend },
     });
 }
@@ -450,14 +454,24 @@ describe("PublicCapRepository", () => {
     try {
       await setRow({ spendToday: 99, capAmount: 100, perLeadCap: 100 });
       const single = await PublicCapRepository.gate(
-        { leadId: lead("plan-a"), ipAddress: undefined, expectedCost: 5, model: "m" },
+        {
+          leadId: lead("plan-a"),
+          ipAddress: undefined,
+          expectedCost: 5,
+          model: "m",
+        },
         logger,
         defaultLocale,
       );
       expect(single.success).toBe(false);
       await setRow({ spendToday: 100, capAmount: 100 });
       const global = await PublicCapRepository.gate(
-        { leadId: lead("plan-b"), ipAddress: undefined, expectedCost: 1, model: "m" },
+        {
+          leadId: lead("plan-b"),
+          ipAddress: undefined,
+          expectedCost: 1,
+          model: "m",
+        },
         logger,
         defaultLocale,
       );
@@ -606,7 +620,11 @@ describe("PublicCapRepository", () => {
   ])(
     "returns an affordable limit after $settled credits of personal spend",
     async ({ settled, remaining }) => {
-      await setRow({ spendToday: 0, capAmount: SLOT_ROOMY_CAP, perLeadCap: 70 });
+      await setRow({
+        spendToday: 0,
+        capAmount: SLOT_ROOMY_CAP,
+        perLeadCap: 70,
+      });
       const id = lead("exact-remaining");
       await PublicCapRepository.incrementSpend(settled, logger, { leadId: id });
       const request = { leadId: id, ipAddress: undefined, model: "fixture" };
@@ -1011,25 +1029,42 @@ describe("PublicCapRepository", () => {
       model: "speech",
       reservation: { poolKey, spendable: 4 },
     };
-    const exact = await PublicCapRepository.gate({
-      ...request,
-      reservation: { ...request.reservation, exact: true },
-    }, logger, defaultLocale);
+    const exact = await PublicCapRepository.gate(
+      {
+        ...request,
+        reservation: { ...request.reservation, exact: true },
+      },
+      logger,
+      defaultLocale,
+    );
     if (!exact.success || !exact.data.reservationId) {
       expect.unreachable("exact reservation should be granted");
     }
     const reservationId = exact.data.reservationId;
     try {
-      expect((await PublicCapRepository.gate(request, logger, defaultLocale)).success).toBe(true);
-      expect((await PublicCapRepository.gate(request, logger, defaultLocale)).success).toBe(false);
+      expect(
+        (await PublicCapRepository.gate(request, logger, defaultLocale))
+          .success,
+      ).toBe(true);
+      expect(
+        (await PublicCapRepository.gate(request, logger, defaultLocale))
+          .success,
+      ).toBe(false);
       await PublicCapRepository.settleSpend(2, logger, { leadId: id, poolKey });
-      const held = await db.select({ id: publicCapReservations.id }).from(publicCapReservations)
+      const held = await db
+        .select({ id: publicCapReservations.id })
+        .from(publicCapReservations)
         .where(eq(publicCapReservations.id, reservationId));
       expect(held).toHaveLength(1);
       const before = await spend();
-      await PublicCapRepository.settleSpend(1, logger, { leadId: id, reservationId });
+      await PublicCapRepository.settleSpend(1, logger, {
+        leadId: id,
+        reservationId,
+      });
       expect(await spend()).toBeCloseTo(before + 1, 5);
-      const remaining = await db.select({ id: publicCapReservations.id }).from(publicCapReservations)
+      const remaining = await db
+        .select({ id: publicCapReservations.id })
+        .from(publicCapReservations)
         .where(eq(publicCapReservations.id, reservationId));
       expect(remaining).toHaveLength(0);
     } finally {
@@ -1322,7 +1357,10 @@ describe("PublicCapRepository", () => {
       .select()
       .from(publicCapEvents)
       .where(
-        and(eq(publicCapEvents.leadId, id), eq(publicCapEvents.kind, "slot-full")),
+        and(
+          eq(publicCapEvents.leadId, id),
+          eq(publicCapEvents.kind, "slot-full"),
+        ),
       );
     expect(event).toBeDefined();
   });
@@ -1332,12 +1370,20 @@ describe("PublicCapRepository", () => {
     const stepMs = (60 / SLOT_RELEASE_STEPS) * 60_000;
     // Use whole credits per step so ledger precision preserves exact saturation.
     const capAmount = HOURLY_SLOTS * SLOT_RELEASE_STEPS * 100;
-    await setSlotPressure(capAmount, 1 / SLOT_RELEASE_STEPS);
+    const spentBefore = slotStart.getUTCHours() * (capAmount / HOURLY_SLOTS);
+    await setSlotPressure(capAmount, 1 / SLOT_RELEASE_STEPS, {
+      spendToday: spentBefore + 100,
+    });
     setSystemTime(new Date(slotStart.getTime() + 1000));
     const id = lead("step-full");
     const gate = (): ReturnType<typeof PublicCapRepository.gate> =>
       PublicCapRepository.gate(
-        { leadId: id, ipAddress: undefined, expectedCost: 0.2, model: "fixture" },
+        {
+          leadId: id,
+          ipAddress: undefined,
+          expectedCost: 0.2,
+          model: "fixture",
+        },
         logger,
         defaultLocale,
       );
@@ -1386,7 +1432,9 @@ describe("PublicCapRepository", () => {
     const opensAt = slotOpensForCallerAt(slotStart, refusedBefore);
     setSystemTime(new Date(slotStart.getTime() + 500));
     try {
-      const gate = (leadId: string): ReturnType<typeof PublicCapRepository.gate> =>
+      const gate = (
+        leadId: string,
+      ): ReturnType<typeof PublicCapRepository.gate> =>
         PublicCapRepository.gate(
           { leadId, ipAddress: undefined, expectedCost: 0.2, model: "fixture" },
           logger,
@@ -1689,9 +1737,9 @@ describe("PublicCapRepository", () => {
         [fpLead]: false,
       };
       await setRow({ spendToday: 9525, capAmount: 9500 });
-      expect((await PublicCapRepository.updateCap(12_000, logger, t)).success).toBe(
-        true,
-      );
+      expect(
+        (await PublicCapRepository.updateCap(12_000, logger, t)).success,
+      ).toBe(true);
       expect(await resolvedMap()).toEqual(incidents);
 
       const yesterday = new Date(Date.now() - 36 * 60 * 60 * 1000);

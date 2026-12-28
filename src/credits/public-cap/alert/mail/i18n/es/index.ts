@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   visitors: "Visitantes que esperaron",
   waitOffered: "Espera indicada",
   waitMax: "Hasta {{duration}}",
-  abandoned: "Abandonos",
+  abandoned: "Sin actividad de chat registrada en {{hours}} horas",
   notMeasured: "Sin medir",
   delayedByHour: "Intentos con demora por hora",
   peak: "El máximo fue a las {{time}}, con {{count}} intentos demorados.",

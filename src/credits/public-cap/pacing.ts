@@ -124,7 +124,7 @@ export function hourlySlot({
     Math.min(slotBudget + carryOver, cap - spentBefore),
   );
   const pressure = available > 0 ? spentInSlot / available : 1;
-  const release = releaseOf(now, nextSlotAt, available);
+  const release = releaseOf(now, nextSlotAt, available, carryOver);
   const releaseFull =
     release.releaseStep < release.releaseSteps - 1 &&
     (release.released > 0 ? spentInSlot / release.released : 1) >=
@@ -153,6 +153,7 @@ function releaseOf(
   now: Date,
   nextSlotAt: Date,
   available: number,
+  carryOver: number,
 ): Pick<
   HourlySlot,
   "releaseStep" | "releaseSteps" | "released" | "nextReleaseAt"
@@ -164,10 +165,12 @@ function releaseOf(
     releaseSteps - 1,
     Math.max(0, Math.floor((now.getTime() - slotStartMs) / stepMs)),
   );
+  const carried = Math.min(available, carryOver);
   return {
     releaseStep,
     releaseSteps,
-    released: (available * (releaseStep + 1)) / releaseSteps,
+    released:
+      carried + ((available - carried) * (releaseStep + 1)) / releaseSteps,
     nextReleaseAt: new Date(slotStartMs + (releaseStep + 1) * stepMs),
   };
 }

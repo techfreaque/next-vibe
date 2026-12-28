@@ -30,7 +30,13 @@ export const translations: typeof enTranslations = {
   serviceError: "Zarejestrowano błąd usługi",
   errorDays: "Błąd usługi (odnotowany przez {{duration}}, ostatnio {{date}})",
   interrupted: "Przerwane odpowiedzi: {{count}}",
-  limited: "Osiągnięto limity dostępu: {{count}}",
+  waitsBeforePlan:
+    "Oczekiwanie na darmowy limit przed rozpoczęciem subskrypcji (powiązane wizyty)",
+  waitsSincePlan:
+    "Oczekiwanie na darmowy limit od rozpoczęcia subskrypcji (powiązane wizyty)",
+  otherFreePoolRefusals:
+    "Inne odmowy związane z darmowym limitem podczas powiązanych wizyt",
+  turnLimits: "Odpowiedzi przerwane przez limit na turę",
   toolFailures: "Nieudane wywołania narzędzi: {{count}}",
   mediaFailures: "Nieudane generowanie multimediów: {{count}}",
   details: "Szczegóły",

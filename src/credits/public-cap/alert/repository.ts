@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, lt, lte, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, lte, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import {
   ErrorResponseTypes,
@@ -10,6 +10,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -19,7 +20,8 @@ import {
   sendViaPlatformMailer,
 } from "@/messenger/system-mailbox/platform-send";
 
-import { creditTransactions } from "../../db";
+import { PUBLIC_CAP_WAIT_KINDS } from "../constants";
+import { creditTransactions, creditWallets } from "../../db";
 import { CreditTransactionType } from "../../enum";
 import { notSignupCarryover } from "../../usage-filter";
 import {
@@ -27,12 +29,17 @@ import {
   publicCapSpenders,
   publicFreeTierDailyCap,
 } from "../db";
-import { poolExhausted } from "../pacing";
+import { poolExhausted, slotStartOf } from "../pacing";
 import { publicCapAlertState, publicCapHourlyAlertState } from "./db";
 import type { PublicCapAlertResponse } from "./definition";
 import { isTheaQuotaAlertEnabled } from "./environment";
 import type { PublicCapAlertT } from "./i18n";
-import { buildDailyFreeTierMail, buildHourlyFreeTierMail } from "./mail";
+import {
+  buildDailyFreeTierMail,
+  buildHourlyFreeTierMail,
+  type WaitFollowUp,
+  WAIT_FOLLOW_UP_HOURS,
+} from "./mail";
 import { loadFreeTierMailBreakdown } from "./mail-breakdown";
 
 export class PublicCapAlertRepository {
@@ -109,6 +116,80 @@ export class PublicCapAlertRepository {
     return BigInt(Math.max(0, value).toFixed(6).replace(".", ""));
   }
 
+  private static async loadWaitFollowUp(
+    now: Date,
+    logger: EndpointLogger,
+  ): Promise<WaitFollowUp | undefined> {
+    const hourMs = 3_600_000;
+    const end = new Date(
+      slotStartOf(now).getTime() - WAIT_FOLLOW_UP_HOURS * hourMs,
+    );
+    const start = new Date(end.getTime() - hourMs);
+    const canonicalUuid = "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$";
+    try {
+      const { rows } = await db.execute(sql`
+        WITH waited AS (
+          SELECT lead_id::uuid AS lead, min(created_at) AS first_wait
+          FROM ${publicCapEvents}
+          WHERE created_at >= ${start.toISOString()}
+            AND created_at < ${end.toISOString()}
+            AND lead_id ~ ${canonicalUuid}
+            AND ${inArray(publicCapEvents.kind, PUBLIC_CAP_WAIT_KINDS)}
+          GROUP BY 1
+        )
+        SELECT count(*) AS visitors, count(*) FILTER (WHERE NOT EXISTS (
+          WITH accounts AS (
+            SELECT user_id FROM ${userLeadLinks}
+            WHERE lead_id = waited.lead
+              AND linked_at <= waited.first_wait + ${WAIT_FOLLOW_UP_HOURS} * interval '1 hour'
+            UNION
+            SELECT converted_user_id FROM ${leads} WHERE id = waited.lead
+          )
+          SELECT 1
+          FROM (
+            SELECT id FROM chat_threads WHERE lead_id = waited.lead
+            UNION
+            SELECT id FROM chat_threads WHERE user_id IN (SELECT user_id FROM accounts)
+          ) threads
+          JOIN chat_messages m ON m.thread_id = threads.id
+          WHERE m.role = 'user' AND m.created_at > waited.first_wait
+            AND m.created_at <= waited.first_wait + ${WAIT_FOLLOW_UP_HOURS} * interval '1 hour'
+          UNION ALL
+          SELECT 1
+          FROM (
+            SELECT id, user_id FROM ${creditWallets} WHERE lead_id = waited.lead
+            UNION
+            SELECT id, user_id FROM ${creditWallets} WHERE user_id IN (SELECT user_id FROM accounts)
+          ) wallets
+          JOIN ${creditTransactions} usage ON usage.wallet_id = wallets.id
+          WHERE usage.type = ${CreditTransactionType.USAGE}
+            AND usage.amount < 0 AND usage.message_id IS NOT NULL
+            AND usage.model_id IS NOT NULL AND usage.feature IS NULL
+            AND coalesce(usage.metadata->>'requestType', 'chat-turn') = 'chat-turn'
+            AND (wallets.user_id IS NOT NULL
+              OR coalesce(usage.metadata->>'actorLeadId', waited.lead::text) = waited.lead::text)
+            AND coalesce(usage.metadata->>'signupCarryover', 'false') <> 'true'
+            AND usage.created_at > waited.first_wait
+            AND usage.created_at <= waited.first_wait + ${WAIT_FOLLOW_UP_HOURS} * interval '1 hour'
+        )) AS no_message
+        FROM waited
+      `);
+      const result = z
+        .object({
+          visitors: z.coerce.number(),
+          no_message: z.coerce.number(),
+        })
+        .parse(rows[0]);
+      return { start, ...result };
+    } catch (error) {
+      logger.error(
+        "Failed to measure chat follow-up after free-pool waits",
+        parseError(error),
+      );
+      return undefined;
+    }
+  }
+
   private static async sendHourlyAlert(
     cap: { amount: number; spend: number },
     utcDay: string,
@@ -127,11 +208,11 @@ export class PublicCapAlertRepository {
         coalesce(sum(hits) FILTER (WHERE kind = 'slot-full'), 0) AS refusals,
         coalesce(sum(hits) FILTER (WHERE kind = 'slot-step-full'), 0) AS step_waits,
         coalesce(sum(hits) FILTER (WHERE kind = 'slot-reopen-wait'), 0) AS reopen_waits,
-        count(DISTINCT lead_id) FILTER (WHERE kind IN ('slot-full', 'slot-step-full', 'slot-reopen-wait')) AS delayed_leads
+        count(DISTINCT lead_id) FILTER (WHERE ${inArray(publicCapEvents.kind, PUBLIC_CAP_WAIT_KINDS)}) AS delayed_leads
       FROM ${publicCapEvents}
       WHERE created_at >= ${start.toISOString()}
         AND created_at <= ${now.toISOString()}
-        AND kind IN ('stage-slot-full', 'slot-full', 'slot-step-full', 'slot-reopen-wait')
+        AND ${inArray(publicCapEvents.kind, ["stage-slot-full", ...PUBLIC_CAP_WAIT_KINDS])}
       GROUP BY 1
       ORDER BY 1
     `);
@@ -172,12 +253,14 @@ export class PublicCapAlertRepository {
       return "skipped";
     }
 
+    const followUp = await this.loadWaitFollowUp(now, logger);
     const mail = buildHourlyFreeTierMail(
       { ...cap, start, now, exhausted },
       latest,
       hours,
       locale,
       `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/free-allowance`,
+      followUp,
     );
     const sent = await sendViaPlatformMailer(
       {

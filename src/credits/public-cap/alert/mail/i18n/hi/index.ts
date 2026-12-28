@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
   visitors: "इंतज़ार करने वाले विज़िटर",
   waitOffered: "बताया गया इंतज़ार",
   waitMax: "{{duration}} तक",
-  abandoned: "इंतज़ार छोड़ने वाले",
+  abandoned: "{{hours}} घंटे में चैट की कोई गतिविधि दर्ज नहीं हुई",
   notMeasured: "मापा नहीं गया",
   delayedByHour: "घंटे के हिसाब से देरी वाले प्रयास",
   peak: "सबसे ज़्यादा देरी {{time}} पर हुई, जब {{count}} प्रयासों को इंतज़ार करना पड़ा।",

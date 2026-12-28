@@ -30,7 +30,13 @@ export const translations: typeof enTranslations = {
   serviceError: "Galat layanan tercatat",
   errorDays: "Galat layanan selama {{duration}}, terakhir pada {{date}}",
   interrupted: "Jawaban terpotong: {{count}}",
-  limited: "Batas akses tercapai: {{count}}",
+  waitsBeforePlan:
+    "Waktu tunggu kuota gratis pada kunjungan tertaut sebelum langganan",
+  waitsSincePlan:
+    "Waktu tunggu kuota gratis pada kunjungan tertaut sejak langganan dimulai",
+  otherFreePoolRefusals:
+    "Penolakan kuota gratis lainnya pada kunjungan tertaut",
+  turnLimits: "Jawaban yang terhenti karena batas per giliran",
   toolFailures: "Kegagalan alat: {{count}}",
   mediaFailures: "Pembuatan media gagal: {{count}}",
   details: "Rincian",

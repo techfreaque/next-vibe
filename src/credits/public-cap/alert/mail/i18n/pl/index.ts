@@ -16,7 +16,8 @@ export const translations: typeof enTranslations = {
   visitors: "Czekający użytkownicy",
   waitOffered: "Podany czas oczekiwania",
   waitMax: "Do {{duration}}",
-  abandoned: "Rezygnacje",
+  abandoned:
+    "Brak zarejestrowanej aktywności na czacie w ciągu {{hours}} godzin",
   notMeasured: "Brak pomiaru",
   delayedByHour: "Opóźnione próby według godzin",
   peak: "Najwięcej opóźnień o {{time}}: {{count}} prób.",

@@ -56,6 +56,14 @@ export interface HourlyAllowanceEvent {
   delayed_leads?: number;
 }
 
+export const WAIT_FOLLOW_UP_HOURS = 24;
+
+export interface WaitFollowUp {
+  start: Date;
+  visitors: number;
+  no_message: number;
+}
+
 function formatMail(locale: CountryLanguage): {
   number: Intl.NumberFormat;
   percent: Intl.NumberFormat;
@@ -263,9 +271,10 @@ export function buildHourlyFreeTierMail(
   hours: readonly HourlyAllowanceEvent[],
   locale: CountryLanguage,
   allowanceUrl?: string,
+  followUp?: WaitFollowUp,
 ): ReturnType<typeof renderInternalMail> & { subject: string } {
   const { amount, spend, start, now } = snapshot;
-  const { clock, timeZone } = formatMail(locale);
+  const { clock, date, timeZone } = formatMail(locale);
   const intl = toIntlLocale(locale);
   const number = new Intl.NumberFormat(intl, { maximumFractionDigits: 0 });
   const percent = new Intl.NumberFormat(intl, {
@@ -379,7 +388,15 @@ export function buildHourlyFreeTierMail(
               },
             ]
           : []),
-        { label: t("abandoned"), value: t("notMeasured") },
+        {
+          label: t("abandoned", { hours: number.format(WAIT_FOLLOW_UP_HOURS) }),
+          value: followUp
+            ? `${number.format(followUp.no_message)} / ${number.format(followUp.visitors)}`
+            : t("notMeasured"),
+          comparison: followUp
+            ? `${date.format(followUp.start)} · ${clock.format(followUp.start)}`
+            : undefined,
+        },
       ],
       chart: { title: t("delayedByHour"), summary: chartSummary, bars },
       action: { title: t("action"), text: t(action) },

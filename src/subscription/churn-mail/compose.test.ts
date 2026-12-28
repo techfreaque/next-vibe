@@ -111,8 +111,12 @@ describe("churn alert rules", () => {
     expect(new URL(alert.actions[0]?.href ?? "").pathname).toContain(
       `/ops/account/${subscription.userId}`,
     );
-    expect(new URL(alert.actions[1]?.href ?? "").searchParams.get("tab")).toBe("billing");
-    expect(new URL(alert.actions[2]?.href ?? "").searchParams.get("customer")).toBe(subscription.userId);
+    expect(new URL(alert.actions[1]?.href ?? "").searchParams.get("tab")).toBe(
+      "billing",
+    );
+    expect(
+      new URL(alert.actions[2]?.href ?? "").searchParams.get("customer"),
+    ).toBe(subscription.userId);
   });
 
   it("prioritizes observed errors for an active account and shows the fix date", () => {
@@ -134,6 +138,12 @@ describe("churn alert rules", () => {
         turnErrors: [{ key: "STREAM_ERROR", count: 3 }],
         contentFilteredTurns: 1,
         lengthLimitedTurns: 2,
+        freePoolLimits: {
+          waitsBeforePlan: 3,
+          waitsSincePlan: 2,
+          otherRefusals: 0,
+        },
+        turnLimitHits: 1,
         p95TtftSeconds: null,
         errorGroups: [
           {
@@ -146,7 +156,6 @@ describe("churn alert rules", () => {
         ],
         errorGroupsTotal: 1,
         errorGroupsUnresolved: 0,
-        tierLimitHits: 0,
         failedPayments: 0,
         tickets: [],
       },
@@ -171,6 +180,13 @@ describe("churn alert rules", () => {
       "Marked resolved on December 26, 2026",
     );
     expect(alert.body).toContain("Answers cut short: 3");
+    expect(alert.body).toContain(
+      "Free-pool waits on linked visits before the plan: 3",
+    );
+    expect(alert.body).toContain(
+      "Free-pool waits on linked visits after the plan started: 2",
+    );
+    expect(alert.body).toContain("Answers stopped by a per-turn limit: 1");
     expect(alert.body).not.toContain("STREAM_ERROR");
     expect(alert.next).toContain("Let them know");
     expect(alert.context.join(" ")).toContain("▰");
@@ -209,7 +225,11 @@ describe("churn alert rules", () => {
   it("shows a comparable cohort, interaction counts and an explicitly linked task", () => {
     const taskId = crypto.randomUUID();
     const alert = composeChurnMail(
-      subscription, paid, now, null, null,
+      subscription,
+      paid,
+      now,
+      null,
+      null,
       {
         ...unused,
         comparison: { days: 7, peers: 20, answers: 12, medianAnswers: 18 },
@@ -218,11 +238,15 @@ describe("churn alert rules", () => {
           modelSwitches: 3,
           regeneratedAnswers: 2,
         },
-        bugTasks: [{ id: taskId, ticketNumber: 42, status: ProjectTaskStatus.DONE }],
+        bugTasks: [
+          { id: taskId, ticketNumber: 42, status: ProjectTaskStatus.DONE },
+        ],
       },
       "en-US",
     );
-    expect(alert.body).toContain("Answers in the first 7 days: 12 (18 median across 20 customers");
+    expect(alert.body).toContain(
+      "Answers in the first 7 days: 12 (18 median across 20 customers",
+    );
     expect(alert.body).toContain("Model changes within chats: 3");
     expect(alert.body).toContain("Additional answers to the same prompt: 2");
     expect(alert.body).toContain("Projects task for T-42");

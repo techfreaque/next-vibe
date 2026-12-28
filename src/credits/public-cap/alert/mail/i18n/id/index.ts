@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
   visitors: "Pengunjung yang menunggu",
   waitOffered: "Waktu tunggu yang ditampilkan",
   waitMax: "Hingga {{duration}}",
-  abandoned: "Berhenti mencoba",
+  abandoned: "Tidak ada aktivitas chat yang tercatat dalam {{hours}} jam",
   notMeasured: "Tidak diukur",
   delayedByHour: "Percobaan yang tertunda per jam",
   peak: "Puncaknya pukul {{time}}, dengan {{count}} percobaan tertunda.",

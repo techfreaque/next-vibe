@@ -25,7 +25,9 @@ const CAP = 24_000;
 const at = (hour: number, minute = 30): Date =>
   new Date(Date.UTC(2026, 11, 14, hour, minute));
 
-function hourlySlot(params: Omit<Parameters<typeof computeHourlySlot>[0], "settings">) {
+function hourlySlot(
+  params: Omit<Parameters<typeof computeHourlySlot>[0], "settings">,
+) {
   return computeHourlySlot({ ...params, settings: DEFAULT_PACING });
 }
 
@@ -81,8 +83,12 @@ describe("hourly slot budget", () => {
 
   it("moves through the stages on the slot's pressure", () => {
     const stageAt = (slotSpend: number): string =>
-      hourlySlot({ capAmount: CAP, spendToday: slotSpend, slotSpend, now: at(0) })
-        .stage;
+      hourlySlot({
+        capAmount: CAP,
+        spendToday: slotSpend,
+        slotSpend,
+        now: at(0),
+      }).stage;
     expect(stageAt(STAGE_PROMPT_SHARE * 1000 - 1)).toBe("normal");
     expect(stageAt(STAGE_PROMPT_SHARE * 1000)).toBe("prompt");
     expect(stageAt(STAGE_LIMIT_SHARE * 1000)).toBe("limited");
@@ -91,8 +97,12 @@ describe("hourly slot budget", () => {
   });
 
   it("reports the daily pool as exhausted before any slot stage", () => {
-    expect(poolExhausted(22_000, 21_997.62, DEFAULT_PACING.exhaustedPercent)).toBe(true);
-    expect(poolExhausted(22_000, 21_970, DEFAULT_PACING.exhaustedPercent)).toBe(false);
+    expect(
+      poolExhausted(22_000, 21_997.62, DEFAULT_PACING.exhaustedPercent),
+    ).toBe(true);
+    expect(poolExhausted(22_000, 21_970, DEFAULT_PACING.exhaustedPercent)).toBe(
+      false,
+    );
     expect(
       hourlySlot({
         capAmount: 22_000,
@@ -124,7 +134,10 @@ describe("tier daily limit", () => {
   });
 
   it("names the next tier and its higher limit", () => {
-    expect(nextTierLimit("guest", TIER_DAILY_LIMIT)).toEqual({ tier: "account", limit: 20 });
+    expect(nextTierLimit("guest", TIER_DAILY_LIMIT)).toEqual({
+      tier: "account",
+      limit: 20,
+    });
     expect(nextTierLimit("account", TIER_DAILY_LIMIT)).toEqual({
       tier: "accountNewsletter",
       limit: 40,
@@ -152,18 +165,24 @@ describe("configured hourly pacing", () => {
       now: at(1),
       settings,
     });
-    expect(slot).toMatchObject({ slotBudget: 300, carryOver: 20, available: 320, stage: "prompt" });
+    expect(slot).toMatchObject({
+      slotBudget: 300,
+      carryOver: 20,
+      available: 320,
+      stage: "prompt",
+    });
     expect(slot.tierDailyLimits.guest).toBe(3);
   });
 
   it("uses configured stage thresholds and remaining pool share", () => {
-    const slotAt = (spend: number) => computeHourlySlot({
-      capAmount: 1000,
-      spendToday: spend,
-      slotSpend: spend,
-      now: at(0),
-      settings,
-    }).stage;
+    const slotAt = (spend: number) =>
+      computeHourlySlot({
+        capAmount: 1000,
+        spendToday: spend,
+        slotSpend: spend,
+        now: at(0),
+        settings,
+      }).stage;
     expect(slotAt(19)).toBe("normal");
     expect(slotAt(20)).toBe("prompt");
     expect(slotAt(40)).toBe("limited");
@@ -179,14 +198,23 @@ describe("configured hourly pacing", () => {
       now: at(3),
       settings,
     });
-    expect(slot).toMatchObject({ slotBudget: 0, carryOver: 900, available: 900 });
-    expect(computeHourlySlot({
-      capAmount: 1000,
-      spendToday: 0,
-      slotSpend: 0,
-      now: at(0),
-      settings: { ...settings, hourlyWeights: [0, ...settings.hourlyWeights.slice(1)] },
-    }).stage).toBe("slotFull");
+    expect(slot).toMatchObject({
+      slotBudget: 0,
+      carryOver: 900,
+      available: 900,
+    });
+    expect(
+      computeHourlySlot({
+        capAmount: 1000,
+        spendToday: 0,
+        slotSpend: 0,
+        now: at(0),
+        settings: {
+          ...settings,
+          hourlyWeights: [0, ...settings.hourlyWeights.slice(1)],
+        },
+      }).stage,
+    ).toBe("slotFull");
   });
 });
 
@@ -221,7 +249,7 @@ describe("stepwise slot release", () => {
   it("releases the slot in equal cumulative steps", () => {
     const first = hourlySlot({
       capAmount: CAP,
-      spendToday: 0,
+      spendToday: 3000,
       slotSpend: 0,
       now: at(3, 0),
     });
@@ -232,13 +260,25 @@ describe("stepwise slot release", () => {
 
     const last = hourlySlot({
       capAmount: CAP,
-      spendToday: 0,
+      spendToday: 3000,
       slotSpend: 0,
       now: at(3, 59),
     });
     expect(last.releaseStep).toBe(SLOT_RELEASE_STEPS - 1);
     expect(last.released).toBeCloseTo(last.available);
     expect(last.nextReleaseAt).toEqual(last.nextSlotAt);
+  });
+
+  it("keeps all released carry-over available when the hour changes", () => {
+    const next = hourlySlot({
+      capAmount: CAP,
+      spendToday: 2_500,
+      slotSpend: 0,
+      now: at(3, 0),
+    });
+    expect(next.carryOver).toBe(500);
+    expect(next.released).toBeCloseTo(500 + 1000 / SLOT_RELEASE_STEPS);
+    expect(next.available).toBe(1500);
   });
 
   it("waits for the next step once the released part is used up, keeping stages on the hour", () => {
@@ -285,16 +325,19 @@ describe("stepwise slot release", () => {
     11.4, 19.2, 17.9, 17.7, 12.5, 18.4, 12.4, 5.8, 11.3, 14.1, 13.9, 9.4, 9.0,
     12.8, 6.6, 8.3, 4.3, 11.6, 14.8, 14.2, 10.4, 8.9, 11.2, 11.5, 10.4, 7.6,
     12.3, 5.6, 7.9, 11.5, 11.9, 13.1, 7.9, 10.2, 9.9, 10.4, 12.9, 18.3, 12.2,
-    12.2, 19.3, 19.8, 7.8, 18.6, 21.5, 15.7, 19.2, 21.4, 17.3, 15.6, 29.5,
-    20.9, 21.2, 26.5, 28.5, 28.5, 19.7, 13.2, 24.5, 25.2,
+    12.2, 19.3, 19.8, 7.8, 18.6, 21.5, 15.7, 19.2, 21.4, 17.3, 15.6, 29.5, 20.9,
+    21.2, 26.5, 28.5, 28.5, 19.7, 13.2, 24.5, 25.2,
   ];
   const PROD_WEIGHTS = [
-    2.16, 2.51, 2.61, 2.96, 2.14, 2.56, 3.52, 3.35, 3.35, 3.57, 3.73, 3.43,
-    3.4, 4.29, 4.94, 7.61, 10.18, 11.27, 9.13, 7.92, 3.36, 0.97, 0.84, 0.2,
+    2.16, 2.51, 2.61, 2.96, 2.14, 2.56, 3.52, 3.35, 3.35, 3.57, 3.73, 3.43, 3.4,
+    4.29, 4.94, 7.61, 10.18, 11.27, 9.13, 7.92, 3.36, 0.97, 0.84, 0.2,
   ];
 
   /** Replays the demand through the gate's slot checks, one request at a time. */
-  function replay(hour: number, stepped: boolean): {
+  function replay(
+    hour: number,
+    stepped: boolean,
+  ): {
     served: number;
     fullMinute: number | null;
   } {

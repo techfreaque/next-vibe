@@ -13,7 +13,7 @@ export const translations = {
   visitors: "Visitors delayed",
   waitOffered: "Wait offered",
   waitMax: "Up to {{duration}}",
-  abandoned: "Gave up",
+  abandoned: "No chat activity recorded within {{hours}} hours",
   notMeasured: "Not measured",
   delayedByHour: "Delayed attempts by hour",
   peak: "Peak demand at {{time}}, with {{count}} delayed attempts.",

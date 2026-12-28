@@ -30,7 +30,13 @@ export const translations: typeof enTranslations = {
   serviceError: "Erro no serviço registrado",
   errorDays: "Erro no serviço em {{duration}}, o último em {{date}}",
   interrupted: "Respostas interrompidas: {{count}}",
-  limited: "Limites de acesso atingidos: {{count}}",
+  waitsBeforePlan:
+    "Esperas pela cota gratuita em visitas vinculadas antes da assinatura",
+  waitsSincePlan:
+    "Esperas pela cota gratuita em visitas vinculadas desde o início da assinatura",
+  otherFreePoolRefusals:
+    "Outras recusas pela cota gratuita em visitas vinculadas",
+  turnLimits: "Respostas interrompidas por um limite por turno",
   toolFailures: "Chamadas de ferramentas com falha: {{count}}",
   mediaFailures: "Gerações de mídia com falha: {{count}}",
   details: "Detalhes",

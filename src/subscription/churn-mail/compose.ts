@@ -316,10 +316,26 @@ export function composeChurnMail(
     "interrupted",
     (friction?.contentFilteredTurns ?? 0) + (friction?.lengthLimitedTurns ?? 0),
   );
-  countIssue(
-    "limited",
-    (friction?.tierLimitHits ?? 0) + (friction?.turnLimitHits ?? 0),
-  );
+  const accessCounts = [
+    {
+      label: t("waitsBeforePlan"),
+      count: friction?.freePoolLimits?.waitsBeforePlan,
+    },
+    {
+      label: t("waitsSincePlan"),
+      count: friction?.freePoolLimits?.waitsSincePlan,
+    },
+    {
+      label: t("otherFreePoolRefusals"),
+      count: friction?.freePoolLimits?.otherRefusals,
+    },
+    { label: t("turnLimits"), count: friction?.turnLimitHits },
+  ];
+  for (const { label, count } of accessCounts) {
+    if (count) {
+      issueRows.push({ label, value: number.format(count) });
+    }
+  }
   countIssue(
     "toolFailures",
     usage?.failedTools.reduce((sum, row) => sum + row.count, 0) ?? 0,

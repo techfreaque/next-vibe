@@ -30,7 +30,13 @@ export const translations: typeof enTranslations = {
   serviceError: "Zaznamenaná chyba služby",
   errorDays: "Chyba služby počas {{duration}}, naposledy {{date}}",
   interrupted: "Prerušené odpovede: {{count}}",
-  limited: "Dosiahnuté limity prístupu: {{count}}",
+  waitsBeforePlan:
+    "Čakanie na bezplatnú kvótu pri prepojených návštevách pred začiatkom predplatného",
+  waitsSincePlan:
+    "Čakanie na bezplatnú kvótu pri prepojených návštevách od začiatku predplatného",
+  otherFreePoolRefusals:
+    "Ďalšie odmietnutia pre bezplatnú kvótu pri prepojených návštevách",
+  turnLimits: "Odpovede prerušené pre limit na jedno kolo",
   toolFailures: "Zlyhané volania nástrojov: {{count}}",
   mediaFailures: "Zlyhané generovania médií: {{count}}",
   details: "Podrobnosti",

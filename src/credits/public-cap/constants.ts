@@ -5,6 +5,24 @@ export const PUBLIC_CAP_CREDIT_UPPER_BOUND =
   10 ** (PUBLIC_CAP_CREDIT_PRECISION - PUBLIC_CAP_CREDIT_SCALE);
 
 export const HOURLY_SLOTS = 24;
+export const PUBLIC_CAP_WAIT_KINDS = [
+  "slot-full",
+  "slot-step-full",
+  "slot-reopen-wait",
+] as const;
+export const PUBLIC_CAP_OTHER_REFUSAL_KINDS = [
+  "global-cap",
+  "lead-cap",
+  "ip-cap",
+  "single-request",
+  "taper",
+  "tier-limit",
+  "fail-closed",
+  "pool-reserved",
+  // Historical refusals can still be in the churn lookback.
+  "high-demand-cap",
+  "newcomer-only",
+] as const;
 /**
  * Each hourly slot is released in this many equal steps (12 = one step every
  * 5 minutes). A step's unused credits stay available in the next step and,

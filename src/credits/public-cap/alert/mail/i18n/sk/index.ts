@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   visitors: "Čakajúci návštevníci",
   waitOffered: "Oznámené čakanie",
   waitMax: "Najviac {{duration}}",
-  abandoned: "Nedokončené pokusy",
+  abandoned: "Do {{hours}} hodín sa nezaznamenala žiadna aktivita v čete",
   notMeasured: "Nemeria sa",
   delayedByHour: "Oneskorené pokusy podľa hodiny",
   peak: "Najviac oneskorení o {{time}}, celkom {{count}} pokusov.",

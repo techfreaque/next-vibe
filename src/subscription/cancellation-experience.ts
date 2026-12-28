@@ -15,7 +15,17 @@
 
 import "server-only";
 
-import { and, desc, eq, gte, isNotNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { StreamErrorType } from "next-vibe/agent/ai-stream/repository/core/constants";
 import { studioGenerations } from "next-vibe/agent/media-studio/db";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -38,6 +48,10 @@ import {
 } from "../credits/feature-label";
 import { readIncognitoUsage } from "../credits/incognito-usage";
 import type { IncognitoUsage } from "../credits/incognito-usage.schema";
+import {
+  PUBLIC_CAP_OTHER_REFUSAL_KINDS,
+  PUBLIC_CAP_WAIT_KINDS,
+} from "../credits/public-cap/constants";
 import { publicCapEvents } from "../credits/public-cap/db";
 import { growthJourneys, growthVisits } from "../leads/growth/db";
 import { paymentTransactions } from "../payment/db";
@@ -155,7 +169,11 @@ export interface FrictionSection {
   errorGroups: ErrorGroupRow[];
   errorGroupsTotal: number;
   errorGroupsUnresolved: number;
-  tierLimitHits: number;
+  freePoolLimits?: {
+    waitsBeforePlan: number;
+    waitsSincePlan: number;
+    otherRefusals: number;
+  };
   failedPayments: number;
   tickets: TicketRow[];
 }
@@ -776,16 +794,33 @@ async function countFailedPayments(
   return row?.n ?? 0;
 }
 
-async function countLimitHits(userId: string, since: Date): Promise<number> {
+async function countFreePoolLimits(
+  userId: string,
+  since: Date,
+  planStart: Date,
+): Promise<FrictionSection["freePoolLimits"]> {
+  const waitKind = inArray(publicCapEvents.kind, PUBLIC_CAP_WAIT_KINDS);
+  const startedAt = planStart.toISOString();
   const [row] = await db
     .select({
-      hits: sql<number>`coalesce(sum(${publicCapEvents.hits}), 0)::int`,
+      waitsBeforePlan: sql<number>`coalesce(sum(${publicCapEvents.hits}) FILTER (
+        WHERE ${waitKind} AND ${publicCapEvents.createdAt} < ${startedAt}
+      ), 0)::int`,
+      waitsSincePlan: sql<number>`coalesce(sum(${publicCapEvents.hits}) FILTER (
+        WHERE ${waitKind} AND ${publicCapEvents.createdAt} >= ${startedAt}
+      ), 0)::int`,
+      otherRefusals: sql<number>`coalesce(sum(${publicCapEvents.hits}) FILTER (
+        WHERE ${inArray(publicCapEvents.kind, PUBLIC_CAP_OTHER_REFUSAL_KINDS)}
+      ), 0)::int`,
     })
     .from(publicCapEvents)
     .where(
       and(
         gte(publicCapEvents.createdAt, since),
-        sql`${publicCapEvents.kind} NOT LIKE 'funnel:%'`,
+        inArray(publicCapEvents.kind, [
+          ...PUBLIC_CAP_WAIT_KINDS,
+          ...PUBLIC_CAP_OTHER_REFUSAL_KINDS,
+        ]),
         sql`${publicCapEvents.leadId} IN (
         SELECT l.id::text FROM leads l WHERE l.converted_user_id = ${userId}
         UNION
@@ -793,7 +828,7 @@ async function countLimitHits(userId: string, since: Date): Promise<number> {
       )`,
       ),
     );
-  return row?.hits ?? 0;
+  return row;
 }
 
 /** Builds every section; a failing section logs and is dropped. */
@@ -821,7 +856,7 @@ export async function buildChurnExperience(
     media,
     errors,
     failures,
-    hits,
+    freePoolLimits,
     tickets,
     comparison,
     bugTasks,
@@ -843,7 +878,9 @@ export async function buildChurnExperience(
     section("payments", logger, userId, () =>
       countFailedPayments(userId, since),
     ),
-    section("limits", logger, userId, () => countLimitHits(userId, since)),
+    section("limits", logger, userId, () =>
+      countFreePoolLimits(userId, since, subscription.createdAt),
+    ),
     includeTickets
       ? section("support", logger, userId, () => buildTickets(userId))
       : [],
@@ -863,7 +900,7 @@ export async function buildChurnExperience(
       : undefined,
   ]);
   const friction: FrictionSection | null =
-    chat || errors || failures !== null || hits !== null || tickets?.length
+    chat || errors || failures !== null || freePoolLimits || tickets?.length
       ? {
           turnErrors: chat?.friction.turnErrors ?? [],
           contentFilteredTurns: chat?.friction.contentFilteredTurns ?? 0,
@@ -874,7 +911,7 @@ export async function buildChurnExperience(
           errorGroups: errors?.errorGroups ?? [],
           errorGroupsTotal: errors?.errorGroupsTotal ?? 0,
           errorGroupsUnresolved: errors?.errorGroupsUnresolved ?? 0,
-          tierLimitHits: hits ?? 0,
+          freePoolLimits: freePoolLimits ?? undefined,
           failedPayments: failures ?? 0,
           tickets: tickets ?? [],
         }
@@ -913,7 +950,7 @@ export async function buildChurnExperience(
       ...(media ? [] : ["media"]),
       ...(errors ? [] : ["errors"]),
       ...(failures === null ? ["payments"] : []),
-      ...(hits === null ? ["limits"] : []),
+      ...(freePoolLimits === null ? ["limits"] : []),
       ...(tickets ? [] : ["support"]),
       ...(comparison === null ? ["peer comparison"] : []),
       ...(bugTasks === null ? ["linked bug tasks"] : []),

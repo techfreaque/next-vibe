@@ -59,8 +59,10 @@ const migrateAlertStateSql = readFileSync(
   "utf8",
 );
 
-const settingsMigrationSql = readFileSync("drizzle/20261216131604_black_starhawk.sql", "utf8")
-  .replaceAll("--> statement-breakpoint", "");
+const settingsMigrationSql = readFileSync(
+  "drizzle/20261216131604_black_starhawk.sql",
+  "utf8",
+).replaceAll("--> statement-breakpoint", "");
 
 beforeAll(async () => {
   ({ PublicCapAlertRepository } = await import("./repository"));
@@ -83,6 +85,7 @@ beforeAll(async () => {
   ${migrateAlertStateSql.replaceAll("--> statement-breakpoint", "")}
   CREATE TABLE credit_transactions (
     amount numeric, created_at timestamp, metadata jsonb, model_id text,
+    wallet_id uuid, message_id uuid, feature text,
     type text DEFAULT '${CreditTransactionType.USAGE}'
   );
   CREATE TABLE leads (
@@ -93,6 +96,10 @@ beforeAll(async () => {
     converted_user_id uuid,
     signed_up_at timestamp
   );
+  CREATE TABLE credit_wallets (id uuid PRIMARY KEY, user_id uuid, lead_id uuid);
+  CREATE TABLE user_lead_links (lead_id uuid, user_id uuid, linked_at timestamp);
+  CREATE TABLE chat_threads (id uuid PRIMARY KEY, lead_id uuid, user_id uuid);
+  CREATE TABLE chat_messages (thread_id uuid, role text, created_at timestamp);
   CREATE TABLE public_cap_spenders (
     day text NOT NULL,
     kind text NOT NULL,
@@ -121,7 +128,8 @@ beforeEach(async () => {
   send.mockClear();
   await pg.exec(`
     TRUNCATE public_free_tier_daily_cap, public_cap_alert_state, public_cap_hourly_alert_state,
-      credit_transactions, public_cap_spenders, public_cap_events, leads;
+      credit_transactions, public_cap_spenders, public_cap_events, leads,
+      user_lead_links, chat_threads, chat_messages, credit_wallets;
     INSERT INTO public_free_tier_daily_cap (cap_amount, spend_today, last_reset_at)
       VALUES (5000, 0, '2026-12-02 00:01');
   `);
@@ -188,7 +196,9 @@ it("claims exact 80% and 100% once each, including overlapping runners", async (
   await PublicCapAlertRepository.check(logger, t, now);
   expect(send).toHaveBeenCalledTimes(2);
   expect(send.mock.calls[1]?.[0].text).toContain("Alert threshold: 100%");
-  expect(send.mock.calls[1]?.[0].text).toContain("5,000 of 5,000 shared daily credits used (100%)");
+  expect(send.mock.calls[1]?.[0].text).toContain(
+    "5,000 of 5,000 shared daily credits used (100%)",
+  );
   expect(
     (
       await pg.query(
@@ -234,8 +244,12 @@ it("mails again on a second 80% and 100% crossing after raising the cap mid-day,
     data: { alertsSent: 1 },
   });
   expect(send).toHaveBeenCalledTimes(1);
-  expect(send.mock.calls[0]?.[0].subject).toContain("[unbottled] Free allowance 80% used");
-  expect(send.mock.calls[0]?.[0].text).toContain("4,800 of 6,000 shared daily credits used");
+  expect(send.mock.calls[0]?.[0].subject).toContain(
+    "[unbottled] Free allowance 80% used",
+  );
+  expect(send.mock.calls[0]?.[0].text).toContain(
+    "4,800 of 6,000 shared daily credits used",
+  );
 
   // Same cap: further spend and repeated checks produce no extra mail.
   await spend(5200);
@@ -258,8 +272,12 @@ it("mails again on a second 80% and 100% crossing after raising the cap mid-day,
     PublicCapAlertRepository.check(logger, t, now),
   ]);
   expect(send).toHaveBeenCalledTimes(2);
-  expect(send.mock.calls[1]?.[0].subject).toContain("[unbottled] Free allowance 80% used");
-  expect(send.mock.calls[1]?.[0].text).toContain("7,600 of 9,500 shared daily credits used");
+  expect(send.mock.calls[1]?.[0].subject).toContain(
+    "[unbottled] Free allowance 80% used",
+  );
+  expect(send.mock.calls[1]?.[0].text).toContain(
+    "7,600 of 9,500 shared daily credits used",
+  );
   await spend(8500);
   await PublicCapAlertRepository.check(logger, t, now);
   expect(send).toHaveBeenCalledTimes(2);
@@ -269,22 +287,32 @@ it("mails again on a second 80% and 100% crossing after raising the cap mid-day,
   await spend(9600);
   await PublicCapAlertRepository.check(logger, t, now);
   expect(send).toHaveBeenCalledTimes(3);
-  expect(send.mock.calls[2]?.[0].subject).toContain("[unbottled] Free allowance 80% used");
-  expect(send.mock.calls[2]?.[0].text).toContain("9,600 of 12,000 shared daily credits used");
+  expect(send.mock.calls[2]?.[0].subject).toContain(
+    "[unbottled] Free allowance 80% used",
+  );
+  expect(send.mock.calls[2]?.[0].text).toContain(
+    "9,600 of 12,000 shared daily credits used",
+  );
 
   await spend(12000);
   await PublicCapAlertRepository.check(logger, t, now);
   await PublicCapAlertRepository.check(logger, t, now);
   expect(send).toHaveBeenCalledTimes(4);
-  expect(send.mock.calls[3]?.[0].subject).toContain("[unbottled] Free allowance exhausted");
-  expect(send.mock.calls[3]?.[0].text).toContain("12,000 of 12,000 shared daily credits used (100%)");
+  expect(send.mock.calls[3]?.[0].subject).toContain(
+    "[unbottled] Free allowance exhausted",
+  );
+  expect(send.mock.calls[3]?.[0].text).toContain(
+    "12,000 of 12,000 shared daily credits used (100%)",
+  );
 });
 
 it("triggers mail and keeps the info log on incrementSpend crossings across a mid-day cap raise", async () => {
   const todayReset = new Date().toISOString();
   await setCap(6000);
   await spend(4700, todayReset);
-  await PublicCapRepository.updateCap(undefined, logger, capT, { hourlyAlertEnabled: false });
+  await PublicCapRepository.updateCap(undefined, logger, capT, {
+    hourlyAlertEnabled: false,
+  });
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
   // Hourly stage entries log at info too: count only the pool thresholds.
   const thresholdLogs = (): unknown[] =>
@@ -362,9 +390,11 @@ it("sends both thresholds after a jump, then rearms only after the cap resets UT
 
   await spend(5000, "2026-12-03 00:00:01");
   await PublicCapAlertRepository.check(logger, t, nextDay);
-  expect(send.mock.calls.map(([mail]) => mail.text?.match(/Alert threshold: (80|100)%/)?.[1])).toEqual([
-    "80", "100", "80", "100",
-  ]);
+  expect(
+    send.mock.calls.map(
+      ([mail]) => mail.text?.match(/Alert threshold: (80|100)%/)?.[1],
+    ),
+  ).toEqual(["80", "100", "80", "100"]);
 });
 
 it("keeps the DB claim after an ambiguous SMTP result", async () => {
@@ -414,7 +444,9 @@ it("reports provider prices and ranks cap spenders without including IP or paid 
   expect(body).toContain(
     `Estimated provider cost: ${expectedUsedUsd} (${formatUsd(5000 * usdPerCredit)} at the full daily limit)`,
   );
-  expect(body).toMatch(/Update cap: https?:\/\/[^\s]+\/ops\/free-allowance\?edit=1/);
+  expect(body).toMatch(
+    /Update cap: https?:\/\/[^\s]+\/ops\/free-allowance\?edit=1/,
+  );
   expect(body).toContain("Signed-in accounts · user-1");
   expect(body).not.toMatch(/prior-pool|user:pool-1|lead-1|private-ip-hash/);
 
@@ -422,8 +454,9 @@ it("reports provider prices and ranks cap spenders without including IP or paid 
   if (!mail?.jsx) {
     return expect.unreachable("Expected the structured quota mail");
   }
-  expect(await render(mail.jsx)).toContain("4,000 of 5,000 shared daily credits used (80%).");
-
+  expect(await render(mail.jsx)).toContain(
+    "4,000 of 5,000 shared daily credits used (80%).",
+  );
 });
 
 it("claims one hourly alert under concurrent checks, digests new hours after the interval, and starts fresh at midnight", async () => {
@@ -435,16 +468,33 @@ it("claims one hourly alert under concurrent checks, digests new hours after the
       ('slot-full', 3, '2026-12-02 18:21:00'),
       ('stage-slot-full', 1, '2026-12-02 19:11:00'),
       ('slot-full', 9, '2026-12-02 19:20:00'),
-      ('slot-full', 1, '2026-12-03 00:01:00')
+      ('slot-full', 1, '2026-12-03 00:01:00');
+    INSERT INTO public_cap_events (kind, lead_id, created_at) VALUES
+      ('slot-step-full', '00000000-0000-0000-0000-000000000001', '2026-12-01 17:05'),
+      ('slot-step-full', '00000000-0000-0000-0000-000000000001', '2026-12-01 17:06'),
+      ('slot-full', '00000000-0000-0000-0000-000000000002', '2026-12-01 17:10'),
+      ('stage-slot-full', '00000000-0000-0000-0000-000000000003', '2026-12-01 17:15');
+    INSERT INTO user_lead_links VALUES (
+      '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000004',
+      '2026-12-01 17:20'
+    );
+    INSERT INTO chat_threads (id, user_id) VALUES
+      ('00000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000004');
+    INSERT INTO chat_messages VALUES
+      ('00000000-0000-0000-0000-000000000005', 'user', '2026-12-01 17:21')
   `);
   const check = (at: Date) => PublicCapAlertRepository.check(logger, t, at);
   await Promise.all([check(now), check(now)]);
   expect(send).toHaveBeenCalledTimes(1);
   const first = send.mock.calls[0]?.[0];
-  expect(first?.subject).toBe("[unbottled] The hourly free allowance ran out · 16%");
+  expect(first?.subject).toBe(
+    "[unbottled] The hourly free allowance ran out · 16%",
+  );
   expect(first?.text).toContain("Delayed attempts: 5");
   expect(first?.text).toContain("Free allowance used · 800 / 5,000");
-  expect(first?.text).toContain("Gave up: Not measured");
+  expect(first?.text).toContain(
+    "No chat activity recorded within 24 hours: 1 / 2",
+  );
   expect(first?.text).not.toContain("7:00 PM");
   if (!first?.jsx) {
     return expect.unreachable("Expected an hourly alert body");
@@ -458,7 +508,9 @@ it("claims one hourly alert under concurrent checks, digests new hours after the
   const digestAt = new Date("2026-12-02T21:25:00.000Z");
   await Promise.all([check(digestAt), check(digestAt)]);
   expect(send).toHaveBeenCalledTimes(2);
-  expect(send.mock.calls[1]?.[0].text).toContain("Peak demand at 7:00 PM, with 9 delayed attempts.");
+  expect(send.mock.calls[1]?.[0].text).toContain(
+    "Peak demand at 7:00 PM, with 9 delayed attempts.",
+  );
   await check(new Date("2026-12-02T23:59:00.000Z"));
   expect(send).toHaveBeenCalledTimes(2);
 
@@ -483,11 +535,14 @@ it("lists release-step waits and reopen waits apart from refusals of a full hour
   `);
   await PublicCapAlertRepository.check(logger, t, now);
   const alert = send.mock.calls[0]?.[0];
-  expect(alert?.subject).toBe("[unbottled] Free requests slowed as access resumed · 16%");
+  expect(alert?.subject).toBe(
+    "[unbottled] Free requests slowed as access resumed · 16%",
+  );
   expect(alert?.text).toContain("Delayed attempts: 14");
-  expect(alert?.text).toContain("Peak demand at 5:00 PM, with 20 delayed attempts.");
+  expect(alert?.text).toContain(
+    "Peak demand at 5:00 PM, with 20 delayed attempts.",
+  );
   expect(alert?.text).not.toMatch(/slot|step|reopen/i);
-
 });
 
 it("sends a release-step alert when no hourly allowance was exhausted", async () => {
@@ -505,7 +560,6 @@ it("sends a release-step alert when no hourly allowance was exhausted", async ()
   expect(alert?.text).toContain("Delayed attempts: 5");
   expect(alert?.text).toContain("Wait offered: Up to 5 min");
   expect(alert?.text).not.toMatch(/slot|step|reopen/i);
-
 });
 
 it("uses configured daily alerts independently of the hourly switch", async () => {
@@ -532,13 +586,27 @@ it("preserves settings on a cap-only update and rejects invalid stage patches at
     taperStartPercent: 60,
   });
   expect(first.success).toBe(true);
-  expect((await PublicCapRepository.updateCap(6000, logger, capT)).success).toBe(true);
-  const invalid = await PublicCapRepository.updateCap(7000, logger, capT, { slotFullPercent: 30 });
-  expect(invalid).toMatchObject({ success: false, message: capT("settings.stageError") });
-  const result = await pg.query("SELECT cap_amount, pacing FROM public_free_tier_daily_cap");
+  expect(
+    (await PublicCapRepository.updateCap(6000, logger, capT)).success,
+  ).toBe(true);
+  const invalid = await PublicCapRepository.updateCap(7000, logger, capT, {
+    slotFullPercent: 30,
+  });
+  expect(invalid).toMatchObject({
+    success: false,
+    message: capT("settings.stageError"),
+  });
+  const result = await pg.query(
+    "SELECT cap_amount, pacing FROM public_free_tier_daily_cap",
+  );
   expect(result.rows[0]).toMatchObject({
     cap_amount: "6000.000000",
-    pacing: { hourlyWeights, promptPercent: 15, guestDailyLimit: 7, taperStartPercent: 60 },
+    pacing: {
+      hourlyWeights,
+      promptPercent: 15,
+      guestDailyLimit: 7,
+      taperStartPercent: 60,
+    },
   });
 });
 
@@ -549,8 +617,12 @@ it("mails the cap crossing in the operator locale with a different caller locale
     await spend(4000);
     await PublicCapAlertRepository.check(logger, t, now);
     const mail = send.mock.calls[0]?.[0];
-    const threshold = new Intl.NumberFormat("de-DE", { style: "percent" }).format(0.8);
-    expect(mail?.subject).toContain(`[unbottled] Gratis-Kontingent um 19:25 zu ${threshold} verbraucht`);
+    const threshold = new Intl.NumberFormat("de-DE", {
+      style: "percent",
+    }).format(0.8);
+    expect(mail?.subject).toContain(
+      `[unbottled] Gratis-Kontingent um 19:25 zu ${threshold} verbraucht`,
+    );
     expect(mail?.text).toContain("4.000 von 5.000 gemeinsamen Tagescredits");
   } finally {
     cliEnv.VIBE_CLI_LOCALE = priorLocale;
