@@ -10,6 +10,7 @@
 
 import { createHash } from "node:crypto";
 import { mkdir, rm, symlink } from "node:fs/promises";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
 import { and, eq, inArray, or } from "drizzle-orm";
@@ -83,6 +84,13 @@ describe("run_code sandbox isolation", () => {
   }, 35_000);
 
   it("has no network, no host files, no JS globals and no environment", async () => {
+    const hostPaths = [
+      "/etc/passwd",
+      "/proc/self/environ",
+      join(homedir(), ".profile"),
+      join(process.cwd(), ".env"),
+      join(process.cwd(), "package.json"),
+    ];
     const outcome = await runInSandbox(
       {
         code: `
@@ -105,7 +113,7 @@ try:
     checks["pyfetch"] = "OPEN"
 except Exception:
     checks["pyfetch"] = "blocked"
-for path in ["/etc/passwd", "/proc/self/environ", "${process.cwd()}/package.json"]:
+for path in ${JSON.stringify(hostPaths)}:
     try:
         open(path).read()
         checks[path] = "OPEN"

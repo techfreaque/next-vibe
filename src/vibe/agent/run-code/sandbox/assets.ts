@@ -13,6 +13,7 @@ import "server-only";
  * ModuleNotFoundError.
  */
 import { existsSync } from "node:fs";
+import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 
 import { coreEnv } from "next-vibe/core/env";
@@ -61,6 +62,14 @@ async function prepareAssets(
   if (!prepared.ok) {
     return prepared;
   }
+  // Node's permission-checked module loader can deny traversal of a symlink
+  // above an allowed directory. Start with the same canonical paths we grant
+  // to Node so it only needs the asset directories and the runner file.
+  const [pyodideDir, cacheDir, runnerPath] = await Promise.all([
+    realpath(pyodideDirectory(root)),
+    realpath(prepared.cacheDir),
+    realpath(runnerScriptPath()),
+  ]);
   if (prepared.downloaded > 0) {
     logger.info("[RunCode] Sandbox packages downloaded", {
       downloaded: prepared.downloaded,
@@ -70,9 +79,9 @@ async function prepareAssets(
   return {
     ok: true,
     assets: {
-      pyodideDir: pyodideDirectory(root),
-      cacheDir: prepared.cacheDir,
-      runnerPath: runnerScriptPath(),
+      pyodideDir,
+      cacheDir,
+      runnerPath,
       version: prepared.version,
     },
   };
