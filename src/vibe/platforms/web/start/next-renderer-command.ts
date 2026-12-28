@@ -1,5 +1,7 @@
 import { join } from "node:path";
 
+import { NEXT_PROFILE_DIR } from "../../../working-paths";
+
 /** Preload that records the renderer's HTTP listeners for the SIGTERM drain. */
 export const RENDERER_LISTENERS_PRELOAD =
   "./src/vibe/platforms/web/start/renderer-listeners.preload.ts";
@@ -39,7 +41,9 @@ export function nextRendererArgs(options: {
 }): string[] {
   return [
     "--bun",
-    ...(options.profile ? ["--cpu-prof"] : []),
+    ...(options.profile
+      ? ["--cpu-prof", `--cpu-prof-dir=${NEXT_PROFILE_DIR}`]
+      : []),
     "--preload",
     RENDERER_LISTENERS_PRELOAD,
     "--preload",

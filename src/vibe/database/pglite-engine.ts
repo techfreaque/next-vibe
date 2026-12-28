@@ -8,8 +8,14 @@
 
 import "server-only";
 
-import { existsSync, mkdirSync, renameSync, unlinkSync } from "node:fs";
-import { join } from "node:path";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  renameSync,
+  unlinkSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
@@ -17,6 +23,7 @@ import type { PGlite } from "@electric-sql/pglite";
 
 import { defaultLocale } from "../core/i18n/core/config";
 import { parseError } from "../core/utils/parse-error";
+import { findProjectEnvironment } from "../env/project-environment";
 import { createLogger } from "../logger/create-logger";
 import { serverFileLog } from "../logger/file";
 import {
@@ -24,6 +31,10 @@ import {
   diagnosePgliteHost,
   reclaimFromNonPreferredHost,
 } from "./pglite-host";
+import {
+  projectPgliteLocation,
+  renameClosedPgliteDirectory,
+} from "./pglite-location";
 import type { ClaimedPgliteServer } from "./pglite-server";
 
 const engineLogger = createLogger(
@@ -86,12 +97,44 @@ export async function openPgliteWithSelfHeal(dbPath: string): Promise<PGlite> {
 export async function openPgliteForHost(
   resolvedUrl: string,
   selfHeal: boolean,
+  projectRoot = findProjectEnvironment(process.cwd()).projectRoot ??
+    process.cwd(),
 ): Promise<PGlite> {
-  removeStalePgliteLock(resolvedUrl);
   const dbPath = fileURLToPath(resolvedUrl);
+  const location = projectPgliteLocation(dbPath, projectRoot);
+  const migration = location?.path === dbPath ? location : null;
+  if (migration && lstatSync(migration.legacyPath, { throwIfNoEntry: false })) {
+    return await moveLegacyPglite(migration.legacyPath, dbPath);
+  }
+  if (migration) {
+    mkdirSync(dirname(dbPath), { recursive: true });
+  }
+  removeStalePgliteLock(resolvedUrl);
   return selfHeal
     ? await openPgliteWithSelfHeal(dbPath)
     : await pinPgliteUtc(await newPglite(dbPath));
+}
+
+/** Called only by the owner after claiming the legacy and current proxy ports. */
+async function moveLegacyPglite(
+  legacyPath: string,
+  dbPath: string,
+): Promise<PGlite> {
+  const moveError = renameClosedPgliteDirectory(legacyPath, dbPath);
+  if (moveError) {
+    return await Promise.reject(moveError);
+  }
+  let client: PGlite | undefined;
+  try {
+    client = await newPglite(dbPath);
+    await pinPgliteUtc(client);
+    await client.query("SELECT current_database()");
+    return client;
+  } catch (error) {
+    await client?.close();
+    renameSync(dbPath, legacyPath);
+    return await Promise.reject(error);
+  }
 }
 
 export function removeStalePgliteLock(resolvedUrl: string): void {

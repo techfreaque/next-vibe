@@ -14,6 +14,8 @@ import { join } from "node:path";
 
 import { z } from "zod";
 
+import { PYODIDE_PACKAGES_DIR } from "../../../working-paths";
+
 /** Packages (and their dependencies) taken from the Pyodide distribution. */
 const PYODIDE_PACKAGES = [
   "numpy",
@@ -109,14 +111,14 @@ const lockFileSchema = z
 const pyodidePackageJsonSchema = z.object({ version: z.string() });
 
 /** Directory of the baked/verified wheels, relative to the app root. */
-export const PACKAGE_ROOT_DIR = ".pyodide-packages";
+export { PYODIDE_PACKAGES_DIR as PACKAGE_ROOT_DIR };
 
 export function pyodideDirectory(root: string): string {
   return join(root, "node_modules", "pyodide");
 }
 
 export function packageDirectory(root: string, version: string): string {
-  return join(root, PACKAGE_ROOT_DIR, version);
+  return join(root, PYODIDE_PACKAGES_DIR, version);
 }
 
 function sha256(bytes: Uint8Array): string {

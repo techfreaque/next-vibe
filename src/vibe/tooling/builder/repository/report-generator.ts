@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
+import { BUILDER_REPORT_PATH } from "../../../working-paths";
 import type { scopedTranslation } from "../i18n";
 
 type ModuleT = ReturnType<typeof scopedTranslation.scopedT>["t"];
@@ -50,7 +51,7 @@ class ReportGenerator implements IReportGenerator {
   ): Promise<string> {
     output.push(outputFormatter.formatStep(t("messages.generatingReport")));
 
-    const reportPath = resolve(ROOT_DIR, "dist", "build-report.json");
+    const reportPath = resolve(ROOT_DIR, BUILDER_REPORT_PATH);
     const reportDir = dirname(reportPath);
 
     if (!existsSync(reportDir)) {
@@ -59,16 +60,15 @@ class ReportGenerator implements IReportGenerator {
 
     writeFileSync(reportPath, JSON.stringify(report, null, 2), "utf-8");
 
-    const relativePath = "dist/build-report.json";
     output.push(
       outputFormatter.formatSuccess(
         t("messages.reportGenerated", {
-          path: relativePath,
+          path: BUILDER_REPORT_PATH,
         }),
       ),
     );
 
-    return relativePath;
+    return BUILDER_REPORT_PATH;
   }
 
   appendBuildSummary(

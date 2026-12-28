@@ -9,6 +9,7 @@ import { dirname, resolve } from "node:path";
 import { z } from "zod";
 
 import type { EndpointLogger } from "../../../../logger/types";
+import { BUILDER_OUTPUT_DIR } from "../../../../working-paths";
 import type { scopedTranslation } from "../../i18n";
 
 type ModuleT = ReturnType<typeof scopedTranslation.scopedT>["t"];
@@ -123,7 +124,7 @@ class NpmPackageGenerator implements INpmPackageGenerator {
     const packageJsonContent = JSON.stringify(packageJson, null, 2);
     const outputPath = config.outputDir
       ? `${config.outputDir}/package.json`
-      : "dist/package.json";
+      : `${BUILDER_OUTPUT_DIR}/package.json`;
     const fullOutputPath = resolve(ROOT_DIR, outputPath);
 
     output.push(outputFormatter.formatItem("package.json", `→ ${outputPath}`));

@@ -10,7 +10,7 @@ COPY . .
 # runtime user cannot read. Normalise modes here, in the build stage, so the
 # runtime COPY layers carry readable files without an extra chmod layer.
 RUN find . -path ./node_modules -prune -o -exec chmod a+rX {} +
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 VIBE_IMAGE_LAYOUT=true
 # Sync and the connector import these JSON values. Keep the release version
 # and source snapshots intact while removing formatting from the image copy.
 RUN bun --no-env-file -e 'for (const role of ["admin", "customer", "public"]) { \
@@ -43,7 +43,7 @@ WORKDIR /app
 # No Node.js: the server, renderer and CLI all run on Bun, whose own ICU
 # carries every locale (Node and icu-data-full were 84 MB of the image).
 RUN apk upgrade --no-cache && apk add --no-cache libxml2-utils ffmpeg
-ENV NODE_ENV=production VIBE_POD=true NEXT_PUBLIC_VIBE_MODE=cloud PORT=3000 \
+ENV NODE_ENV=production VIBE_IMAGE_LAYOUT=true VIBE_POD=true NEXT_PUBLIC_VIBE_MODE=cloud PORT=3000 \
     NEXT_TELEMETRY_DISABLED=1 CHAT_STORAGE_TYPE=filesystem CHAT_STORAGE_PATH=/data/chat \
     WS_PUBSUB_TYPE=local VIBE_DISABLE_PROXY=false
 # Bun's runtime resolves CLI endpoints, widgets and production seeds from source.

@@ -19,16 +19,16 @@ import {
   BunTargetEnum,
   SourcemapModeEnum,
 } from "../../tooling/builder/enum";
+import { HEADLESS_BUILD_DIR } from "../../working-paths";
 import manifest from "./package";
 
-const DIST_DIR = ".dist/headless-client";
-const JS_BUNDLE = `${DIST_DIR}/bin/vibe-headless-client.js`;
-const NATIVE_BINARY = `${DIST_DIR}/bin/vibe-headless-client`;
+const JS_BUNDLE = `${HEADLESS_BUILD_DIR}/bin/vibe-headless-client.js`;
+const NATIVE_BINARY = `${HEADLESS_BUILD_DIR}/bin/vibe-headless-client`;
 
 const config: BuildConfig = {
   manifest,
 
-  foldersToClean: [DIST_DIR],
+  foldersToClean: [HEADLESS_BUILD_DIR],
 
   filesToCompile: [
     {
@@ -79,7 +79,7 @@ const config: BuildConfig = {
   },
 
   npmPackage: {
-    outputDir: DIST_DIR,
+    outputDir: HEADLESS_BUILD_DIR,
     name: manifest.name,
     description: manifest.description,
     bin: {

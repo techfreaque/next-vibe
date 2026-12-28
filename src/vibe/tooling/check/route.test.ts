@@ -39,6 +39,7 @@ import { basename, join, resolve } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 
+import { PACKAGE_BUILD_DIR } from "../../working-paths";
 import type { LspIssue } from "./repository/typecheck/lsp-daemon";
 import { TsrsDaemon } from "./repository/typecheck/lsp-daemon";
 
@@ -840,7 +841,7 @@ describe("Running From Project Root", () => {
 // COMPILED RUNTIME (optional — skips if not built)
 // ============================================================
 describe("Compiled Runtime", () => {
-  const COMPILED_RUNTIME = resolve(ROOT_PATH, ".dist/bin/vibe-runtime.js");
+  const COMPILED_RUNTIME = resolve(ROOT_PATH, PACKAGE_BUILD_DIR, ".dist/bin/vibe-runtime.js");
   let compiledOutput: string;
 
   beforeAll(() => {

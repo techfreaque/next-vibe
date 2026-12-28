@@ -10,7 +10,7 @@
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { loadavg } from "node:os";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { setTimeout as waitForTimer } from "node:timers/promises";
@@ -87,6 +87,7 @@ import {
   stallTimerOccurrence,
 } from "../../../tasks/watchdog/phase-profiler";
 import { RunningTaskRegistry as SnapshotTaskRegistry } from "../../../tasks/watchdog/registry";
+import { NEXT_PROFILE_DIR, TANSTACK_BUILD_DIR } from "../../../working-paths";
 import { ServerFramework } from "../enum";
 import {
   buildSupervisedChildEnv,
@@ -2245,14 +2246,14 @@ export class ServerStartRepository {
               const { default: open } = await import("open");
               const { resolve } = await import("node:path");
 
-              const cpuProfiles = readdirSync(process.cwd()).filter(
+              const cpuProfiles = readdirSync(NEXT_PROFILE_DIR).filter(
                 (f: string) => f.endsWith(".cpuprofile"),
               );
               if (cpuProfiles.length > 0) {
                 const latest = cpuProfiles.toSorted().at(-1)!;
                 // eslint-disable-next-line i18next/no-literal-string
                 process.stdout.write(`🔥 Opening CPU profile: ${latest}\n`);
-                await open(resolve(latest));
+                await open(resolve(NEXT_PROFILE_DIR, latest));
               } else {
                 process.stdout.write(
                   // eslint-disable-next-line i18next/no-literal-string
@@ -2325,7 +2326,7 @@ export class ServerStartRepository {
   }
 
   /**
-   * Start TanStack Start production server (.dist-tanstack/server/index.mjs).
+   * Start the built TanStack Start production server.
    * Serves the Nitro artifact through the same HTTP and WebSocket proxy as Next.
    */
   private static async startTanstackServer(
@@ -2335,8 +2336,7 @@ export class ServerStartRepository {
   ): Promise<ResponseType<void>> {
     const { existsSync: fsExistsSync } = await import("node:fs");
     // Use join to prevent Turbopack from statically analyzing this as a module import
-    const distDir = [".dist-tanstack"].join("");
-    const outputFile = [distDir, "server", "index.mjs"].join("/");
+    const outputFile = [TANSTACK_BUILD_DIR, "server", "index.mjs"].join("/");
     if (!fsExistsSync(outputFile)) {
       return fail({
         message: t("post.errors.tanstackBuildNotFound"),
@@ -2731,6 +2731,9 @@ export class ServerStartRepository {
         }
       }
       const nextBin = resolveNextBin(process.cwd());
+      if (profile) {
+        mkdirSync(NEXT_PROFILE_DIR, { recursive: true });
+      }
 
       /** Spawn Next.js, wire stdio, register exit→restart handler. Returns the child process. */
       const spawnNextProcess = (startupGraceMs: number): ChildProcess => {

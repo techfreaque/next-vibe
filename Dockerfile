@@ -30,7 +30,7 @@ COPY package.json bun.lock ./
 # files must exist before `bun install --frozen-lockfile` runs.
 COPY patches ./patches
 
-ENV NODE_ENV=production
+ENV NODE_ENV=production VIBE_IMAGE_LAYOUT=true
 
 FROM runtime-base AS next-deps
 COPY package.json bun.lock ./
@@ -87,6 +87,8 @@ RUN bun --no-env-file -e 'for (const path of new Bun.Glob("*/*.json").scanSync("
 # pyodide/zod dependencies are needed, so the layer is cached until they or
 # bun.lock change. A failed download or checksum fails the build.
 FROM next-deps AS run-code-packages
+ENV VIBE_IMAGE_LAYOUT=true
+COPY src/vibe/working-paths.ts ./src/vibe/working-paths.ts
 COPY src/vibe/agent/run-code/sandbox/packages.ts src/vibe/agent/run-code/sandbox/bake-packages.ts \
     ./src/vibe/agent/run-code/sandbox/
 RUN bun --no-env-file src/vibe/agent/run-code/sandbox/bake-packages.ts
@@ -127,14 +129,15 @@ RUN find node_modules -type f \( \
 FROM runtime-base AS next-runtime-output
 COPY --from=next-build --exclude=cache --exclude=diagnostics --exclude=trace --exclude=trace-build \
     --exclude=types --exclude=**/*.nft.json /app/.next-prod ./.next-prod
-RUN --mount=type=bind,source=scripts/pack-next-client-manifests.ts,target=/app/pack-next-client-manifests.ts \
+RUN --mount=type=bind,source=scripts/pack-next-client-manifests.ts,target=/app/scripts/pack-next-client-manifests.ts \
+    --mount=type=bind,source=src/vibe/working-paths.ts,target=/app/src/vibe/working-paths.ts \
     --mount=type=bind,from=next-deps,source=/app/node_modules/zod,target=/app/node_modules/zod \
-    bun --no-env-file --smol /app/pack-next-client-manifests.ts .next-prod/server/app
+    bun --no-env-file --smol /app/scripts/pack-next-client-manifests.ts .next-prod/server/app
 
 # Keep the final stage as the default for Docker and Compose builds. Bun
 # loads server, task, CLI and migration modules from source at runtime.
 FROM runtime-base AS next
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 VIBE_IMAGE_LAYOUT=true
 ARG VIBE_IMAGE_REVISION
 ENV NEXT_DEPLOYMENT_ID=$VIBE_IMAGE_REVISION
 # The local outreach CLI coordinates its file lock with existing Python runners.

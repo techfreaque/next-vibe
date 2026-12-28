@@ -13,6 +13,7 @@ import { execFileSync } from "node:child_process";
 import { defineEnv } from "next-vibe/env/define-env";
 import { z } from "zod";
 
+import { LOCAL_STATE_DIR } from "../working-paths";
 import { DEFAULT_CHAT_MODEL_ID } from "./ai-stream/constants";
 import { ChatModelId } from "./ai-stream/models";
 
@@ -461,8 +462,8 @@ const filesystemFields = {
     options: ["filesystem", "s3"],
   },
   CHAT_STORAGE_PATH: {
-    schema: z.string().min(1).default("./chat-data"),
-    example: "./chat-data",
+    schema: z.string().min(1).default(`./${LOCAL_STATE_DIR}`),
+    example: `./${LOCAL_STATE_DIR}`,
     comment: "Filesystem path for chat data",
   },
   S3_ENDPOINT: {

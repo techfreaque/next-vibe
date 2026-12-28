@@ -2,13 +2,13 @@
  * Electron Start Repository
  *
  * 1. Compiles main.ts + preload.ts with `bun build --target=node`
- * 2. Launches `electron dist/electron/main.js` (detached)
+ * 2. Launches the compiled Electron entry (detached)
  *
  * The electron process is detached - this call returns once Electron opens.
  * Electron main.ts handles spawning vibe start internally.
  */
 
-import { execSync, spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import path from "node:path";
 
 import { buildPackageRunnerCommand, coreEnv } from "../../../core/env";
@@ -20,6 +20,10 @@ import {
 } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import type { EndpointLogger } from "../../../logger/types";
+import {
+  ELECTRON_COMPILE_ARGS,
+  ELECTRON_COMPILED_DIR,
+} from "../build/constants";
 import type {
   ElectronStartRequestOutput,
   ElectronStartResponseOutput,
@@ -27,7 +31,6 @@ import type {
 import type { ElectronStartT } from "./i18n";
 
 export class ElectronStartRepository {
-  private static readonly ELECTRON_DIR = "src/vibe/platforms/electron";
   static async electronStartRepository(
     data: ElectronStartRequestOutput,
     logger: EndpointLogger,
@@ -45,18 +48,14 @@ export class ElectronStartRepository {
       output.push("");
       output.push("1️⃣  Compiling Electron main + preload...");
       try {
-        execSync(
-          [
-            `bun build ${ElectronStartRepository.ELECTRON_DIR}/main.ts --outdir=dist/electron --target=node --external=electron`,
-            `bun build ${ElectronStartRepository.ELECTRON_DIR}/preload.ts --outdir=dist/electron --target=node --external=electron`,
-          ].join(" && "),
-          {
-            encoding: "utf-8",
-            cwd: process.cwd(),
-            env: { ...process.env },
-          },
+        execFileSync("bun", ELECTRON_COMPILE_ARGS, {
+          encoding: "utf-8",
+          cwd: process.cwd(),
+          env: { ...process.env },
+        });
+        output.push(
+          `   ✅ main.js + preload.js compiled to ${ELECTRON_COMPILED_DIR}/`,
         );
-        output.push("   ✅ main.js + preload.js compiled to dist/electron/");
       } catch (err) {
         const msg = parseError(err).message;
         // `post.errors.server.title` is the definition's declared SERVER_ERROR
@@ -75,7 +74,7 @@ export class ElectronStartRepository {
       output.push("");
       output.push("2️⃣  Launching Electron window...");
 
-      const mainJs = path.resolve("dist/electron/main.js");
+      const mainJs = path.resolve(ELECTRON_COMPILED_DIR, "main.js");
       const electronEnv: NodeJS.ProcessEnv = {
         ...process.env,
         ELECTRON_SPAWN_VIBE_START: data.vibeStart ? "true" : "false",

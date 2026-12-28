@@ -108,10 +108,12 @@ Don't want to run Docker? Point the database at a file instead of a Postgres ser
 
 ```bash
 # In .env - relative or absolute path both work
-DATABASE_URL="file:./data.db"
+DATABASE_URL="file:./chat-data/data.db"
 ```
 
-With a `file:` URL, `vibe dev` runs on embedded PGlite (a WASM Postgres stored in that file) - no Docker, no separate database process, nothing to install. Everything else works the same.
+With a `file:` URL, `vibe dev` runs on embedded PGlite and stores the database in a directory under `chat-data/`. Stop all processes using the database before upgrading a checkout with the old root-level `data.db`. The first upgraded process moves the directory on the same filesystem and verifies that it opens. If both paths contain data or the old database still has a PostgreSQL lock file, startup asks you to resolve the conflict before retrying.
+
+Local builds and caches go under `.tmp/`. Preserve `chat-data/` when cleaning or replacing a checkout.
 
 ---
 
@@ -384,3 +386,5 @@ vibe check
 ---
 
 **Ready to build?** Start creating your first feature!
+
+To check a build or startup for misplaced output, run it from a clean checkout with `bun scripts/check-working-tree.ts <command> [args...]`. Set up dependencies and local configuration first. The check reports any new top-level file or directory outside the two working folders.

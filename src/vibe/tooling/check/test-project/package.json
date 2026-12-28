@@ -5,8 +5,8 @@
   "scripts": {
     "check": "v c",
     "cc": "bun ../../../platforms/cli/vibe-runtime.ts config-create",
-    "check-b": "bun ../../../../../../../.dist/bin/vibe-runtime.js check",
-    "cc-b": "bun ../../../../../../../.dist/bin/vibe-runtime.js config-create",
+    "check-b": "bun ../../../../../.tmp/package/framework/.dist/bin/vibe-runtime.js check",
+    "cc-b": "bun ../../../../../.tmp/package/framework/.dist/bin/vibe-runtime.js config-create",
     "check-r": "v check",
     "cc-r": "v config-create",
     "r-version": "v --version",

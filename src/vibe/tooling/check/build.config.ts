@@ -12,6 +12,7 @@
  *   vibe builder --configPath="src/vibe/tooling/check/build.config.ts"
  */
 
+import { CHECKER_BUILD_DIR } from "../../working-paths";
 import type { BuildConfig } from "../builder/definition";
 import {
   BunBuildTypeEnum,
@@ -21,16 +22,23 @@ import {
 } from "../builder/enum";
 import manifest from "./package";
 
+const ROOT_PACKAGE_FILES = [
+  "check.config.ts",
+  "LICENSING.md",
+  "LICENSE-GPL-3.0",
+  "LICENSE-MIT",
+];
+
 const config: BuildConfig = {
   manifest,
 
-  foldersToClean: [".dist/checker/bin", ".dist/checker/oxlint-plugins"],
+  foldersToClean: [CHECKER_BUILD_DIR],
 
   filesToCompile: [
     // ── Main binary ──────────────────────────────────────────────────────────
     {
       input: "src/vibe/tooling/check/package-cli.ts",
-      output: ".dist/checker/bin/vibe-check.js",
+      output: `${CHECKER_BUILD_DIR}/bin/vibe-check.js`,
       type: BunBuildTypeEnum.EXECUTABLE,
       bunOptions: {
         target: BunTargetEnum.NODE,
@@ -43,7 +51,7 @@ const config: BuildConfig = {
     {
       input:
         "src/vibe/tooling/check/repository/oxlint/plugins/restricted-syntax/src/index.ts",
-      output: ".dist/checker/oxlint-plugins/restricted-syntax.js",
+      output: `${CHECKER_BUILD_DIR}/oxlint-plugins/restricted-syntax.js`,
       type: BunBuildTypeEnum.MODULE,
       bunOptions: {
         target: BunTargetEnum.NODE,
@@ -54,7 +62,7 @@ const config: BuildConfig = {
     {
       input:
         "src/vibe/tooling/check/repository/oxlint/plugins/jsx-capitalization/src/index.ts",
-      output: ".dist/checker/oxlint-plugins/jsx-capitalization.js",
+      output: `${CHECKER_BUILD_DIR}/oxlint-plugins/jsx-capitalization.js`,
       type: BunBuildTypeEnum.MODULE,
       bunOptions: {
         target: BunTargetEnum.NODE,
@@ -65,7 +73,7 @@ const config: BuildConfig = {
     {
       input:
         "src/vibe/tooling/check/repository/oxlint/plugins/i18n/src/index.ts",
-      output: ".dist/checker/oxlint-plugins/i18n.js",
+      output: `${CHECKER_BUILD_DIR}/oxlint-plugins/i18n.js`,
       type: BunBuildTypeEnum.MODULE,
       bunOptions: {
         target: BunTargetEnum.NODE,
@@ -76,7 +84,7 @@ const config: BuildConfig = {
     {
       input:
         "src/vibe/tooling/check/repository/oxlint/plugins/boilerplate/src/index.ts",
-      output: ".dist/checker/oxlint-plugins/boilerplate.js",
+      output: `${CHECKER_BUILD_DIR}/oxlint-plugins/boilerplate.js`,
       type: BunBuildTypeEnum.MODULE,
       bunOptions: {
         target: BunTargetEnum.NODE,
@@ -87,7 +95,7 @@ const config: BuildConfig = {
     {
       input:
         "src/vibe/tooling/check/repository/oxlint/plugins/vibe-boundary/src/index.ts",
-      output: ".dist/checker/oxlint-plugins/vibe-boundary.js",
+      output: `${CHECKER_BUILD_DIR}/oxlint-plugins/vibe-boundary.js`,
       type: BunBuildTypeEnum.MODULE,
       bunOptions: {
         target: BunTargetEnum.NODE,
@@ -100,38 +108,45 @@ const config: BuildConfig = {
   filesOrFoldersToCopy: [
     {
       input: "src/vibe/tooling/check/README.md",
-      output: ".dist/checker/README.md",
+      output: `${CHECKER_BUILD_DIR}/README.md`,
     },
-    { input: "src/LICENSE", output: ".dist/checker/LICENSE" },
-    { input: "check.config.ts", output: ".dist/checker/check.config.ts" },
+    { input: "src/vibe/LICENSE", output: `${CHECKER_BUILD_DIR}/LICENSE` },
+    {
+      input: "src/vibe/LICENSE",
+      output: `${CHECKER_BUILD_DIR}/src/vibe/LICENSE`,
+    },
+    ...ROOT_PACKAGE_FILES.map((input) => ({
+      input,
+      output: `${CHECKER_BUILD_DIR}/${input}`,
+    })),
     {
       input: "src/vibe/tooling/check/config/types.ts",
-      output: ".dist/checker/system/tooling/check/config/types.ts",
+      output: `${CHECKER_BUILD_DIR}/system/tooling/check/config/types.ts`,
     },
     {
       input: "src/vibe/tooling/check/repository/oxlint/types.ts",
-      output: ".dist/checker/system/tooling/check/repository/oxlint/types.ts",
+      output: `${CHECKER_BUILD_DIR}/system/tooling/check/repository/oxlint/types.ts`,
     },
     {
       input: "src/vibe/tooling/check/definition.ts",
-      output: ".dist/checker/src/vibe-check/definition.ts",
+      output: `${CHECKER_BUILD_DIR}/src/vibe-check/definition.ts`,
     },
     {
       input: "src/vibe/tooling/check/repository/repository.ts",
-      output: ".dist/checker/src/vibe-check/repository.ts",
+      output: `${CHECKER_BUILD_DIR}/src/vibe-check/repository.ts`,
     },
     {
       input: "src/vibe/tooling/check/config/definition.ts",
-      output: ".dist/checker/src/config/definition.ts",
+      output: `${CHECKER_BUILD_DIR}/src/config/definition.ts`,
     },
     {
       input: "src/vibe/tooling/check/config/types.ts",
-      output: ".dist/checker/src/config/types.ts",
+      output: `${CHECKER_BUILD_DIR}/src/config/types.ts`,
     },
   ],
 
   npmPackage: {
-    outputDir: ".dist/checker",
+    outputDir: CHECKER_BUILD_DIR,
     name: manifest.name,
     description: manifest.description,
     // No "./" prefix: npm 12 drops bin entries that start with "./" on publish.
@@ -142,9 +157,9 @@ const config: BuildConfig = {
       "oxlint-plugins/",
       "system/",
       "src/",
-      "check.config.ts",
       "README.md",
       "LICENSE",
+      ...ROOT_PACKAGE_FILES,
     ],
     exports: {
       "./tooling/check/config/types": "./system/tooling/check/config/types.ts",

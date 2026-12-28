@@ -55,6 +55,14 @@ ha/edge-dns/zone.records.local
 scripts/ha-fleet.local.conf
 scratchpad
 .tmp
+/chat-data
+/data
+/data.db
+/data.db.pg
+/data.hermes.db
+/data.hermes.db.pg
+/.vibe.session
+/.vibe.key
 
 # Vercel
 .vercel

@@ -49,6 +49,10 @@ import { createNextjsFormatter } from "../../../logger/formatters";
 import type { EndpointLogger } from "../../../logger/types";
 import { applyResponseIdentityCookies } from "../../../platforms/web/middleware/utils";
 import { readLeadFailureTimingHeader } from "../../../realtime/core/proxy-timing";
+import {
+  TANSTACK_ROUTER_TMP_DIR,
+  TANSTACK_WORK_DIR,
+} from "../../../working-paths";
 import type { BuildProfile, FileToCompile } from "../definition";
 import { ViteBuildTypeEnum } from "../enum";
 import type { scopedTranslation } from "../i18n";
@@ -1163,13 +1167,17 @@ class ViteCompiler {
               `${srcDir}/vibe/platforms/web/frameworks/tanstack-start/production-server.ts`,
             ),
           },
-          router: { enableRouteTreeFormatting: false },
+          router: {
+            enableRouteTreeFormatting: false,
+            tmpDir: TANSTACK_ROUTER_TMP_DIR,
+          },
           // server-only is handled by our server-only-trace plugin (not TanStack's importProtection)
           // so we get importer info in the error message instead of a generic proxy mock.
         }),
         react(),
         nitro({
           preset: "bun",
+          buildDir: resolve(ROOT_DIR, TANSTACK_WORK_DIR, "nitro-build"),
           // Next gzips every asset it serves. Ship .gz/.br next to each
           // public file; Nitro's static handler picks one by Accept-Encoding.
           compressPublicAssets: { gzip: true, brotli: true },
@@ -1750,12 +1758,21 @@ class ViteCompiler {
             srcDirectory,
             // Generated routes work directly from the generator's output.
             // Formatting the entire tree blocks dev requests during route edits.
-            router: { enableRouteTreeFormatting: false },
+            router: {
+              enableRouteTreeFormatting: false,
+              tmpDir: TANSTACK_ROUTER_TMP_DIR,
+            },
             // server-only is handled by our server-only-trace plugin (not TanStack's importProtection)
             // so we get importer info in the error message instead of a generic proxy mock.
           }),
           react(),
-          nitro(),
+          nitro({
+            buildDir: resolve(
+              ROOT_DIR,
+              TANSTACK_WORK_DIR,
+              `nitro-${String(publicPort ?? port ?? 3001)}`,
+            ),
+          }),
           ...(watchSources
             ? []
             : [
@@ -2680,7 +2697,8 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
         // Use the public port so an internal fallback or restart keeps its cache.
         cacheDir: resolve(
           ROOT_DIR,
-          `node_modules/.vite-tanstack-${String(publicPort ?? port ?? 3001)}`,
+          TANSTACK_WORK_DIR,
+          `vite-${String(publicPort ?? port ?? 3001)}`,
         ),
         logLevel: "info",
         build,

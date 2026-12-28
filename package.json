@@ -58,14 +58,23 @@
     "url": "https://github.com/techfreaque/next-vibe.git"
   },
   "bin": {
-    "vibe": "./.dist/bin/vibe-runtime.js"
+    "vibe": ".dist/bin/vibe-runtime.js"
   },
   "files": [
     "check.config.ts",
+    "LICENSING.md",
     "LICENSE-MIT",
     "LICENSE-GPL-3.0",
-    ".dist/**/*",
-    "src/vibe/**/*"
+    ".dist/",
+    "src/vibe/",
+    "!src/vibe/**/.tmp",
+    "!src/vibe/**/chat-data",
+    "!src/vibe/**/.env*",
+    "!src/vibe/**/.mcp.json",
+    "!src/vibe/**/.cursor/mcp.json",
+    "!src/vibe/**/.vscode/mcp.json",
+    "!src/vibe/**/data.db",
+    "!src/vibe/**/data.db.pg"
   ],
   "type": "module",
   "main": "./.dist/bin/vibe-runtime.js",

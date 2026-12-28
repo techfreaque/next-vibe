@@ -4,12 +4,14 @@ import { z } from "zod";
 
 import { defineEnv } from "../env/define-env";
 import { requireTestPreload } from "../tooling/testing/production-guard.mjs";
+import {
+  ATLAS_DB_PATH,
+  DEFAULT_ATLAS_DB_URL,
+  EXAMPLE_HERMES_DB_URL,
+} from "../working-paths";
 import { resolveEffectiveDatabaseUrl } from "./effective-url";
 
 requireTestPreload();
-
-/** Fresh clones run on embedded PGlite: no Docker, no Postgres server. */
-const DEFAULT_DATABASE_URL = "file:./data.db";
 
 export const {
   env: databaseEnv,
@@ -21,24 +23,22 @@ export const {
       const raw =
         typeof v === "string"
           ? v
-          : (process.env["DATABASE_URL"] ?? DEFAULT_DATABASE_URL);
+          : (process.env["DATABASE_URL"] ?? DEFAULT_ATLAS_DB_URL);
       const effective = resolveEffectiveDatabaseUrl(raw);
       if (effective !== raw) {
         // Keep child processes / raw process.env readers on the same DB.
         process.env["DATABASE_URL"] = effective;
       }
       return effective;
-    }, z.string().url().default(DEFAULT_DATABASE_URL)),
-    example: DEFAULT_DATABASE_URL,
-    comment:
-      "Database connection URL. Default: embedded PGlite in ./data.db, no Docker or Postgres server needed. Any Postgres works too, e.g. postgres://postgres:postgres@localhost:5432/postgres (docker-compose-dev.yml starts one).",
+    }, z.string().url().default(DEFAULT_ATLAS_DB_URL)),
+    example: DEFAULT_ATLAS_DB_URL,
+    comment: `Database connection URL. Default: embedded PGlite in ./${ATLAS_DB_PATH}, no Docker or Postgres server needed. Any Postgres works too, e.g. postgres://postgres:postgres@localhost:5432/postgres (docker-compose-dev.yml starts one).`,
     sensitive: true,
   },
   HERMES_DATABASE_URL: {
     schema: z.string().optional(),
-    example: "file:./data.hermes.db",
-    comment:
-      "Hermes (--hermes / --preview) database URL. Overrides DATABASE_URL in Hermes mode so Hermes never shares Atlas's PGlite. Unset: Hermes docker Postgres on PREVIEW_DB_PORT (docker-compose.preview.yml). Set to a file: URL (e.g. file:./data.hermes.db) for an isolated PGlite without Docker.",
+    example: EXAMPLE_HERMES_DB_URL,
+    comment: `Hermes (--hermes / --preview) database URL. Overrides DATABASE_URL in Hermes mode so Hermes never shares Atlas's PGlite. Unset: Hermes docker Postgres on PREVIEW_DB_PORT (docker-compose.preview.yml). Set to a file: URL (e.g. ${EXAMPLE_HERMES_DB_URL}) for an isolated PGlite without Docker.`,
     sensitive: true,
   },
   PREVIEW_DB_PORT: {

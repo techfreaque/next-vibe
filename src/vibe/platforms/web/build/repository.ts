@@ -22,6 +22,7 @@ import { VibeMode } from "../../../env/env-util";
 import type { EndpointLogger } from "../../../logger/types";
 import { scopedTranslation as builderScopedTranslation } from "../../../tooling/builder/i18n";
 import { withRuntimeEnvPlaceholders } from "../../cli/runtime/runtime-env-placeholders";
+import { NEXT_PROD_DIST_DIR } from "../../../working-paths";
 import { ServerFramework } from "../enum";
 import { resolveBuildNodeOptions } from "../node-options";
 import { readPidFilePort, VIBE_START_PID_FILE } from "../pid";
@@ -139,7 +140,7 @@ export class BuildRepository {
           env: withRuntimeEnvPlaceholders({
             ...process.env,
             NODE_ENV: "production",
-            NEXT_DIST_DIR: ".next-prod",
+            NEXT_DIST_DIR: NEXT_PROD_DIST_DIR,
             // Caller's NODE_OPTIONS --max-old-space-size wins (Dockerfile sets it);
             // otherwise derive a cgroup-aware default (up to 16 GB; 10 GB OOMed with the fr locale).
             NODE_OPTIONS: resolveBuildNodeOptions(process.env.NODE_OPTIONS),

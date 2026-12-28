@@ -34,9 +34,11 @@ function isAlive(pid: number): boolean {
 }
 
 /** A host that still runs on the old port is asked there until it ends. */
-export function pglitePort(stateDir: string): number {
-  const port = hashedPort(stateDir);
-  const host = readHostHeartbeat(stateDir);
+export function pglitePort(identity: string, stateDir = identity): number {
+  const port = hashedPort(identity);
+  const host =
+    readHostHeartbeat(stateDir) ??
+    (stateDir === identity ? null : readHostHeartbeat(identity));
   return host?.port === port + TO_OLD_PORT && isAlive(host.pid)
     ? host.port
     : port;

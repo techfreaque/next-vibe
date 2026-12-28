@@ -150,7 +150,7 @@ vibe create-user --email=john@example.com --output=json
 
 CLI authentication flow:
 
-1. Check `.vibe.session` file (from login/signup)
+1. Check `chat-data/cli/session.json` (from login/signup)
 2. If no session, check `VIBE_ADMIN_USER_EMAIL` env var and authenticate from DB
 3. If `VIBE_ADMIN_USER_EMAIL` is empty, create public user with new lead
 4. If email is set but user not found in DB, return error

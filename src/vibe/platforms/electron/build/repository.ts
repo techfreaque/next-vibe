@@ -3,15 +3,15 @@
  *
  * 1. Optionally runs vibe build (Next.js + migrations)
  * 2. Compiles main.ts + preload.ts with `bun build --target=node --external=electron`
- * 3. Stages compiled files into dist/electron-stage/ with a clean package.json
- *    (no dependencies) to avoid electron-builder's bun workspace traversal bug,
- *    which walks up to the project root and chokes on dev-only packages.
+ * 3. Stages compiled files and a minimal package.json under the installer build directory.
  * 4. Runs electron-builder from the stage dir to produce the final binary.
  */
 
-import { execSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, execSync } from "node:child_process";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+
+import { z } from "zod";
 
 import { coreEnv, getPackageRunner } from "../../../core/env";
 import type { ResponseType } from "../../../core/route/response.schema";
@@ -22,7 +22,13 @@ import {
 } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import type { EndpointLogger } from "../../../logger/types";
+import { INSTALLER_BUILD_DIR } from "../../../working-paths";
 import { buildInstallerApp } from "../installer/build";
+import {
+  ELECTRON_COMPILE_ARGS,
+  ELECTRON_COMPILED_DIR,
+  ELECTRON_DIR,
+} from "./constants";
 import type {
   ElectronBuildRequestOutput,
   ElectronBuildResponseOutput,
@@ -30,10 +36,9 @@ import type {
 import type { ElectronBuildT } from "./i18n";
 
 export class ElectronBuildRepository {
-  private static readonly ELECTRON_DIR = "src/vibe/platforms/electron";
-  private static readonly STAGE_DIR = "dist/electron-stage";
-  // Defer cwd resolution to runtime - prevents Turbopack from statically
-  // resolving path.join(cwd, STAGE_DIR) to project root and globbing 12k files
+  private static readonly STAGE_DIR = `${INSTALLER_BUILD_DIR}/electron-stage`;
+  private static readonly RELEASE_DIR = `${INSTALLER_BUILD_DIR}/electron-release`;
+  // Resolve cwd at runtime so Turbopack does not glob the repository.
   private static cwd(): string {
     return process.cwd();
   }
@@ -92,18 +97,14 @@ export class ElectronBuildRepository {
       output.push("");
       output.push("2️⃣  Compiling Electron main + preload...");
       try {
-        execSync(
-          [
-            `bun build ${ElectronBuildRepository.ELECTRON_DIR}/main.ts --outdir=dist/electron --target=node --external=electron`,
-            `bun build ${ElectronBuildRepository.ELECTRON_DIR}/preload.ts --outdir=dist/electron --target=node --external=electron`,
-          ].join(" && "),
-          {
-            encoding: "utf-8",
-            cwd: ElectronBuildRepository.cwd(),
-            env: { ...process.env },
-          },
+        execFileSync("bun", ELECTRON_COMPILE_ARGS, {
+          encoding: "utf-8",
+          cwd: ElectronBuildRepository.cwd(),
+          env: { ...process.env },
+        });
+        output.push(
+          `   ✅ main.js + preload.js compiled to ${ELECTRON_COMPILED_DIR}/`,
         );
-        output.push("   ✅ main.js + preload.js compiled to dist/electron/");
       } catch (err) {
         const msg = parseError(err).message;
         output.push(`   ❌ Compilation failed: ${msg}`);
@@ -114,11 +115,7 @@ export class ElectronBuildRepository {
         });
       }
 
-      // Step 3: prepare staging directory
-      // electron-builder with bun workspaces walks up from the app dir to find
-      // the workspace root, then traverses all node_modules - including dev deps
-      // that are hoisted but not in their expected locations. By staging into a
-      // clean dir with an empty dependencies object, we bypass that entirely.
+      // Stage without dependencies so electron-builder skips workspace traversal.
       output.push("");
       output.push("3️⃣  Preparing staging directory...");
       const stageDir = path.join(
@@ -131,17 +128,15 @@ export class ElectronBuildRepository {
       // Copy compiled Electron files and icon into stage
       const stageAssetsDir = path.join(stageDir, "assets");
       mkdirSync(stageAssetsDir, { recursive: true });
-      execSync(
-        `cp dist/electron/main.js dist/electron/preload.js ${stageElectronDir}/`,
-        {
-          cwd: ElectronBuildRepository.cwd(),
-        },
-      );
-      execSync(
-        `cp ${ElectronBuildRepository.ELECTRON_DIR}/assets/icon.png ${stageAssetsDir}/`,
-        {
-          cwd: ElectronBuildRepository.cwd(),
-        },
+      for (const file of ["main.js", "preload.js"]) {
+        copyFileSync(
+          path.join(ELECTRON_COMPILED_DIR, file),
+          path.join(stageElectronDir, file),
+        );
+      }
+      copyFileSync(
+        path.join(ELECTRON_DIR, "assets", "icon.png"),
+        path.join(stageAssetsDir, "icon.png"),
       );
 
       // Minimal package.json - no dependencies so electron-builder skips traversal.
@@ -162,9 +157,13 @@ export class ElectronBuildRepository {
 
       // Write electron-builder config into stage with absolute icon path so it
       // resolves correctly when electron-builder runs with --projectDir.
-      const electronVersion = JSON.parse(
-        readFileSync("node_modules/electron/package.json", "utf-8"),
-      ).version as string;
+      const electronVersion = z
+        .object({ version: z.string() })
+        .parse(
+          JSON.parse(
+            readFileSync("node_modules/electron/package.json", "utf-8"),
+          ),
+        ).version;
       const platformFlags =
         ElectronBuildRepository.PLATFORM_FLAG[data.target] ?? "";
       const builderConfig = {
@@ -172,7 +171,9 @@ export class ElectronBuildRepository {
         productName: "Unbottled",
         copyright: "Copyright © 2024 Max Brandstätter",
         electronVersion,
-        directories: { output: path.resolve("dist/electron-release") },
+        directories: {
+          output: path.resolve(ElectronBuildRepository.RELEASE_DIR),
+        },
         asar: true,
         npmRebuild: false,
         files: [
@@ -226,7 +227,9 @@ export class ElectronBuildRepository {
           env: { ...process.env },
           stdio: ["ignore", process.stderr, "inherit"],
         });
-        output.push("   ✅ Electron app packaged → dist/electron-release/");
+        output.push(
+          `   ✅ Electron app packaged → ${ElectronBuildRepository.RELEASE_DIR}/`,
+        );
       } catch (err) {
         const msg = parseError(err).message;
         output.push(`   ❌ electron-builder failed: ${msg}`);

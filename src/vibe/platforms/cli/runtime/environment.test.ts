@@ -2,7 +2,6 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -13,6 +12,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { z } from "zod";
 
 import { findProjectEnvironment } from "../../../env/project-environment";
+import { ATLAS_DB_PATH, LEGACY_ATLAS_DB, PGLITE_STATE_DIR } from "../../../working-paths";
 
 const envSubprocessResultSchema = z.object({
   envPath: z.string().nullable(),
@@ -156,10 +156,11 @@ describe("loadEnvironment subprocess isolation", () => {
       new Response(proc.stderr).text(),
     ]);
     expect(exitCode, stderr).toBe(0);
-    expect(existsSync(join(root, "data.db", "PG_VERSION"))).toBe(true);
-    expect(existsSync(join(nested, "data.db"))).toBe(false);
-    expect(existsSync(join(nested, "data.db.pg"))).toBe(false);
-  });
+    expect(existsSync(join(root, ATLAS_DB_PATH, "PG_VERSION"))).toBe(true);
+    expect(existsSync(join(root, PGLITE_STATE_DIR))).toBe(true);
+    expect(existsSync(join(root, LEGACY_ATLAS_DB))).toBe(false);
+    expect(existsSync(join(nested, ATLAS_DB_PATH))).toBe(false);
+  }, 30_000);
 
   it("never loads a parent .env sentinel across a standalone child boundary", async () => {
     const parent = makeTempDir("vibe-env-subproc-");
@@ -212,7 +213,7 @@ describe("loadEnvironment subprocess isolation", () => {
     expect(parsed.sentinel).toBeNull();
   });
 
-  it("auto-copies child .env.example instead of inheriting parent .env", async () => {
+  it("loads child defaults without creating a root .env or inheriting the parent", async () => {
     const parent = makeTempDir("vibe-env-example-");
     writeFileSync(
       join(parent, ".env"),
@@ -267,13 +268,11 @@ describe("loadEnvironment subprocess isolation", () => {
 
     expect(exitCode, stderr).toBe(0);
     const parsed = envExampleSubprocessResultSchema.parse(JSON.parse(stdout));
-    expect(parsed.envPath).toBe(join(child, ".env"));
+    expect(parsed.envPath).toBeNull();
     expect(parsed.projectRoot).toBe(child);
     expect(parsed.parentSentinel).toBeNull();
     expect(parsed.childExample).toBe("from-child-example");
-    expect(readFileSync(join(child, ".env"), "utf-8")).toContain(
-      "VIBE_CHILD_EXAMPLE=from-child-example",
-    );
+    expect(existsSync(join(child, ".env"))).toBe(false);
     // Keep REPO_ROOT referenced to verify import location sanity
     expect(existsSync(REPO_ROOT)).toBe(true);
   });

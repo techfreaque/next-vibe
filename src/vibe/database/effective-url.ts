@@ -13,13 +13,13 @@
  * both import it without a cycle. Idempotent: resolving an already-resolved
  * URL returns the same value.
  */
-import { isAbsolute, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
 
 import { z } from "zod";
 
 import { cliArgs, isPreviewMode } from "../env/detect";
 import { findProjectEnvironment } from "../env/project-environment";
+import { projectPgliteUrl } from "./pglite-location";
 
 export const DEFAULT_PREVIEW_DB_PORT = "5433";
 const HERMES_DB_NAME = "hermes";
@@ -35,24 +35,26 @@ export function resolveEffectiveDatabaseUrl(raw: string): string {
     isPreviewMode && !cliArgs.includes("--skip-db-setup")
       ? resolveHermesDatabaseUrl(raw)
       : raw;
+  if (!effective.startsWith("file:")) {
+    return effective;
+  }
+  const located = findProjectEnvironment(process.cwd()).projectRoot;
   if (
-    !effective.startsWith("file:") ||
     effective.startsWith("file:///") ||
     effective.startsWith("file://localhost/")
   ) {
-    return effective;
-  }
-  const path = effective.replace(/^file:(\/\/)?/, "");
-  if (isAbsolute(path)) {
-    return pathToFileURL(path).href;
+    return located ? projectPgliteUrl(effective, located) : effective;
   }
   const projectRoot = z
     .string({
       error:
         "Cannot resolve a relative PGlite DATABASE_URL without a project root. Set an absolute file URL.",
     })
-    .parse(findProjectEnvironment(process.cwd()).projectRoot);
-  return pathToFileURL(resolve(projectRoot, path)).href;
+    .parse(located);
+  return projectPgliteUrl(
+    `file:${resolve(projectRoot, effective.replace(/^file:(\/\/)?/, ""))}`,
+    projectRoot,
+  );
 }
 
 /**

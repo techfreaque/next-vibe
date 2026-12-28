@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 
 import { defineConfig } from "vite";
 
+import { GUARD_WORK_DIR } from "../../working-paths";
+
 export default defineConfig({
   build: {
     lib: {
@@ -11,7 +13,7 @@ export default defineConfig({
       fileName: "index",
       formats: ["es"],
     },
-    outDir: ".dist",
+    outDir: resolve(__dirname, "../../../..", GUARD_WORK_DIR, "build"),
     target: "node18",
     minify: false,
     sourcemap: true,

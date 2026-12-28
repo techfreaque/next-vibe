@@ -1,9 +1,11 @@
 import path from "node:path";
 
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
 
 import { MAX_REQUEST_BODY_BYTES } from "./src/vibe/core/route/body-limit";
 import { proxyTimingHeader } from "./src/vibe/realtime/core/proxy-timing";
+import { NEXT_DEV_DIR, NEXT_PROD_DIST_DIR } from "./src/vibe/working-paths";
 
 type WebpackExternalItem =
   | string
@@ -602,8 +604,13 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-
-  distDir: process.env["NEXT_DIST_DIR"] || ".next",
 };
 
-export default nextConfig;
+export default function getNextConfig(phase: string): NextConfig {
+  return {
+    ...nextConfig,
+    distDir:
+      process.env["NEXT_DIST_DIR"] ||
+      (phase === PHASE_DEVELOPMENT_SERVER ? NEXT_DEV_DIR : NEXT_PROD_DIST_DIR),
+  };
+}

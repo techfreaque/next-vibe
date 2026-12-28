@@ -262,7 +262,7 @@ Package manager: [bun / npm / pnpm]
 
 Built from the [next-vibe](https://github.com/techfreaque/next-vibe) open-source monorepo.
 
-Run `bash scripts/checker-package-smoke.sh` from the monorepo root to verify an existing `.dist/checker` package in a clean npm project. Pass a directory argument to check a different package output.
+Run `bash scripts/checker-package-smoke.sh` from the monorepo root to verify an existing `.tmp/package/checker` package in a clean npm project. Pass a directory argument to check a different package output.
 
 - [Source code](https://github.com/techfreaque/next-vibe/tree/main/src/app/api/%5Blocale%5D/system/check)
 - [Issues](https://github.com/techfreaque/next-vibe/issues)

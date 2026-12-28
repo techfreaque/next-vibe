@@ -29,6 +29,11 @@ import { SeedRepository } from "../../../database/seed/repository";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger } from "../../../logger/types";
 import { VibeCheckRepository } from "../../../tooling/check/repository/repository";
+import {
+  NEXT_PREVIOUS_DIR,
+  NEXT_PROD_DIST_DIR,
+  NEXT_REBUILD_DIR,
+} from "../../../working-paths";
 import { Platform } from "../../platforms";
 import { resolveBuildNodeOptions } from "../node-options";
 import { readPidFilePort, VIBE_START_PID_FILE } from "../pid";
@@ -154,9 +159,9 @@ export class RebuildRepository {
 
       // Step 3: Next.js build to staging dir, then atomic swap
       const cwd = process.cwd();
-      const stagingDir = ".next-rebuild";
-      const prodDir = ".next-prod";
-      const oldDir = ".next-old";
+      const stagingDir = NEXT_REBUILD_DIR;
+      const prodDir = NEXT_PROD_DIST_DIR;
+      const oldDir = NEXT_PREVIOUS_DIR;
 
       const buildOk = await runStep(t("post.steps.nextBuild"), () => {
         const stagingPath = `${cwd}/${stagingDir}`;
@@ -201,7 +206,7 @@ export class RebuildRepository {
           return t("post.steps.buildFailed", { error: detail });
         }
 
-        // Atomic swap: .next-prod → .next-old, .next-rebuild → .next-prod
+        // Swap the staged build into place, retaining the previous build for rollback
         const prodPath = `${cwd}/${prodDir}`;
         const oldPath = `${cwd}/${oldDir}`;
 

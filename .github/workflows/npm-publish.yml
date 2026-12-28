@@ -40,9 +40,6 @@ jobs:
       name: ${{ steps.pkg.outputs.name }}
       version: ${{ steps.pkg.outputs.version }}
 
-    env:
-      PACKAGE_DIR: .dist/checker
-
     steps:
       - name: Checkout code
         id: checkout
@@ -72,7 +69,9 @@ jobs:
         run: cp .env.example .env
 
       - name: Build @next-vibe/checker
-        run: bun src/vibe/platforms/cli/vibe-runtime.ts builder --configPath=src/vibe/tooling/check/build.config.ts --output=json
+        run: |
+          echo "PACKAGE_DIR=$(bun --no-env-file -e 'import { CHECKER_BUILD_DIR } from "./src/vibe/working-paths"; console.log(CHECKER_BUILD_DIR)')" >> "$GITHUB_ENV"
+          bun scripts/check-working-tree.ts bun src/vibe/platforms/cli/vibe-runtime.ts builder --configPath=src/vibe/tooling/check/build.config.ts --output=json
 
       - name: Read package version
         id: pkg

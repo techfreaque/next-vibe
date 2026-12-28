@@ -2,7 +2,12 @@
 set -euo pipefail
 
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-package_dir=$(cd "${1:-"$repo_dir/.dist/checker"}" && pwd)
+if [[ $# -gt 0 ]]; then
+  package_dir=$(cd "$1" && pwd)
+else
+  stage=$(cd "$repo_dir" && bun --no-env-file -e 'import { CHECKER_BUILD_DIR } from "./src/vibe/working-paths"; console.log(CHECKER_BUILD_DIR)')
+  package_dir=$(cd "$repo_dir/$stage" && pwd)
+fi
 cache_dir="$HOME/.cache/checker-smoke"
 mkdir -p "$cache_dir"
 smoke_dir=$(mktemp -d "$cache_dir/next-vibe-checker-smoke.XXXXXXXX")
@@ -44,6 +49,11 @@ process.stderr.write(`Packed ${pack.size} bytes, unpacked ${pack.unpackedSize} b
 process.stdout.write(pack.filename);
 NODE
 )
+test "$(tar -xOf "$pack_dir/$tarball" package/package.json | node -p 'JSON.parse(require("node:fs").readFileSync(0)).license')" = 'MIT AND GPL-3.0-only'
+for name in LICENSING.md LICENSE-GPL-3.0 LICENSE-MIT src/vibe/LICENSE; do
+  tar -xOf "$pack_dir/$tarball" "package/$name" | cmp - "$repo_dir/$name"
+done
+tar -xOf "$pack_dir/$tarball" package/LICENSE | cmp - "$repo_dir/src/vibe/LICENSE"
 
 # Run the checker the way npm users do: Node only. CI installs Bun to build the
 # package, so hide every PATH entry that provides a bun executable.

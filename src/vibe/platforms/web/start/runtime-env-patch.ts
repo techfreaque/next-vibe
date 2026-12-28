@@ -9,12 +9,12 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve as resolvePath, sep } from "node:path";
 
 import type { EndpointLogger } from "../../../logger/types";
+import { NEXT_PROD_DIST_DIR } from "../../../working-paths";
 import {
   RUNTIME_ENV_SENTINEL_PREFIX,
   runtimeEnvPlaceholder,
 } from "../../cli/runtime/runtime-env-placeholders";
 
-const NEXT_BUILD_DIR = ".next-prod";
 /**
  * Optional list of the bundle files that carry a sentinel, one path per line
  * relative to the build directory, written by an image build after `next
@@ -168,7 +168,7 @@ export function replaceRuntimeEnvSentinels(
  */
 export async function patchRuntimeEnvPlaceholders(
   logger: EndpointLogger,
-  buildDir = NEXT_BUILD_DIR,
+  buildDir = NEXT_PROD_DIST_DIR,
 ): Promise<void> {
   if (!existsSync(buildDir)) {
     return;

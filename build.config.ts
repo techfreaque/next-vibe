@@ -2,7 +2,7 @@
  * Build Configuration for next-vibe
  *
  * This config is used with `vibe builder` to build the CLI for npm distribution.
- * The root package.json is used for npm publishing (not generated).
+ * Stages the publishable package using the root package.json.
  *
  * Usage:
  *   vibe builder                              # Uses default build.config.ts
@@ -17,13 +17,12 @@ import {
   SourcemapModeEnum,
 } from "next-vibe/tooling/builder/enum";
 import type { BuildConfig } from "next-vibe/tooling/builder/repository";
+import { PACKAGE_BUILD_DIR } from "next-vibe/working-paths";
 
-// ssh2's native cpu-features.node binding can never be bundled into JS output -
-// same reason next.config.ts's serverExternalPackages excludes it for webpack.
-// Any Bun.build() target that transitively reaches ssh2 (vibe-runtime.ts for
-// real; the oxlint plugins via their check.config.ts dynamic require, which
-// pulls in a large swath of the codebase) must externalize it too, or the
-// build fails trying to resolve the .node file as a JS module.
+// Keep the bundle paths declared by the npm manifest inside the staging root.
+const PACKAGE_BUNDLES_DIR = `${PACKAGE_BUILD_DIR}/.dist`;
+
+// Bun cannot bundle ssh2's native bindings into the CLI or its plugins.
 const NATIVE_BINDING_EXTERNALS = ["ssh2", "cpu-features"];
 
 // The vibe-frame bundles run on third-party pages, where there is no `process`.
@@ -35,24 +34,17 @@ const BROWSER_EMBED_DEFINE = {
 };
 
 const config: BuildConfig = {
-  // Sequential, not parallel. Evidence: two separate Docker (Linux) builds, same
-  // config, same ssh2/cpu-features externals fix applied - one run failed on
-  // .dist/oxlint-plugins/i18n.js, the next on jsx-capitalization.js instead, with
-  // no error text surviving to the log either time. Different file each run
-  // despite identical inputs is the signature of a genuine race in concurrent
-  // in-process Bun.build() calls, not a per-file config gap - each file builds
-  // reliably alone or as a separate OS process. Sequential compilation removes
-  // the race entirely; the cost is a few extra seconds across 7 small/medium files.
+  // In-process Bun compilation is sequential for stable bundle output.
   parallel: false,
 
   // Folders to clean before building
-  foldersToClean: [".dist"],
+  foldersToClean: [PACKAGE_BUILD_DIR],
 
   // Build the CLI as an executable using Bun
   filesToCompile: [
     {
       input: "src/vibe/platforms/cli/vibe-runtime.ts",
-      output: ".dist/bin/vibe-runtime.js",
+      output: `${PACKAGE_BUNDLES_DIR}/bin/vibe-runtime.js`,
       type: BunBuildTypeEnum.EXECUTABLE,
       modulesToExternalize: [
         // React/Next.js should be peer dependencies
@@ -84,7 +76,7 @@ const config: BuildConfig = {
     {
       input:
         "src/vibe/tooling/check/repository/oxlint/plugins/restricted-syntax/src/index.ts",
-      output: ".dist/oxlint-plugins/restricted-syntax.js",
+      output: `${PACKAGE_BUNDLES_DIR}/oxlint-plugins/restricted-syntax.js`,
       type: BunBuildTypeEnum.MODULE,
       modulesToExternalize: NATIVE_BINDING_EXTERNALS,
       bunOptions: {
@@ -92,13 +84,12 @@ const config: BuildConfig = {
         sourcemap: SourcemapModeEnum.NONE,
         format: OutputFormatEnum.ESM,
         minify: false,
-        external: NATIVE_BINDING_EXTERNALS,
       },
     },
     {
       input:
         "src/vibe/tooling/check/repository/oxlint/plugins/jsx-capitalization/src/index.ts",
-      output: ".dist/oxlint-plugins/jsx-capitalization.js",
+      output: `${PACKAGE_BUNDLES_DIR}/oxlint-plugins/jsx-capitalization.js`,
       type: BunBuildTypeEnum.MODULE,
       modulesToExternalize: NATIVE_BINDING_EXTERNALS,
       bunOptions: {
@@ -111,7 +102,7 @@ const config: BuildConfig = {
     {
       input:
         "src/vibe/tooling/check/repository/oxlint/plugins/i18n/src/index.ts",
-      output: ".dist/oxlint-plugins/i18n.js",
+      output: `${PACKAGE_BUNDLES_DIR}/oxlint-plugins/i18n.js`,
       type: BunBuildTypeEnum.MODULE,
       modulesToExternalize: NATIVE_BINDING_EXTERNALS,
       bunOptions: {
@@ -172,13 +163,16 @@ const config: BuildConfig = {
     { ...tanstackBuildConfig, disabled: true },
   ],
 
-  // Files or folders to copy after compilation
+  // Stage the manifest after the files it references.
   filesOrFoldersToCopy: [
-    { input: "README.md", output: ".dist/README.md" },
-    { input: "LICENSING.md", output: ".dist/LICENSING.md" },
-    { input: "LICENSE-MIT", output: ".dist/LICENSE-MIT" },
-    { input: "LICENSE-GPL-3.0", output: ".dist/LICENSE-GPL-3.0" },
-  ],
+    "README.md",
+    "LICENSING.md",
+    "LICENSE-MIT",
+    "LICENSE-GPL-3.0",
+    "check.config.ts",
+    "src/vibe",
+    "package.json",
+  ].map((input) => ({ input, output: `${PACKAGE_BUILD_DIR}/${input}` })),
 };
 
 export default config;

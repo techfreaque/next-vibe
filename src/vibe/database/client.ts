@@ -1,7 +1,6 @@
 import "server-only";
 
 import { existsSync, mkdirSync } from "node:fs";
-import { resolve as resolvePath } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Worker } from "node:worker_threads";
@@ -14,6 +13,7 @@ import type { Pool } from "pg";
 import { defaultLocale } from "../core/i18n/core/config";
 import { parseError } from "../core/utils/parse-error";
 import { processManagesShutdown } from "../core/utils/process-shutdown";
+import { findProjectEnvironment } from "../env/project-environment";
 import { createLogger } from "../logger/create-logger";
 import { serverFileLog } from "../logger/file";
 import type { LoggerMetadata } from "../logger/types";
@@ -44,11 +44,16 @@ import {
   readHostHeartbeat,
   startHostHeartbeat,
 } from "./pglite-host";
-import { pglitePort } from "./pglite-port";
+import {
+  pgliteDataPath,
+  pglitePortIdentity,
+  pgliteStatePath,
+} from "./pglite-location";
 import {
   observePgliteQueryFailures,
   PglitePoolClient,
 } from "./pglite-pool-client";
+import { pglitePort } from "./pglite-port";
 import {
   APP_POOL_KEY,
   createStandardPool,
@@ -116,38 +121,23 @@ const pgliteLogger = createLogger(
 
 // ─── Path helpers ─────────────────────────────────────────────────────────────
 
-/**
- * Convert a DATABASE_URL (`file:./rel`, `file:///abs`, or a malformed
- * `file://./rel` / `file://C:\abs`) to an OS path. Only well-formed absolute
- * file URLs go through fileURLToPath, which throws on anything else.
- */
-function pgliteUrlToOsPath(url: string): string {
-  if (url.startsWith("file:///") || url.startsWith("file://localhost/")) {
-    return fileURLToPath(url);
-  }
-  return url.replace(/^file:(\/\/)?/, "");
-}
+const databaseProjectRoot =
+  findProjectEnvironment(process.cwd()).projectRoot ?? process.cwd();
 
 function resolvePgliteUrl(url: string): string {
-  return pathToFileURL(resolvePath(pgliteUrlToOsPath(url))).href;
+  return pathToFileURL(pgliteDataPath(url)).href;
 }
 
-/**
- * Return the state DIRECTORY for PGlite. Created alongside the data dir;
- * currently unused for ownership (that's TCP-port-bind based, see above)
- * but kept for the port-hash namespace and heal/reset bookkeeping.
- */
-function getPgliteSocketDir(dbUrl: string): string {
-  return `${resolvePath(pgliteUrlToOsPath(dbUrl))}.pg`;
+function getPgliteStateDir(dbUrl: string): string {
+  return pgliteStatePath(pgliteDataPath(dbUrl), databaseProjectRoot);
 }
 
-/**
- * Deterministic TCP loopback port for the wire-protocol proxy, derived from
- * the resolved data-dir path so every process pointed at the same
- * DATABASE_URL agrees on it without a discovery round-trip.
- */
 function getPglitePort(dbUrl: string): number {
-  return pglitePort(getPgliteSocketDir(dbUrl));
+  const identity = pglitePortIdentity(
+    pgliteDataPath(dbUrl),
+    databaseProjectRoot,
+  );
+  return pglitePort(identity, getPgliteStateDir(dbUrl));
 }
 
 // ─── Pool factory ─────────────────────────────────────────────────────────────
@@ -273,7 +263,7 @@ function createSocketPool(
             delayMs,
             // A blocked host accepts no connection; its heartbeat says so.
             ...describePgliteHost(
-              diagnosePgliteHost(getPgliteSocketDir(resolvedUrl), port),
+              diagnosePgliteHost(getPgliteStateDir(resolvedUrl), port),
             ),
           },
         );
@@ -447,7 +437,7 @@ async function hostPgliteInWorker(
   selfHeal: boolean,
 ): Promise<boolean> {
   const { Worker } = await import("node:worker_threads");
-  const stateDir = getPgliteSocketDir(resolvedUrl);
+  const stateDir = getPgliteStateDir(resolvedUrl);
   const startedAt = Date.now();
   const worker = new Worker(PGLITE_WORKER_URL, {
     workerData: {
@@ -604,7 +594,7 @@ async function ensurePgliteOwner(
         return;
       }
       const { servePgliteOn } = await import("./pglite-server");
-      const stateDir = getPgliteSocketDir(resolvedUrl);
+      const stateDir = getPgliteStateDir(resolvedUrl);
       const preferred = isPreferredPgliteHost();
       const { claimed, tookOver } = await claimPgliteHostPort(
         port,
@@ -754,7 +744,7 @@ export async function prepareDevPgliteHost(): Promise<void> {
     await ensurePgliteOwner(port, resolvedUrl, "startup");
     return undefined;
   }
-  const stateDir = getPgliteSocketDir(resolvedUrl);
+  const stateDir = getPgliteStateDir(resolvedUrl);
   const heartbeat = readHostHeartbeat(stateDir);
   if (engine && (heartbeat?.pid !== process.pid || !heartbeat.preferred)) {
     globalThis.__vibePgliteStopHeartbeat?.();
@@ -811,7 +801,7 @@ export const pgliteReady: Promise<Error | undefined> = isPglite
 
 if (isPglite) {
   const resolvedUrl = resolvePgliteUrl(DATABASE_URL);
-  const socketDir = getPgliteSocketDir(DATABASE_URL);
+  const socketDir = getPgliteStateDir(DATABASE_URL);
   const port = getPglitePort(DATABASE_URL);
 
   // Ensure the state directory exists (heal/reset bookkeeping lives here).

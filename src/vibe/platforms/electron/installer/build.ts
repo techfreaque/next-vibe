@@ -24,10 +24,12 @@ import path from "node:path";
 
 import { z } from "zod";
 
+import { INSTALLER_BUILD_DIR } from "../../../working-paths";
+
 const INSTALLER_DIR = "src/vibe/platforms/electron/installer";
 const ELECTRON_BUILDER = "electron-builder@26.18.0";
-export const INSTALLER_STAGE_DIR = "dist/installer-stage";
-export const INSTALLER_RELEASE_DIR = "dist/installer-release";
+export const INSTALLER_STAGE_DIR = `${INSTALLER_BUILD_DIR}/installer-stage`;
+export const INSTALLER_RELEASE_DIR = `${INSTALLER_BUILD_DIR}/installer-release`;
 
 export type InstallerPlatform = "current" | "linux" | "mac" | "win" | "all";
 

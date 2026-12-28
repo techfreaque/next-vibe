@@ -38,7 +38,7 @@ describe("nextRendererArgs", () => {
       loopbackOnly: true,
       profile: true,
     });
-    expect(args.slice(0, 2)).toEqual(["--bun", "--cpu-prof"]);
+    expect(args.slice(0, 3)).toEqual(["--bun", "--cpu-prof", "--cpu-prof-dir=.tmp/next-profiles"]);
     expect(args.slice(-2)).toEqual(["--hostname", "127.0.0.1"]);
   });
 });

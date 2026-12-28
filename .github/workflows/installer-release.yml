@@ -58,7 +58,7 @@ jobs:
           BUILD_SHA: ${{ github.sha }}
         run: |
           git fetch --depth=1 --no-tags origin "$BUILD_SHA"
-          git restore --source="$BUILD_SHA" -- src/vibe/platforms/electron/installer/build.ts
+          git restore --source="$BUILD_SHA" -- src/vibe/platforms/electron/installer/build.ts src/vibe/working-paths.ts scripts/check-working-tree.ts
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
@@ -86,7 +86,8 @@ jobs:
           if [[ "$INSTALLER_TARGET" == mac && -z "${CSC_LINK:-}" ]]; then
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
-          bun src/vibe/platforms/cli/vibe-runtime.ts electron:build --app=installer --target="$INSTALLER_TARGET" --viBuild=false --generate=false
+          if [[ ! -e .env ]]; then cp .env.example .env; fi
+          bun scripts/check-working-tree.ts bun src/vibe/platforms/cli/vibe-runtime.ts electron:build --app=installer --target="$INSTALLER_TARGET" --viBuild=false --generate=false
       - name: Attach to the release
         shell: bash
         env:
@@ -94,6 +95,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
           shopt -s nullglob
-          files=(dist/installer-release/*.exe dist/installer-release/*.dmg dist/installer-release/*.AppImage)
+          release_dir=$(bun --no-env-file -e 'import { INSTALLER_BUILD_DIR } from "./src/vibe/working-paths"; console.log(INSTALLER_BUILD_DIR + "/installer-release")')
+          files=("$release_dir"/*.exe "$release_dir"/*.dmg "$release_dir"/*.AppImage)
           test ${#files[@]} -gt 0
           gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
