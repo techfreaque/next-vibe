@@ -7626,8 +7626,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Coś nie działa lub chcesz porozmawiać z człowiekiem? Napisz do naszego zespołu pomocy.",
     icon: "mail",
-    category: "messenger",
-    subCategory: "Messages",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: [
       "Formularz kontaktowy",
       "Skontaktuj się z nami",
@@ -7707,8 +7707,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Otwiera wątek czatu, który użytkownik dołączył do zgłoszenia: podsumowanie, eksport JSON i czytelny zapis.",
     icon: "help-circle",
-    category: "messenger",
-    subCategory: "Messages",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Pomoc i wsparcie"],
     examples: {
       inputs: {
@@ -7749,8 +7749,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Jedno z twoich zgłoszeń z całą rozmową: twoje wiadomości i każda odpowiedź supportu.",
     icon: "message-square",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Zgłoszenia do supportu", "Zgłoszenia błędów", "Pomysły na funkcje"],
     examples: {
       inputs: { default: { ticketId: "T-42" } },
@@ -7807,8 +7807,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Dopisz wiadomość do swojego zgłoszenia. Rozwiązane lub zamknięte zgłoszenie otworzy się ponownie, a support dostanie twoją wiadomość.",
     icon: "send",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Zgłoszenia do supportu"],
     requiresConfirmation: true,
     examples: {
@@ -7845,8 +7845,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Potwierdź, że Twoje zgłoszenie do supportu jest rozwiązane. Dostaje status rozwiązane; nowa wiadomość otworzy je ponownie.",
     icon: "check-circle",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Zgłoszenia do supportu"],
     requiresConfirmation: true,
     examples: {
@@ -7873,8 +7873,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Zgłoszenie tak, jak widzi je support: dane klienta, cała rozmowa i notatki wewnętrzne.",
     icon: "message-square",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Zgłoszenia do supportu", "Kolejka supportu"],
     examples: {
       inputs: { default: { ticketId: "T-42" } },
@@ -7968,8 +7968,8 @@ const chunk0: EndpointMeta[] = [
     titleShort: "Zmień zgłoszenie",
     description: "Zmień status, priorytet lub kategorię zgłoszenia.",
     icon: "pencil",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Zgłoszenia do supportu", "Kolejka supportu"],
     examples: {
       inputs: {
@@ -8032,8 +8032,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Odpowiedz na zgłoszenie klienta: odpowiedź zapisze się w zgłoszeniu i pójdzie do klienta mailem z linkiem do niego. Rodzaj 'notatka wewnętrzna' to notatka dla zespołu, 'mail od klienta' dołącza maila, którego klient przysłał. Mail wychodzi ze skrzynki supportu, więc odpowiedź klienta wraca do supportu. Tym narzędziem support odpowiada na zgłoszenia.",
     icon: "send",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Zgłoszenia do supportu", "Kolejka supportu"],
     requiresConfirmation: true,
     examples: {
@@ -8172,8 +8172,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Wszystkie zgłoszenia z formularza kontaktowego i z narzędzia kontaktu AI. Filtruj po statusie, kategorii i priorytecie; otwórz zgłoszenie, żeby odpowiedzieć.",
     icon: "inbox",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Zgłoszenia do supportu", "Kolejka supportu"],
     examples: {
       inputs: {
@@ -8285,8 +8285,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Twoje zgłoszenia błędów, pomysły i pytania do supportu, ze statusem i ostatnią odpowiedzią. Odpowiedzi masz tutaj, nie musisz szukać ich w skrzynce.",
     icon: "help-circle",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Zgłoszenia do supportu", "Zgłoszenia błędów", "Pomysły na funkcje"],
     examples: {
       inputs: {
@@ -27569,8 +27569,8 @@ const chunk2: EndpointMeta[] = [
     description:
       "Pobiera załącznik PDF z wiadomości w skrzynce i przetwarza go przez ścieżkę wgrywania faktur dostawcy (odczyt, deduplikacja SHA-256, dopasowanie bankowe, szkic faktury).",
     icon: "file-text",
-    category: "messenger",
-    subCategory: "Providers",
+    category: "finance",
+    subCategory: "Finance: Suppliers",
     tags: ["Skrzynka platformy"],
     examples: {
       inputs: {
@@ -27632,7 +27632,7 @@ const chunk2: EndpointMeta[] = [
     description: "Pokaż najnowsze wiadomości INBOX ze skrzynki platformy",
     icon: "inbox",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Inbox",
     tags: ["Skrzynka platformy"],
     examples: {
       inputs: {
@@ -27675,7 +27675,7 @@ const chunk2: EndpointMeta[] = [
       "Oznacz wybrane wiadomości jako przeczytane według ich UID IMAP.",
     icon: "check",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Skrzynka platformy"],
     examples: {
       inputs: { default: { uidValidity: 12345, messageUids: ["42", "88"] } },
@@ -27699,7 +27699,7 @@ const chunk2: EndpointMeta[] = [
       "Uruchom mail-read-attachment w CLI, podając UID wiadomości, wartość UIDVALIDITY skrzynki i identyfikator części z mail-read.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Skrzynka platformy"],
     examples: {
       inputs: { default: { messageUid: 42, uidValidity: 12345, partId: "2" } },
@@ -27722,7 +27722,7 @@ const chunk2: EndpointMeta[] = [
     description: "Pobierz jedną wiadomość INBOX ze skrzynki platformy po UID",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Skrzynka platformy"],
     examples: {
       inputs: { default: { messageUid: 42, uidValidity: 12345 } },
@@ -27761,7 +27761,7 @@ const chunk2: EndpointMeta[] = [
     description: "Zapisuje odpowiedź do sprawdzenia w folderze szkiców poczty.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Skrzynka platformy"],
     examples: {
       inputs: {
@@ -27786,7 +27786,7 @@ const chunk2: EndpointMeta[] = [
       "Wyślij odpowiedź w Markdownie w wątku wybranej wiadomości. Jeśli temat zawiera numer zgłoszenia, np. [#T-42], a odpowiedź trafia do klienta z tego zgłoszenia, zapisuje się też w zgłoszeniu jako odpowiedź supportu.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Skrzynka platformy"],
     examples: {
       inputs: {
@@ -27823,7 +27823,7 @@ const chunk2: EndpointMeta[] = [
       "Przygotuj raport platformy z ostatnich 24 godzin i wyślij go ze skrzynki platformy",
     icon: "file-text",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Skrzynka platformy"],
     examples: {
       inputs: { default: { dryRun: true } },
@@ -27851,7 +27851,7 @@ const chunk2: EndpointMeta[] = [
       "Wyślij wiadomość ze skrzynki Thea do jednego odbiorcy. Dodaj do tematu numer zgłoszenia, np. [#T-42], a mail zapisze się też w tym zgłoszeniu jako odpowiedź supportu.",
     icon: "send",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Skrzynka platformy"],
     examples: {
       inputs: {
@@ -27888,7 +27888,7 @@ const chunk2: EndpointMeta[] = [
       "Wyślij jednego maila transakcyjnego ze skrzynki platformy i zapisz go w folderze Wysłane",
     icon: "send",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Skrzynka platformy"],
     examples: {
       inputs: {

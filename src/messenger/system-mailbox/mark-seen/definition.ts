@@ -37,7 +37,7 @@ const { POST } = createEndpoint({
   titleShort: "ops.markSeen.title",
   description: "ops.markSeen.description",
   category: "messenger",
-  subCategory: "Providers",
+  subCategory: "Messages",
   icon: "check",
   tags: ["tag"],
   allowedRoles: [UserRole.ADMIN],

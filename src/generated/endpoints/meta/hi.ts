@@ -7619,8 +7619,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "कुछ काम नहीं कर रहा या किसी इंसान से बात करनी है? हमारी सपोर्ट टीम को बताएं कि क्या हुआ।",
     icon: "mail",
-    category: "messenger",
-    subCategory: "Messages",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: [
       "कॉन्टैक्ट फ़ॉर्म",
       "संपर्क करें",
@@ -7700,8 +7700,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "वह चैट थ्रेड खोलें जो किसी यूज़र ने कॉन्टैक्ट रिक्वेस्ट के साथ अटैच किया: सारांश, JSON एक्सपोर्ट और पढ़ने लायक ट्रांसक्रिप्ट।",
     icon: "help-circle",
-    category: "messenger",
-    subCategory: "Messages",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["मदद और सपोर्ट"],
     examples: {
       inputs: {
@@ -7742,8 +7742,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "आपका एक सपोर्ट टिकट पूरी बातचीत के साथ: आपके मैसेज और सपोर्ट का हर जवाब।",
     icon: "message-square",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["सपोर्ट टिकट", "बग रिपोर्ट", "फ़ीचर रिक्वेस्ट"],
     examples: {
       inputs: { default: { ticketId: "T-42" } },
@@ -7800,8 +7800,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "अपने किसी सपोर्ट टिकट में मैसेज जोड़ें। हल हो चुका या बंद टिकट फिर से खुल जाता है और सपोर्ट को आपका मैसेज मिल जाता है।",
     icon: "send",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["सपोर्ट टिकट"],
     requiresConfirmation: true,
     examples: {
@@ -7838,8 +7838,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "बताएं कि आपका सपोर्ट टिकट हल हो गया है। टिकट हल हुआ मान लिया जाएगा; दोबारा लिखने पर यह फिर से खुल जाएगा।",
     icon: "check-circle",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["सपोर्ट टिकट"],
     requiresConfirmation: true,
     examples: {
@@ -7866,8 +7866,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "टिकट वैसा, जैसा सपोर्ट देखता है: ग्राहक की जानकारी, पूरी बातचीत और इंटरनल नोट।",
     icon: "message-square",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["सपोर्ट टिकट", "सपोर्ट क्यू"],
     examples: {
       inputs: { default: { ticketId: "T-42" } },
@@ -7961,8 +7961,8 @@ const chunk0: EndpointMeta[] = [
     titleShort: "टिकट अपडेट करें",
     description: "टिकट का स्टेटस, प्रायोरिटी या कैटेगरी बदलें।",
     icon: "pencil",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["सपोर्ट टिकट", "सपोर्ट क्यू"],
     examples: {
       inputs: {
@@ -8025,8 +8025,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "ग्राहक के टिकट का जवाब दें: जवाब टिकट पर सेव होता है और टिकट लिंक के साथ उन्हें ईमेल किया जाता है। इंटरनल नोट के लिए 'नोट' चुनें, ग्राहक का भेजा ईमेल दर्ज करने के लिए 'ग्राहक का ईमेल'। मेल सपोर्ट मेलबॉक्स से जाता है, इसलिए ग्राहक का जवाब सपोर्ट के पास ही लौटता है। सपोर्ट इसी टूल से टिकट का जवाब देता है।",
     icon: "send",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["सपोर्ट टिकट", "सपोर्ट क्यू"],
     requiresConfirmation: true,
     examples: {
@@ -8165,8 +8165,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "कॉन्टैक्ट फ़ॉर्म और AI के कॉन्टैक्ट टूल से आए सभी सपोर्ट टिकट। स्टेटस, कैटेगरी और प्रायोरिटी से फ़िल्टर करें, जवाब देने के लिए टिकट खोलें।",
     icon: "inbox",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["सपोर्ट टिकट", "सपोर्ट क्यू"],
     examples: {
       inputs: {
@@ -8278,8 +8278,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "आपकी बग रिपोर्ट, फ़ीचर रिक्वेस्ट और सवाल, स्टेटस और सपोर्ट के आख़िरी जवाब के साथ। जवाब के लिए इनबॉक्स नहीं, यहाँ देखें।",
     icon: "help-circle",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["सपोर्ट टिकट", "बग रिपोर्ट", "फ़ीचर रिक्वेस्ट"],
     examples: {
       inputs: {
@@ -27561,8 +27561,8 @@ const chunk2: EndpointMeta[] = [
     description:
       "इनबॉक्स संदेश से PDF अटैचमेंट लेकर सप्लायर इनवॉइस अपलोड फ़्लो (पार्सिंग, SHA-256 डुप्लीकेट जांच, बैंक मिलान, ड्राफ़्ट बिल) से दर्ज करें।",
     icon: "file-text",
-    category: "messenger",
-    subCategory: "Providers",
+    category: "finance",
+    subCategory: "Finance: Suppliers",
     tags: ["प्लेटफ़ॉर्म मेलबॉक्स"],
     examples: {
       inputs: {
@@ -27624,7 +27624,7 @@ const chunk2: EndpointMeta[] = [
     description: "प्लेटफ़ॉर्म मेलबॉक्स के हाल के INBOX मैसेज की लिस्ट",
     icon: "inbox",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Inbox",
     tags: ["प्लेटफ़ॉर्म मेलबॉक्स"],
     examples: {
       inputs: {
@@ -27667,7 +27667,7 @@ const chunk2: EndpointMeta[] = [
       "चुने हुए इनबॉक्स संदेशों को उनके IMAP UID से पढ़ा हुआ चिह्नित करें।",
     icon: "check",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["प्लेटफ़ॉर्म मेलबॉक्स"],
     examples: {
       inputs: { default: { uidValidity: 12345, messageUids: ["42", "88"] } },
@@ -27691,7 +27691,7 @@ const chunk2: EndpointMeta[] = [
       "CLI में mail-read-attachment चलाएँ और mail-read से मिले संदेश का UID, इनबॉक्स की UID वैधता और भाग का ID दें।",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["प्लेटफ़ॉर्म मेलबॉक्स"],
     examples: {
       inputs: { default: { messageUid: 42, uidValidity: 12345, partId: "2" } },
@@ -27714,7 +27714,7 @@ const chunk2: EndpointMeta[] = [
     description: "UID से प्लेटफ़ॉर्म मेलबॉक्स का एक INBOX मैसेज पाएँ",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["प्लेटफ़ॉर्म मेलबॉक्स"],
     examples: {
       inputs: { default: { messageUid: 42, uidValidity: 12345 } },
@@ -27754,7 +27754,7 @@ const chunk2: EndpointMeta[] = [
       "जवाब को समीक्षा के लिए मेल के ड्राफ़्ट फ़ोल्डर में सहेजता है।",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["प्लेटफ़ॉर्म मेलबॉक्स"],
     examples: {
       inputs: {
@@ -27779,7 +27779,7 @@ const chunk2: EndpointMeta[] = [
       "चुने हुए संदेश के थ्रेड में Markdown जवाब भेजें। अगर विषय में [#T-42] जैसा टिकट नंबर है और जवाब उसी टिकट के ग्राहक को जाता है, तो यह टिकट में सपोर्ट के जवाब के रूप में भी सेव होता है।",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["प्लेटफ़ॉर्म मेलबॉक्स"],
     examples: {
       inputs: {
@@ -27816,7 +27816,7 @@ const chunk2: EndpointMeta[] = [
       "पिछले 24 घंटे की प्लेटफ़ॉर्म रिपोर्ट बनाएँ और प्लेटफ़ॉर्म मेलबॉक्स से मेल करें",
     icon: "file-text",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["प्लेटफ़ॉर्म मेलबॉक्स"],
     examples: {
       inputs: { default: { dryRun: true } },
@@ -27844,7 +27844,7 @@ const chunk2: EndpointMeta[] = [
       "Thea के मेलबॉक्स से एक पते पर संदेश भेजें। विषय में [#T-42] जैसा टिकट नंबर लिखें, तो मेल उस टिकट में सपोर्ट के जवाब के रूप में भी सेव होगा।",
     icon: "send",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["प्लेटफ़ॉर्म मेलबॉक्स"],
     examples: {
       inputs: {
@@ -27881,7 +27881,7 @@ const chunk2: EndpointMeta[] = [
       "प्लेटफ़ॉर्म मेलबॉक्स से एक ट्रांज़ैक्शनल ईमेल भेजें और उसे Sent में रखें",
     icon: "send",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["प्लेटफ़ॉर्म मेलबॉक्स"],
     examples: {
       inputs: {

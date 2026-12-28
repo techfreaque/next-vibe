@@ -413,7 +413,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": [
       "Formulario de contacto",
       "Contáctanos",
@@ -1302,7 +1302,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": [
       "Tickets de soporte",
       "Reportes de errores",
@@ -1493,7 +1493,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": ["Tickets de soporte"],
     "aliases": ["support-ticket-reply"],
     "credits": 0
@@ -1642,7 +1642,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": ["Tickets de soporte"],
     "aliases": ["support-ticket-resolve"],
     "credits": 0
@@ -2466,7 +2466,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": [
       "Tickets de soporte",
       "Reportes de errores",

@@ -413,7 +413,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": [
       "Formulir kontak",
       "Hubungi kami",
@@ -1302,7 +1302,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": ["Tiket dukungan", "Laporan bug", "Usulan fitur"],
     "aliases": ["support-ticket"],
     "credits": 0
@@ -1489,7 +1489,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": ["Tiket dukungan"],
     "aliases": ["support-ticket-reply"],
     "credits": 0
@@ -1638,7 +1638,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": ["Tiket dukungan"],
     "aliases": ["support-ticket-resolve"],
     "credits": 0
@@ -2462,7 +2462,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": ["Tiket dukungan", "Laporan bug", "Usulan fitur"],
     "aliases": ["support-tickets"],
     "credits": 0

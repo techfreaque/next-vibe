@@ -413,7 +413,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": ["कॉन्टैक्ट फ़ॉर्म", "संपर्क करें", "कॉन्टैक्ट सबमिशन", "मदद और सपोर्ट"],
     "aliases": ["contact-form"],
     "credits": 0
@@ -1297,7 +1297,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": ["सपोर्ट टिकट", "बग रिपोर्ट", "फ़ीचर रिक्वेस्ट"],
     "aliases": ["support-ticket"],
     "credits": 0
@@ -1484,7 +1484,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": ["सपोर्ट टिकट"],
     "aliases": ["support-ticket-reply"],
     "credits": 0
@@ -1633,7 +1633,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": ["सपोर्ट टिकट"],
     "aliases": ["support-ticket-resolve"],
     "credits": 0
@@ -2457,7 +2457,7 @@
     "executionMode": "via-execute-route",
     "isAsync": true,
     "instanceId": "local",
-    "category": "messenger",
+    "category": "support",
     "tags": ["सपोर्ट टिकट", "बग रिपोर्ट", "फ़ीचर रिक्वेस्ट"],
     "aliases": ["support-tickets"],
     "credits": 0

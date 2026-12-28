@@ -217,7 +217,6 @@ export type SubCategoryKey =
   | "appMenuTickets"
   | "appMenuMailbox"
   | "appMenuNotifications"
-  | "Support"
   | "Inbox"
   | "Messages"
   | "appMenuSite"
@@ -10280,24 +10279,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     appHome: ["messenger-inbox"],
     launcher: { group: "team", order: 2 },
     subcategories: {
-      Support: {
-        icon: "help-circle",
-        order: -1,
-        label: "Support tickets",
-        labels: {
-          "en-US": "Support tickets",
-          "en-GLOBAL": "Support tickets",
-          "de-DE": "Support-Tickets",
-          "pl-PL": "Zgłoszenia",
-          "fr-FR": "Tickets de support",
-          "it-IT": "Ticket di assistenza",
-          "es-ES": "Tickets de soporte",
-          "sk-SK": "Tikety podpory",
-          "hi-IN": "सपोर्ट टिकट",
-          "pt-BR": "Chamados de suporte",
-          "id-ID": "Tiket dukungan",
-        },
-      },
       appMenuInbox: {
         icon: "inbox",
         order: 0,

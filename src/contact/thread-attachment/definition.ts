@@ -43,8 +43,8 @@ const { GET } = createEndpoint({
   titleShort: "threadAttachment.get.titleShort" as const,
   description: "threadAttachment.get.description" as const,
   icon: "help-circle",
-  category: "messenger",
-  subCategory: "Messages",
+  category: "support",
+  subCategory: "appMenuTickets",
   tags: ["tags.helpSupport" as const],
 
   fields: customWidgetObject({

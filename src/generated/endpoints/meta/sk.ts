@@ -7628,8 +7628,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Niečo nefunguje alebo sa chceš porozprávať s človekom? Napíš nášmu tímu podpory.",
     icon: "mail",
-    category: "messenger",
-    subCategory: "Messages",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: [
       "Kontaktný formulár",
       "Kontaktujte nás",
@@ -7709,8 +7709,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Otvorí konverzáciu, ktorú používateľ priložil ku kontaktnej požiadavke: prehľad, export JSON a čitateľný prepis.",
     icon: "help-circle",
-    category: "messenger",
-    subCategory: "Messages",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Pomoc a podpora"],
     examples: {
       inputs: {
@@ -7751,8 +7751,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Jeden z vašich tiketov s celou konverzáciou: vaše správy a všetky odpovede podpory.",
     icon: "message-square",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tikety podpory", "Nahlásené chyby", "Návrhy funkcií"],
     examples: {
       inputs: { default: { ticketId: "T-42" } },
@@ -7809,8 +7809,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Pridajte správu k svojmu tiketu. Vyriešený alebo uzatvorený tiket sa znova otvorí a podpora vašu správu dostane.",
     icon: "send",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tikety podpory"],
     requiresConfirmation: true,
     examples: {
@@ -7847,8 +7847,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Potvrďte, že váš tiket podpory je vyriešený. Prejde do stavu vyriešený; nová správa ho znova otvorí.",
     icon: "check-circle",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tikety podpory"],
     requiresConfirmation: true,
     examples: {
@@ -7875,8 +7875,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Tiket tak, ako ho vidí podpora: údaje zákazníka, celá konverzácia a interné poznámky.",
     icon: "message-square",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tikety podpory", "Fronta podpory"],
     examples: {
       inputs: { default: { ticketId: "T-42" } },
@@ -7970,8 +7970,8 @@ const chunk0: EndpointMeta[] = [
     titleShort: "Upraviť tiket",
     description: "Zmeňte stav, prioritu alebo kategóriu tiketu.",
     icon: "pencil",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tikety podpory", "Fronta podpory"],
     examples: {
       inputs: {
@@ -8034,8 +8034,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Odpovedzte na tiket zákazníka: odpoveď sa uloží k tiketu a zákazník ju dostane e-mailom s odkazom. Druh 'poznámka' je interná poznámka, 'e-mail od zákazníka' založí e-mail, ktorý zákazník poslal. E-mail odchádza zo schránky podpory, takže odpoveď zákazníka sa vráti podpore. Týmto nástrojom podpora odpovedá na tikety.",
     icon: "send",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tikety podpory", "Fronta podpory"],
     requiresConfirmation: true,
     examples: {
@@ -8174,8 +8174,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Všetky tikety z kontaktného formulára a z kontaktného nástroja AI. Filtrujte podľa stavu, kategórie a priority, otvorte tiket a odpovedzte.",
     icon: "inbox",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tikety podpory", "Fronta podpory"],
     examples: {
       inputs: {
@@ -8287,8 +8287,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Vaše nahlásené chyby, návrhy funkcií a otázky na podporu so stavom a poslednou odpoveďou. Odpovede hľadajte tu, nie v e-mailovej schránke.",
     icon: "help-circle",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tikety podpory", "Nahlásené chyby", "Návrhy funkcií"],
     examples: {
       inputs: {
@@ -27592,8 +27592,8 @@ const chunk2: EndpointMeta[] = [
     description:
       "Načíta PDF prílohu zo správy v doručenej pošte a spracuje ju cez postup nahrania dodávateľskej faktúry (čítanie, deduplikácia podľa SHA-256, párovanie platieb, koncept faktúry).",
     icon: "file-text",
-    category: "messenger",
-    subCategory: "Providers",
+    category: "finance",
+    subCategory: "Finance: Suppliers",
     tags: ["Poštová schránka platformy"],
     examples: {
       inputs: {
@@ -27656,7 +27656,7 @@ const chunk2: EndpointMeta[] = [
       "Zobraziť najnovšie správy v priečinku INBOX schránky platformy",
     icon: "inbox",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Inbox",
     tags: ["Poštová schránka platformy"],
     examples: {
       inputs: {
@@ -27698,7 +27698,7 @@ const chunk2: EndpointMeta[] = [
     description: "Označte vybrané správy ako prečítané podľa ich UID v IMAP.",
     icon: "check",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Poštová schránka platformy"],
     examples: {
       inputs: { default: { uidValidity: 12345, messageUids: ["42", "88"] } },
@@ -27722,7 +27722,7 @@ const chunk2: EndpointMeta[] = [
       "V CLI spusti mail-read-attachment s UID správy, hodnotou UIDVALIDITY doručenej pošty a ID časti z mail-read.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Poštová schránka platformy"],
     examples: {
       inputs: { default: { messageUid: 42, uidValidity: 12345, partId: "2" } },
@@ -27746,7 +27746,7 @@ const chunk2: EndpointMeta[] = [
       "Načíta jednu správu podľa UID z priečinka INBOX schránky platformy",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Poštová schránka platformy"],
     examples: {
       inputs: { default: { messageUid: 42, uidValidity: 12345 } },
@@ -27785,7 +27785,7 @@ const chunk2: EndpointMeta[] = [
     description: "Uloží odpoveď do priečinka s konceptmi na kontrolu.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Poštová schránka platformy"],
     examples: {
       inputs: {
@@ -27810,7 +27810,7 @@ const chunk2: EndpointMeta[] = [
       "Odošlite odpoveď v Markdowne vo vlákne vybranej správy. Ak predmet obsahuje číslo tiketu ako [#T-42] a odpoveď ide zákazníkovi tohto tiketu, uloží sa aj do tiketu ako odpoveď podpory.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Poštová schránka platformy"],
     examples: {
       inputs: {
@@ -27847,7 +27847,7 @@ const chunk2: EndpointMeta[] = [
       "Zostaviť prehľad platformy za posledných 24 hodín a odoslať ho zo schránky platformy",
     icon: "file-text",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Poštová schránka platformy"],
     examples: {
       inputs: { default: { dryRun: true } },
@@ -27875,7 +27875,7 @@ const chunk2: EndpointMeta[] = [
       "Odošlite správu zo schránky Thea jednému príjemcovi. Pridajte do predmetu číslo tiketu ako [#T-42] a správa sa uloží aj do tohto tiketu ako odpoveď podpory.",
     icon: "send",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Poštová schránka platformy"],
     examples: {
       inputs: {
@@ -27912,7 +27912,7 @@ const chunk2: EndpointMeta[] = [
       "Odoslať jeden transakčný e-mail zo schránky platformy a uložiť ho do priečinka Odoslané",
     icon: "send",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Poštová schránka platformy"],
     examples: {
       inputs: {

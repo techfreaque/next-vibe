@@ -7616,8 +7616,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Something isn't working, or you just want to talk to a real person. Tell our support team what happened.",
     icon: "mail",
-    category: "messenger",
-    subCategory: "Messages",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: [
       "Contact Form",
       "Contact Us",
@@ -7697,8 +7697,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Open the chat thread a user attached to a contact request: summary, JSON export and readable transcript.",
     icon: "help-circle",
-    category: "messenger",
-    subCategory: "Messages",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Help & Support"],
     examples: {
       inputs: {
@@ -7739,8 +7739,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "One of your support tickets with the full conversation: your messages and every reply from support.",
     icon: "message-square",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Support tickets", "Bug reports", "Feature requests"],
     examples: {
       inputs: { default: { ticketId: "T-42" } },
@@ -7797,8 +7797,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Add a message to one of your support tickets. A resolved or closed ticket opens again, and support gets your message.",
     icon: "send",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Support tickets"],
     requiresConfirmation: true,
     examples: {
@@ -7835,8 +7835,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Confirm one of your support tickets is solved. It moves to resolved; writing on it again opens it again.",
     icon: "check-circle",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Support tickets"],
     requiresConfirmation: true,
     examples: {
@@ -7863,8 +7863,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "A ticket as support sees it: customer details, the full conversation and internal notes.",
     icon: "message-square",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Support tickets", "Support queue"],
     examples: {
       inputs: { default: { ticketId: "T-42" } },
@@ -7958,8 +7958,8 @@ const chunk0: EndpointMeta[] = [
     titleShort: "Update ticket",
     description: "Change a ticket's status, priority or category.",
     icon: "pencil",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Support tickets", "Support queue"],
     examples: {
       inputs: {
@@ -8022,8 +8022,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Answer a customer's ticket: the reply is saved on the ticket and mailed to them with a link to it. Use kind 'note' for an internal note, or 'customer's email' to file a mail the customer sent. The mail goes out from the support mailbox, so the customer's answer comes back to support. Support answers tickets with this tool.",
     icon: "send",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Support tickets", "Support queue"],
     requiresConfirmation: true,
     examples: {
@@ -8162,8 +8162,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Every support ticket from the contact form and the AI's contact tool. Filter by status, category and priority; open one to reply.",
     icon: "inbox",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Support tickets", "Support queue"],
     examples: {
       inputs: {
@@ -8275,8 +8275,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Your bug reports, feature requests and questions to support, with status and the latest reply. Check here for answers instead of your inbox.",
     icon: "help-circle",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Support tickets", "Bug reports", "Feature requests"],
     examples: {
       inputs: {
@@ -27568,8 +27568,8 @@ const chunk2: EndpointMeta[] = [
     description:
       "Fetch a PDF attachment from an inbox message and file it through the supplier invoice upload flow (parsing, SHA-256 deduplication, bank matching, draft bill).",
     icon: "file-text",
-    category: "messenger",
-    subCategory: "Providers",
+    category: "finance",
+    subCategory: "Finance: Suppliers",
     tags: ["Platform Mailbox"],
     examples: {
       inputs: {
@@ -27631,7 +27631,7 @@ const chunk2: EndpointMeta[] = [
     description: "List recent INBOX messages of the platform mailbox",
     icon: "inbox",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Inbox",
     tags: ["Platform Mailbox"],
     examples: {
       inputs: {
@@ -27673,7 +27673,7 @@ const chunk2: EndpointMeta[] = [
     description: "Mark specific inbox messages as read using their IMAP UIDs.",
     icon: "check",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Platform Mailbox"],
     examples: {
       inputs: { default: { uidValidity: 12345, messageUids: ["42", "88"] } },
@@ -27697,7 +27697,7 @@ const chunk2: EndpointMeta[] = [
       "Run mail-read-attachment in the CLI with the message UID, inbox UID validity, and part ID from mail-read.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Platform Mailbox"],
     examples: {
       inputs: { default: { messageUid: 42, uidValidity: 12345, partId: "2" } },
@@ -27720,7 +27720,7 @@ const chunk2: EndpointMeta[] = [
     description: "Fetch one INBOX message of the platform mailbox by UID",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Platform Mailbox"],
     examples: {
       inputs: { default: { messageUid: 42, uidValidity: 12345 } },
@@ -27759,7 +27759,7 @@ const chunk2: EndpointMeta[] = [
     description: "Save a reply in the mailbox Drafts folder for review.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Platform Mailbox"],
     examples: {
       inputs: {
@@ -27784,7 +27784,7 @@ const chunk2: EndpointMeta[] = [
       "Send a Markdown reply in the conversation of the selected inbox message. If the subject carries a ticket number like [#T-42] and the reply goes to that ticket's customer, it is also saved on the ticket as support's answer.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Platform Mailbox"],
     examples: {
       inputs: {
@@ -27821,7 +27821,7 @@ const chunk2: EndpointMeta[] = [
       "Compose the last-24h platform report and mail it from the platform mailbox",
     icon: "file-text",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Platform Mailbox"],
     examples: {
       inputs: { default: { dryRun: true } },
@@ -27849,7 +27849,7 @@ const chunk2: EndpointMeta[] = [
       "Send a message from the Thea mailbox to one recipient. Put a ticket number like [#T-42] in the subject to also save the mail on that ticket as support's answer.",
     icon: "send",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Platform Mailbox"],
     examples: {
       inputs: {
@@ -27886,7 +27886,7 @@ const chunk2: EndpointMeta[] = [
       "Send one transactional email from the platform mailbox and file it in Sent",
     icon: "send",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Platform Mailbox"],
     examples: {
       inputs: {

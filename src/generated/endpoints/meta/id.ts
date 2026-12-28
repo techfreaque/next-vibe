@@ -7633,8 +7633,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Ada kendala atau sekadar ingin bicara langsung? Ceritakan apa yang terjadi kepada tim bantuan kami.",
     icon: "mail",
-    category: "messenger",
-    subCategory: "Messages",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: [
       "Formulir kontak",
       "Hubungi kami",
@@ -7714,8 +7714,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Buka percakapan yang dilampirkan pengguna ke permintaan kontak: ringkasan, ekspor JSON, dan transkrip yang mudah dibaca.",
     icon: "help-circle",
-    category: "messenger",
-    subCategory: "Messages",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Bantuan dan dukungan"],
     examples: {
       inputs: {
@@ -7756,8 +7756,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Salah satu tiket dukungan Anda dengan percakapan lengkap: pesan Anda dan setiap balasan dari tim dukungan.",
     icon: "message-square",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tiket dukungan", "Laporan bug", "Usulan fitur"],
     examples: {
       inputs: { default: { ticketId: "T-42" } },
@@ -7814,8 +7814,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Tambahkan pesan ke salah satu tiket dukungan Anda. Tiket yang sudah selesai atau ditutup akan terbuka lagi, dan tim dukungan menerima pesan Anda.",
     icon: "send",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tiket dukungan"],
     requiresConfirmation: true,
     examples: {
@@ -7852,8 +7852,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Konfirmasi bahwa salah satu tiket dukungan Anda sudah beres. Statusnya jadi selesai; kirim pesan lagi untuk membukanya kembali.",
     icon: "check-circle",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tiket dukungan"],
     requiresConfirmation: true,
     examples: {
@@ -7880,8 +7880,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Tiket seperti yang dilihat tim dukungan: data pelanggan, percakapan lengkap, dan catatan internal.",
     icon: "message-square",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tiket dukungan", "Antrean dukungan"],
     examples: {
       inputs: { default: { ticketId: "T-42" } },
@@ -7975,8 +7975,8 @@ const chunk0: EndpointMeta[] = [
     titleShort: "Perbarui tiket",
     description: "Ubah status, prioritas, atau kategori tiket.",
     icon: "pencil",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tiket dukungan", "Antrean dukungan"],
     examples: {
       inputs: {
@@ -8039,8 +8039,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Jawab tiket pelanggan: balasan disimpan di tiket dan dikirim ke email mereka beserta tautan tiketnya. Pilih jenis 'catatan' untuk catatan internal, atau 'email dari pelanggan' untuk mencatat email yang dikirim pelanggan. Email dikirim dari kotak surat tim dukungan, jadi jawaban pelanggan kembali ke tim dukungan. Tim dukungan menjawab tiket dengan alat ini.",
     icon: "send",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tiket dukungan", "Antrean dukungan"],
     requiresConfirmation: true,
     examples: {
@@ -8179,8 +8179,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Semua tiket dukungan dari formulir kontak dan alat kontak AI. Saring menurut status, kategori, dan prioritas, lalu buka tiket untuk membalas.",
     icon: "inbox",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tiket dukungan", "Antrean dukungan"],
     examples: {
       inputs: {
@@ -8292,8 +8292,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Laporan bug, usulan fitur, dan pertanyaan Anda ke tim dukungan, lengkap dengan status dan balasan terakhir. Cek jawabannya di sini, tidak perlu buka kotak masuk.",
     icon: "help-circle",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tiket dukungan", "Laporan bug", "Usulan fitur"],
     examples: {
       inputs: {
@@ -27590,8 +27590,8 @@ const chunk2: EndpointMeta[] = [
     description:
       "Ambil lampiran PDF dari pesan kotak masuk lalu proses lewat alur unggah faktur pemasok (pembacaan, deduplikasi SHA-256, pencocokan bank, draf tagihan).",
     icon: "file-text",
-    category: "messenger",
-    subCategory: "Providers",
+    category: "finance",
+    subCategory: "Finance: Suppliers",
     tags: ["Kotak surat platform"],
     examples: {
       inputs: {
@@ -27654,7 +27654,7 @@ const chunk2: EndpointMeta[] = [
       "Tampilkan pesan terbaru dalam folder INBOX kotak surat platform.",
     icon: "inbox",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Inbox",
     tags: ["Kotak surat platform"],
     examples: {
       inputs: {
@@ -27697,7 +27697,7 @@ const chunk2: EndpointMeta[] = [
       "Tandai pesan tertentu di kotak masuk sebagai sudah dibaca berdasarkan UID IMAP.",
     icon: "check",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Kotak surat platform"],
     examples: {
       inputs: { default: { uidValidity: 12345, messageUids: ["42", "88"] } },
@@ -27721,7 +27721,7 @@ const chunk2: EndpointMeta[] = [
       "Jalankan mail-read-attachment di CLI dengan UID pesan, nilai UIDVALIDITY kotak masuk, dan ID bagian dari mail-read.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Kotak surat platform"],
     examples: {
       inputs: { default: { messageUid: 42, uidValidity: 12345, partId: "2" } },
@@ -27745,7 +27745,7 @@ const chunk2: EndpointMeta[] = [
       "Ambil satu pesan dari folder INBOX kotak surat platform berdasarkan UID.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Kotak surat platform"],
     examples: {
       inputs: { default: { messageUid: 42, uidValidity: 12345 } },
@@ -27784,7 +27784,7 @@ const chunk2: EndpointMeta[] = [
     description: "Menyimpan balasan di folder Draf email untuk ditinjau.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Kotak surat platform"],
     examples: {
       inputs: {
@@ -27809,7 +27809,7 @@ const chunk2: EndpointMeta[] = [
       "Kirim balasan Markdown dalam percakapan pesan yang dipilih dari kotak masuk. Jika subjek memuat nomor tiket seperti [#T-42] dan balasan dikirim ke pelanggan tiket itu, balasan juga tersimpan di tiket sebagai jawaban tim dukungan.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Kotak surat platform"],
     examples: {
       inputs: {
@@ -27846,7 +27846,7 @@ const chunk2: EndpointMeta[] = [
       "Susun laporan platform untuk 24 jam terakhir dan kirim dari kotak surat platform.",
     icon: "file-text",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Kotak surat platform"],
     examples: {
       inputs: { default: { dryRun: true } },
@@ -27874,7 +27874,7 @@ const chunk2: EndpointMeta[] = [
       "Kirim pesan dari kotak surat Thea kepada satu penerima. Cantumkan nomor tiket seperti [#T-42] di subjek, maka email juga tersimpan di tiket itu sebagai jawaban tim dukungan.",
     icon: "send",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Kotak surat platform"],
     examples: {
       inputs: {
@@ -27911,7 +27911,7 @@ const chunk2: EndpointMeta[] = [
       "Kirim satu email transaksional dari kotak surat platform dan simpan di folder Terkirim.",
     icon: "send",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Kotak surat platform"],
     examples: {
       inputs: {

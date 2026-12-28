@@ -36,7 +36,7 @@ const { POST } = createEndpoint({
   titleShort: "report.titleShort",
   description: "report.description",
   category: "messenger",
-  subCategory: "Providers",
+  subCategory: "Messages",
   icon: "file-text",
   tags: ["tag" as const],
   allowedRoles: [UserRole.ADMIN],

@@ -40,7 +40,7 @@ const { GET } = createEndpoint({
   titleShort: "message.titleShort",
   description: "message.description",
   category: "messenger",
-  subCategory: "Providers",
+  subCategory: "Messages",
   icon: "mail-open",
   tags: ["tag" as const],
   allowedRoles: [UserRole.ADMIN],

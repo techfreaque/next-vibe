@@ -7634,8 +7634,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "¿Algo no funciona o prefieres hablar con una persona? Escríbenos y cuéntanos qué pasa.",
     icon: "mail",
-    category: "messenger",
-    subCategory: "Messages",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: [
       "Formulario de contacto",
       "Contáctanos",
@@ -7715,8 +7715,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Abre la conversación que un usuario adjuntó a una solicitud de contacto: resumen, exportación JSON y transcripción legible.",
     icon: "help-circle",
-    category: "messenger",
-    subCategory: "Messages",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Ayuda y soporte"],
     examples: {
       inputs: {
@@ -7757,8 +7757,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Uno de tus tickets de soporte con la conversación completa: tus mensajes y cada respuesta de soporte.",
     icon: "message-square",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: [
       "Tickets de soporte",
       "Reportes de errores",
@@ -7819,8 +7819,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Añade un mensaje a uno de tus tickets. Si estaba resuelto o cerrado, se vuelve a abrir y soporte recibe tu mensaje.",
     icon: "send",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tickets de soporte"],
     requiresConfirmation: true,
     examples: {
@@ -7857,8 +7857,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Confirma que uno de tus tickets de soporte está resuelto. Pasa a resuelto; si vuelves a escribir, se abre de nuevo.",
     icon: "check-circle",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tickets de soporte"],
     requiresConfirmation: true,
     examples: {
@@ -7885,8 +7885,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Un ticket tal como lo ve soporte: datos del cliente, la conversación completa y las notas internas.",
     icon: "message-square",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tickets de soporte", "Cola de soporte"],
     examples: {
       inputs: { default: { ticketId: "T-42" } },
@@ -7980,8 +7980,8 @@ const chunk0: EndpointMeta[] = [
     titleShort: "Actualizar ticket",
     description: "Cambia el estado, la prioridad o la categoría de un ticket.",
     icon: "pencil",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tickets de soporte", "Cola de soporte"],
     examples: {
       inputs: {
@@ -8044,8 +8044,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Responde al ticket de un cliente: la respuesta se guarda en el ticket y se le envía por correo con un enlace. Usa el tipo 'nota' para una nota interna, o 'correo del cliente' para archivar un correo que envió el cliente. El correo sale del buzón de soporte, así que la respuesta del cliente vuelve a soporte. Soporte responde los tickets con esta herramienta.",
     icon: "send",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tickets de soporte", "Cola de soporte"],
     requiresConfirmation: true,
     examples: {
@@ -8184,8 +8184,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Todos los tickets del formulario de contacto y de la herramienta de contacto de la IA. Filtra por estado, categoría y prioridad; abre uno para responder.",
     icon: "inbox",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: ["Tickets de soporte", "Cola de soporte"],
     examples: {
       inputs: {
@@ -8297,8 +8297,8 @@ const chunk0: EndpointMeta[] = [
     description:
       "Tus reportes de errores, sugerencias y preguntas a soporte, con su estado y la última respuesta. Mira aquí las respuestas en vez de buscarlas en tu correo.",
     icon: "help-circle",
-    category: "messenger",
-    subCategory: "Support",
+    category: "support",
+    subCategory: "appMenuTickets",
     tags: [
       "Tickets de soporte",
       "Reportes de errores",
@@ -27630,8 +27630,8 @@ const chunk2: EndpointMeta[] = [
     description:
       "Obtiene un PDF adjunto de un mensaje de la bandeja y lo procesa mediante el flujo de subida de facturas de proveedor (lectura, deduplicación SHA-256, conciliación bancaria y borrador).",
     icon: "file-text",
-    category: "messenger",
-    subCategory: "Providers",
+    category: "finance",
+    subCategory: "Finance: Suppliers",
     tags: ["Buzón de la plataforma"],
     examples: {
       inputs: {
@@ -27694,7 +27694,7 @@ const chunk2: EndpointMeta[] = [
       "Lista los mensajes recientes de INBOX del buzón de la plataforma",
     icon: "inbox",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Inbox",
     tags: ["Buzón de la plataforma"],
     examples: {
       inputs: {
@@ -27737,7 +27737,7 @@ const chunk2: EndpointMeta[] = [
       "Marca mensajes concretos de la bandeja como leídos usando sus UID de IMAP.",
     icon: "check",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Buzón de la plataforma"],
     examples: {
       inputs: { default: { uidValidity: 12345, messageUids: ["42", "88"] } },
@@ -27761,7 +27761,7 @@ const chunk2: EndpointMeta[] = [
       "Ejecuta mail-read-attachment en la CLI con el UID del mensaje, la validez de UID de la bandeja y el ID de la parte que muestra mail-read.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Buzón de la plataforma"],
     examples: {
       inputs: { default: { messageUid: 42, uidValidity: 12345, partId: "2" } },
@@ -27785,7 +27785,7 @@ const chunk2: EndpointMeta[] = [
       "Obtiene un mensaje de INBOX del buzón de la plataforma por UID",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Buzón de la plataforma"],
     examples: {
       inputs: { default: { messageUid: 42, uidValidity: 12345 } },
@@ -27825,7 +27825,7 @@ const chunk2: EndpointMeta[] = [
       "Guarda una respuesta en la carpeta Borradores del buzón para revisión.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Buzón de la plataforma"],
     examples: {
       inputs: {
@@ -27850,7 +27850,7 @@ const chunk2: EndpointMeta[] = [
       "Envía una respuesta en Markdown dentro de la conversación del mensaje seleccionado. Si el asunto incluye un número de ticket como [#T-42] y la respuesta va al cliente de ese ticket, también se guarda en el ticket como respuesta de soporte.",
     icon: "mail-open",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Buzón de la plataforma"],
     examples: {
       inputs: {
@@ -27887,7 +27887,7 @@ const chunk2: EndpointMeta[] = [
       "Redacta el informe de la plataforma de las últimas 24 h y lo envía desde el buzón de la plataforma",
     icon: "file-text",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Buzón de la plataforma"],
     examples: {
       inputs: { default: { dryRun: true } },
@@ -27915,7 +27915,7 @@ const chunk2: EndpointMeta[] = [
       "Envía un mensaje desde el buzón de Thea a un destinatario. Incluye un número de ticket como [#T-42] en el asunto para guardarlo también en ese ticket como respuesta de soporte.",
     icon: "send",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Buzón de la plataforma"],
     examples: {
       inputs: {
@@ -27952,7 +27952,7 @@ const chunk2: EndpointMeta[] = [
       "Envía un correo transaccional desde el buzón de la plataforma y lo archiva en Enviados",
     icon: "send",
     category: "messenger",
-    subCategory: "Providers",
+    subCategory: "Messages",
     tags: ["Buzón de la plataforma"],
     examples: {
       inputs: {

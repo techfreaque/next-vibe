@@ -36,7 +36,7 @@ const { POST } = createEndpoint({
   titleShort: "ops.reply.title",
   description: "ops.reply.description",
   category: "messenger",
-  subCategory: "Providers",
+  subCategory: "Messages",
   icon: "mail-open",
   tags: ["tag"],
   // Never an AI tool: inbound mail is attacker-controlled text, and a model

@@ -32,7 +32,7 @@ const { GET } = createEndpoint({
   description: "message.attachmentExport.description",
   icon: "mail-open",
   category: "messenger",
-  subCategory: "Providers",
+  subCategory: "Messages",
   tags: ["tag"],
   allowedRoles: [
     UserRole.ADMIN,
