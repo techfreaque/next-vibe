@@ -787,6 +787,7 @@ describe("Answer-first pages copy and link hygiene", () => {
         freeCredits: "40",
         maxCredits: "90",
         subPrice: "$8",
+        ownModel: "UncensoredLM",
         uncensoredPrice: "$0.01",
         uncensoredName: "Model",
         cheapestPrice: "$0.05",

@@ -18,7 +18,7 @@ export const translations = {
       "{{count}} uncensored models behind one OpenAI and Anthropic compatible key. Model ids, plans, context and prices read live from our config.",
   },
   intro: {
-    lead: "{{appName}} runs an uncensored AI API: {{count}} uncensored chat models on OpenAI and Anthropic compatible /v1 endpoints, with image, video and audio models on the same key. Any purchase unlocks API keys, plans from {{subPrice}} a month. Free credits work in the app, never on the API. Two kinds of uncensored: abliterated models with the refusals cut out, and UncensoredLM, trained on books and documents banned from the mainstream internet.",
+    lead: "Keep your OpenAI or Anthropic SDK, set its base URL to the compatible endpoint below and choose an API-enabled uncensored model by ID. You’ll need an API key and credits eligible for API use. The examples below show how to send a request. Two kinds of uncensored: abliterated models with the refusals cut out, and {{ownModel}}, trained on books and documents banned from the mainstream internet.",
     p2: "Change the base URL, keep the OpenAI or Anthropic SDK, pick an uncensored model id. Below: live plans and API access tiers, every API-callable uncensored model, working curl and Python snippets, prices next to other hosts, what the big clouds allow, and the honest limits.",
     access:
       "Up front: the API needs a purchase. Any plan, from {{subPrice}} a month, unlocks it. Free and bonus credits don't.",

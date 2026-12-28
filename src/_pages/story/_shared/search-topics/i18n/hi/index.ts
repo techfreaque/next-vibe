@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "साइन-अप के बिना चैट करें",
     },
     api: {
-      title: "अनसेंसर्ड LLM API (2026): OpenAI और Anthropic SDK",
+      title: "OpenAI और Anthropic SDK के साथ बिना सेंसर वाले LLM की API",
       description:
-        "OpenAI या Anthropic SDK से एब्लिटरेटेड LLM, UncensoredLM और मीडिया एंडपॉइंट चलाएँ। लाइव मॉडल ID, क्रेडिट दरें और कोड उदाहरण। किसी भी खरीदारी से API खुलती है।",
+        "OpenAI या Anthropic SDK से बिना सेंसर वाले मॉडल इस्तेमाल करें। मॉडल ID, API कुंजी की ज़रूरतें और पहला अनुरोध भेजने के उदाहरण देखें।",
       heading: "API को पहला अनुरोध कैसे भेजें?",
       answer:
         "खरीदारी के बाद API खुलती है। कुंजी बनाएँ, नीचे दिया पता SDK में डालें और टेबल से मॉडल ID लें। अनसेंसर्ड मॉडल को अनुरोध भेजने से पहले एक बार पुष्टि करें कि आपकी उम्र 18 साल या उससे ज़्यादा है।",
@@ -80,8 +80,7 @@ export const translations: typeof enTranslations = {
       description:
         "Alibaba का Wan 3.0 टेक्स्ट या इमेज से {{seconds}} सेकंड तक का वीडियो बनाता है, ऑडियो साथ में। {{appName}} पर लागू फ़िल्टर और एक क्लिप की कीमत यहाँ देखें।",
       heading: "क्या Wan 3.0 अनसेंसर्ड है?",
-      answer:
-        "{{wanAnswer}} {{wanSpecs}}",
+      answer: "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: फ़िल्टर और प्रति क्लिप कीमत",
     },
     seedance25: {

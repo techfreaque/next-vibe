@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "Zacznij czat bez rejestracji",
     },
     api: {
-      title: "API LLM bez cenzury (2026): SDK OpenAI i Anthropic",
+      title: "API modeli LLM bez cenzury z SDK OpenAI i Anthropic",
       description:
-        "Wywołuj abliterowane LLM-y, UncensoredLM i media przez SDK OpenAI lub Anthropic. Aktualne ID modeli, stawki i przykłady kodu. Każdy zakup odblokowuje API.",
+        "Wywołuj LLM bez cenzury za pomocą SDK OpenAI lub Anthropic. Zobacz identyfikatory modeli, wymagania dotyczące klucza API i przykładowe wywołania.",
       heading: "Jak wysłać pierwsze zapytanie do API?",
       answer:
         "Po zakupie utwórz klucz API. Wpisz w SDK adres podany niżej i skopiuj identyfikator z tabeli modeli. Przed pierwszym wywołaniem modelu bez cenzury potwierdź, że masz co najmniej 18 lat.",
@@ -80,8 +80,7 @@ export const translations: typeof enTranslations = {
       description:
         "Wan 3.0 od Alibaba zamienia tekst lub obraz w wideo z dźwiękiem, do {{seconds}} sekund. Sprawdź, jakie filtry działają w {{appName}} i ile kosztuje jeden klip.",
       heading: "Czy Wan 3.0 jest bez cenzury?",
-      answer:
-        "{{wanAnswer}} {{wanSpecs}}",
+      answer: "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: filtry i cena za klip",
     },
     seedance25: {

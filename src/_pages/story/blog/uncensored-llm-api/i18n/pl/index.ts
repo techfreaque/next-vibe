@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "{{count}} modeli bez cenzury pod jednym kluczem zgodnym z OpenAI i Anthropic. ID modeli, plany, kontekst i ceny prosto z naszej konfiguracji.",
   },
   intro: {
-    lead: "{{appName}} daje API AI bez cenzury: {{count}} modeli czatu bez cenzury na endpointach /v1 zgodnych z OpenAI i Anthropic, a do tego modele obrazów, wideo i audio na tym samym kluczu. Klucze API odblokowuje dowolny zakup, plany od {{subPrice}} miesięcznie. Darmowe kredyty działają w aplikacji, nigdy w API. Bez cenzury na dwa sposoby: modele abliterowane z wyciętymi odmowami oraz UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
+    lead: "Zostań przy SDK OpenAI lub Anthropic, wpisz poniższy adres bazowy i wybierz identyfikator modelu bez cenzury dostępnego przez API. Potrzebujesz klucza API oraz środków, które można wykorzystać w API. Bez cenzury na dwa sposoby: modele abliterowane z wyciętymi odmowami oraz {{ownModel}}, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
     p2: "Zmień base URL, zostań przy SDK OpenAI albo Anthropic, wybierz ID modelu bez cenzury. Poniżej: plany i poziomy dostępu do API na żywo, wszystkie modele bez cenzury dostępne w API, działające przykłady curl i Python, ceny na tle innych hostów, co dopuszczają wielkie chmury i uczciwe ograniczenia.",
     access:
       "Na wstępie: API wymaga zakupu. Odblokowuje je każdy plan, od {{subPrice}} miesięcznie. Darmowe i bonusowe kredyty nie.",

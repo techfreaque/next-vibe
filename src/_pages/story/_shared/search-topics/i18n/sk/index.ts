@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "Četovať bez registrácie",
     },
     api: {
-      title: "API pre LLM bez cenzúry (2026): OpenAI a Anthropic SDK",
+      title: "API pre necenzurované LLM so SDK OpenAI a Anthropic",
       description:
-        "Volaj abliterované LLM, UncensoredLM a médiá cez OpenAI alebo Anthropic SDK. Živé ID modelov, ceny a ukážky kódu. Akýkoľvek nákup odomkne prístup k API.",
+        "Volaj necenzurované modely cez SDK od OpenAI alebo Anthropic. Pozri si podporované ID modelov, podmienky získania kľúča a ukážky požiadaviek.",
       heading: "Ako odošlem prvú požiadavku cez API?",
       answer:
         "Prístup k API získate po akomkoľvek nákupe. Vytvorte kľúč, nastavte v SDK adresu uvedenú nižšie a použite ID z tabuľky. Pred volaním modelu bez cenzúry raz potvrďte, že máte aspoň 18 rokov.",
@@ -80,8 +80,7 @@ export const translations: typeof enTranslations = {
       description:
         "Wan 3.0 od Alibaba premení text alebo obrázok na video so zvukom dlhé až {{seconds}} sekúnd. Pozrite si, aké filtre platia na {{appName}} a koľko stojí jeden klip.",
       heading: "Je Wan 3.0 bez cenzúry?",
-      answer:
-        "{{wanAnswer}} {{wanSpecs}}",
+      answer: "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: filtre a cena za klip",
     },
     seedance25: {

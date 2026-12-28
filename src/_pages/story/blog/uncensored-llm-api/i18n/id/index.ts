@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       "{{count}} model tanpa sensor di balik satu kunci yang kompatibel dengan OpenAI dan Anthropic. ID model, paket, konteks, dan harga dibaca langsung dari konfigurasi kami.",
   },
   intro: {
-    lead: "{{appName}} menjalankan API AI tanpa sensor: {{count}} model chat tanpa sensor di endpoint /v1 yang kompatibel dengan OpenAI dan Anthropic, plus model gambar, video, dan audio dengan kunci yang sama. Pembelian apa pun membuka kunci API, paket mulai {{subPrice}} per bulan. Kredit gratis berlaku di aplikasi, tidak pernah di API. Ada dua jenis tanpa sensor: model abliterated yang penolakannya dipangkas, dan UncensoredLM, yang dilatih dengan buku dan dokumen yang dilarang di internet mainstream.",
+    lead: "Tetap gunakan SDK OpenAI atau Anthropic, atur URL dasarnya seperti contoh di bawah, lalu pilih ID model tanpa sensor yang tersedia lewat API. Anda perlu kunci API dan kredit yang dapat dipakai untuk API. Ada dua jenis tanpa sensor: model abliterated yang penolakannya dipangkas, dan {{ownModel}}, yang dilatih dengan buku dan dokumen yang dilarang di internet mainstream.",
     p2: "Ganti base URL, tetap pakai SDK OpenAI atau Anthropic, pilih ID model tanpa sensor. Di bawah ini: paket aktif dan tingkat akses API, setiap model tanpa sensor yang bisa dipanggil lewat API, cuplikan curl dan Python yang berfungsi, harga dibanding host lain, apa yang diizinkan cloud besar, dan batasannya secara jujur.",
     access:
       "Sejak awal: API butuh pembelian. Paket apa pun, mulai {{subPrice}} per bulan, membukanya. Kredit gratis dan bonus tidak.",

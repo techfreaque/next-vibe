@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       "{{count}} modelli senza censura dietro una sola chiave compatibile con OpenAI e Anthropic. ID dei modelli, piani, contesto e prezzi letti in tempo reale dalla nostra configurazione.",
   },
   intro: {
-    lead: "{{appName}} offre un'API IA senza censura: {{count}} modelli chat senza censura su endpoint /v1 compatibili con OpenAI e Anthropic, con modelli di immagini, video e audio sulla stessa chiave. Qualsiasi acquisto sblocca le chiavi API, piani da {{subPrice}} al mese. I crediti gratuiti valgono nell'app, mai sull'API. Due tipi di IA senza censura: modelli abliterati a cui sono stati tolti i rifiuti, e UncensoredLM, addestrato su libri e documenti banditi dall'internet mainstream.",
+    lead: "Puoi continuare a usare l’SDK di OpenAI o Anthropic. Imposta l’URL di base indicato qui sotto e scegli l’ID di un modello senza censura disponibile via API. Servono una chiave e crediti validi per l’API. Due tipi di IA senza censura: modelli abliterati a cui sono stati tolti i rifiuti, e {{ownModel}}, addestrato su libri e documenti banditi dall'internet mainstream.",
     p2: "Cambia la base URL, tieni l'SDK OpenAI o Anthropic e scegli l'ID di un modello senza censura. Qui sotto: piani e livelli di accesso API aggiornati, tutti i modelli senza censura chiamabili via API, esempi curl e Python funzionanti, prezzi a confronto con altri host, cosa permettono i grandi cloud e i limiti onesti.",
     access:
       "Subito chiaro: l'API richiede un acquisto. Qualsiasi piano, da {{subPrice}} al mese, la sblocca. I crediti gratuiti e bonus no.",

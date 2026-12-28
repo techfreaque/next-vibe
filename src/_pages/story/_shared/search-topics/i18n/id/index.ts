@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "Mulai chat tanpa daftar",
     },
     api: {
-      title: "API LLM Tanpa Sensor (2026): SDK OpenAI & Anthropic",
+      title: "API LLM Tanpa Sensor untuk SDK OpenAI dan Anthropic",
       description:
-        "Panggil LLM abliterated, UncensoredLM, dan endpoint media lewat SDK OpenAI atau Anthropic. ID model aktif, tarif kredit, dan contoh kode. Pembelian membuka API.",
+        "Pakai SDK OpenAI atau Anthropic untuk mengakses model tanpa sensor. Lihat ID model, syarat mendapatkan kunci API, dan contoh permintaan.",
       heading: "Bagaimana cara mengirim permintaan API pertama?",
       answer:
         "Akses API terbuka setelah pembelian. Buat kunci, masukkan alamat di bawah ini ke pengaturan SDK, lalu pakai ID dari tabel. Konfirmasikan sekali bahwa Anda berusia minimal 18 tahun sebelum memanggil model tanpa sensor.",
@@ -80,8 +80,7 @@ export const translations: typeof enTranslations = {
       description:
         "Wan 3.0 dari Alibaba mengubah teks atau gambar menjadi video dengan audio bawaan hingga {{seconds}} detik. Cek filter yang berlaku di {{appName}} dan harga satu klip.",
       heading: "Apakah Wan 3.0 tanpa sensor?",
-      answer:
-        "{{wanAnswer}} {{wanSpecs}}",
+      answer: "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: filter dan harga per klip",
     },
     seedance25: {
