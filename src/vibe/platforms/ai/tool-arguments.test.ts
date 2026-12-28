@@ -534,8 +534,12 @@ describe("model tool arguments", () => {
       inferenceState,
       "getInstanceInferenceState",
     ).mockResolvedValue({ hasSystem: false, forceSystem: false });
-    const readEndpoint = spyOn(endpoints, "getEndpoint").mockRejectedValueOnce(
-      error,
+    const getEndpoint = endpoints.getEndpoint;
+    const readEndpoint = spyOn(endpoints, "getEndpoint").mockImplementation(
+      (name) =>
+        name === THREAD_RENAME_ALIAS
+          ? Promise.reject(error)
+          : getEndpoint(name),
     );
     const logError = spyOn(logger, "error").mockImplementation(() => undefined);
     try {
