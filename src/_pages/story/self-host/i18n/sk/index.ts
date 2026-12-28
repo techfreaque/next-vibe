@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Ako získam modely bez cenzúry?",
-        a: "V sprievodcovi nastavením pripoj účet {{appName}}. Akékoľvek predplatné {{appName}} alebo balík kreditov odomkne v tvojej inštancii celý katalóg, spolu {{modelCount}} modelov.",
+        a: "V sprievodcovi nastavením pripoj účet {{appName}}. Akékoľvek predplatné {{appName}} alebo balík kreditov odomkne v tvojej inštancii všetky četové modely ({{modelCount}}).",
       },
       requirements: {
         q: "Čo potrebuje môj počítač?",

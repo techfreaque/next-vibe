@@ -270,7 +270,7 @@ export const translations = {
       },
       uncensored: {
         q: "How do I get uncensored models?",
-        a: "Connect an {{appName}} account in the setup wizard. Any {{appName}} subscription or credit pack unlocks the full catalog of {{modelCount}} models on your instance.",
+        a: "Connect an {{appName}} account in the setup wizard. Any {{appName}} subscription or credit pack unlocks all {{modelCount}} chat models on your instance.",
       },
       requirements: {
         q: "What does it need to run?",

@@ -270,7 +270,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Jak dostać modele bez cenzury?",
-        a: "Połącz konto {{appName}} w kreatorze konfiguracji. Każda subskrypcja {{appName}} lub pakiet kredytów odblokowuje na twojej instancji cały katalog: {{modelCount}} modeli.",
+        a: "Połącz konto {{appName}} w kreatorze konfiguracji. Każda subskrypcja {{appName}} lub pakiet kredytów odblokowuje na twojej instancji cały katalog modeli do czatu ({{modelCount}}).",
       },
       requirements: {
         q: "Czego potrzebuje mój komputer?",

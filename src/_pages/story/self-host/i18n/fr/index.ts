@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Comment accéder aux modèles non censurés ?",
-        a: "Reliez un compte {{appName}} dans l'assistant de configuration. N'importe quel abonnement {{appName}} ou pack de crédits active sur votre instance tout le catalogue de {{modelCount}} modèles.",
+        a: "Reliez un compte {{appName}} dans l'assistant de configuration. N'importe quel abonnement {{appName}} ou pack de crédits active sur votre instance les {{modelCount}} modèles de chat.",
       },
       requirements: {
         q: "De quoi a-t-il besoin pour tourner ?",

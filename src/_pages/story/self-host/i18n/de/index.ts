@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Wie komme ich an unzensierte Modelle?",
-        a: "Verbinde im Einrichtungsassistenten ein {{appName}}-Konto. Jedes {{appName}}-Abo oder Guthabenpaket schaltet auf deiner Instanz den ganzen Katalog mit {{modelCount}} Modellen frei.",
+        a: "Verbinde im Einrichtungsassistenten ein {{appName}}-Konto. Jedes {{appName}}-Abo oder Guthabenpaket schaltet auf deiner Instanz alle {{modelCount}} Chat-Modelle frei.",
       },
       requirements: {
         q: "Was braucht mein Rechner?",

@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Come ottengo i modelli senza censura?",
-        a: "Collega un account {{appName}} nella procedura guidata. Qualsiasi abbonamento {{appName}} o pacchetto di crediti attiva sulla tua istanza l'intero catalogo di {{modelCount}} modelli.",
+        a: "Collega un account {{appName}} nella procedura guidata. Qualsiasi abbonamento {{appName}} o pacchetto di crediti attiva sulla tua istanza tutti i {{modelCount}} modelli di chat.",
       },
       requirements: {
         q: "Cosa serve per farlo girare?",
