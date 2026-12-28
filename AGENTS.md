@@ -2,261 +2,255 @@
 
 # Project Overview
 
-**next-vibe** is an open-source SaaS framework (the spiritual successor to WordPress). One endpoint definition becomes a web page, a CLI command, an MCP tool, an AI-callable tool, a native screen and a cron job.
+**next-vibe** is an open-source SaaS framework (the spiritual successor to WordPress). One endpoint definition becomes a web page, a CLI command, an MCP tool, an AI-callable tool, a native screen and a cron job. The repository also contains **unbottled.ai**, an AI chat platform built on it: keep it, change it or replace it with your own app.
 
-**unbottled.ai** is the flagship app built on it: an AI chat platform with mainstream, open and uncensored models where users choose their own filtering level. Same codebase.
+These are the rules for every coding agent. `AGENTS.local.md` next to this file holds what is true for one installation only: servers, accounts, schedules, the owner's decisions. It is optional and gitignored, and where the two disagree it wins, so read it now if it exists and you do not have it yet.
 
-AGENTS.md is the project-wide guide for every coding agent. Instance-specific facts (servers, accounts, mail scripts, owners, deadlines) live in the gitignored `AGENTS.local.md` next to it. Read both if both exist.
+## Structure
 
-## Tech Stack
+A change that works and leaves the code messier is not done.
 
-- **Runtime:** Bun. Install with `bun install`; commit `bun.lock` when `package.json` changes.
-- **Framework:** TanStack Start + Vite in dev (default), Next.js App Router for the prod build.
-- **Language:** TypeScript, ultra strict. No `any`, no `unknown`, no `object`, no `as X` casts. Types must line up; zero exceptions.
-- **Data:** Drizzle ORM on PostgreSQL (PGlite for local Atlas dev). Zod schemas everywhere.
-- **UI:** shadcn/ui on web, rn-primitives on native, behind the `next-vibe/ui/*` abstraction.
+**Before you write**
 
-## Absolute Rules
+- Name the module that owns the behaviour. Read how it already solves this. Extend that.
+- One mechanism per job. Never add a second one beside an existing one: replace it, or use it.
+- No special case for one caller, one user, one model or one incident. Fix the shared layer.
+- No copies of logic, and no list by hand of what code can derive (models, prices, routes, locales).
+- If the clean solution is bigger than your task, do not build a workaround. Say so and propose it.
 
-1. **Follow existing patterns exactly.** Find the closest similar code and match it. Read the relevant `docs/patterns/*.md` before writing a file of that type.
-2. **No `throw`.** Return `ResponseType<T>` via `success(data)` / `fail({ message, errorType })` (`src/vibe/core/route/response.schema.ts`).
-3. **Enums:** `createEnumOptions` with i18n keys. DB enum columns use `text()` with an enum constraint, never `pgEnum`.
-4. **Definitions are complete:** every `createEndpoint()` declares tags, successTypes, all 9 `EndpointErrorTypes`, and examples.
-5. **Platform imports go through `next-vibe/ui/*`** (components, hooks, lib). Never import `next/*`, `expo-router`, `react-native` or `@tanstack/react-router` in app code. See `docs/patterns/next-vibe-ui.md`.
-6. **No raw `fetch()`.** Own endpoints: `useEndpoint` hooks in components and CLI widgets, `RouteExecuteRepository.runInProcessTyped({ definition, input, urlPathParams, instanceId, user, locale })` server-side, `sendTestRequest` in tests. Pre-login bootstrap only via `RemoteTransport` (`src/vibe/remote-connection/transport.ts`). Third-party APIs get `// oxlint-disable-next-line restricted/no-raw-fetch -- external API`.
-7. **Never pin user-visible text to one locale.** Store stable ids or translation keys; translate at display time in the viewer's locale.
-8. **Every endpoint gets a widget.** One `widget.tsx` handles all platforms. Read `docs/patterns/widget.md` first.
-9. **Keep `/tools/*` links in admin surfaces and admin-only emails.** In admin emails, link directly to the tool with its record or filter filled in. Use dedicated product pages in customer emails, public pages, docs and `llms.txt`.
-10. **Fix what you find.** Type error, broken import, dead code, inconsistent pattern: fix it now. Flag only large architectural changes.
+**While you are there**
+
+- Clean up what you touch: dead code, doubled logic, wrong place, misleading names, leftovers of older fixes. Prefer deleting to adding.
+- Do not change what the task does not name in the look or behaviour of a screen. Propose it.
+- A comment gives the reason in one sentence. The story belongs in the commit message.
+
+**Where does this go?** Take the first line that fits.
+
+| What you have                                             | Where it goes                                                                                               |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Something that already exists in a similar form           | Into that code, extended                                                                                    |
+| An action or query for people, AI, CLI or cron            | An endpoint in the domain that owns the data. Any app could use it: `src/vibe/<area>/`. Only this app: `src/<domain>/` |
+| The screen of an endpoint                                 | Its `widget.tsx`. `/tools` is built from the definitions: never write a page around a tool                    |
+| A page with its own public address                        | `src/_pages/<route>/`: a thin shell with the route files and what only this page shows. It renders the widget of the feature |
+| Code a page shares with a widget, a mail or another page  | The module of the feature. Nothing outside a page folder imports from it                                      |
+| A component or hook without a subject                     | `src/vibe/ui/`                                                                                              |
+| A public document such as `/sitemap.xml`                  | A normal endpoint mounted at the site root (`docs/patterns/definition.md`)                                  |
+| A static file that needs a fixed public address           | `public/`                                                                                                   |
+| A command, maintenance job or build step                  | A vibe tool in the owning module, not a file in `scripts/`                                                    |
+| Output that can be made again, and anything that runs once | `.tmp/`. Never committed                                                                                     |
+| Local data that must survive (databases, chats, sessions) | `chat-data/`                                                                                                |
+| Server setup that must work while the app is down         | `ha/`                                                                                                       |
+| None of these                                             | Propose a place. No new folder or file at the root, in `src/` or in `src/vibe/` on your own                   |
+
+The framework (`src/vibe/`) never imports app code. Check with `vibe deps --mode=boundaries`.
+
+## Definition of done
+
+1. You have seen the result the way the person who asked sees it: browser, CLI output, the sent mail, the row. HTTP 200, an empty console or "should work" prove nothing.
+2. `vibe check <touched files>` reports 0 errors, also old ones. The related tests are green. `vibe gen` has 0 warnings.
+3. Server and client can differ (layouts, server components, context providers, lazy imports, build-time env, CSS). There the dev server is no proof: test a production build, or report "needs production proof" with the URL and what must be visible.
+4. Every new text exists in every supported locale. Every number, price, model name and count comes from code.
+5. Your browsers, servers, waiters and temporary files are gone.
+6. The report says what changed, how you proved it, what is open and what is still ugly.
+
+## Root causes
+
+Every fix answers these five points in its report:
+
+1. **Mechanism:** one sentence on what happens, with the row, log or line that proves it. "Probably" is not a cause.
+2. **Cause of the cause:** why could it happen, and why did nothing catch it? Fix it there. A retry, a time window or an exception for this case is a patch.
+3. **Siblings:** search the same pattern in every other path and fix the shared layer once.
+4. **No hiding:** no lower log level, suppression window, raised alert threshold or automatic resolve, unless you prove that the event is no failure. Then change the shared layer for every caller.
+5. **Intent:** when code, config and docs disagree, find out from the history which side is meant before you change either.
+
+## Code rules
+
+- **Runtime:** Bun. `bun install`, and commit `bun.lock` with `package.json`.
+- **Web:** TanStack Start + Vite in dev, Next.js App Router in the production build.
+- **Data:** Drizzle on PostgreSQL (or embedded PGlite with a `file:` URL), Zod schemas everywhere.
+- **Patterns:** read the matching `docs/patterns/*.md` before you write a file of that type, and match the closest existing code.
+- **Types:** no `any`, `unknown`, `object` or `as X`. Fix the schema, not the annotation.
+- **Errors:** no `throw`. Return `ResponseType<T>` with `success(data)` or `fail({ message, errorType })` (`src/vibe/core/route/response.schema.ts`).
+- **Enums:** `createEnumOptions` with i18n keys. DB columns are `text()` with an enum constraint, never `pgEnum`.
+- **Definitions:** every `createEndpoint()` declares tags, successTypes, all 9 `EndpointErrorTypes` and examples. Labels and descriptions read well on every surface.
+- **Widgets:** every endpoint a person can open has one `widget.tsx` for all platforms (`docs/patterns/widget.md`). Shared UI lives in its owner's widget. Embed foreign UI with `EndpointsPage` or `navigation.push()`.
+- **Platform imports** go through `next-vibe/ui/*`. App code never imports `next/*`, `expo-router`, `react-native` or `@tanstack/react-router` (`docs/patterns/next-vibe-ui.md`).
+- **No raw `fetch()`.** `useEndpoint` hooks in components, `RouteExecuteRepository.runInProcessTyped(...)` on the server, `sendTestRequest` in tests. Before login only `RemoteTransport` (`src/vibe/remote-connection/transport.ts`). For other companies' APIs add `// oxlint-disable-next-line restricted/no-raw-fetch -- external API`.
+- **Text:** store ids or translation keys, translate when shown, in the viewer's locale. Whoever adds a key writes it in every locale, from the meaning and not word by word.
+- **Links to `/tools`:** only in admin screens and mails to admins, with the record or filter filled in. Everything public links to a proper page.
+- **Private data:** no server addresses, host names, account ids or customer data in the repository, and no personal data in requests to others. Read them from env or config. Examples use placeholders (`203.0.113.x`, `example.com`).
 
 ## Where Is What
 
-| Path                                      | What lives there                                                                                                                                                                                            |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/vibe/`                               | The framework, imported as `next-vibe/<area>/...`                                                                                                                                                           |
-| `src/vibe/core/`                          | Endpoint definition API, route handling, i18n, permissions, generators (`core/generators/`)                                                                                                                 |
-| `src/vibe/agent/`                         | AI: `ai-stream` (the loop), `chat`, `skills` (default skills in `skills/default-skills/`), `cortex` (memory/files), `models`, `coding-agent`, media generation                                              |
-| `src/vibe/platforms/`                     | Surfaces: `web`, `cli`, `mcp`, `react-native`, `electron`, `ai`, `vibe-frame`                                                                                                                               |
-| `src/vibe/ui/`                            | Cross-platform components and hooks (`next-vibe/ui/*`)                                                                                                                                                      |
-| `src/vibe/unified-ui/`                    | Field widgets and renderers that turn definitions into UI on every surface                                                                                                                                  |
-| `src/vibe/realtime/`                      | WebSocket channels, emitters, pubsub server                                                                                                                                                                 |
-| `src/vibe/remote-connection/`             | Instance-to-instance connections and transport                                                                                                                                                              |
-| `src/vibe/database/`                      | DB setup, migrations, seeds, `sql`, PGlite socket proxy                                                                                                                                                     |
-| `src/vibe/logger/`                        | Logger and the error monitor (`error-logs`)                                                                                                                                                                 |
-| `src/vibe/tasks/`                         | Cron tasks and the task runner                                                                                                                                                                              |
-| `src/vibe/tooling/`                       | `check`, builder/dev server, `image-push`, `release`, testing, `vibe-deps`                                                                                                                                  |
-| `src/<domain>/`                           | App domains, flat: `user`, `users`, `leads`, `credits`, `payment`, `subscription`, `referral`, `v1` (OpenAI-compatible API), ERP domains (`finance`, `tax`, `inventory`, `pos`, ...)                        |
-| `src/_pages/`                             | Page sources. `src/app/` holds generated Next.js shims (add `"use custom"` to keep a hand edit)                                                                                                             |
-| `src/generated/`                          | Codegen output from `vibe gen`. Never hand-edit, except the hand-maintained files under `app-tanstack/` listed in Gotchas                                                                                   |
-| `src/generated/ai-fixtures/`              | Recorded AI provider responses for replay tests                                                                                                                                                             |
-| `drizzle/`                                | Generated migrations (`vibe dgen`)                                                                                                                                                                          |
-| `docs/patterns/`                          | One doc per file type: `definition`, `repository`, `route`, `widget`, `widget.cli`, `hooks`, `i18n`, `enum`, `database`, `seeds`, `email`, `env`, `tasks`, `skill`, `generator`, `e2e`, `next-vibe-ui`, ... |
-| `docs/guides/`                            | How-tos (`quickstart`, `debugging`, `autonomous-operations`, ...)                                                                                                                                           |
-| `scripts/`, `ha/`, `docker-compose.*.yml` | Install, image build, HA deploy scripts and infrastructure (`ha/README.md`)                                                                                                                                 |
-| `*.config.ts` (root)                      | `check.config.ts`, `build.config.ts`, `drizzle.config.ts`, `release.config.ts`                                                                                                                              |
-| `.tmp/`                                   | Disposable project output. Builds, caches, logs and process state are regenerated when needed.                                                                                                           |
-| `chat-data/`                              | Persistent local databases, chat data and CLI session state.                                                                                                                                                |
-
-### Endpoint layout
+| Path                        | What lives there                                                                                               |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `src/vibe/`                 | The framework, imported as `next-vibe/<area>/...`                                                              |
+| `src/vibe/core/`            | Endpoint definitions, route handling, i18n, permissions, generators                                            |
+| `src/vibe/agent/`           | AI: `ai-stream` (the loop), `chat`, `skills`, `cortex` (memory and files), `models`, `coding-agent`, media generation |
+| `src/vibe/platforms/`       | Surfaces: `web`, `cli`, `mcp`, `react-native`, `electron`, `ai`, `vibe-frame`                                    |
+| `src/vibe/ui/`              | Cross-platform components and hooks                                                                            |
+| `src/vibe/unified-ui/`      | Renders definitions as UI on every surface                                                                     |
+| `src/vibe/realtime/`        | WebSocket channels, emitters, pubsub server                                                                    |
+| `src/vibe/remote-connection/` | Connections between instances                                                                                 |
+| `src/vibe/database/`        | DB setup, migrations, seeds, `sql`                                                                             |
+| `src/vibe/logger/`          | Logger and error log                                                                                           |
+| `src/vibe/tasks/`           | Cron tasks and task runner                                                                                     |
+| `src/vibe/tooling/`         | `check`, dev server and builder, `image-push`, `release`, testing, `vibe-deps`                                 |
+| `src/<domain>/`             | App domains, flat: `user`, `leads`, `credits`, `payment`, `subscription`, `finance`, `inventory`, `v1`, ...      |
+| `src/_pages/`               | Pages. `src/app/` holds generated Next.js shims (`"use custom"` keeps a hand edit)                               |
+| `src/generated/`            | Output of `vibe gen`. Never edit, except the files under Gotchas                                               |
+| `drizzle/`                  | Migrations from `vibe dgen`                                                                                    |
+| `docs/patterns/`, `docs/guides/` | One doc per file type, and how-tos                                                                        |
+| `ha/`                       | Optional multi-server setup: routing, failover, monitoring (`ha/README.md`)                                      |
 
 ```
 src/<domain>/<feature>/
-  definition.ts   createEndpoint(): Zod schemas, field widgets, error types, examples
-  repository.ts   DB and business logic returning ResponseType<T>, no throw
-  route.ts        endpointsHandler() wiring definition + repository
-  widget.tsx      custom widget for ALL platforms (web, CLI, MCP, AI, native)
-  i18n/           scoped translations: index.ts + one folder per locale
-  hooks.ts        useEndpoint wrapper, only if used cross-module
+  definition.ts   createEndpoint(): schemas, field widgets, error types, examples
+  repository.ts   DB and business logic, returns ResponseType<T>
+  route.ts        endpointsHandler() connects definition and repository
+  widget.tsx      UI for all platforms
+  i18n/           index.ts + one folder per locale
+  hooks.ts        useEndpoint wrapper, only if other modules use it
 ```
 
-One `definition.ts` serves web, CLI, MCP, native and AI. Labels and descriptions must read well on every surface. Widgets are scoped to the deepest route and self-contained; shared UI lives in the canonical owner's widget, foreign UI is embedded via `EndpointsPage` or `navigation.push()`.
+## Instances
 
-## Instances & Servers
+One checkout can run two local instances and reach any number of connected ones.
 
-| Instance   | CLI flags                    | DB                                | Role                                          |
-| ---------- | ---------------------------- | --------------------------------- | --------------------------------------------- |
-| **Atlas**  | _(none)_                     | Atlas dev DB (PGlite)             | Dev/coding instance. Coding agents live here. |
-| **Hermes** | `--hermes`                   | Hermes local DB (Docker Postgres) | The owner's local daily driver and preview.   |
-| **Thea**   | `--thea` (= `--remote=thea`) | Prod DB                           | Production instance with the cloud AI.        |
+| Instance                       | CLI flag                                 | Role                                                                             |
+| ------------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------- |
+| **Atlas**                      | _(none)_                                 | Development. Coding agents work here                                             |
+| **Hermes**                     | `--hermes`                               | A second local instance with its own database (`docker-compose.preview.yml`), for daily use or preview |
+| A connected one, by its label  | `--remote=<id>` (`--thea` = `--remote=thea`) | Any other installation, such as your production                              |
 
-| Server      | Command                                                  | PID file               | Log file               |
-| ----------- | -------------------------------------------------------- | ---------------------- | ---------------------- |
-| Atlas dev   | `vibe dev`                                               | `.tmp/.atlas.pid`      | `.tmp/.atlas.log`      |
-| Hermes dev  | `vibe --hermes dev --watch=false`                        | `.tmp/.hermes-dev.pid` | `.tmp/.hermes-dev.log` |
-| Hermes prod | `vibe rebuild` (first start: `vibe build && vibe start`) | `.tmp/.hermes.pid`     | `.tmp/.hermes.log`     |
+`--hermes --remote=<id>` uses the connection of Hermes and needs its database and a reachable peer.
 
-- Port: `grep "^PORT:" <pid file>`. A last log line `--- server offline ---` means that server is stopped.
-- Use the shared Atlas and Hermes dev servers. Each user/project has one slot per role across checkouts and ports. Starting a dev server replaces the running server for its role after shutdown. Coding agents launching from another checkout are refused. Start a shared server only if it is down.
-- Hermes uses its own Docker Postgres (`docker-compose.preview.yml`, port `PREVIEW_DB_PORT`, default 5433). `HERMES_DATABASE_URL` can select a separate PGlite database with a `file:` URL. Start Hermes dev with `--watch=false` for tests that exercise two live instances. Hermes never generates migrations. `vibe dgen` on Atlas owns that.
-- For a direct HTTP peer, `vibe --hermes --thea <tool>` needs the Hermes database and a reachable peer. The CLI starts long jobs on the peer and reads their results there. Reverse-WebSocket connections still need a live hub for the peer's standing connection.
-- Hermes prod (`vibe rebuild`, zero downtime) is the owner's live preview: touch it only when asked.
-- Thea: touch only for a dedicated task (logs, deploy). Prod deploys use `vibe image-push`, never `vibe rebuild`.
-- Dev servers hot-reload: never restart them after a code edit. Exceptions are under Gotchas.
+| Server      | Command                          | PID file               | Log file               |
+| ----------- | -------------------------------- | ---------------------- | ---------------------- |
+| Atlas dev   | `vibe dev`                       | `.tmp/.atlas.pid`      | `.tmp/.atlas.log`      |
+| Hermes dev  | `vibe --hermes dev --watch=false` | `.tmp/.hermes-dev.pid` | `.tmp/.hermes-dev.log` |
+| Hermes prod | `vibe rebuild`                   | `.tmp/.hermes.pid`     | `.tmp/.hermes.log`     |
+
+- Port: `grep "^PORT:" <pid file>`. A last log line `--- server offline ---` means stopped.
+- Each role has one server per project. Starting it again replaces the running one, so check first and never replace one that others use.
+- Dev servers hot-reload. The exceptions are under Gotchas.
+- Hermes prod and connected instances: only for a task that names them. Production is read-only unless the task says otherwise, and never a place for tests. Raw `sql` over `--remote` is blocked on purpose.
 
 ## Commands
 
-| Task                                                    | Command                                                                                                |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Type check + lint                                       | `vibe check <touched files>` (or the `check` MCP tool), once at the end. Never `tsc`/`eslint` directly |
-| Codegen (routes, MCP/CLI tool lists, skills, AGENTS.md) | `vibe gen` (`--force` ignores the input cache; `--commit` commits what HEAD lacks)                       |
-| Migration from schema change                            | `vibe dgen`, review the SQL, then it runs on next `vibe dev`/`vibe start` or `vibe migrate`            |
-| Seeds                                                   | `vibe seed` (also automatic on `vibe dev` startup)                                                     |
-| SQL                                                     | `vibe sql "SELECT ..."` or `vibe sql --queryFile=<path>`                                               |
-| Tests                                                   | `bun test --bail --isolate <path>` (or `vibe test <path>`)                                             |
-| Dependency map / dead code / misplaced files            | `vibe deps --mode=<mode>` (modes: `dead`, `needs-move`, `cross-domain`, `boundaries`)                  |
-| Tool discovery                                          | `vibe tool-help` (`vibe tool-help <query>` to search or show one tool's schema)                        |
-| Run any endpoint                                        | `vibe <alias> "<arg>"` or `vibe <alias> --field=value`; `-i` interactive, `-o json` output             |
-| Prod image deploy                                       | `vibe image-push` (builds a commit, see Deploy)                                                        |
-
-**Instance targeting:** no flag = Atlas. `--hermes` = Hermes local DB. `--remote=<id>` = any connected instance by label, called from Atlas. `--hermes --remote=<id>` = that instance via Hermes's connection. `--thea` = `--remote=thea`.
-
-**Coding-agent tools** (launch and steer sub-agents across `claude-code`, `codex`, `antigravity`, `open-code`):
-
-- `vibe coding-agent --name=<n> --provider=<p> --promptFile=<brief> [--model=<id>] [--effort=<level>] [--sandbox=<mode>] [--fresh] [--taskTitle='<title>']`. `--name` persists and resumes a conversation; `--fresh` starts a new one under that name; `--interactiveMode` opens a live terminal.
-- `vibe coding-agent-list` (status), `--name=<n> --lines=30` (transcript tail), `--lines=0` (last saved reply).
-- `vibe coding-agent-say --name=<n> --messageFile=<file>` steers a running Codex/Antigravity turn (single-quote inline `--message`). `vibe coding-agent-interrupt --name=<n>` stops it.
-- `vibe coding-agent-usage --refresh --output=json`: quota per subscription plus a `recommend` field.
+| Task                              | Command                                                                                                 |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Check, lint and format            | `vibe check <touched files>`. Never start `tsgo`, `tsc` or `eslint` directly                                   |
+| Codegen                           | `vibe gen` (`--force` ignores the cache, `--commit` commits generated output that HEAD lacks)                |
+| Migration                         | `vibe dgen`, review the SQL, then `vibe migrate` (Hermes only migrates: `vibe --hermes migrate`)                          |
+| Seeds, SQL                        | `vibe seed`, `vibe sql "SELECT ..."` or `--queryFile=<path>`                                                |
+| Tests                             | `bun test --bail --isolate <file>`                                                                        |
+| Imports, dead code, wrong places  | `vibe deps --mode=<unused\|unused-symbols\|unused-i18n\|needs-move\|cross-domain\|boundaries\|page-violations>` |
+| Find a tool, see its fields       | `vibe tool-help <query>`                                                                                  |
+| Run any endpoint                  | `vibe <alias> --field=value` (`-i` interactive, `-o json`)                                                  |
+| Launch and steer agents           | `vibe coding-agent`, `coding-agent-list`, `coding-agent-say`, `coding-agent-interrupt`, `coding-agent-usage`  |
+| Build and roll out an image       | `vibe image-push` (`ha/README.md`)                                                                          |
 
 ## Workflow
 
-Explore -> implement -> verify -> report. Keep going until blocked by something only the owner can decide. Simpler is right.
+- Check first that the problem still exists. Then explore, implement, prove, report.
+- Go on until only a person can decide. Ask in text, never in a blocking dialog, and work on what is not blocked.
+- A manual lookup, a repeated recipe or a confusing screen is a missing tool: improve the tool that owns it, or propose it.
+- **New endpoint:** write the files, `vibe gen`, dev restart, prove it on CLI and in the browser.
+- **Schema change:** `vibe dgen`, improve the SQL, migrate every local instance. Commit `drizzle/<tag>.sql` with `drizzle/meta/_journal.json` and the snapshot.
+- **Git:** commit only when asked, and only your own finished paths, never `git add -A`. After committing source that feeds a generator, run `vibe gen --commit`. Never `stash`, `checkout`, `reset` or `revert` work you did not make.
+- **Other agents may work in the same folder.** Look at `git status` before you edit a file and leave their open edits alone. A half edit stops everyone: write the new module first, then import and use it in one edit.
+- **Sub-agents** need the goal, what is known, the files they own and what counts as proof. Tell them to read `AGENTS.md` and `AGENTS.local.md`.
+- Never kill a process you did not start. Wait on a PID (`kill -0 $PID`): `while pgrep -f "foo"` matches itself.
+- RAM is the limit for parallel agents, checks and builds. Start none of them while a production build runs.
+- With a TASK_ID, end with `complete-task` (`taskId`, `status` = `status.completed` | `status.failed` | `status.cancelled`, a `summary` of 2-3 sentences, `output` as key-value pairs).
+- An agent that runs an installation around the clock follows `docs/guides/autonomous-operations.md`.
 
-- **Improve the flow by default:** improving UX and adding new tools that fit how you actually work is part of every task, not a separate request. After each piece of work ask: which tool, workflow, fix or improvement would have made this faster, safer or clearer? A manual SQL lookup, a hand-run script, a repeated multi-step check or a confusing screen is a missing tool or a UX bug: build it (an endpoint with a widget, so it works on every surface) or queue it.
-- **Ask vs do:** stop only for architectural tradeoffs, irreversible actions or genuinely ambiguous requirements. Never block on a modal question dialog; ask in text and keep working on what is not blocked.
-- **New endpoint:** write the files -> `vibe gen` -> restart dev (new routes need it) -> verify on CLI and in the browser. Never commit generated output from the shared tree (it mixes in other agents' WIP).
-- **Schema change:** edit schema -> `vibe dgen` -> review and improve the migration. Commit `drizzle/<tag>.sql` together with `drizzle/meta/_journal.json` and the snapshot.
-- **Never `rm`.** `mv` to `.tmp/todelete/<name>/<original>`; delete your own temp copies with `find ... -delete`.
-- **Git:** none unless asked. Never `stash`, `checkout`, `reset`, `revert`, and never git worktrees: the tree is a long-lived branch with many uncommitted files from parallel agents, and a worktree branches from HEAD.
-- **Lead agents cap concurrent sub-agents at ~4.** More parallel agents (each with its own checks, tests and builds) exhaust RAM.
-- **Never `git add -A`** or add whole files when other agents have WIP in the tree. Stage explicit paths or hunks (see Autonomous Operations: result collection).
-- **Generated output follows every commit:** after committing source that feeds a generator (definitions, i18n, skills, env, enums, routes, pages), run `vibe gen --commit` before you push. It regenerates HEAD in a clean secretless export (exactly like the deploy gate) and commits only the generated files HEAD lacks, leaving tree WIP intact. Nothing to commit is a normal result.
-- **Wait on PIDs, not patterns.** `while pgrep -f "foo"` matches its own shell and never ends; use `kill -0 $PID`, `pgrep -f "[f]oo"`, or the harness's background notifications. Stop your own waiters and test servers before you report.
+## Testing
 
-## Testing (hard gate)
-
-Never say "should work": prove it. If something looks wrong while testing, fix it.
-
-1. **`vibe check <touched files>` -> 0 errors**, including pre-existing ones in touched files unless told otherwise. Check ONLY the files you touched, ONCE at the end of your task, not between edits. A repo-wide check needs several GB of RAM and parallel agents running it crash the machine, so `vibe check` refuses a run without paths (or on the root or `src`) from a coding agent. The single full check is the deploy gate's (`vibe check --full`, orchestrator only). It takes 30 s+: launch it in the background and keep working, read the result when you circle back. Never stack several checks. `vibe check` also formats the files: commit its formatting changes with your work, never revert them.
-2. **`vibe gen` -> 0 warnings.**
-3. **Tests:** run only the tests related to your change (touched files + direct tests). The full and long e2e suites run once before a deploy.
-4. **CLI:** `vibe <alias> "<arg>"`: fields render, layout intentional, data correct.
-5. **Browser** (mandatory for UI and endpoint changes): the vibe browser tools (`vibe tool-help browser`): `new-page` -> `take-snapshot` -> interact -> verify. Click through the feature like a user; rendering is not working. For a bug reported at a URL, open that exact URL on the instance it came from (port from its pid file). Your own checks: `http://localhost:<PORT>/en-US/<page>` on Atlas dev.
-6. **Interactive CLI** (only when asked): `vibe <alias> -i --agent-control` never returns; run it in the background. It prints `Interactive session PID: <pid>` and writes `.tmp/.vibe-interactive.pid`; drive it with the `interactive-capture` and `interactive-send-keys` tools.
-7. **Data you report must be real.** Analytics, admin and report changes are verified against real production data (read-only cross-check of every number), not seeds. AI smoke tests use saved samples or replay fixtures; fresh paid inference needs an explicit request.
-
-"It works" is not done. Done means it looks crafted for this use case.
+1. **Check** only the files you touched, once, at the end, and commit its formatting. The full check (`vibe check --full`) and the full test suite belong to the release.
+2. **Tests:** name the test files of your change, never a folder (it can start browser suites).
+3. **Browser**, for every UI or endpoint change: your own Chromium with a temporary profile, two pages at most, closed in a `finally`. Click through like a user. Open a reported bug at its exact URL.
+4. **Look at it:** open your own pictures of every state you touched (closed, open, focused, typed into, empty, loading, error, long text), dark and light, desktop and phone, enlarged to the changed spot and its neighbours. Is anything cut off? Do border and shadow fit? Same height, radius and colour weight as the elements beside it? Green tests do not prove looks.
+5. **CLI:** fields render, the layout is intentional, the data is right.
+6. **Redesign:** list every function of the old screen first. Each one must exist afterwards.
+7. **Numbers** in reports and admin screens are compared with real data, read-only.
+8. **Paid calls:** tests replay recordings. `VIBE_TEST_ALLOW_PAID=1` lets one named test file call a provider.
+9. **Interactive CLI**, only when asked: run `vibe <alias> -i --agent-control` in the background and use `interactive-capture` and `interactive-send-keys`.
 
 ## Gotchas
 
 ### Dev server
 
-- **Restart required** (restart Atlas and Hermes dev if both run): `src/vibe/tooling/builder/repository/vite-compiler.ts` (it IS the dev server); the WS proxy/pubsub `src/vibe/realtime/server/**` (Bun, never hot-reloads; a stale proxy silently denies new channel formats); `src/vibe/agent/ai-stream/testing/*` (fetch cache loads at boot); `src/generated/app-tanstack/**` (watch-ignored); non-English translations (loaded via `require()`, so edits fall back to English until restart); new API routes; and after a big batch of deep server edits, when HMR wedges with `__vite_ssr_import_N__ before initialization`.
-- The dev server stubs every `seeds.ts` / `generator.ts` to `export default {}` (`exclude-generator-seeds` plugin). Runtime code must never import from them; put shared constants in a sibling module.
-- All routes 500 with empty logs on a fresh boot -> stale relative import in the hand-maintained `src/generated/app-tanstack/` files (`routes/__root.tsx`, `nextjs-compat-wrapper.tsx`, `router.tsx`, `start.ts`). Check raw stderr of `vibe dev`; use `@/` aliases there.
-- HMR `full-reload` broadcasts to every tab. Read the `full-reload likely, unaccepted chain:` log line and add an accept boundary (vite-compiler.ts) or an HMR-stable context (`globalThis.__vibeXContext ??= createContext(...)`, see `src/vibe/ui/web/hooks/logger-provider.tsx`). No ad-hoc watchers.
-- A broken transitive import in a route module surfaces as the endpoint's own "Tool Not Found"/"Not Found". Find it with `bun build <entry> --target=bun --outdir=.tmp/x`. Briefly `undefined` exports under concurrent dynamic imports are the Vite SSR partial-namespace race, not a broken file.
+- **Restart needed** after changes in: `src/vibe/tooling/builder/repository/vite-compiler.ts`, `src/vibe/realtime/server/**`, `src/vibe/agent/ai-stream/testing/*`, `src/generated/**` (only route, category and endpoint data is watched, so a new prompt fragment needs it too), non-English translations, new API routes, and when HMR hangs with `__vite_ssr_import_N__ before initialization`.
+- Dev replaces every `seeds.ts` and `generator.ts` with `export default {}`. Runtime code never imports from them.
+- Hand-maintained in `src/generated/app-tanstack/`: `routes/__root.tsx`, `nextjs-compat-wrapper.tsx`, `router.tsx`, `start.ts`. All routes 500 with empty logs on a fresh boot: look there for a stale relative import (use `@/`).
+- Every tab reloads: read the log line `full-reload likely, unaccepted chain:` and add an accept boundary or a context on `globalThis` (`src/vibe/ui/web/hooks/logger-provider.tsx`).
+- An endpoint's "Tool Not Found" can hide a broken import: `bun build <entry> --target=bun --outdir=.tmp/x`.
 
-### Codegen & check
+### Codegen and check
 
-- `vibe gen` skips generators whose input fingerprint is unchanged (`src/vibe/core/generators/shared/gen-cache.ts`). When a generator's sources move, update its `findInputs`. Output stuck -> suspect stale inputs; template changes need `vibe gen --force`.
-- After an `env.ts` change run `vibe gen --force` twice (capabilities read the generated env index; one pass leaves derived files stale).
-- Generate deploy-gate output in a clean copy without `.env` (the gate runs without it; with `.env`, `vibe gen` drops env-example entries).
-- `vibe check` caches in `.tmp/typecheck-cache/`. An error that contradicts the source (e.g. a just-added i18n key) -> move the cache aside and rerun.
-- Paths under `.tmp/` skip lint/format. To check a commit state, export it outside the repo on disk (not a RAM tmpfs): `git archive <rev> | tar -x -C <dir>`, `git init -q`, symlink `node_modules`, run `vibe check`.
-- MCP servers cache tool schemas at boot. After changing a definition's schema, verify with the `vibe` CLI (loads fresh). MCP down is never a blocker: use the CLI.
-- `vibe deps` dead-symbol flags are hints. Grep the whole project before deleting (dynamic refs, root `*.config.ts`, public `unified-ui/**` surface).
+- `*.embedding.ts` need a key: `VIBE_REGENERATE_EMBEDDINGS=true vibe gen --force`, and commit them with their source.
+- `vibe gen` skips unchanged inputs (`src/vibe/core/generators/shared/gen-cache.ts`). Moved sources: update `findInputs`. Changed template: `--force`. Changed `env.ts`: `--force` twice.
+- After changing a generator, check at least one file it generates.
+- An error that contradicts the source: move `.tmp/typecheck-cache/` aside and run again. Files under `.tmp/` are never linted.
+- MCP servers cache schemas at start. The CLI always loads fresh.
+- `vibe deps` hints are hints: search the whole project before you delete.
 
-### Types & forms
+### Types and forms
 
-- `CreateApiEndpointAny` is the abstract placeholder; every concrete endpoint must stay assignable to it (its `formSchema` branch stays `z.ZodObject<z.ZodRawShape>`). Forms use `zodResolver(endpoint.formSchema)` and `splitFormValues` on submit. Fix type errors with correct schemas, not annotations.
-- Request parsing must never walk inherited properties (use `Object.hasOwn`, `Object.create(null)`): a `?__proto__[x]=1` query once took down every page.
+- Every endpoint stays assignable to `CreateApiEndpointAny` (its `formSchema` is `z.ZodObject<z.ZodRawShape>`). Forms use `zodResolver(endpoint.formSchema)` and `splitFormValues`.
+- Request parsing never walks inherited properties (`Object.hasOwn`, `Object.create(null)`).
+- Type fixes at database and provider boundaries change runtime behaviour: test them.
 
-### Realtime (WS)
+### Realtime
 
-- Channels come from `buildWsChannel` (resource) or `buildUserWsChannel` (`user/{uid}/ws-...`) in `src/vibe/realtime/core/channel.ts`, keyed by endpoint + urlPathParams + `includeInCacheKey` fields. Never emit on a bundled channel. "Emitted but UI not updating" -> compare emitter vs subscriber channel strings.
-- Definitions with client events declare `channel: { scope: "user" | "resource" | "resolved" }`; resource/resolved routes need a thin `resolveChannel` delegating to a repository/permissions function.
-- `createEndpointEmitter(def, logger, user, binding?)` binds the channel once: urlPathParams and cache-key requestData are required exactly when the endpoint has them, never `{}`. Per-emit data carries only the payload.
-- `merge` events only patch known ids; only creation events `upsert`. Payloads must be complete (rootFolderId, createdAt/updatedAt) or lists drop or misfile items.
-- One subscription per cache key: a parent that subscribes via `useEndpoint` and renders `EndpointsPage` for the same endpoint must stop the page from subscribing too (duplicated streamed tokens).
-- Tightening a WS frame schema must sweep non-browser senders (connector, tests); the server drops malformed frames silently.
-- Relayed remote events are unordered and single-shot. Appliers upsert stub rows, wrap jsonb merges in `jsonb_strip_nulls`, treat idle as absorbing, and consume the already-gated `requestData` (never re-parse the full endpoint schema).
+- Channels come from `buildWsChannel` or `buildUserWsChannel` (`src/vibe/realtime/core/channel.ts`), never from a bundled channel. "Emitted but nothing updates": compare the channel strings of both sides.
+- Client events declare `channel: { scope: "user" | "resource" | "resolved" }`. Resource and resolved routes need a thin `resolveChannel`.
+- `createEndpointEmitter(def, logger, user, binding?)` binds the channel once. Emits carry only the payload, and the payload is complete.
+- `merge` patches known ids. Only creation events `upsert`.
+- One subscription per cache key: a parent with `useEndpoint` stops the embedded `EndpointsPage` from subscribing.
+- A stricter frame schema must fit all senders, also the connector and tests.
+- Relayed events arrive once and in any order: create stub rows, merge jsonb with `jsonb_strip_nulls`, treat idle as final, use the checked `requestData`.
 
-### AI loop & cross-instance
+### AI loop and instances
 
-- Callback modes (WAIT/DETACH/WAKE_UP/END_LOOP/APPROVE) behave identically local and remote. DETACH never backfills its dispatch message (result only via await-task). Relay and regular paths must match: fix at the shared layer, never per mode.
-- No arbitrary timeouts on AI turns or streams. Abort only on real dead connections (socket closed, upstream error, missing provider heartbeat). Fix the evidenced root cause; never hide it behind retries, auto-continue or fallbacks.
-- Thread routing/ownership is column data (`chat_threads.origin_instance_id`, `loop_instance_id`, `sync_eligible`), never derived from folder names. Foreign copies land at `REMOTE/<origin>/<private|background>/<chain>`.
-- `remote_connections` stores `transportMode` (how I reach the peer) and `remoteTransportMode` (how the peer reaches me); both sides' rows must agree.
-- Only the `chat_threads.streaming_run_id` owner may clear streaming state.
-- Each instance meters the inference it runs. A self-hosted owner's local run records the usage source, real cost and list-price value without spending local credits. An own API key incurs provider spend. An own subscription records zero cash cost and its observed quota share. Inference through a connected unbottled instance bills that user's wallet on the remote instance. Hosted unbottled accounts and other customers on an instance continue to spend credits at the executing instance's markup. Assert the charge and payer on ledger rows. Wallet deductions draw from credit packs.
-- Autonomous work follows each source's pacing policy, reserve and expiring owner override. Use the same policy for quota recommendation and run admission. The owner controls access to subscription sources per user.
-- Incognito media uploads under `leadId`, never userId. Never return `data:` URIs in tool results.
-- Message history parses through the tolerant `src/vibe/agent/chat/message-schema.ts`; wrap new metadata fields in `tolerant()`.
-- Async task IDs derive from the AI `toolCallId` (`src/vibe/execute-tool/repository/task-id.ts`); random tail only outside fixture mode.
-- Quoted model answers (blog, comparisons, samples) are verbatim from the model they are attributed to. Only visibly marked trims; if an answer is unusable, drop it.
+- Callback modes (WAIT, DETACH, WAKE_UP, END_LOOP, APPROVE) behave the same locally and remotely. DETACH never fills in its dispatch message.
+- No arbitrary timeouts on turns or streams. Never judge a model's text (loops, repetition, gibberish) to cut, flag, retry or bill it: fix what feeds the model.
+- An answer keeps running when the person leaves. It ends on Stop, retry, edit or a dead connection. Incognito is the exception.
+- Thread ownership is column data (`origin_instance_id`, `loop_instance_id`, `sync_eligible`), never a folder name. Only the owner of `streaming_run_id` clears streaming state.
+- `transportMode` and `remoteTransportMode` in `remote_connections` must agree on both sides.
+- Each instance meters the inference it runs. An owner's local runs are metered, not charged. Inference through a connected instance is charged there. Prove charge and payer on ledger rows.
+- A tool never replaces the requested model with another one. Reject unsupported input before any charge and name the models that can do it.
+- Every failed tool call is an error in the log. Fix wrong model input at the tool: schema, description, examples or lenient parsing.
+- Incognito media belongs to `leadId`. Tool results never contain `data:` URIs.
+- Message history parses through `src/vibe/agent/chat/message-schema.ts`. Wrap new metadata in `tolerant()`.
+- Task ids derive from `toolCallId` (`src/vibe/execute-tool/repository/task-id.ts`).
 
-### AI fixtures & PGlite
+### Fixtures and PGlite
 
-- Fixture replay (`src/generated/ai-fixtures/`) is ORDINAL per test-file folder (`http-cache/<prefix>/<NNNN>-<instance>-<model>-{req,res}.json`), counter in the `fixtures` table keyed by threadId; `streamContext` is required through the whole chain.
-- **Never clear, move or delete a whole fixture folder** (moving to `.tmp/todelete` counts). To re-record a turn, delete only that ordinal's req/res pair; to reset a counter, delete its `fixtures` row. Re-records append `-2`, `-3` files.
-- Give persistence tests their own fixture prefix and a disposable user, with cleanup registered before the call. `bun test -t "LOC"` also matches "LOCAL": use unambiguous names.
-- PGlite is single-process WASM. Other processes reach it through the loopback TCP proxy (`src/vibe/database/pglite-server.ts`). Its heartbeat and other disposable state live under `.tmp/pglite/`. Never open it directly from a second process.
+- Replay is by position per test file (`src/generated/ai-fixtures/http-cache/<prefix>/<NNNN>-...`), counted in the `fixtures` table per thread.
+- Never clear or move a fixture folder. To record one turn again, delete its request and response pair. To reset a counter, delete its row.
+- Persistence tests use their own prefix and a disposable user, with cleanup registered first.
+- PGlite allows one process. Others use its TCP proxy (`src/vibe/database/pglite-server.ts`).
 
-### Deploy & infrastructure
+### Release and servers
 
-- `vibe image-push` builds and deploys a **commit** (default HEAD, `--commit=<rev>`), never the working tree: commit what should ship first. It runs drain-based rolling deploys across HA nodes (`--drain`, `--primary`, `--secondary`); details in `ha/README.md`.
-- A prod build is RAM-heavy: while it runs, start no type checks, test suites or other builds.
-- Killing an image-push mid-build can leave an orphaned `flock` in the buildkit container; the next build then fails with "Image build lock unavailable". Kill those processes inside the container.
-- Server `.env` values containing quotes or special characters must be double-quoted; validate with `docker compose -f <file> config` after every edit.
-- Single-file bind mounts (e.g. a Caddyfile or zone file): `sed -i` or copy-replace creates a new inode the container never sees. Edit in place (`cat > file`) or restart the container.
-- Large DB writes stream to replicas: batch bulk deletes (e.g. 50k rows per transaction with pauses), never one giant transaction plus `VACUUM FULL`.
-- Never run tunneling/proxy tools (wstunnel, chisel, frp, ngrok) on rented servers; host malware scanners flag them and shut the box down. Use plain WireGuard over UDP.
-- Read-only DB access to prod is the only kind agents use; raw `sql` over `--remote` is blocked by design. Never loosen it.
+- `vibe image-push` ships a commit, never the working tree, node by node (`ha/README.md`). Never change a running production container.
+- A killed build leaves a `flock` in the buildkit container ("Image build lock unavailable"): kill it there.
+- Quote server `.env` values with special characters and validate with `docker compose -f <file> config`.
+- Single-file bind mounts: write in place (`cat > file`), never replace the file.
+- Large deletes: batches with pauses, never one transaction with `VACUUM FULL`.
 
-## Autonomous Operations
+## UI text
 
-next-vibe can run continuously with an orchestrator agent in a loop. The full playbook (heartbeat jobs, pacing math, result collection, deploy checklist) is in `docs/guides/autonomous-operations.md`. Instance facts (servers, mail scripts, owners, schedules) go in `AGENTS.local.md`. The rules:
+- Direct and short. Benefit first, then how it works. Plain words, no filler adjectives, no passive.
+- Every sentence says something a reader can check or act on. If it still fits after swapping in another product's name, delete it.
+- Decide what a line must make the reader feel or do, then write it in each locale as a native copywriter would. Read headlines and buttons aloud: if a native speaker hears a translation, rewrite.
 
-- **Orchestrator vs sub-agents.** The main thread routes, decides, commits and deploys. Everything else is delegated, including investigation, small fixes and integration. Every brief states the goal, what is ruled out, which files the agent owns, the no-stash/no-worktree rule and "run only related tests".
-- **Launch agents only via the `vibe coding-agent` tools.** Route each new agent to the subscription with the most quota left (`recommend` from `vibe coding-agent-usage --refresh --output=json`). Each subscription uses at least its daily share every day and ends each window near 0% left; from ~36 h before any reset, launch extra well-scoped work to burn the rest (treat reset estimates as possibly early).
-- **Heartbeat jobs** run on timers: inbox check, janitor (infra only, never launches feature work), pacer, error watch, growth cycle, daily report, cron renewal, post-deploy smoke, weekly logging audit, weekly security hardening, strategy review. Session timers expire; keep the canonical list with full prompts in a file and recreate them on every new session.
-- **Result collection:** each agent delivers a patch + `.message`; an integrator verifies it in a clean copy, applies with `git apply --cached`, syncs the working tree, restores new files and leaves no conflict markers. Commit only finished, approved work by explicit path.
-- **Deploy from a commit** after the gates hold for that commit. Pre-tag the running prod image as rollback first. Verify with a real headless browser on every edge (hydration, no console errors, a known element visible, two locales): a curl 200 is never enough. Repeat the smoke about an hour later.
-- **Errors go to 0.** Every error-log entry gets a root-cause fix, or better logging so the next occurrence explains itself; then mark it resolved. Never call an error noise, expected or transient, never silence, drop or downgrade an error class. Count unresolved entries directly; list endpoints are paged.
-- **Memory:** a priming file (`AGENTS.local.md`), an open-questions list, a TODO queue and an append-only ops log, so nothing is forgotten across sessions. When a lesson changes how work is done, update the rule (merge or delete stale notes).
-- **Approval boundaries:** the owner decides money, legal text and major visual redesigns. Everything else ships: decide, act, report in one line. Questions go out by message with a numbered list and the work continues meanwhile.
-- **Privacy:** support replies never reveal that anyone read a user's chats; ask permission first. Never put personal data, secrets or customer details into public files, commits or third-party requests.
+## Keeping these rules clean
 
-## Agent Roles
-
-- **Thea:** the production AI. Monitors the platform and delegates tasks to Hermes or a coding agent. MCP server `thea`.
-- **Hermes:** the owner's local AI. Executes tasks and calls tools. MCP server `hermes`.
-- **Coding Agent (you):** works in Atlas, executes for Thea, Hermes or the owner. MCP server `atlas`.
-
-End of session: with a TASK_ID, call `complete-task` (`taskId`, `status` = `status.completed` | `status.failed` | `status.cancelled`, a 2-3 sentence `summary`, key-value `output`). Without one, report what was done, files changed and follow-ups. Concise and confident.
-
-## Copywriting & UI Text
-
-**Voice:** warrior clarity. Direct. Zero fluff. Every sentence earns its place.
-
-- No generic marketing ("innovative solution", "seamless experience", "empower your workflow").
-- Clear language, no buzzword bingo: every sentence must say something concrete a reader can check or act on (what it does, for whom, what it costs, what happens next). If a sentence still makes sense after swapping in any other product's name, delete or rewrite it. Banned in all locales: "leverage", "unlock", "elevate", "next-level", "game-changer", "cutting-edge", "revolutionary", "synergy", "holistic", "robust", "powerful", "world-class", "seamless", "empower", "supercharge", "reimagine", "journey", "ecosystem" (as filler), and their translations ("nahtlos", "ganzheitlich", "innovativ", "auf das nächste Level").
-- Prefer the plain word: "use" not "utilize", "help" not "facilitate", "start" not "commence". Numbers and specifics beat adjectives.
-- No coaching language, filler adjectives or passive constructions.
-- Problem first, feature second. Benefit first, mechanism second.
-- Short sentences. Fragments if they hit harder.
-- No em dashes in user-facing copy (UI, emails, blog, all locales). Rewrite the sentence; never swap in a hyphen.
-- Feature blocks: Hook (3-6 words) -> Subline (1 concrete sentence) -> Body (2-3 sentences max) -> CTA (action verb + outcome, not "Learn more").
-
-**Translations: never literal.**
-
-- Every new or changed i18n key ships in every supported locale (the agent that adds a key translates it). Locales: one folder per language under each `i18n/`, registered in its `index.ts`.
-- EN punchy, DE compound authority, PL direct and warm. Each language must pass: would a native speaker cringe or nod?
-- Write each locale from the meaning, not from the English sentence: first state what the line must make the reader feel or do, then write it the way a native copywriter in that language would. Never keep the English sentence structure, metaphor or idiom by default.
-- Known wrong calques: DE "Karten abschalten" (say "die Kartenzahlung sperren", "den Geldhahn zudrehen"), DE "Sinn machen" (say "sinnvoll sein"), DE "in 2026" (say "2026"), DE "Adult Content" (say "Inhalte für Erwachsene"). Same care for every locale.
-- Self-check before delivering non-English copy: read every headline, title, CTA and button aloud in that language. If a native speaker would notice it was translated, rewrite it. Headlines and hero lines get the most care.
-- Translation agents list their 3 most idiomatic rewrites (EN -> locale) in their report so a reviewer can spot literal output fast.
-
-## Notes
-
-- **AGENTS.md is generated.** Edit `src/vibe/agent/skills/default-skills/vibe-coder/skill.ts` (`PROJECT_INSTRUCTIONS`), then run `vibe gen`. The same text is the in-app `vibe-coder` skill's system prompt.
+- `AGENTS.md` is generated. Edit `PROJECT_INSTRUCTIONS` in `src/vibe/agent/skills/default-skills/vibe-coder/skill.ts` and run `vibe gen`. The same text is the system prompt of the `vibe-coder` skill.
+- Only what helps everyone who works with this code belongs here. The rest goes to `AGENTS.local.md`, which `vibe coding-agent` and the `vibe-coder` skill add to the prompt of local admins.
+- One rule stands in one place. A new lesson changes or replaces an existing rule. What a check can enforce becomes a check, and the rule goes.
+- At most 320 lines and 30 KB: Codex stops reading at 32 KB.
