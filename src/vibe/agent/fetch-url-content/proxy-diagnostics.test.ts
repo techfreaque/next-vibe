@@ -10,9 +10,9 @@ import {
 } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
-import { VibeMode } from "next-vibe/env/env-util";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UNKNOWN_HOST_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
+import { VibeMode } from "next-vibe/env/env-util";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpFailureSource,
@@ -6445,25 +6445,31 @@ describe("Quiet browser hedge", () => {
       const error = spyOn(logger, "error").mockImplementation(() => undefined);
       const info = spyOn(logger, "info").mockImplementation(() => undefined);
       const { t } = scopedTranslation.scopedT("en-US");
+      const requestSettled = Promise.withResolvers<void>();
       const fixture: typeof fetch = Object.assign(
         async (...[, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
           const isRequest =
             typeof init?.body === "string" &&
             init.body.includes('"requestType":"request"');
           if (isRequest) {
-            if (failure === "deadline") {
-              return hanging(init?.signal);
+            try {
+              if (failure === "deadline") {
+                return await hanging(init?.signal);
+              }
+              return Response.json(
+                {
+                  data: "error",
+                  error: "CODE-0002",
+                  solution: { verified: false, statusCode: 202 },
+                },
+                { status: 500 },
+              );
+            } finally {
+              // Let the service record the request failure before the browser wins.
+              setImmediate(requestSettled.resolve);
             }
-            return Response.json(
-              {
-                data: "error",
-                error: "CODE-0002",
-                solution: { verified: false, statusCode: 202 },
-              },
-              { status: 500 },
-            );
           }
-          await Bun.sleep(45);
+          await requestSettled.promise;
           return Response.json({
             data: "success",
             timeElapsed: 40,
