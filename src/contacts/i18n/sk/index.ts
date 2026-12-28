@@ -51,6 +51,7 @@ export const translations: typeof enTranslations = {
       label: "Patrí k",
       description:
         "Vyplňte pri kontaktnej osobe alebo ďalšej adrese, ktorá patrí k firme.",
+      placeholder: "Bez firmy, samostatný kontakt",
     },
     kind: {
       label: "Typ",
@@ -135,13 +136,13 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Krajina",
-      description: "Dvojpísmenový kód krajiny podľa ISO.",
-      placeholder: "SK",
+      description: "Krajina adresy, ako kód napríklad DE.",
+      placeholder: "Vyberte krajinu",
     },
     language: {
       label: "Jazyk dokladov",
       description: "V tomto jazyku dostane kontakt cenové ponuky a faktúry.",
-      placeholder: "sk",
+      placeholder: "Vyberte jazyk",
     },
     isCustomer: {
       label: "Odberateľ",
@@ -413,6 +414,10 @@ export const translations: typeof enTranslations = {
     back: "Späť",
     cancel: "Zrušiť",
     save: "Uložiť kontakt",
+    newInvoice: "Nová faktúra",
+    newQuote: "Nová cenová ponuka",
+    newOrder: "Nová objednávka",
+    newBill: "Nová prijatá faktúra",
     newContact: "Nový kontakt",
     addPerson: "Pridať osobu alebo adresu",
     edit: "Upraviť",
@@ -435,6 +440,7 @@ export const translations: typeof enTranslations = {
     sectionAddress: "Adresa",
     sectionTax: "Daňové a registračné údaje",
     sectionTerms: "Podmienky a banka",
+    sectionMore: "Ďalšie údaje",
     sectionNotes: "Poznámky",
     customerBadge: "Odberateľ",
     vendorBadge: "Dodávateľ",

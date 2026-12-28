@@ -52,6 +52,7 @@ export const translations: typeof enTranslations = {
       label: "Gehört zu",
       description:
         "Für Ansprechpartner oder weitere Adressen eines Unternehmenskontakts.",
+      placeholder: "Keine Firma, eigenständig",
     },
     kind: {
       label: "Art",
@@ -137,14 +138,14 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Land",
-      description: "Zweistelliger ISO-Ländercode.",
-      placeholder: "DE",
+      description: "Land der Anschrift, als Code zum Beispiel DE.",
+      placeholder: "Land wählen",
     },
     language: {
       label: "Belegsprache",
       description:
         "In dieser Sprache gehen Angebote und Rechnungen an den Kontakt.",
-      placeholder: "de",
+      placeholder: "Sprache wählen",
     },
     isCustomer: {
       label: "Kunde",
@@ -162,7 +163,7 @@ export const translations: typeof enTranslations = {
     customerPaymentTermsDays: {
       label: "Zahlungsziel Kunde (Tage)",
       description:
-        "Tage bis zur Fälligkeit einer Rechnung an diesen Kunden. Bestimmt das Fälligkeitsdatum, wenn Sie es leer lassen.",
+        "Tage bis zur Fälligkeit einer Rechnung an diesen Kunden.",
       placeholder: "14",
     },
     vendorPaymentTermsDays: {
@@ -426,6 +427,10 @@ export const translations: typeof enTranslations = {
     back: "Zurück",
     cancel: "Abbrechen",
     save: "Kontakt speichern",
+    newInvoice: "Neue Rechnung",
+    newQuote: "Neues Angebot",
+    newOrder: "Neuer Auftrag",
+    newBill: "Rechnung erfassen",
     newContact: "Neuer Kontakt",
     addPerson: "Ansprechpartner oder Adresse hinzufügen",
     edit: "Bearbeiten",
@@ -448,6 +453,7 @@ export const translations: typeof enTranslations = {
     sectionAddress: "Adresse",
     sectionTax: "Steuer und Register",
     sectionTerms: "Konditionen und Bank",
+    sectionMore: "Weitere Angaben",
     sectionNotes: "Notizen",
     customerBadge: "Kunde",
     vendorBadge: "Lieferant",

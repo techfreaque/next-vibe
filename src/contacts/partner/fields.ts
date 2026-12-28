@@ -47,6 +47,7 @@ export const partnerEditableFields = {
     fieldType: FieldDataType.ENTITY_PICKER,
     label: "fields.parentId.label" as const,
     description: "fields.parentId.description" as const,
+    emptyLabel: "fields.parentId.placeholder" as const,
     columns: 6,
     schema: z.uuid().nullable().optional(),
     listEndpoint: partnerListEndpoint,
@@ -180,7 +181,7 @@ export const partnerEditableFields = {
   }),
   country: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
-    fieldType: FieldDataType.TEXT,
+    fieldType: FieldDataType.COUNTRY_SELECT,
     label: "fields.country.label" as const,
     description: "fields.country.description" as const,
     placeholder: "fields.country.placeholder" as const,
@@ -193,7 +194,7 @@ export const partnerEditableFields = {
   }),
   language: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
-    fieldType: FieldDataType.TEXT,
+    fieldType: FieldDataType.LANGUAGE_SELECT,
     label: "fields.language.label" as const,
     description: "fields.language.description" as const,
     placeholder: "fields.language.placeholder" as const,
@@ -253,6 +254,7 @@ export const partnerEditableFields = {
     label: "fields.pricelistId.label" as const,
     description: "fields.pricelistId.description" as const,
     placeholder: "fields.pricelistId.placeholder" as const,
+    emptyLabel: "fields.pricelistId.placeholder" as const,
     columns: 4,
     schema: z.uuid().nullable().optional(),
     listEndpoint: async (): Promise<CreateApiEndpointAny> =>
@@ -265,6 +267,7 @@ export const partnerEditableFields = {
     label: "fields.customerPaymentTermsId.label" as const,
     description: "fields.customerPaymentTermsId.description" as const,
     placeholder: "fields.customerPaymentTermsId.placeholder" as const,
+    emptyLabel: "fields.customerPaymentTermsId.placeholder" as const,
     columns: 4,
     schema: z.uuid().nullable().optional(),
     listEndpoint: async (): Promise<CreateApiEndpointAny> =>
@@ -277,6 +280,7 @@ export const partnerEditableFields = {
     label: "fields.vendorPaymentTermsId.label" as const,
     description: "fields.vendorPaymentTermsId.description" as const,
     placeholder: "fields.vendorPaymentTermsId.placeholder" as const,
+    emptyLabel: "fields.vendorPaymentTermsId.placeholder" as const,
     columns: 4,
     schema: z.uuid().nullable().optional(),
     listEndpoint: async (): Promise<CreateApiEndpointAny> =>

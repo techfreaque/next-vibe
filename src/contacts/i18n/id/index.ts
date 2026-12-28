@@ -51,6 +51,7 @@ export const translations: typeof enTranslations = {
       label: "Bagian dari",
       description:
         "Isi untuk orang atau alamat tambahan yang berada di bawah kontak perusahaan.",
+      placeholder: "Tanpa perusahaan, berdiri sendiri",
     },
     kind: {
       label: "Jenis",
@@ -135,13 +136,13 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Negara",
-      description: "Kode negara ISO dua huruf.",
-      placeholder: "ID",
+      description: "Negara alamat, dalam kode misalnya DE.",
+      placeholder: "Pilih negara",
     },
     language: {
       label: "Bahasa dokumen",
       description: "Bahasa penawaran harga dan faktur untuk kontak ini.",
-      placeholder: "id",
+      placeholder: "Pilih bahasa",
     },
     isCustomer: {
       label: "Pelanggan",
@@ -416,6 +417,10 @@ export const translations: typeof enTranslations = {
     back: "Kembali",
     cancel: "Batal",
     save: "Simpan kontak",
+    newInvoice: "Faktur baru",
+    newQuote: "Penawaran baru",
+    newOrder: "Pesanan baru",
+    newBill: "Tagihan pemasok baru",
     newContact: "Kontak baru",
     addPerson: "Tambah orang atau alamat",
     edit: "Ubah",
@@ -438,6 +443,7 @@ export const translations: typeof enTranslations = {
     sectionAddress: "Alamat",
     sectionTax: "Pajak dan registrasi",
     sectionTerms: "Pembayaran dan bank",
+    sectionMore: "Detail lainnya",
     sectionNotes: "Catatan",
     customerBadge: "Pelanggan",
     vendorBadge: "Pemasok",

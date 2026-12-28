@@ -51,6 +51,7 @@ export const translations: typeof enTranslations = {
       label: "Pertenece a",
       description:
         "Indíquelo para una persona de contacto o una dirección adicional de una empresa.",
+      placeholder: "Sin empresa, independiente",
     },
     kind: {
       label: "Tipo",
@@ -137,13 +138,13 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "País",
-      description: "Código ISO del país de dos letras.",
-      placeholder: "ES",
+      description: "País de la dirección; como código, por ejemplo DE.",
+      placeholder: "Elige un país",
     },
     language: {
       label: "Idioma de los documentos",
       description: "Idioma de los presupuestos y facturas para este contacto.",
-      placeholder: "es",
+      placeholder: "Elige un idioma",
     },
     isCustomer: {
       label: "Cliente",
@@ -420,6 +421,10 @@ export const translations: typeof enTranslations = {
     back: "Volver",
     cancel: "Cancelar",
     save: "Guardar contacto",
+    newInvoice: "Nueva factura",
+    newQuote: "Nuevo presupuesto",
+    newOrder: "Nuevo pedido",
+    newBill: "Nueva factura de proveedor",
     newContact: "Nuevo contacto",
     addPerson: "Añadir persona o dirección",
     edit: "Editar",
@@ -442,6 +447,7 @@ export const translations: typeof enTranslations = {
     sectionAddress: "Dirección",
     sectionTax: "Datos fiscales y registrales",
     sectionTerms: "Condiciones y banco",
+    sectionMore: "Más datos",
     sectionNotes: "Notas",
     customerBadge: "Cliente",
     vendorBadge: "Proveedor",

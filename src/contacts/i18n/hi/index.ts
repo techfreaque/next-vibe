@@ -51,6 +51,7 @@ export const translations: typeof enTranslations = {
       label: "किस कंपनी का",
       description:
         "किसी व्यक्ति या अतिरिक्त पते के लिए भरें जो किसी कंपनी संपर्क के तहत आता है।",
+      placeholder: "कोई कंपनी नहीं, अलग संपर्क",
     },
     kind: {
       label: "प्रकार",
@@ -133,13 +134,13 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "देश",
-      description: "दो अक्षरों वाला ISO देश कोड।",
-      placeholder: "IN",
+      description: "पते का देश, कोड के रूप में जैसे DE।",
+      placeholder: "देश चुनें",
     },
     language: {
       label: "दस्तावेज़ की भाषा",
       description: "इस संपर्क को भेजे जाने वाले कोटेशन और इनवॉइस की भाषा।",
-      placeholder: "hi",
+      placeholder: "भाषा चुनें",
     },
     isCustomer: {
       label: "ग्राहक",
@@ -403,6 +404,10 @@ export const translations: typeof enTranslations = {
     back: "वापस",
     cancel: "रद्द करें",
     save: "संपर्क सेव करें",
+    newInvoice: "नया इनवॉइस",
+    newQuote: "नया कोटेशन",
+    newOrder: "नया ऑर्डर",
+    newBill: "नया वेंडर बिल",
     newContact: "नया संपर्क",
     addPerson: "व्यक्ति या पता जोड़ें",
     edit: "बदलें",
@@ -424,6 +429,7 @@ export const translations: typeof enTranslations = {
     sectionAddress: "पता",
     sectionTax: "टैक्स और रजिस्ट्रेशन",
     sectionTerms: "टर्म्स और बैंक",
+    sectionMore: "और जानकारी",
     sectionNotes: "नोट्स",
     customerBadge: "ग्राहक",
     vendorBadge: "वेंडर",

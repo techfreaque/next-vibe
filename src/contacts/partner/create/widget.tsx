@@ -12,22 +12,16 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
-import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CountrySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/country-select-field/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
-import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef } from "react";
 
+import { PartnerKind } from "../../enum";
+import { PartnerFormFields } from "../partner-form-fields";
 import type definition from "./definition";
 
 export function PartnerCreateWidget({
@@ -39,9 +33,17 @@ export function PartnerCreateWidget({
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
-  // People and extra addresses only need the fields that matter for them.
-  const isChild = Boolean(form?.watch("parentId"));
-  const pickCompanyId = form?.watch("companyId");
+  const pickCompanyId = form.watch("companyId");
+
+  // A company unless it belongs to one: then a person. The pick stays free.
+  const isChild = Boolean(form.watch("parentId"));
+  const kindChosen = form.formState.dirtyFields.kind === true;
+  const { setValue } = form;
+  useEffect(() => {
+    if (!kindChosen) {
+      setValue("kind", isChild ? PartnerKind.PERSON : PartnerKind.COMPANY);
+    }
+  }, [isChild, kindChosen, setValue]);
 
   // Opened from a document's customer field: hand the new contact back.
   const onPick = usePickerCallback<{
@@ -156,7 +158,7 @@ export function PartnerCreateWidget({
             fieldName="city"
             field={withValue(field.children.city, undefined, null)}
           />
-          <TextFieldWidget
+          <CountrySelectFieldWidget
             fieldName="country"
             field={withValue(field.children.country, undefined, null)}
           />
@@ -191,196 +193,20 @@ export function PartnerCreateWidget({
         />
       }
     >
-      <AdminFormSection title={t("widget.sectionIdentity")} columns={2}>
-        <Div className="@lg:col-span-2">
+      <EntityPickerFieldWidget
+        fieldName="companyId"
+        field={field.children.companyId}
+      />
+      <PartnerFormFields
+        fields={field.children}
+        nameField={
           <TextFieldWidget
             fieldName="name"
             field={withValue(field.children.name, undefined, null)}
           />
-        </Div>
-        <EntityPickerFieldWidget
-          fieldName="companyId"
-          field={field.children.companyId}
-        />
-        <SelectFieldWidget fieldName="kind" field={field.children.kind} />
-        <EntityPickerFieldWidget
-          fieldName="parentId"
-          field={withValue(field.children.parentId, undefined, null)}
-        />
-        {isChild ? (
-          <>
-            <SelectFieldWidget
-              fieldName="addressType"
-              field={field.children.addressType}
-            />
-            <TextFieldWidget
-              fieldName="jobTitle"
-              field={withValue(field.children.jobTitle, undefined, null)}
-            />
-          </>
-        ) : (
-          <>
-            <TextFieldWidget
-              fieldName="code"
-              field={withValue(field.children.code, undefined, null)}
-            />
-            <BooleanFieldWidget
-              fieldName="isCustomer"
-              field={withValue(field.children.isCustomer, undefined, null)}
-            />
-            <BooleanFieldWidget
-              fieldName="isVendor"
-              field={withValue(field.children.isVendor, undefined, null)}
-            />
-          </>
-        )}
-      </AdminFormSection>
-
-      <AdminFormSection title={t("widget.sectionContact")} columns={2}>
-        <EmailFieldWidget
-          fieldName="email"
-          field={withValue(field.children.email, undefined, null)}
-        />
-        <TextFieldWidget
-          fieldName="phone"
-          field={withValue(field.children.phone, undefined, null)}
-        />
-        {isChild ? null : (
-          <TextFieldWidget
-            fieldName="website"
-            field={withValue(field.children.website, undefined, null)}
-          />
-        )}
-        <TextFieldWidget
-          fieldName="language"
-          field={withValue(field.children.language, undefined, null)}
-        />
-      </AdminFormSection>
-
-      <AdminFormSection title={t("widget.sectionAddress")} columns={2}>
-        <Div className="@lg:col-span-2">
-          <TextFieldWidget
-            fieldName="addressLine1"
-            field={withValue(field.children.addressLine1, undefined, null)}
-          />
-        </Div>
-        <Div className="@lg:col-span-2">
-          <TextFieldWidget
-            fieldName="addressLine2"
-            field={withValue(field.children.addressLine2, undefined, null)}
-          />
-        </Div>
-        <TextFieldWidget
-          fieldName="postalCode"
-          field={withValue(field.children.postalCode, undefined, null)}
-        />
-        <TextFieldWidget
-          fieldName="city"
-          field={withValue(field.children.city, undefined, null)}
-        />
-        <TextFieldWidget
-          fieldName="region"
-          field={withValue(field.children.region, undefined, null)}
-        />
-        <TextFieldWidget
-          fieldName="country"
-          field={withValue(field.children.country, undefined, null)}
-        />
-      </AdminFormSection>
-
-      {isChild ? null : (
-        <>
-          <AdminFormSection title={t("widget.sectionTax")} columns={2}>
-            <TextFieldWidget
-              fieldName="vatNumber"
-              field={withValue(field.children.vatNumber, undefined, null)}
-            />
-            <TextFieldWidget
-              fieldName="taxId"
-              field={withValue(field.children.taxId, undefined, null)}
-            />
-            <TextFieldWidget
-              fieldName="registrationNumber"
-              field={withValue(
-                field.children.registrationNumber,
-                undefined,
-                null,
-              )}
-            />
-          </AdminFormSection>
-
-          <AdminFormSection title={t("widget.sectionTerms")} columns={2}>
-            <CurrencySelectFieldWidget
-              fieldName="defaultCurrency"
-              field={withValue(field.children.defaultCurrency, undefined, null)}
-            />
-            <NumberFieldWidget
-              fieldName="customerPaymentTermsDays"
-              field={withValue(
-                field.children.customerPaymentTermsDays,
-                undefined,
-                null,
-              )}
-            />
-            <NumberFieldWidget
-              fieldName="vendorPaymentTermsDays"
-              field={withValue(
-                field.children.vendorPaymentTermsDays,
-                undefined,
-                null,
-              )}
-            />
-            <EntityPickerFieldWidget
-              fieldName="pricelistId"
-              field={withValue(field.children.pricelistId, undefined, null)}
-              listData={
-                pickCompanyId ? { companyId: pickCompanyId } : undefined
-              }
-            />
-            <EntityPickerFieldWidget
-              fieldName="customerPaymentTermsId"
-              field={withValue(
-                field.children.customerPaymentTermsId,
-                undefined,
-                null,
-              )}
-              listData={
-                pickCompanyId ? { companyId: pickCompanyId } : undefined
-              }
-            />
-            <EntityPickerFieldWidget
-              fieldName="vendorPaymentTermsId"
-              field={withValue(
-                field.children.vendorPaymentTermsId,
-                undefined,
-                null,
-              )}
-              listData={
-                pickCompanyId ? { companyId: pickCompanyId } : undefined
-              }
-            />
-            <TextFieldWidget
-              fieldName="iban"
-              field={withValue(field.children.iban, undefined, null)}
-            />
-            <TextFieldWidget
-              fieldName="bic"
-              field={withValue(field.children.bic, undefined, null)}
-            />
-          </AdminFormSection>
-        </>
-      )}
-
-      <AdminFormSection title={t("widget.sectionNotes")} columns={1}>
-        <TagsFieldWidget
-          fieldName="tags"
-          field={withValue(field.children.tags, undefined, null)}
-        />
-        <TextareaFieldWidget
-          fieldName="notes"
-          field={withValue(field.children.notes, undefined, null)}
-        />
-      </AdminFormSection>
+        }
+        companyId={pickCompanyId}
+      />
     </AdminForm>
   );
 }

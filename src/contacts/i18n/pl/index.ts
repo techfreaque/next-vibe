@@ -51,6 +51,7 @@ export const translations: typeof enTranslations = {
       label: "Należy do",
       description:
         "Uzupełnij dla osoby kontaktowej lub dodatkowego adresu firmy.",
+      placeholder: "Bez firmy, samodzielny kontakt",
     },
     kind: {
       label: "Rodzaj",
@@ -135,13 +136,13 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Kraj",
-      description: "Dwuliterowy kod kraju ISO.",
-      placeholder: "PL",
+      description: "Kraj adresu, jako kod na przykład DE.",
+      placeholder: "Wybierz kraj",
     },
     language: {
       label: "Język dokumentów",
       description: "W tym języku kontrahent dostaje oferty i faktury.",
-      placeholder: "pl",
+      placeholder: "Wybierz język",
     },
     isCustomer: {
       label: "Klient",
@@ -413,6 +414,10 @@ export const translations: typeof enTranslations = {
     back: "Wstecz",
     cancel: "Anuluj",
     save: "Zapisz kontrahenta",
+    newInvoice: "Nowa faktura",
+    newQuote: "Nowa oferta",
+    newOrder: "Nowe zamówienie",
+    newBill: "Nowa faktura zakupowa",
     newContact: "Nowy kontrahent",
     addPerson: "Dodaj osobę lub adres",
     edit: "Edytuj",
@@ -435,6 +440,7 @@ export const translations: typeof enTranslations = {
     sectionAddress: "Adres",
     sectionTax: "Dane podatkowe i rejestrowe",
     sectionTerms: "Warunki i rachunek",
+    sectionMore: "Więcej danych",
     sectionNotes: "Notatki",
     customerBadge: "Klient",
     vendorBadge: "Dostawca",

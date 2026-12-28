@@ -51,6 +51,24 @@ const { PATCH } = createEndpoint({
     UserRole.PARTNER_EMPLOYEE,
   ] as const,
 
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger, pathParams: { partnerId } }) => {
+        const [{ apiClient }, detail, list] = await Promise.all([
+          import("next-vibe/unified-ui/hooks/store"),
+          import("../get/definition"),
+          import("../../list/definition"),
+        ]);
+        await Promise.all([
+          apiClient.refetchEndpoint(detail.default.GET, logger, {
+            urlPathParams: { partnerId },
+          }),
+          apiClient.refetchEndpoint(list.default.GET, logger),
+        ]);
+      },
+    },
+  },
+
   fields: customWidgetObject({
     render: PartnerUpdateWidgetLazy,
     usage: { request: "data&urlPathParams", response: true },

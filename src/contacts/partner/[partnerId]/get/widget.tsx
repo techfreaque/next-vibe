@@ -3,9 +3,9 @@
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Archive } from "next-vibe/ui/components/icons/Archive";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
 import { UserPlus } from "next-vibe/ui/components/icons/UserPlus";
@@ -13,6 +13,7 @@ import { ExternalLink } from "next-vibe/ui/components/link";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import {
   Tabs,
@@ -62,6 +63,10 @@ import { scopedTranslation as salesTranslation } from "@/sales/i18n";
 
 import archiveDefinition from "../archive/definition";
 import type definition from "./definition";
+
+function EmptyLine({ text }: { text: string }): JSX.Element {
+  return <Span className="text-sm text-muted-foreground">{text}</Span>;
+}
 
 export function PartnerGetWidget({
   field,
@@ -131,7 +136,6 @@ export function PartnerGetWidget({
       navigation.push(mod.default.PATCH, {
         urlPathParams: { partnerId: result.id },
         popNavigationOnSuccess: 1,
-        onSuccessCallback: () => void read?.refetch(),
       }),
     );
   };
@@ -191,6 +195,58 @@ export function PartnerGetWidget({
     void import("@/payment/estimate/list/definition").then((mod) =>
       navigation.push(mod.default.GET, {
         data: { companyId: result.companyId, partnerId: result.id },
+      }),
+    );
+  };
+
+  const openBills = (): void => {
+    if (!result) {
+      return;
+    }
+    void import("@/payment/bill/list/definition").then((mod) =>
+      navigation.push(mod.default.GET, {
+        data: { companyId: result.companyId, search: result.name },
+      }),
+    );
+  };
+  const newInvoice = (): void => {
+    if (!result) {
+      return;
+    }
+    void import("@/payment/invoice/create/definition").then((mod) =>
+      navigation.push(mod.default.POST, {
+        data: { companyId: result.companyId, partnerId: result.id },
+      }),
+    );
+  };
+  const newQuote = (): void => {
+    if (!result) {
+      return;
+    }
+    void import("@/payment/estimate/create/definition").then((mod) =>
+      navigation.push(mod.default.POST, {
+        data: { companyId: result.companyId, partnerId: result.id },
+      }),
+    );
+  };
+  const newOrder = (): void => {
+    if (!result) {
+      return;
+    }
+    void import("@/sales/order/create/definition").then((mod) =>
+      navigation.push(mod.default.POST, {
+        data: { companyId: result.companyId, partnerId: result.id },
+      }),
+    );
+  };
+  const newBill = (): void => {
+    const vendorId = result?.vendorId;
+    if (!result || !vendorId) {
+      return;
+    }
+    void import("@/payment/bill/create/definition").then((mod) =>
+      navigation.push(mod.default.POST, {
+        data: { companyId: result.companyId, vendorId },
       }),
     );
   };
@@ -275,6 +331,13 @@ export function PartnerGetWidget({
     />
   ));
 
+  const nameOf = (code: string, type: "region" | "language"): string =>
+    (type === "region" ? /^[A-Z]{2}$/u : /^[a-z]{2,3}(-[A-Za-z]{2,4})*$/u).test(
+      code,
+    )
+      ? (new Intl.DisplayNames([stableIntlLocale(locale)], { type }).of(code) ??
+        code)
+      : code;
   const address = result
     ? [
         result.addressLine1,
@@ -282,7 +345,7 @@ export function PartnerGetWidget({
         [result.postalCode, result.city, result.region]
           .filter(Boolean)
           .join(" "),
-        result.country,
+        result.country ? nameOf(result.country, "region") : null,
       ]
         .filter(Boolean)
         .join(", ")
@@ -389,7 +452,9 @@ export function PartnerGetWidget({
         {
           key: "language",
           label: t("fields.language.label"),
-          value: result.language ?? undefined,
+          value: result.language
+            ? nameOf(result.language, "language")
+            : undefined,
         },
         {
           key: "tags",
@@ -431,19 +496,82 @@ export function PartnerGetWidget({
         .filter(Boolean)
         .join(" · ")
     : "";
-  const secondaryActions: AdminRecordAction[] =
-    interactive && result?.canEdit
-      ? result.parentId
-        ? []
-        : [
-            {
-              key: "child",
-              label: t("widget.addPerson"),
-              icon: <UserPlus className="size-4" aria-hidden="true" />,
-              onClick: addChild,
-            },
-          ]
-      : [];
+  const canEdit = interactive && result?.canEdit === true;
+  const sells =
+    canEdit && !result.parentId && (result.isCustomer || !result.isVendor);
+  const secondaryActions: AdminRecordAction[] = [
+    ...(sells
+      ? [
+          {
+            key: "invoice",
+            label: t("widget.newInvoice"),
+            icon: <FileText className="size-4" aria-hidden="true" />,
+            onClick: newInvoice,
+          },
+        ]
+      : []),
+    ...(canEdit && !result.parentId
+      ? [
+          {
+            key: "child",
+            label: t("widget.addPerson"),
+            icon: <UserPlus className="size-4" aria-hidden="true" />,
+            onClick: addChild,
+          },
+        ]
+      : []),
+  ];
+  const documents = result
+    ? [
+        {
+          key: "quotes",
+          label: t("widget.quotes"),
+          count: result.quoteCount,
+          shown: result.isCustomer || !result.isVendor || result.quoteCount > 0,
+          open: openQuotes,
+          add: sells
+            ? { label: t("widget.newQuote"), run: newQuote }
+            : undefined,
+        },
+        {
+          key: "orders",
+          label: t("widget.orders"),
+          count: workspace?.orderCount ?? 0,
+          shown:
+            workspace !== undefined &&
+            workspace !== null &&
+            (result.isCustomer || !result.isVendor || workspace.orderCount > 0),
+          open: openOrders,
+          add: sells
+            ? { label: t("widget.newOrder"), run: newOrder }
+            : undefined,
+        },
+        {
+          key: "invoices",
+          label: t("widget.invoices"),
+          count: result.invoiceCount,
+          shown:
+            result.isCustomer || !result.isVendor || result.invoiceCount > 0,
+          open: openInvoices,
+          add: sells
+            ? { label: t("widget.newInvoice"), run: newInvoice }
+            : undefined,
+        },
+        {
+          key: "bills",
+          label: t("widget.bills"),
+          count: result.billCount,
+          shown: result.isVendor || result.billCount > 0,
+          open: openBills,
+          add:
+            canEdit && result.vendorId
+              ? { label: t("widget.newBill"), run: newBill }
+              : undefined,
+        },
+      ].filter((row) => row.shown)
+    : [];
+  const hasHistory =
+    (workspace?.orderCount ?? 0) > 0 || (result?.invoiceCount ?? 0) > 0;
 
   return (
     <AdminRecordDetail
@@ -478,7 +606,7 @@ export function PartnerGetWidget({
           : undefined
       }
       summary={
-        workspace
+        workspace && hasHistory
           ? [
               {
                 key: "balance",
@@ -648,7 +776,7 @@ export function PartnerGetWidget({
                     {workspace.orders.length === 0 &&
                       workspace.invoices.length === 0 &&
                       workspace.requests.length === 0 && (
-                        <EmptyBlock title={t("widget.noRelationship")} />
+                        <EmptyLine text={t("widget.noRelationship")} />
                       )}
                   </Div>
                 </SectionGroup>
@@ -658,7 +786,7 @@ export function PartnerGetWidget({
                   {orderRows?.length ? (
                     <Div className="divide-y">{orderRows}</Div>
                   ) : (
-                    <EmptyBlock title={t("widget.noRelationship")} />
+                    <EmptyLine text={t("widget.noRelationship")} />
                   )}
                   {interactive && (
                     <Button variant="outline" onClick={openOrders}>
@@ -672,7 +800,7 @@ export function PartnerGetWidget({
                   {invoiceRows?.length ? (
                     <Div className="divide-y">{invoiceRows}</Div>
                   ) : (
-                    <EmptyBlock title={t("widget.noRelationship")} />
+                    <EmptyLine text={t("widget.noRelationship")} />
                   )}
                   {interactive && (
                     <Button variant="outline" onClick={openInvoices}>
@@ -686,7 +814,7 @@ export function PartnerGetWidget({
                   {mailRows?.length ? (
                     <Div className="divide-y">{mailRows}</Div>
                   ) : (
-                    <EmptyBlock title={t("widget.noDocumentMail")} />
+                    <EmptyLine text={t("widget.noDocumentMail")} />
                   )}
                   {interactive && result.email && (
                     <ExternalLink href={`mailto:${result.email}`}>
@@ -712,58 +840,59 @@ export function PartnerGetWidget({
             </Tabs>
           )}
           <SectionGroup title={t("widget.documentsTitle")}>
-            <Div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!interactive}
-                onClick={openQuotes}
-              >
-                {`${t("widget.quotes")} ${result.quoteCount.toLocaleString(stableIntlLocale(locale))}`}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!interactive}
-                onClick={openInvoices}
-              >
-                {`${t("widget.invoices")} ${result.invoiceCount.toLocaleString(stableIntlLocale(locale))}`}
-              </Button>
-              {result.isVendor || result.billCount > 0 ? (
-                <Button type="button" variant="outline" size="sm" disabled>
-                  {`${t("widget.bills")} ${result.billCount.toLocaleString(stableIntlLocale(locale))}`}
-                </Button>
-              ) : null}
-              {result.vendorId ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={!interactive}
-                  onClick={openSupplierSettings}
+            <Div className="divide-y">
+              {documents.map((row) => (
+                <Div
+                  key={row.key}
+                  className="flex min-w-0 flex-wrap items-center gap-2 py-2 first:pt-0 last:pb-0"
                 >
-                  {t("widget.supplierSettings")}
-                </Button>
+                  {interactive ? (
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="px-0"
+                      onClick={row.open}
+                    >
+                      {row.label}
+                    </Button>
+                  ) : (
+                    <Span className="text-sm">{row.label}</Span>
+                  )}
+                  <Span className="flex-1 text-sm tabular-nums text-muted-foreground">
+                    {number.format(row.count)}
+                  </Span>
+                  {row.add && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={row.add.run}
+                    >
+                      {row.add.label}
+                    </Button>
+                  )}
+                </Div>
+              ))}
+              {interactive && result.vendorId ? (
+                <Div className="pt-2">
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="px-0"
+                    onClick={openSupplierSettings}
+                  >
+                    {t("widget.supplierSettings")}
+                  </Button>
+                </Div>
               ) : null}
             </Div>
           </SectionGroup>
           {result.parentId ? null : (
             <SectionGroup title={t("widget.childrenTitle")}>
               {result.children.length === 0 ? (
-                <EmptyBlock
-                  title={t("widget.noChildren")}
-                  action={
-                    interactive && result.canEdit
-                      ? {
-                          label: t("widget.addPerson"),
-                          variant: "outline",
-                          onClick: addChild,
-                        }
-                      : undefined
-                  }
-                />
+                <EmptyLine text={t("widget.noChildren")} />
               ) : (
                 <Div className="flex flex-col divide-y">
                   {result.children.map((child) => (
@@ -821,11 +950,13 @@ export function PartnerGetWidget({
         />
       ) : null}
       {interactive && result ? (
-        <RecordAttachmentsPanel
-          companyId={result.companyId}
-          recordType={AttachmentRecordType.CONTACT}
-          recordId={result.id}
-        />
+        <Div className="min-w-0 rounded-xl border bg-card">
+          <RecordAttachmentsPanel
+            companyId={result.companyId}
+            recordType={AttachmentRecordType.CONTACT}
+            recordId={result.id}
+          />
+        </Div>
       ) : null}
     </AdminRecordDetail>
   );

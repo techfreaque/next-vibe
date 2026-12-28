@@ -51,6 +51,7 @@ export const translations: typeof enTranslations = {
       label: "Collegato a",
       description:
         "Da compilare per un referente o un indirizzo aggiuntivo di un'azienda.",
+      placeholder: "Nessuna azienda, a sé stante",
     },
     kind: {
       label: "Tipo",
@@ -136,13 +137,13 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Paese",
-      description: "Codice ISO del Paese a due lettere.",
-      placeholder: "IT",
+      description: "Paese dell'indirizzo, come codice ad esempio DE.",
+      placeholder: "Scegli un paese",
     },
     language: {
       label: "Lingua dei documenti",
       description: "Lingua di preventivi e fatture inviati a questo contatto.",
-      placeholder: "it",
+      placeholder: "Scegli una lingua",
     },
     isCustomer: {
       label: "Cliente",
@@ -420,6 +421,10 @@ export const translations: typeof enTranslations = {
     back: "Indietro",
     cancel: "Annulla",
     save: "Salva contatto",
+    newInvoice: "Nuova fattura",
+    newQuote: "Nuovo preventivo",
+    newOrder: "Nuovo ordine",
+    newBill: "Nuova fattura passiva",
     newContact: "Nuovo contatto",
     addPerson: "Aggiungi referente o indirizzo",
     edit: "Modifica",
@@ -442,6 +447,7 @@ export const translations: typeof enTranslations = {
     sectionAddress: "Indirizzo",
     sectionTax: "Dati fiscali e registro imprese",
     sectionTerms: "Pagamenti e banca",
+    sectionMore: "Altri dati",
     sectionNotes: "Note",
     customerBadge: "Cliente",
     vendorBadge: "Fornitore",

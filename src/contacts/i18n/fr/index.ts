@@ -51,6 +51,7 @@ export const translations: typeof enTranslations = {
       label: "Rattaché à",
       description:
         "À renseigner pour un interlocuteur ou une adresse supplémentaire d'une société.",
+      placeholder: "Aucune entreprise, contact à part",
     },
     kind: {
       label: "Type",
@@ -136,13 +137,13 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Pays",
-      description: "Code pays ISO à deux lettres.",
-      placeholder: "FR",
+      description: "Pays de l'adresse, en code par exemple DE.",
+      placeholder: "Choisir un pays",
     },
     language: {
       label: "Langue des documents",
       description: "Langue des devis et factures envoyés à ce contact.",
-      placeholder: "fr",
+      placeholder: "Choisir une langue",
     },
     isCustomer: {
       label: "Client",
@@ -422,6 +423,10 @@ export const translations: typeof enTranslations = {
     back: "Retour",
     cancel: "Annuler",
     save: "Enregistrer",
+    newInvoice: "Nouvelle facture",
+    newQuote: "Nouveau devis",
+    newOrder: "Nouvelle commande",
+    newBill: "Nouvelle facture fournisseur",
     newContact: "Nouveau contact",
     addPerson: "Ajouter un interlocuteur ou une adresse",
     edit: "Modifier",
@@ -444,6 +449,7 @@ export const translations: typeof enTranslations = {
     sectionAddress: "Adresse",
     sectionTax: "Fiscalité et immatriculation",
     sectionTerms: "Conditions et banque",
+    sectionMore: "Autres informations",
     sectionNotes: "Notes",
     customerBadge: "Client",
     vendorBadge: "Fournisseur",

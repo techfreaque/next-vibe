@@ -51,6 +51,7 @@ export const translations: typeof enTranslations = {
       label: "Vinculado a",
       description:
         "Preencha quando a pessoa ou o endereço extra pertencer a uma empresa cadastrada.",
+      placeholder: "Sem empresa, contato avulso",
     },
     kind: {
       label: "Tipo",
@@ -137,13 +138,13 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "País",
-      description: "Código ISO do país com duas letras.",
-      placeholder: "BR",
+      description: "País do endereço; como código, por exemplo DE.",
+      placeholder: "Escolha um país",
     },
     language: {
       label: "Idioma dos documentos",
       description: "Idioma dos orçamentos e faturas enviados a este contato.",
-      placeholder: "pt",
+      placeholder: "Escolha um idioma",
     },
     isCustomer: {
       label: "Cliente",
@@ -418,6 +419,10 @@ export const translations: typeof enTranslations = {
     back: "Voltar",
     cancel: "Cancelar",
     save: "Salvar contato",
+    newInvoice: "Nova fatura",
+    newQuote: "Novo orçamento",
+    newOrder: "Novo pedido",
+    newBill: "Nova conta a pagar",
     newContact: "Novo contato",
     addPerson: "Adicionar pessoa ou endereço",
     edit: "Editar",
@@ -440,6 +445,7 @@ export const translations: typeof enTranslations = {
     sectionAddress: "Endereço",
     sectionTax: "Dados fiscais e registro",
     sectionTerms: "Prazos e banco",
+    sectionMore: "Mais dados",
     sectionNotes: "Observações",
     customerBadge: "Cliente",
     vendorBadge: "Fornecedor",

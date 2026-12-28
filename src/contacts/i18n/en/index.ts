@@ -49,6 +49,7 @@ export const translations = {
       label: "Belongs to",
       description:
         "Set for a person or an extra address that belongs to a company contact.",
+      placeholder: "No company, stands on its own",
     },
     kind: {
       label: "Type",
@@ -132,13 +133,13 @@ export const translations = {
     },
     country: {
       label: "Country",
-      description: "Two-letter ISO country code.",
-      placeholder: "DE",
+      description: "Country of the address, as a code for example DE.",
+      placeholder: "Choose a country",
     },
     language: {
       label: "Document language",
       description: "Language for quotes and invoices sent to this contact.",
-      placeholder: "de",
+      placeholder: "Choose a language",
     },
     isCustomer: {
       label: "Customer",
@@ -156,7 +157,7 @@ export const translations = {
     customerPaymentTermsDays: {
       label: "Customer payment terms (days)",
       description:
-        "Days until an invoice to this customer is due. Sets the due date when you leave it empty.",
+        "Days until an invoice to this customer is due.",
       placeholder: "14",
     },
     vendorPaymentTermsDays: {
@@ -406,6 +407,10 @@ export const translations = {
     back: "Back",
     cancel: "Cancel",
     save: "Save contact",
+    newInvoice: "New invoice",
+    newQuote: "New quote",
+    newOrder: "New order",
+    newBill: "New supplier bill",
     newContact: "New contact",
     addPerson: "Add person or address",
     edit: "Edit",
@@ -428,6 +433,7 @@ export const translations = {
     sectionAddress: "Address",
     sectionTax: "Tax and register",
     sectionTerms: "Terms and bank",
+    sectionMore: "More details",
     sectionNotes: "Notes",
     customerBadge: "Customer",
     vendorBadge: "Supplier",
