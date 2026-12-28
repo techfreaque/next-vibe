@@ -493,15 +493,19 @@ function UncensoredModelsRow(): JSX.Element {
         compact
         icon={<ShieldOff className="h-4 w-4" />}
         title={t("widget.title")}
-        subtitle={t(
-          consent.consented === null
-            ? "widget.loading"
-            : consent.consented
-              ? "widget.onBody"
-              : consent.isOutdated
-                ? "widget.outdatedBody"
-                : "widget.offBody",
-        )}
+        subtitle={
+          consent.consented === null && consent.statusError
+            ? undefined
+            : t(
+                consent.consented === null
+                  ? "widget.loading"
+                  : consent.consented
+                    ? "widget.onBody"
+                    : consent.isOutdated
+                      ? "widget.outdatedBody"
+                      : "widget.offBody",
+              )
+        }
         control={
           <Switch
             aria-label={t("widget.title")}

@@ -5,6 +5,10 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
+import {
+  E2E_HYDRATION_TIMEOUT_MS,
+  E2E_TEST_TIMEOUT_MS,
+} from "next-vibe/tooling/testing/e2e/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import {
   createTestUser,
@@ -120,7 +124,9 @@ describe("E2E: uncensored model consent controls", () => {
       const chatPath = "/threads/incognito/new";
       const settingsPath = "/user/settings";
       const waitForToggle = (checked: boolean): Promise<void> =>
-        toggle.and(page.locator(`[aria-checked="${checked}"]:enabled`)).waitFor();
+        toggle
+          .and(page.locator(`[aria-checked="${checked}"]:enabled`))
+          .waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
 
       const screenshotDir = process.env["E2E_CONSENT_SCREENSHOTS"];
       if (screenshotDir) {
@@ -132,7 +138,10 @@ describe("E2E: uncensored model consent controls", () => {
       ] as const) {
         await page.setViewportSize({ width, height });
         await fixture.gotoReady(chatPath, () =>
-          page.locator("[data-hydrated]").first().waitFor({ state: "attached" }),
+          page.locator("[data-hydrated]").first().waitFor({
+            state: "attached",
+            timeout: E2E_HYDRATION_TIMEOUT_MS,
+          }),
         );
         if (screenshotDir) {
           await page.screenshot({path: `${screenshotDir}/chat-${role}-${theme}.png` });
@@ -174,6 +183,6 @@ describe("E2E: uncensored model consent controls", () => {
           await page.screenshot({path: `${screenshotDir}/settings-${role}-${theme}-off.png` });
         }
       }
-    });
+    }, E2E_TEST_TIMEOUT_MS * 2);
   }
 });

@@ -167,7 +167,9 @@ async function sendFromComposer(
     endpoint,
     async () => {
       await composer.fill(prompt);
-      await page.getByTitle(t("actions.sendMessage"), { exact: true }).click();
+      await page
+        .getByRole("button", { name: t("actions.sendMessage"), exact: true })
+        .click();
     },
     SEND_TIMEOUT_MS,
   );
