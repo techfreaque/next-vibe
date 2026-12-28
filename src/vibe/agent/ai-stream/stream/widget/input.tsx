@@ -83,7 +83,6 @@ import {
 import { calculateCreditCost } from "../../../models/models";
 import { checkUncensoredConsentBeforeSend } from "../../../models/uncensored-consent/hooks";
 import { UncensoredConsentGate } from "../../../models/uncensored-consent/widget/consent-gate";
-import { ModelCreditDisplay } from "../../../models/widget/model-credit-display";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
 import { ChatFavoritesRepositoryClient } from "../../../skills/favorites/repository-client";
 import {
@@ -91,15 +90,10 @@ import {
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
   getDefaultImageVisionModel,
 } from "../../constants";
-import {
-  availableFreeOfferAlternatives,
-  endedChatModelRoute,
-  freeOfferEndedMessage,
-} from "../../model-retirement";
+import { endedChatModelRoute } from "../../model-retirement";
 import {
   getChatModelForUser,
   getChatModelInputsForUser,
-  getChatModelSuccessorSuggestion,
   isRetiredChatModel,
 } from "../../models";
 import {
@@ -132,6 +126,7 @@ import { TOUR_DATA_ATTRS } from "./chat-ui/data-attrs";
 import { GuestTermsNotice } from "./guest-terms-notice";
 import { InferenceAccessCard } from "./inference-access-card";
 import { assessMediaRequest, recommendMediaModel } from "./media-compatibility";
+import { ModelRetirementNotice } from "./model-retirement-notice";
 import { OutOfCreditsCard, SignInToPostCard } from "./out-of-credits-card";
 import { Selector } from "./selector";
 import { TapToPlayButton } from "./tap-to-play-button";
@@ -193,14 +188,6 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     selectedModel && (isRetiredChatModel(selectedModel) || ended)
       ? selectedModel
       : null;
-  const successor = retiredModel
-    ? getChatModelSuccessorSuggestion(retiredModel, user, availability)
-    : null;
-
-  const offerAlternatives = retiredModel
-    ? availableFreeOfferAlternatives(retiredModel, user, availability)
-    : [];
-
   // Draft key - unique per thread/folder context
   const draftKey = getDraftKey(
     activeThreadId,
@@ -874,56 +861,14 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
         <SignInToPostCard locale={locale} className="mb-2 @sm:mb-3" />
       )}
 
-      {retiredModel && currentModel && (
-        <Div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-muted/40 px-3 py-2">
-          <P
-            role="alert"
-            accessibilityRole="alert"
-            className="min-w-0 flex-1 basis-56 text-sm"
-          >
-            {freeOfferEndedMessage(retiredModel, locale, ended) ??
-              t("errors.modelRetired", { model: currentModel.name })}
-          </P>
-          {offerAlternatives.map((option) => (
-            <Div key={option.id} className="flex flex-col items-start gap-1">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-auto whitespace-normal text-left"
-                onClick={(): void => {
-                  void updateSettings({
-                    activeFavoriteId: null,
-                    selectedModel: option.id,
-                  });
-                }}
-              >
-                {t("mediaCompatibility.switchModel", { model: option.name })}
-              </Button>
-              <ModelCreditDisplay
-                modelId={option.id}
-                modelOption={option}
-                locale={locale}
-                variant="text"
-              />
-            </Div>
-          ))}
-          {successor && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={(): void => {
-                void updateSettings({
-                  activeFavoriteId: null,
-                  selectedModel: successor.id,
-                });
-              }}
-            >
-              {t("mediaCompatibility.switchModel", { model: successor.name })}
-            </Button>
-          )}
-        </Div>
+      {retiredModel && (
+        <ModelRetirementNotice
+          modelId={retiredModel}
+          ended={ended}
+          onSelect={(id): void => {
+            void updateSettings({ activeFavoriteId: null, selectedModel: id });
+          }}
+        />
       )}
 
       {/* One-time 18+ consent for uncensored models (selection or held send) */}

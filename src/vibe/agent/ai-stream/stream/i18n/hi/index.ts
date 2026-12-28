@@ -239,6 +239,8 @@ export const translations: typeof enTranslations = {
       nativeAgentQuotaExhausted:
         "{{model}} की सब्सक्रिप्शन लिमिट {{resetsAt}} तक खत्म हो चुकी है। कोई दूसरा मॉडल चुनें या रीसेट होने तक रुकें।",
       modelAdminOnly: "{{model}} आपके अकाउंट पर उपलब्ध नहीं है। कोई दूसरा मॉडल चुनें।",
+      unknownLinkedModel:
+        "“{{model}}” नाम का मॉडल नहीं मिला, इसलिए आगे बढ़ने के लिए दूसरा मॉडल चुनें।",
       modelUnavailableHere:
         "{{model}} अभी उपलब्ध नहीं है। आगे बढ़ने के लिए कोई दूसरा मॉडल चुनें।",
       threadPostForbidden:
@@ -643,8 +645,7 @@ export const translations: typeof enTranslations = {
       "{{host}} पर {{model}} चलता है, और उसने अपने कंटेंट नियमों के तहत यह रिक्वेस्ट ठुकरा दी। हम खुद कुछ भी फ़िल्टर नहीं करते। दोबारा कोशिश करें, रिक्वेस्ट को अलग शब्दों में लिखें या कोई दूसरा मॉडल चुनें।",
     contextTooLong:
       "इस मॉडल की कॉन्टेक्स्ट विंडो के लिए बहुत लंबा। मैसेज छोटा करें, नई चैट शुरू करें, या बड़ी कॉन्टेक्स्ट विंडो वाला मॉडल चुनें।",
-    providerRequestTextFirewall:
-      "प्रदाता के फ़ायरवॉल ने अनुरोध का टेक्स्ट रोक दिया।",
+    providerRequestTextFirewall: "प्रदाता के फ़ायरवॉल ने अनुरोध का टेक्स्ट रोक दिया।",
     providerRequestTooLarge:
       "यह अनुरोध इस प्रदाता के लिए बहुत बड़ा है। बातचीत छोटी करें, बड़ी अटैचमेंट हटाएँ या मॉडल बदलें।",
     providerInvalidImage:

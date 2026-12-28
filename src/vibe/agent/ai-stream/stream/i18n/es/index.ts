@@ -245,6 +245,8 @@ export const translations: typeof enTranslations = {
         "Tu suscripción para {{model}} agotó su límite hasta {{resetsAt}}. Elige otro modelo o espera a que se renueve.",
       modelAdminOnly:
         "{{model}} no está disponible en su cuenta. Escoge otro modelo.",
+      unknownLinkedModel:
+        "Como no reconocemos «{{model}}», elige otro modelo para continuar.",
       modelUnavailableHere:
         "{{model}} no está disponible ahora mismo. Elige otro modelo para seguir.",
       threadPostForbidden:

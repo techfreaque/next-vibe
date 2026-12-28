@@ -246,6 +246,8 @@ export const translations: typeof enTranslations = {
         "Le quota de votre abonnement pour {{model}} est épuisé jusqu'à {{resetsAt}}. Choisissez un autre modèle ou attendez sa remise à zéro.",
       modelAdminOnly:
         "{{model}} n'est pas disponible sur votre compte. Choisissez un autre modèle.",
+      unknownLinkedModel:
+        "Choisissez un autre modèle pour continuer, car « {{model}} » est inconnu.",
       modelUnavailableHere:
         "{{model}} n'est pas disponible pour le moment. Choisissez un autre modèle pour continuer.",
       threadPostForbidden:

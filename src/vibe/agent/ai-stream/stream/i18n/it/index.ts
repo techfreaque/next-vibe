@@ -246,6 +246,8 @@ export const translations: typeof enTranslations = {
         "Il limite del tuo abbonamento per {{model}} è esaurito fino a {{resetsAt}}. Scegli un altro modello o aspetta il ripristino.",
       modelAdminOnly:
         "{{model}} non è disponibile sul tuo account. Scegli un altro modello.",
+      unknownLinkedModel:
+        "Per continuare, scegli un altro modello perché «{{model}}» non è riconosciuto.",
       modelUnavailableHere:
         "{{model}} al momento non è disponibile. Scegli un altro modello per continuare.",
       threadPostForbidden:

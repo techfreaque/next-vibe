@@ -241,6 +241,8 @@ export const translations = {
         "{{model}} runs on your own subscription, and its limit is used up until {{resetsAt}}. Pick another model or wait for the reset.",
       modelAdminOnly:
         "{{model}} is not available on your account. Pick another model.",
+      unknownLinkedModel:
+        "Choose another model to continue, since we don’t recognize “{{model}}”.",
       modelUnavailableHere:
         "{{model}} is currently unavailable. Pick another model to continue.",
       threadPostForbidden:

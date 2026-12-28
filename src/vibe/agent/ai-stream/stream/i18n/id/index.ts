@@ -246,6 +246,8 @@ export const translations: typeof enTranslations = {
         "Kuota langganan untuk {{model}} sudah habis sampai {{resetsAt}}. Pilih model lain atau tunggu sampai kuota pulih.",
       modelAdminOnly:
         "{{model}} tidak tersedia untuk akun Anda. Pilih model lain.",
+      unknownLinkedModel:
+        "Kami tidak mengenali “{{model}}”, jadi pilih model lain untuk melanjutkan.",
       modelUnavailableHere:
         "{{model}} sedang tidak tersedia. Pilih model lain untuk melanjutkan.",
       threadPostForbidden:
@@ -668,8 +670,7 @@ export const translations: typeof enTranslations = {
       "{{host}} menjalankan {{model}} dan menolak permintaan ini berdasarkan aturan kontennya sendiri. Kami sendiri tidak memfilter apa pun. Coba lagi, ubah kalimat permintaan, atau pilih model lain.",
     contextTooLong:
       "Pesan melebihi kapasitas konteks model ini. Persingkat pesan, mulai obrolan baru, atau pilih model dengan kapasitas konteks yang lebih besar.",
-    providerRequestTextFirewall:
-      "Firewall penyedia memblokir teks permintaan.",
+    providerRequestTextFirewall: "Firewall penyedia memblokir teks permintaan.",
     providerRequestTooLarge:
       "Permintaan melebihi batas ukuran penyedia ini. Persingkat obrolan, hapus lampiran besar, atau ganti model.",
     providerInvalidImage:

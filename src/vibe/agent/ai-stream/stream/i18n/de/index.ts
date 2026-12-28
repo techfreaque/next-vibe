@@ -549,6 +549,8 @@ export const translations: typeof enTranslations = {
         "Das Abo-Kontingent für {{model}} ist bis {{resetsAt}} aufgebraucht. Wählen Sie ein anderes Modell oder warten Sie, bis es zurückgesetzt wird.",
       modelAdminOnly:
         "{{model}} ist für dein Konto nicht freigeschaltet. Wähle ein anderes Modell.",
+      unknownLinkedModel:
+        "Wähle ein anderes Modell, da „{{model}}“ nicht bekannt ist.",
       modelUnavailableHere:
         "{{model}} ist gerade nicht verfügbar. Wähle ein anderes Modell, um weiterzuschreiben.",
       threadPostForbidden:

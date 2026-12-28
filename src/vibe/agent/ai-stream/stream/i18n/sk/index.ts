@@ -246,6 +246,7 @@ export const translations: typeof enTranslations = {
         "Limit tvojho predplatného pre {{model}} je vyčerpaný do {{resetsAt}}. Vyber iný model alebo počkaj na obnovenie.",
       modelAdminOnly:
         "Model {{model}} nie je dostupný pre tvoj účet. Vyber iný model.",
+      unknownLinkedModel: "Vyber si iný model, pretože „{{model}}“ nepoznáme.",
       modelUnavailableHere:
         "Model {{model}} teraz nie je dostupný. Vyber iný model a pokračuj.",
       threadPostForbidden:

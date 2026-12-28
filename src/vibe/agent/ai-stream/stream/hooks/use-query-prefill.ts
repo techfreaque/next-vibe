@@ -3,13 +3,11 @@
 /**
  * Prefilled chat links: `/threads/<folder>/new?q=<text>&model=<id>&skill=<id>`.
  * - `q` pre-fills the composer once
- * - `model` selects that chat model (legacy ids → successor; ids the user
- *   cannot use are ignored silently and the current model stays)
+ * - `model` selects that exact chat model once it can run
  * - `skill` hands the skill to the onboarding controller, which adds it,
  *   makes it active and makes sure a companion exists
  * - `ref` was already attributed server-side by the page loader
- * All of them are then stripped from the URL so a reload or a shared link
- * does not overwrite what the user did since.
+ * Applied parameters are stripped, while an unavailable model stays in the URL.
  *
  * `q` writes to the new-thread draft, whether or not its composer has mounted.
  */
@@ -114,8 +112,6 @@ export function useQueryPrefill({
   const { replaceState } = useSilentHistory();
   const logger = useLogger();
   const availability = useProviderAvailability();
-  /** The query string already consumed (a later link in the same mount is new). */
-  const consumedRef = useRef<string | null>(null);
 
   const prefill = searchParams.get(PREFILL_QUERY_PARAM);
   const linkedModel = searchParams.get(PREFILL_MODEL_PARAM);
@@ -125,10 +121,20 @@ export function useQueryPrefill({
   const search = searchParams.toString();
   const isNewThread =
     activeThreadId === null || activeThreadId === NEW_MESSAGE_ID;
+  const selection =
+    isNewThread && linkedModel !== null
+      ? resolveLinkedChatModel(linkedModel, user, availability)
+      : undefined;
+  const modelId = selection?.status === "ready" ? selection.model.id : null;
+  const consumedRef = useRef<{
+    search: string;
+    modelId: typeof modelId;
+  } | null>(null);
 
   useLayoutEffect(() => {
+    const previous = consumedRef.current;
     if (
-      consumedRef.current === search ||
+      (previous?.search === search && previous.modelId === modelId) ||
       (prefill === null &&
         linkedModel === null &&
         linkedSkill === null &&
@@ -137,9 +143,10 @@ export function useQueryPrefill({
     ) {
       return;
     }
-    consumedRef.current = search;
+    const prefillConsumed = previous?.search === search;
+    consumedRef.current = { search, modelId };
 
-    if (isNewThread && prefill !== null) {
+    if (isNewThread && prefill !== null && !prefillConsumed) {
       const text = prefill.trim().slice(0, PREFILL_MAX_LENGTH);
       if (text.length > 0) {
         useChatInputStore
@@ -152,53 +159,54 @@ export function useQueryPrefill({
       }
     }
 
-    let applyingLinkedModel = false;
-    if (isNewThread && linkedModel !== null) {
-      const modelId = resolveLinkedChatModel(linkedModel, user, availability);
-      if (modelId !== null) {
-        applyingLinkedModel = true;
-        void applyLinkedChatModel({
-          modelId,
-          fallbackSettings: initialSettings,
-          user,
-          logger,
-          locale,
-        }).then((outcome) => {
-          if (outcome === "reloading") {
-            return undefined;
-          }
-          // Strip `?model=` only once persistence settled (not during a chunk
-          // reload), so a reload triggered by a failed settings chunk keeps
-          // `?model=` in the URL and applies it on the reloaded page.
-          const currentUrl = getCurrentUrl();
-          if (currentUrl) {
-            try {
-              const parsed = new URL(currentUrl);
-              if (
-                parsed.pathname === pathname &&
-                parsed.searchParams.get(PREFILL_MODEL_PARAM) === linkedModel
-              ) {
-                replaceState(buildPrefillUrl(pathname, parsed.search));
-              }
-            } catch {
-              // Ignore malformed URLs in non-browser environments.
-            }
-          }
+    if (modelId !== null) {
+      void applyLinkedChatModel({
+        modelId,
+        fallbackSettings: initialSettings,
+        user,
+        logger,
+        locale,
+      }).then((outcome) => {
+        if (outcome === "reloading") {
           return undefined;
-        });
-      }
+        }
+        // Strip `?model=` only once persistence settled (not during a chunk
+        // reload), so a reload triggered by a failed settings chunk keeps
+        // `?model=` in the URL and applies it on the reloaded page.
+        const currentUrl = getCurrentUrl();
+        if (currentUrl) {
+          try {
+            const parsed = new URL(currentUrl);
+            if (
+              parsed.pathname === pathname &&
+              parsed.searchParams.get(PREFILL_MODEL_PARAM) === linkedModel
+            ) {
+              replaceState(buildPrefillUrl(pathname, parsed.search));
+            }
+          } catch {
+            // Ignore malformed URLs in non-browser environments.
+          }
+        }
+        return undefined;
+      });
     }
 
     // Not gated on isNewThread: right after an in-app navigation from a skill
     // page the navigation store can still hold the previous thread for a
     // render, and dropping the skill here (while the URL is stripped below)
     // left the old companion active. The arrival only switches the skill.
-    if (linkedSkill !== null && SKILL_PARAM_PATTERN.test(linkedSkill)) {
+    if (
+      !prefillConsumed &&
+      linkedSkill !== null &&
+      SKILL_PARAM_PATTERN.test(linkedSkill)
+    ) {
       setPendingSkillId(linkedSkill);
     }
 
     replaceState(
-      buildPrefillUrl(pathname, search, { preserveModel: applyingLinkedModel }),
+      buildPrefillUrl(pathname, search, {
+        preserveModel: isNewThread && linkedModel !== null,
+      }),
     );
   }, [
     prefill,
@@ -215,7 +223,7 @@ export function useQueryPrefill({
     user,
     locale,
     initialSettings,
-    availability,
+    modelId,
     logger,
     replaceState,
   ]);

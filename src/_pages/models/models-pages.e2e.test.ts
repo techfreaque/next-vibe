@@ -269,25 +269,30 @@ describe("E2E: model pages", () => {
   );
 
   e2e.it(
-    "?model= with an unknown id keeps the current model",
+    "?model= with an unknown id opens the chooser and keeps the draft",
     async ({ page, context, gotoReady }) => {
       await context.addInitScript((key: string) => {
         localStorage.setItem(key, "true");
       }, STORAGE_KEYS.SELECTOR_ONBOARDING_SHOWN);
-      const trigger = selectorTrigger(page);
-      const label = trigger.locator("span.truncate + span").first();
-      await gotoReady("/threads/incognito/new", async () => {
-        await label.waitFor();
-      });
-      const before = (await label.innerText()).trim();
-      await gotoReady("/threads/incognito/new?model=not-a-model", async () => {
-        await label.waitFor();
-      });
+      const option = page.getByRole("option").first();
+      await gotoReady(
+        "/threads/incognito/new?model=not-a-model&q=Keep+my+draft",
+        () => option.waitFor(),
+      );
+      await page
+        .getByText("Choose another model to continue, since we don’t recognize “not-a-model”.", {
+          exact: true,
+        })
+        .waitFor();
+      await option.click();
+      await selectorTrigger(page).waitFor();
       await until(
-        "model stripped from the URL",
+        "model stripped from the URL after a person picked",
         async () => !new URL(page.url()).searchParams.has("model"),
       );
-      expect((await label.innerText()).trim()).toBe(before);
+      expect(await page.locator("textarea").first().inputValue()).toBe(
+        "Keep my draft",
+      );
     },
     120_000,
   );

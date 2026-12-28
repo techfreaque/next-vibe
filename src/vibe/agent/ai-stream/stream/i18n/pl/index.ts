@@ -541,6 +541,8 @@ export const translations: typeof enTranslations = {
         "Limit subskrypcji dla {{model}} wyczerpał się do {{resetsAt}}. Wybierz inny model albo poczekaj na odnowienie.",
       modelAdminOnly:
         "{{model}} nie jest dostępny na Twoim koncie. Wybierz inny model.",
+      unknownLinkedModel:
+        "Wybierz inny model, aby kontynuować, ponieważ nie rozpoznajemy nazwy „{{model}}”.",
       modelUnavailableHere:
         "{{model}} jest teraz niedostępny. Wybierz inny model i pisz dalej.",
       threadPostForbidden:
@@ -618,8 +620,7 @@ export const translations: typeof enTranslations = {
       "{{host}} obsługuje {{model}} i odrzucił tę prośbę według własnych zasad dotyczących treści. My niczego nie filtrujemy. Spróbuj ponownie, sformułuj prośbę inaczej albo wybierz inny model.",
     contextTooLong:
       "Za długie dla okna kontekstu tego modelu. Skróć wiadomość, zacznij nowy czat albo wybierz model z większym oknem kontekstu.",
-    providerRequestTextFirewall:
-      "Zapora dostawcy zablokowała treść żądania.",
+    providerRequestTextFirewall: "Zapora dostawcy zablokowała treść żądania.",
     providerRequestTooLarge:
       "Żądanie jest za duże dla tego dostawcy. Skróć rozmowę, usuń duże załączniki lub zmień model.",
     providerInvalidImage:

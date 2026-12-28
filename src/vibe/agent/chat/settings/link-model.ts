@@ -15,46 +15,57 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import {
-  ChatModelId,
+  chatModelDefinitions,
+  type ChatModelId,
   getBestChatModel,
-  resolveChatModelSuccessor,
+  isChatModelId,
 } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../env-availability";
+import { resolveRequestedModel } from "../../models/requested-model";
+import { isRouteProviderPaused } from "../../route-availability";
 import { ModelSelectionType } from "../../skills/enum";
 import settingsDefinition, {
   type ChatSettingsGetResponseOutput,
 } from "./definition";
 
-const CHAT_MODEL_ID_MAP: ReadonlyMap<string, ChatModelId> = new Map(
-  Object.values(ChatModelId).map((id) => [id, id]),
+const chatCatalog = new Map<string, (typeof chatModelDefinitions)[ChatModelId]>(
+  Object.entries(chatModelDefinitions),
 );
 
-/**
- * Resolve a raw link value to a model this user can actually use.
- * Legacy ids resolve to their successor. Unknown or unservable ids → null
- * (callers keep the current selection).
- */
 export function resolveLinkedChatModel(
   raw: string,
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
-): ChatModelId | null {
-  const requested = CHAT_MODEL_ID_MAP.get(raw);
-  if (requested === undefined) {
-    return null;
-  }
-  const best = getBestChatModel(
-    { selectionType: ModelSelectionType.MANUAL, manualModelId: requested },
-    user,
-    availability,
+): ReturnType<typeof resolveRequestedModel<{ id: ChatModelId; name: string }>> {
+  const definition = chatCatalog.get(raw);
+  const model = isChatModelId(raw)
+    ? getBestChatModel(
+        { selectionType: ModelSelectionType.MANUAL, manualModelId: raw },
+        user,
+        availability,
+      )
+    : null;
+  const holds = definition?.providers.flatMap(
+    ({ apiProvider, providerModel }) => {
+      if (!providerModel) {
+        return [];
+      }
+      const hold = isRouteProviderPaused(
+        { apiProvider, providerModel },
+        availability,
+      );
+      return hold ? [hold.until] : [];
+    },
   );
-  if (best === null) {
-    return null;
-  }
-  // MANUAL falls back to a filter pick when the model can't be served -
-  // only accept the requested model itself or its successor.
-  const successor = resolveChatModelSuccessor(requested);
-  return best.id === requested || best.id === successor ? best.id : null;
+  const catalog = definition
+    ? {
+        [raw]: {
+          name: definition.name,
+          ...(holds?.length && { pausedUntil: Math.min(...holds) }),
+        },
+      }
+    : {};
+  return resolveRequestedModel(raw, model ? [model] : [], catalog);
 }
 
 export type ApplyLinkedChatModelOutcome = "applied" | "reloading" | "failed";
