@@ -30,6 +30,7 @@ export interface BranchMessageDeps {
   };
   favoriteConfig: FavoriteConfig | null;
   setLeafMessageId?: (messageId: string) => void;
+  getLeafMessageId?: () => string | null;
   locale: CountryLanguage;
 }
 

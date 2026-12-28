@@ -26,6 +26,16 @@ export const translations: typeof enTranslations = {
       description:
         "El mensaje cuya respuesta quieres detener, aunque todavía no haya empezado",
     },
+    runId: {
+      label: "ID de la respuesta",
+      description:
+        "Detiene solo esta respuesta. Una respuesta más reciente del mismo chat continúa",
+    },
+    withdraw: {
+      label: "Retirar",
+      description:
+        "Retira el mensaje: si llega más tarde, no se guarda ni se responde. Las respuestas en curso continúan",
+    },
     response: {
       title: "Cancelar Resultado",
       description: "Resultado de la operación de cancelación",

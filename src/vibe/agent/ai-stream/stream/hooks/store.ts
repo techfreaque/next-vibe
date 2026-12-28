@@ -25,6 +25,8 @@ export interface UnconfirmedSend {
   rows: readonly ChatMessage[];
   /** The line is dead or a copy was lost: the thread says so. */
   notArrived: boolean;
+  /** Sends it again; there once the wait is long and nobody can say why. */
+  sendAgain: (() => void) | null;
   /** An answer of this thread finished meanwhile. */
   sawFinish: boolean;
 }
@@ -96,7 +98,9 @@ interface AIStreamState {
   updateSend: (
     threadId: string,
     messageId: string | null,
-    change: Partial<Pick<UnconfirmedSend, "notArrived" | "sawFinish">>,
+    change: Partial<
+      Pick<UnconfirmedSend, "notArrived" | "sawFinish" | "sendAgain">
+    >,
   ) => void;
   /** Ends this send and returns what was known about it. */
   endSend: (
@@ -175,6 +179,7 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
         messageId,
         rows,
         notArrived: false,
+        sendAgain: null,
         sawFinish: false,
       }),
     })),

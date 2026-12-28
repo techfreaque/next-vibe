@@ -151,8 +151,11 @@ export function isResendableIncognitoSend(
 }
 
 /** A server-confirmed user message or its sequenced child proves admission. */
-function hasCachedAdmission(
-  data: AiStreamPostRequestOutput,
+export function hasCachedAdmission(
+  data: Pick<
+    AiStreamPostRequestOutput,
+    "operation" | "rootFolderId" | "threadId" | "userMessageId"
+  >,
   logger: EndpointLogger,
 ): boolean {
   return (
@@ -557,7 +560,33 @@ async function readSentMessage({
   return exact.success;
 }
 
-export async function confirmSendAdmitted({
+/**
+ * The question goes over the line that lost the send, so it can hang as well.
+ * It ends as "not confirmed" when the send ends: the person stopped it or
+ * gets it back, or its next copy goes out (the server takes an id once).
+ */
+export function confirmSendAdmitted({
+  signal,
+  ...check
+}: Parameters<typeof askSendAdmitted>[0] & {
+  signal?: AbortSignal;
+}): Promise<boolean> {
+  if (!signal) {
+    return askSendAdmitted(check);
+  }
+  return new Promise((resolve, reject) => {
+    const end = (): void => resolve(false);
+    signal.addEventListener("abort", end, { once: true });
+    if (signal.aborted) {
+      end();
+    }
+    void askSendAdmitted(check)
+      .finally(() => signal.removeEventListener("abort", end))
+      .then(resolve, reject);
+  });
+}
+
+async function askSendAdmitted({
   data,
   logger,
   user,

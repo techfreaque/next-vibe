@@ -26,6 +26,7 @@ import { resolveStreamTransport } from "../repository/request-transport";
 import { hasAnswerAsAiSendKey, hasMessageSendKey } from "./constants";
 import definitions, { type AiStreamPostResponseOutput } from "./definition";
 import { rememberSendRefusal } from "./send-answer";
+import { messageClaim, withdrawMessage } from "./withdraw-message";
 
 /** No setup of a stored message takes this long: its server is gone. */
 const DEAD_SEND_AFTER_MS = 5 * 60_000;
@@ -65,6 +66,15 @@ export class ChatStreamRepository {
       await rememberSendRefusal(user, data, transport);
       return transport;
     }
+    if (data.threadId) {
+      for (const messageId of data.replacesMessageIds ?? []) {
+        await withdrawMessage(
+          user,
+          { threadId: data.threadId, messageId },
+          logger,
+        );
+      }
+    }
     const start = (): Promise<ResponseType<AiStreamPostResponseOutput>> =>
       ChatStreamRepository.startStream({
         transport: transport.data,
@@ -82,11 +92,19 @@ export class ChatStreamRepository {
       // Two copies of one message can arrive at the same moment, on different
       // nodes: before its row exists only this claim tells them apart. It also
       // covers what never gets a row (Answer as AI, incognito).
-      const endpoint = `${definitions.POST.path.join("/")}/POST/${answersAsAi ? "answer-as-ai" : "message"}`;
+      const { endpoint, key } = answersAsAi
+        ? {
+            endpoint: `${definitions.POST.path.join("/")}/POST/answer-as-ai`,
+            key: `${data.threadId}:${data.userMessageId}`,
+          }
+        : messageClaim({
+            threadId: data.threadId,
+            messageId: data.userMessageId,
+          });
       const claim = await IdempotentRequestRepository.claim({
         user,
         endpoint,
-        key: `${data.threadId}:${data.userMessageId}`,
+        key,
         logger,
         // A stored message is recognised by its row as well, so a copy may
         // take over from a server that died before it wrote that row.

@@ -187,14 +187,22 @@ it("asks over a socket of its own when HTTP leaves the question waiting", async 
   );
   socket.open();
   socket.receive({ error: EVENT_STREAM_UNKNOWN, heardMsAgo: 11_000 });
-  expect(await answer).toEqual({ answered: true, heardMsAgo: 11_000 });
+  expect(await answer).toEqual({
+    answered: true,
+    heardMsAgo: 11_000,
+    requestArrived: null,
+  });
   expect(socket.closeRequest).not.toBeNull();
 });
 
 it("asks no second time when HTTP fails at once", async () => {
   lineWorks = false;
   const before = TestSocket.sockets.length;
-  expect(await askHub(4_000)).toEqual({ answered: false, heardMsAgo: null });
+  expect(await askHub(4_000)).toEqual({
+    answered: false,
+    heardMsAgo: null,
+    requestArrived: null,
+  });
   await pass(4_000);
   expect(TestSocket.sockets.length).toBe(before);
 });
@@ -206,7 +214,11 @@ it("rejects a hub-shaped answer carried by a failed HTTP response", async () => 
       { status: 503 },
     ),
   );
-  expect(await askHub(1_000)).toEqual({ answered: false, heardMsAgo: null });
+  expect(await askHub(1_000)).toEqual({
+    answered: false,
+    heardMsAgo: null,
+    requestArrived: null,
+  });
 });
 
 it("leaves a failed question as evidence that HTTP was down too", async () => {

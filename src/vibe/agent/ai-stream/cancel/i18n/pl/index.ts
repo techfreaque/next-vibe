@@ -25,6 +25,16 @@ export const translations: typeof enTranslations = {
       description:
         "Wiadomość, na którą odpowiedź ma zostać zatrzymana, także gdy jeszcze się nie zaczęła",
     },
+    runId: {
+      label: "ID odpowiedzi",
+      description:
+        "Zatrzymaj tylko tę odpowiedź. Nowsza odpowiedź w tym samym czacie działa dalej",
+    },
+    withdraw: {
+      label: "Wycofaj",
+      description:
+        "Wycofuje wiadomość: jeśli dotrze później, nie zostanie zapisana ani nie dostanie odpowiedzi. Trwające odpowiedzi lecą dalej",
+    },
     response: {
       title: "Wynik anulowania",
       description: "Wynik operacji anulowania",

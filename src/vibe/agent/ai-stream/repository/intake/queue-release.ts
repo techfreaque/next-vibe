@@ -8,13 +8,17 @@ import { ChatMessageRole } from "../../../chat/enum";
 
 type QueueWriter = Pick<typeof db, "update">;
 
+export type ReleaseReason = "turn-ended" | "replied-under" | "stopped";
+
 export async function releaseQueuedRows(
   writer: QueueWriter,
   threadId: string,
-  reason: "turn-ended" | "replied-under",
+  reason: ReleaseReason,
   now: Date,
   /** The Stop: what the person wrote after it goes on waiting. */
   stoppedAt?: Date | null,
+  /** Only this message. */
+  messageId?: string,
 ): Promise<
   Array<{
     id: string;
@@ -35,6 +39,7 @@ export async function releaseQueuedRows(
     .where(
       and(
         eq(chatMessages.threadId, threadId),
+        messageId ? eq(chatMessages.id, messageId) : undefined,
         eq(chatMessages.role, ChatMessageRole.USER),
         sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
         stoppedAt ? lte(chatMessages.createdAt, stoppedAt) : undefined,

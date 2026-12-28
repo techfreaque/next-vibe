@@ -17,6 +17,7 @@ import { getCurrentHost, getCurrentProtocol } from "next-vibe/ui/lib/location";
 
 import {
   recordBrowserEdgeResponse,
+  recordBrowserRequestAbort,
   recordBrowserSocketRead,
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
@@ -29,9 +30,11 @@ import {
   EVENT_STREAM_LONG_POLL_PARAM,
   EVENT_STREAM_PATH,
   LINE_CHECK_CONNECTION_PARAM,
+  LINE_CHECK_REQUEST_PARAM,
   LINE_CHECK_STREAM_ID,
   type LineCheckAnswer,
   lineCheckAnswerSchema,
+  type RequestArrival,
 } from "../core/event-stream";
 import {
   readEdgeRequestTimingHeader,
@@ -45,21 +48,31 @@ export interface HubAnswer {
    * not say (another node holds the connection, or it is an older build).
    */
   heardMsAgo: number | null;
+  /** How much of the named request reached us. Null: the hub did not say. */
+  requestArrived: RequestArrival | null;
 }
 
 /** HTTP answers within one round trip; unanswered for this long, ask twice. */
 const SOCKET_QUESTION_AFTER_MS = 1_000;
 
-const UNANSWERED: HubAnswer = { answered: false, heardMsAgo: null };
+const UNANSWERED: HubAnswer = {
+  answered: false,
+  heardMsAgo: null,
+  requestArrived: null,
+};
 
 /** Host, path and query of the question, for either transport. */
-function hubQuestion(connectionRequestId: string | null): string {
+function hubQuestion(
+  connectionRequestId: string | null,
+  requestId: string | null = null,
+): string {
   const query = new URLSearchParams({
     [EVENT_STREAM_LONG_POLL_PARAM]: "1",
     [EVENT_STREAM_ID_PARAM]: LINE_CHECK_STREAM_ID,
     ...(connectionRequestId !== null && {
       [LINE_CHECK_CONNECTION_PARAM]: connectionRequestId,
     }),
+    ...(requestId !== null && { [LINE_CHECK_REQUEST_PARAM]: requestId }),
   });
   return `${getCurrentHost()}${EVENT_STREAM_PATH}?${query.toString()}`;
 }
@@ -124,7 +137,11 @@ function askOverSocket(
     }
     recordBrowserSocketRead(Date.now(), askedAt);
     end();
-    onAnswer({ answered: true, heardMsAgo: answer.heardMsAgo ?? null });
+    onAnswer({
+      answered: true,
+      heardMsAgo: answer.heardMsAgo ?? null,
+      requestArrived: answer.requestArrived ?? null,
+    });
   });
   return end;
 }
@@ -145,10 +162,14 @@ function parseLineCheckAnswer(
 /**
  * Does the connection work that the page's own requests use? Browsers keep
  * requests with and without cookies on separate connections, and one of them
- * can be dead while the other is new.
+ * can be dead while the other is new. With the id of a request that has no
+ * answer yet, the hub also says whether that request reached it.
  */
-export function askHubOnPageConnection(timeoutMs: number): Promise<HubAnswer> {
-  return askOverHttp(hubQuestion(null), timeoutMs, "same-origin");
+export function askHubOnPageConnection(
+  timeoutMs: number,
+  requestId: string | null = null,
+): Promise<HubAnswer> {
+  return askOverHttp(hubQuestion(null, requestId), timeoutMs, "same-origin");
 }
 
 async function askOverHttp(
@@ -158,7 +179,18 @@ async function askOverHttp(
 ): Promise<HubAnswer> {
   const requestId = mintRequestId();
   const limit = new AbortController();
-  const timer = setTimeout(() => limit.abort(), timeoutMs);
+  const timer = setTimeout(() => {
+    limit.abort();
+    if (limit.signal.reason instanceof Error) {
+      // Ours: a replaced `fetch` may leak this rejection as if nobody knew it.
+      recordBrowserRequestAbort(limit.signal.reason, {
+        endpoint: `${EVENT_STREAM_PATH}/GET`,
+        requestId,
+        phase: "line-check-limit",
+        responseStatus: null,
+      });
+    }
+  }, timeoutMs);
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (reachability of the hub itself), not an endpoint call
     const response = await fetch(`${getCurrentProtocol()}//${question}`, {
@@ -190,6 +222,7 @@ async function askOverHttp(
     return {
       answered: answer.success,
       heardMsAgo: answer.data?.heardMsAgo ?? null,
+      requestArrived: answer.data?.requestArrived ?? null,
     };
   } catch {
     // Failed or unanswered in time. During an outage this is often the only

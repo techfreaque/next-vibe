@@ -4,6 +4,7 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { TextareaKeyboardEvent } from "next-vibe/ui/components/textarea";
 import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
@@ -17,12 +18,18 @@ import {
   useChatNavigationStoreApi,
 } from "../../../chat/hooks/use-chat-navigation-store";
 import { useChatInputStore } from "../hooks/input-store";
+import {
+  dropArrivedDraft,
+  identityForSend,
+  isGivenBack,
+  keepIdentity,
+  type SendIdentity,
+  whenGivenBackArrives,
+} from "../hooks/given-back";
 import type { SendMessageResult } from "../hooks/send-message";
 import {
   forgetUnsentMessage,
-  identityForSend,
   keepUnsentMessage,
-  type SendIdentity,
 } from "../hooks/unsent-message";
 import { getDraftKey, getThreadDraftKey } from "../hooks/use-input-autosave";
 import {
@@ -64,6 +71,7 @@ interface UseInputHandlersProps {
       subFolderId: string | null,
     ) => void,
   ) => Promise<SendMessageResult>;
+  user: JwtPayloadType;
   locale: CountryLanguage;
   logger: EndpointLogger;
   draftKey: string;
@@ -88,6 +96,7 @@ interface UseInputHandlersReturn {
 
 export function useInputHandlers({
   sendMessage,
+  user,
   locale,
   logger,
   draftKey,
@@ -206,12 +215,17 @@ export function useInputHandlers({
 
       // Consume the submitted draft before the network request. From this point
       // the composer belongs to the next message, even while this send is pending.
-      const restoreDraft = composer.consumeDraft(draftKey, true);
-      const submission = composer.beginSubmission(draftKey);
       const { activeThreadId, currentRootFolderId } = original;
       const openThreadId =
         activeThreadId === NEW_MESSAGE_ID ? null : activeThreadId;
-      const identity = identityForSend(draftKey, input, !openThreadId);
+      const identity = identityForSend(
+        draftKey,
+        input,
+        attachments,
+        !openThreadId,
+      );
+      const restoreDraft = composer.consumeDraft(draftKey, true);
+      const submission = composer.beginSubmission(draftKey);
       keepUnsentMessage(
         draftKey,
         {
@@ -258,6 +272,24 @@ export function useInputHandlers({
         result.createdThreadId,
       );
       restoreDraft();
+      if (isGivenBack(identity.messageId)) {
+        // Something else typed meanwhile stays, and is a message of its own.
+        if (useChatInputStore.getState().input === input) {
+          keepIdentity(
+            draftKey,
+            {
+              ...identity,
+              input,
+              files: attachments,
+              threadId: openThreadId ?? identity.newThreadId ?? "",
+            },
+            { user, locale, logger },
+          );
+        }
+        whenGivenBackArrives(identity.messageId, () =>
+          dropArrivedDraft(draftKey, input, attachments),
+        );
+      }
       if (result.createdThreadId) {
         if (ownsComposer) {
           revertThread(result.createdThreadId, original);
@@ -292,6 +324,8 @@ export function useInputHandlers({
       navigationStore,
       publishThreadUrl,
       revertThread,
+      user,
+      locale,
     ],
   );
 

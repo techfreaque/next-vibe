@@ -12,8 +12,6 @@
  * Incognito chats store their messages in the browser before the request.
  */
 
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { getTabLocks } from "next-vibe/ui/lib/storage";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
@@ -23,6 +21,7 @@ import { z } from "zod";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import messageDefinition from "../../../chat/threads/[threadId]/messages/[messageId]/definition";
 import { useChatInputStore } from "./input-store";
+import { type Caller, keepIdentity } from "./given-back";
 import {
   clearDraft,
   loadDraft,
@@ -30,12 +29,6 @@ import {
   saveDraft,
   saveDraftAttachments,
 } from "./use-input-autosave";
-
-/** Which message, and for the first message of a chat also which thread. */
-export interface SendIdentity {
-  messageId: string;
-  newThreadId: string | null;
-}
 
 const unsentSchema = z.object({
   messageId: z.string(),
@@ -52,8 +45,6 @@ const filesKey = (messageId: string): string =>
 
 /** Sends of this page: message id to the function that ends its lock. */
 const onTheirWay = new Map<string, () => void>();
-/** Restored messages by draft: sent unchanged they keep their identity. */
-const restored = new Map<string, SendIdentity & { input: string }>();
 let lastWrite: Promise<void> = Promise.resolve();
 
 async function readList(
@@ -115,22 +106,6 @@ async function isStillBeingSent(messageId: string): Promise<boolean> {
     : false;
 }
 
-/** The identity for a send of this draft: a restored one if it is unchanged. */
-export function identityForSend(
-  draftKey: string,
-  input: string,
-  isNewThread: boolean,
-): SendIdentity {
-  const known = restored.get(draftKey);
-  restored.delete(draftKey);
-  return known?.input === input && (known.newThreadId !== null) === isNewThread
-    ? { messageId: known.messageId, newThreadId: known.newThreadId }
-    : {
-        messageId: crypto.randomUUID(),
-        newThreadId: isNewThread ? crypto.randomUUID() : null,
-      };
-}
-
 export function keepUnsentMessage(
   draftKey: string,
   message: UnsentMessage,
@@ -167,9 +142,10 @@ export async function forgetUnsentMessage(
 /** Puts back what an earlier page could not deliver. */
 export async function restoreUnsentMessages(
   draftKey: string,
-  logger: EndpointLogger,
+  caller: Caller,
   wasDelivered: (message: UnsentMessage) => Promise<boolean>,
 ): Promise<void> {
+  const { logger } = caller;
   const lost: UnsentMessage[] = [];
   const files: File[] = [];
   for (const message of await readList(draftKey, logger)) {
@@ -206,12 +182,23 @@ export async function restoreUnsentMessages(
       ...(current.length > 0 ? current : savedFiles),
     ]);
   }
-  if (first && lost.length === 1 && !typed) {
-    restored.set(draftKey, {
-      input,
-      messageId: first.messageId,
-      newThreadId: first.isNewThread ? first.threadId : null,
-    });
+  if (first && lost.every(({ threadId }) => threadId === first.threadId)) {
+    const isWhole = lost.length === 1 && !typed;
+    keepIdentity(
+      draftKey,
+      {
+        input,
+        files: useChatInputStore.getState().attachments,
+        // Several texts in one, or one with more text, are a new message.
+        messageId: isWhole ? first.messageId : crypto.randomUUID(),
+        ...(!isWhole && {
+          replacesMessageIds: lost.map(({ messageId }) => messageId),
+        }),
+        newThreadId: first.isNewThread ? first.threadId : null,
+        threadId: first.threadId,
+      },
+      caller,
+    );
   }
   for (const { messageId } of lost) {
     await forgetUnsentMessage(draftKey, messageId, logger);
@@ -223,27 +210,25 @@ export function useRestoreUnsentMessages({
   user,
   locale,
   logger,
-}: {
-  draftKey: string;
-  user: JwtPayloadType;
-  locale: CountryLanguage;
-  logger: EndpointLogger;
-}): void {
+}: Caller & { draftKey: string }): void {
   useEffect(() => {
-    void restoreUnsentMessages(draftKey, logger, async (message) => {
-      const { messageId, threadId, rootFolderId } = message;
-      const stored = await apiClient.fetch(
-        messageDefinition.GET,
-        logger,
-        user,
-        { rootFolderId, admissionCheck: true },
-        { threadId, messageId },
-        locale,
-      );
-      if (stored.success) {
-        await forgetUnsentMessage(draftKey, messageId, logger);
-      }
-      return stored.success;
-    });
+    void restoreUnsentMessages(
+      draftKey,
+      { user, locale, logger },
+      async ({ messageId, threadId, rootFolderId }) => {
+        const stored = await apiClient.fetch(
+          messageDefinition.GET,
+          logger,
+          user,
+          { rootFolderId, admissionCheck: true },
+          { threadId, messageId },
+          locale,
+        );
+        if (stored.success) {
+          await forgetUnsentMessage(draftKey, messageId, logger);
+        }
+        return stored.success;
+      },
+    );
   }, [draftKey, user, locale, logger]);
 }

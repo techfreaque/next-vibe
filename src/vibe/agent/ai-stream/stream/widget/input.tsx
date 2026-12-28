@@ -594,6 +594,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   // Input handlers
   const inputHandlers = useInputHandlers({
     sendMessage: sendMessageWithStreamNotify,
+    user,
     locale,
     logger,
     draftKey,

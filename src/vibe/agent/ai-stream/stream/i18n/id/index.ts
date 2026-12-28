@@ -330,6 +330,11 @@ export const translations: typeof enTranslations = {
       label: "ID pesan induk",
       description: "ID pesan induk untuk membuat cabang atau utas",
     },
+    replacesMessageIds: {
+      label: "Pesan yang digantikan",
+      description:
+        "Pesan yang tidak sampai dan digantikan oleh pesan ini. Kalau baru tiba belakangan, pesan itu tidak dijawab",
+    },
     leafMessageId: {
       label: "ID pesan terakhir di cabang",
       description:
@@ -540,6 +545,11 @@ export const translations: typeof enTranslations = {
       network: {
         title: "Gangguan jaringan",
         description: "Terjadi gangguan jaringan saat streaming",
+      },
+      connectionGone: {
+        title: "Koneksi terputus",
+        description:
+          "Pesanmu tidak terkirim: koneksi ke server terputus. Periksa internetmu, lalu kirim lagi.",
       },
       serviceUnavailable: {
         title: "Instans jarak jauh tidak tersedia",

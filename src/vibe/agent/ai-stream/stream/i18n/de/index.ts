@@ -276,6 +276,11 @@ export const translations: typeof enTranslations = {
       label: "Eltern-Nachrichten-ID",
       description: "Eltern-Nachrichten-ID für Verzweigung/Threading",
     },
+    replacesMessageIds: {
+      label: "Ersetzte Nachrichten",
+      description:
+        "Nachrichten, die nicht durchkamen und die diese Nachricht ersetzt. Kommt eine davon später doch an, bleibt sie unbeantwortet",
+    },
     leafMessageId: {
       label: "Blatt-Nachrichten-ID",
       description: "Aktuelle Zweig-Blatt-Nachrichten-ID",
@@ -485,6 +490,11 @@ export const translations: typeof enTranslations = {
       network: {
         title: "Netzwerkfehler",
         description: "Netzwerkfehler beim Streaming aufgetreten",
+      },
+      connectionGone: {
+        title: "Verbindung weg",
+        description:
+          "Deine Nachricht ist nicht angekommen: Die Verbindung zum Server ist weg. Prüf deine Internetverbindung und schick sie noch einmal.",
       },
       serviceUnavailable: {
         title: "Remote-Instanz nicht erreichbar",

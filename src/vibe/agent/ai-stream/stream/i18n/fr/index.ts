@@ -331,6 +331,11 @@ export const translations: typeof enTranslations = {
       label: "ID du message parent",
       description: "ID du message parent pour les branches",
     },
+    replacesMessageIds: {
+      label: "Messages remplacés",
+      description:
+        "Messages qui ne sont pas passés et que celui-ci remplace. S'ils arrivent plus tard, ils restent sans réponse",
+    },
     leafMessageId: {
       label: "ID du message feuille",
       description:
@@ -540,6 +545,11 @@ export const translations: typeof enTranslations = {
       network: {
         title: "Erreur réseau",
         description: "Erreur réseau pendant le streaming",
+      },
+      connectionGone: {
+        title: "Connexion perdue",
+        description:
+          "Votre message n’est pas arrivé : la connexion au serveur est coupée. Vérifiez votre connexion internet et renvoyez-le.",
       },
       serviceUnavailable: {
         title: "Instance distante indisponible",

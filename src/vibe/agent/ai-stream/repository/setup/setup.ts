@@ -963,6 +963,7 @@ async function prepareAiStream(
       await emitStreamingState({
         threadId,
         state: ThreadStreamingState.STREAMING,
+        runId: streamRunId,
         rootFolderId: place?.rootFolderId,
         subFolderId: place?.folderId,
         logger,

@@ -1830,6 +1830,7 @@ export class MessagesRepository {
           locale,
         )),
         streamingState: effectiveStreamingState,
+        streamingRunId: thread.streamingRunId,
         messages: markOlderHistory(
           messages,
           !data.before && !data.after && hasMore,
@@ -2105,6 +2106,7 @@ export class MessagesRepository {
           responseData: {
             messages: [message],
             streamingState: thread.streamingState,
+            streamingRunId: thread.streamingRunId,
           },
         });
       }

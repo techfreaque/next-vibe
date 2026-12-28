@@ -200,6 +200,15 @@ const { POST: postEndpoint } = createEndpoint({
         columns: 3,
         schema: z.uuid().nullable().optional(),
       }),
+      replacesMessageIds: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.JSON,
+        label: "post.replacesMessageIds.label",
+        description: "post.replacesMessageIds.description",
+        columns: 3,
+        hidden: true,
+        schema: z.array(z.uuid()).max(20).optional(),
+      }),
       leafMessageId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.UUID,

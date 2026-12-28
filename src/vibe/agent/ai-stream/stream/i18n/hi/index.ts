@@ -323,6 +323,11 @@ export const translations: typeof enTranslations = {
       label: "पैरेंट मैसेज ID",
       description: "ब्रांचिंग/थ्रेडिंग के लिए पैरेंट मैसेज ID",
     },
+    replacesMessageIds: {
+      label: "बदले गए मैसेज",
+      description:
+        "जो मैसेज पहुँचे नहीं और जिनकी जगह यह मैसेज है। देर से पहुँचने पर उनका जवाब नहीं दिया जाता",
+    },
     leafMessageId: {
       label: "लीफ़ मैसेज ID",
       description:
@@ -528,6 +533,11 @@ export const translations: typeof enTranslations = {
       network: {
         title: "नेटवर्क एरर",
         description: "स्ट्रीमिंग के दौरान नेटवर्क एरर हुई",
+      },
+      connectionGone: {
+        title: "कनेक्शन टूट गया",
+        description:
+          "आपका मैसेज नहीं पहुँचा: सर्वर से कनेक्शन टूट गया है। अपना इंटरनेट देखें और इसे फिर से भेजें।",
       },
       serviceUnavailable: {
         title: "रिमोट इंस्टेंस उपलब्ध नहीं",

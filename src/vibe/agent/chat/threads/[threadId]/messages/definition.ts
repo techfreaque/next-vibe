@@ -127,6 +127,7 @@ const { GET } = createEndpoint({
           "downvotes",
         ],
         streamingState: true,
+        streamingRunId: true,
       } as const,
       urlPathParamsFields: ["threadId"] as const,
       operation: "upsert" as const,
@@ -591,17 +592,17 @@ const { GET } = createEndpoint({
         if (nextIsWaiting) {
           streams.updateSend(threadId, send.messageId, { sawFinish: true });
         } else {
-        const { useChatStore } = await import("../../../hooks/store");
-        useChatStore.getState().clearThreadPendingCreate(threadId);
-        // Clear aborting state - the framework already merged
-        // streamingState: "idle" into the cache; clear the cancel spinner.
-        // Also release the keeper's headless incognito subscription.
-        useAIStreamStore.getState().clearThread(threadId);
-        useAIStreamStore.getState().removeIncognitoStream(threadId);
-        // Sweep any dangling optimistic placeholders - normally gone by now
-        // (removed when real assistant message-created arrived), but guards
-        // against edge cases where the stream ends without emitting a message.
-        removeAllOptimistic(threadId, ctx.logger);
+          const { useChatStore } = await import("../../../hooks/store");
+          useChatStore.getState().clearThreadPendingCreate(threadId);
+          // Clear aborting state - the framework already merged
+          // streamingState: "idle" into the cache; clear the cancel spinner.
+          // Also release the keeper's headless incognito subscription.
+          useAIStreamStore.getState().clearThread(threadId);
+          useAIStreamStore.getState().removeIncognitoStream(threadId);
+          // Sweep any dangling optimistic placeholders - normally gone by now
+          // (removed when real assistant message-created arrived), but guards
+          // against edge cases where the stream ends without emitting a message.
+          removeAllOptimistic(threadId, ctx.logger);
         }
         const rootFolderId =
           typeof ctx.requestData["rootFolderId"] === "string"
@@ -628,7 +629,7 @@ const { GET } = createEndpoint({
     "streaming-state-changed": {
       remoteEvent: true,
       syncDomain: "threads" as const,
-      responseFields: ["streamingState"] as const,
+      responseFields: ["streamingState", "streamingRunId"] as const,
       urlPathParamsFields: ["threadId"] as const,
       operation: "merge" as const,
       // A stream event or resync hands the thread's Stop control from the
@@ -804,6 +805,11 @@ const { GET } = createEndpoint({
       streamingState: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
         schema: z.enum(ThreadStreamingStateDB),
+      }),
+      // The run that writes the current answer: a Stop names it.
+      streamingRunId: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        schema: z.string().nullable().optional(),
       }),
       backgroundTasks: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,

@@ -27,6 +27,16 @@ export const translations: typeof enTranslations = {
       description:
         "Pesan yang jawabannya ingin dihentikan, meski jawabannya belum dimulai",
     },
+    runId: {
+      label: "ID jawaban",
+      description:
+        "Hentikan jawaban ini saja. Jawaban yang lebih baru di obrolan yang sama tetap berjalan",
+    },
+    withdraw: {
+      label: "Tarik kembali",
+      description:
+        "Tarik pesan ini: kalau baru tiba nanti, pesan tidak disimpan dan tidak dijawab. Jawaban yang sedang berjalan tetap lanjut",
+    },
     response: {
       title: "Hasil penghentian",
       description: "Hasil operasi penghentian",

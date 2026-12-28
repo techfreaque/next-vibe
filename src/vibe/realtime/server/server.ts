@@ -84,6 +84,7 @@ import {
   EVENT_STREAM_UNKNOWN,
   isEventStreamBodyReadAbort,
   LINE_CHECK_CONNECTION_PARAM,
+  LINE_CHECK_REQUEST_PARAM,
   LINE_CHECK_STREAM_ID,
   type LineCheckAnswer,
   LONG_POLL_HOLD_MS,
@@ -121,6 +122,7 @@ import {
   recordWsOpen,
   recordWsSubscribe,
 } from "./activity";
+import { sendArrival } from "./arrived-requests";
 import { ChatCompaction, COMPACTION_CONTROL_CHANNEL } from "./chat-compaction";
 import {
   acceptsCompactionRequest,
@@ -1086,12 +1088,20 @@ function connectionHeardMsAgo(requestId: string | null): number | undefined {
   return undefined;
 }
 
-function answerLineCheck(url: URL): LineCheckAnswer {
+async function answerLineCheck(
+  req: Request,
+  url: URL,
+): Promise<LineCheckAnswer> {
+  const requestId = url.searchParams.get(LINE_CHECK_REQUEST_PARAM);
   return {
     error: EVENT_STREAM_UNKNOWN,
     heardMsAgo: connectionHeardMsAgo(
       url.searchParams.get(LINE_CHECK_CONNECTION_PARAM),
     ),
+    ...(requestId !== null &&
+      WS_REQUEST_ID.test(requestId) && {
+        requestArrived: await sendArrival(req, requestId),
+      }),
   };
 }
 
@@ -1106,7 +1116,7 @@ async function pollLongPollStream(
   }
   const streamId = url.searchParams.get(EVENT_STREAM_ID_PARAM) ?? "";
   if (streamId === LINE_CHECK_STREAM_ID) {
-    const answer = answerLineCheck(url);
+    const answer = await answerLineCheck(req, url);
     // The reserved reachability check answered successfully. Keep the
     // legacy JSON shape for clients that recognize it during rollout.
     return Response.json(answer, {
@@ -1753,7 +1763,7 @@ export function startWebSocketServer(
             connectedAt: Date.now(),
             lastInboundAt: Date.now(),
             pongCount: 0,
-            lineCheckAnswer: answerLineCheck(url),
+            lineCheckAnswer: await answerLineCheck(req, url),
           } satisfies WsConnectionDataWithProxy,
         });
         return upgraded

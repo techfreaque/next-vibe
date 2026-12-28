@@ -7,14 +7,23 @@ import {
   mock,
   spyOn,
 } from "bun:test";
+import { success } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { largeStorage, storage } from "next-vibe/ui/lib/storage";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { useChatInputStore } from "./input-store";
 import {
-  forgetUnsentMessage,
+  dropArrivedDraft,
   identityForSend,
+  noteUndeliveredTurn,
+  takeUndeliveredTurn,
+  withdrawTurn,
+} from "./given-back";
+import {
+  forgetUnsentMessage,
   keepUnsentMessage,
   restoreUnsentMessages,
 } from "./unsent-message";
@@ -38,11 +47,30 @@ beforeEach(() => {
       saved.delete(key);
     });
   }
+  withdrawn.mockClear();
+  spyOn(apiClient, "mutate").mockImplementation(
+    async (...[, , , requestData]) => {
+      withdrawn(requestData);
+      return success({ cancelled: true });
+    },
+  );
   useChatInputStore.getState().openDraft(draftKey, logger);
 });
 afterEach(() => {
   mock.restore();
 });
+
+const caller = {
+  user: {
+    isPublic: true as const,
+    leadId: crypto.randomUUID(),
+    roles: [UserPermissionRole.PUBLIC],
+  },
+  locale: "en-GLOBAL" as const,
+  logger,
+};
+/** What the server was told not to answer. */
+const withdrawn = mock();
 
 const settle = (): Promise<void> => Bun.sleep(5);
 
@@ -54,6 +82,7 @@ async function closedWhileSending(
   const { messageId, newThreadId } = identityForSend(
     draftKey,
     input,
+    [],
     isNewThread,
   );
   const threadId = newThreadId ?? "stored-thread";
@@ -82,36 +111,80 @@ async function closedWhileSending(
 describe("a message the page was closed on", () => {
   it("comes back into the composer and keeps its ids when sent unchanged", async () => {
     const lost = await closedWhileSending("hello there");
-    await restoreUnsentMessages(draftKey, logger, async () => false);
+    await restoreUnsentMessages(draftKey, caller, async () => false);
     expect(useChatInputStore.getState().input).toBe("hello there");
-    expect(identityForSend(draftKey, "hello there", true)).toEqual({
+    expect(identityForSend(draftKey, "hello there", [], true)).toEqual({
       messageId: lost.messageId,
       newThreadId: lost.threadId,
     });
     // Only once: the next message of the same text is a new one.
-    expect(identityForSend(draftKey, "hello there", true).messageId).not.toBe(
-      lost.messageId,
-    );
+    expect(
+      identityForSend(draftKey, "hello there", [], true).messageId,
+    ).not.toBe(lost.messageId);
   });
 
   it("gets new ids once its text was changed", async () => {
     const lost = await closedWhileSending("hello there");
-    await restoreUnsentMessages(draftKey, logger, async () => false);
-    expect(identityForSend(draftKey, "hello you", true).messageId).not.toBe(
-      lost.messageId,
-    );
+    await restoreUnsentMessages(draftKey, caller, async () => false);
+    const changed = identityForSend(draftKey, "hello you", [], true);
+    expect(changed.messageId).not.toBe(lost.messageId);
+    // The server learns which message must not be answered any more.
+    expect(changed).toMatchObject({
+      newThreadId: lost.threadId,
+      replacesMessageIds: [lost.messageId],
+    });
+  });
+
+  it("is a changed message once a file was added", async () => {
+    const lost = await closedWhileSending("hello there");
+    await restoreUnsentMessages(draftKey, caller, async () => false);
+    const file = new File(["a"], "a.txt", { type: "text/plain" });
+    expect(
+      identityForSend(draftKey, "hello there", [file], true),
+    ).toMatchObject({ replacesMessageIds: [lost.messageId] });
+  });
+
+  it("is taken back when the person empties the composer", async () => {
+    const lost = await closedWhileSending("hello there");
+    await restoreUnsentMessages(draftKey, caller, async () => false);
+    useChatInputStore.getState().setInput("hello");
+    expect(withdrawn).not.toHaveBeenCalled();
+    useChatInputStore.getState().setInput("");
+    useChatInputStore.getState().setInput("hello there");
+    useChatInputStore.getState().setInput("");
+    expect(withdrawn.mock.calls).toEqual([[{ ...lost, withdraw: true }]]);
+    expect(
+      identityForSend(draftKey, "hello there", [], true).messageId,
+    ).not.toBe(lost.messageId);
+  });
+
+  it("is not taken back by sending it", async () => {
+    await closedWhileSending("hello there");
+    await restoreUnsentMessages(draftKey, caller, async () => false);
+    identityForSend(draftKey, "hello there", [], true);
+    useChatInputStore.getState().consumeDraft(draftKey, true);
+    expect(withdrawn).not.toHaveBeenCalled();
+  });
+
+  it("is replaced when it went into one text with another", async () => {
+    const first = await closedWhileSending("first");
+    saved.set(draftKey, "second");
+    await restoreUnsentMessages(draftKey, caller, async () => false);
+    const sent = identityForSend(draftKey, "first\n\nsecond", [], true);
+    expect(sent.messageId).not.toBe(first.messageId);
+    expect(sent.replacesMessageIds).toEqual([first.messageId]);
   });
 
   it("stays away when the server has it", async () => {
     await closedWhileSending("hello there");
-    await restoreUnsentMessages(draftKey, logger, async () => true);
+    await restoreUnsentMessages(draftKey, caller, async () => true);
     expect(useChatInputStore.getState().input).toBe("");
   });
 
   it("goes in front of a text saved for later, never over it", async () => {
     await closedWhileSending("first");
     saved.set(draftKey, "second");
-    await restoreUnsentMessages(draftKey, logger, async () => false);
+    await restoreUnsentMessages(draftKey, caller, async () => false);
     expect(useChatInputStore.getState().input).toBe("first\n\nsecond");
   });
 
@@ -130,7 +203,7 @@ describe("a message the page was closed on", () => {
     );
     await settle();
     const asked = mock(async () => false);
-    await restoreUnsentMessages(draftKey, logger, asked);
+    await restoreUnsentMessages(draftKey, caller, asked);
     expect(asked).not.toHaveBeenCalled();
     expect(useChatInputStore.getState().input).toBe("");
     await forgetUnsentMessage(draftKey, "on-its-way", logger);
@@ -152,5 +225,73 @@ describe("a message the page was closed on", () => {
     );
     await settle();
     expect(saved.size).toBe(0);
+  });
+});
+
+describe("a message that arrived after its text was given back", () => {
+  const file = new File(["a"], "a.txt", { type: "text/plain" });
+
+  it("leaves the composer when nothing in it was changed", () => {
+    const composer = useChatInputStore.getState();
+    composer.setInput("sent");
+    composer.setAttachments([file]);
+    dropArrivedDraft(draftKey, "sent", [file]);
+    const { input, attachments } = useChatInputStore.getState();
+    expect({ input, files: attachments.length }).toEqual({
+      input: "",
+      files: 0,
+    });
+  });
+
+  it("never touches a text, files or another chat the person went on with", () => {
+    const composer = useChatInputStore.getState();
+    composer.setInput("sent and changed");
+    dropArrivedDraft(draftKey, "sent", []);
+    expect(useChatInputStore.getState().input).toBe("sent and changed");
+
+    composer.setInput("sent");
+    composer.setAttachments([file]);
+    dropArrivedDraft(draftKey, "sent", []);
+    expect(useChatInputStore.getState().input).toBe("sent");
+    expect(useChatInputStore.getState().attachments).toHaveLength(1);
+
+    dropArrivedDraft("another chat", "sent", [file]);
+    expect(useChatInputStore.getState().input).toBe("sent");
+  });
+});
+
+describe("an edited message whose connection was lost", () => {
+  it("keeps its id unchanged and is replaced by another text", () => {
+    noteUndeliveredTurn("t", "p", "text", ["a"]);
+    expect(takeUndeliveredTurn("t", "other", "text")).toEqual({
+      messageId: undefined,
+      replacesMessageIds: [],
+    });
+    expect(takeUndeliveredTurn("t", "p", "text")).toEqual({
+      messageId: "a",
+      replacesMessageIds: [],
+    });
+
+    noteUndeliveredTurn("t", "p", "text", ["a"]);
+    expect(takeUndeliveredTurn("t", "p", "new text")).toEqual({
+      messageId: undefined,
+      replacesMessageIds: ["a"],
+    });
+    // Lost once more: the same text keeps its id and still replaces the first.
+    noteUndeliveredTurn("t", "p", "new text", ["a", "b"]);
+    expect(takeUndeliveredTurn("t", "p", "new text")).toEqual({
+      messageId: "b",
+      replacesMessageIds: ["a"],
+    });
+  });
+
+  it("is taken back when the editor is closed", () => {
+    noteUndeliveredTurn("t", null, "text", ["a", "b"]);
+    withdrawTurn("t", null, caller);
+    withdrawTurn("t", null, caller);
+    expect(withdrawn.mock.calls).toEqual([
+      [{ threadId: "t", messageId: "a", withdraw: true }],
+      [{ threadId: "t", messageId: "b", withdraw: true }],
+    ]);
   });
 });

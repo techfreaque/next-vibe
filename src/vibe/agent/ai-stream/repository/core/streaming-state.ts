@@ -290,6 +290,8 @@ export interface StreamingStateEmit {
    *  the thread when omitted (`null` = a root-level thread). */
   subFolderId?: string | null;
   updatedAt?: Date;
+  /** The run that writes the answer: a Stop names the one the page saw. */
+  runId?: string;
   resolvedRelayContext?: ResolvedRelayContext;
 }
 
@@ -338,7 +340,10 @@ export async function emitStreamingState(
     rootFolderId: effectiveRoot,
     resolvedRelayContext,
   })("streaming-state-changed", {
-    responseData: { streamingState: state },
+    responseData: {
+      streamingState: state,
+      ...(params.runId ? { streamingRunId: params.runId } : {}),
+    },
   });
 
   // 2. Sidebar LIST (threads-get) — keyed by rootFolderId + subFolderId. The

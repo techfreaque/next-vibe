@@ -331,6 +331,11 @@ export const translations: typeof enTranslations = {
       label: "Messaggio principale ID",
       description: "Messaggio principale ID per la ramificazione/threading",
     },
+    replacesMessageIds: {
+      label: "Messaggi sostituiti",
+      description:
+        "Messaggi non arrivati che questo sostituisce. Se arrivano in ritardo, restano senza risposta",
+    },
     leafMessageId: {
       label: "Messaggio di foglie ID",
       description:
@@ -541,6 +546,11 @@ export const translations: typeof enTranslations = {
       network: {
         title: "Errore di rete",
         description: "Errore di rete si è verificato durante lo streaming",
+      },
+      connectionGone: {
+        title: "Connessione persa",
+        description:
+          "Il tuo messaggio non è arrivato: la connessione al server è caduta. Controlla internet e invialo di nuovo.",
       },
       serviceUnavailable: {
         title: "Istanza remota non disponibile",

@@ -33,7 +33,7 @@ import { getAudioQueue } from "./audio-queue";
 import { isParentOfAnotherChat, resolveSendParentId } from "./send-parent";
 import type { StartStreamFn } from "./shared";
 import { createAndSendUserMessage } from "./shared";
-import type { SendIdentity } from "./unsent-message";
+import type { SendIdentity } from "./given-back";
 import { selectIncognitoBranchHistory } from "./upload-limit";
 import type { StreamFailure } from "./use-ai-stream";
 
@@ -438,6 +438,7 @@ export async function sendMessage(
         parentMessageId,
         threadId: finalThreadId,
         userMessageId: params.identity?.messageId,
+        replacesMessageIds: params.identity?.replacesMessageIds,
         audioInput: params.audioInput,
         attachments: params.attachments,
         operation: "send",

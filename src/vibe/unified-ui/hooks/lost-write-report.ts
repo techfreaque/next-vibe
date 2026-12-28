@@ -73,6 +73,14 @@ export function armLostWriteHold(signal: AbortSignal): void {
   }
 }
 
+/** Each copy of a send can be dropped alone: it reports to the send's hold. */
+export function shareLostWriteHold(send: AbortSignal, copy: AbortSignal): void {
+  const hold = holds().get(send);
+  if (hold) {
+    holds().set(copy, hold);
+  }
+}
+
 /**
  * Hold the report of a write lost before any HTTP response. Returns false
  * when nobody armed a hold for this signal: the caller reports it now.

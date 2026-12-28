@@ -603,6 +603,31 @@ describe("sendUntilAnswered", () => {
     expect(canResendUnadmittedSend(send, (id) => id === threadId)).toBe(true);
   });
 
+  it("stops asking about a send that ended, over a line that never answers", async () => {
+    const copy = new AbortController();
+    const asked = confirmSendAdmitted({
+      data: send,
+      user: {
+        isPublic: true as const,
+        leadId: "00000000-0000-4000-8000-000000000002",
+        roles: [],
+      },
+      logger,
+      locale: defaultLocale,
+      isThreadPendingCreate: () => true,
+      readMessage: () => new Promise(() => undefined),
+      signal: copy.signal,
+    });
+    expect(
+      await Promise.race([
+        asked,
+        new Promise((resolve) => setTimeout(() => resolve("waiting"), 20)),
+      ]),
+    ).toBe("waiting");
+    copy.abort();
+    expect(await asked).toBe(false);
+  });
+
   it("never proves a lost incognito send by a server read", async () => {
     let reads = 0;
     expect(

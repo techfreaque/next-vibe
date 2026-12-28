@@ -44,7 +44,7 @@ import {
 } from "../../../../../ai-stream/stream/hooks/send-message";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
 import type { StartStreamFn } from "../../../../../ai-stream/stream/hooks/shared";
-import type { SendIdentity } from "../../../../../ai-stream/stream/hooks/unsent-message";
+import type { SendIdentity } from "../../../../../ai-stream/stream/hooks/given-back";
 import type { UseAIStreamReturn } from "../../../../../ai-stream/stream/hooks/use-ai-stream";
 import { getDraftKey } from "../../../../../ai-stream/stream/hooks/use-input-autosave";
 import type { AiStreamT } from "../../../../../ai-stream/stream/i18n";
@@ -58,7 +58,10 @@ import type { FavoriteConfig } from "../../../../../skills/favorites/db";
 import type { ChatMessage } from "../../../../db";
 import { NEW_MESSAGE_ID } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
-import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-store";
+import {
+  useChatNavigationStore,
+  useChatNavigationStoreApi,
+} from "../../../../hooks/use-chat-navigation-store";
 import { persistMessageIfIncognito } from "../../../../incognito/event-persist";
 import { ComposerSelectionContext } from "../../../../settings/hooks";
 import messageIdDefinitions from "../[messageId]/definition";
@@ -247,6 +250,11 @@ export function useMessageOperations(
       currentRootFolderId === DefaultFolderId.SHARED,
   );
   const setLeafMessageId = useChatNavigationStore((s) => s.setLeafMessageId);
+  const navigation = useChatNavigationStoreApi();
+  const getLeafMessageId = useCallback(
+    (): string | null => navigation.getState().leafMessageId,
+    [navigation],
+  );
   const { initialCredits } = useChatBootContext();
   const creditsEndpoint = useCredits(user, logger, initialCredits);
   const creditsResponse = creditsEndpoint?.read?.response;
@@ -424,6 +432,7 @@ export function useMessageOperations(
         },
         favoriteConfig: d.favoriteConfig,
         setLeafMessageId,
+        getLeafMessageId,
         locale,
       });
     },
@@ -431,6 +440,7 @@ export function useMessageOperations(
       logger,
       user,
       setLeafMessageId,
+      getLeafMessageId,
       locale,
       creditsTotal,
       creditsFree,
@@ -471,11 +481,19 @@ export function useMessageOperations(
           },
           favoriteConfig: d.favoriteConfig,
           setLeafMessageId,
+          getLeafMessageId,
           locale,
         },
       );
     },
-    [logger, user, setLeafMessageId, locale, pendingSelectionSave],
+    [
+      logger,
+      user,
+      setLeafMessageId,
+      getLeafMessageId,
+      locale,
+      pendingSelectionSave,
+    ],
   );
 
   const answerAsAI = useCallback(

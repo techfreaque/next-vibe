@@ -1062,6 +1062,9 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
         return;
       }
       if (container.scrollHeight <= lastSnapScrollHeightRef.current) {
+        // A shorter chat (another branch) counts anew, or its next message
+        // would stay below the view until it outgrew the old branch.
+        lastSnapScrollHeightRef.current = container.scrollHeight;
         return;
       }
       programmaticScrollRef.current = true;
@@ -1161,6 +1164,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       return;
     }
     if (container.scrollHeight <= lastSnapScrollHeightRef.current) {
+      lastSnapScrollHeightRef.current = container.scrollHeight;
       return;
     }
     programmaticScrollRef.current = true;
@@ -1489,9 +1493,20 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                     </Div>
                   )}
                   {messageNotArrived && (
-                    <LoadingIndicator
-                      label={ts("generationProgress.notArrived")}
-                    />
+                    <Div className="flex flex-wrap items-center gap-2">
+                      <LoadingIndicator
+                        label={ts("generationProgress.notArrived")}
+                      />
+                      {unconfirmedSend?.sendAgain && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={unconfirmedSend.sendAgain}
+                        >
+                          {ts("errorActions.retry")}
+                        </Button>
+                      )}
+                    </Div>
                   )}
                   {streamProgress?.location === "thread" && (
                     <LoadingIndicator

@@ -26,6 +26,16 @@ export const translations: typeof enTranslations = {
       description:
         "Il messaggio di cui fermare la risposta, anche se non è ancora iniziata",
     },
+    runId: {
+      label: "ID della risposta",
+      description:
+        "Ferma solo questa risposta. Una risposta più recente nella stessa chat continua",
+    },
+    withdraw: {
+      label: "Ritira",
+      description:
+        "Ritira il messaggio: se arriva più tardi, non viene salvato e non riceve risposta. Le risposte in corso continuano",
+    },
     response: {
       title: "Annullare il risultato",
       description: "Risultato dell'operazione di cancellazione",

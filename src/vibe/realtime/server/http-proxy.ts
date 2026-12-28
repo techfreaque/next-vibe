@@ -84,6 +84,7 @@ import {
   reportAnonymousRenderLeadDelay,
   waitForAnonymousRender,
 } from "./anonymous-render-admission";
+import { noteArrivedSend } from "./arrived-requests";
 import {
   admissionUnavailable,
   type DatabaseAdmission,
@@ -1711,6 +1712,7 @@ async function forwardHttpRequest(
     clientRequestId && /^[A-Za-z0-9_-]{8,64}$/.test(clientRequestId)
       ? clientRequestId
       : mintRequestId();
+  void noteArrivedSend(req, url.pathname, requestId, "begun");
   // The readiness companion uses robots.txt to check the renderer independently.
   const readiness =
     ctx.databaseReadiness ??
@@ -2031,6 +2033,9 @@ async function forwardHttpRequest(
     }
     recentEntry.requestBodyBytes = receivedBytes;
     recentEntry.requestBodyReadMs = Date.now() - bodyStartedAt;
+    if (bufferedBody !== null) {
+      void noteArrivedSend(req, url.pathname, requestId, "whole");
+    }
     if (bufferedBody === null) {
       const clientDisconnected = req.signal.aborted;
       const mismatchMetadata = {

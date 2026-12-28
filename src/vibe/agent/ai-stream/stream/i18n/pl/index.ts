@@ -271,6 +271,11 @@ export const translations: typeof enTranslations = {
       label: "ID wiadomości nadrzędnej",
       description: "ID wiadomości nadrzędnej dla rozgałęzienia/wątku",
     },
+    replacesMessageIds: {
+      label: "Zastąpione wiadomości",
+      description:
+        "Wiadomości, które nie dotarły i które zastępuje ta wiadomość. Jeśli dotrą później, zostaną bez odpowiedzi",
+    },
     leafMessageId: {
       label: "ID wiadomości liścia",
       description: "ID wiadomości liścia aktywnej gałęzi",
@@ -477,6 +482,11 @@ export const translations: typeof enTranslations = {
       network: {
         title: "Błąd sieci",
         description: "Wystąpił błąd sieci podczas strumieniowania",
+      },
+      connectionGone: {
+        title: "Brak połączenia",
+        description:
+          "Twoja wiadomość nie dotarła: połączenie z serwerem zostało zerwane. Sprawdź internet i wyślij ją jeszcze raz.",
       },
       serviceUnavailable: {
         title: "Zdalna instancja niedostępna",

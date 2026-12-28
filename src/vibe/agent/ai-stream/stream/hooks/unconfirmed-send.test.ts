@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 
 import { isUnconfirmed, useAIStreamStore } from "./store";
+import type { RequestArrival } from "../../../../realtime/core/event-stream";
 import { watchUnconfirmedSend } from "./unconfirmed-send";
-import { cancelUntilAnswered } from "./use-ai-stream";
+import { cancelUntilAnswered } from "./cancel-until-answered";
 
 async function pass(ms: number): Promise<void> {
   for (let at = 0; at < ms; at += 100) {
@@ -22,17 +23,18 @@ afterEach(() => {
 });
 
 describe("a message without an answer", () => {
-  it("asks until the line is dead, says so once and asks no more", async () => {
+  it("says once that the line is dead and keeps asking", async () => {
     let said = 0;
     let asked = 0;
     let answers = true;
-    watchUnconfirmedSend(
-      () => said++,
-      async () => {
+    const end = watchUnconfirmedSend({
+      isWatched: () => true,
+      onLineDead: () => said++,
+      ask: async () => {
         asked++;
-        return answers;
+        return { answered: answers, requestArrived: null };
       },
-    );
+    });
     await pass(4_900);
     expect(asked).toBe(0);
     await pass(3_300);
@@ -43,15 +45,161 @@ describe("a message without an answer", () => {
     // A line that is back proves nothing about the hanging request.
     answers = true;
     await pass(20_000);
-    expect({ asked, said }).toEqual({ asked: 3, said: 1 });
+    expect(said).toBe(1);
+    expect(asked).toBeGreaterThan(3);
+    end();
   });
+
+  it("drops a copy only when the server twice has not seen that very copy", async () => {
+    const lost: string[] = [];
+    let current = "copy-1";
+    let answer: { answered: boolean; requestArrived: RequestArrival | null } = {
+      answered: false,
+      requestArrived: null,
+    };
+    const end = watchUnconfirmedSend({
+      isWatched: () => true,
+      onLineDead: () => undefined,
+      requestId: () => current,
+      onRequestLost: (id) => {
+        lost.push(id);
+        current = "copy-2";
+      },
+      ask: async () => answer,
+    });
+    // No answer, an older server, and a request that arrived: never dropped.
+    await pass(12_000);
+    answer = { answered: true, requestArrived: null };
+    await pass(12_000);
+    answer = { answered: true, requestArrived: "whole" };
+    await pass(12_000);
+    expect(lost).toEqual([]);
+    answer = { answered: true, requestArrived: "no" };
+    await pass(3_100);
+    expect(lost).toEqual([]);
+    await pass(3_100);
+    expect(lost).toEqual(["copy-1"]);
+    answer = { answered: true, requestArrived: "whole" };
+    await pass(12_000);
+    expect(lost).toEqual(["copy-1"]);
+    end();
+  });
+
+  it("gives the message back after the limit, never one that arrived", async () => {
+    let requestArrived: RequestArrival | null = "no";
+    let answered = false;
+    let inView = true;
+    const watch = (): { gaveUp: () => number; end: () => void } => {
+      let count = 0;
+      const end = watchUnconfirmedSend({
+        onLineDead: () => undefined,
+        requestId: () => "copy",
+        giveUpAfterMs: 30_000,
+        onGiveUp: () => count++,
+        isWatched: () => inView,
+        ask: async () => ({ answered, requestArrived }),
+      });
+      return { gaveUp: () => count, end };
+    };
+    const dead = watch();
+    await pass(28_000);
+    expect(dead.gaveUp()).toBe(0);
+    await pass(60_000);
+    expect(dead.gaveUp()).toBe(1);
+
+    inView = false;
+    const hidden = watch();
+    await pass(90_000);
+    expect(hidden.gaveUp()).toBe(0);
+    hidden.end();
+    inView = true;
+
+    // It arrived, then the line died: its answer is being written.
+    answered = true;
+    requestArrived = "whole";
+    const running = watch();
+    await pass(6_000);
+    answered = false;
+    requestArrived = null;
+    await pass(90_000);
+    expect(running.gaveUp()).toBe(0);
+    running.end();
+  });
+
+  it("waits without any limit once the server has the message", async () => {
+    const hour = 60 * 60_000;
+    const run = async (
+      answers: { answered: boolean; requestArrived: RequestArrival | null }[],
+      isConfirmed = (): boolean => false,
+    ): Promise<number> => {
+      let gaveUp = 0;
+      let copy = 0;
+      const end = watchUnconfirmedSend({
+        isWatched: () => true,
+        isConfirmed,
+        onLineDead: () => undefined,
+        requestId: () => `copy-${copy}`,
+        onRequestLost: () => copy++,
+        giveUpAfterMs: 120_000,
+        onGiveUp: () => gaveUp++,
+        ask: async () =>
+          (answers.length > 1 ? answers.shift() : answers[0]) ?? {
+            answered: false,
+            requestArrived: null,
+          },
+      });
+      await pass(hour);
+      end();
+      return gaveUp;
+    };
+    const arrived = { answered: true, requestArrived: "whole" as const };
+    const dead = { answered: false, requestArrived: null };
+    const unseen = { answered: true, requestArrived: "no" as const };
+    // A long answer; then the same with the line dead since; then the first
+    // copy arrived, the browser lost it, and its second copy hangs.
+    expect(await run([arrived])).toBe(0);
+    expect(await run([arrived, dead])).toBe(0);
+    expect(await run([arrived, unseen])).toBe(0);
+    // The stored message reached the page although the question says no.
+    expect(await run([unseen], () => true)).toBe(0);
+    expect(await run([dead])).toBe(1);
+    expect(await run([unseen])).toBe(1);
+  }, 60_000);
+
+  it("lets the person send again when only a part may have arrived", async () => {
+    let stuck = 0;
+    let gaveUp = 0;
+    let first = true;
+    const end = watchUnconfirmedSend({
+      isWatched: () => true,
+      onLineDead: () => undefined,
+      requestId: () => "copy",
+      giveUpAfterMs: 120_000,
+      onGiveUp: () => gaveUp++,
+      onStuck: () => stuck++,
+      ask: async () => {
+        const answer = {
+          answered: first,
+          requestArrived: first ? ("begun" as const) : null,
+        };
+        first = false;
+        return answer;
+      },
+    });
+    await pass(110_000);
+    expect({ stuck, gaveUp }).toEqual({ stuck: 0, gaveUp: 0 });
+    await pass(3_600_000);
+    expect({ stuck, gaveUp }).toEqual({ stuck: 1, gaveUp: 0 });
+    end();
+  }, 60_000);
 
   it("says nothing once the message was confirmed", async () => {
     let said = 0;
-    const end = watchUnconfirmedSend(
-      () => said++,
-      async () => false,
-    );
+    const end = watchUnconfirmedSend({
+      isWatched: () => true,
+      onLineDead: () => said++,
+      ask: async () => ({ answered: false, requestArrived: null }),
+    });
     await pass(4_000);
     end();
     await pass(20_000);

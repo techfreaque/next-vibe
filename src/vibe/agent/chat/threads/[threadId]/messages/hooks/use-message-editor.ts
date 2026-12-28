@@ -14,6 +14,7 @@ import type {
 } from "next-vibe/ui/components/textarea";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { useTouchDevice } from "next-vibe/ui/hooks/use-touch-device";
+import { useWidgetUser } from "next-vibe/unified-ui/_shared/use-widget-context";
 import {
   useCallback,
   useEffect,
@@ -22,6 +23,7 @@ import {
   useState,
 } from "react";
 
+import { withdrawTurn } from "../../../../../ai-stream/stream/hooks/given-back";
 import {
   clearDraft,
   loadDraft,
@@ -80,6 +82,7 @@ export function useMessageEditor({
   logger,
   locale,
 }: UseMessageEditorOptions): UseMessageEditorReturn {
+  const user = useWidgetUser();
   const [content, setContent] = useState(message.content ?? "");
   const [attachments, setShownAttachments] = useState<File[]>([]);
   const [files] = useState(() => new EditorFiles(setShownAttachments));
@@ -223,6 +226,12 @@ export function useMessageEditor({
   );
 
   const isTouch = useTouchDevice();
+  /** Closed without sending: a copy that was lost before is not wanted. */
+  const closeEditor = useCallback(() => {
+    withdrawTurn(message.threadId, message.parentId, { user, locale, logger });
+    onCancel();
+  }, [message.threadId, message.parentId, user, locale, logger, onCancel]);
+
   const handleKeyDown = useCallback(
     (e: TextareaKeyboardEvent): void => {
       // Enter without Shift = submit (branch). On touch there is no Shift key,
@@ -232,19 +241,19 @@ export function useMessageEditor({
         void handleBranch();
       } else if (e.key === "Escape") {
         e.preventDefault();
-        onCancel();
+        closeEditor();
       }
       // Shift+Enter (or Enter on touch) = new line (default textarea behavior)
     },
-    [handleBranch, isTouch, onCancel],
+    [handleBranch, isTouch, closeEditor],
   );
 
   const handleCancel = useCallback(() => {
     if (!isLoading) {
       // Don't clear draft - keep it for next time editor opens
-      onCancel();
+      closeEditor();
     }
-  }, [isLoading, onCancel]);
+  }, [isLoading, closeEditor]);
 
   return {
     content,

@@ -25,6 +25,7 @@ import {
 import definitions from "./definition";
 import { scopedTranslation } from "./i18n";
 import { ChatStreamRepository } from "./repository";
+import { withdrawMessage } from "./withdraw-message";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -67,11 +68,13 @@ for (const folder of [DefaultFolderId.PRIVATE, DefaultFolderId.INCOGNITO]) {
       const dispatch = spyOn(
         AiStreamRepository,
         "createAiStream",
-      ).mockResolvedValue(success({
+      ).mockResolvedValue(
+        success({
           success: true,
           messageId: crypto.randomUUID(),
           responseThreadId: crypto.randomUUID(),
-        }));
+        }),
+      );
       try {
         const run = message(operation, folder);
         const [first, copy] = await Promise.all([run(), run()]);
@@ -106,6 +109,68 @@ for (const folder of [DefaultFolderId.PRIVATE, DefaultFolderId.INCOGNITO]) {
         }),
       );
       expect((await run()).success).toBe(true);
+    } finally {
+      dispatch.mockRestore();
+    }
+  });
+}
+
+for (const folder of [DefaultFolderId.PRIVATE, DefaultFolderId.INCOGNITO]) {
+  it(`never runs a late copy of a ${folder} message that was replaced or taken back`, async () => {
+    const dispatch = spyOn(
+      AiStreamRepository,
+      "createAiStream",
+    ).mockResolvedValue(
+      success({
+        success: true,
+        messageId: crypto.randomUUID(),
+        responseThreadId: crypto.randomUUID(),
+      }),
+    );
+    const runs = (): (string | null | undefined)[] =>
+      dispatch.mock.calls.map(([call]) => call.data.userMessageId);
+    const threadId = crypto.randomUUID();
+    const send = (
+      userMessageId: string,
+      replacesMessageIds?: string[],
+    ): Promise<Answer> =>
+      ChatStreamRepository.start({
+        data: definitions.POST.requestSchema.parse({
+          ...definitions.POST.examples.requests?.default,
+          operation: "send",
+          rootFolderId: folder,
+          threadId,
+          userMessageId,
+          replacesMessageIds,
+        }),
+        t,
+        locale: defaultLocale,
+        logger,
+        user: person.user,
+        toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      });
+    try {
+      const [original, changed, takenBack] = [
+        crypto.randomUUID(),
+        crypto.randomUUID(),
+        crypto.randomUUID(),
+      ];
+      expect((await send(changed, [original])).success).toBe(true);
+      expect((await send(original)).success).toBe(false);
+
+      const message = { threadId, messageId: takenBack };
+      expect(await withdrawMessage(person.user, message, logger)).toBe(true);
+      expect((await send(takenBack)).success).toBe(false);
+      expect(runs()).toEqual([changed]);
+
+      // One that arrived first stays: its answer is on the page.
+      expect(
+        await withdrawMessage(
+          person.user,
+          { threadId, messageId: changed },
+          logger,
+        ),
+      ).toBe(false);
     } finally {
       dispatch.mockRestore();
     }

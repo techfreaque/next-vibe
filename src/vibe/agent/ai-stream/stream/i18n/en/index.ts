@@ -325,6 +325,11 @@ export const translations = {
       label: "Parent Message ID",
       description: "Parent message ID for branching/threading",
     },
+    replacesMessageIds: {
+      label: "Replaced messages",
+      description:
+        "Messages that did not get through and that this one replaces. A copy that arrives late is not answered",
+    },
     leafMessageId: {
       label: "Leaf Message ID",
       description:
@@ -531,6 +536,11 @@ export const translations = {
       network: {
         title: "Network Error",
         description: "Network error occurred while streaming",
+      },
+      connectionGone: {
+        title: "Connection Lost",
+        description:
+          "Your message was not delivered: the connection to the server is gone. Check your internet connection and send it again.",
       },
       serviceUnavailable: {
         title: "Remote instance unavailable",

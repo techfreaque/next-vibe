@@ -50,11 +50,12 @@ import {
   savedNativeSteer,
   steerNativeChat,
 } from "../core/native-chat-lifecycle/steer";
+import { turnStoppedAt } from "../core/early-stop";
 import { QueueRegistry } from "../core/stream";
 import { releaseThreadRun } from "../core/streaming-state";
 import { FileAttachmentHandler } from "../handlers/attachments";
 import type { StoredAttachment } from "./attachment-upload";
-import { releaseQueuedRows } from "./queue-release";
+import { type ReleaseReason, releaseQueuedRows } from "./queue-release";
 import { refuseQueuedStart } from "./queued-start";
 import { resolveStoredAttachments } from "./stored-attachments";
 import { admitSend, takeNextQueued, type TurnLease } from "./turn-admission";
@@ -321,6 +322,14 @@ export async function runAutoQueueBranch(params: {
     return null;
   }
 
+  // The person stopped this message while its upload hung. It arrived after
+  // all, so it is part of the chat, but no running turn may answer it: it is
+  // stored like a waiting message whose turn was stopped (releaseQueuedMessages).
+  const { threadId, userMessageId } = data;
+  const isStopped = async (): Promise<boolean> =>
+    (await turnStoppedAt(user, [userMessageId])) !== null;
+  const stoppedBefore = await isStopped();
+
   // A stream is live iff the DB says so (streaming/waiting) — the cross-process
   // truth (was the in-process StreamRegistry.isActive, which only saw this
   // process's streams). Only queue when a stream is actually running for the thread.
@@ -328,6 +337,7 @@ export async function runAutoQueueBranch(params: {
   let expectedNativeClaim: { ownerKey: string; runId: string } | undefined;
   if (
     params.allowNativeSteering &&
+    !stoppedBefore &&
     threadRow &&
     !user.isPublic &&
     threadRow.userId === user.id &&
@@ -465,6 +475,7 @@ export async function runAutoQueueBranch(params: {
   // injection is text only: a send with files waits for its own run, and a
   // text send queued behind one waits too, so replies keep send order.
   const injectable =
+    !stoppedBefore &&
     !params.backgroundMain &&
     !expectedNativeClaim &&
     !carriesFiles({
@@ -475,7 +486,7 @@ export async function runAutoQueueBranch(params: {
     }) &&
     !(await hasQueuedStandaloneSend(data.threadId, data.userMessageId));
   const queueDelivery: QueueDelivery = injectable ? "next-step" : "after-reply";
-  const extraMetadata: MessageMetadata = {
+  const waiting: MessageMetadata = {
     isQueued: true,
     queueDelivery,
     queuedSettings: {
@@ -497,6 +508,9 @@ export async function runAutoQueueBranch(params: {
         recording: queuedFiles.data.recording,
       }),
     },
+  };
+  const extraMetadata: MessageMetadata = {
+    ...(!stoppedBefore && waiting),
     ...(queuedFiles.data.attachments.length > 0 && {
       attachments: queuedFiles.data.attachments,
     }),
@@ -588,6 +602,7 @@ export async function runAutoQueueBranch(params: {
     responseData: {
       // Keep streaming state — the AI is still streaming.
       streamingState,
+      streamingRunId: threadRow?.streamingRunId ?? null,
       messages: [
         buildSseMessageRow({
           id: data.userMessageId,
@@ -595,7 +610,9 @@ export async function runAutoQueueBranch(params: {
           role: ChatMessageRole.USER,
           content: data.content,
           parentId,
-          metadata: { isQueued: true, queueDelivery },
+          metadata: stoppedBefore
+            ? { isQueued: false }
+            : { isQueued: true, queueDelivery },
           authorName,
           authorId: userId ?? null,
         }),
@@ -620,6 +637,25 @@ export async function runAutoQueueBranch(params: {
         ],
       },
     });
+  }
+
+  // A Stop that came while the row was written.
+  if (stoppedBefore || (await isStopped())) {
+    if (!stoppedBefore) {
+      await releaseQueuedMessages({
+        threadId,
+        logger,
+        user,
+        rootFolderId: data.rootFolderId,
+        reason: "stopped",
+        messageId: userMessageId,
+      });
+    }
+    logger.info("[Queue] A stopped message arrived late, stored unanswered", {
+      messageId: userMessageId,
+      threadId,
+    });
+    return response;
   }
 
   // Register in-memory so the running stream's prepareStep can inject this
@@ -708,6 +744,7 @@ export async function processNextQueuedMessage(
   wsEmit("message-created", {
     responseData: {
       streamingState: ThreadStreamingState.STREAMING,
+      streamingRunId: next.claim.runId,
       messages: [
         buildSseMessageRow({
           id: queuedMessage.id,
@@ -887,6 +924,7 @@ export async function processNextQueuedMessage(
  *   the message is part of the conversation the user's next send continues.
  *   A message written after the Stop (`stoppedAt`) is that next send: it only
  *   reached the server before the stopped turn was over, and stays queued.
+ * - "stopped": the person stopped this one before it was stored.
  * - "replied-under": the user already wrote below a queued message, so the
  *   conversation went on without it being answered on its own.
  *
@@ -898,16 +936,19 @@ export async function releaseQueuedMessages(params: {
   logger: EndpointLogger;
   user: JwtPayloadType;
   rootFolderId: DefaultFolderId;
-  reason: "turn-ended" | "replied-under";
+  reason: ReleaseReason;
   stoppedAt?: Date | null;
+  /** Only this message. */
+  messageId?: string;
 }): Promise<number> {
-  const { threadId, reason, stoppedAt } = params;
+  const { threadId, reason, stoppedAt, messageId } = params;
   const released = await releaseQueuedRows(
     db,
     threadId,
     reason,
     new Date(),
     stoppedAt,
+    messageId,
   );
   await announceReleasedRows({ ...params, released });
   return released.length;
@@ -920,7 +961,7 @@ async function announceReleasedRows(params: {
   logger: EndpointLogger;
   user: JwtPayloadType;
   rootFolderId: DefaultFolderId;
-  reason: "turn-ended" | "replied-under";
+  reason: ReleaseReason;
 }): Promise<void> {
   const { released, threadId, logger, user, rootFolderId, reason } = params;
   if (released.length === 0) {
@@ -936,7 +977,10 @@ async function announceReleasedRows(params: {
   // message-created also sets the thread's streaming state on the client:
   // carry the real one (a remote wait keeps its stop button).
   const [thread] = await db
-    .select({ streamingState: chatThreads.streamingState })
+    .select({
+      streamingState: chatThreads.streamingState,
+      streamingRunId: chatThreads.streamingRunId,
+    })
     .from(chatThreads)
     .where(eq(chatThreads.id, threadId))
     .limit(1);
@@ -949,6 +993,7 @@ async function announceReleasedRows(params: {
     wsEmit("message-created", {
       responseData: {
         streamingState,
+        streamingRunId: thread?.streamingRunId ?? null,
         messages: [
           buildSseMessageRow({
             id: row.id,

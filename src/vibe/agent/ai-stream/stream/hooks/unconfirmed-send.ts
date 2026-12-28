@@ -7,34 +7,120 @@
  * small question over the same HTTP connection. If that stays unanswered too,
  * the thread says that the message has not arrived yet, until this message is
  * confirmed: a line that answers again proves nothing about a request that
- * still hangs on the dead connection.
+ * still hangs on the dead connection. The browser may never report that one,
+ * so each question names it: a hub that answers and has not seen it twice in a
+ * row means that it is lost, and the send starts a new copy.
  */
 
-import { askHubOnPageConnection } from "../../../../realtime/client/line-check";
+import { getVisibilityState } from "next-vibe/ui/lib/dom";
+
+import {
+  askHubOnPageConnection,
+  type HubAnswer,
+} from "../../../../realtime/client/line-check";
 
 /** A healthy send is confirmed well within this. */
 const FIRST_QUESTION_AFTER_MS = 5_000;
 const QUESTION_GAP_MS = 3_000;
 const QUESTION_TIMEOUT_MS = 4_000;
 
-/** Reports a dead line once, unless the returned function was called before. */
-export function watchUnconfirmedSend(
-  onLineDead: () => void,
-  ask: (timeoutMs: number) => Promise<boolean> = async (timeoutMs) =>
-    (await askHubOnPageConnection(timeoutMs)).answered,
-): () => void {
+type Answer = Pick<HubAnswer, "answered" | "requestArrived">;
+
+/** Watches one send until the returned function is called. */
+export function watchUnconfirmedSend({
+  onLineDead,
+  requestId = () => null,
+  onRequestLost = () => undefined,
+  giveUpAfterMs = Infinity,
+  onGiveUp = () => undefined,
+  onStuck = () => undefined,
+  isConfirmed = () => false,
+  isWatched = () => getVisibilityState() !== "hidden",
+  ask = askHubOnPageConnection,
+}: {
+  /** Called once. */
+  onLineDead: () => void;
+  /** The copy that is on its way now. */
+  requestId?: () => string | null;
+  /** This copy never reached the server and never will. */
+  onRequestLost?: (requestId: string) => void;
+  /** Time in view of the person without any sign of the message. */
+  giveUpAfterMs?: number;
+  /** Called once; the watch is over. */
+  onGiveUp?: () => void;
+  /**
+   * As long without a sign, but an earlier copy did reach the server, perhaps
+   * only in part: nothing is given up, the person decides. Called once.
+   */
+  onStuck?: () => void;
+  /** The server's copy of the message, or its answer, reached this page. */
+  isConfirmed?: () => boolean;
+  isWatched?: () => boolean;
+  ask?: (timeoutMs: number, requestId: string | null) => Promise<Answer>;
+}): () => void {
   let ended = false;
+  let saidDead = false;
+  let saidStuck = false;
+  let unseen: string | null = null;
+  let begun = false;
+  let whole = false;
+  let withoutSignMs = 0;
+  let lastAt = Date.now();
   let timer: ReturnType<typeof setTimeout>;
+  /** Counts the time in which nothing says that the message got through. */
+  const isTimeOver = (noSign: boolean): boolean => {
+    const now = Date.now();
+    if (noSign && isWatched()) {
+      withoutSignMs += now - lastAt;
+    }
+    lastAt = now;
+    // Once a whole copy got through the server has the message: its answer may
+    // take as long as it takes, and "not delivered" would be untrue.
+    whole ||= isConfirmed();
+    const isLong = withoutSignMs >= giveUpAfterMs;
+    if (isLong && begun && !whole && !saidStuck) {
+      saidStuck = true;
+      onStuck();
+    }
+    return isLong && !begun && !whole;
+  };
+  const heard = (answer: Answer, asked: string | null): void => {
+    if (!answer.answered) {
+      unseen = null;
+      if (!saidDead && !whole) {
+        saidDead = true;
+        onLineDead();
+      }
+    } else if (asked === null || answer.requestArrived !== "no") {
+      unseen = null;
+    } else if (unseen === asked) {
+      unseen = null;
+      onRequestLost(asked);
+    } else {
+      unseen = asked;
+    }
+  };
   const askLater = (ms: number): void => {
     timer = setTimeout(() => {
-      void ask(QUESTION_TIMEOUT_MS).then((answered) => {
-        if (ended) {
-          return undefined;
-        }
-        if (answered) {
+      const asked = requestId();
+      void ask(QUESTION_TIMEOUT_MS, asked).then((answer) => {
+        if (!ended) {
+          whole ||= answer.requestArrived === "whole";
+          begun ||= whole || answer.requestArrived === "begun";
+          const isUnderWay =
+            answer.answered &&
+            (answer.requestArrived === "whole" ||
+              answer.requestArrived === null);
+          if (isTimeOver(!isUnderWay)) {
+            ended = true;
+            onGiveUp();
+            return undefined;
+          }
+          // A new copy went out meanwhile: this answer is about the old one.
+          if (requestId() === asked) {
+            heard(answer, asked);
+          }
           askLater(QUESTION_GAP_MS);
-        } else {
-          onLineDead();
         }
         return undefined;
       });

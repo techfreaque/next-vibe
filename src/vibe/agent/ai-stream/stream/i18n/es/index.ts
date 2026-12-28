@@ -330,6 +330,11 @@ export const translations: typeof enTranslations = {
       label: "Mensaje de Padre ID",
       description: "Mensaje de Padre ID para ramificación / lectura",
     },
+    replacesMessageIds: {
+      label: "Mensajes sustituidos",
+      description:
+        "Mensajes que no llegaron y a los que sustituye este. Si alguno llega tarde, no se responde",
+    },
     leafMessageId: {
       label: "Mensaje de la hoja ID",
       description:
@@ -539,6 +544,11 @@ export const translations: typeof enTranslations = {
       network: {
         title: "Error de red",
         description: "Error de la red ocurrió mientras se streaming",
+      },
+      connectionGone: {
+        title: "Sin conexión",
+        description:
+          "Tu mensaje no ha llegado: se ha perdido la conexión con el servidor. Comprueba tu conexión a internet y envíalo otra vez.",
       },
       serviceUnavailable: {
         title: "Caso remoto no disponible",

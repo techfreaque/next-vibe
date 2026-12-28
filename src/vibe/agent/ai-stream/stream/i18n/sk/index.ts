@@ -329,6 +329,11 @@ export const translations: typeof enTranslations = {
       label: "ID nadradenej správy",
       description: "ID nadradenej správy pre vetvenie vlákna",
     },
+    replacesMessageIds: {
+      label: "Nahradené správy",
+      description:
+        "Správy, ktoré neprešli a ktoré táto správa nahrádza. Ak dorazia neskôr, zostanú bez odpovede",
+    },
     leafMessageId: {
       label: "ID poslednej správy vo vetve",
       description:
@@ -536,6 +541,11 @@ export const translations: typeof enTranslations = {
       network: {
         title: "Chyba siete",
         description: "Nastala chyba siete počas streamovania",
+      },
+      connectionGone: {
+        title: "Spojenie sa stratilo",
+        description:
+          "Tvoja správa nedorazila: spojenie so serverom sa prerušilo. Skontroluj internet a pošli ju znova.",
       },
       serviceUnavailable: {
         title: "Vzdialená inštancia je nedostupná",

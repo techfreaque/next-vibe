@@ -18,7 +18,7 @@ import { connect, createServer } from "node:net";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
+import { LEAD_ID_COOKIE_NAME, VISITOR_PASS_COOKIE_NAME } from "@/env/constants";
 
 import messagesDefinitions from "../../agent/chat/threads/[threadId]/messages/definition";
 import { DefaultFolderId } from "../../core/execution-context";
@@ -33,6 +33,8 @@ import { buildUserWsChannel } from "../core/channel";
 import {
   EVENT_STREAM_PATH,
   LINE_CHECK_CONNECTION_PARAM,
+  LINE_CHECK_REQUEST_PARAM,
+  type RequestArrival,
   LINE_CHECK_STREAM_ID,
   createEventStreamParser,
   lineCheckAnswerSchema,
@@ -266,6 +268,59 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     globalThis.WebSocket = originalWebSocket;
     globalThis.fetch = originalFetch;
     await db.delete(leads).where(eq(leads.id, LEAD_ID));
+  });
+
+  it("sees a message whose upload is still on its way, and tells only its sender", async () => {
+    const id = crypto.randomUUID();
+    const sender = `${COOKIE}; ${VISITOR_PASS_COOKIE_NAME}=sender.1.signed`;
+    const ask = async (
+      requestId: string,
+      cookie: string,
+    ): Promise<RequestArrival | undefined> => {
+      const query = new URLSearchParams({
+        lp: "1",
+        streamId: LINE_CHECK_STREAM_ID,
+        [LINE_CHECK_REQUEST_PARAM]: requestId,
+      });
+      const response = await originalFetch(
+        `http://${location.host}${EVENT_STREAM_PATH}?${query.toString()}`,
+        { headers: { cookie } },
+      );
+      return lineCheckAnswerSchema.parse(await response.json()).requestArrived;
+    };
+    expect(await ask(id, sender)).toBe("no");
+    const [host, port] = location.host.split(":");
+    const upload = connect(Number(port), host);
+    upload.on("error", () => undefined);
+    const body = JSON.stringify({
+      operation: "send",
+      content: "x".repeat(5_000),
+    });
+    // The headers and a first piece of the body; the rest never comes.
+    upload.write(
+      [
+        "POST /api/en-US/vibe/agent/ai-stream/stream HTTP/1.1",
+        `Host: ${location.host}`,
+        `Cookie: ${sender}`,
+        `x-request-id: ${id}`,
+        "Content-Type: application/json",
+        `Content-Length: ${body.length}`,
+        "",
+        body.slice(0, 20),
+      ].join("\r\n"),
+    );
+    try {
+      await delay(300);
+      expect(await ask(id, sender)).toBe("begun");
+      const stranger = `${COOKIE}; ${VISITOR_PASS_COOKIE_NAME}=stranger.1.signed`;
+      expect(await ask(id, stranger)).toBe("no");
+      expect(await ask(crypto.randomUUID(), stranger)).toBe("no");
+      upload.write(body.slice(20));
+      await delay(300);
+      expect(await ask(id, sender)).toBe("whole");
+    } finally {
+      upload.destroy();
+    }
   });
 
   it("SSE-1: subscribes by POST, delivers, refuses foreign and cross-site, closes 1012 on drain", async () => {

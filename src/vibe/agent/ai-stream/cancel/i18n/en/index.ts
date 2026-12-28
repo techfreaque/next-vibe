@@ -24,6 +24,16 @@ export const translations = {
       description:
         "The message whose answer to stop, also when that answer has not started yet",
     },
+    runId: {
+      label: "Answer ID",
+      description:
+        "Stop only this answer. A newer answer in the same chat goes on",
+    },
+    withdraw: {
+      label: "Take back",
+      description:
+        "Take the message back: a copy that arrives later is not stored and not answered. Running answers go on",
+    },
     response: {
       title: "Cancel Result",
       description: "Result of the cancel operation",

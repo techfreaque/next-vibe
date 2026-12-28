@@ -332,6 +332,11 @@ export const translations: typeof enTranslations = {
       description:
         "ID da mensagem pai usado para encadear ou ramificar a conversa",
     },
+    replacesMessageIds: {
+      label: "Mensagens substituídas",
+      description:
+        "Mensagens que não chegaram e que esta substitui. Se uma delas chegar depois, fica sem resposta",
+    },
     leafMessageId: {
       label: "ID da mensagem na ponta do ramo",
       description:
@@ -540,6 +545,11 @@ export const translations: typeof enTranslations = {
       network: {
         title: "Erro de rede",
         description: "A conexão com a rede falhou durante a transmissão",
+      },
+      connectionGone: {
+        title: "Conexão perdida",
+        description:
+          "Sua mensagem não chegou: a conexão com o servidor caiu. Verifique sua internet e envie de novo.",
       },
       serviceUnavailable: {
         title: "Instância remota indisponível",
