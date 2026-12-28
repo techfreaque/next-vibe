@@ -1207,8 +1207,33 @@ async function openEventStream(
     clientRetry && suppliedDropId && WS_REQUEST_ID.test(suppliedDropId)
       ? suppliedDropId
       : null;
+  // An attempt that got this far reached us, whatever we answered: an outage
+  // report must not read it as a request the visitor's network lost.
+  const recordNotOpened = (status: number | null): void => {
+    if (!requestId) {
+      return;
+    }
+    void recordRequestReceipt(
+      requestId,
+      {
+        outcome:
+          status === null
+            ? "websocket-upgrade-aborted"
+            : "websocket-upgrade-refused",
+        receivedBytes: null,
+        contentLength: null,
+        elapsedMs: Date.now() - receivedAt,
+        at: Date.now(),
+        responseStatus: status,
+        ...(ingressRequestId ? { ingressRequestId } : {}),
+      },
+      undefined,
+      "websocket",
+    );
+  };
   const auth = await authenticateWsRequest(req, logger);
   if (!auth) {
+    recordNotOpened(401);
     const cookieHeader = req.headers.get("cookie") ?? "";
     logger.info("[WS] Event stream refused - no lead id (cookie or ticket)", {
       requestId,
@@ -1228,11 +1253,13 @@ async function openEventStream(
     });
   }
   if (req.signal.aborted) {
+    recordNotOpened(null);
     return new Response(null, { status: 204 });
   }
   // A draining node takes no new connections: the edge or the client's
   // retry lands the stream on the serving peer (same as a new upgrade).
   if (isWebSocketDrainActive()) {
+    recordNotOpened(503);
     return new Response("Server draining", {
       status: 503,
       headers: { "Retry-After": "1", "Cache-Control": "no-store" },
