@@ -605,7 +605,11 @@ export function DebtListWidget(): JSX.Element {
                         <ListItem
                           key={inst.id}
                           title={`#${inst.instalmentNumber} · ${formatDocDate(inst.dueDate, locale)}`}
-                          subtitle={`${t("fields.principalPayment")}: ${formatMoney(inst.principalPayment, facility.currency, locale)} · ${t("fields.interestPayment")}: ${formatMoney(inst.interestPayment, facility.currency, locale)}`}
+                          subtitle={[
+                            t(`instalmentStatus.${inst.status}`),
+                            `${t("fields.principalPayment")}: ${formatMoney(inst.principalPayment, facility.currency, locale)}`,
+                            `${t("fields.interestPayment")}: ${formatMoney(inst.interestPayment, facility.currency, locale)}`,
+                          ].join(" · ")}
                           meta={formatMoney(
                             inst.totalPayment,
                             facility.currency,
