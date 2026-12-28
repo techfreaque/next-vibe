@@ -214,6 +214,7 @@ export class BraveSearchRepository {
       });
 
       clearTimeout(timeoutId);
+      config.observeSupplier?.({ status: response.status });
 
       if (!response.ok) {
         logger.error("Brave Search API error", {

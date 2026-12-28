@@ -364,7 +364,7 @@ describe("web search settlement", () => {
       message: t("get.errors.searchFailed.title"),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });
-    stubEngine(SearchProvider.BRAVE, unavailable);
+    stubEngine(SearchProvider.BRAVE, unavailable, { status: 503 });
     stubEngine(SearchProvider.MOJEEK, unavailable);
     disableEngine(SearchProvider.YEP);
     disableEngine(SearchProvider.KAGI);
@@ -385,7 +385,7 @@ describe("web search settlement", () => {
         searchMode: "sequential",
         admissionMs: expect.any(Number),
         adapterMs: expect.any(Number),
-        supplierStatus: null,
+        supplierStatus: 503,
       },
     });
     expect(error).toHaveBeenCalledWith(
@@ -398,6 +398,7 @@ describe("web search settlement", () => {
               provider,
               outcome: "failed",
               errorKey: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
+              ...(provider === SearchProvider.BRAVE && { supplier: { status: 503 } }),
             }),
           ),
           resultCount: 0,

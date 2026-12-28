@@ -53,12 +53,18 @@ export interface WebSearchOptions {
   observeSupplier?: (evidence: SearchSupplierEvidence) => void;
 }
 
-export type SearchSupplierEvidence = {
-  status: number;
-  resultSectionPresent: boolean;
-  suppliedCount: number;
-  acceptedCount: number;
-};
+export type SearchSupplierEvidence = { status: number } & (
+  | {
+      resultSectionPresent: boolean;
+      suppliedCount: number;
+      acceptedCount: number;
+    }
+  | {
+      resultSectionPresent?: never;
+      suppliedCount?: never;
+      acceptedCount?: never;
+    }
+);
 
 /**
  * Provider adapter contract - each provider implements this
@@ -195,9 +201,6 @@ const kagiProvider: SearchProviderConfig = {
   isAvailable: (): boolean => agentPublicFlags.NEXT_PUBLIC_AGENT_KAGI_SEARCH,
   creditCost: FEATURE_COSTS.KAGI_SEARCH,
   search: async (query, options, logger, locale, toolExecutionContext) => {
-    if (options.observeSupplier) {
-      logger.debug("Kagi FastGPT does not report supplier evidence");
-    }
     const { KagiSearchRepository } = await import("./kagi/repository");
     const { scopedTranslation } = await import("./kagi/i18n");
     const { t } = scopedTranslation.scopedT(locale);
@@ -207,6 +210,7 @@ const kagiProvider: SearchProviderConfig = {
       logger,
       t,
       toolExecutionContext,
+      options.observeSupplier,
     );
 
     if (!result.success) {

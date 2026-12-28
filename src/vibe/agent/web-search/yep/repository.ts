@@ -287,6 +287,7 @@ export class YepSearchRepository {
             };
             retryDelayMs = retryAfterSeconds * 1000;
           } else {
+            config.observeSupplier?.({ status: response.status });
             logger.error("Yep Search API error", {
               status: response.status,
               phases: {
@@ -328,6 +329,7 @@ export class YepSearchRepository {
             });
           }
         } else {
+          config.observeSupplier?.({ status: response.status });
           const parsedData = yepApiResponseSchema.safeParse(
             await response.json(),
           );

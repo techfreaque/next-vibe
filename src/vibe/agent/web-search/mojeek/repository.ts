@@ -215,6 +215,7 @@ export class MojeekSearchRepository {
 
       headersMs = Math.round(performance.now() - startedAt);
       clearTimeout(timeoutId);
+      config.observeSupplier?.({ status: response.status });
 
       if (!response.ok) {
         logger.error("Mojeek Search API error", {

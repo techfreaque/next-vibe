@@ -18,6 +18,7 @@ import { z } from "zod";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
 import { PROVIDER_SETUP_INSTRUCTIONS } from "../../env-availability";
+import type { WebSearchOptions } from "../provider";
 import type {
   KagiSearchGetRequestOutput,
   KagiSearchGetResponseOutput,
@@ -72,6 +73,7 @@ export class KagiSearchRepository {
     logger: EndpointLogger,
     t: KagiT,
     toolExecutionContext: ToolExecutionContext,
+    observeSupplier?: WebSearchOptions["observeSupplier"],
   ): Promise<ResponseType<KagiSearchGetResponseOutput>> {
     // Guard: key not configured
     if (!agentEnv.KAGI_API_KEY) {
@@ -108,6 +110,7 @@ export class KagiSearchRepository {
       logger,
       t,
       createFixtureFetch(toolExecutionContext, logger),
+      observeSupplier,
     );
 
     if (!fetchResult.success) {
@@ -130,6 +133,7 @@ export class KagiSearchRepository {
     logger: EndpointLogger,
     t: KagiT,
     fetchImpl: typeof globalThis.fetch,
+    observeSupplier?: WebSearchOptions["observeSupplier"],
   ): Promise<
     ResponseType<{ output: string; references: KagiFastGPTReference[] }>
   > {
@@ -152,6 +156,7 @@ export class KagiSearchRepository {
       });
 
       clearTimeout(timeoutId);
+      observeSupplier?.({ status: response.status });
 
       if (!response.ok) {
         const errorParsed = kagiFastGPTResponseSchema.safeParse(
