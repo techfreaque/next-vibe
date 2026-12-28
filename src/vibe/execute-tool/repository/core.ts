@@ -97,7 +97,7 @@ export class RouteExecutionExecutor {
     platform: Platform;
     logger: EndpointLogger;
     toolExecutionContext: ToolExecutionContext;
-  }): Promise<TranslatedKeyType> {
+  }): Promise<{ message: TranslatedKeyType; closestTools: string[] }> {
     const { ExecuteToolGuards } = await import("./guards");
     const { toolExecutionContext: context, ...call } = params;
     return ExecuteToolGuards.unknownToolMessage({
@@ -296,6 +296,10 @@ export class RouteExecutionExecutor {
         const angleBracketAliases = hasAngleBracket
           ? markupAliases(trimmedToolName).slice(0, 4)
           : undefined;
+        const unknown =
+          readAliasHint || gluedAliasHint || (hasBrace && hasWhitespace)
+            ? null
+            : await RouteExecutionExecutor.catalogMiss(params);
         return withRouteFailureSource(
           fail({
             message: readAliasHint
@@ -308,11 +312,10 @@ export class RouteExecutionExecutor {
                     toolName: params.toolName,
                     suggestedTool: gluedAliasHint,
                   })
-                : hasBrace && hasWhitespace
-                  ? tCatalog("errors.toolCatalogMissWithArguments", {
-                      toolHelp: TOOL_HELP_ALIAS,
-                    })
-                  : await RouteExecutionExecutor.catalogMiss(params),
+                : (unknown?.message ??
+                  tCatalog("errors.toolCatalogMissWithArguments", {
+                    toolHelp: TOOL_HELP_ALIAS,
+                  })),
             errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
           }),
           "handler-result",
@@ -351,6 +354,9 @@ export class RouteExecutionExecutor {
             canonicalMethodRouteHint:
               getCanonicalMethodRouteHint(trimmedToolName),
             registeredReadAliasHint: readAliasHint,
+            // Which tools the guess was near: names what the model was after
+            // without keeping the invented name.
+            ...(unknown && { closestTools: unknown.closestTools }),
             gluedSuffixAliasHint: gluedAliasHint,
             catalogLookupAlias: TOOL_HELP_ALIAS,
           },

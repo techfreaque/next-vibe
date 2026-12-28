@@ -410,7 +410,11 @@ export class ExecuteToolGuards {
     user: JwtPayloadType;
     locale: CountryLanguage;
     platform?: Platform;
-  }): Promise<TranslatedKeyType> {
+  }): Promise<{
+    message: TranslatedKeyType;
+    /** Callable tools whose names share a word with the guess, for the log. */
+    closestTools: string[];
+  }> {
     const tools = await ExecuteToolGuards.callableToolNames({
       ...params,
       requested: params.toolName,
@@ -418,26 +422,38 @@ export class ExecuteToolGuards {
     const { t } = executeToolScopedTranslation.scopedT(params.locale);
     const toolName = params.toolName.trim().slice(0, UNKNOWN_NAME_LIMIT);
     const others = tools.filter((name) => name !== EXECUTE_TOOL_ALIAS);
+    const closestTools = closestNames(params.toolName, others);
     const canDiscover =
       ExecuteToolGuards.checkToolPermission(
         TOOL_HELP_ALIAS,
         params.permissions,
       ) === null;
     if (!canDiscover) {
-      return others.length > 0
-        ? t("errors.toolCatalogMissWithAvailableTools", {
-            toolName,
-            tools: others.join(", "),
-          })
-        : t("errors.toolCatalogMissWithoutDiscovery", { toolName });
+      return {
+        closestTools,
+        message:
+          others.length > 0
+            ? t("errors.toolCatalogMissWithAvailableTools", {
+                toolName,
+                tools: others.join(", "),
+              })
+            : t("errors.toolCatalogMissWithoutDiscovery", { toolName }),
+      };
     }
-    return others.length > 0
-      ? t("errors.toolCatalogMissWithTools", {
-          toolName,
-          tools: others.join(", "),
-          toolHelp: TOOL_HELP_ALIAS,
-        })
-      : t("errors.toolCatalogMiss", { toolName, toolHelp: TOOL_HELP_ALIAS });
+    return {
+      closestTools,
+      message:
+        others.length > 0
+          ? t("errors.toolCatalogMissWithTools", {
+              toolName,
+              tools: others.join(", "),
+              toolHelp: TOOL_HELP_ALIAS,
+            })
+          : t("errors.toolCatalogMiss", {
+              toolName,
+              toolHelp: TOOL_HELP_ALIAS,
+            }),
+    };
   }
 
   /**
@@ -823,17 +839,20 @@ export class ExecuteToolGuards {
               })
             ).join(", ")
           : "";
+      const unknown = unknownTool
+        ? await ExecuteToolGuards.unknownToolMessage({
+            toolName,
+            permissions,
+            platform: ctx.platform,
+            rootFolderId: toolExecutionContext.rootFolderId,
+            user,
+            locale: ctx.locale,
+          })
+        : null;
       return withRouteFailureSource(
         fail({
-          message: unknownTool
-            ? await ExecuteToolGuards.unknownToolMessage({
-                toolName,
-                permissions,
-                platform: ctx.platform,
-                rootFolderId: toolExecutionContext.rootFolderId,
-                user,
-                locale: ctx.locale,
-              })
+          message: unknown
+            ? unknown.message
             : tools && permissions.availableToolsSource === "run"
               ? t("executeTool.post.errors.toolNotInRun.title", {
                   toolName,
@@ -858,6 +877,7 @@ export class ExecuteToolGuards {
         "endpoint-access",
         denialCode,
         {
+          ...(unknown && { closestTools: unknown.closestTools }),
           canonicalToolName,
           reason: permissionBlock,
           rootFolderId: toolExecutionContext.rootFolderId,

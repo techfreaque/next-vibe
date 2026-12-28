@@ -141,6 +141,14 @@ it("names eligible registered alternatives for a guessed HTTP tool", async () =>
     });
     if (!result.success) {
       expect(result.message).toMatch(/\bsupport-ticket(?:,|\.)/);
+      // The row names what the guess was near, never the guess itself.
+      const source = httpFailureSource(result);
+      expect(source).toMatchObject({
+        evidence: {
+          closestTools: expect.arrayContaining(["support-ticket"]),
+        },
+      });
+      expect(JSON.stringify(source)).not.toContain("support-ticket-thread");
       if (role === UserPermissionRole.ADMIN) {
         expect(result.message).toMatch(/\bsupport-thread(?:,|\.)/);
         expect(result.message).toMatch(/\bsupport-ticket-admin(?:,|\.)/);

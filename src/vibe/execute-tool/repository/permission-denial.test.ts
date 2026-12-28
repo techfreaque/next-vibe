@@ -250,7 +250,7 @@ it("answers an invented name with the tools there are, not with a setting to cha
 
 it("does not suggest discovery when the only callable tool is the dispatcher", async () => {
   const { t } = scopedTranslation.scopedT(defaultLocale);
-  const message = await ExecuteToolGuards.unknownToolMessage({
+  const { message, closestTools } = await ExecuteToolGuards.unknownToolMessage({
     toolName: "debug-empty",
     permissions: {
       availableTools: [{ toolId: "execute-tool", requiresConfirmation: false }],
@@ -263,6 +263,7 @@ it("does not suggest discovery when the only callable tool is the dispatcher", a
   expect(message).toBe(
     t("errors.toolCatalogMissWithoutDiscovery", { toolName: "debug-empty" }),
   );
+  expect(closestTools).toEqual([]);
 });
 
 it("names the run-level list and its tool ids in the refusal row", async () => {
