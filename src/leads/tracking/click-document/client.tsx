@@ -11,7 +11,7 @@ import { assignUrl } from "next-vibe/ui/lib/location";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import type React from "react";
 
-import { scopedTranslation } from "@/_pages/track/i18n";
+import { scopedTranslation } from "@/leads/tracking/click-document/i18n";
 import trackingEndpoints from "@/leads/tracking/definition";
 
 /**
