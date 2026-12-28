@@ -53111,7 +53111,7 @@ const chunk5: EndpointMeta[] = [
     title: "Importa la cronologia chat",
     titleShort: "Importa chat",
     description:
-      "Importa la tua cronologia di ChatGPT o Claude dal file di esportazione (conversations.json). Ogni conversazione diventa un thread privato in una cartella, con le date originali. Importare di nuovo lo stesso file salta ciò che c'è già. Gratis, senza chiamate all'IA.",
+      "Porta qui le tue chat di ChatGPT o Claude usando il file ZIP o conversations.json. Le conversazioni conservano le date originali e finiscono in una cartella privata. Puoi importare di nuovo lo stesso file senza duplicati.",
     icon: "upload",
     category: "ai",
     subCategory: "threadsManagement",

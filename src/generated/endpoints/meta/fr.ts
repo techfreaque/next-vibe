@@ -53159,7 +53159,7 @@ const chunk5: EndpointMeta[] = [
     title: "Importer l'historique des chats",
     titleShort: "Importer des chats",
     description:
-      "Importez votre historique ChatGPT ou Claude depuis leur fichier d'export (conversations.json). Chaque conversation devient un fil privé dans un dossier, avec ses dates d'origine. Réimporter le même fichier ignore ce qui est déjà là. Gratuit, sans appel à l'IA.",
+      "Récupérez votre historique ChatGPT ou Claude à partir du fichier ZIP ou de conversations.json. Vos échanges gardent leurs dates d’origine dans un dossier privé. Vous pouvez relancer l’import sans créer de doublons.",
     icon: "upload",
     category: "ai",
     subCategory: "threadsManagement",

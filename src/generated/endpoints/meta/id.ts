@@ -53011,7 +53011,7 @@ const chunk5: EndpointMeta[] = [
     title: "Impor riwayat chat",
     titleShort: "Impor chat",
     description:
-      "Impor riwayat ChatGPT atau Claude dari berkas ekspor (conversations.json). Semua percakapan masuk ke satu folder sebagai utas privat dengan waktu aslinya. Jika berkas yang sama diimpor lagi, percakapan yang sudah ada akan dilewati. Gratis dan tanpa memanggil AI.",
+      "Pindahkan riwayat ChatGPT atau Claude dari berkas ZIP atau conversations.json. Obrolan masuk ke folder pribadi dengan tanggal aslinya. Mengimpor ulang berkas yang sama tidak menggandakan obrolan.",
     icon: "upload",
     category: "ai",
     subCategory: "threadsManagement",

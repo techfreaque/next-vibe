@@ -53007,7 +53007,7 @@ const chunk5: EndpointMeta[] = [
     title: "Importovať históriu chatov",
     titleShort: "Importovať chaty",
     description:
-      "Importuje tvoju históriu z ChatGPT alebo Claude zo súboru exportu (conversations.json). Každá konverzácia sa stane súkromným vláknom v jednom priečinku, s pôvodnými časmi. Opätovný import toho istého súboru preskočí, čo už existuje. Zadarmo, bez volaní AI.",
+      "Prenes si históriu z ChatGPT alebo Claude zo súboru ZIP či conversations.json. Chaty sa uložia do súkromného priečinka s pôvodnými dátumami. Pri opakovanom importe sa už uložené chaty preskočia.",
     icon: "upload",
     category: "ai",
     subCategory: "threadsManagement",
