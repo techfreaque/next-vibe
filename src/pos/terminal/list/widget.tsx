@@ -248,8 +248,8 @@ function TerminalItem({
         ) : (
           <Button
             type="button"
-            variant="outline"
-            className="h-10 w-full @md:w-44"
+            variant={terminal.isActive ? "default" : "outline"}
+            className="h-11 w-full @md:w-44"
             disabled={!terminal.isActive}
             onClick={() => onOpenTill(terminal)}
           >

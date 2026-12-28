@@ -23,6 +23,7 @@ import { z } from "zod";
 import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { scopedTranslation } from "../../i18n";
+import { refreshPosTills } from "../refresh";
 
 const PosTerminalCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PosTerminalCreateWidget })),
@@ -43,17 +44,8 @@ const { POST } = createEndpoint({
 
   options: {
     mutationOptions: {
-      onSuccess: async ({ logger }) => {
-        const [{ apiClient }, list, dashboard] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../list/definition"),
-          import("../../dashboard/definition"),
-        ]);
-        // Refresh in the background: a slow list must not hold the form.
-        void Promise.all([
-          apiClient.refetchEndpoint(list.default.GET, logger),
-          apiClient.refetchEndpoint(dashboard.default.GET, logger),
-        ]);
+      onSuccess: ({ logger }) => {
+        void refreshPosTills(logger);
       },
     },
   },

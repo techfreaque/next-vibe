@@ -24,6 +24,7 @@ import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { scopedTranslation } from "../../i18n";
 import { refreshPosRegister } from "../../order/refresh";
+import { refreshPosTills } from "../../terminal/refresh";
 
 const PosSessionCloseWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PosSessionCloseWidget })),
@@ -44,8 +45,10 @@ const { POST } = createEndpoint({
 
   options: {
     mutationOptions: {
-      onSuccess: ({ requestData, logger }) =>
-        refreshPosRegister(requestData.details.sessionId, logger),
+      onSuccess: ({ requestData, logger }) => {
+        void refreshPosTills(logger);
+        return refreshPosRegister(requestData.details.sessionId, logger);
+      },
     },
   },
 
