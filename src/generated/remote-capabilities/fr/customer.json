@@ -395039,6 +395039,26 @@
                 },
                 "schemaType": "primitive"
               },
+              "taskName": {
+                "type": "text",
+                "label": "Tâche",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "fileCount": {
                 "type": "text",
                 "label": "Fichiers",

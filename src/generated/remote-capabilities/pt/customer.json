@@ -395034,6 +395034,26 @@
                 },
                 "schemaType": "primitive"
               },
+              "taskName": {
+                "type": "text",
+                "label": "Tarefa",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "fileCount": {
                 "type": "text",
                 "label": "Arquivos",

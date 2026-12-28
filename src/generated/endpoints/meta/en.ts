@@ -38616,6 +38616,54 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: {
+      kind: "collection",
+      view: {
+        rows: "result",
+        identity: "id",
+        title: "poNumber",
+        presentation: {
+          heading: "vendorName",
+          reference: "poNumber",
+          priority: ["expectedDeliveryDate", "status", "total"],
+        },
+        columns: [
+          "poNumber",
+          "vendorName",
+          "expectedDeliveryDate",
+          "total",
+          "status",
+          "createdAt",
+        ],
+        filters: ["search", "status", "overdue", "readyToBill"],
+        paging: { kind: "complete", max: 2000 },
+        group: { field: "status", counts: "statusCounts", filter: "status" },
+        calendar: { basis: "date", field: "expectedDeliveryDate" },
+        sums: [{ field: "total", currency: "currency", total: "totals" }],
+        company: { request: "companyId", response: "selectedCompanyId" },
+        savable: ["status", "overdue", "readyToBill"],
+        presets: [
+          {
+            id: "late",
+            title: "dashboard.get.widget.overdue",
+            request: { overdue: true },
+          },
+          {
+            id: "ready-to-bill",
+            title: "orderList.get.widget.readyToBill",
+            request: { readyToBill: true },
+          },
+        ],
+        empty: { title: "orderList.get.widget.empty" },
+        open: {
+          method: "GET",
+          path: ["purchasing", "order", "[poId]", "get"],
+          bind: { urlPathParams: { poId: "id" } },
+        },
+      },
+      recordOf: "purchase-order",
+      scope: "company",
+    },
     uiHints: { companyInput: true },
     title: "Purchase orders",
     titleShort: "Orders",
@@ -54683,6 +54731,7 @@ const chunk5: EndpointMeta[] = [
               changedAt: "2026-12-27T15:05:00Z",
               source: "enums.source.ai",
               chatTitle: "Trip to Lisbon",
+              taskName: null,
               fileCount: 2,
               files: [
                 {
