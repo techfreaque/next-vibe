@@ -305,6 +305,26 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
     translated.removeChild(originalText);
     expect([...translated.childNodes]).toEqual([icon, retained]);
 
+    // Firefox reports nodes the page may not read. The replacement in the same
+    // batch still counts.
+    const closed = document.createElement("div");
+    Object.defineProperty(closed, "nodeType", {
+      get: () => {
+        throw new Error('Permission denied to access property "nodeType"');
+      },
+    });
+    const besideClosed = document.createElement("button");
+    const replacedText = document.createTextNode("Original");
+    const replacement = document.createElement("font");
+    besideClosed.append(replacedText);
+    document.body.append(besideClosed);
+    await Promise.resolve();
+    document.body.append(closed);
+    closed.remove();
+    replacedText.replaceWith(replacement);
+    besideClosed.removeChild(replacedText);
+    expect([...besideClosed.childNodes]).toEqual([]);
+
     const unmatchedText = document.createTextNode("Unmatched");
     const unmatchedFont = document.createElement("font");
     unmatchedFont.style.verticalAlign = "inherit";

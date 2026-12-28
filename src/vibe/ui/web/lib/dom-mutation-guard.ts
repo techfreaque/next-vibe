@@ -82,6 +82,20 @@ function isTextReplacementNode(node: Node | undefined): node is Node {
   );
 }
 
+/**
+ * Firefox lists nodes a page may not touch (its own and an extension's
+ * controls) in mutation records, and reading anything of them throws (prod
+ * w0K8CzvN-JOjMVch). React cannot own such a node, so its record says nothing
+ * about our text, but the records behind it do.
+ */
+function isReadable(node: Node): boolean {
+  try {
+    return node.nodeType > 0;
+  } catch {
+    return false;
+  }
+}
+
 const MAX_TEXT_REPLACEMENT_HOPS = 8;
 
 interface TextReplacementObserver {
@@ -171,6 +185,13 @@ function observeTextReplacements(): TextReplacementObserver {
   function recordReplacements(records: MutationRecord[]): void {
     for (const mutation of records) {
       const { target } = mutation;
+      if (
+        ![target, ...mutation.addedNodes, ...mutation.removedNodes].every(
+          isReadable,
+        )
+      ) {
+        continue;
+      }
       for (const added of mutation.addedNodes) {
         removals.delete(added);
         removalSlots.delete(added);
