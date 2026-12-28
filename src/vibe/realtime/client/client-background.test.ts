@@ -133,6 +133,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
           displayedReplies.push(payload.reply);
         }
       },
+      () => undefined,
       "en-US",
       logger,
     );

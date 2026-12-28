@@ -29,16 +29,28 @@ class FakeSocket implements RealtimeSocket {
   sendEvidence?: () => StreamSendEvidence;
   closeRequest: { code: number; reason: string } | null = null;
   readonly sent: string[] = [];
-  private readonly listeners = new Map<string, Set<(event: FixtureEvent) => void>>();
+  private readonly listeners = new Map<
+    string,
+    Set<(event: FixtureEvent) => void>
+  >();
 
   constructor(readonly url: string) {
     FakeSocket.sockets.push(this);
   }
 
   addEventListener(type: "open" | "error", listener: () => void): void;
-  addEventListener(type: "message", listener: (event: RealtimeMessageEvent) => void): void;
-  addEventListener(type: "close", listener: (event: RealtimeCloseEvent) => void): void;
-  addEventListener(type: string, listener: (event: FixtureEvent) => void): void {
+  addEventListener(
+    type: "message",
+    listener: (event: RealtimeMessageEvent) => void,
+  ): void;
+  addEventListener(
+    type: "close",
+    listener: (event: RealtimeCloseEvent) => void,
+  ): void;
+  addEventListener(
+    type: string,
+    listener: (event: FixtureEvent) => void,
+  ): void {
     const listeners = this.listeners.get(type) ?? new Set();
     listeners.add(listener);
     this.listeners.set(type, listeners);
@@ -99,14 +111,24 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     visibilityState: "visible",
     cookie: "",
   });
-  const events: { level: string; message: string; evidence: LoggerMetadata | undefined }[] = [];
+  const events: {
+    level: string;
+    message: string;
+    evidence: LoggerMetadata | undefined;
+  }[] = [];
   const logger: EndpointLogger = {
     isDebugEnabled: true,
-    debug: (message, evidence) => { events.push({ level: "debug", message, evidence }); },
-    info: (message, evidence) => { events.push({ level: "info", message, evidence }); },
+    debug: (message, evidence) => {
+      events.push({ level: "debug", message, evidence });
+    },
+    info: (message, evidence) => {
+      events.push({ level: "info", message, evidence });
+    },
     warn: () => undefined,
     vibe: () => undefined,
-    error: (message, evidence) => { events.push({ level: "error", message, evidence }); },
+    error: (message, evidence) => {
+      events.push({ level: "error", message, evidence });
+    },
   };
   jest.useFakeTimers();
   Object.defineProperty(globalThis, "window", {
@@ -134,20 +156,24 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     return socket;
   });
   const received: string[] = [];
-  const subscribe = () => client.subscribeToChannel<{ payload: { reply: string } }>(
-    "thread",
-    "__event__",
-    ({ payload }) => {
-      if (payload?.reply) {
-        received.push(payload.reply);
-      }
-    },
-    "en-US",
-    logger,
-  );
+  const subscribe = () =>
+    client.subscribeToChannel<{ payload: { reply: string } }>(
+      "thread",
+      "__event__",
+      ({ payload }) => {
+        if (payload?.reply) {
+          received.push(payload.reply);
+        }
+      },
+      () => undefined,
+      "en-US",
+      logger,
+    );
   let unsubscribe = subscribe();
   const websocket = () => {
-    const socket = FakeSocket.sockets.findLast(({ url }) => url.startsWith("wss:"));
+    const socket = FakeSocket.sockets.findLast(({ url }) =>
+      url.startsWith("wss:"),
+    );
     if (!socket) {
       expect.unreachable("The active fixture needs a WebSocket");
     }
@@ -176,9 +202,21 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     return candidate;
   };
   const ack = (socket: FakeSocket, cursor: number) => {
-    socket.frame(JSON.stringify({ type: "subscribed", channel: "thread", cursor, complete: true }));
+    socket.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "thread",
+        cursor,
+        complete: true,
+      }),
+    );
   };
-  const frame = JSON.stringify({ channel: "thread", event: "__event__", seq: 8, data: { payload: { reply: "eight" } } });
+  const frame = JSON.stringify({
+    channel: "thread",
+    event: "__event__",
+    seq: 8,
+    data: { payload: { reply: "eight" } },
+  });
   const reconnect = (previous: FakeSocket) => {
     previous.drop(1006, "fixture socket loss");
     jest.advanceTimersByTime(500);
@@ -214,14 +252,20 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     unusedStream.error();
     first.open();
     expect(first.sent).toHaveLength(1);
-    expect(unusedStream.closeRequest).toEqual({ code: 1000, reason: TRANSPORT_RACE_CLOSE_REASON });
+    expect(unusedStream.closeRequest).toEqual({
+      code: 1000,
+      reason: TRANSPORT_RACE_CLOSE_REASON,
+    });
     unusedStream.open();
     unusedStream.frame(frame);
     expect(unusedStream.sent).toEqual([]);
-    expect(events).toContainEqual(expect.objectContaining({
-      level: "error",
-      message: "[WS Client] Transport race candidate reported an error before cancellation",
-    }));
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        level: "error",
+        message:
+          "[WS Client] Transport race candidate reported an error before cancellation",
+      }),
+    );
     expect(received).toEqual([]);
     ack(first, 7);
 
@@ -239,16 +283,31 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
         'vibe-edge;desc="s2", vibe-edge-request;desc="2131c218-3729-4830-8b58-f2df63279b4c"',
     };
     const check = spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(Response.json({ status: "unrelated" }, {
-        headers: responseHeaders,
-      }))
-      .mockResolvedValueOnce(Response.json({ error: EVENT_STREAM_UNKNOWN }, {
-        status: 404,
-        headers: responseHeaders,
-      }))
-      .mockResolvedValueOnce(Response.json({ error: EVENT_STREAM_UNKNOWN }, {
-        headers: responseHeaders,
-      }));
+      .mockResolvedValueOnce(
+        Response.json(
+          { status: "unrelated" },
+          {
+            headers: responseHeaders,
+          },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: EVENT_STREAM_UNKNOWN },
+          {
+            status: 404,
+            headers: responseHeaders,
+          },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: EVENT_STREAM_UNKNOWN },
+          {
+            headers: responseHeaders,
+          },
+        ),
+      );
     const streamsBeforeCheck = streamSockets.length;
     try {
       expect((await askHub(1_000)).answered).toBe(false);
@@ -264,9 +323,14 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
       expect.unreachable("A successful hub check must race the held upgrade");
     }
     const dropId = new URL(retry.url).searchParams.get("requestId");
-    expect(new URL(streamWinner.url).searchParams.get("firstDropRequestId")).toBe(dropId);
+    expect(
+      new URL(streamWinner.url).searchParams.get("firstDropRequestId"),
+    ).toBe(dropId);
     streamWinner.open();
-    expect(hungUpgrade.closeRequest).toEqual({ code: 1000, reason: TRANSPORT_RACE_CLOSE_REASON });
+    expect(hungUpgrade.closeRequest).toEqual({
+      code: 1000,
+      reason: TRANSPORT_RACE_CLOSE_REASON,
+    });
     winnerSubscribed(streamWinner, 7);
     ack(streamWinner, 7);
     hungUpgrade.open();
@@ -285,11 +349,15 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     failedUpgrade.drop(1006, "fixture upgrade reset");
     inFlightStream.open();
     winnerSubscribed(inFlightStream, 8);
-    expect(events).toContainEqual(expect.objectContaining({
-      level: "info",
-      message: OperationalOutcome.WS_EVENT_STREAM_FALLBACK,
-      evidence: expect.objectContaining({ upgradeFailure: { code: 1006, source: "native-event" } }),
-    }));
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        level: "info",
+        message: OperationalOutcome.WS_EVENT_STREAM_FALLBACK,
+        evidence: expect.objectContaining({
+          upgradeFailure: { code: 1006, source: "native-event" },
+        }),
+      }),
+    );
     ack(inFlightStream, 8);
 
     const beforeHide = restoreWebSocket();
@@ -311,7 +379,9 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     client.reconnectForIdentityChange(logger);
     const latestIdentity = websocket();
     expect(latestIdentity).not.toBe(newIdentity);
-    expect(oldIdentityStream.closeRequest?.reason).toBe(TRANSPORT_RACE_CLOSE_REASON);
+    expect(oldIdentityStream.closeRequest?.reason).toBe(
+      TRANSPORT_RACE_CLOSE_REASON,
+    );
     oldIdentityStream.open();
     expect(oldIdentityStream.sent).toEqual([]);
 
@@ -328,20 +398,30 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     expect(pollCandidate?.sent).toHaveLength(1);
     ack(pollCandidate ?? failedNetworkStream, 8);
     expect(client.describeRealtimeTransport().transport).toBe("event-stream");
-    expect(events.filter(({ level, message }) =>
-      level === "error" && message === "[WS Client] Event stream race candidate failed before opening",
-    )).toHaveLength(2);
-    expect(events).toContainEqual(expect.objectContaining({
-      level: "error",
-      message: "[WS Client] Event stream race candidate failed before opening",
-      evidence: expect.objectContaining({
-        reason: "event-stream-network:TypeError",
-        primaryReadyState: 0,
-        onlineAtClose: true,
-        visibleAtClose: true,
-        fetchTimingCandidate: expect.objectContaining({ resourceTimingPhase: "unavailable" }),
+    expect(
+      events.filter(
+        ({ level, message }) =>
+          level === "error" &&
+          message ===
+            "[WS Client] Event stream race candidate failed before opening",
+      ),
+    ).toHaveLength(2);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        level: "error",
+        message:
+          "[WS Client] Event stream race candidate failed before opening",
+        evidence: expect.objectContaining({
+          reason: "event-stream-network:TypeError",
+          primaryReadyState: 0,
+          onlineAtClose: true,
+          visibleAtClose: true,
+          fetchTimingCandidate: expect.objectContaining({
+            resourceTimingPhase: "unavailable",
+          }),
+        }),
       }),
-    }));
+    );
     const beforeEof = restoreWebSocket();
     ack(beforeEof, 8);
     const pendingUpgrade = reconnect(beforeEof);
@@ -353,13 +433,16 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     expect(pollAfterEof?.url).toContain("&lp=1");
     expect(pendingUpgrade.readyState).toBe(FakeSocket.CONNECTING);
     pollAfterEof?.open();
-    expect(pendingUpgrade.closeRequest?.reason).toBe(TRANSPORT_RACE_CLOSE_REASON);
+    expect(pendingUpgrade.closeRequest?.reason).toBe(
+      TRANSPORT_RACE_CLOSE_REASON,
+    );
     expect(pollAfterEof?.sent).toHaveLength(1);
     ack(pollAfterEof ?? openingStream, 8);
     expect(events).toContainEqual(
       expect.objectContaining({
         level: "error",
-        message: "[WS Client] Event stream race candidate failed before opening",
+        message:
+          "[WS Client] Event stream race candidate failed before opening",
         evidence: expect.objectContaining({ reason: "event-stream-no-open" }),
       }),
     );
