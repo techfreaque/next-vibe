@@ -214,7 +214,7 @@ export const translations = {
       approxPerMsg: "Est. {{cost}} credits/msg",
       shortReplyEstimate: "~{{cost}} credits · short reply",
       chatReplyEstimate: "~{{cost}} credits · this chat",
-      exactPerMsg: "{{cost}} credits/msg",
+      exactPerMsg: "{{cost}} credits/request",
       perImg: "{{cost}} credits/img",
       perClip: "{{cost}} credits/clip",
       ratePerChar: "{{rate}} credits/char",
@@ -250,14 +250,12 @@ export const translations = {
     fixed: {
       title: "Pricing for {{model}}",
       freeDescription: "This model is completely free with no credit cost.",
-      fixedDescription:
-        "This model has a fixed cost per message, regardless of length.",
-      costPerMessage: "Cost per message:",
+      fixedDescription: "Every request to this model costs the same, short or long.",
+      costPerMessage: "Cost per request:",
       freeExplanation: "This is a free model with no usage limits.",
       freeHighlight: "Perfect for testing and experimentation.",
-      simpleLabel: "Simple pricing:",
-      simpleExplanation:
-        " Every message costs the same, whether short or long. No token counting needed.",
+      simpleLabel: "Fixed price:",
+      simpleExplanation: " A plain answer is one request. When the model uses a tool, for example to make a picture, it needs one more request for each step.",
     },
     media: {
       sttVariablePrice:

@@ -222,7 +222,7 @@ export const translations: typeof enTranslations = {
       approxPerMsg: "Približne {{cost}} kreditov za správu",
       shortReplyEstimate: "Asi {{cost}} kreditov · krátka odpoveď",
       chatReplyEstimate: "Asi {{cost}} kreditov · tento chat",
-      exactPerMsg: "Kredity za správu: {{cost}}",
+      exactPerMsg: "Kredity za požiadavku: {{cost}}",
       perImg: "Kredity za obrázok: {{cost}}",
       perClip: "Kredity za klip: {{cost}}",
       ratePerChar: "Kredity za znak: {{rate}}",
@@ -258,13 +258,12 @@ export const translations: typeof enTranslations = {
     fixed: {
       title: "Cena modelu {{model}}",
       freeDescription: "Tento model nečerpá kredity.",
-      fixedDescription: "Cena za správu je pevná bez ohľadu na jej dĺžku.",
-      costPerMessage: "Cena za správu:",
+      fixedDescription: "Každá požiadavka na tento model stojí rovnako, krátka aj dlhá.",
+      costPerMessage: "Cena za požiadavku:",
       freeExplanation: "Model je bezplatný a nemá limit používania.",
       freeHighlight: "Hodí sa na testovanie a skúšanie.",
       simpleLabel: "Pevná cena:",
-      simpleExplanation:
-        " Krátke aj dlhé správy stoja rovnako. Tokeny nemusíš počítať.",
+      simpleExplanation: " Bežná odpoveď je jedna požiadavka. Keď model použije nástroj, napríklad na vytvorenie obrázka, každý krok pridá ďalšiu.",
     },
     media: {
       sttVariablePrice:

@@ -224,7 +224,7 @@ export const translations: typeof enTranslations = {
       approxPerMsg: "Env. {{cost}} crédits/message",
       shortReplyEstimate: "~{{cost}} crédits · réponse courte",
       chatReplyEstimate: "~{{cost}} crédits · ce chat",
-      exactPerMsg: "{{cost}} crédits/msg",
+      exactPerMsg: "{{cost}} crédits/requête",
       perImg: "{{cost}} crédits/img",
       perClip: "{{cost}} crédits/clip",
       ratePerChar: "{{rate}} crédits/car.",
@@ -261,14 +261,12 @@ export const translations: typeof enTranslations = {
       title: "Tarif de {{model}}",
       freeDescription:
         "Ce modèle est entièrement gratuit, sans coût en crédits.",
-      fixedDescription:
-        "Ce modèle a un coût fixe par message, quelle que soit sa longueur.",
-      costPerMessage: "Coût par message :",
+      fixedDescription: "Chaque requête à ce modèle coûte le même prix, courte ou longue.",
+      costPerMessage: "Coût par requête :",
       freeExplanation: "Modèle gratuit, sans limite d'usage.",
       freeHighlight: "Parfait pour tester et expérimenter.",
-      simpleLabel: "Tarif simple :",
-      simpleExplanation:
-        " Chaque message coûte pareil, court ou long. Aucun calcul de tokens.",
+      simpleLabel: "Prix fixe :",
+      simpleExplanation: " Une réponse simple compte pour une requête. Si le modèle utilise un outil, par exemple pour créer une image, chaque étape ajoute une requête.",
     },
     media: {
       sttVariablePrice:

@@ -213,7 +213,7 @@ export const translations: typeof enTranslations = {
       approxPerMsg: "लगभग {{cost}} क्रेडिट प्रति मैसेज",
       shortReplyEstimate: "लगभग {{cost}} क्रेडिट · छोटा जवाब",
       chatReplyEstimate: "लगभग {{cost}} क्रेडिट · यह चैट",
-      exactPerMsg: "{{cost}} क्रेडिट/मैसेज",
+      exactPerMsg: "{{cost}} क्रेडिट/रिक्वेस्ट",
       perImg: "{{cost}} क्रेडिट/इमेज",
       perClip: "{{cost}} क्रेडिट/क्लिप",
       ratePerChar: "{{rate}} क्रेडिट/अक्षर",
@@ -249,14 +249,12 @@ export const translations: typeof enTranslations = {
     fixed: {
       title: "{{model}} की कीमत",
       freeDescription: "यह मॉडल पूरी तरह फ़्री है। कोई क्रेडिट नहीं लगता।",
-      fixedDescription:
-        "इस मॉडल में हर मैसेज का खर्च तय है, चाहे मैसेज कितना भी लंबा हो।",
-      costPerMessage: "प्रति मैसेज खर्च:",
+      fixedDescription: "इस मॉडल की हर रिक्वेस्ट का खर्च बराबर है, छोटी हो या लंबी।",
+      costPerMessage: "प्रति रिक्वेस्ट खर्च:",
       freeExplanation: "यह फ़्री मॉडल है। इस्तेमाल की कोई सीमा नहीं।",
       freeHighlight: "टेस्टिंग और प्रयोग के लिए एकदम सही।",
-      simpleLabel: "सीधी कीमत:",
-      simpleExplanation:
-        " हर मैसेज का खर्च बराबर है, छोटा हो या लंबा। टोकन गिनने की ज़रूरत नहीं।",
+      simpleLabel: "तय कीमत:",
+      simpleExplanation: " सीधे जवाब में एक रिक्वेस्ट लगती है। मॉडल कोई टूल इस्तेमाल करे, जैसे तस्वीर बनाने के लिए, तो हर स्टेप पर एक रिक्वेस्ट और लगती है।",
     },
     media: {
       sttVariablePrice:
