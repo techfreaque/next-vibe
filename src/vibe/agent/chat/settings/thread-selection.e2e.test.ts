@@ -308,4 +308,78 @@ describe("E2E: per-thread skill selection", () => {
     },
     180_000,
   );
+
+  e2e.it(
+    "holds a message typed before the chat's own model is read, and Stop gives it back",
+    async ({ page, context, baseUrl, loginAs, uniqueEmail, cleanup }) => {
+      const account = await createE2EUser(uniqueEmail("early-send"));
+      cleanup(() => deleteE2EUser(account));
+      await signInAs({ context, baseUrl, loginAs }, account);
+      await suppressOnboarding(context);
+      const threadId = await seedThread(account, {
+        rootFolderId: DefaultFolderId.PRIVATE,
+        title: "Synthetic slow chat",
+      });
+      const own = { skill: "researcher", model: ChatModelId.KIMI_K3 };
+      await db
+        .update(chatThreads)
+        .set({ defaultSkill: own.skill, defaultModel: own.model })
+        .where(eq(chatThreads.id, threadId));
+
+      let streams = 0;
+      await context.route(
+        (url) => url.pathname.endsWith(STREAM_PATH),
+        (route) => {
+          streams += 1;
+          return route.abort();
+        },
+      );
+      const asked = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      await context.route(
+        (url) => url.pathname.endsWith(`/chat/threads/${threadId}`),
+        async (route) => {
+          asked.resolve();
+          await release.promise;
+          await route.continue();
+        },
+      );
+      await page.goto(
+        `${baseUrl}/${defaultLocale}/threads/private/${threadId}`,
+      );
+      await asked.promise;
+
+      const sent = page.waitForEvent("requestfailed", {
+        predicate: (request) =>
+          new URL(request.url()).pathname.endsWith(STREAM_PATH) &&
+          request.method() === "POST",
+      });
+      const input = page
+        .locator(`${getTourSelector(TOUR_DATA_ATTRS.CHAT_INPUT)} textarea`)
+        .first();
+      await input.fill("Synthetic early message");
+      await input.press("Enter");
+      await page.waitForTimeout(1_500);
+      await page.screenshot({ path: ".tmp/e2e/early-send.png" });
+      expect(await page.getByText("No model selected").count()).toBe(0);
+      expect(streams).toBe(0);
+
+      // Stop answers at once, holds it back and gives the text back.
+      await page.getByRole("button", { name: "Stop" }).first().click();
+      await page.waitForFunction(
+        (selector) =>
+          document.querySelector<HTMLTextAreaElement>(selector)?.value ===
+          "Synthetic early message",
+        `${getTourSelector(TOUR_DATA_ATTRS.CHAT_INPUT)} textarea`,
+      );
+      expect(streams).toBe(0);
+
+      // Sent again, still too early: it goes out once the model is known.
+      await input.press("Enter");
+      await page.waitForTimeout(500);
+      expect(streams).toBe(0);
+      release.resolve();
+      expect(streamSelection.parse((await sent).postDataJSON())).toEqual(own);
+    },
+  );
 });

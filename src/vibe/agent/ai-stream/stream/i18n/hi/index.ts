@@ -824,8 +824,7 @@ export const translations: typeof enTranslations = {
     },
     noModel: {
       title: "कोई मॉडल नहीं चुना",
-      description:
-        "पहले कोई मॉडल चुनें। कोई सूची में नहीं? अपने प्रोवाइडर की API key जाँचें।",
+      description: "मैसेज बॉक्स में कोई मॉडल चुनें और फिर से कोशिश करें।",
     },
     keyboardShortcuts: {
       enter: "Enter",

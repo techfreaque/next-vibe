@@ -841,7 +841,7 @@ export const translations: typeof enTranslations = {
     noModel: {
       title: "Kein Modell gewählt",
       description:
-        "Wähle zuerst ein Modell. Keins verfügbar? Prüfe deine Provider-API-Schlüssel.",
+        "Wähle im Eingabefeld ein Modell aus und versuche es dann noch einmal.",
     },
     keyboardShortcuts: {
       enter: "Enter",

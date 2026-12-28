@@ -856,7 +856,7 @@ export const translations: typeof enTranslations = {
     noModel: {
       title: "No se ha seleccionado ningún modelo",
       description:
-        "Elige un modelo primero. ¿Ninguna lista? Comprueba las teclas API de su proveedor.",
+        "Elige un modelo en el cuadro de mensaje y vuelve a intentarlo.",
     },
     keyboardShortcuts: {
       enter: "Entra",

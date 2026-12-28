@@ -842,8 +842,7 @@ export const translations: typeof enTranslations = {
     },
     noModel: {
       title: "Nie je vybraný model",
-      description:
-        "Najprv si vyber model. Ak sa žiadny nezobrazuje, skontroluj kľúče API poskytovateľa.",
+      description: "Vyber si model v poli na správu a skús to znova.",
     },
     keyboardShortcuts: {
       enter: "Enter",

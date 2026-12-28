@@ -39,7 +39,10 @@ import { getChatModelById } from "../../../../../ai-stream/models";
 import { answerAsAI as answerAsAIOp } from "../../../../../ai-stream/stream/hooks/answer-as-ai";
 import { branchMessage as branchMessageOp } from "../../../../../ai-stream/stream/hooks/branch-message";
 import type { SendIdentity } from "../../../../../ai-stream/stream/hooks/given-back";
-import { useChatInputStore } from "../../../../../ai-stream/stream/hooks/input-store";
+import {
+  type PendingSubmission,
+  useChatInputStore,
+} from "../../../../../ai-stream/stream/hooks/input-store";
 import { retryMessage as retryMessageOp } from "../../../../../ai-stream/stream/hooks/retry-message";
 import {
   sendMessage as sendMessageOp,
@@ -247,9 +250,7 @@ export function useMessageOperations(
   deps: MessageOperationsDeps,
 ): MessageOperations {
   const { cancelStream, activeThreadId, currentRootFolderId } = deps;
-  const pendingSelectionSave = useContext(
-    ComposerSelectionContext,
-  )?.pendingSave;
+  const selection = useContext(ComposerSelectionContext);
 
   const user = useWidgetUser();
   const logger = useWidgetLogger();
@@ -306,11 +307,40 @@ export function useMessageOperations(
   // Keep a ref to deps so async callbacks always use the latest values.
   // Prevents stale closures when React batches state updates during navigation.
   const depsRef = useRef(deps);
+  const selectionRef = useRef(selection);
   const deletingMessageIdsRef = useRef<Set<string>>(new Set());
   useLayoutEffect(() => {
     depsRef.current = deps;
+    selectionRef.current = selection;
   });
   const userId = user?.id;
+
+  /**
+   * The model of the next turn, once the chat's own choice is read and a new
+   * pick is saved. Null: the turn does not go out, also because of a Stop.
+   */
+  const modelForTurn = useCallback(
+    async (submission?: PendingSubmission): Promise<ChatModelId | null> => {
+      const threadId = depsRef.current.activeThreadId;
+      const known = selectionRef.current?.whenKnown();
+      await (submission ? Promise.race([known, submission.stopped]) : known);
+      if (
+        submission?.stopRequested ||
+        depsRef.current.activeThreadId !== threadId
+      ) {
+        return null;
+      }
+      if (await selectionRef.current?.pendingSave) {
+        return null;
+      }
+      const { selectedModel } = depsRef.current.settings;
+      if (!selectedModel) {
+        toastNoModel(aiStreamScopedTranslation.scopedT(locale).t);
+      }
+      return selectedModel;
+    },
+    [locale],
+  );
   useEffect(loadChatActions, []);
 
   const sendMessage = useCallback(
@@ -337,31 +367,28 @@ export function useMessageOperations(
         subFolderId: string | null,
       ) => void,
     ): Promise<SendMessageResult> => {
-      // Read latest deps from ref to avoid stale closure values
-      const d = depsRef.current;
+      const pressed = depsRef.current;
       const pendingSubmission = useChatInputStore
         .getState()
         .pendingSubmissions.get(
           getDraftKey(
-            d.activeThreadId,
-            d.currentRootFolderId,
-            d.currentSubFolderId,
+            pressed.activeThreadId,
+            pressed.currentRootFolderId,
+            pressed.currentSubFolderId,
           ),
         );
+      const selectedModel = await modelForTurn(pendingSubmission);
+      if (!selectedModel) {
+        return { success: false, createdThreadId: null };
+      }
+      const d = depsRef.current;
       const { t } = aiStreamScopedTranslation.scopedT(locale);
-      if (!d.settings.selectedModel) {
-        toastNoModel(t);
-        return { success: false, createdThreadId: null };
-      }
-      if (pendingSelectionSave && (await pendingSelectionSave)) {
-        return { success: false, createdThreadId: null };
-      }
       if (
         !passesCreditGuard(
           t,
           creditsTotal,
           creditsFree,
-          d.settings.selectedModel,
+          selectedModel,
           user,
           locale,
           logger,
@@ -379,10 +406,7 @@ export function useMessageOperations(
           currentSubFolderId: d.currentSubFolderId,
           leafMessageId: d.leafMessageId,
           user,
-          settings: {
-            ...d.settings,
-            selectedModel: d.settings.selectedModel,
-          },
+          settings: { ...d.settings, selectedModel },
           favoriteConfig: d.favoriteConfig,
           locale,
         },
@@ -401,7 +425,7 @@ export function useMessageOperations(
       }
       return result;
     },
-    [logger, user, locale, creditsTotal, creditsFree, pendingSelectionSave],
+    [logger, user, locale, creditsTotal, creditsFree, modelForTurn],
   );
 
   const retryMessage = useCallback(
@@ -409,26 +433,23 @@ export function useMessageOperations(
       messageId: string,
       attachments: File[] | undefined,
     ): Promise<void> => {
-      const d = depsRef.current;
-      const { t } = aiStreamScopedTranslation.scopedT(locale);
-      if (!d.settings.selectedModel) {
-        toastNoModel(t);
+      const selectedModel = await modelForTurn();
+      if (!selectedModel) {
         return;
       }
+      const d = depsRef.current;
+      const { t } = aiStreamScopedTranslation.scopedT(locale);
       if (
         !passesCreditGuard(
           t,
           creditsTotal,
           creditsFree,
-          d.settings.selectedModel,
+          selectedModel,
           user,
           locale,
           logger,
         )
       ) {
-        return;
-      }
-      if (pendingSelectionSave && (await pendingSelectionSave)) {
         return;
       }
       await retryMessageOp(messageId, attachments, {
@@ -438,10 +459,7 @@ export function useMessageOperations(
         currentSubFolderId: d.currentSubFolderId,
         activeThreadId: d.activeThreadId,
         user,
-        settings: {
-          ...d.settings,
-          selectedModel: d.settings.selectedModel,
-        },
+        settings: { ...d.settings, selectedModel },
         favoriteConfig: d.favoriteConfig,
         setLeafMessageId,
         getLeafMessageId,
@@ -456,7 +474,7 @@ export function useMessageOperations(
       locale,
       creditsTotal,
       creditsFree,
-      pendingSelectionSave,
+      modelForTurn,
     ],
   );
 
@@ -467,14 +485,11 @@ export function useMessageOperations(
       audioInput: { file: File } | undefined,
       attachments: File[] | undefined,
     ): Promise<boolean> => {
+      const selectedModel = await modelForTurn();
+      if (!selectedModel) {
+        return false;
+      }
       const d = depsRef.current;
-      if (!d.settings.selectedModel) {
-        toastNoModel(aiStreamScopedTranslation.scopedT(locale).t);
-        return false;
-      }
-      if (pendingSelectionSave && (await pendingSelectionSave)) {
-        return false;
-      }
       return await branchMessageOp(
         messageId,
         newContent,
@@ -487,10 +502,7 @@ export function useMessageOperations(
           currentSubFolderId: d.currentSubFolderId,
           activeThreadId: d.activeThreadId,
           user,
-          settings: {
-            ...d.settings,
-            selectedModel: d.settings.selectedModel,
-          },
+          settings: { ...d.settings, selectedModel },
           favoriteConfig: d.favoriteConfig,
           setLeafMessageId,
           getLeafMessageId,
@@ -498,14 +510,7 @@ export function useMessageOperations(
         },
       );
     },
-    [
-      logger,
-      user,
-      setLeafMessageId,
-      getLeafMessageId,
-      locale,
-      pendingSelectionSave,
-    ],
+    [logger, user, setLeafMessageId, getLeafMessageId, locale, modelForTurn],
   );
 
   const answerAsAI = useCallback(
@@ -514,29 +519,23 @@ export function useMessageOperations(
       content: string,
       attachments: File[] | undefined,
     ): Promise<void> => {
+      const selectedModel = await modelForTurn();
+      if (!selectedModel) {
+        return;
+      }
       const d = depsRef.current;
-      if (!d.settings.selectedModel) {
-        toastNoModel(aiStreamScopedTranslation.scopedT(locale).t);
-        return;
-      }
-      if (pendingSelectionSave && (await pendingSelectionSave)) {
-        return;
-      }
       await answerAsAIOp(messageId, content, attachments, {
         logger,
         startStream: d.startStream,
         currentRootFolderId: d.currentRootFolderId,
         currentSubFolderId: d.currentSubFolderId,
         activeThreadId: d.activeThreadId,
-        settings: {
-          ...d.settings,
-          selectedModel: d.settings.selectedModel,
-        },
+        settings: { ...d.settings, selectedModel },
         favoriteConfig: d.favoriteConfig,
         executionContext: { mode: "local" as const },
       });
     },
-    [logger, locale, pendingSelectionSave],
+    [logger, modelForTurn],
   );
 
   const deleteMessage = useCallback(
@@ -813,27 +812,22 @@ export function useMessageOperations(
 
   const stopGeneration = useCallback((): void => {
     logger.debug("Message operations: Stopping generation and TTS playback");
+    const pendingSubmission = useChatInputStore
+      .getState()
+      .pendingSubmissions.get(
+        getDraftKey(
+          activeThreadId,
+          currentRootFolderId,
+          depsRef.current.currentSubFolderId,
+        ),
+      );
+    if (pendingSubmission) {
+      // A message that still waits stays here. The first one of a new thread
+      // may be on its way without an id yet: it cancels itself once it has one.
+      pendingSubmission.stop();
+    }
     if (activeThreadId && activeThreadId !== NEW_MESSAGE_ID) {
       void cancelStream(activeThreadId);
-    } else {
-      const d = depsRef.current;
-      const pendingSubmission = useChatInputStore
-        .getState()
-        .pendingSubmissions.get(
-          getDraftKey(
-            activeThreadId,
-            currentRootFolderId,
-            d.currentSubFolderId,
-          ),
-        );
-      if (pendingSubmission) {
-        // The first send has no real thread id yet. Its own request will cancel
-        // the stream once the new id is available.
-        logger.info(
-          "Message operations: stop pressed before the new thread had an id - cancelling once its stream starts",
-        );
-        pendingSubmission.stopRequested = true;
-      }
     }
     // Otherwise there is no stream on the new-thread page: the button only
     // stopped TTS playback, handled below.

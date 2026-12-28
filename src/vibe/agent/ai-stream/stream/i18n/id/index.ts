@@ -846,8 +846,7 @@ export const translations: typeof enTranslations = {
     },
     noModel: {
       title: "Belum ada model yang dipilih",
-      description:
-        "Pilih model terlebih dahulu. Jika daftar kosong, periksa kunci API penyedia Anda.",
+      description: "Pilih model di kotak pesan, lalu coba lagi.",
     },
     keyboardShortcuts: {
       enter: "Enter",

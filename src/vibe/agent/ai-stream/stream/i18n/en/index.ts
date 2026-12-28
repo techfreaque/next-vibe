@@ -838,8 +838,7 @@ export const translations = {
     },
     noModel: {
       title: "No model selected",
-      description:
-        "Pick a model first. None listed? Check your provider API keys.",
+      description: "Choose a model in the message box, then try again.",
     },
     keyboardShortcuts: {
       enter: "Enter",

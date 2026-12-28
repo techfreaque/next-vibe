@@ -830,8 +830,7 @@ export const translations: typeof enTranslations = {
     },
     noModel: {
       title: "Nie wybrano modelu",
-      description:
-        "Najpierw wybierz model. Brak na liście? Sprawdź klucze API dostawców.",
+      description: "Wybierz model w polu wiadomości i spróbuj jeszcze raz.",
     },
     keyboardShortcuts: {
       enter: "Enter",

@@ -850,7 +850,7 @@ export const translations: typeof enTranslations = {
     noModel: {
       title: "Aucun modèle sélectionné",
       description:
-        "Choisissez d'abord un modèle. Aucun dans la liste ? Vérifiez les clés API de vos fournisseurs.",
+        "Choisissez un modèle dans la zone de message, puis réessayez.",
     },
     keyboardShortcuts: {
       enter: "Entrée",

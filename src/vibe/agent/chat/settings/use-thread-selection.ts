@@ -10,7 +10,7 @@ import { useToast } from "next-vibe/ui/hooks/use-toast";
 import { storage } from "next-vibe/ui/lib/storage";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 
 import type { ChatModelId } from "../../ai-stream/models";
@@ -46,6 +46,11 @@ export interface ComposerSelectionScope {
   selection: ChatSelection;
   ready: boolean;
   pendingSave: Promise<ErrorResponseType | null> | undefined;
+  /**
+   * Resolves once the thread's own choice is read. Until then `selection`
+   * holds no model, which does not mean that none was picked.
+   */
+  whenKnown: () => Promise<void>;
   select: (selection: ChatSelection) => Promise<ErrorResponseType | null>;
   selectFavorite: (favorite: {
     id: string;
@@ -214,6 +219,27 @@ export function useThreadSelection(params: {
         messages.isLoadingFresh ||
         favoritesEndpoint.read?.isLoadingFresh)) ||
     (!!localKey && local === undefined);
+  const isWaiting = useRef(waiting);
+  const onKnown = useRef<(() => void)[]>([]);
+  useEffect(() => {
+    isWaiting.current = waiting;
+    if (!waiting) {
+      for (const resolve of onKnown.current.splice(0)) {
+        resolve();
+      }
+    }
+  }, [waiting]);
+  const whenKnown = useCallback(
+    (): Promise<void> =>
+      new Promise((resolve) => {
+        if (isWaiting.current) {
+          onKnown.current.push(resolve);
+        } else {
+          resolve();
+        }
+      }),
+    [],
+  );
   const unreadLegacy = legacy && messages?.response?.success === false;
   const selection =
     pending?.selection ??
@@ -335,6 +361,7 @@ export function useThreadSelection(params: {
         selection,
         ready: !waiting && !provisional && !pending,
         pendingSave: pending?.save,
+        whenKnown,
         select,
         selectFavorite,
       }
