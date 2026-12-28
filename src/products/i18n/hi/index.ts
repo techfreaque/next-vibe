@@ -53,14 +53,14 @@ export const translations: typeof enTranslations = {
   subscription: {
     name: "Starter",
     description:
-      "सभी {{modelCount}} AI मॉडल के साथ हर महीने {{subCredits}} क्रेडिट",
+      "सभी {{modelCount}} चैट मॉडल के साथ हर महीने {{subCredits}} क्रेडिट",
     longDescription:
-      "सभी {{modelCount}} अनसेंसर्ड AI मॉडल के लिए {{subCredits}} क्रेडिट का मंथली सब्सक्रिप्शन",
+      "सभी {{modelCount}} चैट मॉडल के लिए {{subCredits}} क्रेडिट का मंथली सब्सक्रिप्शन",
     price: "मंथली सब्सक्रिप्शन की कीमत",
     cta: "अभी सब्सक्राइब करें",
     features: {
       credits: "हर महीने {{subCredits}} क्रेडिट",
-      allModels: "सभी {{modelCount}} AI मॉडल",
+      allModels: "सभी {{modelCount}} चैट मॉडल",
       allFeatures: "सारे फ़ीचर शामिल",
       cancel: "कभी भी रद्द करें",
     },
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
       "प्लान रिन्यू होने से पहले क्रेडिट कम पड़ गए? पैक जोड़ें। पैक आपके मंथली क्रेडिट के ऊपर जुड़ते हैं और कभी एक्सपायर नहीं होते।",
     features: {
       credits: "हर पैक में {{packCredits}} क्रेडिट",
-      allModels: "सभी {{modelCount}} AI मॉडल शामिल",
+      allModels: "सभी {{modelCount}} चैट मॉडल शामिल",
       allFeatures: "सारे फ़ीचर शामिल",
       multiple: "कई पैक खरीदें",
       permanent: "क्रेडिट कभी एक्सपायर नहीं होते",

@@ -607,7 +607,7 @@ export const translations: typeof enTranslations = {
       sessionsHint: "Lihat semua perangkat dan keluarkan perangkat dari akun",
       apiKeys: "Kunci API",
       apiKeysHint:
-        "{{modelCount}} model untuk kode Anda, Codex, atau Claude Code",
+        "{{modelCount}} model chat untuk kode Anda, Codex, atau Claude Code",
       exportData: "Ekspor data saya",
       exportDataHint: "Unduh salinan semua data yang kami simpan tentang Anda",
       importChats: "Impor obrolan ChatGPT dan Claude",

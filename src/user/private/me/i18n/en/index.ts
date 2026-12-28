@@ -593,7 +593,8 @@ export const translations = {
       off: "Off",
       sessionsHint: "See every device and sign them out",
       apiKeys: "API keys",
-      apiKeysHint: "{{modelCount}} models in your code, Codex or Claude Code",
+      apiKeysHint:
+        "{{modelCount}} chat models in your code, Codex or Claude Code",
       exportData: "Export my data",
       exportDataHint: "Download a copy of everything we hold about you",
       importChats: "Import ChatGPT and Claude chats",

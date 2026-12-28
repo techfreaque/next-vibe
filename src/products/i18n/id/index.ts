@@ -53,14 +53,14 @@ export const translations: typeof enTranslations = {
   subscription: {
     name: "Starter",
     description:
-      "{{subCredits}} kredit per bulan untuk semua {{modelCount}} model AI",
+      "{{subCredits}} kredit per bulan untuk semua {{modelCount}} model chat",
     longDescription:
-      "Langganan bulanan dengan {{subCredits}} kredit untuk semua {{modelCount}} model AI tanpa sensor",
+      "Langganan bulanan dengan {{subCredits}} kredit untuk semua {{modelCount}} model chat",
     price: "Harga langganan bulanan",
     cta: "Mulai berlangganan",
     features: {
       credits: "{{subCredits}} kredit per bulan",
-      allModels: "Semua {{modelCount}} model AI",
+      allModels: "Semua {{modelCount}} model chat",
       allFeatures: "Termasuk semua fitur",
       cancel: "Batalkan kapan saja",
     },
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
       "Kredit hampir habis sebelum paket diperpanjang? Tambah paket kredit. Kredit ini menambah jatah bulanan Anda dan berlaku tanpa batas waktu.",
     features: {
       credits: "{{packCredits}} kredit per paket",
-      allModels: "Akses ke semua {{modelCount}} model AI",
+      allModels: "Akses ke semua {{modelCount}} model chat",
       allFeatures: "Termasuk semua fitur",
       multiple: "Bisa beli beberapa paket",
       permanent: "Kredit berlaku tanpa batas waktu",

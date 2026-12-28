@@ -18,7 +18,7 @@ export const translations = {
     back: "Back",
     loading: "Loading API keys…",
     intro:
-      "Call {{modelCount}} models from your code and your coding agent. OpenAI and Anthropic formats. Billed against your credits at the same price as chat.",
+      "Call {{modelCount}} chat models from your code and your coding agent. OpenAI and Anthropic formats. Billed against your credits at the same price as chat.",
     baseUrlTitle: "Base URL",
     baseUrlHint: "OpenAI SDKs, Codex, OpenCode, Continue, Aider, Cline.",
     anthropicBaseUrlTitle: "Anthropic base URL",

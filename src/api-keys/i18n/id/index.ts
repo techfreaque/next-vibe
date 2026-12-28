@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     back: "Kembali",
     loading: "Memuat kunci API…",
     intro:
-      "Panggil {{modelCount}} model dari kode atau agen coding Anda. Mendukung format OpenAI dan Anthropic, dengan tarif kredit yang sama seperti di chat.",
+      "Panggil {{modelCount}} model chat dari kode atau agen coding Anda. Mendukung format OpenAI dan Anthropic, dengan tarif kredit yang sama seperti di chat.",
     baseUrlTitle: "URL dasar",
     baseUrlHint: "SDK OpenAI, Codex, OpenCode, Continue, Aider, Cline.",
     anthropicBaseUrlTitle: "URL dasar Anthropic",

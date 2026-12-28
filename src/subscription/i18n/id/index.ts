@@ -646,13 +646,13 @@ export const translations: typeof enTranslations = {
       headline: "Langganan aktif. Bebas mengobrol tanpa sensor.",
       subject: "Langganan {{appName}} Anda sudah aktif",
       previewText:
-        "{{privateName}}, langganan sudah aktif. {{subscriptionCredits}} kredit per bulan, {{modelCount}} model, tanpa batasan.",
+        "{{privateName}}, langganan sudah aktif. {{subscriptionCredits}} kredit per bulan, {{modelCount}} model chat, tanpa batasan.",
       activeBadge: "Aktif",
       greeting: "Halo, {{privateName}}!",
       intro:
-        "Langganan {{appName}} Anda sudah aktif. Mulai sekarang semua {{modelCount}} model AI bisa Anda pakai.",
+        "Langganan {{appName}} Anda sudah aktif. Mulai sekarang semua {{modelCount}} model chat bisa Anda pakai.",
       models: {
-        title: "{{modelCount}} model AI dalam tiga kategori",
+        title: "{{modelCount}} model chat dalam tiga kategori",
         sample: "Sebagian model yang tersedia:",
         mainstream: "Arus utama",
         mainstreamHint: "Model AI dari penyedia ternama.",

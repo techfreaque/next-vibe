@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     back: "Wstecz",
     loading: "Wczytywanie kluczy API…",
     intro:
-      "{{modelCount}} modeli w twoim kodzie i w twoim agencie kodującym. Format OpenAI i Anthropic. Rozliczane z twoich kredytów, w tej samej cenie co czat.",
+      "{{modelCount}} modeli do czatu w twoim kodzie i w twoim agencie kodującym. Format OpenAI i Anthropic. Rozliczane z twoich kredytów, w tej samej cenie co czat.",
     baseUrlTitle: "Adres bazowy",
     baseUrlHint: "SDK OpenAI, Codex, OpenCode, Continue, Aider, Cline.",
     anthropicBaseUrlTitle: "Adres bazowy Anthropic",

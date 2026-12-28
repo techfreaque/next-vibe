@@ -645,13 +645,13 @@ export const translations: typeof enTranslations = {
       headline: "Jesteś w środku. Bez cenzury, bez wykładów.",
       subject: "Twoja subskrypcja {{appName}} jest aktywna",
       previewText:
-        "{{privateName}}, jesteś live. {{subscriptionCredits}} kredytów/miesiąc, {{modelCount}} modeli, zero ograniczeń.",
+        "{{privateName}}, jesteś live. {{subscriptionCredits}} kredytów/miesiąc, {{modelCount}} modeli do czatu, zero ograniczeń.",
       activeBadge: "Aktywna",
       greeting: "Hej {{privateName}},",
       intro:
-        "Twoja subskrypcja {{appName}} jest aktywna. Od teraz masz do dyspozycji wszystkie {{modelCount}} modeli AI.",
+        "Twoja subskrypcja {{appName}} jest aktywna. Od teraz masz do dyspozycji wszystkie {{modelCount}} modeli do czatu.",
       models: {
-        title: "{{modelCount}} modeli AI w trzech kategoriach",
+        title: "{{modelCount}} modeli do czatu w trzech kategoriach",
         sample: "Wybrane z dostępnych modeli:",
         mainstream: "Główny nurt",
         mainstreamHint: "Modele AI znanych dostawców.",

@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     back: "Retour",
     loading: "Chargement des clés API…",
     intro:
-      "Appelez {{modelCount}} modèles depuis votre code et votre agent de code. Formats OpenAI et Anthropic. Facturé sur vos crédits, au même prix que le chat.",
+      "Appelez {{modelCount}} modèles de chat depuis votre code et votre agent de code. Formats OpenAI et Anthropic. Facturé sur vos crédits, au même prix que le chat.",
     baseUrlTitle: "URL de base",
     baseUrlHint: "SDK OpenAI, Codex, OpenCode, Continue, Aider, Cline.",
     anthropicBaseUrlTitle: "URL de base Anthropic",

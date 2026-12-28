@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     back: "वापस",
     loading: "API कीज़ लोड हो रही हैं…",
     intro:
-      "अपने कोड और कोडिंग एजेंट से {{modelCount}} मॉडल कॉल करें। OpenAI और Anthropic फ़ॉर्मैट। चैट वाली कीमत पर आपके क्रेडिट से बिल होता है।",
+      "अपने कोड और कोडिंग एजेंट से {{modelCount}} चैट मॉडल कॉल करें। OpenAI और Anthropic फ़ॉर्मैट। चैट वाली कीमत पर आपके क्रेडिट से बिल होता है।",
     baseUrlTitle: "बेस URL",
     baseUrlHint: "OpenAI SDKs, Codex, OpenCode, Continue, Aider, Cline।",
     anthropicBaseUrlTitle: "Anthropic बेस URL",

@@ -607,7 +607,7 @@ export const translations: typeof enTranslations = {
       sessionsHint: "Alle Geräte sehen und abmelden",
       apiKeys: "API-Schlüssel",
       apiKeysHint:
-        "{{modelCount}} Modelle in deinem Code, Codex oder Claude Code",
+        "{{modelCount}} Chat-Modelle in deinem Code, Codex oder Claude Code",
       exportData: "Meine Daten exportieren",
       exportDataHint:
         "Lade eine Kopie aller Daten herunter, die wir über dich speichern",

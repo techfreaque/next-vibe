@@ -650,13 +650,13 @@ export const translations: typeof enTranslations = {
       headline: "Tudo pronto. Sem censura e sem sermão.",
       subject: "Sua assinatura do {{appName}} está ativa",
       previewText:
-        "Tudo pronto, {{privateName}}. São {{subscriptionCredits}} créditos por mês, {{modelCount}} modelos e zero restrições.",
+        "Tudo pronto, {{privateName}}. São {{subscriptionCredits}} créditos por mês, {{modelCount}} modelos de chat e zero restrições.",
       activeBadge: "Ativa",
       greeting: "Oi, {{privateName}},",
       intro:
-        "Sua assinatura do {{appName}} está ativa. Desde já, todos os {{modelCount}} modelos de IA estão à sua disposição.",
+        "Sua assinatura do {{appName}} está ativa. Desde já, todos os {{modelCount}} modelos de chat estão à sua disposição.",
       models: {
-        title: "{{modelCount}} modelos de IA em três categorias",
+        title: "{{modelCount}} modelos de chat em três categorias",
         sample: "Uma seleção dos modelos disponíveis:",
         mainstream: "Convencionais",
         mainstreamHint: "Modelos de IA de fornecedores conhecidos.",

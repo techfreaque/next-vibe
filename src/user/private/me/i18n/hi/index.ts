@@ -592,7 +592,7 @@ export const translations: typeof enTranslations = {
       off: "बंद",
       sessionsHint: "हर डिवाइस देखें और उन्हें साइन आउट करें",
       apiKeys: "API keys",
-      apiKeysHint: "आपके कोड, Codex या Claude Code में {{modelCount}} मॉडल",
+      apiKeysHint: "आपके कोड, Codex या Claude Code में {{modelCount}} चैट मॉडल",
       exportData: "मेरा डेटा एक्सपोर्ट करें",
       exportDataHint: "हमारे पास आपका जो भी डेटा है उसकी कॉपी डाउनलोड करें",
       importChats: "ChatGPT और Claude चैट इम्पोर्ट करें",

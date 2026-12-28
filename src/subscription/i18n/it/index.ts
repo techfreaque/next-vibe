@@ -651,13 +651,13 @@ export const translations: typeof enTranslations = {
       headline: "Ci sei. Senza censura, zero prediche.",
       subject: "Il tuo abbonamento a {{appName}} è attivo",
       previewText:
-        "{{privateName}}, ci sei. {{subscriptionCredits}} crediti al mese, {{modelCount}} modelli, zero restrizioni.",
+        "{{privateName}}, ci sei. {{subscriptionCredits}} crediti al mese, {{modelCount}} modelli di chat, zero restrizioni.",
       activeBadge: "Attivo",
       greeting: "Ciao {{privateName}},",
       intro:
-        "Il tuo abbonamento a {{appName}} è attivo. Da subito hai a disposizione tutti i {{modelCount}} modelli di IA.",
+        "Il tuo abbonamento a {{appName}} è attivo. Da subito hai a disposizione tutti i {{modelCount}} modelli di chat.",
       models: {
-        title: "{{modelCount}} modelli di IA in tre categorie",
+        title: "{{modelCount}} modelli di chat in tre categorie",
         sample: "Una selezione dei modelli disponibili:",
         mainstream: "Mainstream",
         mainstreamHint: "Modelli di IA di fornitori noti.",

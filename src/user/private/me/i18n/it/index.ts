@@ -609,7 +609,8 @@ export const translations: typeof enTranslations = {
       off: "Disattivati",
       sessionsHint: "Vedere ogni dispositivo e firmarli",
       apiKeys: "chiavi API",
-      apiKeysHint: "Modelli {{modelCount}} nel codice, Codex o Claude",
+      apiKeysHint:
+        "{{modelCount}} modelli di chat nel tuo codice, in Codex o in Claude Code",
       exportData: "Esporta i miei dati",
       exportDataHint: "Scarica una copia di tutto ciò che teniamo",
       importChats: "Importa chat da ChatGPT e Claude",

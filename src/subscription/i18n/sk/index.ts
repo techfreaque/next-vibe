@@ -646,13 +646,13 @@ export const translations: typeof enTranslations = {
       headline: "Predplatné je aktívne. Bez cenzúry, bez poučovania.",
       subject: "Tvoje predplatné {{appName}} je aktívne",
       previewText:
-        "{{privateName}}, predplatné je aktívne. Mesačné kredity: {{subscriptionCredits}}. Počet modelov: {{modelCount}}. Prístup bez obmedzení.",
+        "{{privateName}}, predplatné je aktívne. Mesačné kredity: {{subscriptionCredits}}. Počet četových modelov: {{modelCount}}. Prístup bez obmedzení.",
       activeBadge: "Aktívne",
       greeting: "Ahoj, {{privateName}},",
       intro:
-        "Tvoje predplatné {{appName}} je aktívne. Odteraz máš k dispozícii všetkých {{modelCount}} AI modelov.",
+        "Tvoje predplatné {{appName}} je aktívne. Odteraz máš k dispozícii všetkých {{modelCount}} četových modelov.",
       models: {
-        title: "{{modelCount}} AI modelov v troch kategóriách",
+        title: "{{modelCount}} četových modelov v troch kategóriách",
         sample: "Výber z dostupných modelov:",
         mainstream: "Bežné",
         mainstreamHint: "AI modely známych poskytovateľov.",

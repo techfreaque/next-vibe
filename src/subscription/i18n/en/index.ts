@@ -640,13 +640,13 @@ export const translations = {
       headline: "You're in. Uncensored, no lectures.",
       subject: "Your {{appName}} subscription is active",
       previewText:
-        "{{privateName}}, you're live. {{subscriptionCredits}} credits/month, {{modelCount}} models, zero restrictions.",
+        "{{privateName}}, you're live. {{subscriptionCredits}} credits/month, {{modelCount}} chat models, zero restrictions.",
       activeBadge: "Active",
       greeting: "Hey {{privateName}},",
       intro:
-        "Your {{appName}} subscription is active. All {{modelCount}} AI models are yours from now on.",
+        "Your {{appName}} subscription is active. All {{modelCount}} chat models are yours from now on.",
       models: {
-        title: "{{modelCount}} AI models in three categories",
+        title: "{{modelCount}} chat models in three categories",
         sample: "A selection of the available models:",
         mainstream: "Mainstream",
         mainstreamHint: "AI models from well-known providers.",

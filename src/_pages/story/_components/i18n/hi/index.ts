@@ -719,7 +719,7 @@ export const translations: typeof enTranslations = {
     },
     tagline: "चैट करें, बनाएँ, जुड़ें। टेक्स्ट, इमेज, वीडियो और म्यूज़िक।",
     privacyTagline:
-      "प्राइवेसी पहले रखने वाला AI, चैट, इमेज, वीडियो और म्यूज़िक के लिए {{modelCount}} मॉडल के साथ।",
+      "प्राइवेसी पहले। {{modelCount}} चैट मॉडल, साथ में इमेज, वीडियो और म्यूज़िक।",
     platform: {
       title: "प्लेटफ़ॉर्म",
       features: "फ़ीचर्स",

@@ -7,7 +7,7 @@
  * models/models.ts exports base types & utilities (ApiProvider, calculateCreditCost, …).
  * Each domain's models.ts (ai-stream, image-generation, …) imports those base types.
  * This file imports the built option lists from every domain and re-exports
- * aggregate helpers (getModelCost, getAvailableModelCount, …).
+ * aggregate helpers (getModelCost, getAvailableChatModelCount, …).
  */
 
 import {
@@ -172,32 +172,6 @@ export function getModelCost(
     cachedInputTokens,
     cacheWriteTokens,
   );
-}
-
-/**
- * Counts every model definition across all modalities (chat, image, video,
- * music, TTS, STT). Not a user-facing figure: public "N models" copy uses
- * {@link getAvailableChatModelCount}.
- */
-export function getAvailableModelCount(
-  isAdmin: boolean,
-  availability: AgentEnvAvailability,
-): number {
-  return allModelDefinitions.filter((def) => {
-    const visibleProviders = isAdmin
-      ? def.providers
-      : def.providers.filter((p) => !p.adminOnly);
-    if (visibleProviders.length === 0) {
-      return false;
-    }
-    if (isAdmin) {
-      return true;
-    }
-    return visibleProviders.some((p) => {
-      const option = allModelOptions.find((m) => m.id === p.id);
-      return option ? isModelProviderAvailable(option, availability) : false;
-    });
-  }).length;
 }
 
 export function getAvailableProviderCount(

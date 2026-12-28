@@ -733,7 +733,7 @@ export const translations: typeof enTranslations = {
     },
     tagline: "Converse, crie, conecte. Texto, imagens, vídeo e música.",
     privacyTagline:
-      "IA com privacidade em primeiro lugar e {{modelCount}} modelos para chat, imagens, vídeo e música.",
+      "IA com foco na privacidade: {{modelCount}} modelos de chat, além de imagens, vídeo e música.",
     platform: {
       title: "Plataforma",
       features: "Recursos",

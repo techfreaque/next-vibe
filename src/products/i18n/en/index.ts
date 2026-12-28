@@ -51,14 +51,14 @@ export const translations = {
   subscription: {
     name: "Starter",
     description:
-      "{{subCredits}} credits per month with all {{modelCount}} AI models",
+      "{{subCredits}} credits per month with all {{modelCount}} chat models",
     longDescription:
-      "Monthly subscription with {{subCredits}} credits for all {{modelCount}} uncensored AI models",
+      "Monthly subscription with {{subCredits}} credits for all {{modelCount}} chat models",
     price: "Monthly subscription pricing",
     cta: "Subscribe now",
     features: {
       credits: "{{subCredits}} credits per month",
-      allModels: "All {{modelCount}} AI models",
+      allModels: "All {{modelCount}} chat models",
       allFeatures: "All features included",
       cancel: "Cancel anytime",
     },
@@ -84,7 +84,7 @@ export const translations = {
       "Run low before your plan renews? Add a pack. Packs stack on top of your monthly credits and never expire.",
     features: {
       credits: "{{packCredits}} credits per pack",
-      allModels: "All {{modelCount}} AI models included",
+      allModels: "All {{modelCount}} chat models included",
       allFeatures: "All features included",
       multiple: "Buy multiple packs",
       permanent: "Credits never expire",

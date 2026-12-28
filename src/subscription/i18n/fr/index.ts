@@ -653,13 +653,13 @@ export const translations: typeof enTranslations = {
       headline: "C'est parti. Sans censure, sans sermons.",
       subject: "Votre abonnement {{appName}} est actif",
       previewText:
-        "{{privateName}}, c'est activé. {{subscriptionCredits}} crédits/mois, {{modelCount}} modèles, zéro restriction.",
+        "{{privateName}}, c'est activé. {{subscriptionCredits}} crédits/mois, {{modelCount}} modèles de chat, zéro restriction.",
       activeBadge: "Actif",
       greeting: "Bonjour {{privateName}},",
       intro:
-        "Votre abonnement {{appName}} est actif. Les {{modelCount}} modèles d'IA sont à votre disposition dès maintenant.",
+        "Votre abonnement {{appName}} est actif. Les {{modelCount}} modèles de chat sont à votre disposition dès maintenant.",
       models: {
-        title: "{{modelCount}} modèles d'IA en trois catégories",
+        title: "{{modelCount}} modèles de chat en trois catégories",
         sample: "Une sélection des modèles disponibles :",
         mainstream: "Grand public",
         mainstreamHint: "Modèles d'IA de fournisseurs connus.",

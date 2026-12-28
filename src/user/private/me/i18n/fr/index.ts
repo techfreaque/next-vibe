@@ -613,7 +613,7 @@ export const translations: typeof enTranslations = {
       sessionsHint: "Voir tous les appareils et les déconnecter",
       apiKeys: "Clés API",
       apiKeysHint:
-        "{{modelCount}} modèles dans votre code, Codex ou Claude Code",
+        "{{modelCount}} modèles de chat dans votre code, Codex ou Claude Code",
       exportData: "Exporter mes données",
       exportDataHint:
         "Télécharger une copie de tout ce que nous détenons sur vous",

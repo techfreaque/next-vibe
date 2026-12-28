@@ -613,13 +613,13 @@ export const translations: typeof enTranslations = {
       headline: "आप अंदर हैं। अनसेंसर्ड, कोई लेक्चर नहीं।",
       subject: "आपका {{appName}} सब्सक्रिप्शन एक्टिव है",
       previewText:
-        "{{privateName}}, आप लाइव हैं। {{subscriptionCredits}} क्रेडिट/माह, {{modelCount}} मॉडल, कोई पाबंदी नहीं।",
+        "{{privateName}}, आप लाइव हैं। {{subscriptionCredits}} क्रेडिट/माह, {{modelCount}} चैट मॉडल, कोई पाबंदी नहीं।",
       activeBadge: "एक्टिव",
       greeting: "हैलो {{privateName}},",
       intro:
-        "आपकी {{appName}} सदस्यता चालू है। अब से सभी {{modelCount}} AI मॉडल आपके लिए उपलब्ध हैं।",
+        "आपकी {{appName}} सदस्यता चालू है। अब से सभी {{modelCount}} चैट मॉडल आपके लिए उपलब्ध हैं।",
       models: {
-        title: "{{modelCount}} AI मॉडल, तीन श्रेणियों में",
+        title: "{{modelCount}} चैट मॉडल, तीन श्रेणियों में",
         sample: "उपलब्ध मॉडलों में से कुछ:",
         mainstream: "मेनस्ट्रीम",
         mainstreamHint: "जाने-माने प्रदाताओं के AI मॉडल।",

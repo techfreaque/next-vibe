@@ -644,13 +644,13 @@ export const translations: typeof enTranslations = {
       headline: "Ya tienes acceso. Sin censura, sin sermones.",
       subject: "Tu suscripción a {{appName}} está activa",
       previewText:
-        "{{privateName}}, ya tienes acceso. {{subscriptionCredits}} créditos al mes, {{modelCount}} modelos, cero restricciones.",
+        "{{privateName}}, ya tienes acceso. {{subscriptionCredits}} créditos al mes, {{modelCount}} modelos de chat, cero restricciones.",
       activeBadge: "Activa",
       greeting: "Hola, {{privateName}}:",
       intro:
-        "Tu suscripción a {{appName}} está activa. Desde ahora tienes los {{modelCount}} modelos de IA a tu disposición.",
+        "Tu suscripción a {{appName}} está activa. Desde ahora tienes los {{modelCount}} modelos de chat a tu disposición.",
       models: {
-        title: "{{modelCount}} modelos de IA en tres categorías",
+        title: "{{modelCount}} modelos de chat en tres categorías",
         sample: "Una selección de los modelos disponibles:",
         mainstream: "Convencional",
         mainstreamHint: "Modelos de IA de proveedores conocidos.",

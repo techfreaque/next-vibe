@@ -725,7 +725,7 @@ export const translations = {
     },
     tagline: "Chat, create, connect. Text, images, video and music.",
     privacyTagline:
-      "Privacy-first AI with {{modelCount}} models for chat, images, video and music.",
+      "Privacy-first AI with {{modelCount}} chat models, plus images, video and music.",
     platform: {
       title: "Platform",
       features: "Features",

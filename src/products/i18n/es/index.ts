@@ -53,14 +53,14 @@ export const translations: typeof enTranslations = {
   subscription: {
     name: "Starter",
     description:
-      "{{subCredits}} créditos al mes para usar con los {{modelCount}} modelos de IA",
+      "{{subCredits}} créditos al mes para usar con los {{modelCount}} modelos de chat",
     longDescription:
-      "Suscripción mensual con {{subCredits}} créditos para los {{modelCount}} modelos de IA sin censura",
+      "Suscripción mensual con {{subCredits}} créditos para los {{modelCount}} modelos de chat",
     price: "Precio de la suscripción mensual",
     cta: "Suscribirme",
     features: {
       credits: "{{subCredits}} créditos al mes",
-      allModels: "Los {{modelCount}} modelos de IA",
+      allModels: "Los {{modelCount}} modelos de chat",
       allFeatures: "Todas las funciones incluidas",
       cancel: "Cancela cuando quieras",
     },
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
       "¿Te quedan pocos créditos antes de renovar? Añade un paquete. Los créditos se suman a los de tu plan mensual y nunca vencen.",
     features: {
       credits: "{{packCredits}} créditos por paquete",
-      allModels: "Incluye los {{modelCount}} modelos de IA",
+      allModels: "Incluye los {{modelCount}} modelos de chat",
       allFeatures: "Todas las funciones incluidas",
       multiple: "Compra varios paquetes",
       permanent: "Los créditos nunca vencen",

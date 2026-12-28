@@ -653,13 +653,13 @@ export const translations: typeof enTranslations = {
       headline: "Du bist dabei. Unzensiert, ohne Belehrungen.",
       subject: "Dein {{appName}}-Abo ist aktiv. Unzensiert. Ohne Belehrungen.",
       previewText:
-        "{{privateName}}, du bist live. {{subscriptionCredits}} Credits/Monat, {{modelCount}} Modelle, null Einschränkungen.",
+        "{{privateName}}, du bist live. {{subscriptionCredits}} Credits/Monat, {{modelCount}} Chat-Modelle, null Einschränkungen.",
       activeBadge: "Abo aktiv",
       greeting: "Hallo {{privateName}},",
       intro:
-        "Dein {{appName}}-Abo ist aktiv. Ab sofort stehen dir alle {{modelCount}} KI-Modelle zur Verfügung.",
+        "Dein {{appName}}-Abo ist aktiv. Ab sofort stehen dir alle {{modelCount}} Chat-Modelle zur Verfügung.",
       models: {
-        title: "{{modelCount}} KI-Modelle aus drei Kategorien",
+        title: "{{modelCount}} Chat-Modelle aus drei Kategorien",
         sample: "Eine Auswahl der verfügbaren Modelle:",
         mainstream: "Mainstream",
         mainstreamHint: "KI-Modelle bekannter Anbieter.",

@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     back: "Späť",
     loading: "Načítavajú sa kľúče API…",
     intro:
-      "Volaj modely ({{modelCount}}) zo svojho kódu alebo programovacieho agenta. Použi formát OpenAI či Anthropic. Z kreditov sa odpočíta rovnaká cena ako v chate.",
+      "Volaj četové modely ({{modelCount}}) zo svojho kódu alebo programovacieho agenta. Použi formát OpenAI či Anthropic. Z kreditov sa odpočíta rovnaká cena ako v chate.",
     baseUrlTitle: "Základná adresa URL",
     baseUrlHint: "SDK od OpenAI, Codex, OpenCode, Continue, Aider a Cline.",
     anthropicBaseUrlTitle: "Základná adresa URL pre Anthropic",

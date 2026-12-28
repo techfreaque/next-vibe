@@ -737,7 +737,7 @@ export const translations: typeof enTranslations = {
     },
     tagline: "Parla e crea. Testo, immagini, video e musica.",
     privacyTagline:
-      "AI che mette la privacy al primo posto, con {{modelCount}} modelli per chat, immagini, video e musica.",
+      "IA che tutela la privacy: {{modelCount}} modelli di chat, oltre a immagini, video e musica.",
     platform: {
       title: "Piattaforma",
       features: "Funzionalità",

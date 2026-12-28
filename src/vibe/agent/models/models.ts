@@ -2384,7 +2384,7 @@ export function isProviderSellable(
   return getProviderPrice(p) > 0;
 }
 
-// Cross-domain aggregates (getModelDisplayName, getAvailableModelCount, etc.)
+// Cross-domain aggregates (getModelDisplayName, getAvailableChatModelCount, etc.)
 // live in ./all-models.ts to break the circular dependency with domain models files.
 
 // ============================================================

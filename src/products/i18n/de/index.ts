@@ -54,14 +54,14 @@ export const translations: typeof enTranslations = {
   subscription: {
     name: "Starter",
     description:
-      "{{subCredits}} Credits pro Monat mit allen {{modelCount}} KI-Modellen",
+      "{{subCredits}} Credits pro Monat mit allen {{modelCount}} Chat-Modellen",
     longDescription:
-      "Monatsabonnement mit {{subCredits}} Credits für alle {{modelCount}} unzensierten KI-Modellen",
+      "Monatsabo mit {{subCredits}} Credits für alle {{modelCount}} Chat-Modelle",
     price: "Monatliche Abonnementpreise",
     cta: "Jetzt abonnieren",
     features: {
       credits: "{{subCredits}} Credits pro Monat",
-      allModels: "Alle {{modelCount}} KI-Modelle",
+      allModels: "Alle {{modelCount}} Chat-Modelle",
       allFeatures: "Alle Funktionen enthalten",
       cancel: "Jederzeit kündbar",
     },
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
       "Credits knapp vor der Verlängerung? Paket dazu. Pakete kommen zu deinen Monats-Credits hinzu und laufen nie ab.",
     features: {
       credits: "{{packCredits}} Credits pro Paket",
-      allModels: "Alle {{modelCount}} KI-Modelle enthalten",
+      allModels: "Alle {{modelCount}} Chat-Modelle enthalten",
       allFeatures: "Alle Funktionen enthalten",
       multiple: "Mehrere Pakete kaufen",
       permanent: "Credits laufen nie ab",
