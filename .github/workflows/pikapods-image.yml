@@ -66,12 +66,7 @@ jobs:
             --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
             --label "org.opencontainers.image.version=${IMAGE##*:}" .
       - name: Check image size, port, and volume
-        run: |
-          bytes=$(docker image inspect -f '{{.Size}}' "$IMAGE")
-          echo "Uncompressed image size is $bytes bytes" >> "$GITHUB_STEP_SUMMARY"
-          test "$bytes" -lt 3221225472
-          test "$(docker image inspect -f '{{json .Config.ExposedPorts}}' "$IMAGE")" = '{"3000/tcp":{}}'
-          test "$(docker image inspect -f '{{json .Config.Volumes}}' "$IMAGE")" = '{"/data":{}}'
+        run: bash scripts/pikapods/release.sh --check-public-image "$IMAGE"
       - name: Verify clean install and restart
         env:
           POSTGRES_SERVICE: ${{ job.services.postgres.id }}

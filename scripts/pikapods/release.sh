@@ -8,12 +8,39 @@
 # container on its own network, then removes its temporary resources and build
 # image tag. Uncommitted files never reach the image.
 # --image skips the build and verifies an image that is already loaded.
+# --check-public-image <loaded-image> only checks the published artifact contract.
 # --push publishes ghcr.io/techfreaque/next-vibe-pod:<vX.Y.Z> (the ref must be a
 # stable vX.Y.Z tag) and moves :latest when it is the highest stable tag. Publishing
 # is normally done by .github/workflows/pikapods-image.yml; use --push only when
 # a release is approved and CI is unavailable.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+
+public_max_bytes=1500000000
+
+check_image() {
+  local image=$1 max_bytes=$2 bytes
+  bytes=$(docker image inspect -f '{{.Size}}' "$image")
+  echo "== image $image: $bytes bytes ($((bytes / 1048576)) MiB)"
+  if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
+    echo "Uncompressed image size is $bytes bytes (must be less than $max_bytes)" >> "$GITHUB_STEP_SUMMARY"
+  fi
+  if [[ $bytes -ge $max_bytes ]]; then
+    echo "Image exceeds the size requirement: $bytes bytes (must be less than $max_bytes)" >&2
+    return 1
+  fi
+  test "$(docker image inspect -f '{{json .Config.ExposedPorts}}' "$image")" = '{"3000/tcp":{}}'
+  test "$(docker image inspect -f '{{json .Config.Volumes}}' "$image")" = '{"/data":{}}'
+}
+
+if [[ ${1:-} == --check-public-image ]]; then
+  if [[ $# != 2 ]]; then
+    echo "--check-public-image needs exactly one loaded image" >&2
+    exit 2
+  fi
+  check_image "$2" "$public_max_bytes"
+  exit
+fi
 
 ref=HEAD
 image=""
@@ -29,6 +56,9 @@ done
 
 repo=${POD_IMAGE_REPO:-ghcr.io/techfreaque/next-vibe-pod}
 max_bytes=${POD_IMAGE_MAX_BYTES:-3221225472}
+if $push; then
+  max_bytes=$public_max_bytes
+fi
 sha=$(git rev-parse --verify "$ref^{commit}")
 version=$(git describe --tags --exact-match "$sha" 2>/dev/null | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)
 if $push && [[ -z $version ]]; then
@@ -71,11 +101,7 @@ if [[ -z $image ]]; then
     --label "org.opencontainers.image.version=${version:-${sha:0:10}}" -
 fi
 
-bytes=$(docker image inspect -f '{{.Size}}' "$image")
-echo "== image $image: $bytes bytes ($((bytes / 1048576)) MiB)"
-test "$bytes" -lt "$max_bytes"
-test "$(docker image inspect -f '{{json .Config.ExposedPorts}}' "$image")" = '{"3000/tcp":{}}'
-test "$(docker image inspect -f '{{json .Config.Volumes}}' "$image")" = '{"/data":{}}'
+check_image "$image" "$max_bytes"
 
 docker network create "$net" > /dev/null
 docker run -d --name "$pg" --network "$net" -e POSTGRES_PASSWORD=pod-release-only postgres:16-alpine > /dev/null
