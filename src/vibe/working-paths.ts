@@ -19,6 +19,11 @@ export const TANSTACK_WORK_DIR = `${TEMP_DIR}/tanstack`;
 export const TANSTACK_ROUTER_TMP_DIR = `${TANSTACK_WORK_DIR}/router`;
 export const LEGACY_CLI_SESSION_PATH = ".vibe.session";
 export const CLI_SESSION_PATH = `${LOCAL_STATE_DIR}/cli/session.json`;
+/**
+ * Keys the app made for itself; `.env` wins over them. A dot folder: chat
+ * storage shares this root and never serves or cleans one.
+ */
+export const GENERATED_SECRETS_DIR = `${LOCAL_STATE_DIR}/.secrets`;
 export const PGLITE_STATE_DIR = `${TEMP_DIR}/pglite`;
 
 export const LEGACY_ATLAS_DB = "data.db";
@@ -29,13 +34,13 @@ export const DEFAULT_ATLAS_DB_URL = `file:./${ATLAS_DB_PATH}`;
 export const EXAMPLE_HERMES_DB_URL = `file:./${HERMES_DB_PATH}`;
 
 // Keep the published image filesystem contract for rolling deploys and rollback.
-const imageLayout = process.env["VIBE_IMAGE_LAYOUT"] === "true";
-export const NEXT_PROD_DIST_DIR = imageLayout
+export const IS_IMAGE_LAYOUT = process.env["VIBE_IMAGE_LAYOUT"] === "true";
+export const NEXT_PROD_DIST_DIR = IS_IMAGE_LAYOUT
   ? ".next-prod"
   : `${TEMP_DIR}/next-prod`;
-export const TANSTACK_BUILD_DIR = imageLayout
+export const TANSTACK_BUILD_DIR = IS_IMAGE_LAYOUT
   ? ".dist-tanstack"
   : `${TANSTACK_WORK_DIR}/build`;
-export const PYODIDE_PACKAGES_DIR = imageLayout
+export const PYODIDE_PACKAGES_DIR = IS_IMAGE_LAYOUT
   ? ".pyodide-packages"
   : `${TEMP_DIR}/pyodide-packages`;

@@ -8,7 +8,11 @@ import { randomBytes } from "node:crypto";
 import {
   appendFileSync,
   existsSync,
+  linkSync,
+  mkdirSync,
   readFileSync,
+  statSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -16,10 +20,13 @@ import { join } from "node:path";
 import type { z } from "zod";
 import { z as zod } from "zod";
 
+import { parseError } from "../core/utils/parse-error";
+import { GENERATED_SECRETS_DIR, IS_IMAGE_LAYOUT } from "../working-paths";
 import { recordDerivedEnvKeys } from "./derived-env";
 import { envValidationLogger } from "./env-logger";
 import { getRawEnv } from "./env-source";
 import { validateEnv } from "./env-util";
+import { findProjectEnvironment } from "./project-environment";
 import type { EnvProviderMeta } from "./providers/types";
 
 /** Built-in generators for autoGenerate field */
@@ -28,30 +35,51 @@ function runAutoGenerate(type: "hex32" | "hex64"): string {
 }
 
 /**
- * Persist a generated env var to .env so it's stable across restarts.
- * Appends `KEY=value` if the key is not already present in the file.
+ * The generated value every process of this project shares. Without it each
+ * process signs sessions and encrypts tokens with a key of its own.
+ * It is created whole and only once, so processes that start together agree.
  */
-function persistGeneratedEnvVar(key: string, value: string): void {
-  try {
-    // Find .env by walking up from cwd
-    let dir = process.cwd();
-    let envPath: string | null = null;
-    while (true) {
-      const candidate = join(dir, ".env");
-      if (existsSync(candidate)) {
-        envPath = candidate;
-        break;
-      }
-      const parent = join(dir, "..");
-      if (parent === dir) {
-        break;
-      }
-      dir = parent;
+function sharedGeneratedValue(
+  projectRoot: string,
+  key: string,
+  generate: () => string,
+): string {
+  const directory = join(projectRoot, GENERATED_SECRETS_DIR);
+  const path = join(directory, key);
+  if (!existsSync(path)) {
+    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    // On the container's own disk the key is gone with the container.
+    if (IS_IMAGE_LAYOUT && statSync(directory).dev === statSync("/").dev) {
+      envValidationLogger.warn(
+        `${key} is not set and ${GENERATED_SECRETS_DIR} is not on a volume. The next container makes a new key: everybody is signed out and saved connections stop working. Set ${key} or mount a volume at ${directory}.`,
+      );
     }
-    if (!envPath) {
-      return;
+    const pending = `${path}.${randomBytes(8).toString("hex")}.tmp`;
+    writeFileSync(pending, generate(), { encoding: "utf-8", mode: 0o600 });
+    try {
+      linkSync(pending, path);
+    } catch (error) {
+      if (!existsSync(path)) {
+        // oxlint-disable-next-line restricted-syntax -- caught by applyGenerate
+        throw error;
+      }
+    } finally {
+      unlinkSync(pending);
     }
+  }
+  return readFileSync(path, "utf-8").trim();
+}
 
+/**
+ * Write a generated env var to an existing .env: over its placeholder, or at
+ * the end if the key is not there.
+ */
+function persistGeneratedEnvVar(
+  envPath: string,
+  key: string,
+  value: string,
+): void {
+  try {
     const contents = readFileSync(envPath, "utf-8");
     const lines = contents.split("\n");
     // Replace placeholder line in-place if found
@@ -87,10 +115,6 @@ function persistGeneratedEnvVar(key: string, value: string): void {
   }
 }
 
-/**
- * Apply generate/autoGenerate for a single field if the value is missing.
- * Sets process.env and persists to .env.
- */
 function isPlaceholder(value: string | undefined): boolean {
   if (value === undefined || value === "") {
     return true;
@@ -100,7 +124,7 @@ function isPlaceholder(value: string | undefined): boolean {
 
 /**
  * Apply generate/autoGenerate for a single field if the value is missing or a placeholder.
- * Sets process.env and persists to .env.
+ * Sets process.env and keeps the value for the project's other processes.
  */
 function applyGenerate(
   key: string,
@@ -115,10 +139,28 @@ function applyGenerate(
     return;
   }
 
-  const value = generate ? generate() : runAutoGenerate(autoGenerate!);
+  const create = generate ?? ((): string => runAutoGenerate(autoGenerate!));
+  const { envPath, projectRoot } = findProjectEnvironment(process.cwd());
+  // An image build keeps none: every installation of the image would share it.
+  const keep = process.env["VIBE_BUILD_PLACEHOLDER_ENV"] !== "true";
+  let value: string;
+  try {
+    value =
+      keep && projectRoot
+        ? sharedGeneratedValue(projectRoot, key, create)
+        : create();
+  } catch (error) {
+    // A read-only installation: the value lasts as long as this process.
+    envValidationLogger.warn(`Could not keep the generated ${key}`, {
+      error: parseError(error).message,
+    });
+    value = create();
+  }
   process.env[key] = value;
   rawEnv[key] = value;
-  persistGeneratedEnvVar(key, value);
+  if (keep && envPath) {
+    persistGeneratedEnvVar(envPath, key, value);
+  }
 }
 
 /** Concrete env var value type — all env vars resolve to one of these primitives. */

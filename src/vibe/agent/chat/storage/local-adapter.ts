@@ -9,8 +9,8 @@ import path from "node:path";
 import { Readable } from "node:stream";
 
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { z } from "zod";
 import { assertOutsideTransaction } from "next-vibe/database/transaction-guard";
+import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { storedFilenameFor } from "./download-name";
@@ -652,7 +652,12 @@ export class LocalStorageAdapter implements StorageAdapter {
     // Each part is exactly one path segment: "../<other-thread>/<file>" stays
     // inside the storage root, so the root check alone let a caller who may
     // read one thread fetch any other thread's files.
-    if (!isSinglePathSegment(threadId) || !isSinglePathSegment(filename)) {
+    // Dot folders are not namespaces: they hold parts and the app's own keys.
+    if (
+      !isSinglePathSegment(threadId) ||
+      threadId.startsWith(".") ||
+      !isSinglePathSegment(filename)
+    ) {
       return null;
     }
     const basePath = agentEnv.CHAT_STORAGE_PATH;

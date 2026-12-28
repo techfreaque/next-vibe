@@ -10,7 +10,6 @@
 /* eslint-disable i18next/no-literal-string */
 // Main process only: env keys and CLI arguments, no user-facing text.
 
-import { randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -35,7 +34,6 @@ import { bunExecutable, childEnv, serverPort, spawnLogged } from "./runner";
 import { isNextVibeCheckout } from "./state-file";
 
 const UNBOTTLED_URL = "https://unbottled.ai";
-const JWT_PLACEHOLDER = "REPLACE_WITH_openssl_rand_hex_32_output";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Quotes a dotenv value with a quote character the value does not contain. */
@@ -133,10 +131,6 @@ export function writeConfiguration(request: ConfigureRequest): ActionResult {
     // An installed copy signs in with its own admin login, no seeded users.
     ["VIBE_DEV_QUICK_LOGIN", "false"],
   ];
-  const jwt = readEnvValue(content, "JWT_SECRET_KEY");
-  if (!jwt || jwt === JWT_PLACEHOLDER) {
-    updates.push(["JWT_SECRET_KEY", randomBytes(32).toString("hex")]);
-  }
   if (request.aiMode === "keys") {
     // Only keys the env definitions declare as provider keys reach .env.
     for (const provider of PROVIDER_KEYS) {
