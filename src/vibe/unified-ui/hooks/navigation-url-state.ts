@@ -215,6 +215,27 @@ export function buildViewUrl(
 }
 
 /**
+ * Where a row that opens `endpoint` links to: the endpoint's own page, else
+ * this page with the view open. As a link it also works before the page's
+ * script runs, where a button swallows the click. Null when the data cannot go
+ * into a URL.
+ */
+export function getEndpointHref(
+  endpoint: CreateApiEndpointAny,
+  params: NavigationStackEntry["params"],
+  { pathname, locale }: { pathname: string; locale: string },
+): string | null {
+  const page = getEndpointPageHref(endpoint, params, locale);
+  if (page !== null) {
+    return page;
+  }
+  const encoded = encodeNavigationParams(endpoint, params);
+  return (
+    encoded && buildViewUrl(pathname, "", [], { endpoint, params: encoded })
+  );
+}
+
+/**
  * Read request data for `endpoint` from a URL search string. Only keys that
  * are declared url path params or request fields are taken; everything else
  * (utm params, the page's own params) is ignored.

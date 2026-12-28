@@ -57,7 +57,7 @@ describe("E2E: settings inline views use the URL", () => {
       }
       const { page } = fixtures;
       const automationRow = page
-        .getByRole("button", { name: t("widget.chatPrefs.automation") })
+        .getByRole("link", { name: t("widget.chatPrefs.automation") })
         .first();
       const hubReady = async (): Promise<void> => {
         await page
@@ -70,7 +70,9 @@ describe("E2E: settings inline views use the URL", () => {
 
       // Open the inline view: URL carries it
       await automationRow.click();
-      await page.waitForURL((url) => viewParam(url.href) === CHAT_SETTINGS_VIEW);
+      await page.waitForURL(
+        (url) => viewParam(url.href) === CHAT_SETTINGS_VIEW,
+      );
       expect(new URL(page.url()).searchParams.get("section")).toBe(
         "automation",
       );
@@ -83,7 +85,9 @@ describe("E2E: settings inline views use the URL", () => {
 
       // Forward -> view again
       await page.goForward();
-      await page.waitForURL((url) => viewParam(url.href) === CHAT_SETTINGS_VIEW);
+      await page.waitForURL(
+        (url) => viewParam(url.href) === CHAT_SETTINGS_VIEW,
+      );
       await automationRow.waitFor({ state: "hidden" });
 
       // Reload keeps the view
@@ -110,7 +114,7 @@ describe("E2E: settings inline views use the URL", () => {
         .first()
         .waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
       await deep
-        .getByRole("button", { name: t("widget.chatPrefs.automation") })
+        .getByRole("link", { name: t("widget.chatPrefs.automation") })
         .first()
         .waitFor({ state: "hidden" });
       expect(viewParam(deep.url())).toBe(CHAT_SETTINGS_VIEW);
@@ -143,6 +147,34 @@ describe("E2E: settings inline views use the URL", () => {
       });
       expect(await referral.first().getAttribute("href")).toMatch(
         /\/user\/referral$/,
+      );
+    },
+  );
+
+  e2e.it(
+    "a click before the page's script runs still opens the view",
+    async (fixtures) => {
+      const account = await signedInAccount(fixtures, "nav-early");
+      if (!account) {
+        return;
+      }
+      const { page } = fixtures;
+      // Hold every script back: what is on screen is the server's HTML.
+      await page.route("**/*", (route) =>
+        route.request().resourceType() === "script"
+          ? route.abort()
+          : route.fallback(),
+      );
+      await fixtures.goto(SETTINGS_PAGE);
+      await page
+        .getByRole("link", { name: t("widget.chatPrefs.automation") })
+        .first()
+        .click();
+      await page.waitForURL(
+        (url) => viewParam(url.href) === CHAT_SETTINGS_VIEW,
+      );
+      expect(new URL(page.url()).searchParams.get("section")).toBe(
+        "automation",
       );
     },
   );

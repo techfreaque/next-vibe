@@ -78,7 +78,7 @@ describe("E2E: settings hub", () => {
       expect(overflow).toBeLessThanOrEqual(0);
 
       // Every hub row is a comfortable touch target
-      const row = page.getByRole("button", {
+      const row = page.getByRole("link", {
         name: t("widget.sections.password"),
       });
       const box = await row.first().boundingBox();

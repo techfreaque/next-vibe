@@ -24,6 +24,9 @@ import {
   SearchProviderOptions,
 } from "next-vibe/agent/web-search/enum";
 import { scopedTranslation as searchScopedTranslation } from "next-vibe/agent/web-search/i18n";
+import type { NavigationStackEntry } from "next-vibe/core/definition/endpoint";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import { platform as envPlatform } from "next-vibe/core/env-client";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { UserRole } from "next-vibe/identity/roles/enum";
@@ -107,7 +110,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { getEndpointPageHref } from "next-vibe/unified-ui/hooks/navigation-url-state";
+import { getEndpointHref } from "next-vibe/unified-ui/hooks/navigation-url-state";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
@@ -170,6 +173,7 @@ function HubRow({
   title,
   subtitle,
   badge,
+  opens,
   onClick,
   href,
 }: {
@@ -177,11 +181,30 @@ function HubRow({
   title: string;
   subtitle?: string;
   badge?: ReactNode;
-  /** Opens an inline view (widget navigation). */
+  /** The view this row opens. A link too, so no early click is lost. */
+  opens?: {
+    endpoint: CreateApiEndpointAny;
+    data?: NavigationStackEntry["params"]["data"];
+  };
+  /** Does something on this page. */
   onClick?: () => void;
   /** Opens a real page: a link, so middle-click / new tab work. */
   href?: string;
 }): JSX.Element {
+  const { push: navigate } = useWidgetNavigation();
+  const pathname = usePathname();
+  const locale = useWidgetLocale();
+  const openView =
+    opens && ((): void => navigate(opens.endpoint, { data: opens.data }));
+  // The app has no page URL to open a view from.
+  const viewHref =
+    opens && !envPlatform.isReactNative
+      ? getEndpointHref(
+          opens.endpoint,
+          { data: opens.data },
+          { pathname, locale },
+        )
+      : null;
   const content = (
     <>
       <Span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted/70 text-muted-foreground transition-colors group-hover:bg-muted group-hover:text-foreground">
@@ -202,7 +225,7 @@ function HubRow({
     </>
   );
   const className =
-    "group flex h-auto min-h-14 w-full items-center justify-start gap-3.5 rounded-none px-4 py-3 text-left transition-colors hover:bg-muted/50";
+    "group flex h-auto min-h-14 w-full items-center justify-start gap-3.5 rounded-none px-4 py-3 text-left leading-normal transition-colors hover:bg-muted/50";
   if (href) {
     return (
       <Link href={href} className={className}>
@@ -210,11 +233,20 @@ function HubRow({
       </Link>
     );
   }
+  if (viewHref) {
+    return (
+      <Button asChild variant="ghost" className={className}>
+        <Link href={viewHref} onNavigate={openView}>
+          {content}
+        </Link>
+      </Button>
+    );
+  }
   return (
     <Button
       type="button"
       variant="ghost"
-      onClick={onClick}
+      onClick={openView ?? onClick}
       className={className}
     >
       {content}
@@ -599,7 +631,6 @@ function AccountChatPrefs(): JSX.Element {
   const t = useWidgetTranslation<typeof meDefinition.POST>();
   const { t: tSearch } = searchScopedTranslation.scopedT(locale);
   const { t: tChat } = chatSettingsScopedTranslation.scopedT(locale);
-  const { push: navigate } = useWidgetNavigation();
   const { settings, updateSettings } = useChatSettings(user, logger);
   const [stepLimitDraft, setStepLimitDraft] = useState<string | null>(null);
   const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
@@ -782,10 +813,9 @@ function AccountChatPrefs(): JSX.Element {
             variant={automationOn ? "success" : "warning"}
           />
         }
-        onClick={(): void => {
-          navigate(chatSettingsDef.GET, {
-            data: { section: "automation" },
-          });
+        opens={{
+          endpoint: chatSettingsDef.GET,
+          data: { section: "automation" },
         }}
       />
     </>
@@ -1276,12 +1306,6 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
   const showVisualSettings = isVisualPlatform(platform);
 
   const handleLogout = useLogout(logger, user);
-
-  // Open the list (it has its own empty state + add button) so saved
-  // addresses can be seen and edited, not only added.
-  const handleAddAddress = useCallback((): void => {
-    navigate(addressesDef.GET, {});
-  }, [navigate]);
 
   const handleDeleteAccount = useCallback((): void => {
     void import("./definition").then((meDef) => {
@@ -1793,17 +1817,9 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                 subtitle={t("widget.skills.hubSubtitle", {
                   count: mySkills.length,
                 })}
-                href={
-                  getEndpointPageHref(
-                    skillsDef.GET,
-                    { data: { sourceFilter: SkillSourceFilter.MY } },
-                    locale,
-                  ) ?? undefined
-                }
-                onClick={(): void => {
-                  navigate(skillsDef.GET, {
-                    data: { sourceFilter: SkillSourceFilter.MY },
-                  });
+                opens={{
+                  endpoint: skillsDef.GET,
+                  data: { sourceFilter: SkillSourceFilter.MY },
                 }}
               />
             </HubSection>
@@ -1891,7 +1907,7 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                 ? t("widget.sections.addressCount", { count: addresses.length })
                 : t("widget.sections.noAddresses")
             }
-            onClick={handleAddAddress}
+            opens={{ endpoint: addressesDef.GET }}
           />
 
           <RowLabel
@@ -1902,9 +1918,7 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
             icon={<Lock className={iconClass} />}
             title={t("widget.sections.password")}
             subtitle={t("widget.sections.passwordHint")}
-            onClick={(): void => {
-              navigate(passwordDef.POST, {});
-            }}
+            opens={{ endpoint: passwordDef.POST }}
           />
           <HubRow
             icon={<Mail className={iconClass} />}
@@ -1924,9 +1938,7 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                 variant={profile?.emailVerified ? "success" : "warning"}
               />
             }
-            onClick={(): void => {
-              navigate(verifyEmailDef.POST, {});
-            }}
+            opens={{ endpoint: verifyEmailDef.POST }}
           />
           <HubRow
             icon={<Shield className={iconClass} />}
@@ -1942,17 +1954,13 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                 variant={profile?.requireTwoFactor ? "success" : "warning"}
               />
             }
-            onClick={(): void => {
-              navigate(twoFactorDef.POST, {});
-            }}
+            opens={{ endpoint: twoFactorDef.POST }}
           />
           <HubRow
             icon={<Monitor className={iconClass} />}
             title={t("widget.sections.sessions")}
             subtitle={t("widget.sections.sessionsHint")}
-            onClick={(): void => {
-              navigate(sessionsDef.GET, {});
-            }}
+            opens={{ endpoint: sessionsDef.GET }}
           />
 
           <RowLabel
@@ -1974,17 +1982,13 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
             icon={<Download className={iconClass} />}
             title={t("widget.sections.exportData")}
             subtitle={t("widget.sections.exportDataHint")}
-            onClick={(): void => {
-              navigate(exportDef.GET, {});
-            }}
+            opens={{ endpoint: exportDef.GET }}
           />
           <HubRow
             icon={<Upload className={iconClass} />}
             title={t("widget.sections.importChats")}
             subtitle={t("widget.sections.importChatsHint")}
-            onClick={(): void => {
-              navigate(chatImportDef.POST, {});
-            }}
+            opens={{ endpoint: chatImportDef.POST }}
           />
         </HubCard>
       </Div>
@@ -2021,9 +2025,7 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
           icon={<Mail className={iconClass} />}
           title={t("widget.emailCard.title")}
           subtitle={t("widget.emailCard.description")}
-          onClick={(): void => {
-            navigate(configDef.GET, {});
-          }}
+          opens={{ endpoint: configDef.GET }}
         />
         <HubRow
           icon={<TrendingUp className={iconClass} />}
