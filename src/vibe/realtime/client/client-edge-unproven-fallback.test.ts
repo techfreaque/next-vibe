@@ -111,7 +111,14 @@ async function runBlockedUpgrade(edgeAnswersDuringHandshake: boolean): Promise<{
   });
   const unsubscribe = client.subscribeToChannel<{
     payload: { reply?: string };
-  }>("thread", "__event__", () => undefined, "en-US", logger);
+  }>(
+    "thread",
+    "__event__",
+    () => undefined,
+    () => undefined,
+    "en-US",
+    logger,
+  );
   try {
     const first = FakeSocket.sockets.at(-1);
     first?.open();

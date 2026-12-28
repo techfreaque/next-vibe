@@ -114,6 +114,7 @@ it("does not count a device sleep with the tab in front as visible outage time",
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

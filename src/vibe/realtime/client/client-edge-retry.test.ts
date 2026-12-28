@@ -114,6 +114,7 @@ it("reconnects at once when an HTTP request reaches our edge during the backoff,
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

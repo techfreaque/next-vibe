@@ -108,6 +108,7 @@ it("resumes a cookie-loss hold when HTTP restores the session", async () => {
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

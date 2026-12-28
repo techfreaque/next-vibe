@@ -122,6 +122,7 @@ it("does not count hidden time against a foreground retry the tab hid during", a
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

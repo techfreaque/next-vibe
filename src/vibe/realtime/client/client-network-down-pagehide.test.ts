@@ -105,6 +105,7 @@ async function runOutage(
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

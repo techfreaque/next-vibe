@@ -123,6 +123,7 @@ it("counts a background outage that reopened before the tab returned as unseen",
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

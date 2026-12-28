@@ -102,6 +102,7 @@ it("counts a reconnect inside the post-wake confirm window as recovered, not as 
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

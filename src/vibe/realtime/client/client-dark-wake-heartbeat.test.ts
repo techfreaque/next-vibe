@@ -102,6 +102,7 @@ it("holds a heartbeat-silent close found on a dark wake when the device sleeps a
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

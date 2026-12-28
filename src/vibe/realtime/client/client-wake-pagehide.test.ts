@@ -122,6 +122,7 @@ it("treats leaving during the first wake upgrade of a held background outage as 
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

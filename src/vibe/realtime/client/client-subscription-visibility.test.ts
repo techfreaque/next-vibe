@@ -111,6 +111,7 @@ it("pauses the subscription ack window while the page is hidden and resends on r
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

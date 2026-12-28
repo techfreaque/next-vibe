@@ -102,6 +102,7 @@ it("holds an outage that began right after a wake when the device sleeps again b
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

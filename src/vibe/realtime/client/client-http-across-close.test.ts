@@ -119,6 +119,7 @@ it("holds the outage deadline for an HTTP request in flight across the close and
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

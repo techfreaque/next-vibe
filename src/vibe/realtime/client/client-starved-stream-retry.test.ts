@@ -114,6 +114,7 @@ it("gives the wake the recovery budget when a hidden stream retry's timers never
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

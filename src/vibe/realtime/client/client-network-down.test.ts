@@ -124,6 +124,7 @@ it("names an outage while the visitor's network was down, and keeps it the error
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

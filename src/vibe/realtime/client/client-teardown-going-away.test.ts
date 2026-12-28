@@ -94,6 +94,7 @@ it("classifies a clean 1001 before pagehide while the first reconnect is pending
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

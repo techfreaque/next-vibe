@@ -160,6 +160,7 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
       "thread",
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );
