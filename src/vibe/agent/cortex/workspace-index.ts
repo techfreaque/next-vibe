@@ -10,7 +10,7 @@ import "server-only";
  * disagree about what is there. A root without a loader does not compile; it
  * can never again read as an empty folder.
  */
-import { and, eq, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import {
   type CountryLanguage,
@@ -24,6 +24,7 @@ import {
   type NATIVE_WRITABLE_PREFIXES,
   type VIRTUAL_MOUNTS,
 } from "./_shared/roots";
+import { textExcerpt, writtenTitle } from "./_shared/text-utils";
 import { cortexNodes } from "./db";
 import { CortexNodeType, type CortexProtectionModeValue } from "./enum";
 import type { LiveMountIndex, VirtualListEntry } from "./mounts/resolver";
@@ -47,6 +48,8 @@ export interface WorkspaceEntry {
   nodeType: "file" | "dir";
   size: number | null;
   updatedAt: Date;
+  /** Live entries only: the real name behind the file name. */
+  title?: string;
   /** Stored entries only. */
   protectionMode?: CortexProtectionModeValue;
   /** Stored entries only. */
@@ -61,6 +64,8 @@ export interface WorkspaceListing {
   /** The path is a root, a stored or live folder, or has something in it. */
   exists: boolean;
   entries: WorkspaceEntry[];
+  /** Listing one folder: everything further down in it. */
+  below?: WorkspaceEntry[];
   /** False when a live root stopped at its scan limit: older entries exist. */
   complete: boolean;
 }
@@ -112,6 +117,7 @@ function fromLiveEntry(entry: VirtualListEntry): WorkspaceEntry {
     nodeType: entry.nodeType,
     size: entry.size,
     updatedAt: new Date(entry.updatedAt),
+    ...(entry.title && { title: entry.title }),
   };
 }
 
@@ -190,6 +196,68 @@ async function loadStored(
     }
   }
   return [...entries.values()];
+}
+
+/** How many characters of a file an excerpt is taken from: past a header and a title. */
+const EXCERPT_SOURCE_CHARS = 1200;
+
+/** How each of these stored files begins, and how its name is spelled. */
+export async function fileExcerpts(
+  userId: string,
+  paths: readonly string[],
+): Promise<Map<string, { excerpt: string; title?: string }>> {
+  const stored = paths.filter(
+    (path) =>
+      path.startsWith(`${MEMORIES_PREFIX}/`) ||
+      path.startsWith(`${DOCUMENTS_PREFIX}/`),
+  );
+  if (stored.length === 0) {
+    return new Map();
+  }
+  const rows = await db
+    .select({
+      path: cortexNodes.path,
+      start: sql<string>`LEFT(${cortexNodes.content}, ${EXCERPT_SOURCE_CHARS})`,
+    })
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        eq(cortexNodes.isDeleted, false),
+        isNotNull(cortexNodes.content),
+        inArray(cortexNodes.path, stored),
+      ),
+    );
+  return new Map(
+    rows.map(({ path, start }) => [
+      path,
+      { excerpt: textExcerpt(start), title: writtenTitle(start, path) },
+    ]),
+  );
+}
+
+/** The names of the person's files, where a file spells its own better than its path. */
+export async function fileTitles(userId: string): Promise<Map<string, string>> {
+  const rows = await db
+    .select({
+      path: cortexNodes.path,
+      start: sql<string>`LEFT(${cortexNodes.content}, ${EXCERPT_SOURCE_CHARS})`,
+    })
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        eq(cortexNodes.isDeleted, false),
+        // Only those with a first heading.
+        sql`LEFT(${cortexNodes.content}, ${EXCERPT_SOURCE_CHARS}) ~ '(^|\n)# '`,
+      ),
+    );
+  return new Map(
+    rows.flatMap(({ path, start }) => {
+      const title = writtenTitle(start, path);
+      return title ? [[path, title] as const] : [];
+    }),
+  );
 }
 
 /** Every stored file and folder below a /documents or /memories path. */
@@ -289,7 +357,17 @@ export async function listFolder(
   return {
     ...listing,
     entries: listing.entries.filter((entry) => parentPath(entry.path) === path),
+    below: listing.entries.filter((entry) => parentPath(entry.path) !== path),
   };
+}
+
+/** The files somebody has written, the newest first. */
+export function writtenFiles(
+  entries: readonly WorkspaceEntry[],
+): WorkspaceEntry[] {
+  return entries
+    .filter((entry) => entry.nodeType === "file" && !entry.template)
+    .toSorted((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
 }
 
 export function countFiles(entries: readonly WorkspaceEntry[]): number {

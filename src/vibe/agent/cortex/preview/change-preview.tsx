@@ -18,7 +18,6 @@ import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetLocale,
   useWidgetLogger,
-  useWidgetOnCancel,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
@@ -208,7 +207,7 @@ export function AskedFields({
   change: ReactNode;
   children: ReactNode;
 }): JSX.Element {
-  const asking = useWidgetOnCancel() !== undefined;
+  const { waiting: asking } = useApprovalTarget();
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const [open, setOpen] = useState(false);
   if (!asking) {

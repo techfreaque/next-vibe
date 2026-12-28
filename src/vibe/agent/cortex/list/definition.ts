@@ -24,19 +24,22 @@ import {
 import { z } from "zod";
 
 import { coverageSchema } from "../_shared/coverage-schema";
-import { shownPath } from "../_shared/roots";
-import {
-  CORTEX_COLLECTION,
-  CORTEX_LIST_ALIAS,
-  resolveCortexIcon,
-} from "../constants";
+import { resolveCortexIcon, shownPath } from "../_shared/roots";
+import { CORTEX_COLLECTION, CORTEX_LIST_ALIAS } from "../constants";
 import { CortexProtectionModeDB } from "../enum";
 import { lastChangeSchema } from "../revisions/constants";
 import { scopedTranslation } from "./i18n";
+import { overviewFileSchema } from "./overview/definition";
 
 const CortexListWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CortexListWidget })),
 );
+
+const insideSchema = z.object({
+  files: z.number().int(),
+  updatedAt: dateSchema,
+  newest: z.array(z.object({ path: z.string(), title: z.string().optional() })),
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -128,6 +131,24 @@ const { GET } = createEndpoint({
               schema: z.string(),
               fieldName: "path",
             }),
+            // Only for people, like lastChange: a chat or skill by its real name,
+            // and how the text of a file begins.
+            title: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.entries.name.content" as const,
+              schema: z.string().optional(),
+            }),
+            excerpt: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.entries.excerpt.content" as const,
+              schema: z.string().optional(),
+            }),
+            // What a folder holds, all the way down, and the newest of it.
+            inside: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.entries.excerpt.content" as const,
+              schema: insideSchema.optional(),
+            }),
             nodeType: responseField(scopedTranslation, {
               type: WidgetType.BADGE,
               text: "get.response.entries.nodeType.text" as const,
@@ -147,7 +168,8 @@ const { GET } = createEndpoint({
             updatedAt: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.entries.updatedAt.content" as const,
-              schema: dateSchema,
+              // Missing where there is no real date: top folders, empty templates.
+              schema: dateSchema.optional(),
             }),
             protectionMode: responseField(scopedTranslation, {
               type: WidgetType.BADGE,
@@ -167,6 +189,12 @@ const { GET } = createEndpoint({
             }),
           },
         }),
+      }),
+      // Only for people: the newest files in the folders of this folder.
+      recent: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "overview.recent" as const,
+        schema: z.array(overviewFileSchema).optional(),
       }),
       // AI runs only: how much of the folder this conversation has read.
       coverage: responseField(scopedTranslation, {
@@ -247,21 +275,18 @@ const { GET } = createEndpoint({
             entryPath: "/documents",
             nodeType: "dir",
             size: null,
-            updatedAt: "2026-04-17T14:30:00Z",
           },
           {
             name: "threads",
             entryPath: "/threads",
             nodeType: "dir",
             size: null,
-            updatedAt: "2026-04-17T14:30:00Z",
           },
           {
             name: "memories",
             entryPath: "/memories",
             nodeType: "dir",
             size: null,
-            updatedAt: "2026-04-17T14:30:00Z",
           },
         ],
         total: 3,

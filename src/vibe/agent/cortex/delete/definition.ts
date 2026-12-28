@@ -20,8 +20,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { shownPath } from "../_shared/roots";
-import { CORTEX_DELETE_ALIAS, resolveCortexIcon } from "../constants";
+import { resolveCortexIcon, shownPath } from "../_shared/roots";
+import { CORTEX_DELETE_ALIAS } from "../constants";
 import { togetherSchema } from "../revisions/constants";
 import { scopedTranslation } from "./i18n";
 

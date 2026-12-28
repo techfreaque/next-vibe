@@ -22,7 +22,8 @@ import {
 import { z } from "zod";
 
 import { cortexDiffSchema } from "../../_shared/content-diff";
-import { CORTEX_REVISION_ALIAS, resolveCortexIcon } from "../../constants";
+import { resolveCortexIcon } from "../../_shared/roots";
+import { CORTEX_REVISION_ALIAS } from "../../constants";
 import {
   CortexRevisionOperation,
   CortexRevisionOperationDB,

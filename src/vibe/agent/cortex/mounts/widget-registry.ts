@@ -1,14 +1,9 @@
 /**
  * Mount Widget Registry
  *
- * Maps Cortex mount prefixes to domain-specific widget components,
- * icons, and colors. Used by DomainEnrichment to render rich UI
- * for known content types and by list/tree widgets for folder icons.
- *
- * To add a new mount widget:
- *   1. Add an entry here with extractLabel + loadWidget + translationKey + icon + color
- *   2. Add the translation key to cortex/i18n/{en,de,pl}/index.ts under `mounts`
- *   3. Done - DomainEnrichment + list/tree widgets pick it up automatically
+ * Maps Cortex mount prefixes to domain-specific widget components. Used by
+ * DomainEnrichment to render rich UI for known content types. Names and icons
+ * of the folders themselves are in ../_shared/roots.ts.
  */
 
 import type React from "react";
@@ -28,12 +23,6 @@ export interface MountWidgetConfig {
   }>;
   /** i18n translation key for this mount type (under cortex/i18n) */
   translationKey: CortexTranslationKey;
-  /** Icon component name from next-vibe/ui/components/icons */
-  icon: string;
-  /** Tailwind color class prefix (e.g. "purple" → text-purple-500) */
-  color: string;
-  /** CLI emoji for this mount type */
-  cliEmoji: string;
 }
 
 /** Default extractLabel: strip the mount prefix */
@@ -56,9 +45,6 @@ export const MOUNT_WIDGET_REGISTRY: Record<string, MountWidgetConfig> = {
         default: m.MemoryDetailWidget,
       })),
     translationKey: "mounts.memory" as const,
-    icon: "Brain",
-    color: "purple",
-    cliEmoji: "🧠",
   },
   "/documents": {
     extractLabel: defaultExtractLabel("/documents"),
@@ -67,9 +53,6 @@ export const MOUNT_WIDGET_REGISTRY: Record<string, MountWidgetConfig> = {
         default: m.DocumentDetailWidget,
       })),
     translationKey: "mounts.document" as const,
-    icon: "FileText",
-    color: "blue",
-    cliEmoji: "📄",
   },
   "/threads": {
     extractLabel: (path) => {
@@ -84,9 +67,6 @@ export const MOUNT_WIDGET_REGISTRY: Record<string, MountWidgetConfig> = {
         default: m.ThreadDetailWidget,
       })),
     translationKey: "mounts.thread" as const,
-    icon: "MessageSquare",
-    color: "cyan",
-    cliEmoji: "💬",
   },
   "/skills": {
     extractLabel: (path) => {
@@ -101,9 +81,6 @@ export const MOUNT_WIDGET_REGISTRY: Record<string, MountWidgetConfig> = {
         default: m.SkillDetailWidget,
       })),
     translationKey: "mounts.skill" as const,
-    icon: "Zap",
-    color: "amber",
-    cliEmoji: "⚡",
   },
   "/tasks": {
     extractLabel: defaultExtractLabel("/tasks"),
@@ -112,31 +89,6 @@ export const MOUNT_WIDGET_REGISTRY: Record<string, MountWidgetConfig> = {
         default: m.TaskDetailWidget,
       })),
     translationKey: "mounts.task" as const,
-    icon: "SquareCheck",
-    color: "green",
-    cliEmoji: "✅",
-  },
-  "/uploads": {
-    extractLabel: defaultExtractLabel("/uploads"),
-    loadWidget: () =>
-      import("./upload-detail-widget").then((m) => ({
-        default: m.UploadDetailWidget,
-      })),
-    translationKey: "mounts.upload" as const,
-    icon: "Paperclip",
-    color: "orange",
-    cliEmoji: "📎",
-  },
-  "/searches": {
-    extractLabel: defaultExtractLabel("/searches"),
-    loadWidget: () =>
-      import("./search-detail-widget").then((m) => ({
-        default: m.SearchDetailWidget,
-      })),
-    translationKey: "mounts.search" as const,
-    icon: "Search",
-    color: "indigo",
-    cliEmoji: "🔍",
   },
   "/favorites": {
     extractLabel: defaultExtractLabel("/favorites"),
@@ -145,31 +97,6 @@ export const MOUNT_WIDGET_REGISTRY: Record<string, MountWidgetConfig> = {
         default: m.FavoriteDetailWidget,
       })),
     translationKey: "mounts.favorite" as const,
-    icon: "Star",
-    color: "yellow",
-    cliEmoji: "⭐",
-  },
-  "/gens": {
-    extractLabel: defaultExtractLabel("/gens"),
-    loadWidget: () =>
-      import("./gen-detail-widget").then((m) => ({
-        default: m.GenDetailWidget,
-      })),
-    translationKey: "mounts.gen" as const,
-    icon: "Wand2",
-    color: "pink",
-    cliEmoji: "✨",
-  },
-  "/ssh": {
-    extractLabel: defaultExtractLabel("/ssh"),
-    loadWidget: () =>
-      import("./favorite-detail-widget").then((m) => ({
-        default: m.FavoriteDetailWidget,
-      })),
-    translationKey: "mounts.ssh" as const,
-    icon: "Terminal",
-    color: "slate",
-    cliEmoji: "🖥️",
   },
 };
 

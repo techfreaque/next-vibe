@@ -90,9 +90,12 @@ function UndoResult({
 export function UndoChangeButton({
   changeId,
   label,
+  about,
 }: {
   changeId: string;
   label: string;
+  /** What it takes back, for who cannot see what stands beside it. */
+  about?: string;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const user = useWidgetUser();
@@ -130,20 +133,21 @@ export function UndoChangeButton({
   };
 
   return (
-    <Div className="flex flex-col gap-1.5">
+    <Div className="-ml-2 flex flex-col gap-1.5">
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="xs"
         disabled={pending}
+        aria-label={about && !pending ? `${label}: ${about}` : undefined}
         onClick={() => setAsking(true)}
-        className="h-auto max-w-full gap-1.5 self-start whitespace-normal py-1.5 text-left"
+        className="h-auto max-w-full gap-1.5 self-start whitespace-normal px-2 py-1.5 text-left text-muted-foreground"
       >
         <RotateCcw className="h-3.5 w-3.5" />
         {pending ? t("undo.submitButton.loadingText") : label}
       </Button>
       {problem ? (
-        <Span className="text-xs text-destructive">{problem}</Span>
+        <Span className="pl-2 text-xs text-destructive">{problem}</Span>
       ) : null}
       <AlertDialog open={asking} onOpenChange={setAsking}>
         <AlertDialogContent>

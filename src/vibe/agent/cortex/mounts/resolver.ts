@@ -33,10 +33,16 @@ export interface VirtualReadResult {
   content: string;
   nodeType: "file" | "dir";
   updatedAt: string;
+  /** The stored file it describes. */
+  mediaUrl?: string;
+  /** The chat it comes from. */
+  chat?: { path: string; title: string };
 }
 
 export interface VirtualListEntry {
   name: string;
+  /** What a person calls it, when the file name is made from an id. */
+  title?: string;
   path: string;
   nodeType: "file" | "dir";
   size: number | null;

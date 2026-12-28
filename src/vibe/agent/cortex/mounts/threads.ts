@@ -217,6 +217,18 @@ export function threadFileName(thread: {
   return `${slugify(thread.title ?? "untitled")}-${thread.id}.md`;
 }
 
+/** The chat something in another folder comes from. Its id is what finds it. */
+export function originChat(thread: {
+  id: string;
+  title: string | null;
+  rootFolderId: string;
+}): { path: string; title: string } {
+  return {
+    path: `/threads/${thread.rootFolderId}/${threadFileName(thread)}`,
+    title: thread.title ?? "",
+  };
+}
+
 /** Every chat folder and thread of the user, folders nested as in the sidebar. */
 export async function indexThreads(
   userId: string,
@@ -287,6 +299,7 @@ export async function indexThreads(
         const name = threadFileName(thread);
         return {
           name,
+          title: thread.title ?? undefined,
           path: `${folderPath(thread.rootFolderId, thread.folderId)}/${name}`,
           nodeType: "file" as const,
           size: null,

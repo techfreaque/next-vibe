@@ -164,6 +164,7 @@ function mkMemorySearchMsg(params: {
           resultPath: params.memoryPath,
           excerpt: params.excerpt,
           score: params.score,
+          match: "words",
           updatedAt: new Date(params.updatedAt),
         },
       ],

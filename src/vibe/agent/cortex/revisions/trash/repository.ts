@@ -18,6 +18,7 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
+import { writtenTitle } from "../../_shared/text-utils";
 import { cortexNodeRevisions } from "../../db";
 import { commitCortex, cortexCaller, deletedFiles } from "../../store";
 import type { CortexRevisionsT } from "../i18n";
@@ -42,6 +43,7 @@ export class CortexTrashRepository {
           revisionId: cortexNodeRevisions.id,
           deletedAt: cortexNodeRevisions.createdAt,
           source: cortexNodeRevisions.source,
+          start: sql<string>`LEFT(${cortexNodeRevisions.beforeContent}, 1200)`,
           size: sql<number>`octet_length(${cortexNodeRevisions.beforeContent})`,
         })
         .from(cortexNodeRevisions)
@@ -53,7 +55,13 @@ export class CortexTrashRepository {
         .limit(limit),
       db.select({ total: count() }).from(cortexNodeRevisions).where(deleted),
     ]);
-    return success({ files, total: all?.total ?? 0 });
+    return success({
+      files: files.map(({ start, ...file }) => ({
+        ...file,
+        title: writtenTitle(start, file.path),
+      })),
+      total: all?.total ?? 0,
+    });
   }
 
   static async empty({

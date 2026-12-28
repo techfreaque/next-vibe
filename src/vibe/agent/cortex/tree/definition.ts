@@ -20,12 +20,8 @@ import {
 import { z } from "zod";
 
 import { coverageSchema } from "../_shared/coverage-schema";
-import { shownPath } from "../_shared/roots";
-import {
-  CORTEX_COLLECTION,
-  CORTEX_TREE_ALIAS,
-  resolveCortexIcon,
-} from "../constants";
+import { resolveCortexIcon, shownPath } from "../_shared/roots";
+import { CORTEX_COLLECTION, CORTEX_TREE_ALIAS } from "../constants";
 import { scopedTranslation } from "./i18n";
 
 const CortexTreeWidget = lazyWidget(() =>

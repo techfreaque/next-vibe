@@ -292,6 +292,7 @@ function buildHeartbeatGroup(t: ScopedT): MessageGroup {
           resultPath: "/memories/ops/email-smtp-playbook.md",
           excerpt: t("home.personal.demos.heartbeat.memoryResult"),
           score: 0.94,
+          match: "words",
           updatedAt: new Date("2026-02-10T09:00:00Z"),
         },
       ],

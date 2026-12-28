@@ -35,12 +35,13 @@ import {
 } from "../../chat/storage/video-result-filter";
 import { studioGenerations } from "../../media-studio/db";
 import { VIDEO_GEN_ALIAS } from "../../video-generation/constants";
+import { newestMessagesFirst } from "./newest-first";
 import type {
   LiveMountIndex,
   VirtualListEntry,
   VirtualReadResult,
 } from "./resolver";
-import { newestMessagesFirst } from "./newest-first";
+import { originChat } from "./threads";
 
 /**
  * Generation tool names and their media types
@@ -67,6 +68,8 @@ interface GenRow {
   durationSeconds?: number;
   threadId?: string;
   threadTitle?: string;
+  /** Studio videos have none. */
+  chat?: VirtualReadResult["chat"];
   generatedAt: Date;
 }
 
@@ -154,6 +157,7 @@ async function loadUserGens(
       createdAt: chatMessages.createdAt,
       threadId: chatMessages.threadId,
       threadTitle: chatThreads.title,
+      rootFolderId: chatThreads.rootFolderId,
     })
     .from(chatMessages)
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
@@ -221,6 +225,11 @@ async function loadUserGens(
             durationSeconds: video?.durationSeconds ?? legacy?.durationSeconds,
             threadId: row.threadId,
             threadTitle: row.threadTitle,
+            chat: originChat({
+              id: row.threadId,
+              title: row.threadTitle,
+              rootFolderId: row.rootFolderId,
+            }),
             generatedAt: row.createdAt,
           },
         ]
@@ -367,6 +376,8 @@ export async function readGenPath(
     content: lines.join("\n"),
     nodeType: "file",
     updatedAt: gen.generatedAt.toISOString(),
+    mediaUrl: gen.mediaUrl,
+    chat: gen.chat,
   };
 }
 
@@ -409,6 +420,7 @@ export async function indexGens(
       const slug = `${slugify(gen.prompt)}-${gen.id}`;
       files.push({
         name: `${slug}.md`,
+        title: gen.prompt,
         path: `/gens/${type}/${month}/${slug}.md`,
         nodeType: "file",
         size: null,

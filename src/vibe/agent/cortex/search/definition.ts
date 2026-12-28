@@ -24,12 +24,20 @@ import {
 import { z } from "zod";
 
 import { coverageSchema } from "../_shared/coverage-schema";
-import { CORTEX_SEARCH_ALIAS, resolveCortexIcon } from "../constants";
+import { resolveCortexIcon } from "../_shared/roots";
+import { CORTEX_SEARCH_ALIAS } from "../constants";
 import { scopedTranslation } from "./i18n";
 
 const CortexSearchWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CortexSearchWidget })),
 );
+
+/**
+ * Why a result is there: it holds the words, it means the same, or nothing
+ * nearer was found ("distant" is no answer to the question).
+ */
+const searchMatchSchema = z.enum(["words", "meaning", "distant"]);
+export type CortexSearchMatch = z.infer<typeof searchMatchSchema>;
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -137,6 +145,11 @@ const { GET } = createEndpoint({
               text: "get.response.results.score.text" as const,
               schema: z.number(),
             }),
+            match: responseField(scopedTranslation, {
+              type: WidgetType.BADGE,
+              text: "get.response.results.match.text" as const,
+              schema: searchMatchSchema,
+            }),
             updatedAt: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.results.updatedAt.content" as const,
@@ -227,6 +240,7 @@ const { GET } = createEndpoint({
             excerpt:
               "...session tokens expire too early in the **auth** module...",
             score: 0.85,
+            match: "words" as const,
             updatedAt: "2026-04-17T14:30:00Z",
           },
         ],

@@ -316,6 +316,7 @@ export async function indexSkills(userId: string): Promise<LiveMountIndex> {
       const path = `/skills/${parseSegment(fileName)}`;
       entries.push({
         name: fileName,
+        title: s.name,
         path,
         nodeType: "file" as const,
         size: promptSize,

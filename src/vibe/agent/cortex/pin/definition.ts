@@ -21,9 +21,9 @@ import {
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
-import { shownPath } from "../_shared/roots";
 import { pinDetailSchema } from "../_shared/pin-note";
-import { CORTEX_PIN_ALIAS, resolveCortexIcon } from "../constants";
+import { resolveCortexIcon, shownPath } from "../_shared/roots";
+import { CORTEX_PIN_ALIAS } from "../constants";
 import { togetherSchema } from "../revisions/constants";
 import { scopedTranslation } from "./i18n";
 
@@ -76,6 +76,7 @@ const { POST } = createEndpoint({
           import("../read/definition"),
           import("../list/definition"),
           import("../revisions/definition"),
+          import("../rules/definition"),
         ]);
         await Promise.all(
           definitions.map((definition) =>

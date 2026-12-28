@@ -6,15 +6,7 @@ import "server-only";
  * Each file renders as markdown with a download link + metadata frontmatter.
  * Organized by MIME type: images/, documents/, audio/, video/, other/
  */
-import {
-  and,
-  eq,
-  inArray,
-  isNotNull,
-  ne,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, type SQL, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 
@@ -23,12 +15,13 @@ import { ChatMessageRole } from "../../chat/enum";
 import { inlineImageDownloadName } from "../../chat/storage/inline-image";
 import { buildStorageFilePath } from "../../chat/storage/storage-url";
 import { basename } from "../repository";
+import { newestMessagesFirst } from "./newest-first";
 import type {
   LiveMountIndex,
   VirtualListEntry,
   VirtualReadResult,
 } from "./resolver";
-import { newestMessagesFirst } from "./newest-first";
+import { originChat } from "./threads";
 
 const TYPE_FOLDERS = [
   "images",
@@ -120,9 +113,7 @@ export function uploadKey(path: string): string | null {
     /([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/([^/]+?)(?:\.md)?$/i.exec(
       path,
     ) ?? [];
-  return threadId && file
-    ? `${threadId.toLowerCase()}/${slugify(file)}`
-    : null;
+  return threadId && file ? `${threadId.toLowerCase()}/${slugify(file)}` : null;
 }
 
 interface AttachmentRow {
@@ -135,6 +126,7 @@ interface AttachmentRow {
   messageText: string;
   threadId: string;
   threadTitle: string;
+  rootFolderId: string;
   uploadedAt: Date;
   messageId: string;
   role: (typeof chatMessages.$inferSelect)["role"];
@@ -196,6 +188,7 @@ async function loadUserAttachments(
       createdAt: chatMessages.createdAt,
       threadId: chatMessages.threadId,
       threadTitle: chatThreads.title,
+      rootFolderId: chatThreads.rootFolderId,
     })
     .from(chatMessages)
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
@@ -234,10 +227,14 @@ async function loadUserAttachments(
         url: inlineName ? buildStorageFilePath(row.threadId, inlineName) : url,
         filename,
         mimeType: att.mimeType ?? att.type ?? "application/octet-stream",
-        size: typeof att.size === "number" && Number.isFinite(att.size) ? att.size : 0,
+        size:
+          typeof att.size === "number" && Number.isFinite(att.size)
+            ? att.size
+            : 0,
         messageText: row.messageContext ?? "",
         threadId: row.threadId,
         threadTitle: row.threadTitle ?? "Untitled",
+        rootFolderId: row.rootFolderId,
         uploadedAt: row.createdAt,
         messageId: row.messageId,
         role: row.role,
@@ -421,6 +418,12 @@ async function renderUploadAttachment(
     content: lines.join("\n"),
     nodeType: "file",
     updatedAt: attachment.uploadedAt.toISOString(),
+    ...(attachment.url && { mediaUrl: attachment.url }),
+    chat: originChat({
+      id: attachment.threadId,
+      title: attachment.threadTitle,
+      rootFolderId: attachment.rootFolderId,
+    }),
   };
 }
 
@@ -451,6 +454,7 @@ export async function indexUploads(
       chats.add(folder);
       folders.push({
         name: basename(folder),
+        title: attachment.threadTitle,
         path: folder,
         nodeType: "dir",
         size: null,
@@ -460,6 +464,7 @@ export async function indexUploads(
     const path = uploadPath(attachment);
     files.push({
       name: basename(path),
+      title: attachment.filename,
       path,
       nodeType: "file",
       size: attachment.size,

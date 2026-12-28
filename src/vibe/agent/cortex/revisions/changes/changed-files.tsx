@@ -6,7 +6,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
-import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetLocale,
   useWidgetLogger,
@@ -16,6 +16,8 @@ import {
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import type { JSX } from "react";
 
+import { readableFileName } from "../../_shared/file-name-link";
+import { useFileOpener } from "../../_shared/file-opener";
 import { scopedTranslation } from "../i18n";
 import changesDefinitions, {
   type CortexChangesResponseOutput,
@@ -23,43 +25,86 @@ import changesDefinitions, {
 
 const ARROW = "→";
 
+function namesOf(
+  {
+    path,
+    previousPath,
+  }: CortexChangesResponseOutput["changes"][number]["files"][number],
+  nameOf: (path: string) => string,
+): string {
+  const name = nameOf(path);
+  const before = previousPath ? nameOf(previousPath) : name;
+  return before === name ? name : `${before} ${ARROW} ${name}`;
+}
+
+/** What happened to one file: its name, which opens it, and what was done. */
+export function ChangedFile({
+  file,
+  className,
+}: {
+  file: CortexChangesResponseOutput["changes"][number]["files"][number];
+  className?: string;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const navigation = useWidgetNavigation();
+  // Inside Cortex the file itself opens, in a chat the version of this change.
+  const opener = useFileOpener();
+  const openVersion = async (revisionId: string): Promise<void> => {
+    const def = await import("../view/definition");
+    navigation.push(def.default.GET, { data: { revisionId } });
+  };
+  return (
+    <Div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+      <Button
+        type="button"
+        variant="link"
+        size="unset"
+        title={
+          file.previousPath
+            ? `${file.previousPath} ${ARROW} ${file.path}`
+            : file.path
+        }
+        aria-pressed={
+          opener?.compare ? opener.compared === file.revisionId : undefined
+        }
+        className={cn(
+          "min-w-0 whitespace-normal text-left text-sm font-normal text-foreground [overflow-wrap:anywhere]",
+          className,
+          opener?.compared === file.revisionId && "text-primary",
+        )}
+        onClick={() => {
+          if (opener?.compare) {
+            opener.compare(file.revisionId);
+          } else if (opener) {
+            opener.open(file.path);
+          } else {
+            void openVersion(file.revisionId);
+          }
+        }}
+      >
+        {namesOf(
+          file,
+          (path) => opener?.nameOf(path) ?? readableFileName(path, locale),
+        )}
+      </Button>
+      <Span className="shrink-0 text-xs text-muted-foreground">
+        {t(file.operation)}
+      </Span>
+    </Div>
+  );
+}
+
 export function ChangedFiles({
   change: { files, fileCount },
 }: {
   change: CortexChangesResponseOutput["changes"][number];
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
-  const navigation = useWidgetNavigation();
-  const openVersion = async (revisionId: string): Promise<void> => {
-    const def = await import("../view/definition");
-    navigation.push(def.default.GET, { data: { revisionId } });
-  };
   return (
     <Div className="flex flex-col gap-1">
       {files.map((file) => (
-        <Div
-          key={file.revisionId}
-          className="flex flex-wrap items-center gap-2"
-        >
-          <StatusPill
-            status={file.operation}
-            label={t(file.operation)}
-            variant="muted"
-          />
-          <Button
-            type="button"
-            variant="link"
-            size="xs"
-            className="h-auto min-w-0 justify-start whitespace-normal break-all px-0 text-left font-mono text-xs"
-            onClick={() => {
-              void openVersion(file.revisionId);
-            }}
-          >
-            {file.previousPath
-              ? `${file.previousPath} ${ARROW} ${file.path}`
-              : file.path}
-          </Button>
-        </Div>
+        <ChangedFile key={file.revisionId} file={file} />
       ))}
       {fileCount > files.length ? (
         <Span className="text-xs text-muted-foreground">

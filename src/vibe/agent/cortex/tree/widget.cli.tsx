@@ -34,24 +34,12 @@ export function CortexTreeWidget({ field }: CliWidgetProps): JSX.Element {
       return `${v.tree}\n\n${totals}`;
     }
 
-    // Mount-specific colors for directories
-    const mountDirColors: Record<string, typeof chalk.cyan> = {
-      "memories/": chalk.magenta,
-      "documents/": chalk.blue,
-      "threads/": chalk.cyan,
-      "skills/": chalk.yellow,
-      "tasks/": chalk.green,
-    };
-
     const colorized = v.tree
       .split("\n")
       .map((line) => {
         // Color directory names (ending with /)
         if (/\S+\/(\s|$)/.test(line)) {
-          return line.replaceAll(/([^\s├│└─]+\/)/g, (m) => {
-            const colorFn = mountDirColors[m] ?? chalk.cyan;
-            return colorFn.bold(m);
-          });
+          return line.replaceAll(/([^\s├│└─]+\/)/g, (m) => chalk.bold(m));
         }
         // Color file names
         return line.replaceAll(/([^\s├│└─]+\.\w+)/g, (m) => chalk.green(m));

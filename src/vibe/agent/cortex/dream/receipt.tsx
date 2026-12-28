@@ -4,15 +4,20 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 import type { z } from "zod";
 
 import { FileNameLink } from "../_shared/file-name-link";
+import { RelativeDate } from "../_shared/relative-date";
 import { scopedTranslation } from "../i18n";
+import { scopedTranslation as revisionsTranslation } from "../revisions/i18n";
 import { UndoChangeButton } from "../revisions/undo/widget";
 import type { memoryRunSchema } from "./constants";
 import { DreamLine } from "./line/widget";
+
+const FACTS_BETWEEN = " · ";
 
 /** What the person reads in the morning: what was read, changed and left. */
 export function MemoryRunReceipt({
@@ -21,6 +26,8 @@ export function MemoryRunReceipt({
   credits,
   at,
   canUndo,
+  undoLabel,
+  framed = true,
 }: {
   run: z.infer<typeof memoryRunSchema>;
   text: WidgetData;
@@ -28,9 +35,14 @@ export function MemoryRunReceipt({
   /** Shown where the receipt stands without its run around it. */
   at?: Date;
   canUndo: boolean;
+  /** Where the receipt stands under the name of its run. */
+  undoLabel?: string;
+  /** Off where a section with its own title holds it. */
+  framed?: boolean;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: tr } = revisionsTranslation.scopedT(locale);
   const intlLocale = stableIntlLocale(locale);
   const number = new Intl.NumberFormat(intlLocale, {
     maximumFractionDigits: 2,
@@ -48,18 +60,22 @@ export function MemoryRunReceipt({
   const doubts = run.lines?.filter(({ doubt }) => doubt) ?? [];
   const others = run.lines?.filter(({ doubt }) => !doubt) ?? [];
   return (
-    <Div className="flex min-w-0 flex-col gap-3 rounded-lg border p-3">
+    <Div
+      className={cn(
+        "flex min-w-0 flex-col gap-3",
+        framed && "rounded-lg border p-3",
+      )}
+    >
       {at && (
         <Div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Span className="text-sm font-medium">
             {t("dream.receipt.lastRun")}
           </Span>
-          <Span className="text-xs text-muted-foreground">
-            {new Date(at).toLocaleString(intlLocale, {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
-          </Span>
+          <RelativeDate
+            at={at}
+            locale={locale}
+            className="text-xs text-muted-foreground"
+          />
         </Div>
       )}
       {run.changedCount === undefined && (text || !run.lines?.length) && (
@@ -69,35 +85,46 @@ export function MemoryRunReceipt({
             : t("dream.receipt.unchanged")}
         </Span>
       )}
-      <Div className="flex flex-col gap-x-4 gap-y-1 sm:flex-row sm:flex-wrap">
-        {facts.map((fact) => (
-          <Span key={fact} className="text-xs text-muted-foreground">
-            {fact}
-          </Span>
-        ))}
-      </Div>
       {[
         {
           title: t("dream.receipt.doubts"),
           why: t("dream.receipt.doubtsWhy"),
           lines: doubts,
         },
-        { title: t("dream.receipt.lines"), why: null, lines: others },
+        {
+          title: t("dream.receipt.lines"),
+          why: t("dream.receipt.linesWhy"),
+          lines: others,
+        },
       ].map(
         ({ title, why, lines }) =>
           lines.length > 0 && (
-            <Div key={title} className="flex min-w-0 flex-col gap-2">
+            <Div
+              key={title}
+              className={cn(
+                "flex min-w-0 flex-col gap-3",
+                // Waits for the person: nothing else here does.
+                lines.some(({ state }) => state === "open") &&
+                  "rounded-lg border bg-muted/40 p-3",
+              )}
+            >
               <Div className="flex flex-col gap-0.5">
-                <Span className="text-xs font-medium">{title}</Span>
-                {why && (
-                  <Span className="text-xs text-muted-foreground">{why}</Span>
-                )}
+                <Span className="text-sm font-medium">{title}</Span>
+                <Span className="text-xs text-muted-foreground">{why}</Span>
               </Div>
               {lines.map((line) => (
                 <DreamLine key={line.id} line={line} />
               ))}
             </Div>
           ),
+      )}
+      {run.changed.length > 0 && (
+        <Div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
+          <Span className="font-medium">{t("dream.receipt.changed")}</Span>
+          {run.changed.map((path) => (
+            <FileNameLink key={path} path={path} className="max-w-full py-1" />
+          ))}
+        </Div>
       )}
       {run.documents && run.documents.length > 0 && (
         <Div className="flex min-w-0 flex-col gap-1">
@@ -112,20 +139,6 @@ export function MemoryRunReceipt({
           ))}
         </Div>
       )}
-      {run.changed.length > 0 && (
-        <Div className="flex min-w-0 flex-col gap-1">
-          <Span className="text-xs font-medium">
-            {t("dream.receipt.changed")}
-          </Span>
-          {run.changed.map((path) => (
-            <FileNameLink
-              key={path}
-              path={path}
-              className="w-fit max-w-full py-1 text-xs"
-            />
-          ))}
-        </Div>
-      )}
       {run.more && (
         <Span className="text-sm text-muted-foreground">
           {t("dream.receipt.more")}
@@ -134,9 +147,17 @@ export function MemoryRunReceipt({
       {canUndo && run.changeId && (
         <UndoChangeButton
           changeId={run.changeId}
-          label={t("dream.receipt.undo")}
+          label={
+            undoLabel ??
+            (run.changed.length > 1
+              ? tr("widget.undoFiles", { count: run.changed.length })
+              : tr("widget.undoChange"))
+          }
         />
       )}
+      <Span className="text-xs text-muted-foreground">
+        {facts.join(FACTS_BETWEEN)}
+      </Span>
     </Div>
   );
 }

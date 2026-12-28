@@ -70,6 +70,7 @@ export async function indexTasks(userId: string): Promise<LiveMountIndex> {
   const rows = await db
     .select({
       id: cronTasks.id,
+      displayName: cronTasks.displayName,
       description: cronTasks.description,
       updatedAt: cronTasks.updatedAt,
     })
@@ -80,6 +81,7 @@ export async function indexTasks(userId: string): Promise<LiveMountIndex> {
   return {
     entries: rows.map((t) => ({
       name: `${t.id}.md`,
+      title: t.displayName,
       path: `/tasks/${t.id}`,
       nodeType: "file" as const,
       size: t.description ? Buffer.byteLength(t.description, "utf8") : 0,

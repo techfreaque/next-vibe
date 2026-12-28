@@ -21,9 +21,9 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { shownPath } from "../_shared/roots";
 import { coverageSchema, readPageSchema } from "../_shared/coverage-schema";
-import { CORTEX_READ_ALIAS, resolveCortexIcon } from "../constants";
+import { resolveCortexIcon, shownPath } from "../_shared/roots";
+import { CORTEX_READ_ALIAS } from "../constants";
 import { CortexProtectionModeDB } from "../enum";
 import { lastChangeSchema } from "../revisions/constants";
 import { scopedTranslation } from "./i18n";
@@ -259,7 +259,7 @@ const { GET } = createEndpoint({
           .object({
             url: z.string(),
             mimeType: z.string(),
-            kind: z.enum(["image", "audio", "video", "pdf"]),
+            kind: z.enum(["image", "audio", "video", "pdf", "file"]),
             size: z.number().int().positive(),
           })
           .optional(),

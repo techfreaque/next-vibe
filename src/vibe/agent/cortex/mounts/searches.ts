@@ -20,6 +20,7 @@ import type {
   VirtualListEntry,
   VirtualReadResult,
 } from "./resolver";
+import { originChat } from "./threads";
 
 interface SearchResult {
   title: string;
@@ -56,6 +57,7 @@ interface SearchRow {
   results: SearchResult[];
   threadId: string;
   threadTitle: string;
+  rootFolderId: string;
   searchedAt: Date;
 }
 
@@ -113,6 +115,7 @@ async function loadUserSearches(
       createdAt: chatMessages.createdAt,
       threadId: chatMessages.threadId,
       threadTitle: chatThreads.title,
+      rootFolderId: chatThreads.rootFolderId,
     })
     .from(chatMessages)
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
@@ -148,6 +151,7 @@ async function loadUserSearches(
       results: result.results ?? [],
       threadId: row.threadId,
       threadTitle: row.threadTitle ?? "Untitled",
+      rootFolderId: row.rootFolderId,
       searchedAt: row.createdAt,
     });
   }
@@ -242,6 +246,11 @@ export async function readSearchPath(
     content: contentLines.join("\n"),
     nodeType: "file",
     updatedAt: search.searchedAt.toISOString(),
+    chat: originChat({
+      id: search.threadId,
+      title: search.threadTitle,
+      rootFolderId: search.rootFolderId,
+    }),
   };
 }
 
@@ -268,6 +277,7 @@ export async function indexSearches(
     const slug = `${slugify(search.query)}-${search.messageId}`;
     files.push({
       name: `${slug}.md`,
+      title: search.query,
       path: `/searches/${month}/${slug}.md`,
       nodeType: "file",
       size: null,

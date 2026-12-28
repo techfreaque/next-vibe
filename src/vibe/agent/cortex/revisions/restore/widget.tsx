@@ -42,6 +42,8 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useState } from "react";
 
 import { CortexNav } from "../../_shared/cortex-nav";
+import { readableFileName } from "../../_shared/file-name-link";
+import { useFileOpener } from "../../_shared/file-opener";
 import { formatBytes } from "../../_shared/format-bytes";
 import { AskedFields } from "../../preview/change-preview";
 import { RevisionChanges } from "../../revert/widget/revision-changes";
@@ -66,13 +68,16 @@ export function RestoreVersionButton({
   date,
   beforeChange,
   label,
+  disabled = false,
 }: {
   revisionId: string;
   path: string;
-  /** Localized time of the change, for the confirmation text. */
-  date: string;
+  /** Localized time of the change, for the question before a file is replaced.
+   * A deleted file replaces nothing: leave it out, and it comes back at once. */
+  date?: string;
   beforeChange: boolean;
   label: string;
+  disabled?: boolean;
 }): JSX.Element | null {
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
@@ -84,6 +89,7 @@ export function RestoreVersionButton({
     user,
     restoreDefinitions.POST.options?.mutationOptions ?? {},
   );
+  const name = useFileOpener()?.nameOf(path) ?? readableFileName(path, locale);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [state, setState] = useState<RestoreState>({ kind: "idle" });
@@ -150,9 +156,13 @@ export function RestoreVersionButton({
           type="button"
           variant="outline"
           size="xs"
-          disabled={pending}
-          onClick={() => setConfirmOpen(true)}
-          className="gap-1.5 self-start"
+          disabled={pending || disabled}
+          onClick={() =>
+            date
+              ? setConfirmOpen(true)
+              : void run(revisionId, beforeChange, false)
+          }
+          className="h-auto min-h-8 gap-1.5 self-start whitespace-normal text-left"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           {pending ? t("widget.restoring") : label}
@@ -178,8 +188,14 @@ export function RestoreVersionButton({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {beforeChange
-                ? t("widget.confirmBeforeDescription", { path, date })
-                : t("widget.confirmDescription", { path, date })}
+                ? t("widget.confirmBeforeDescription", {
+                    path: name,
+                    date: date ?? "",
+                  })
+                : t("widget.confirmDescription", {
+                    path: name,
+                    date: date ?? "",
+                  })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -232,7 +248,7 @@ export function CortexRestoreWidget({ field }: CustomWidgetProps): JSX.Element {
             change={
               <AskedVersion
                 revisionId={form?.watch("revisionId")}
-                beforeChange={form?.watch("beforeChange") === true}
+                beforeChange={form?.watch("beforeChange")}
               />
             }
           >

@@ -21,11 +21,10 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { cortexCoverage } from "../_shared/read-ledger";
+import { CORTEX_ROOTS, type CortexRoot } from "../_shared/roots";
 import {
   basename,
-  DOCUMENTS_PREFIX,
   getPathValidationError,
-  MEMORIES_PREFIX,
   normalizePath,
   normalizeToCanonicalPath,
 } from "../repository";
@@ -33,29 +32,16 @@ import {
   countFiles,
   groupByFolder,
   indexPath,
-  type LiveRoot,
   type WorkspaceEntry,
   type WorkspaceListing,
 } from "../workspace-index";
 import type { CortexTreeResponseOutput } from "./definition";
 import type { CortexTreeT } from "./i18n";
 
-/** Roots of the full tree, in display order. */
-const TREE_ROOTS = [
-  DOCUMENTS_PREFIX,
-  MEMORIES_PREFIX,
-  "/threads",
-  "/skills",
-  "/favorites",
-  "/tasks",
-  "/uploads",
-  "/searches",
-  "/gens",
-] as const satisfies readonly (
-  | typeof DOCUMENTS_PREFIX
-  | typeof MEMORIES_PREFIX
-  | LiveRoot
-)[];
+/** Roots of the full tree. Machines follow on their own: they are read live. */
+const TREE_ROOTS = CORTEX_ROOTS.filter(
+  (root): root is Exclude<CortexRoot, "/ssh"> => root !== "/ssh",
+);
 
 /** Automatic collections: the full tree names their size, not every file. */
 const COUNT_ONLY_ROOTS: readonly string[] = ["/uploads", "/searches", "/gens"];

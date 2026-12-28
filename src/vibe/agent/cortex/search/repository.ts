@@ -21,7 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { isUuid } from "../../chat/slugify";
 import { cortexCoverage } from "../_shared/read-ledger";
-import { truncateContent } from "../_shared/text-utils";
+import { stripFrontmatter, truncateContent } from "../_shared/text-utils";
 import { cosineSimilarity } from "../_shared/vector-utils";
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
@@ -47,6 +47,17 @@ import { searchUploadText } from "./upload-text/repository";
 /** Weight for FTS vs vector scoring (FTS 0.4, Vector 0.6) */
 const FTS_WEIGHT = 0.4;
 const VECTOR_WEIGHT = 0.6;
+
+/**
+ * Cosine similarity from which a text is about the question. Measured on
+ * questions with a known answer (0.55 and up) and without one (0.43 at most).
+ */
+const MEANING_FROM = 0.5;
+
+/** How a file begins. An empty chat has nothing but its header. */
+function excerptOf(content: string): string {
+  return truncateContent(stripFrontmatter(content) || content, 150);
+}
 
 export class CortexSearchRepository {
   static async search({
@@ -85,29 +96,34 @@ export class CortexSearchRepository {
       const hasEmbeddings = await checkEmbeddingsExist(userId);
 
       // Run all searches in parallel
-      const [ftsResults, uploadResults, vectorResults, virtualResults, templateResults] =
-        await Promise.all([
-          runFtsSearch(userId, query, path, maxResults * 2),
-          searchUploadText(userId, query, path, maxResults * 2),
-          hasEmbeddings
-            ? runVectorSearch(
-                userId,
-                query,
-                path,
-                maxResults * 2,
-                logger,
-                user,
-                locale,
-                toolExecutionContext,
-              )
-            : Promise.resolve([]),
-          // Roots without index rows of their own (tasks, favorites)
-          runVirtualSearch(userId, query, path, maxResults),
-          // Template files (not in DB)
-          shouldSearchTemplates(path)
-            ? runTemplateSearch(userId, query, path, locale, maxResults)
-            : Promise.resolve([]),
-        ]);
+      const [
+        ftsResults,
+        uploadResults,
+        vectorResults,
+        virtualResults,
+        templateResults,
+      ] = await Promise.all([
+        runFtsSearch(userId, query, path, maxResults * 2),
+        searchUploadText(userId, query, path, maxResults * 2),
+        hasEmbeddings
+          ? runVectorSearch(
+              userId,
+              query,
+              path,
+              maxResults * 2,
+              logger,
+              user,
+              locale,
+              toolExecutionContext,
+            )
+          : Promise.resolve([]),
+        // Roots without index rows of their own (tasks, favorites)
+        runVirtualSearch(userId, query, path, maxResults),
+        // Template files (not in DB)
+        shouldSearchTemplates(path)
+          ? runTemplateSearch(userId, query, path, locale, maxResults)
+          : Promise.resolve([]),
+      ]);
 
       const searchMode: "hybrid" | "keyword" =
         vectorResults.length > 0 ? "hybrid" : "keyword";
@@ -330,7 +346,7 @@ async function runVectorSearch(
   // directly when present to avoid an extra read.
   return rows.map((row) => ({
     path: row.path,
-    excerpt: row.content !== null ? truncateContent(row.content, 150) : "",
+    excerpt: row.content !== null ? excerptOf(row.content) : "",
     score: row.similarity, // Already 0-1 (cosine similarity)
     updatedAt: row.updatedAt,
     source: "vector" as const,
@@ -367,9 +383,7 @@ async function resolveExcerpts(
           false,
           locale,
         ).catch(() => null);
-        return resolved
-          ? { ...r, excerpt: truncateContent(resolved.content, 150) }
-          : r;
+        return resolved ? { ...r, excerpt: excerptOf(resolved.content) } : r;
       },
     ),
   );
@@ -699,7 +713,9 @@ function mergeResults(
   }
 
   // Compute combined scores and sort DB results
-  const combined = [...resultMap.entries()]
+  const combined: CortexSearchResponseOutput["results"] = [
+    ...resultMap.entries(),
+  ]
     .map(([resultPath, data]) => ({
       resultPath,
       excerpt: data.excerpt,
@@ -707,6 +723,12 @@ function mergeResults(
         Math.round(
           (data.ftsScore * FTS_WEIGHT + data.vectorScore * VECTOR_WEIGHT) * 100,
         ) / 100,
+      match:
+        data.ftsScore > 0
+          ? ("words" as const)
+          : data.vectorScore >= MEANING_FROM
+            ? ("meaning" as const)
+            : ("distant" as const),
       updatedAt: data.updatedAt,
     }))
     .toSorted((a, b) => b.score - a.score);
@@ -722,6 +744,7 @@ function mergeResults(
       resultPath: r.path,
       excerpt: r.excerpt,
       score: r.score,
+      match: "words",
       updatedAt: r.updatedAt,
     });
   }

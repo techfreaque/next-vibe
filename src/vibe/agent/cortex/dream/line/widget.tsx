@@ -64,7 +64,7 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
   };
 
   return (
-    <Div className="flex min-w-0 flex-col gap-1.5 rounded-md border px-3 py-2">
+    <Div className="flex min-w-0 flex-col gap-1.5 border-l-2 pl-3">
       <Span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
         <TextWithFile text={line.source} path={line.path} />
       </Span>
@@ -80,6 +80,7 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
             variant="outline"
             size="xs"
             disabled={pending}
+            aria-label={`${t("post.choices.fact")}: ${line.text}`}
             onClick={() => void choose("fact")}
             className="min-h-9 gap-1.5"
           >
@@ -91,6 +92,7 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
             variant="ghost"
             size="xs"
             disabled={pending}
+            aria-label={`${t("post.choices.deleted")}: ${line.text}`}
             onClick={() => void choose("deleted")}
             className="min-h-9 gap-1.5"
           >

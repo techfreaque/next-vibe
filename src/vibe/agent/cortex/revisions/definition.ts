@@ -24,8 +24,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { shownPath } from "../_shared/roots";
-import { CORTEX_HISTORY_ALIAS, resolveCortexIcon } from "../constants";
+import { resolveCortexIcon, shownPath } from "../_shared/roots";
+import { CORTEX_HISTORY_ALIAS } from "../constants";
 import {
   CortexRevisionOperation,
   CortexRevisionOperationDB,

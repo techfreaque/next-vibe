@@ -53,6 +53,7 @@ import {
 import { cortexViewerPath, cortexViewerRoots } from "../_shared/viewer-link";
 import {
   loadWorkspaceFileBytes,
+  readStoredMediaPreview,
   readWorkspaceMediaPreview,
   streamWorkspaceStoredFile,
   workspaceBinaryPointer,
@@ -458,7 +459,7 @@ export class CortexReadRepository {
       const isAdmin =
         !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
       return CortexReadRepository.readVirtualMount(
-        userId,
+        user,
         path,
         mountPrefix,
         range,
@@ -467,6 +468,7 @@ export class CortexReadRepository {
         isAdmin,
         locale,
         fileProbe,
+        includeMediaPreview,
         toolExecutionContext,
       );
     }
@@ -770,7 +772,7 @@ export class CortexReadRepository {
    * These resolve to existing tables and render as markdown.
    */
   private static async readVirtualMount(
-    userId: string,
+    user: JwtPrivatePayloadType,
     path: string,
     mountPrefix: NonNullable<ReturnType<typeof getMountPrefix>>,
     range: ReadLineRange,
@@ -779,8 +781,10 @@ export class CortexReadRepository {
     isAdmin: boolean,
     locale: CountryLanguage,
     fileProbe: boolean,
+    includeMediaPreview: boolean,
     toolExecutionContext: ToolExecutionContext | undefined,
   ): Promise<ResponseType<CortexReadResponseOutput>> {
+    const userId = user.id;
     try {
       // Dynamic import to avoid pulling in all mount code at module load
       const { resolveVirtualRead } = await import("../mounts/resolver");
@@ -832,8 +836,20 @@ export class CortexReadRepository {
         );
       }
 
+      const { chat } = result;
+      const mediaPreview =
+        includeMediaPreview && result.mediaUrl
+          ? await readStoredMediaPreview(result.mediaUrl, {
+              user,
+              locale,
+              logger,
+            })
+          : undefined;
       return success({
         responsePath: path,
+        ...(mediaPreview && { mediaPreview }),
+        ...(includeMediaPreview &&
+          chat && { links: [{ ...chat, link: chat.path }] }),
         ...CortexReadRepository.preview(
           result.content,
           range,

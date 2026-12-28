@@ -282,7 +282,7 @@ export function CortexReadWidget({
             <CortexMediaPreview
               key={media.url}
               media={media}
-              path={responsePath}
+              name={responsePath.split("/").at(-1) ?? responsePath}
             />
           )}
 
