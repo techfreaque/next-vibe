@@ -1,3 +1,7 @@
+import {
+  applyTestMigrations,
+  migrateTestDatabase,
+} from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Vendors merged into contact partners (migration
  * 20261211150718_vendors_are_contact_partners), replayed on an in-memory
@@ -8,8 +12,6 @@
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 const MERGE_TAG = "20261211150718_vendors_are_contact_partners";
 
@@ -32,12 +34,6 @@ const ids = {
   estimate: "51000000-0000-4000-8000-000000000501",
 };
 
-function migrationSql(tag: string): string {
-  return readFileSync(join(process.cwd(), "drizzle", `${tag}.sql`), "utf8")
-    .replaceAll(/CREATE EXTENSION IF NOT EXISTS vector[^;]*;/gi, "")
-    .replaceAll(/vector\(\d+\)/gi, "text");
-}
-
 interface PartnerRow {
   id: string;
   name: string;
@@ -53,17 +49,7 @@ interface PartnerRow {
 let partners: PartnerRow[] = [];
 
 beforeAll(async () => {
-  const journal: { entries: Array<{ tag: string }> } = JSON.parse(
-    readFileSync(
-      join(process.cwd(), "drizzle", "meta", "_journal.json"),
-      "utf8",
-    ),
-  );
-  const mergeAt = journal.entries.findIndex((e) => e.tag === MERGE_TAG);
-  expect(mergeAt).toBeGreaterThan(0);
-  for (const { tag } of journal.entries.slice(0, mergeAt)) {
-    await pg.exec(migrationSql(tag));
-  }
+  expect(await migrateTestDatabase(pg, MERGE_TAG)).toBeGreaterThan(0);
 
   await pg.exec(`
     INSERT INTO users (id, email, password, private_name, public_name, locale)
@@ -97,7 +83,7 @@ beforeAll(async () => {
       VALUES ('${ids.estimate}', '${ids.company}', 'E-1', '${ids.linkedPartner}');
   `);
 
-  await pg.exec(migrationSql(MERGE_TAG));
+  await applyTestMigrations(pg, MERGE_TAG);
   partners = (
     await pg.query<PartnerRow>(
       `SELECT id, name, code, is_vendor, is_customer, parent_id, bank_counterparty_names,

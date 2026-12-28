@@ -1,4 +1,5 @@
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -24,9 +25,8 @@ import { AssetStatus, BOOK_POLICY } from "../enum";
 import { assetDepreciationPostings } from "./db";
 import definition, { type DepreciationScope } from "./definition";
 
-const pg = new PGlite();
-const db = drizzle(pg);
-mock.module("next-vibe/database", () => ({ db }));
+let pg: PGlite;
+let db: ReturnType<typeof drizzle>;
 let AssetDepreciationRepository: typeof import("./repository").AssetDepreciationRepository;
 let CoaJournalReverseRepository: typeof import("@/chart-of-accounts/journal/[entryId]/reverse/repository").CoaJournalReverseRepository;
 let BalanceSheetRepository: typeof import("@/chart-of-accounts/reports/balance-sheet/repository").BalanceSheetRepository;
@@ -48,6 +48,9 @@ const conflict = { success: false, errorType: ErrorResponseTypes.CONFLICT };
 const forbidden = { success: false, errorType: ErrorResponseTypes.FORBIDDEN };
 
 beforeAll(async () => {
+  pg = await createTestDatabase();
+  db = drizzle(pg);
+  mock.module("next-vibe/database", () => ({ db }));
   ({ AssetDepreciationRepository } = await import("./repository"));
   ({ CoaJournalReverseRepository } =
     await import("@/chart-of-accounts/journal/[entryId]/reverse/repository"));
@@ -57,75 +60,6 @@ beforeAll(async () => {
     await import("@/chart-of-accounts/reports/profit-loss/repository"));
   ({ StatutoryStatementsRepository } =
     await import("@/chart-of-accounts/reports/statutory-statements/repository"));
-  // Reversing an entry also looks for the loan or provision it booked.
-  await pg.exec(`
-  CREATE TABLE IF NOT EXISTS treasury_debt_facilities (
-    id uuid PRIMARY KEY, status text, updated_at timestamp
-  );
-  CREATE TABLE IF NOT EXISTS treasury_debt_instalments (
-    id uuid PRIMARY KEY, facility_id uuid, company_id uuid, status text,
-    journal_entry_id uuid, posted_by_user_id uuid, posted_at timestamp
-  );
-  CREATE TABLE IF NOT EXISTS journal_accrual_installments (
-    id uuid PRIMARY KEY, company_id uuid, status text,
-    journal_entry_id uuid, posted_by_user_id uuid, posted_at timestamp
-  );
-  CREATE TABLE IF NOT EXISTS accounting_provision_events (
-    id uuid PRIMARY KEY, provision_id uuid, company_id uuid, event_type text,
-    event_date date, amount_cents bigint, counter_account_id uuid,
-    journal_entry_id uuid, notes text, idempotency_key text,
-    created_by_user_id uuid, created_at timestamp
-  );
-`);
-  await pg.exec(`
-    CREATE TABLE companies (
-      id uuid PRIMARY KEY, name text NOT NULL DEFAULT 'Fixture', country text, currency text,
-      is_active boolean NOT NULL DEFAULT true, fiscal_year_start integer DEFAULT 1
-    );
-    CREATE TABLE company_members (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, user_id uuid NOT NULL,
-      role text NOT NULL, is_active boolean NOT NULL DEFAULT true, invited_by_user_id uuid,
-      joined_at timestamp DEFAULT now(), created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
-    );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY, company_id uuid NOT NULL, name text NOT NULL DEFAULT 'Fixture',
-      start_date timestamp NOT NULL, end_date timestamp NOT NULL, status text NOT NULL
-    );
-    CREATE TABLE account_nodes (
-      id uuid PRIMARY KEY, company_id uuid NOT NULL, code text NOT NULL, name text NOT NULL,
-      type text NOT NULL, subtype text NOT NULL, is_active boolean NOT NULL DEFAULT true,
-      is_postable boolean NOT NULL DEFAULT true
-    );
-    CREATE TABLE journal_entries (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
-      period_id uuid NOT NULL REFERENCES accounting_periods(id), date timestamp NOT NULL,
-      entry_number text NOT NULL, description text NOT NULL, status text NOT NULL,
-      source_type text NOT NULL, source_id uuid, reversal_of_id uuid, reversed_by_id uuid,
-      posted_at timestamp, posted_by_user_id uuid, memo text, created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
-    CREATE TABLE journal_entry_lines (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      journal_entry_id uuid NOT NULL REFERENCES journal_entries(id), account_id uuid NOT NULL REFERENCES account_nodes(id),
-      type text NOT NULL, amount numeric(14,4) NOT NULL, currency text NOT NULL,
-      functional_amount numeric(14,4), functional_currency text, exchange_rate numeric(16,8),
-      sort_order int NOT NULL DEFAULT 0, description text, created_at timestamp DEFAULT now()
-    );
-    CREATE TABLE bank_statement_lines (id uuid, matched_journal_line_id uuid, company_id uuid);
-    CREATE TABLE bank_statement_line_splits (id uuid, journal_line_id uuid, company_id uuid);
-  `);
-  for (const migration of [
-    "20261206223246_fixed_asset_register",
-    "20261207002500_accounting_year_closings",
-    "20261207011500_asset_depreciation_postings",
-  ]) {
-    const file = new URL(`../../../drizzle/${migration}.sql`, import.meta.url);
-    for (const statement of (await Bun.file(file).text()).split(
-      "--> statement-breakpoint",
-    )) {
-      await pg.exec(statement);
-    }
-  }
 });
 
 afterAll(async () => pg.close());
@@ -177,8 +111,12 @@ async function fixture({
   const approvalId = crypto.randomUUID();
   const viewerId = crypto.randomUUID();
   await pg.query(
-    "INSERT INTO companies(id,country,currency) VALUES ($1,$2,$3)",
-    [companyId, country, currency],
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) SELECT id, id::text || '@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL' FROM unnest($1::uuid[]) AS u(id) ON CONFLICT (id) DO NOTHING",
+    [[user.id, viewerId]],
+  );
+  await pg.query(
+    "INSERT INTO companies (id, country, currency, name, type, owner_user_id) VALUES ($1, $2, $3, 'Fixture', 'enums.companyType.business', $4)",
+    [companyId, country, currency, user.id],
   );
   await pg.query(
     "INSERT INTO company_members(company_id,user_id,role) VALUES ($1,$2,$3),($1,$4,$5)",
@@ -192,8 +130,8 @@ async function fixture({
   );
   await pg.query(
     `
-    INSERT INTO accounting_periods (id,company_id,start_date,end_date,status)
-    VALUES ($1,$2,$3,$4,$5),($6,$2,$7,$8,$5)
+    INSERT INTO accounting_periods (id,company_id,start_date,end_date,status,name)
+    VALUES ($1,$2,$3,$4,$5,'Fixture'),($6,$2,$7,$8,$5,'Fixture')
   `,
     [
       periodId,

@@ -1,3 +1,4 @@
+import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Public status page (r1440): the pure day and state rules, and the probe,
  * report and incident flow on isolated PGlite with the real migration SQL
@@ -92,13 +93,19 @@ describe("status rules, pure", () => {
       components: [StatusComponent.DATABASE],
     };
     expect(
-      currentState(StatusComponent.AI_CHAT, ComponentState.OPERATIONAL, [major]),
+      currentState(StatusComponent.AI_CHAT, ComponentState.OPERATIONAL, [
+        major,
+      ]),
     ).toBe(ComponentState.DOWN);
     expect(
-      currentState(StatusComponent.DATABASE, ComponentState.DOWN, [maintenance]),
+      currentState(StatusComponent.DATABASE, ComponentState.DOWN, [
+        maintenance,
+      ]),
     ).toBe(ComponentState.MAINTENANCE);
     expect(
-      currentState(StatusComponent.PLATFORM, ComponentState.OPERATIONAL, [major]),
+      currentState(StatusComponent.PLATFORM, ComponentState.OPERATIONAL, [
+        major,
+      ]),
     ).toBe(ComponentState.OPERATIONAL);
     expect(
       overallState([ComponentState.NO_DATA, ComponentState.OPERATIONAL]),
@@ -118,17 +125,12 @@ describe("status repository on PGlite", () => {
       );
     `);
     await pg.query("INSERT INTO users (id) VALUES ($1)", [admin]);
-    const file = new URL(
-      "../../drizzle/20261211183258_ticket_assignee_status_intercompany.sql",
-      import.meta.url,
+    await applyTestMigrationStatements(
+      pg,
+      "20261211183258_ticket_assignee_status_intercompany",
+      (statement) =>
+        /"status_(checks|incidents|incident_updates)"/u.test(statement),
     );
-    for (const statement of (await Bun.file(file).text()).split(
-      "--> statement-breakpoint",
-    )) {
-      if (/"status_(checks|incidents|incident_updates)"/u.test(statement)) {
-        await pg.exec(statement);
-      }
-    }
     // Ten assistant turns and one provider failure in the AI window.
     for (let index = 0; index < 10; index += 1) {
       await pg.query("INSERT INTO chat_messages (role) VALUES ('assistant')");
@@ -147,17 +149,26 @@ describe("status repository on PGlite", () => {
     expect(dry.success).toBe(true);
     const count = async (): Promise<number> =>
       Number(
-        (await pg.query<{ n: string }>("SELECT count(*) AS n FROM status_checks"))
-          .rows[0]?.n,
+        (
+          await pg.query<{ n: string }>(
+            "SELECT count(*) AS n FROM status_checks",
+          )
+        ).rows[0]?.n,
       );
     expect(await count()).toBe(0);
-    const probe = await StatusRepository.probe({ dryRun: false }, logger, locale);
+    const probe = await StatusRepository.probe(
+      { dryRun: false },
+      logger,
+      locale,
+    );
     expect(probe.success).toBe(true);
     if (!probe.success) {
       return;
     }
     expect(probe.data.saved).toBe(true);
-    expect(probe.data.checks.map((check) => check.component).toSorted()).toEqual(
+    expect(
+      probe.data.checks.map((check) => check.component).toSorted(),
+    ).toEqual(
       [
         StatusComponent.AI_CHAT,
         StatusComponent.DATABASE,

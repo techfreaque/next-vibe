@@ -1,11 +1,11 @@
 import type { PGlite } from "@electric-sql/pglite";
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 
 export async function migrateCloseReceiptFixture(
   pg: Pick<PGlite, "exec">,
 ): Promise<void> {
-  const migration = new URL(
-    "../../../../../drizzle/20261207105630_accounting_period_close_receipts.sql",
-    import.meta.url,
+  await applyTestMigrations(
+    pg,
+    "20261207105630_accounting_period_close_receipts",
   );
-  await pg.exec(await Bun.file(migration).text());
 }

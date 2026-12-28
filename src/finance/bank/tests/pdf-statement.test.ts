@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { and, eq } from "drizzle-orm";
@@ -220,8 +221,16 @@ describe("PDF bank statement deterministic parser", () => {
         },
       ],
       rows: [
-        { transactionId: "DE-01", bookedDate: "2026-11-05", amount: "-250.5000" },
-        { transactionId: "DE-02", bookedDate: "2026-11-20", amount: "500.5000" },
+        {
+          transactionId: "DE-01",
+          bookedDate: "2026-11-05",
+          amount: "-250.5000",
+        },
+        {
+          transactionId: "DE-02",
+          bookedDate: "2026-11-20",
+          amount: "500.5000",
+        },
       ],
     });
 
@@ -352,12 +361,12 @@ describe("PDF bank statement deterministic parser", () => {
     const mismatchPdf = buildMultiPageIsoStatementPdf({
       closingBalance: "1,185.0100",
     });
-    expect(
-      await parsePdfStatement(new Uint8Array(mismatchPdf), "EUR"),
-    ).toEqual({
-      success: false,
-      error: "balanceMismatch",
-    });
+    expect(await parsePdfStatement(new Uint8Array(mismatchPdf), "EUR")).toEqual(
+      {
+        success: false,
+        error: "balanceMismatch",
+      },
+    );
 
     // Ambiguous slash date (04/05/2026 without any day > 12 in document)
     expect(
@@ -623,11 +632,7 @@ beforeAll(async () => {
       updated_at timestamp DEFAULT now() NOT NULL
     );
   `);
-  await pg.exec(
-    await Bun.file(
-      new URL("../../../../drizzle/20261207105600_bank_statements.sql", import.meta.url),
-    ).text(),
-  );
+  await applyTestMigrations(pg, "20261207105600_bank_statements");
   await pg.exec(`
     INSERT INTO users VALUES ('${accountantId}'), ('${viewerId}');
     INSERT INTO companies (id, is_active, currency, name) VALUES
@@ -684,7 +689,8 @@ afterAll(() => pg.close());
 
 describe("PDF bank statement DB integration", () => {
   it("rejects invalid, scanned, missing-page, mismatched, wrong-currency and unauthorized PDFs with 0 DB writes", async () => {
-    const { BankReconciliationRepository: Bank } = await import("../repository");
+    const { BankReconciliationRepository: Bank } =
+      await import("../repository");
 
     const validPdfBase64 = buildMultiPageIsoStatementPdf().toString("base64");
     const scannedBase64 = buildSyntheticPdf([[]]).toString("base64");
@@ -785,7 +791,8 @@ describe("PDF bank statement DB integration", () => {
   });
 
   it("previews, persists, deduplicates, checks continuity, and reconciles a multi-page PDF statement to 0.0000 difference", async () => {
-    const { BankReconciliationRepository: Bank } = await import("../repository");
+    const { BankReconciliationRepository: Bank } =
+      await import("../repository");
     const pdfBase64 = buildMultiPageIsoStatementPdf().toString("base64");
 
     // 1. Dry-run preview returns metadata, rows & GL comparison with 0 DB writes

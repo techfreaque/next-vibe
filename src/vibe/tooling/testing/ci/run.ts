@@ -10,10 +10,15 @@
  * commit (`git archive`) without .env.
  */
 
+import { mkdtemp, rmdir, unlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { Glob } from "bun";
 import { Client } from "pg";
 
 import { assertTestEnvironment } from "../production-guard.mjs";
+import { buildTestDatabaseSnapshot } from "../testing-suite/test-database";
 import { EXCLUDED_NAMES, EXCLUDED_TESTS } from "./excluded-tests";
 
 // These suites modify service-wide state, so normal per-account isolation
@@ -202,4 +207,20 @@ async function runShard(): Promise<number> {
   return isolatedCode !== 0 || regularCode !== 0 || stale.length > 0 ? 1 : 0;
 }
 
-void runShard().then((code) => process.exit(code));
+async function runWithDatabaseSnapshot(): Promise<number> {
+  const snapshotDirectory = await mkdtemp(join(tmpdir(), "vibe-test-schema-"));
+  const snapshotPath = join(snapshotDirectory, "schema.tar");
+  try {
+    const snapshot = await buildTestDatabaseSnapshot();
+    await Bun.write(snapshotPath, snapshot);
+    process.env.VIBE_TEST_DATABASE_SNAPSHOT = snapshotPath;
+    return await runShard();
+  } finally {
+    if (await Bun.file(snapshotPath).exists()) {
+      await unlink(snapshotPath);
+    }
+    await rmdir(snapshotDirectory);
+  }
+}
+
+void runWithDatabaseSnapshot().then((code) => process.exit(code));

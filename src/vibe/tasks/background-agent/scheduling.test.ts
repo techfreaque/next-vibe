@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { and, eq, isNull } from "drizzle-orm";
@@ -148,11 +149,7 @@ beforeAll(async () => {
       environment text DEFAULT 'test', created_at timestamp DEFAULT now()
     );
   `);
-  const migration = new URL(
-    "../../../../drizzle/20261213144504_faithful_captain_universe.sql",
-    import.meta.url,
-  );
-  await pg.exec(await Bun.file(migration).text());
+  await applyTestMigrations(pg, "20261213144504_faithful_captain_universe");
   await pg.query("INSERT INTO users (id) VALUES ($1), ($2)", [
     first.id,
     second.id,

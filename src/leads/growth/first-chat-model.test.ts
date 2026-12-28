@@ -1,21 +1,19 @@
+import type { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * First chat model: the first chat message stamps the chat step and the model
  * it went to, write-once, on the user's journey before the lead's. A journey
  * that chatted before models were recorded never gets a later model. PGlite.
  */
 
-import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { leads } from "next-vibe/identity/lead/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import type { GrowthJourneyRepository as GrowthJourneyRepositoryType } from "./repository";
 
-const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+let pg: PGlite;
 
 // Loaded after the database mock is registered.
 let GrowthJourneyRepository: typeof GrowthJourneyRepositoryType;
@@ -45,19 +43,20 @@ async function journey(
 }
 
 beforeAll(async () => {
+  pg = await createTestDatabase();
+  mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
   ({ GrowthJourneyRepository } = await import("./repository"));
-  await pg.exec(`
-    ${looseTable(leads)}
-    CREATE TABLE growth_journeys (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      lead_id uuid NOT NULL UNIQUE, user_id uuid UNIQUE,
-      first_chat_at timestamp, first_model text,
-      updated_at timestamp NOT NULL DEFAULT now()
-    );
-  `);
   await pg.query(
-    `INSERT INTO growth_journeys (lead_id, user_id, first_chat_at) VALUES
-      ($1, NULL, NULL), ($2, $3, NULL), ($4, NULL, '2026-11-01'), ($5, NULL, NULL)`,
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) VALUES ($1, 'user@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL')",
+    [user],
+  );
+  await pg.query(
+    "INSERT INTO leads (id, business_name, country, language, source) SELECT id, 'Fixture', 'US', 'en', 'enums.leadSource.website' FROM unnest($1::uuid[]) AS l(id)",
+    [[guestLead, userLead, oldLead, otherLead]],
+  );
+  await pg.query(
+    `INSERT INTO growth_journeys (lead_id, user_id, first_chat_at, first_channel, last_channel, first_channel_type, last_channel_type) VALUES
+      ($1, NULL, NULL, 'direct', 'direct', 'enums.channelType.direct', 'enums.channelType.direct'), ($2, $3, NULL, 'direct', 'direct', 'enums.channelType.direct', 'enums.channelType.direct'), ($4, NULL, '2026-11-01', 'direct', 'direct', 'enums.channelType.direct', 'enums.channelType.direct'), ($5, NULL, NULL, 'direct', 'direct', 'enums.channelType.direct', 'enums.channelType.direct')`,
     [guestLead, userLead, user, oldLead, otherLead],
   );
 });

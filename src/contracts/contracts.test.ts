@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Contracts: lifecycle, milestones, document links, price checks against
  * invoices and bills, profitability and the daily expiry run, on isolated
@@ -122,15 +123,7 @@ beforeAll(async () => {
       ('${otherCustomer}', '${company}', 'Other Ltd', true, true, false),
       ('${supplier}', '${company}', 'Supply Co', true, false, true);
   `);
-  const file = new URL(
-    "../../drizzle/20261211171628_contracts.sql",
-    import.meta.url,
-  );
-  for (const statement of (await Bun.file(file).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    await pg.exec(statement);
-  }
+  await applyTestMigrations(pg, "20261211171628_contracts");
 });
 afterAll(() => pg.close());
 

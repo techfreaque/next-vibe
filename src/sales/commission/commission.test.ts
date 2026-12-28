@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Sales commissions on a database: attribution from the CRM opportunity
  * owner, else the sales order creator; credit notes reducing the original
@@ -12,7 +13,6 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { readFileSync } from "node:fs";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { InvoiceStatus } from "@/payment/enum";
@@ -40,13 +40,6 @@ const inv = {
 const estimateId = crypto.randomUUID();
 const orderB = crypto.randomUUID();
 const orderC = crypto.randomUUID();
-const migration = readFileSync(
-  new URL(
-    "../../../drizzle/20261211163741_commission_plans_nonprofit_settings.sql",
-    import.meta.url,
-  ),
-  "utf8",
-);
 
 function invoice(
   id: string,
@@ -127,7 +120,10 @@ beforeAll(async () => {
     ${invoice(inv.e, "E", "2026-11-21", InvoiceStatus.VOID, 999, 0)}
     ${invoice(inv.f, "F", "2026-11-22", InvoiceStatus.DRAFT, 999, 0)}
   `);
-  await pg.exec(migration.replaceAll("--> statement-breakpoint", ""));
+  await applyTestMigrations(
+    pg,
+    "20261211163741_commission_plans_nonprofit_settings",
+  );
 });
 
 afterAll(async () => {
@@ -220,7 +216,11 @@ describe("commission plans", () => {
     expect(removed.success).toBe(true);
     if (removed.success) {
       expect(
-        removed.data.plans.map((p) => [p.salespersonName, p.ratePercent, p.basis]),
+        removed.data.plans.map((p) => [
+          p.salespersonName,
+          p.ratePercent,
+          p.basis,
+        ]),
       ).toEqual([
         ["Jana", 10, CommissionBasis.INVOICED],
         [null, 5, CommissionBasis.PAID],

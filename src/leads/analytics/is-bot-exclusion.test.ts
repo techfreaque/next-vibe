@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { leads } from "next-vibe/identity/lead/db";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { PGlite } from "@electric-sql/pglite";
@@ -216,9 +217,10 @@ beforeAll(async () => {
       ('guest', '198.51.100.0/24', '2026-11-27', 'lead:${id(1)}', true, '${nowTs}'),
       ('guest', '66.249.66.0/24', '2026-11-27', 'lead:${id(3)}', true, '${nowTs}');
   `);
-  await pg.exec(
-    (await Bun.file("drizzle/20261220002617_public_onslaught.sql").text()) +
-      (await Bun.file("drizzle/20261220023421_powerful_magdalene.sql").text()),
+  await applyTestMigrations(
+    pg,
+    "20261220002617_public_onslaught",
+    "20261220023421_powerful_magdalene",
   );
 });
 
@@ -286,7 +288,9 @@ test("leads list hides is_bot leads by default and shows them with includeBots o
   expect(inContact.success).toBe(true);
   if (inContact.success) {
     expect(inContact.data.paginationInfo.totalCount).toBe(1);
-    expect(inContact.data.response.leads.map((lead) => lead.id)).toEqual([id(4)]);
+    expect(inContact.data.response.leads.map((lead) => lead.id)).toEqual([
+      id(4),
+    ]);
     expect(inContact.data.countsByStatus?.websiteUser).toBe(3);
     expect(inContact.data.countsByStatus?.inContact).toBe(1);
   }

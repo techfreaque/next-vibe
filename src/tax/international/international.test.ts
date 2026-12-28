@@ -1,10 +1,10 @@
+import { readTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * OSS / IOSS worksheet and withholding tax register: pure aggregation and
  * rate tests plus isolated PGlite DB tests (invoices, credit notes of an
  * earlier quarter, withholding create, register totals and settlement).
  */
 
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { PGlite } from "@electric-sql/pglite";
@@ -44,7 +44,11 @@ const viewer = crypto.randomUUID();
 describe("OSS aggregation", () => {
   const q3 = parseOssPeriod("2026-Q3", false);
   it("parses periods and rejects the wrong shape per scheme", () => {
-    expect(q3).toEqual({ key: "2026-Q3", from: "2026-07-01", through: "2026-09-30" });
+    expect(q3).toEqual({
+      key: "2026-Q3",
+      from: "2026-07-01",
+      through: "2026-09-30",
+    });
     expect(parseOssPeriod("2026-10", false)).toBe(null);
     expect(parseOssPeriod("2026-10", true)?.through).toBe("2026-10-31");
   });
@@ -63,11 +67,37 @@ describe("OSS aggregation", () => {
     };
     const result = aggregateOss(
       [
-        { ...base, id: "1", customerCountry: "DE", lines: [{ taxRate: 0.19, taxAmount: 1.9, lineTotal: 11.9 }] },
-        { ...base, id: "2", customerCountry: "de", lines: [{ taxRate: 0.19, taxAmount: 3.8, lineTotal: 23.8 }] },
-        { ...base, id: "3", customerCountry: "SK", lines: [{ taxRate: 0.23, taxAmount: 2.3, lineTotal: 12.3 }] },
-        { ...base, id: "4", customerCountry: "FR", customerVatId: "FR123", lines: [{ taxRate: 0.2, taxAmount: 2, lineTotal: 12 }] },
-        { ...base, id: "5", customerCountry: "US", lines: [{ taxRate: 0, taxAmount: 0, lineTotal: 10 }] },
+        {
+          ...base,
+          id: "1",
+          customerCountry: "DE",
+          lines: [{ taxRate: 0.19, taxAmount: 1.9, lineTotal: 11.9 }],
+        },
+        {
+          ...base,
+          id: "2",
+          customerCountry: "de",
+          lines: [{ taxRate: 0.19, taxAmount: 3.8, lineTotal: 23.8 }],
+        },
+        {
+          ...base,
+          id: "3",
+          customerCountry: "SK",
+          lines: [{ taxRate: 0.23, taxAmount: 2.3, lineTotal: 12.3 }],
+        },
+        {
+          ...base,
+          id: "4",
+          customerCountry: "FR",
+          customerVatId: "FR123",
+          lines: [{ taxRate: 0.2, taxAmount: 2, lineTotal: 12 }],
+        },
+        {
+          ...base,
+          id: "5",
+          customerCountry: "US",
+          lines: [{ taxRate: 0, taxAmount: 0, lineTotal: 10 }],
+        },
         {
           ...base,
           id: "6",
@@ -157,12 +187,7 @@ describe("withholding math", () => {
 });
 
 function withholdingMigrationSql(): string {
-  const dir = join(import.meta.dir, "../../../drizzle");
-  const journal: { entries: Array<{ tag: string }> } = JSON.parse(
-    readFileSync(join(dir, "meta/_journal.json"), "utf8"),
-  );
-  for (const entry of journal.entries) {
-    const sqlText = readFileSync(join(dir, `${entry.tag}.sql`), "utf8");
+  for (const sqlText of readTestMigrations()) {
     if (sqlText.includes('CREATE TABLE "tax_withholding_records"')) {
       return sqlText
         .split("--> statement-breakpoint")
@@ -178,7 +203,11 @@ let WithholdingCreateRepository: (typeof import("./withholding/create/repository
 let WithholdingListRepository: (typeof import("./withholding/list/repository"))["WithholdingListRepository"];
 let WithholdingRemitRepository: (typeof import("./withholding/[recordId]/remit/repository"))["WithholdingRemitRepository"];
 
-const legal = (country: string, vat: string | null, supplyDate: string): string =>
+const legal = (
+  country: string,
+  vat: string | null,
+  supplyDate: string,
+): string =>
   JSON.stringify({
     legal: {
       version: 1,
@@ -192,7 +221,10 @@ const legal = (country: string, vat: string | null, supplyDate: string): string 
       notes: [],
     },
   });
-function party(country: string, vat: string | null): Record<string, string | null> {
+function party(
+  country: string,
+  vat: string | null,
+): Record<string, string | null> {
   return {
     name: "X",
     addressLine1: null,
@@ -245,14 +277,23 @@ beforeAll(async () => {
     );
   `);
   await pg.exec(withholdingMigrationSql());
-  await pg.query(`INSERT INTO users (id) VALUES ($1), ($2)`, [accountant, viewer]);
+  await pg.query(`INSERT INTO users (id) VALUES ($1), ($2)`, [
+    accountant,
+    viewer,
+  ]);
   await pg.query(
     `INSERT INTO companies (id, name, currency, country) VALUES ($1, 'Alpha SK', 'EUR', 'SK')`,
     [companySk],
   );
   await pg.query(
     `INSERT INTO company_members (company_id, user_id, role) VALUES ($1, $2, $3), ($1, $4, $5)`,
-    [companySk, accountant, CompanyMemberRole.ACCOUNTANT, viewer, CompanyMemberRole.VIEWER],
+    [
+      companySk,
+      accountant,
+      CompanyMemberRole.ACCOUNTANT,
+      viewer,
+      CompanyMemberRole.VIEWER,
+    ],
   );
   const inv1 = crypto.randomUUID();
   const inv2 = crypto.randomUUID();
@@ -284,9 +325,12 @@ beforeAll(async () => {
   );
 
   ({ OssReturnRepository } = await import("./oss/repository"));
-  ({ WithholdingCreateRepository } = await import("./withholding/create/repository"));
-  ({ WithholdingListRepository } = await import("./withholding/list/repository"));
-  ({ WithholdingRemitRepository } = await import("./withholding/[recordId]/remit/repository"));
+  ({ WithholdingCreateRepository } =
+    await import("./withholding/create/repository"));
+  ({ WithholdingListRepository } =
+    await import("./withholding/list/repository"));
+  ({ WithholdingRemitRepository } =
+    await import("./withholding/[recordId]/remit/repository"));
 });
 
 afterAll(async () => {
@@ -339,7 +383,12 @@ describe("withholding register", () => {
       exempt: false,
       nonCooperative: false,
     };
-    const missing = await WithholdingCreateRepository.create(input, accountant, logger, defaultLocale);
+    const missing = await WithholdingCreateRepository.create(
+      input,
+      accountant,
+      logger,
+      defaultLocale,
+    );
     expect(missing.success).toBe(false);
     const created = await WithholdingCreateRepository.create(
       { ...input, certificateRef: "Form 6166" },
@@ -394,8 +443,12 @@ describe("withholding register", () => {
     );
     expect(register.success).toBe(true);
     if (register.success) {
-      expect(register.data.toRemit).toEqual([{ currency: "EUR", amountCents: 10_000 }]);
-      expect(register.data.creditable).toEqual([{ currency: "EUR", amountCents: 7913 }]);
+      expect(register.data.toRemit).toEqual([
+        { currency: "EUR", amountCents: 10_000 },
+      ]);
+      expect(register.data.creditable).toEqual([
+        { currency: "EUR", amountCents: 7913 },
+      ]);
     }
     const remitted = await WithholdingRemitRepository.remit(
       { settledOn: new Date("2026-04-14"), settlementRef: "Transfer 14 April" },
@@ -404,7 +457,9 @@ describe("withholding register", () => {
       logger,
       defaultLocale,
     );
-    expect(remitted.success && remitted.data.record.status).toBe(WithholdingStatus.REMITTED);
+    expect(remitted.success && remitted.data.record.status).toBe(
+      WithholdingStatus.REMITTED,
+    );
     const twice = await WithholdingRemitRepository.remit(
       { settledOn: new Date("2026-04-15"), settlementRef: "again" },
       { recordId },

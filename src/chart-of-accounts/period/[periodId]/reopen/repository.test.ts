@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
@@ -83,15 +84,7 @@ beforeAll(async () => {
     );
   `);
   await migrateCloseReceiptFixture(pg);
-  const migration = new URL(
-    "../../../../../drizzle/20261206221106_accounting_period_reopenings.sql",
-    import.meta.url,
-  );
-  for (const statement of (await Bun.file(migration).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    await pg.exec(statement);
-  }
+  await applyTestMigrations(pg, "20261206221106_accounting_period_reopenings");
   await pg.exec(`
     INSERT INTO companies (id, country, fiscal_year_start) VALUES
       ('${genericCompany}', 'NL', NULL),
@@ -189,7 +182,10 @@ test("refuses to reopen when the company is deactivated before the ledger lock i
         logger,
         defaultLocale,
       ),
-    ).toMatchObject({ success: false, errorType: ErrorResponseTypes.FORBIDDEN });
+    ).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
     expect(lock).toHaveBeenCalledTimes(1);
   } finally {
     lock.mockRestore();
@@ -288,7 +284,10 @@ test("reopens a generic company's ordinary lock once and preserves both cycles",
   expect(
     await CoaPeriodCloseRepository.closePeriod(
       lockedPeriod,
-      { revision: period.updatedAt.toISOString(), accrualEvidence: "Reviewed the updated accrual schedule" },
+      {
+        revision: period.updatedAt.toISOString(),
+        accrualEvidence: "Reviewed the updated accrual schedule",
+      },
       adminUser,
       logger,
       defaultLocale,

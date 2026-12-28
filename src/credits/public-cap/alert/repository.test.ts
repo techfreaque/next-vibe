@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readTestMigration } from "next-vibe/tooling/testing/testing-suite/test-database";
 
 import { render } from "@react-email/render";
 import { PGlite } from "@electric-sql/pglite";
@@ -50,21 +49,17 @@ const enabled = spyOn(environment, "isTheaQuotaAlertEnabled");
 const now = new Date("2026-12-02T18:25:00.000Z");
 const nextDay = new Date("2026-12-03T00:05:00.000Z");
 
-const initialAlertStateSql = readFileSync(
-  resolve(process.cwd(), "drizzle/20261202223509_public_cap_alert_state.sql"),
-  "utf8",
-);
-const migrateAlertStateSql = readFileSync(
-  resolve(process.cwd(), "drizzle/20261213210524_large_tenebrous.sql"),
-  "utf8",
-);
-
-const settingsMigrationSql = readFileSync(
-  "drizzle/20261216131604_black_starhawk.sql",
-  "utf8",
-).replaceAll("--> statement-breakpoint", "");
-
 beforeAll(async () => {
+  const initialAlertStateSql = await readTestMigration(
+    "20261202223509_public_cap_alert_state",
+  );
+  const migrateAlertStateSql = await readTestMigration(
+    "20261213210524_large_tenebrous",
+  );
+
+  const settingsMigrationSql = await readTestMigration(
+    "20261216131604_black_starhawk",
+  );
   ({ PublicCapAlertRepository } = await import("./repository"));
   ({ PublicCapRepository } = await import("../repository"));
   ({ tasks } = await import("./task"));
@@ -82,7 +77,7 @@ beforeAll(async () => {
   ${settingsMigrationSql}
   ${initialAlertStateSql}
   INSERT INTO public_cap_alert_state (threshold, utc_day) VALUES (80, '2026-12-01');
-  ${migrateAlertStateSql.replaceAll("--> statement-breakpoint", "")}
+  ${migrateAlertStateSql}
   CREATE TABLE credit_transactions (
     amount numeric, created_at timestamp, metadata jsonb, model_id text,
     wallet_id uuid, message_id uuid, feature text,

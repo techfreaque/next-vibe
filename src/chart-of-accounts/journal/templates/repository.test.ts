@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { asc, eq } from "drizzle-orm";
@@ -157,15 +158,7 @@ beforeAll(async () => {
       ('${periodId}', '${companyId}', 'January 2026', '2026-01-01', '2026-01-31', '${PeriodStatus.OPEN}'),
       ('${otherPeriodId}', '${otherCompanyId}', 'January 2026', '2026-01-01', '2026-01-31', '${PeriodStatus.OPEN}');
   `);
-  const migration = new URL(
-    "../../../../drizzle/20261206223337_journal_templates.sql",
-    import.meta.url,
-  );
-  for (const statement of (await Bun.file(migration).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    await pg.exec(statement);
-  }
+  await applyTestMigrations(pg, "20261206223337_journal_templates");
 });
 
 afterAll(async () => pg.close());

@@ -1,3 +1,4 @@
+import { readTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -16,7 +17,13 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { buildKvDphXml } from "../vat-return/sk-kvdph";
 import definition from "./definition";
-import { FilingAction, FilingKind, FilingMode, FilingRelation, FilingStatus } from "./enum";
+import {
+  FilingAction,
+  FilingKind,
+  FilingMode,
+  FilingRelation,
+  FilingStatus,
+} from "./enum";
 import originalDefinition from "./original/definition";
 
 const pg = new PGlite();
@@ -36,11 +43,14 @@ let route: typeof import("./route");
 let receiptRoute: typeof import("./original/route");
 const base = `https://example.test/api/${defaultLocale}/tax/filings`;
 const params = { params: Promise.resolve({ locale: defaultLocale }) };
-const headers = { authorization: "Bearer fixture", "content-type": "application/json" };
+const headers = {
+  authorization: "Bearer fixture",
+  "content-type": "application/json",
+};
 const vatId = "SK2021234567";
-const attachment = Buffer.from("<?xml version='1.0'?><Filing>submitted fixture</Filing>").toString(
-  "base64",
-);
+const attachment = Buffer.from(
+  "<?xml version='1.0'?><Filing>submitted fixture</Filing>",
+).toString("base64");
 const evidence = Buffer.from(
   "<?xml version='1.0'?><Receipt>accepted workflow fixture</Receipt>",
 ).toString("base64");
@@ -59,12 +69,10 @@ beforeAll(async () => {
     );
     CREATE TABLE company_tax_regimes (company_id uuid NOT NULL, effective_from date NOT NULL, regime text NOT NULL);
   `);
-  const directory = resolve(import.meta.dir, "../../../drizzle");
   const createsFilings =
     /^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"public"\.)?"statutory_filings"\s*\(/imu;
   const migrations: string[] = [];
-  for (const file of new Bun.Glob("*.sql").scanSync({ cwd: directory })) {
-    const sql = await Bun.file(resolve(directory, file)).text();
+  for (const sql of readTestMigrations()) {
     if (createsFilings.test(sql)) {
       migrations.push(sql);
     }
@@ -94,33 +102,50 @@ async function company(
     "INSERT INTO companies (id, owner_user_id, country, vat_number) VALUES ($1, $2, $3, $4)",
     [id, user.id, country, vatId],
   );
-  await pg.query("INSERT INTO company_members (company_id, user_id, role) VALUES ($1, $2, $3)", [
-    id,
-    user.id,
-    role,
-  ]);
+  await pg.query(
+    "INSERT INTO company_members (company_id, user_id, role) VALUES ($1, $2, $3)",
+    [id, user.id, role],
+  );
   routeUser = user;
   return { id, user };
 }
 
-function stage(data: typeof definition.POST.types.RequestInput): Promise<Response> {
+function stage(
+  data: typeof definition.POST.types.RequestInput,
+): Promise<Response> {
   return route.POST(
-    new NextRequest(base, { method: "POST", headers, body: JSON.stringify(data) }),
+    new NextRequest(base, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(data),
+    }),
     params,
   );
 }
-function act(data: typeof definition.PATCH.types.RequestInput): Promise<Response> {
+function act(
+  data: typeof definition.PATCH.types.RequestInput,
+): Promise<Response> {
   return route.PATCH(
-    new NextRequest(base, { method: "PATCH", headers, body: JSON.stringify(data) }),
+    new NextRequest(base, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify(data),
+    }),
     params,
   );
 }
 function browse(companyId: string): Promise<Response> {
-  return route.GET(new NextRequest(`${base}?companyId=${companyId}`, { headers }), params);
+  return route.GET(
+    new NextRequest(`${base}?companyId=${companyId}`, { headers }),
+    params,
+  );
 }
 function original(companyId: string, filingId: string): Promise<Response> {
   return receiptRoute.GET(
-    new NextRequest(`${base}/original?companyId=${companyId}&filingId=${filingId}`, { headers }),
+    new NextRequest(
+      `${base}/original?companyId=${companyId}&filingId=${filingId}`,
+      { headers },
+    ),
     params,
   );
 }
@@ -154,8 +179,12 @@ test("manual confirmation requires the exact download and a positive original; r
   const input = draft(companyId);
   const [first, retry] = await Promise.all([stage(input), stage(input)]);
   const { filingId } = await read(first, definition.POST.responseSchema);
-  expect((await read(retry, definition.POST.responseSchema)).filingId).toBe(filingId);
-  const [staged] = (await read(await browse(companyId), definition.GET.responseSchema)).filings;
+  expect((await read(retry, definition.POST.responseSchema)).filingId).toBe(
+    filingId,
+  );
+  const [staged] = (
+    await read(await browse(companyId), definition.GET.responseSchema)
+  ).filings;
   expect(staged?.status).toBe(FilingStatus.DRAFT);
   expect(staged?.createdBy).toBe(user.id);
   const artifactSha256 = staged?.artifactSha256 ?? "";
@@ -179,25 +208,44 @@ test("manual confirmation requires the exact download and a positive original; r
   );
   expect(exported.state).toBe(FilingStatus.DOWNLOADED);
   expect(exported.original?.contents).toBe(attachment);
-  expect((await act({ ...confirmation, artifactSha256: "f".repeat(64) })).status).toBe(409);
-  expect((await act({ ...confirmation, positiveReceipt: false })).status).toBe(400);
-  expect((await act({ ...confirmation, receipt: null })).status).toBe(400);
-  expect((await act({ ...confirmation, receipt: attachment })).status).toBe(409);
-  expect((await act({ ...confirmation, receiptReference: "sandbox-practice" })).status).toBe(400);
-  expect((await read(await act(confirmation), definition.PATCH.responseSchema)).state).toBe(
-    FilingStatus.CONFIRMED,
+  expect(
+    (await act({ ...confirmation, artifactSha256: "f".repeat(64) })).status,
+  ).toBe(409);
+  expect((await act({ ...confirmation, positiveReceipt: false })).status).toBe(
+    400,
   );
-  const [confirmed] = (await read(await browse(companyId), definition.GET.responseSchema)).filings;
+  expect((await act({ ...confirmation, receipt: null })).status).toBe(400);
+  expect((await act({ ...confirmation, receipt: attachment })).status).toBe(
+    409,
+  );
+  expect(
+    (await act({ ...confirmation, receiptReference: "sandbox-practice" }))
+      .status,
+  ).toBe(400);
+  expect(
+    (await read(await act(confirmation), definition.PATCH.responseSchema))
+      .state,
+  ).toBe(FilingStatus.CONFIRMED);
+  const [confirmed] = (
+    await read(await browse(companyId), definition.GET.responseSchema)
+  ).filings;
   expect(confirmed?.status).toBe(FilingStatus.CONFIRMED);
   expect(confirmed?.resolvedBy).toBe(user.id);
   expect(
-    (await read(await original(companyId, filingId), originalDefinition.GET.responseSchema))
-      .contents,
+    (
+      await read(
+        await original(companyId, filingId),
+        originalDefinition.GET.responseSchema,
+      )
+    ).contents,
   ).toBe(evidence);
   expect((await act(confirmation)).status).toBe(200);
-  expect((await act({ ...confirmation, receiptReference: "ACK-02" })).status).toBe(409);
   expect(
-    (await read(await browse(companyId), definition.GET.responseSchema)).filings[0]?.resolvedAt,
+    (await act({ ...confirmation, receiptReference: "ACK-02" })).status,
+  ).toBe(409);
+  expect(
+    (await read(await browse(companyId), definition.GET.responseSchema))
+      .filings[0]?.resolvedAt,
   ).toBe(confirmed?.resolvedAt);
 
   const correction = await read(
@@ -205,18 +253,31 @@ test("manual confirmation requires the exact download and a positive original; r
       ...input,
       previousId: filingId,
       relation: FilingRelation.CORRECTION,
-      artifact: Buffer.from("<Filing>corrected fixture</Filing>").toString("base64"),
+      artifact: Buffer.from("<Filing>corrected fixture</Filing>").toString(
+        "base64",
+      ),
     }),
     definition.POST.responseSchema,
   );
   expect(correction.filingId).not.toBe(filingId);
   await read(
-    await act({ companyId, filingId: correction.filingId, action: FilingAction.EXPORT }),
+    await act({
+      companyId,
+      filingId: correction.filingId,
+      action: FilingAction.EXPORT,
+    }),
     definition.PATCH.responseSchema,
   );
-  const history = await read(await browse(companyId), definition.GET.responseSchema);
-  const corrected = history.filings.find((filing) => filing.id === correction.filingId);
-  expect(history.filings.find((filing) => filing.id === filingId)?.successorId).toBe(corrected?.id);
+  const history = await read(
+    await browse(companyId),
+    definition.GET.responseSchema,
+  );
+  const corrected = history.filings.find(
+    (filing) => filing.id === correction.filingId,
+  );
+  expect(
+    history.filings.find((filing) => filing.id === filingId)?.successorId,
+  ).toBe(corrected?.id);
   expect(
     (
       await act({
@@ -235,22 +296,43 @@ test("sandbox results stay simulated and do not expose an original receipt", asy
     definition.POST.responseSchema,
   );
   const request = { companyId, filingId, action: FilingAction.SIMULATE };
-  const simulated = await read(await act(request), definition.PATCH.responseSchema);
+  const simulated = await read(
+    await act(request),
+    definition.PATCH.responseSchema,
+  );
   expect(simulated.state).toBe(FilingStatus.SIMULATED);
   expect(simulated.sandboxReference?.startsWith("sandbox-")).toBe(true);
-  expect(await read(await act(request), definition.PATCH.responseSchema)).toEqual(simulated);
-  expect((await act({ ...request, action: FilingAction.EXPORT })).status).toBe(409);
-  expect((await act({ ...request, action: FilingAction.CONFIRM })).status).toBe(409);
+  expect(
+    await read(await act(request), definition.PATCH.responseSchema),
+  ).toEqual(simulated);
+  expect((await act({ ...request, action: FilingAction.EXPORT })).status).toBe(
+    409,
+  );
+  expect((await act({ ...request, action: FilingAction.CONFIRM })).status).toBe(
+    409,
+  );
   expect((await original(companyId, filingId)).status).toBe(404);
-  const manual = await read(await stage(draft(companyId)), definition.POST.responseSchema);
+  const manual = await read(
+    await stage(draft(companyId)),
+    definition.POST.responseSchema,
+  );
   expect(manual.filingId).not.toBe(filingId);
-  expect((await act({ ...request, filingId: manual.filingId })).status).toBe(409);
+  expect((await act({ ...request, filingId: manual.filingId })).status).toBe(
+    409,
+  );
 });
 
 test("public, foreign and viewer actors cannot issue downloads or record receipts", async () => {
   const tenant = await company("SK");
-  const { filingId } = await read(await stage(draft(tenant.id)), definition.POST.responseSchema);
-  const action = { companyId: tenant.id, filingId, action: FilingAction.EXPORT };
+  const { filingId } = await read(
+    await stage(draft(tenant.id)),
+    definition.POST.responseSchema,
+  );
+  const action = {
+    companyId: tenant.id,
+    filingId,
+    action: FilingAction.EXPORT,
+  };
   const outsider = await company("SK");
   expect((await browse(tenant.id)).status).toBe(403);
   expect((await act(action)).status).toBe(403);
@@ -278,14 +360,25 @@ test("public, foreign and viewer actors cannot issue downloads or record receipt
   expect((await browse(tenant.id)).status).toBeGreaterThanOrEqual(400);
   expect((await act(action)).status).toBeGreaterThanOrEqual(400);
   expect(
-    permissionsRegistry.validateEndpointAccess(definition.GET, tenant.user, Platform.AI).allowed,
+    permissionsRegistry.validateEndpointAccess(
+      definition.GET,
+      tenant.user,
+      Platform.AI,
+    ).allowed,
   ).toBe(true);
   expect(
-    permissionsRegistry.validateEndpointAccess(definition.PATCH, tenant.user, Platform.AI).allowed,
+    permissionsRegistry.validateEndpointAccess(
+      definition.PATCH,
+      tenant.user,
+      Platform.AI,
+    ).allowed,
   ).toBe(false);
   expect(
-    permissionsRegistry.validateEndpointAccess(originalDefinition.GET, tenant.user, Platform.AI)
-      .allowed,
+    permissionsRegistry.validateEndpointAccess(
+      originalDefinition.GET,
+      tenant.user,
+      Platform.AI,
+    ).allowed,
   ).toBe(false);
 });
 
@@ -324,7 +417,9 @@ test("the official KVDPH form is scoped by profile, version, VAT ID and period",
     (
       await stage({
         ...request,
-        artifact: Buffer.from(xml.replace(vatId, "SK1111111111")).toString("base64"),
+        artifact: Buffer.from(xml.replace(vatId, "SK1111111111")).toString(
+          "base64",
+        ),
       })
     ).status,
   ).toBe(400);
@@ -332,12 +427,16 @@ test("the official KVDPH form is scoped by profile, version, VAT ID and period",
     (
       await stage({
         ...request,
-        artifact: Buffer.from(xml.replace("<Druh>R", "<Druh>D")).toString("base64"),
+        artifact: Buffer.from(xml.replace("<Druh>R", "<Druh>D")).toString(
+          "base64",
+        ),
       })
     ).status,
   ).toBe(400);
   await read(await stage(request), definition.POST.responseSchema);
-  const [staged] = (await read(await browse(companyId), definition.GET.responseSchema)).filings;
+  const [staged] = (
+    await read(await browse(companyId), definition.GET.responseSchema)
+  ).filings;
   expect(staged?.formCode).toBe("KVDPHv25");
   expect(staged?.formValidFrom).toBe("2025-01-01");
   const foreign = await company("DE");

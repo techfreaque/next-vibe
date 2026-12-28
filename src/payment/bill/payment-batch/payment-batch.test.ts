@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -270,11 +271,7 @@ beforeAll(async () => {
 beforeAll(async () => {
   // Bill open balances also subtract bank-split allocations and supplier credit notes.
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
-  const migration = new URL(
-    "../../../../drizzle/20261211141306_dusty_fallen_one.sql",
-    import.meta.url,
-  );
-  await pg.exec(await Bun.file(migration).text());
+  await applyTestMigrations(pg, "20261211141306_dusty_fallen_one");
 });
 
 afterAll(async () => {
@@ -396,9 +393,9 @@ describe("SEPA pain.001.001.03 & IBAN Mod-97 pure unit tests", () => {
     expect(sanitizeSepaText("Müller & Söhne <Test>", 70)).toBe(
       "Muller + Sohne Test",
     );
-    expect(formatCentsDecimal(amountToCents("100.10") + amountToCents("200.20"))).toBe(
-      "300.30",
-    );
+    expect(
+      formatCentsDecimal(amountToCents("100.10") + amountToCents("200.20")),
+    ).toBe("300.30");
 
     const input = {
       messageId: "MSG-PAY-2026-0001",
@@ -469,9 +466,12 @@ describe("SEPA pain.001.001.03 & IBAN Mod-97 pure unit tests", () => {
 
 describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
   it("holds approval and export until Audit Checks verifies the changed payout account", async () => {
-    const { PaymentBatchCreateRepository } = await import("./create/repository");
-    const { PaymentBatchApproveRepository } = await import("./[batchId]/approve/repository");
-    const { PaymentBatchExportRepository } = await import("./[batchId]/export/repository");
+    const { PaymentBatchCreateRepository } =
+      await import("./create/repository");
+    const { PaymentBatchApproveRepository } =
+      await import("./[batchId]/approve/repository");
+    const { PaymentBatchExportRepository } =
+      await import("./[batchId]/export/repository");
     const { AuditControlsResolveRepository } =
       await import("@/finance/audit-controls/[findingId]/resolve/repository");
     const { AuditControlsScanRepository } =
@@ -519,12 +519,20 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
       return;
     }
     const batchId = prepared.data.id;
-    const approve = () => PaymentBatchApproveRepository.reviewBatch(
-      checkerAdminId, { batchId }, { action: "approve", expectedRevision: 1 }, logger,
-    );
-    const exportBatch = () => PaymentBatchExportRepository.exportBatch(
-      makerAccountantId, { batchId }, { format: "sepa_pain001" }, logger,
-    );
+    const approve = () =>
+      PaymentBatchApproveRepository.reviewBatch(
+        checkerAdminId,
+        { batchId },
+        { action: "approve", expectedRevision: 1 },
+        logger,
+      );
+    const exportBatch = () =>
+      PaymentBatchExportRepository.exportBatch(
+        makerAccountantId,
+        { batchId },
+        { format: "sepa_pain001" },
+        logger,
+      );
     expect(await approve()).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.CONFLICT,
@@ -533,7 +541,9 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
 
     async function scanIban() {
       // IBAN checks remain available for companies without a finance profile.
-      await pg.query("UPDATE companies SET country = 'US' WHERE id = $1", [companyId]);
+      await pg.query("UPDATE companies SET country = 'US' WHERE id = $1", [
+        companyId,
+      ]);
       try {
         return await AuditControlsScanRepository.scan(
           { companyId, periodFrom: "2026-01-01", periodTo: "2026-01-31" },
@@ -542,7 +552,9 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
           defaultLocale,
         );
       } finally {
-        await pg.query("UPDATE companies SET country = 'DE' WHERE id = $1", [companyId]);
+        await pg.query("UPDATE companies SET country = 'DE' WHERE id = $1", [
+          companyId,
+        ]);
       }
     }
     const scanned = await scanIban();
@@ -555,7 +567,9 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
         findings: [{ entityId: changeBill, status: "OPEN" }],
       },
     });
-    const findingId = scanned.success ? scanned.data.findings[0]?.id : undefined;
+    const findingId = scanned.success
+      ? scanned.data.findings[0]?.id
+      : undefined;
     if (!findingId) {
       return;
     }
@@ -577,55 +591,74 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
         defaultLocale,
       );
     };
-    expect(await AuditControlsResolveRepository.resolve(
-      findingId,
-      {
-        companyId,
-        status: "RESOLVED_VALID",
-        expectedUpdatedAt: "2026-01-01T00:00:00.000Z",
-        resolutionNote: "I reviewed a prior version of the finding.",
-      },
-      makerAccountantId,
-      logger,
-      defaultLocale,
-    )).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+    expect(
+      await AuditControlsResolveRepository.resolve(
+        findingId,
+        {
+          companyId,
+          status: "RESOLVED_VALID",
+          expectedUpdatedAt: "2026-01-01T00:00:00.000Z",
+          resolutionNote: "I reviewed a prior version of the finding.",
+        },
+        makerAccountantId,
+        logger,
+        defaultLocale,
+      ),
+    ).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
     expect(await review("RESOLVED_VALID")).toMatchObject({ success: true });
-    expect(await approve()).toMatchObject({ success: true, data: { status: "APPROVED" } });
-    await pg.query(
-      "UPDATE payment_bills SET metadata = $1 WHERE id = $2",
-      [JSON.stringify({ supplierIban: CREDITOR_IBAN_NL }), prior],
-    );
+    expect(await approve()).toMatchObject({
+      success: true,
+      data: { status: "APPROVED" },
+    });
+    await pg.query("UPDATE payment_bills SET metadata = $1 WHERE id = $2", [
+      JSON.stringify({ supplierIban: CREDITOR_IBAN_NL }),
+      prior,
+    ]);
     expect(await scanIban()).toMatchObject({
       success: true,
       data: {
         newFindings: 0,
-        findings: [{ id: findingId, status: "OPEN", evidence: { previousIban: CREDITOR_IBAN_NL } }],
+        findings: [
+          {
+            id: findingId,
+            status: "OPEN",
+            evidence: { previousIban: CREDITOR_IBAN_NL },
+          },
+        ],
       },
     });
-    expect(await exportBatch()).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+    expect(await exportBatch()).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
     expect(await review("RESOLVED_VALID")).toMatchObject({ success: true });
     expect(await exportBatch()).toMatchObject({
       success: true,
-      data: { status: "EXPORTED", content: expect.stringContaining(CREDITOR_IBAN_AT) },
+      data: {
+        status: "EXPORTED",
+        content: expect.stringContaining(CREDITOR_IBAN_AT),
+      },
     });
-    await pg.query("UPDATE payment_batch_items SET creditor_iban = $1 WHERE batch_id = $2", [CREDITOR_IBAN_NL, batchId]);
-    expect(await exportBatch()).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+    await pg.query(
+      "UPDATE payment_batch_items SET creditor_iban = $1 WHERE batch_id = $2",
+      [CREDITOR_IBAN_NL, batchId],
+    );
+    expect(await exportBatch()).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
   });
 
   it("prepares batch, enforces idempotency, maker-checker approval, SEPA export, and leaves AP bills + GL 100% unchanged", async () => {
-    const { PaymentBatchCreateRepository } = await import(
-      "./create/repository"
-    );
-    const { PaymentBatchGetRepository } = await import(
-      "./[batchId]/get/repository"
-    );
+    const { PaymentBatchCreateRepository } =
+      await import("./create/repository");
+    const { PaymentBatchGetRepository } =
+      await import("./[batchId]/get/repository");
     const { PaymentBatchListRepository } = await import("./list/repository");
-    const { PaymentBatchApproveRepository } = await import(
-      "./[batchId]/approve/repository"
-    );
-    const { PaymentBatchExportRepository } = await import(
-      "./[batchId]/export/repository"
-    );
+    const { PaymentBatchApproveRepository } =
+      await import("./[batchId]/approve/repository");
+    const { PaymentBatchExportRepository } =
+      await import("./[batchId]/export/repository");
 
     const bill1 = await insertBill({
       supplierName: "Danube Parts s.r.o.",
@@ -745,14 +778,13 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
     }
 
     // Export BEFORE approval MUST fail with 409 CONFLICT
-    const exportBeforeApproval =
-      await PaymentBatchExportRepository.exportBatch(
-        makerAccountantId,
-        { batchId },
-        { format: "sepa_pain001" },
-        logger,
-        defaultLocale,
-      );
+    const exportBeforeApproval = await PaymentBatchExportRepository.exportBatch(
+      makerAccountantId,
+      { batchId },
+      { format: "sepa_pain001" },
+      logger,
+      defaultLocale,
+    );
     expect(exportBeforeApproval.success).toBe(false);
     if (!exportBeforeApproval.success) {
       expect(exportBeforeApproval.errorType).toBe(ErrorResponseTypes.CONFLICT);
@@ -820,7 +852,9 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
     expect(exported.data.controlSum).toBe("400.00");
     expect(exported.data.itemCount).toBe(2);
     expect(exported.data.sha256).toBe(sha256Hex(exported.data.content));
-    expect(exported.data.content).toContain(`xmlns="${SEPA_PAIN_001_NAMESPACE}"`);
+    expect(exported.data.content).toContain(
+      `xmlns="${SEPA_PAIN_001_NAMESPACE}"`,
+    );
     expect(exported.data.content).toContain("<NbOfTxs>2</NbOfTxs>");
     expect(exported.data.content).toContain("<CtrlSum>400.00</CtrlSum>");
     expect(exported.data.content).toContain(`<IBAN>${CREDITOR_IBAN_SK}</IBAN>`);
@@ -884,15 +918,12 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
   });
 
   it("enforces strict maker-checker separation when an ADMIN prepares a batch and tries to self-approve", async () => {
-    const { PaymentBatchCreateRepository } = await import(
-      "./create/repository"
-    );
-    const { PaymentBatchGetRepository } = await import(
-      "./[batchId]/get/repository"
-    );
-    const { PaymentBatchApproveRepository } = await import(
-      "./[batchId]/approve/repository"
-    );
+    const { PaymentBatchCreateRepository } =
+      await import("./create/repository");
+    const { PaymentBatchGetRepository } =
+      await import("./[batchId]/get/repository");
+    const { PaymentBatchApproveRepository } =
+      await import("./[batchId]/approve/repository");
 
     const billId = await insertBill({
       supplierName: "Self Approval Guard Vendor",
@@ -985,9 +1016,8 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
   });
 
   it("pays only what a bank split and a supplier credit note left open", async () => {
-    const { PaymentBatchCreateRepository } = await import(
-      "./create/repository"
-    );
+    const { PaymentBatchCreateRepository } =
+      await import("./create/repository");
     const bill = await insertBill({
       supplierName: "Split Supplier GmbH",
       billNumber: "INV-2026-SPLIT",
@@ -1048,12 +1078,10 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
   });
 
   it("refuses approval with 409 CONFLICT if a bill was settled/paid between preparation and approval", async () => {
-    const { PaymentBatchCreateRepository } = await import(
-      "./create/repository"
-    );
-    const { PaymentBatchApproveRepository } = await import(
-      "./[batchId]/approve/repository"
-    );
+    const { PaymentBatchCreateRepository } =
+      await import("./create/repository");
+    const { PaymentBatchApproveRepository } =
+      await import("./[batchId]/approve/repository");
 
     const billId = await insertBill({
       supplierName: "Settled Mid-Flight Supplier",
@@ -1080,14 +1108,13 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
     // Simulate bill being partially paid (or settled) in GL before checker approves
     await postPartialApPayment(billId, 100, "EUR");
 
-    const approveAfterPartial =
-      await PaymentBatchApproveRepository.reviewBatch(
-        checkerAdminId,
-        { batchId: created.data.id },
-        { action: "approve", expectedRevision: 1 },
-        logger,
-        defaultLocale,
-      );
+    const approveAfterPartial = await PaymentBatchApproveRepository.reviewBatch(
+      checkerAdminId,
+      { batchId: created.data.id },
+      { action: "approve", expectedRevision: 1 },
+      logger,
+      defaultLocale,
+    );
     expect(approveAfterPartial.success).toBe(false);
     if (!approveAfterPartial.success) {
       expect(approveAfterPartial.errorType).toBe(ErrorResponseTypes.CONFLICT);
@@ -1112,9 +1139,8 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
   });
 
   it("rejects DRAFT/RECEIVED/PAID bills, mixed currencies, invalid IBANs, foreign bills, and viewer role", async () => {
-    const { PaymentBatchCreateRepository } = await import(
-      "./create/repository"
-    );
+    const { PaymentBatchCreateRepository } =
+      await import("./create/repository");
 
     const draftBill = await insertBill({
       supplierName: "Draft Vendor",
@@ -1199,7 +1225,9 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
       {
         companyId,
         requestedExecutionDate: "2026-12-20",
-        items: [{ billId: approvedEur, creditorIban: "DE00370400440532013000" }],
+        items: [
+          { billId: approvedEur, creditorIban: "DE00370400440532013000" },
+        ],
       },
       logger,
       defaultLocale,
@@ -1216,7 +1244,11 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
         companyId,
         requestedExecutionDate: "2026-12-20",
         items: [
-          { billId: approvedEur, amount: 75.01, creditorIban: CREDITOR_IBAN_SK },
+          {
+            billId: approvedEur,
+            amount: 75.01,
+            creditorIban: CREDITOR_IBAN_SK,
+          },
         ],
       },
       logger,
@@ -1261,15 +1293,12 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
   });
 
   it("supports non-EUR batches with structured CSV and JSON export while refusing SEPA pain.001", async () => {
-    const { PaymentBatchCreateRepository } = await import(
-      "./create/repository"
-    );
-    const { PaymentBatchApproveRepository } = await import(
-      "./[batchId]/approve/repository"
-    );
-    const { PaymentBatchExportRepository } = await import(
-      "./[batchId]/export/repository"
-    );
+    const { PaymentBatchCreateRepository } =
+      await import("./create/repository");
+    const { PaymentBatchApproveRepository } =
+      await import("./[batchId]/approve/repository");
+    const { PaymentBatchExportRepository } =
+      await import("./[batchId]/export/repository");
 
     const usdBill = await insertBill({
       supplierName: "Atlantic Cloud Corp",
@@ -1351,19 +1380,15 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
   });
 
   it("supports DRAFT save/cancel, billIds shorthand, and enforces cross-company isolation on list/get/approve/export", async () => {
-    const { PaymentBatchCreateRepository } = await import(
-      "./create/repository"
-    );
+    const { PaymentBatchCreateRepository } =
+      await import("./create/repository");
     const { PaymentBatchListRepository } = await import("./list/repository");
-    const { PaymentBatchGetRepository } = await import(
-      "./[batchId]/get/repository"
-    );
-    const { PaymentBatchApproveRepository } = await import(
-      "./[batchId]/approve/repository"
-    );
-    const { PaymentBatchExportRepository } = await import(
-      "./[batchId]/export/repository"
-    );
+    const { PaymentBatchGetRepository } =
+      await import("./[batchId]/get/repository");
+    const { PaymentBatchApproveRepository } =
+      await import("./[batchId]/approve/repository");
+    const { PaymentBatchExportRepository } =
+      await import("./[batchId]/export/repository");
 
     const billId = await insertBill({
       supplierName: "Draft Mode Supplier",

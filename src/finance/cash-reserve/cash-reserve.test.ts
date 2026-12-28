@@ -1,3 +1,4 @@
+import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Minimum cash reserve (r154): the pure reserve walk, and the report on
  * isolated PGlite with the real migration SQL for cash_reserve_policies:
@@ -48,10 +49,30 @@ function monthDay(back: number, dayOfMonth: number): string {
 }
 
 const planRows = [
-  { currency: "EUR", status: PlanStatus.PLANNED, plannedDate: day(5), plannedCents: 300_000 },
-  { currency: "EUR", status: PlanStatus.HELD, plannedDate: day(6), plannedCents: 50_000 },
-  { currency: "USD", status: PlanStatus.PLANNED, plannedDate: day(7), plannedCents: 10_000 },
-  { currency: "EUR", status: PlanStatus.PLANNED, plannedDate: day(90), plannedCents: 999_999 },
+  {
+    currency: "EUR",
+    status: PlanStatus.PLANNED,
+    plannedDate: day(5),
+    plannedCents: 300_000,
+  },
+  {
+    currency: "EUR",
+    status: PlanStatus.HELD,
+    plannedDate: day(6),
+    plannedCents: 50_000,
+  },
+  {
+    currency: "USD",
+    status: PlanStatus.PLANNED,
+    plannedDate: day(7),
+    plannedCents: 10_000,
+  },
+  {
+    currency: "EUR",
+    status: PlanStatus.PLANNED,
+    plannedDate: day(90),
+    plannedCents: 999_999,
+  },
 ];
 mock.module("@/payment/bill/payment-plan/server", () => ({
   loadPaymentPlan: async () => planRows,
@@ -130,17 +151,11 @@ describe("reserve walk, pure", () => {
 });
 
 async function runPolicyMigration(): Promise<void> {
-  const file = new URL(
-    "../../../drizzle/20261211173519_landed_costs_direct_debit_cash_reserve_ratios.sql",
-    import.meta.url,
+  await applyTestMigrationStatements(
+    pg,
+    "20261211173519_landed_costs_direct_debit_cash_reserve_ratios",
+    (statement) => statement.includes("cash_reserve_policies"),
   );
-  for (const statement of (await Bun.file(file).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    if (statement.includes("cash_reserve_policies")) {
-      await pg.exec(statement);
-    }
-  }
 }
 
 async function book(
@@ -153,7 +168,13 @@ async function book(
   await pg.query(
     `INSERT INTO journal_entries (id, company_id, entry_number, date, description, status)
      VALUES ($1, $2, $3, $4::timestamp, 'Fixture', $5)`,
-    [entry, company, `JE-${entry.slice(0, 6)}`, date, JournalEntryStatus.POSTED],
+    [
+      entry,
+      company,
+      `JE-${entry.slice(0, 6)}`,
+      date,
+      JournalEntryStatus.POSTED,
+    ],
   );
   await pg.query(
     `INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount, currency)
@@ -178,14 +199,23 @@ beforeAll(async () => {
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   await runPolicyMigration();
 
-  await pg.query(`INSERT INTO users (id) VALUES ($1), ($2)`, [accountant, viewer]);
+  await pg.query(`INSERT INTO users (id) VALUES ($1), ($2)`, [
+    accountant,
+    viewer,
+  ]);
   await pg.query(
     `INSERT INTO companies (id, currency, country) VALUES ($1, 'EUR', 'AT')`,
     [company],
   );
   await pg.query(
     `INSERT INTO company_members (company_id, user_id, role, is_active) VALUES ($1, $2, $3, true), ($1, $4, $5, true)`,
-    [company, accountant, CompanyMemberRole.ACCOUNTANT, viewer, CompanyMemberRole.VIEWER],
+    [
+      company,
+      accountant,
+      CompanyMemberRole.ACCOUNTANT,
+      viewer,
+      CompanyMemberRole.VIEWER,
+    ],
   );
   const accounts: Array<[string, string, string, string]> = [
     [bank, "1200", AccountType.ASSET, AccountSubtype.BANK],

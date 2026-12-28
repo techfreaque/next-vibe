@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
@@ -111,16 +112,8 @@ beforeAll(async () => {
       ('${priorPeriod}', '${companyId}', '2026-10-01', '2026-10-31', '${PeriodStatus.OPEN}'),
       ('${validPeriod}', '${companyId}', '2026-11-01', '2026-11-30', '${PeriodStatus.OPEN}');
   `);
-  const archiveMigration = new URL(
-    "../../../drizzle/20261207002501_accounting_originals.sql",
-    import.meta.url,
-  );
-  await pg.exec(await Bun.file(archiveMigration).text());
-  const reviewMigration = new URL(
-    "../../../drizzle/20261207112640_bill_duplicate_review_queue.sql",
-    import.meta.url,
-  );
-  await pg.exec(await Bun.file(reviewMigration).text());
+  await applyTestMigrations(pg, "20261207002501_accounting_originals");
+  await applyTestMigrations(pg, "20261207112640_bill_duplicate_review_queue");
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 afterAll(() => pg.close());
@@ -925,21 +918,31 @@ it("attaches a bill to its already booked bank payment instead of posting it twi
   } satisfies Parameters<typeof tools.POST>[0];
   // A zero-tax document cannot mask a bank-derived VAT entry.
   expect(await tools.POST(review)).toMatchObject({ success: false });
-  await pg.query("UPDATE payment_bills SET subtotal = 16.81, tax_amount = 3.19 WHERE id = $1", [billId]);
-  expect(await tools.POST({ ...review, user: { ...review.user, id: crypto.randomUUID() } })).toMatchObject({ success: false });
+  await pg.query(
+    "UPDATE payment_bills SET subtotal = 16.81, tax_amount = 3.19 WHERE id = $1",
+    [billId],
+  );
+  expect(
+    await tools.POST({
+      ...review,
+      user: { ...review.user, id: crypto.randomUUID() },
+    }),
+  ).toMatchObject({ success: false });
   expect(await tools.POST(review)).toMatchObject({
     success: true,
     data: { status: BillStatus.PAID, usesSupplierVat: true },
   });
   expect(await tools.POST(review)).toMatchObject({ success: true });
-  expect(await tools.POST({
-    ...review,
-    data: {
-      ...review.data,
-      useSupplierVat: false,
-      vatReviewReason: "Restore the bank-derived VAT calculation.",
-    },
-  })).toMatchObject({
+  expect(
+    await tools.POST({
+      ...review,
+      data: {
+        ...review.data,
+        useSupplierVat: false,
+        vatReviewReason: "Restore the bank-derived VAT calculation.",
+      },
+    }),
+  ).toMatchObject({
     success: true,
     data: { status: BillStatus.PAID, usesSupplierVat: false },
   });

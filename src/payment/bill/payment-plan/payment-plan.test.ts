@@ -1,3 +1,4 @@
+import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Payment plan on isolated PGlite with the real migration SQL for
  * payment_bill_schedules: computed pay dates (due date, reachable Skonto,
@@ -40,17 +41,12 @@ function day(offset: number): string {
 }
 
 async function runMigrationFor(table: string): Promise<void> {
-  const file = new URL(
-    "../../../../drizzle/20261211162538_sourcing_payment_plan.sql",
-    import.meta.url,
+  await applyTestMigrationStatements(
+    pg,
+    "20261211162538_sourcing_payment_plan",
+    (statement) =>
+      statement.includes('"' + table + '"') && !statement.includes("purchase"),
   );
-  for (const statement of (await Bun.file(file).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    if (statement.includes(`"${table}"`) && !statement.includes("purchase")) {
-      await pg.exec(statement);
-    }
-  }
 }
 
 beforeAll(async () => {
@@ -378,7 +374,9 @@ describe("payment plan", () => {
       return;
     }
     expect(plan.data.canManage).toBe(false);
-    const byNumber = new Map(plan.data.rows.map((row) => [row.billNumber, row]));
+    const byNumber = new Map(
+      plan.data.rows.map((row) => [row.billNumber, row]),
+    );
     expect(byNumber.has("B-PAID")).toBe(false);
     expect(byNumber.has("B-LATER")).toBe(false);
 
@@ -403,9 +401,9 @@ describe("payment plan", () => {
     expect(eur?.overdue).toBe("300.00");
     expect(eur?.discounts).toBe("20.00");
     // The overdue bill is due today.
-    expect(
-      plan.data.days.find((entry) => entry.date === day(0))?.amount,
-    ).toBe("300.00");
+    expect(plan.data.days.find((entry) => entry.date === day(0))?.amount).toBe(
+      "300.00",
+    );
 
     const longer = await PaymentPlanRepository.plan(
       { companyId, until: day(90) },
@@ -414,14 +412,14 @@ describe("payment plan", () => {
       locale,
     );
     expect(
-      longer.success && longer.data.rows.some((row) => row.billId === laterBill),
+      longer.success &&
+        longer.data.rows.some((row) => row.billId === laterBill),
     ).toBe(true);
   });
 
   it("moves, part-pays, holds and resets a bill", async () => {
-    const { PaymentPlanScheduleRepository } = await import(
-      "./schedule/repository"
-    );
+    const { PaymentPlanScheduleRepository } =
+      await import("./schedule/repository");
     const viewer = await PaymentPlanScheduleRepository.schedule(
       { billId: overdueBill, plannedDate: day(2) },
       viewerId,
@@ -486,12 +484,10 @@ describe("payment plan", () => {
   });
 
   it("releases approved planned bills into one payment batch", async () => {
-    const { PaymentPlanReleaseRepository } = await import(
-      "./release/repository"
-    );
-    const { PaymentPlanScheduleRepository } = await import(
-      "./schedule/repository"
-    );
+    const { PaymentPlanReleaseRepository } =
+      await import("./release/repository");
+    const { PaymentPlanScheduleRepository } =
+      await import("./schedule/repository");
     const { PaymentPlanRepository } = await import("./repository");
 
     const empty = await PaymentPlanReleaseRepository.release(

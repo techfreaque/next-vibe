@@ -1,3 +1,4 @@
+import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Historical ratio comparison (r511): the pure period and trend helpers, and
  * the report + snapshot on isolated PGlite with the real migration SQL for
@@ -81,17 +82,11 @@ describe("periods and trends, pure", () => {
 });
 
 async function runSnapshotMigration(): Promise<void> {
-  const file = new URL(
-    "../../../../drizzle/20261211173519_landed_costs_direct_debit_cash_reserve_ratios.sql",
-    import.meta.url,
+  await applyTestMigrationStatements(
+    pg,
+    "20261211173519_landed_costs_direct_debit_cash_reserve_ratios",
+    (statement) => statement.includes("financial_ratio_snapshots"),
   );
-  for (const statement of (await Bun.file(file).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    if (statement.includes("financial_ratio_snapshots")) {
-      await pg.exec(statement);
-    }
-  }
 }
 
 async function book(
@@ -104,7 +99,13 @@ async function book(
   await pg.query(
     `INSERT INTO journal_entries (id, company_id, entry_number, date, description, status)
      VALUES ($1, $2, $3, $4::timestamp, 'Fixture', $5)`,
-    [entry, company, `JE-${entry.slice(0, 6)}`, date, JournalEntryStatus.POSTED],
+    [
+      entry,
+      company,
+      `JE-${entry.slice(0, 6)}`,
+      date,
+      JournalEntryStatus.POSTED,
+    ],
   );
   await pg.query(
     `INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount, currency)
@@ -125,14 +126,23 @@ beforeAll(async () => {
     ${LEDGER_TEST_TABLES_SQL}
   `);
   await runSnapshotMigration();
-  await pg.query(`INSERT INTO users (id) VALUES ($1), ($2)`, [accountant, viewer]);
+  await pg.query(`INSERT INTO users (id) VALUES ($1), ($2)`, [
+    accountant,
+    viewer,
+  ]);
   await pg.query(
     `INSERT INTO companies (id, currency, country, owner_user_id) VALUES ($1, 'EUR', 'DE', $2)`,
     [company, accountant],
   );
   await pg.query(
     `INSERT INTO company_members (company_id, user_id, role, is_active) VALUES ($1, $2, $3, true), ($1, $4, $5, true)`,
-    [company, accountant, CompanyMemberRole.ACCOUNTANT, viewer, CompanyMemberRole.VIEWER],
+    [
+      company,
+      accountant,
+      CompanyMemberRole.ACCOUNTANT,
+      viewer,
+      CompanyMemberRole.VIEWER,
+    ],
   );
   const accounts: Array<[string, string, string, string]> = [
     [bank, "1200", AccountType.ASSET, AccountSubtype.BANK],

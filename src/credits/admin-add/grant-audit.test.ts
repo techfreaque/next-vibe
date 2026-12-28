@@ -1,16 +1,13 @@
+import type { PGlite } from "@electric-sql/pglite";
 /**
- * Admin credit grant audit against the real schema (every migration on an
- * in-memory PGlite): a grant writes its credit_grant_audit row in the same
+ * Admin credit grant audit against the migrated schema: a grant writes its credit_grant_audit row in the same
  * transaction, mails both ops inboxes after the commit, survives a failed
  * mail, and a grant without an actor writes nothing (incident 2026-12-01).
  */
 
-import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import * as databaseModule from "next-vibe/database";
@@ -21,18 +18,14 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { scopedTranslation as aiTranslation } from "next-vibe/platforms/ai/i18n";
 import { Platform } from "next-vibe/platforms/platforms";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { BEARER_LEAD_ID_SEPARATOR } from "@/env/constants";
 
-const pg = new PGlite();
-const testDb = drizzle(pg);
+let pg: PGlite;
+let testDb: ReturnType<typeof drizzle>;
 const database = { ...databaseModule };
-mock.module("next-vibe/database", () => ({
-  ...database,
-  db: testDb,
-  isPglite: true,
-}));
 afterAll(() => pg.close());
 
 const TARGET_ID = "13000000-0000-4000-8000-000000000001";
@@ -47,19 +40,13 @@ const connector: JwtPrivatePayloadType = {
 };
 
 beforeAll(async () => {
-  const journal: { entries: Array<{ tag: string }> } = JSON.parse(
-    readFileSync(
-      join(process.cwd(), "drizzle", "meta", "_journal.json"),
-      "utf8",
-    ),
-  );
-  for (const { tag } of journal.entries) {
-    await pg.exec(
-      readFileSync(join(process.cwd(), "drizzle", `${tag}.sql`), "utf8")
-        .replaceAll(/CREATE EXTENSION IF NOT EXISTS vector[^;]*;/gi, "")
-        .replaceAll(/vector\(\d+\)/gi, "text"),
-    );
-  }
+  pg = await createTestDatabase();
+  testDb = drizzle(pg);
+  mock.module("next-vibe/database", () => ({
+    ...database,
+    db: testDb,
+    isPglite: true,
+  }));
   for (const [id, email] of [
     [TARGET_ID, "target.person@example.com"],
     [ADMIN_ID, "admin.person@example.com"],
@@ -147,7 +134,10 @@ it("audits the grant in its transaction and alerts both inboxes", async () => {
     ip: "203.0.113.7",
   });
   const [ledger] = await testDb
-    .select({ id: creditTransactions.id, balanceAfter: creditTransactions.balanceAfter })
+    .select({
+      id: creditTransactions.id,
+      balanceAfter: creditTransactions.balanceAfter,
+    })
     .from(creditTransactions)
     .where(eq(creditTransactions.packId, result.data.packId));
   expect(audit?.transactionId).toBe(ledger?.id ?? "missing");

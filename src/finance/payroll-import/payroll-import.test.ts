@@ -1,10 +1,10 @@
+import { readTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Payroll import: pure parser/balance tests plus isolated PGlite DB tests for
  * import, account mapping, GL posting (asserting the journal rows), idempotent
  * replay, unbalanced refusal, closed period, reversal and company isolation.
  */
 
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { PGlite } from "@electric-sql/pglite";
@@ -86,11 +86,7 @@ const mappingInput = {
 };
 
 function payrollMigrationSql(): string {
-  const dir = join(import.meta.dir, "../../../drizzle");
-  const file = readFileSync(join(dir, "meta/_journal.json"), "utf8");
-  const journal: { entries: Array<{ tag: string }> } = JSON.parse(file);
-  for (const entry of journal.entries) {
-    const sqlText = readFileSync(join(dir, `${entry.tag}.sql`), "utf8");
+  for (const sqlText of readTestMigrations()) {
     if (sqlText.includes('CREATE TABLE "payroll_import_batches"')) {
       return sqlText
         .split("--> statement-breakpoint")

@@ -1,4 +1,5 @@
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
@@ -10,37 +11,21 @@ import {
 import { cardholderTokenKeys } from "./card-identity/name-tokens";
 import { whopCardFingerprint, whopCardNumberKey } from "./card-identity/whop";
 
-const pg = new PGlite();
-const db = drizzle(pg);
-void mock.module("next-vibe/database", () => ({ db }));
+let pg: PGlite;
 
 beforeAll(async () => {
-  await pg.exec(`
-    CREATE TABLE payment_transactions (
-      id uuid PRIMARY KEY,
-      user_id uuid,
-      provider text NOT NULL,
-      provider_payment_intent_id text,
-      provider_session_id text,
-      mode text NOT NULL DEFAULT 'enums.checkoutMode.payment',
-      amount numeric NOT NULL DEFAULT 0,
-      currency text NOT NULL DEFAULT 'EUR',
-      status text NOT NULL,
-      created_at timestamp NOT NULL DEFAULT now(),
-      updated_at timestamp NOT NULL DEFAULT now(),
-      metadata jsonb,
-      failure_code text
-    );
-    CREATE TABLE payment_webhooks (
-      provider_event_id text,
-      event_type text,
-      data jsonb,
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-  `);
+  pg = await createTestDatabase();
+  void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 });
 
 afterAll(() => pg.close());
+
+async function addUsers(...ids: string[]): Promise<void> {
+  await pg.query(
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) SELECT id, id::text || '@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL' FROM unnest($1::uuid[]) AS u(id)",
+    [ids],
+  );
+}
 
 function whopCard(last4: string): {
   brand: string;
@@ -64,6 +49,7 @@ describe("loadPaymentAttemptActivity multi-name detection", () => {
     const { loadWhopEvidence } = await import("./provider-evidence");
 
     const userId = crypto.randomUUID();
+    await addUsers(userId);
     const paidId = crypto.randomUUID();
     const failedId = crypto.randomUUID();
     const openId = crypto.randomUUID();
@@ -77,11 +63,11 @@ describe("loadPaymentAttemptActivity multi-name detection", () => {
 
     await pg.query(
       `INSERT INTO payment_transactions
-         (id, user_id, provider, provider_payment_intent_id, status, created_at, updated_at, metadata, failure_code)
+         (id, user_id, provider, provider_payment_intent_id, status, created_at, updated_at, metadata, failure_code, amount, currency)
        VALUES
-         ($1, $4, $5, 'pay_multi_1', $6, $9, $9, '{}', NULL),
-         ($2, $4, $5, 'pay_multi_2', $7, $10, $10, $12, 'do_not_honor'),
-         ($3, $4, $5, 'pay_multi_3', $8, $11, $11, $13, NULL)`,
+         ($1, $4, $5, 'pay_multi_1', $6, $9, $9, '{}', NULL, 0, 'EUR'),
+         ($2, $4, $5, 'pay_multi_2', $7, $10, $10, $12, 'do_not_honor', 0, 'EUR'),
+         ($3, $4, $5, 'pay_multi_3', $8, $11, $11, $13, NULL, 0, 'EUR')`,
       [
         paidId,
         failedId,
@@ -176,6 +162,7 @@ describe("loadPaymentAttemptActivity multi-name detection", () => {
     const subjectId = crypto.randomUUID();
     const relatedSameId = crypto.randomUUID();
     const relatedOtherId = crypto.randomUUID();
+    await addUsers(subjectId, relatedSameId, relatedOtherId);
     const subjectPayId = crypto.randomUUID();
     const relSamePayId = crypto.randomUUID();
     const relOtherPayId = crypto.randomUUID();
@@ -183,11 +170,11 @@ describe("loadPaymentAttemptActivity multi-name detection", () => {
 
     await pg.query(
       `INSERT INTO payment_transactions
-         (id, user_id, provider, provider_payment_intent_id, status, created_at, updated_at, metadata)
+         (id, user_id, provider, provider_payment_intent_id, status, created_at, updated_at, metadata, amount, currency)
        VALUES
-         ($1, $4, $7, 'pay_rel_sub', $8, $9, $9, '{}'),
-         ($2, $5, $7, 'pay_rel_same', $8, $9, $9, '{}'),
-         ($3, $6, $7, 'pay_rel_other', $8, $9, $9, '{}')`,
+         ($1, $4, $7, 'pay_rel_sub', $8, $9, $9, '{}', 0, 'EUR'),
+         ($2, $5, $7, 'pay_rel_same', $8, $9, $9, '{}', 0, 'EUR'),
+         ($3, $6, $7, 'pay_rel_other', $8, $9, $9, '{}', 0, 'EUR')`,
       [
         subjectPayId,
         relSamePayId,
@@ -252,7 +239,7 @@ describe("loadPaymentAttemptActivity multi-name detection", () => {
 
 it("loads signed decline details for ops and identifies the ledger row to exclude from velocity", async () => {
   const { loadPaymentAttemptActivity } = await import("./activity");
-  const userId = crypto.randomUUID();
+  const userId = crypto.randomUUID();  await addUsers(userId);
   const paidId = crypto.randomUUID();
   const failedId = crypto.randomUUID();
   const otherId = crypto.randomUUID();
@@ -302,8 +289,8 @@ it("loads signed decline details for ops and identifies the ledger row to exclud
     };
     await pg.query(
       `INSERT INTO payment_transactions
-        (id, user_id, provider, provider_payment_intent_id, status, created_at, updated_at, metadata, failure_code, amount)
-        VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8,18.75)`,
+        (id, user_id, provider, provider_payment_intent_id, status, created_at, updated_at, metadata, failure_code, amount, currency)
+        VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8,18.75, 'EUR')`,
       [
         id,
         userId,
@@ -385,7 +372,7 @@ it("loads signed decline details for ops and identifies the ledger row to exclud
 
 it("includes the current high-value authorization in the cluster before the checkout has a payment intent", async () => {
   const { loadPaymentAttemptActivity } = await import("./activity");
-  const userId = crypto.randomUUID();
+  const userId = crypto.randomUUID();  await addUsers(userId);
   const currentId = crypto.randomUUID();
   const authorizedAt = new Date("2026-12-20T23:10:00Z");
   const priorAt = new Date("2026-12-20T23:02:00Z");
@@ -396,8 +383,8 @@ it("includes the current high-value authorization in the cluster before the chec
   for (const { intent, name } of prior) {
     await pg.query(
       `insert into payment_transactions
-        (id, user_id, provider, provider_payment_intent_id, mode, amount, status, created_at, updated_at)
-        values (gen_random_uuid(), $1, $2, $3, 'enums.checkoutMode.subscription', 94, $4, $5, $5)`,
+        (id, user_id, provider, provider_payment_intent_id, mode, amount, status, created_at, updated_at, currency)
+        values (gen_random_uuid(), $1, $2, $3, 'enums.checkoutMode.subscription', 94, $4, $5, $5, 'EUR')`,
       [userId, PaymentProvider.WHOP, intent, PaymentStatus.SUCCEEDED, priorAt],
     );
     await pg.query(
@@ -418,8 +405,8 @@ it("includes the current high-value authorization in the cluster before the chec
   }
   await pg.query(
     `insert into payment_transactions
-      (id, user_id, provider, mode, amount, status, created_at, updated_at)
-      values ($1, $2, $3, 'enums.checkoutMode.subscription', 94, $4, $5, $5)`,
+      (id, user_id, provider, mode, amount, status, created_at, updated_at, currency)
+      values ($1, $2, $3, 'enums.checkoutMode.subscription', 94, $4, $5, $5, 'EUR')`,
     [
       currentId,
       userId,

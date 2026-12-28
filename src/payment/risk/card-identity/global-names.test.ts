@@ -1,4 +1,5 @@
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
@@ -7,17 +8,11 @@ import { encryptWhopAttemptMailEvidence } from "../../providers/whop/attempt-evi
 import { cardholderTokenKeys } from "./name-tokens";
 import { whopCardFingerprint, whopCardNumberKey } from "./whop";
 
-const pg = new PGlite();
-const db = drizzle(pg);
-void mock.module("next-vibe/database", () => ({ db }));
+let pg: PGlite;
 
 beforeAll(async () => {
-  await pg.exec(`
-    CREATE TABLE payment_transactions (provider text, metadata jsonb);
-    CREATE TABLE payment_webhooks (
-      provider_event_id text, event_type text, data jsonb, created_at timestamp DEFAULT now()
-    );
-  `);
+  pg = await createTestDatabase();
+  void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 });
 
 afterAll(() => pg.close());
@@ -83,7 +78,7 @@ it("counts distinct names across Whop accounts and failed attempts using only th
       ],
     );
   }
-  await pg.query("INSERT INTO payment_transactions VALUES ($1,$2)", [
+  await pg.query("INSERT INTO payment_transactions (provider, metadata, amount, currency) VALUES ($1, $2, 0, 'EUR')", [
     PaymentProvider.WHOP,
     {
       whopAttempt: {
@@ -115,7 +110,7 @@ it("counts distinct names across Whop accounts and failed attempts using only th
       },
     ],
   );
-  await pg.query("INSERT INTO payment_transactions VALUES ($1,$2)", [
+  await pg.query("INSERT INTO payment_transactions (provider, metadata, amount, currency) VALUES ($1, $2, 0, 'EUR')", [
     PaymentProvider.WHOP,
     {
       whopAttempt: {

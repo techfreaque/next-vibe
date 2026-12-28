@@ -1,3 +1,4 @@
+import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * SEPA direct debit (r128) on isolated PGlite with the real migration SQL:
  * creditor id check, mandates (one active per partner and scheme), the
@@ -128,17 +129,11 @@ describe("SEPA rules, pure", () => {
 });
 
 async function runDirectDebitMigration(): Promise<void> {
-  const file = new URL(
-    "../../../drizzle/20261211173519_landed_costs_direct_debit_cash_reserve_ratios.sql",
-    import.meta.url,
+  await applyTestMigrationStatements(
+    pg,
+    "20261211173519_landed_costs_direct_debit_cash_reserve_ratios",
+    (statement) => /sepa_mandates|direct_debit_/.test(statement),
   );
-  for (const statement of (await Bun.file(file).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    if (/sepa_mandates|direct_debit_/.test(statement)) {
-      await pg.exec(statement);
-    }
-  }
 }
 
 beforeAll(async () => {

@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -123,15 +124,7 @@ beforeAll(async () => {
     "20261206221106_accounting_period_reopenings",
     "20261207002500_accounting_year_closings",
   ]) {
-    const file = new URL(
-      `../../../drizzle/${migrationName}.sql`,
-      import.meta.url,
-    );
-    for (const statement of (await Bun.file(file).text()).split(
-      "--> statement-breakpoint",
-    )) {
-      await pg.exec(statement);
-    }
+    await applyTestMigrations(pg, migrationName);
   }
 });
 afterAll(async () => {

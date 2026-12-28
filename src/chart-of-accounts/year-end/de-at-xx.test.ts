@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -124,15 +125,7 @@ beforeAll(async () => {
     "20261206221106_accounting_period_reopenings",
     "20261207002500_accounting_year_closings",
   ]) {
-    const file = new URL(
-      `../../../drizzle/${migrationName}.sql`,
-      import.meta.url,
-    );
-    for (const statement of (await Bun.file(file).text()).split(
-      "--> statement-breakpoint",
-    )) {
-      await pg.exec(statement);
-    }
+    await applyTestMigrations(pg, migrationName);
   }
 });
 afterAll(async () => {
@@ -644,9 +637,7 @@ describe.each(["DE", "AT", "XX"] as const)("%s year-end close", (key) => {
     });
     expect(trialByCode.get(chart.carry)).toMatchObject({ creditTotal: 400 });
     // The opening TB equals the closing balance sheet.
-    expect(
-      openingTrial.totalDebits,
-    ).toBe(closingSheet.totalAssets);
+    expect(openingTrial.totalDebits).toBe(closingSheet.totalAssets);
     expect(openingTrial.totalCredits).toBe(
       closingSheet.totalLiabilities + closingSheet.totalEquity,
     );
@@ -717,9 +708,7 @@ describe.each(["DE", "AT", "XX"] as const)("%s year-end close", (key) => {
           .execute(),
       ).rejects.toBeDefined();
     }
-    expect(await ledgerBalances(scope, new Date("2026-01-01"))).toEqual(
-      opened,
-    );
+    expect(await ledgerBalances(scope, new Date("2026-01-01"))).toEqual(opened);
 
     // The next year reads the carried balances once, not twice.
     const next = await YearEndRepository.preview(
@@ -730,12 +719,12 @@ describe.each(["DE", "AT", "XX"] as const)("%s year-end close", (key) => {
     );
     expect(next.success).toBe(true);
     if (next.success) {
-      const accounts = new Map(next.data.accounts.map((row) => [row.code, row]));
+      const accounts = new Map(
+        next.data.accounts.map((row) => [row.code, row]),
+      );
       expect(accounts.get(chart.bank)?.opening).toBe("2000.0000");
       expect(accounts.get(chart.carry)?.opening).toBe("-400.0000");
-      expect(accounts.get(chart.revenue)?.opening ?? "0.0000").toBe(
-        "0.0000",
-      );
+      expect(accounts.get(chart.revenue)?.opening ?? "0.0000").toBe("0.0000");
       expect(next.data.blockers).not.toContain("priorNominal");
       expect(next.data.blockers).not.toContain("priorResult");
     }

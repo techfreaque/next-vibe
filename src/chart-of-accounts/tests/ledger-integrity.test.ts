@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { eq } from "drizzle-orm";
@@ -135,11 +136,7 @@ beforeAll(async () => {
   `);
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   await migrateCloseReceiptFixture(pg);
-  const annualClose = new URL(
-    "../../../drizzle/20261207002500_accounting_year_closings.sql",
-    import.meta.url,
-  );
-  await pg.exec(await Bun.file(annualClose).text());
+  await applyTestMigrations(pg, "20261207002500_accounting_year_closings");
 });
 
 afterAll(async () => {

@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { eq, sql } from "drizzle-orm";
@@ -20,7 +21,11 @@ import { bankPrivacySettings } from "@/finance/bank-connections/privacy/db";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
-import { bankStatementLines, bankStatementLineSplits, bankStatements } from "../db";
+import {
+  bankStatementLines,
+  bankStatementLineSplits,
+  bankStatements,
+} from "../db";
 import { BANK_STATEMENT_HEADER } from "../csv";
 import type { BankSplitRequest } from "../split/definition";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "./split-ledger-ddl";
@@ -283,18 +288,19 @@ beforeAll(async () => {
     INSERT INTO payment_bills (id, company_id, supplier_name, bill_number, bill_date, due_date, currency, subtotal, tax_amount, total, status, metadata) VALUES
       ('${bill1Id}', '${companyId}', 'Cloud Host GmbH', 'BILL-2026-009', '2026-11-18T00:00:00Z', '2026-11-25T00:00:00Z', 'EUR', 80.0000, 0.0000, 80.0000, '${BillStatus.APPROVED}', '{"supplierIban":"DE89370400440532013000"}'::jsonb);
   `);
-  const migration = new URL(
-    "../../../../drizzle/20261207105600_bank_statements.sql",
-    import.meta.url,
-  );
-  await pg.exec(await Bun.file(migration).text());
+  await applyTestMigrations(pg, "20261207105600_bank_statements");
   // Bill open balances also subtract supplier credit note allocations.
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 
 afterAll(() => pg.close());
 
-async function splitOne(transactionId: string, targetType: "invoice" | "bill", targetId: string, amount: string) {
+async function splitOne(
+  transactionId: string,
+  targetType: "invoice" | "bill",
+  targetId: string,
+  amount: string,
+) {
   const { BankSplitRepository } = await import("../split-repository");
   const [line] = await testDb
     .select()
@@ -306,7 +312,9 @@ async function splitOne(transactionId: string, targetType: "invoice" | "bill", t
     {
       companyId,
       lineId: line?.id ?? "",
-      allocations: [{ targetType, targetId, amount, description: transactionId }],
+      allocations: [
+        { targetType, targetId, amount, description: transactionId },
+      ],
       confirm: true,
     },
     logger,
@@ -361,9 +369,14 @@ describe("partial bank-split allocations reduce document open balances", () => {
 
     // Invoice 250.00: first partial receipt of 100 leaves 150 open, still OPEN.
     expect(await invoiceOpen(invoice1Id)).toBe(250);
-    expect((await splitOne("tx-part-a", "invoice", invoice1Id, "100.0000")).success).toBe(true);
+    expect(
+      (await splitOne("tx-part-a", "invoice", invoice1Id, "100.0000")).success,
+    ).toBe(true);
     expect(await invoiceOpen(invoice1Id)).toBe(150);
-    const [afterPartial] = await testDb.select().from(paymentInvoices).where(eq(paymentInvoices.id, invoice1Id));
+    const [afterPartial] = await testDb
+      .select()
+      .from(paymentInvoices)
+      .where(eq(paymentInvoices.id, invoice1Id));
     expect(afterPartial?.status).toBe(InvoiceStatus.OPEN);
 
     // 160 exceeds the 150 remainder: refused, nothing written.
@@ -375,34 +388,65 @@ describe("partial bank-split allocations reduce document open balances", () => {
     expect(await invoiceOpen(invoice1Id)).toBe(150);
 
     // The exact remainder settles the invoice.
-    expect((await splitOne("tx-rest-b", "invoice", invoice1Id, "150.0000")).success).toBe(true);
+    expect(
+      (await splitOne("tx-rest-b", "invoice", invoice1Id, "150.0000")).success,
+    ).toBe(true);
     expect(await invoiceOpen(invoice1Id)).toBe(0);
-    const [settled] = await testDb.select().from(paymentInvoices).where(eq(paymentInvoices.id, invoice1Id));
+    const [settled] = await testDb
+      .select()
+      .from(paymentInvoices)
+      .where(eq(paymentInvoices.id, invoice1Id));
     expect(settled?.status).toBe(InvoiceStatus.PAID);
 
     // Bill 80.00: partial 30 counts as paid, remainder cap is 50, not 80.
-    expect((await splitOne("tx-bill-d", "bill", bill1Id, "-30.0000")).success).toBe(true);
+    expect(
+      (await splitOne("tx-bill-d", "bill", bill1Id, "-30.0000")).success,
+    ).toBe(true);
     expect(await billPaid(bill1Id)).toBe(30);
-    const [billPartial] = await testDb.select().from(paymentBills).where(eq(paymentBills.id, bill1Id));
+    const [billPartial] = await testDb
+      .select()
+      .from(paymentBills)
+      .where(eq(paymentBills.id, bill1Id));
     expect(billPartial?.status).toBe(BillStatus.APPROVED);
-    const billOver = await splitOne("tx-bill-over-f", "bill", bill1Id, "-60.0000");
+    const billOver = await splitOne(
+      "tx-bill-over-f",
+      "bill",
+      bill1Id,
+      "-60.0000",
+    );
     expect(billOver.success).toBe(false);
     expect(await billPaid(bill1Id)).toBe(30);
-    expect((await splitOne("tx-bill-rest-e", "bill", bill1Id, "-50.0000")).success).toBe(true);
+    expect(
+      (await splitOne("tx-bill-rest-e", "bill", bill1Id, "-50.0000")).success,
+    ).toBe(true);
     expect(await billPaid(bill1Id)).toBe(80);
-    const [billSettled] = await testDb.select().from(paymentBills).where(eq(paymentBills.id, bill1Id));
+    const [billSettled] = await testDb
+      .select()
+      .from(paymentBills)
+      .where(eq(paymentBills.id, bill1Id));
     expect(billSettled?.status).toBe(BillStatus.PAID);
 
     // Ledger: AR and AP net to zero for the settled documents, bank = +250 - 80.
     const legs = await testDb
-      .select({ account: journalEntryLines.accountId, type: journalEntryLines.type, amount: journalEntryLines.amount })
+      .select({
+        account: journalEntryLines.accountId,
+        type: journalEntryLines.type,
+        amount: journalEntryLines.amount,
+      })
       .from(journalEntryLines)
-      .innerJoin(journalEntries, eq(journalEntries.id, journalEntryLines.journalEntryId))
+      .innerJoin(
+        journalEntries,
+        eq(journalEntries.id, journalEntryLines.journalEntryId),
+      )
       .where(eq(journalEntries.status, JournalEntryStatus.POSTED));
     const net = (accountId: string): number =>
       legs
         .filter(({ account }) => account === accountId)
-        .reduce((sum, leg) => sum + (leg.type === LineType.DEBIT ? 1 : -1) * Number(leg.amount), 0);
+        .reduce(
+          (sum, leg) =>
+            sum + (leg.type === LineType.DEBIT ? 1 : -1) * Number(leg.amount),
+          0,
+        );
     expect(net(arAccountId)).toBe(-250);
     expect(net(apAccountId)).toBe(80);
     expect(net(bankAccountId)).toBe(170);
@@ -428,18 +472,28 @@ describe("bank split guards and release", () => {
 
   async function postedNet(accountId: string): Promise<number> {
     const legs = await testDb
-      .select({ type: journalEntryLines.type, amount: journalEntryLines.amount })
+      .select({
+        type: journalEntryLines.type,
+        amount: journalEntryLines.amount,
+      })
       .from(journalEntryLines)
-      .innerJoin(journalEntries, eq(journalEntries.id, journalEntryLines.journalEntryId))
+      .innerJoin(
+        journalEntries,
+        eq(journalEntries.id, journalEntryLines.journalEntryId),
+      )
       .where(eq(journalEntryLines.accountId, accountId));
     return legs.reduce(
-      (sum, leg) => sum + (leg.type === LineType.DEBIT ? 1 : -1) * Number(leg.amount),
+      (sum, leg) =>
+        sum + (leg.type === LineType.DEBIT ? 1 : -1) * Number(leg.amount),
       0,
     );
   }
 
   async function status(invoiceId: string): Promise<string | undefined> {
-    const [row] = await testDb.select({ status: paymentInvoices.status }).from(paymentInvoices).where(eq(paymentInvoices.id, invoiceId));
+    const [row] = await testDb
+      .select({ status: paymentInvoices.status })
+      .from(paymentInvoices)
+      .where(eq(paymentInvoices.id, invoiceId));
     return row?.status;
   }
 
@@ -496,7 +550,12 @@ describe("bank split guards and release", () => {
       defaultLocale,
     );
     expect(dup.success).toBe(false);
-    const subCent = await splitOne("tx-subcent", "invoice", invoiceA, "100.0099");
+    const subCent = await splitOne(
+      "tx-subcent",
+      "invoice",
+      invoiceA,
+      "100.0099",
+    );
     expect(subCent.success).toBe(false);
     expect(await invoiceOpen(invoiceA)).toBe(100);
   });
@@ -509,7 +568,11 @@ describe("bank split guards and release", () => {
         companyId,
         lineId: await lineId("tx-netzero-closed"),
         allocations: [
-          { targetType: "journal_line", targetId: manualBankLegId, amount: "100.0000" },
+          {
+            targetType: "journal_line",
+            targetId: manualBankLegId,
+            amount: "100.0000",
+          },
           { targetType: "invoice", targetId: invoiceC, amount: "50.0000" },
           { targetType: "bill", targetId: billB, amount: "-50.0000" },
         ],
@@ -520,7 +583,10 @@ describe("bank split guards and release", () => {
     );
     expect(closed.success).toBe(false);
     expect(await status(invoiceC)).toBe(InvoiceStatus.OPEN);
-    const [bill] = await testDb.select().from(paymentBills).where(eq(paymentBills.id, billB));
+    const [bill] = await testDb
+      .select()
+      .from(paymentBills)
+      .where(eq(paymentBills.id, billB));
     expect(bill?.status).toBe(BillStatus.APPROVED);
     expect(await billPaid(billB)).toBe(0);
   });
@@ -550,7 +616,10 @@ describe("bank split guards and release", () => {
     expect(await invoiceOpen(invoiceA)).toBe(40);
     expect(await postedNet(arAccountId)).toBe(arBefore - 100);
 
-    const [line] = await testDb.select().from(bankStatementLines).where(eq(bankStatementLines.id, id));
+    const [line] = await testDb
+      .select()
+      .from(bankStatementLines)
+      .where(eq(bankStatementLines.id, id));
     const released = await BankFollowupRepository.run(
       {
         companyId,
@@ -576,7 +645,12 @@ describe("bank split guards and release", () => {
     const [entry] = await testDb
       .select({ reversedById: journalEntries.reversedById })
       .from(journalEntries)
-      .where(eq(journalEntries.id, split.success ? (split.data.createdJournalEntryId ?? "") : ""));
+      .where(
+        eq(
+          journalEntries.id,
+          split.success ? (split.data.createdJournalEntryId ?? "") : "",
+        ),
+      );
     expect(entry?.reversedById).not.toBeNull();
   });
 });
@@ -612,13 +686,20 @@ describe("foreign-currency bank splits (M2)", () => {
       {
         companyId,
         accountId: usdBankId,
-        csv: [BANK_STATEMENT_HEADER, "tx-usd-1,2026-11-20,+100.0000,USD"].join("\n"),
+        csv: [BANK_STATEMENT_HEADER, "tx-usd-1,2026-11-20,+100.0000,USD"].join(
+          "\n",
+        ),
       },
       logger,
       defaultLocale,
     );
     expect(imported.success).toBe(true);
-    const split = await splitOne("tx-usd-1", "invoice", usdInvoiceId, "100.0000");
+    const split = await splitOne(
+      "tx-usd-1",
+      "invoice",
+      usdInvoiceId,
+      "100.0000",
+    );
     expect(split.success).toBe(true);
     if (!split.success) {
       return;
@@ -630,11 +711,21 @@ describe("foreign-currency bank splits (M2)", () => {
         functional: journalEntryLines.functionalAmount,
       })
       .from(journalEntryLines)
-      .where(eq(journalEntryLines.journalEntryId, split.data.createdJournalEntryId ?? ""));
+      .where(
+        eq(
+          journalEntryLines.journalEntryId,
+          split.data.createdJournalEntryId ?? "",
+        ),
+      );
     const functional = (accountId: string): number =>
       lines
         .filter(({ account }) => account === accountId)
-        .reduce((sum, line) => sum + (line.type === LineType.DEBIT ? 1 : -1) * Number(line.functional), 0);
+        .reduce(
+          (sum, line) =>
+            sum +
+            (line.type === LineType.DEBIT ? 1 : -1) * Number(line.functional),
+          0,
+        );
     // Bank 100 USD at 0.95 = 95 EUR in; AR relieved at the booked 90; 5 EUR gain.
     expect(functional(usdBankId)).toBe(95);
     expect(functional(arAccountId)).toBe(-90);

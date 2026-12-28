@@ -1,3 +1,4 @@
+import { readTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -56,14 +57,12 @@ beforeAll(async () => {
       role text NOT NULL, is_active boolean NOT NULL DEFAULT true, PRIMARY KEY (company_id, user_id)
     );
   `);
-  const directory = resolve(import.meta.dir, "../../drizzle");
   const createsMethods =
     /^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"public"\.)?"tax_record_methods"\s*\(/imu;
   const createsEntries =
     /^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"public"\.)?"tax_record_entries"\s*\(/imu;
   const migrations: string[] = [];
-  for (const file of new Bun.Glob("*.sql").scanSync({ cwd: directory })) {
-    const sql = await Bun.file(resolve(directory, file)).text();
+  for (const sql of readTestMigrations()) {
     if (createsMethods.test(sql) && createsEntries.test(sql)) {
       migrations.push(sql);
     }

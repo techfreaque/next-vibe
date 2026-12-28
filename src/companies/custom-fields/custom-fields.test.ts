@@ -1,10 +1,9 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Custom fields and list bulk edits on a real (in-memory) Postgres:
  * definitions, typed values, list columns, list filters, roles, and the
  * per-row permission results of a product bulk edit.
  */
-
-import { readFileSync } from "node:fs";
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
@@ -98,16 +97,7 @@ beforeAll(async () => {
     ${looseTable(catalogProducts)}
     ${looseTable(contactPartners)}
   `);
-  const migration = readFileSync(
-    new URL(
-      "../../../drizzle/20261211175504_custom_fields.sql",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  for (const statement of migration.split("--> statement-breakpoint")) {
-    await pg.exec(statement);
-  }
+  await applyTestMigrations(pg, "20261211175504_custom_fields");
   for (const id of [owner, member, viewer, outsider]) {
     await pg.query("INSERT INTO users (id, email) VALUES ($1, $2)", [
       id,

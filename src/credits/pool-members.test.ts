@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { fillPlaceholders, type Query, type SQL, sql } from "drizzle-orm";
@@ -59,9 +60,10 @@ beforeAll(async () => {
     INSERT INTO credit_wallets (lead_id) VALUES
       ('${id(3)}'), ('${id(4)}'), ('${id(6)}'), ('${id(9)}');
   `);
-  await pg.exec(
-    (await Bun.file("drizzle/20261220002617_public_onslaught.sql").text()) +
-      (await Bun.file("drizzle/20261220023421_powerful_magdalene.sql").text()),
+  await applyTestMigrations(
+    pg,
+    "20261220002617_public_onslaught",
+    "20261220023421_powerful_magdalene",
   );
 });
 
@@ -297,10 +299,12 @@ it("skips leads backfill scans on steady-state maintenance ticks once backfill_c
 
   const queries: string[] = [];
   const origQuery = pg.query.bind(pg);
-  const querySpy = spyOn(pg, "query").mockImplementation((query, params, options) => {
-    queries.push(query);
-    return origQuery(query, params, options);
-  });
+  const querySpy = spyOn(pg, "query").mockImplementation(
+    (query, params, options) => {
+      queries.push(query);
+      return origQuery(query, params, options);
+    },
+  );
   try {
     expect(await maintainGuestPools()).toBe(0);
   } finally {
@@ -431,10 +435,12 @@ it("reads a pool's wallets and usage without touching unrelated wallets", async 
   expect(
     walletPlan.rows.map((row) => row["QUERY PLAN"]).join("\n"),
   ).not.toContain("Seq Scan on credit_wallets");
-  expect(await members(sql`
+  expect(
+    await members(sql`
     SELECT lead_id FROM credit_wallets
     WHERE ${walletOfLeads(guestPoolWalletLeadIdsSql(id(3)))}
-  `)).toEqual(
+  `),
+  ).toEqual(
     await members(sql`
       SELECT lead_id FROM credit_wallets
       WHERE lead_id IN (${guestPoolWalkLeadIdsSql(id(3))})

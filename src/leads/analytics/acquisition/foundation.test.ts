@@ -1,6 +1,5 @@
-import { leads } from "next-vibe/identity/lead/db";
-import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -9,55 +8,38 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 
-const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+let pg: PGlite;
 afterAll(() => pg.close());
 
 const id = (n: number): string =>
   `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 beforeAll(async () => {
+  pg = await createTestDatabase();
+  mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
   await pg.exec(`
-    CREATE TABLE users (id uuid PRIMARY KEY, created_at timestamp, email_verified boolean);
-    CREATE TABLE user_lead_links (lead_id uuid, user_id uuid, link_reason text, created_at timestamp);
-    ${looseTable(leads)}
-    CREATE TABLE growth_journeys (
-      lead_id uuid PRIMARY KEY, user_id uuid, first_channel text, first_channel_type text,
-      first_source text, first_medium text, first_campaign text, first_referrer_host text,
-      first_landing_path text, first_ref_code text, first_touch_at timestamp,
-      signed_up_at timestamp, first_chat_at timestamp, first_paid_at timestamp
-    );
-    CREATE TABLE growth_visits (
-      lead_id uuid, visited_at timestamp, landing_path text, source text,
-      medium text, campaign text, referrer_host text, ref_code text
-    );
-    CREATE TABLE crawler_visits (bucket_hour timestamp, bot_family text, visit_count integer);
-    CREATE TABLE free_pool_claims (kind text, period text, pool_key text, subnet text);
-    CREATE TABLE anti_farming_events (kind text, subnet text, created_at timestamp);
-    CREATE TABLE credit_wallets (id uuid, lead_id uuid, user_id uuid);
-    CREATE TABLE credit_transactions (wallet_id uuid, type text, created_at timestamp);
-    CREATE TABLE chat_threads (lead_id uuid, user_id uuid, created_at timestamp);
-    CREATE TABLE payment_transactions (user_id uuid, amount numeric, currency text, status text, created_at timestamp);
+    -- Exercise the report's handling of two historical journeys for one account.
+    ALTER TABLE growth_journeys DROP CONSTRAINT growth_journeys_user_id_unique;
 
-    INSERT INTO users VALUES
-      ('${id(901)}', '2026-11-28 01:00:00', true),
-      ('${id(902)}', '2026-11-25 01:00:00', true);
-    INSERT INTO leads (id, created_at, converted_user_id) VALUES
-      ('${id(1)}', '2026-11-28 00:01:00', '${id(901)}'),
-      ('${id(2)}', '2026-11-29 01:00:00', '${id(902)}'),
-      ('${id(3)}', '2026-12-01 01:00:00', '${id(902)}');
-    INSERT INTO growth_journeys (lead_id, user_id, first_channel) VALUES
-      ('${id(1)}', '${id(901)}', 'original'),
-      ('${id(2)}', '${id(901)}', 'later');
+    INSERT INTO users (id, created_at, email_verified, email, password, private_name, public_name, locale) VALUES
+      ('${id(901)}', '2026-11-28 01:00:00', true, 'original@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL'),
+      ('${id(902)}', '2026-11-25 01:00:00', true, 'second@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL');
+    INSERT INTO leads (id, created_at, converted_user_id, business_name, country, language, source) VALUES
+      ('${id(1)}', '2026-11-28 00:01:00', '${id(901)}', 'Fixture', 'US', 'en', 'enums.leadSource.website'),
+      ('${id(2)}', '2026-11-29 01:00:00', '${id(902)}', 'Fixture', 'US', 'en', 'enums.leadSource.website'),
+      ('${id(3)}', '2026-12-01 01:00:00', '${id(902)}', 'Fixture', 'US', 'en', 'enums.leadSource.website');
+    INSERT INTO growth_journeys (lead_id, user_id, first_channel, last_channel, first_channel_type, last_channel_type) VALUES
+      ('${id(1)}', '${id(901)}', 'original', 'original', 'enums.channelType.direct', 'enums.channelType.direct'),
+      ('${id(2)}', '${id(901)}', 'later', 'later', 'enums.channelType.direct', 'enums.channelType.direct');
     UPDATE growth_journeys SET first_paid_at = '2026-11-29 12:00:00'
       WHERE user_id = '${id(901)}';
-    INSERT INTO leads (id, created_at)
+    INSERT INTO leads (id, created_at, business_name, country, language, source)
       SELECT ('00000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
-        '2026-11-28 03:00:00'
+        '2026-11-28 03:00:00'::timestamp, 'Fixture', 'US', 'en', 'enums.leadSource.website'
       FROM generate_series(100, 125) g;
-    INSERT INTO growth_journeys (lead_id, first_channel)
+    INSERT INTO growth_journeys (lead_id, first_channel, last_channel, first_channel_type, last_channel_type)
       SELECT ('00000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
-        'fixture-' || g::text
+        'fixture-' || g::text, 'fixture-' || g::text, 'enums.channelType.direct', 'enums.channelType.direct'
       FROM generate_series(100, 125) g;
   `);
 });

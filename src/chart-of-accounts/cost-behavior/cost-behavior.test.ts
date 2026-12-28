@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Cost behaviour and break-even on a database: suggestions from the account
  * subtype, stored choices winning over them, contribution margin, break-even
@@ -12,7 +13,6 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { readFileSync } from "node:fs";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
@@ -52,13 +52,6 @@ const ids = {
   bank: crypto.randomUUID(),
   otherRent: crypto.randomUUID(),
 };
-const migration = readFileSync(
-  new URL(
-    "../../../drizzle/20261211154455_account_cost_profiles.sql",
-    import.meta.url,
-  ),
-  "utf8",
-);
 
 let entrySeq = 0;
 /** One posted entry: the P&L leg against the bank account. */
@@ -152,7 +145,7 @@ beforeAll(async () => {
     ${entry(ids.incomeTax, "debit", 1500)}
     ${entry(ids.rent, "debit", 999, "2025-12-31")}
   `);
-  await pg.exec(migration.replaceAll("--> statement-breakpoint", ""));
+  await applyTestMigrations(pg, "20261211154455_account_cost_profiles");
 });
 
 afterAll(async () => {

@@ -1,3 +1,4 @@
+import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Landed cost allocation (r183) on isolated PGlite with the real migration
  * SQL for inventory_landed_costs / _lines: the split math, preview vs book,
@@ -96,17 +97,11 @@ describe("allocation math", () => {
 });
 
 async function runLandedCostMigration(): Promise<void> {
-  const file = new URL(
-    "../../../drizzle/20261211173519_landed_costs_direct_debit_cash_reserve_ratios.sql",
-    import.meta.url,
+  await applyTestMigrationStatements(
+    pg,
+    "20261211173519_landed_costs_direct_debit_cash_reserve_ratios",
+    (statement) => statement.includes("inventory_landed_cost"),
   );
-  for (const statement of (await Bun.file(file).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    if (statement.includes("inventory_landed_cost")) {
-      await pg.exec(statement);
-    }
-  }
 }
 
 beforeAll(async () => {
@@ -198,9 +193,8 @@ afterAll(() => pg.close());
 
 describe("landed cost allocation on the ledger", () => {
   it("previews without changing anything, viewers included", async () => {
-    const { LandedCostAllocateRepository } = await import(
-      "./allocate/repository"
-    );
+    const { LandedCostAllocateRepository } =
+      await import("./allocate/repository");
     const result = await LandedCostAllocateRepository.allocate(
       {
         companyId: company,
@@ -228,9 +222,8 @@ describe("landed cost allocation on the ledger", () => {
   });
 
   it("refuses booking for a viewer", async () => {
-    const { LandedCostAllocateRepository } = await import(
-      "./allocate/repository"
-    );
+    const { LandedCostAllocateRepository } =
+      await import("./allocate/repository");
     const result = await LandedCostAllocateRepository.allocate(
       {
         companyId: company,
@@ -250,9 +243,8 @@ describe("landed cost allocation on the ledger", () => {
   });
 
   it("books Dr Inventory + Dr COGS / Cr freight and raises unit costs", async () => {
-    const { LandedCostAllocateRepository } = await import(
-      "./allocate/repository"
-    );
+    const { LandedCostAllocateRepository } =
+      await import("./allocate/repository");
     const result = await LandedCostAllocateRepository.allocate(
       {
         companyId: company,
@@ -315,9 +307,8 @@ describe("landed cost allocation on the ledger", () => {
   });
 
   it("stops a second allocation beyond the bill's net amount", async () => {
-    const { LandedCostAllocateRepository } = await import(
-      "./allocate/repository"
-    );
+    const { LandedCostAllocateRepository } =
+      await import("./allocate/repository");
     const result = await LandedCostAllocateRepository.allocate(
       {
         companyId: company,
@@ -337,9 +328,8 @@ describe("landed cost allocation on the ledger", () => {
   });
 
   it("needs a weight per lot for the weight method", async () => {
-    const { LandedCostAllocateRepository } = await import(
-      "./allocate/repository"
-    );
+    const { LandedCostAllocateRepository } =
+      await import("./allocate/repository");
     const result = await LandedCostAllocateRepository.allocate(
       {
         companyId: company,

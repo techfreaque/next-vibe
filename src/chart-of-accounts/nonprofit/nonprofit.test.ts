@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Non-profit statements on a database: SK country profile, untagged
  * bookings in the main activity, a business-sphere dimension (also on a
@@ -14,7 +15,6 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { readFileSync } from "node:fs";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
@@ -50,13 +50,6 @@ const ids = {
   loan: crypto.randomUUID(),
   funds: crypto.randomUUID(),
 };
-const migration = readFileSync(
-  new URL(
-    "../../../drizzle/20261211163741_commission_plans_nonprofit_settings.sql",
-    import.meta.url,
-  ),
-  "utf8",
-);
 const today = new Date("2026-12-11T10:00:00Z");
 
 let entrySeq = 0;
@@ -170,7 +163,10 @@ beforeAll(async () => {
         ('${historicalRevenueId}'::uuid, '${LineType.CREDIT}')
       ) AS lines(account_id, type);
   `);
-  await pg.exec(migration.replaceAll("--> statement-breakpoint", ""));
+  await applyTestMigrations(
+    pg,
+    "20261211163741_commission_plans_nonprofit_settings",
+  );
 });
 
 afterAll(async () => {
@@ -220,9 +216,8 @@ describe("non-profit model", () => {
 
 describe("non-profit statements and settings", () => {
   it("puts everything in the main activity until the company is set up", async () => {
-    const { NonprofitStatementsRepository } = await import(
-      "./statements/repository"
-    );
+    const { NonprofitStatementsRepository } =
+      await import("./statements/repository");
     const report = await NonprofitStatementsRepository.calculate(
       { companyId },
       viewerId,
@@ -255,9 +250,8 @@ describe("non-profit statements and settings", () => {
   });
 
   it("saves settings for accountants and only for the country's spheres", async () => {
-    const { NonprofitSettingsRepository } = await import(
-      "./settings/repository"
-    );
+    const { NonprofitSettingsRepository } =
+      await import("./settings/repository");
     const asViewer = await NonprofitSettingsRepository.save(
       { companyId, isNonprofit: true },
       viewerId,
@@ -316,9 +310,8 @@ describe("non-profit statements and settings", () => {
   });
 
   it("splits income and expenses by sphere and balances the books", async () => {
-    const { NonprofitStatementsRepository } = await import(
-      "./statements/repository"
-    );
+    const { NonprofitStatementsRepository } =
+      await import("./statements/repository");
     const report = await NonprofitStatementsRepository.calculate(
       { companyId, from: new Date("2026-01-01"), to: new Date("2026-12-31") },
       viewerId,
@@ -369,9 +362,8 @@ describe("non-profit statements and settings", () => {
   });
 
   it("uses the historical ledger currency when the activity period has no posted lines", async () => {
-    const { NonprofitStatementsRepository } = await import(
-      "./statements/repository"
-    );
+    const { NonprofitStatementsRepository } =
+      await import("./statements/repository");
     const report = await NonprofitStatementsRepository.calculate(
       {
         companyId: historicalCompanyId,
@@ -401,9 +393,8 @@ describe("non-profit statements and settings", () => {
   });
 
   it("requires a currency choice for mixed unvalued bookings and respects an explicit choice", async () => {
-    const { NonprofitStatementsRepository } = await import(
-      "./statements/repository"
-    );
+    const { NonprofitStatementsRepository } =
+      await import("./statements/repository");
     const range = {
       companyId: historicalCompanyId,
       from: new Date("2026-01-01"),

@@ -1,4 +1,4 @@
-import { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -9,19 +9,10 @@ import { ProcessorView } from "./enum";
 import { scopedTranslation } from "./i18n";
 
 it("identifies Whop webhook references and filters them without exposing payloads", async () => {
-  const pg = new PGlite();
+  const pg = await createTestDatabase();
   mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
   try {
     await pg.exec(`
-      CREATE TABLE payment_webhooks (
-        id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-        provider_event_id text,
-        event_type text,
-        processed boolean,
-        created_at timestamp DEFAULT now(),
-        processed_at timestamp,
-        data jsonb
-      );
       INSERT INTO payment_webhooks (provider_event_id, event_type, processed, data) VALUES
         ('whop_payment_pay_example', 'invoice.paid', true, '{"private": true}'),
         ('evt_example', 'invoice.paid', true, '{}'),
