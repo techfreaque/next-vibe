@@ -20,6 +20,8 @@ import {
 } from "@/api-keys/unlock/enum";
 import { scopedTranslation as apiUnlockTranslation } from "@/api-keys/unlock/i18n";
 import type { ApiUnlockRepository as ApiRepository } from "@/api-keys/unlock/repository";
+import type { sendDecisionMail as SendDecisionMail } from "@/api-keys/unlock/review-mail";
+import { TicketAuthorType } from "@/contact/tickets/enum";
 import { scopedTranslation as creditPurchaseTranslation } from "@/credits/purchase/i18n";
 import { ProductIds } from "@/products/repository-client";
 import { BillingInterval, SubscriptionPlan } from "@/subscription/enum";
@@ -36,6 +38,7 @@ const pg = new PGlite();
 const testDb = drizzle(pg);
 const hydrateAccountCardIdentities =
   mock<(userId: string) => Promise<void>>().mockResolvedValue();
+const sendDecisionMail = mock<typeof SendDecisionMail>().mockResolvedValue();
 void mock.module("next-vibe/database", () => ({ db: testDb }));
 void mock.module("../card-identity/resolver", () => ({
   hydrateAccountCardIdentities,
@@ -55,7 +58,7 @@ void mock.module("@/api-keys/unlock/review-mail", () => ({
   loadRecordedCardHolderNames: mock(),
   PERSON_NOTICE_CLOSING_LINES: 3,
   sendPersonReviewNotice: mock(),
-  sendDecisionMail: mock<() => Promise<void>>().mockResolvedValue(),
+  sendDecisionMail,
   sendReviewMail: mock(),
 }));
 
@@ -74,6 +77,11 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, email text DEFAULT 'buyer@example.test',
       private_name text DEFAULT 'Buyer', locale text DEFAULT 'en-US'
     );
+    CREATE TABLE contact (id uuid PRIMARY KEY, user_id uuid);
+    CREATE TABLE contact_ticket_messages (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), contact_id uuid,
+      author_type text, body text, created_at timestamp
+    );
     CREATE TABLE card_payment_block_decisions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       user_id uuid REFERENCES users(id) ON DELETE SET NULL,
@@ -89,7 +97,8 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id),
       kind text NOT NULL, status text NOT NULL, review_mail_id text, reviewer text,
       document_type text, decided_at timestamp, decided_by uuid REFERENCES users(id),
-      reject_reason text, updated_at timestamp
+      reject_reason text, updated_at timestamp, appeal_message text,
+      created_at timestamp NOT NULL DEFAULT now()
     );
   `);
 });
@@ -278,6 +287,19 @@ test("a blocked customer cannot pay a plan once with UPI either", async () => {
 
 test("an approved API check does not clear a protective refund hold", async () => {
   const buyer = await account();
+  const ticketId = crypto.randomUUID();
+  await pg.query("INSERT INTO contact (id, user_id) VALUES ($1, $2)", [
+    ticketId,
+    buyer.id,
+  ]);
+  await pg.query(
+    "INSERT INTO contact_ticket_messages (contact_id, author_type, body, created_at) VALUES ($1, $2, $3, now())",
+    [
+      ticketId,
+      TicketAuthorType.USER,
+      "Seit gestern kann ich mich nicht mehr anmelden. Könnt ihr mir bitte helfen?",
+    ],
+  );
   const reviewer = await account(UserRole.ADMIN);
   const sourceId = crypto.randomUUID();
   const hold = {
@@ -309,6 +331,9 @@ test("an approved API check does not clear a protective refund hold", async () =
   expect(approved).toMatchObject({
     success: true,
     data: { status: ApiVerificationStatus.APPROVED },
+  });
+  expect(sendDecisionMail.mock.lastCall?.[0]).toMatchObject({
+    locale: "de-DE",
   });
   expect(await state.setCardPaymentsBlock(hold)).toEqual(firstWrite);
   expect(await state.loadCardPaymentsBlock(buyer.id)).toEqual({
@@ -435,9 +460,15 @@ test("linked accounts inherit the protective hold until that appeal is approved"
     decidedAt: new Date("2026-12-20T09:00:00Z"),
   });
   const checkLinked = (): ReturnType<typeof state.checkCardCheckout> =>
-    state.checkCardCheckout(linked.id, PaymentProvider.WHOP, defaultLocale, logger, async () => ({
-      userIds: [buyer.id],
-    }));
+    state.checkCardCheckout(
+      linked.id,
+      PaymentProvider.WHOP,
+      defaultLocale,
+      logger,
+      async () => ({
+        userIds: [buyer.id],
+      }),
+    );
   expect(await checkLinked()).toMatchObject(blockedError);
   await state.setCardPaymentsBlock({
     ...hold,

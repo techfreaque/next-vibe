@@ -39,7 +39,10 @@ import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/s
 import { contacts } from "./db";
 import definition, { type ContactRequest } from "./definition";
 import { CONTACT_NOTIFICATION_RECIPIENTS } from "./constants";
-import { adminContactFormEmailTemplate, contactFormEmailTemplate } from "./email";
+import {
+  adminContactFormEmailTemplate,
+  contactFormEmailTemplate,
+} from "./email";
 import { ContactPriority, ContactSubject } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { consumePublicContactQuota } from "./intake-rate-limit";
@@ -130,8 +133,12 @@ describe("contact mail", () => {
       };
       const staff = await adminContactFormEmailTemplate.render(params);
       const customer = await contactFormEmailTemplate.render(params);
-      if (!staff.success || "skip" in staff.data ||
-          !customer.success || "skip" in customer.data) {
+      if (
+        !staff.success ||
+        "skip" in staff.data ||
+        !customer.success ||
+        "skip" in customer.data
+      ) {
         return expect.fail("Expected both contact messages");
       }
 
@@ -142,7 +149,9 @@ describe("contact mail", () => {
 
       expect(customer.data.toEmail).toBe(requestData.email);
       expect(customer.data.mailLocale).toBeUndefined();
-      expect(customer.data.subject).toBe(t("email.user_confirmation.subject", { tag: "" }));
+      expect(customer.data.subject).toBe(
+        t("email.user_confirmation.subject", { tag: "" }),
+      );
       expect(await render(customer.data.jsx)).toContain('lang="de"');
     } finally {
       cliEnv.VIBE_CLI_LOCALE = previousLocale;
@@ -264,7 +273,9 @@ describe("contact submission delivery", () => {
 
   beforeAll(async () => {
     await pg.exec(`
-      CREATE TABLE users (id uuid PRIMARY KEY, email text NOT NULL);
+      CREATE TABLE users (
+        id uuid PRIMARY KEY, email text NOT NULL, locale text NOT NULL DEFAULT 'de-AT'
+      );
       CREATE TABLE installation_module_settings (
         singleton boolean PRIMARY KEY DEFAULT true,
         disabled text[] NOT NULL DEFAULT ARRAY[]::text[],
@@ -432,6 +443,23 @@ describe("contact submission delivery", () => {
       }
     },
   );
+
+  it("uses the account's region when the message matches its language and the form uses another", async () => {
+    const smtp = stubSmtp();
+    const message =
+      "Seit gestern kann ich mich nicht mehr anmelden. Könnt ihr mir bitte helfen?";
+    expect((await submit({ ...requestData, message }, signedIn)).status).toBe(
+      200,
+    );
+    const [saved] = await fixtureDb
+      .select({ locale: contacts.locale })
+      .from(contacts)
+      .where(eq(contacts.userId, signedIn.id))
+      .orderBy(desc(contacts.createdAt))
+      .limit(1);
+    expect(saved?.locale).toBe("de-AT");
+    expect(smtp).toHaveBeenCalledTimes(2);
+  });
 
   it("saves a blank guest email and sends only the admin notices", async () => {
     const smtp = stubSmtp();

@@ -187,13 +187,15 @@ export class ContactRepository {
         }
       }
       let email = data.email || undefined;
+      let accountLocale: CountryLanguage | undefined;
       if (!user.isPublic) {
-        // The JWT identifies the account. Look up its active address once.
+        // The JWT identifies the account. Read its address and locale together.
         const [account] = await db
-          .select({ email: users.email })
+          .select({ email: users.email, locale: users.locale })
           .from(users)
           .where(eq(users.id, user.id));
         email = account?.email;
+        accountLocale = account?.locale;
       }
 
       const referer = request?.headers.get("referer") ?? null;
@@ -243,7 +245,11 @@ export class ContactRepository {
             userId,
             leadId,
             // Keep the opening locale as a regional hint for later replies.
-            locale: localeForTicketMessages([data.message], locale),
+            locale: localeForTicketMessages(
+              [data.message],
+              locale,
+              accountLocale,
+            ),
             page,
             createdAt: new Date(),
             updatedAt: new Date(),

@@ -65,7 +65,11 @@ export async function sendProtectiveRefundNotice(
         ),
       )
       .limit(1);
-    const locale = await accountCorrespondenceLocale(userId, buyer.locale);
+    const locale = await accountCorrespondenceLocale(
+      userId,
+      buyer.locale,
+      logger,
+    );
     const [claimed] = await db
       .update(protectiveRefundCases)
       .set({ mailClaimedAt: new Date() })

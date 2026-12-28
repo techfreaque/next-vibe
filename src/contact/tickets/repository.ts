@@ -1521,7 +1521,7 @@ export class SupportTicketRepository {
         return { contact: existing, created: false };
       }
       const [account] = await tx
-        .select({ id: users.id })
+        .select({ id: users.id, locale: users.locale })
         .from(users)
         .where(
           and(
@@ -1541,7 +1541,10 @@ export class SupportTicketRepository {
             .join("\n\n"),
           subject,
           category: ticketCategoryForSubject(subject),
-          locale: localeForTicketMessages([mail.body, mail.subject]),
+          locale: localeForTicketMessages(
+            [mail.body, mail.subject],
+            account?.locale,
+          ),
           userId: account?.id,
           createdAt: mail.sentAt,
           updatedAt: mail.sentAt,

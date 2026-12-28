@@ -535,7 +535,10 @@ export class ApiUnlockRepository {
                   : t("appeal.errors.cooldown", {
                       date: (eligibility.availableAt ?? now).toLocaleString(
                         toIntlLocale(locale),
-                        { dateStyle: "long", timeStyle: "short" },
+                        {
+                          dateStyle: "long",
+                          timeStyle: "short",
+                        },
                       ),
                     }),
           errorType: ErrorResponseTypes.CONFLICT,
@@ -896,9 +899,11 @@ export class ApiUnlockRepository {
         .where(eq(users.id, row.userId))
         .limit(1);
       if (account) {
+        // The decision is already committed. Correspondence only guides the mail.
         const locale = await accountCorrespondenceLocale(
           row.userId,
           account.locale,
+          logger,
         );
         const { t: userT } = scopedTranslation.scopedT(locale);
         const nextAppealAt =

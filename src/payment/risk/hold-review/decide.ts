@@ -735,7 +735,11 @@ async function sendVoidNotice(
     });
     return;
   }
-  const locale = await accountCorrespondenceLocale(review.userId, buyer.locale);
+  const locale = await accountCorrespondenceLocale(
+    review.userId,
+    buyer.locale,
+    logger,
+  );
   const [claimed] = await db
     .update(paymentHoldReviews)
     .set({ noticeClaimedAt: new Date() })

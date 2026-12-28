@@ -22,7 +22,9 @@ const opsNotices: Array<{
 }> = [];
 void mock.module("next-vibe/database", () => ({ db }));
 void mock.module("../../refund/ops-mail", () => ({
-  sendReversalOpsMail: (...[target, notice]: Parameters<typeof sendReversalOpsMail>): Promise<void> => {
+  sendReversalOpsMail: (
+    ...[target, notice]: Parameters<typeof sendReversalOpsMail>
+  ): Promise<void> => {
     opsNotices.push({ target, notice });
     return Promise.resolve();
   },
@@ -95,7 +97,9 @@ it("claims one grouped customer notice and shows the confirmed GBP amounts", asy
   expect(body).toContain("£12.50");
   expect(body).toContain("£9.75");
   expect(body).toContain("subscription/buy");
-  expect(body).toContain(`subscription/history?refundCase=${caseId}#protective-refund-appeals`);
+  expect(body).toContain(
+    `subscription/history?refundCase=${caseId}#protective-refund-appeals`,
+  );
   expect(body).toContain("Appeal with ID check");
   expect(body).toContain("ended the plan it paid for");
   expect(body).not.toContain("reply to this email");
@@ -185,4 +189,47 @@ it("uses the buyer's newer written appeal for the refund notice and its links", 
   expect(html).toContain('lang="es"');
   expect(html).toContain("/es-ES/subscription/");
   expect(html).not.toContain("We refunded your card payment");
+});
+
+it("sends the refund notice in the account locale if correspondence cannot be read", async () => {
+  const { sendProtectiveRefundNotice } = await import("./send-mail");
+  const fallbackCase = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO payment_protective_refund_cases (id, user_id) VALUES ($1, $2)",
+    [fallbackCase, owner],
+  );
+  await pg.exec(
+    "ALTER TABLE contact_ticket_messages RENAME TO unavailable_messages",
+  );
+  const errorSpy = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    const previousSends = messages.length;
+    expect(
+      await sendProtectiveRefundNotice(
+        fallbackCase,
+        owner,
+        [{ amountMinor: 1250, currency: "GBP" }],
+        logger,
+      ),
+    ).toBe("sent");
+    expect(messages).toHaveLength(previousSends + 1);
+    const message = messages.at(-1);
+    const html = message?.jsx ? await render(message.jsx) : "";
+    expect(html).toContain("/en-GB/subscription/");
+    expect(html).toContain("£12.50");
+    expect(errorSpy).toHaveBeenCalledWith(
+      "Account correspondence locale lookup failed",
+      expect.objectContaining({
+        userId: owner,
+        error: expect.objectContaining({
+          cause: expect.objectContaining({ code: "42P01" }),
+        }),
+      }),
+    );
+  } finally {
+    errorSpy.mockRestore();
+    await pg.exec(
+      "ALTER TABLE unavailable_messages RENAME TO contact_ticket_messages",
+    );
+  }
 });

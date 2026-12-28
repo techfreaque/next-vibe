@@ -234,7 +234,11 @@ export class PaymentDisputeNoticeRepository {
       if (!user?.email) {
         return false;
       }
-      const locale = await accountCorrespondenceLocale(userId, user.locale);
+      const locale = await accountCorrespondenceLocale(
+        userId,
+        user.locale,
+        logger,
+      );
       const props = PaymentDisputeNoticeRepository.buildProps(
         user.privateName,
         planEnded,

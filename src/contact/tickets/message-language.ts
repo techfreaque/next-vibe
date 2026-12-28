@@ -28,22 +28,26 @@ export function localeForWrittenLanguage(
   regionHint?: CountryLanguage | null,
 ): CountryLanguage {
   const prefix = `${language}-`;
-  const translated = SEO_LOCALES.find((locale) => locale.startsWith(prefix));
-  if (!translated) {
-    return SEO_DEFAULT_LOCALE;
+  if (regionHint?.startsWith(prefix)) {
+    return regionHint;
   }
-  return regionHint?.startsWith(prefix) ? regionHint : translated;
+  const translated = SEO_LOCALES.find((locale) => locale.startsWith(prefix));
+  return translated ?? SEO_DEFAULT_LOCALE;
 }
 
 export function localeForTicketMessages(
   newestFirst: Iterable<string>,
   regionHint?: CountryLanguage | null,
+  accountLocale?: CountryLanguage | null,
 ): CountryLanguage {
   for (const body of newestFirst) {
     const language = detectMessageLanguage(body);
     if (language) {
-      return localeForWrittenLanguage(language, regionHint);
+      const hint = regionHint?.startsWith(`${language}-`)
+        ? regionHint
+        : accountLocale;
+      return localeForWrittenLanguage(language, hint);
     }
   }
-  return SEO_DEFAULT_LOCALE;
+  return regionHint ?? accountLocale ?? SEO_DEFAULT_LOCALE;
 }

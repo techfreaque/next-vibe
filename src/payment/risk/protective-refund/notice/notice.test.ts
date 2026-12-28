@@ -1,9 +1,12 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeEach, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { TicketAuthorType } from "@/contact/tickets/enum";
 import { MessageStatus } from "@/messenger/messages/enum";
+import type { sendViaPlatformMailer as SendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send";
 
 import { DisputeStatus } from "../../../enum";
 import { NoticeAction, NoticeProblem } from "./enum";
@@ -13,24 +16,24 @@ const pg = new PGlite();
 void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 let deferred = false;
 let sends = 0;
+const sentLocales: CountryLanguage[] = [];
 void mock.module("../../../refund/ops-mail", () => ({
   sendReversalOpsMail: (): Promise<void> => Promise.resolve(),
 }));
 void mock.module("@/messenger/system-mailbox/platform-send", () => ({
   PLATFORM_SENDER: "billing@example.test",
   isProductionMailer: (): boolean => false,
-  sendViaPlatformMailer: (): Promise<{
-    ok: boolean;
-    detail: string;
-    deferred?: boolean;
-  }> => {
-    sends += deferred ? 0 : 1;
+  sendViaPlatformMailer: ((_, __, locale) => {
+    if (!deferred) {
+      sends++;
+      sentLocales.push(locale);
+    }
     return Promise.resolve(
       deferred
         ? { ok: false, detail: "next slot in 33 s", deferred: true }
         : { ok: true, detail: "sent" },
     );
-  },
+  }) satisfies typeof SendViaPlatformMailer,
 }));
 
 const logger = createEndpointLogger(false, "en-GB");
@@ -41,10 +44,19 @@ let schemaReady = false;
 beforeEach(async () => {
   deferred = false;
   sends = 0;
+  sentLocales.length = 0;
   if (!schemaReady) {
     await pg.exec(`
       SET TIME ZONE 'UTC';
       CREATE TABLE users (id uuid PRIMARY KEY, email text, locale text);
+      CREATE TABLE contact (id uuid PRIMARY KEY, user_id uuid);
+      CREATE TABLE contact_ticket_messages (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(), contact_id uuid,
+        author_type text, body text, created_at timestamp
+      );
+      CREATE TABLE api_unlock_verifications (
+        user_id uuid, appeal_message text, created_at timestamp
+      );
       CREATE TABLE payment_protective_refund_cases (
         id uuid PRIMARY KEY, user_id uuid, created_at timestamptz DEFAULT now(),
         mail_claimed_at timestamptz, mail_sent_at timestamptz, completed_at timestamptz
@@ -63,6 +75,7 @@ beforeEach(async () => {
   await pg.exec(`
     DELETE FROM payment_protective_refund_cases; DELETE FROM payment_protective_refund_payments;
     DELETE FROM payment_protective_refund_memberships; DELETE FROM payment_disputes; DELETE FROM emails;
+    DELETE FROM contact_ticket_messages; DELETE FROM contact;
   `);
 });
 afterAll(async () => pg.close());
@@ -183,7 +196,9 @@ it("records a hand-sent mail only when it reached this customer, and reopens whe
     sent: ago(2000),
   });
   await addMail(MessageStatus.BOUNCED, ago(2000));
-  const record = (messageId?: string): ReturnType<typeof RefundNoticeRepository.settle> =>
+  const record = (
+    messageId?: string,
+  ): ReturnType<typeof RefundNoticeRepository.settle> =>
     RefundNoticeRepository.settle(
       { caseId: id, action: NoticeAction.RECORD, messageId },
       logger,
@@ -210,7 +225,22 @@ it("records a hand-sent mail only when it reached this customer, and reopens whe
 
 it("resends the standard notice once, never over a delivered one or a mixed case", async () => {
   const { RefundNoticeRepository } = await import("./repository");
-  const resend = (caseId: string): ReturnType<typeof RefundNoticeRepository.settle> =>
+  const ticketId = crypto.randomUUID();
+  await pg.query("INSERT INTO contact (id, user_id) VALUES ($1, $2)", [
+    ticketId,
+    owner,
+  ]);
+  await pg.query(
+    "INSERT INTO contact_ticket_messages (contact_id, author_type, body, created_at) VALUES ($1, $2, $3, now())",
+    [
+      ticketId,
+      TicketAuthorType.USER,
+      "No puedo iniciar sesión y necesito ayuda para recuperar el acceso a mi cuenta.",
+    ],
+  );
+  const resend = (
+    caseId: string,
+  ): ReturnType<typeof RefundNoticeRepository.settle> =>
     RefundNoticeRepository.settle(
       { caseId, action: NoticeAction.RESEND, messageId: undefined },
       logger,
@@ -225,8 +255,12 @@ it("resends the standard notice once, never over a delivered one or a mixed case
   const results = await Promise.all([resend(bounced.id), resend(bounced.id)]);
   expect(results.filter(({ success }) => success)).toHaveLength(1);
   expect(sends).toBe(1);
+  expect(sentLocales).toEqual(["es-ES"]);
 
-  const reachedRelay = await addCase({ completed: ago(301), claimed: ago(300) });
+  const reachedRelay = await addCase({
+    completed: ago(301),
+    claimed: ago(300),
+  });
   await addMail(MessageStatus.SENT, ago(300));
   expect(await resend(reachedRelay.id)).toMatchObject({ success: false });
   const mixed = await addCase({

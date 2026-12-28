@@ -22,6 +22,7 @@ import { eq, inArray } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { chatMessages, chatThreads } from "next-vibe/agent/chat/db";
 import { ChatMessageRole } from "next-vibe/agent/chat/enum";
+import { buildStorageFilePath } from "next-vibe/agent/chat/storage/storage-url";
 import {
   THREAD_EXPORT_FORMAT,
   THREAD_EXPORT_VERSION,
@@ -294,7 +295,7 @@ describe("support tickets", () => {
       const time = createdAt.toISOString();
       const file = {
         id: "fixture-file",
-        url: "data:image/png;base64,AAAA",
+        url: buildStorageFilePath(threadId, `${crypto.randomUUID()}.png`),
         filename: "fixture.png",
         mimeType: "image/png",
         size: 4,
@@ -329,7 +330,11 @@ describe("support tickets", () => {
             content,
             error: null,
             toolCall: null,
-            metadata: { attachments: [{ ...file, data: "AAAA" }] },
+            metadata: {
+              attachments: [
+                { ...file, url: "data:image/png;base64,AAAA", data: "AAAA" },
+              ],
+            },
           },
         ],
       };
@@ -949,9 +954,9 @@ describe("support tickets", () => {
       user: admin.user,
       toolExecutionContext: undefined,
     });
-    expect(byReply.success && byReply.data.tickets.map(({ id }) => id)).toEqual([
-      answered.id,
-    ]);
+    expect(byReply.success && byReply.data.tickets.map(({ id }) => id)).toEqual(
+      [answered.id],
+    );
     expect(byReply.success && byReply.data.paginationInfo.totalCount).toBe(1);
 
     const byNote = await sendTestRequest({
