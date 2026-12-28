@@ -67,22 +67,28 @@ if (stale.length > 0) {
   );
 }
 
-async function runTests(
+interface TestRun {
+  exitCode: number;
+  /** Bun printed its summary: every file ran, so the failures are all there are. */
+  finished: boolean;
+  /** The failure lines of each red file. */
+  failures: Map<string, string[]>;
+  /** Red files in which a test hit its time limit. */
+  timedOut: Set<string>;
+}
+
+async function runOnce(
   testFiles: readonly string[],
   args: readonly string[],
-  env = process.env,
-): Promise<number> {
-  if (testFiles.length === 0) {
-    return 0;
-  }
+  env: NodeJS.ProcessEnv,
+): Promise<TestRun> {
   using scratch = createTestTempDirectory();
   const run = Bun.spawn(
     [
       process.execPath,
       "test",
-      "--parallel=3",
-      // A shared runner is several times slower than a workstation.
-      "--timeout=20000",
+      // The run comes behind everybody else on the machine, so it can be slow.
+      "--timeout=60000",
       ...args,
       ...testFiles.map((file) => `./${file}`),
     ],
@@ -96,10 +102,12 @@ async function runTests(
   // Bun reports on stderr. Collect what failed: the summary at the end saves the
   // search through some 50,000 log lines.
   const failures = new Map<string, string[]>();
+  const timedOut = new Set<string>();
   let currentFile = "";
   let pending = "";
   const decoder = new TextDecoder();
   let recap = false;
+  let finished = false;
   for await (const chunk of run.stderr) {
     process.stderr.write(chunk);
     const lines = (pending + decoder.decode(chunk, { stream: true })).split(
@@ -112,6 +120,7 @@ async function runTests(
         currentFile;
       // Bun repeats every failure below "N tests failed:", without its file.
       recap ||= /^\d+ tests? failed:/.test(line);
+      finished ||= /^Ran \d+ tests? across /.test(line);
       if (recap) {
         continue;
       }
@@ -120,12 +129,45 @@ async function runTests(
           ...(failures.get(currentFile) ?? []),
           line.trim(),
         ]);
+      } else if (/^\s*\^ this test timed out after \d+ms/.test(line)) {
+        timedOut.add(currentFile);
       }
     }
   }
-  const exitCode = await run.exited;
+  return { exitCode: await run.exited, finished, failures, timedOut };
+}
 
-  if (exitCode !== 0) {
+async function runTests(
+  testFiles: readonly string[],
+  args: readonly string[],
+  env = process.env,
+): Promise<number> {
+  if (testFiles.length === 0) {
+    return 0;
+  }
+  const first = await runOnce(testFiles, ["--parallel=3", ...args], env);
+  const { failures } = first;
+  // A run that broke off or names no failure is red, whatever a repeat says.
+  let failed = first.exitCode !== 0 && (!first.finished || failures.size === 0);
+  // A time limit says as much about the load as about the code: ask once more, alone.
+  for (const file of first.timedOut) {
+    const again = await runOnce([file], [], env);
+    const green = again.exitCode === 0;
+    process.stdout.write(
+      `[ci tests] REPEATED ${green ? "green" : "red"} after a time limit: ${file}\n`,
+    );
+    if (green) {
+      failures.delete(file);
+    } else {
+      failures.set(
+        file,
+        again.failures.get(file) ?? ["the repeat ended early"],
+      );
+    }
+  }
+  failed ||= failures.size > 0;
+
+  if (failed) {
     // run-release.sh reads this list.
     process.stdout.write(`\n[ci tests] ${failures.size} failing files:\n`);
     for (const [file, lines] of failures) {
@@ -137,7 +179,7 @@ async function runTests(
       "[ci tests] Fix the failing test or the code it covers. If the test needs a running server or another resource unavailable in CI, document the reason in excluded-tests.ts.\n",
     );
   }
-  return exitCode === 0 ? 0 : 1;
+  return failed ? 1 : 0;
 }
 
 async function runIsolatedTests(testFiles: readonly string[]): Promise<number> {

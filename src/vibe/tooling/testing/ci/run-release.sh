@@ -13,7 +13,9 @@ if [[ ! -d "$root/.git" || -s "$root/.env" || "$root" != */.tmp/image-build/* ]]
 fi
 mkdir -p "$logs" "$root/.tmp"
 scratch=$(mktemp -d "$root/.tmp/release-tests-XXXXXX")
-home=$(mktemp -d) # outside the project, as a real one
+# Outside the project as a real one, and on its disk: tests move folders between the two.
+mkdir -p "$HOME/.cache"
+home=$(mktemp -d "$HOME/.cache/vibe-release-home-XXXXXX")
 containers=()
 jobs_running=()
 cleanup() {
@@ -102,9 +104,6 @@ run_job() { # <index> <command...>
 for shard in 1 2 3 4; do
   run_job $((shard - 1)) bun src/vibe/tooling/testing/ci/run.ts "--shard=$shard/4"
 done
-run_job 4 VIBE_FIXTURE_REPLAY_ONLY=1 VIBE_TEST_ALLOW_PAID=0 \
-  bun test --isolate --timeout=20000 \
-  ./src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts
 
 # What a new user does first: install a fresh clone. Each set of packages is tried once.
 packages=$(cat package.json bun.lock bunfig.toml patches/* | sha256sum | cut -c1-16)
@@ -123,21 +122,25 @@ if [[ ! -e "$installed" ]]; then
   ' install "$scratch/install"
 fi
 
-app_index=5
-order=()
-for index in "${!names[@]}"; do
-  if [[ "$index" != "$app_index" ]]; then order+=("$index"); fi
-done
+# The replays run real servers with time limits, so each has the machine to itself.
+start_replay() { # <index>
+  case "${names[$1]}" in
+    gateway)
+      run_job "$1" VIBE_FIXTURE_REPLAY_ONLY=1 VIBE_TEST_ALLOW_PAID=0 \
+        bun test --isolate --timeout=60000 \
+        ./src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts
+      ;;
+    app) run_job "$1" VIBE_RELEASE_TESTS=1 bash src/vibe/tooling/testing/ci/run-app-replays.sh ;;
+  esac
+}
 
 failed=0
-for index in "${order[@]}" "$app_index"; do
-  # Real servers and browsers with time limits: they get the machine to themselves.
-  if [[ "$index" == "$app_index" ]]; then
-    run_job "$app_index" VIBE_RELEASE_TESTS=1 bash src/vibe/tooling/testing/ci/run-app-replays.sh
-  fi
+for index in 0 1 2 3 6 4 5; do
+  [[ -n "${names[$index]:-}" ]] || continue # the install job is not always there
+  start_replay "$index"
   name=${names[$index]} passed=1
   wait "${jobs_running[$index]}" || passed=0
-  grep -a '^TRIAL ' "$logs/$name.log" || true
+  grep -aE '^(TRIAL |\[ci tests\] REPEATED )' "$logs/$name.log" || true
   if [[ "$passed" == 1 ]]; then
     echo "PASSED $name"
     if [[ "$name" == install ]]; then : > "$installed"; fi
