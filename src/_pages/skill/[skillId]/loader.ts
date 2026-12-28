@@ -78,7 +78,7 @@ import type {
   ResolvedSkillModels,
   ResolvedVariantInfo,
   SkillFaqItem,
-} from "./page-client";
+} from "next-vibe/agent/skills/[id]/landing/types";
 export interface SkillPageProps {
   params: Promise<{ locale: CountryLanguage; skillId: string }>;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;

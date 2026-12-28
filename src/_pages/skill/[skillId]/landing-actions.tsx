@@ -38,7 +38,7 @@ import { useForm } from "react-hook-form";
 import { LeadCaptureForm } from "@/lead-magnet/capture/widget";
 
 import { scopedTranslation } from "./i18n";
-import { LANDING_ACTION_CLASS } from "./landing-action-style";
+import { LANDING_ACTION_CLASS } from "next-vibe/agent/skills/[id]/landing/landing-action-style";
 
 type SkillGetEndpoint = typeof skillDefinitions.GET;
 
