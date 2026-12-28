@@ -66,7 +66,7 @@ export const translations = {
         description: "Invalid vote data provided",
       },
       network: {
-        title: "Network Error",
+        title: "Your rating was not saved",
         description: "Unable to connect to the server",
       },
       unauthorized: {

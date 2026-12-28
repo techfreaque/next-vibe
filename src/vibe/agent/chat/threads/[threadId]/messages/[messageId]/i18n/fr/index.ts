@@ -320,7 +320,7 @@ export const translations: typeof enTranslations = {
         description: "Paramètres de requête invalides",
       },
       network: {
-        title: "Erreur réseau",
+        title: "Le message n'a pas été supprimé",
         description: "Impossible de se connecter au serveur",
       },
       unauthorized: {

@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
         description: "Données de vote invalides",
       },
       network: {
-        title: "Erreur réseau",
+        title: "Votre note n'a pas été enregistrée",
         description: "Impossible de se connecter au serveur",
       },
       unauthorized: {

@@ -6,6 +6,7 @@
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -20,6 +21,7 @@ import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import {
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -36,6 +38,7 @@ import type { ChatModelId } from "../../../../../ai-stream/models";
 import { getChatModelById } from "../../../../../ai-stream/models";
 import { answerAsAI as answerAsAIOp } from "../../../../../ai-stream/stream/hooks/answer-as-ai";
 import { branchMessage as branchMessageOp } from "../../../../../ai-stream/stream/hooks/branch-message";
+import type { SendIdentity } from "../../../../../ai-stream/stream/hooks/given-back";
 import { useChatInputStore } from "../../../../../ai-stream/stream/hooks/input-store";
 import { retryMessage as retryMessageOp } from "../../../../../ai-stream/stream/hooks/retry-message";
 import {
@@ -44,7 +47,6 @@ import {
 } from "../../../../../ai-stream/stream/hooks/send-message";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
 import type { StartStreamFn } from "../../../../../ai-stream/stream/hooks/shared";
-import type { SendIdentity } from "../../../../../ai-stream/stream/hooks/given-back";
 import type { UseAIStreamReturn } from "../../../../../ai-stream/stream/hooks/use-ai-stream";
 import { getDraftKey } from "../../../../../ai-stream/stream/hooks/use-input-autosave";
 import type { AiStreamT } from "../../../../../ai-stream/stream/i18n";
@@ -55,6 +57,7 @@ import {
 } from "../../../../../models/constants";
 import { calculateCreditCost } from "../../../../../models/models";
 import type { FavoriteConfig } from "../../../../../skills/favorites/db";
+import { loadChatActions } from "../../../../chat-actions-preload";
 import type { ChatMessage } from "../../../../db";
 import { NEW_MESSAGE_ID } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
@@ -153,6 +156,14 @@ export interface MessageOperationsDeps {
   };
   /** Active favorite config for model/tool resolution */
   favoriteConfig: FavoriteConfig | null;
+}
+
+/** A tap that changed nothing says so, with the reason. */
+function toastActionLost(
+  title: TranslatedKeyType,
+  description: TranslatedKeyType,
+): void {
+  toast({ title, description, variant: "destructive" });
 }
 
 /** Toast shown when a turn is attempted with no model selected. */
@@ -300,6 +311,7 @@ export function useMessageOperations(
     depsRef.current = deps;
   });
   const userId = user?.id;
+  useEffect(loadChatActions, []);
 
   const sendMessage = useCallback(
     async (
@@ -636,6 +648,12 @@ export function useMessageOperations(
             messageId,
             threadId: activeThreadId,
           });
+          toastActionLost(
+            messageIdDefinitions.DELETE.scopedTranslation
+              .scopedT(locale)
+              .t("delete.errors.network.title"),
+            result.message,
+          );
           return;
         }
 
@@ -650,11 +668,17 @@ export function useMessageOperations(
           "Message operations: Exception during message deletion",
           parseError(error),
         );
+        const lost =
+          messageIdDefinitions.DELETE.scopedTranslation.scopedT(locale);
+        toastActionLost(
+          lost.t("delete.errors.network.title"),
+          lost.t("delete.errors.network.description"),
+        );
       } finally {
         deletingMessageIdsRef.current.delete(messageId);
       }
     },
-    [logger, activeThreadId, currentRootFolderId, deleteMutateAsync],
+    [logger, activeThreadId, currentRootFolderId, deleteMutateAsync, locale],
   );
 
   const voteMessage = useCallback(
@@ -724,6 +748,12 @@ export function useMessageOperations(
             errorCode: result.errorType.errorCode,
             ...voteContext,
           });
+          toastActionLost(
+            voteDefinitions.POST.scopedTranslation
+              .scopedT(locale)
+              .t("post.errors.network.title"),
+            result.message,
+          );
           return;
         }
 
@@ -764,9 +794,21 @@ export function useMessageOperations(
           parseError(error),
           voteContext,
         );
+        const lost = voteDefinitions.POST.scopedTranslation.scopedT(locale);
+        toastActionLost(
+          lost.t("post.errors.network.title"),
+          lost.t("post.errors.network.description"),
+        );
       }
     },
-    [logger, activeThreadId, currentRootFolderId, voteMutateAsync, userId],
+    [
+      logger,
+      activeThreadId,
+      currentRootFolderId,
+      voteMutateAsync,
+      userId,
+      locale,
+    ],
   );
 
   const stopGeneration = useCallback((): void => {

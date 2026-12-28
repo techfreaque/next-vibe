@@ -319,7 +319,7 @@ export const translations: typeof enTranslations = {
         description: "Parameter permintaan tidak valid",
       },
       network: {
-        title: "Kesalahan jaringan",
+        title: "Pesan belum terhapus",
         description: "Tidak bisa terhubung ke server",
       },
       unauthorized: {

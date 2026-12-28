@@ -319,7 +319,7 @@ export const translations: typeof enTranslations = {
         description: "रिक्वेस्ट के पैरामीटर सही नहीं हैं",
       },
       network: {
-        title: "नेटवर्क एरर",
+        title: "मैसेज डिलीट नहीं हुआ",
         description: "सर्वर से कनेक्ट नहीं हो पा रहा",
       },
       unauthorized: {

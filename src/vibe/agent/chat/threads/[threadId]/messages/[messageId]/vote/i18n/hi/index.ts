@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
         description: "वोट का डेटा सही नहीं है",
       },
       network: {
-        title: "नेटवर्क एरर",
+        title: "आपकी रेटिंग सेव नहीं हुई",
         description: "सर्वर से कनेक्ट नहीं हो पा रहा",
       },
       unauthorized: {

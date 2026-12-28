@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
         description: "Ungültige Bewertungsdaten angegeben",
       },
       network: {
-        title: "Netzwerkfehler",
+        title: "Ihre Bewertung wurde nicht gespeichert",
         description: "Verbindung zum Server nicht möglich",
       },
       unauthorized: {

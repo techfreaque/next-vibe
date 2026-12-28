@@ -323,7 +323,7 @@ export const translations: typeof enTranslations = {
         description: "Parametri della richiesta non validi",
       },
       network: {
-        title: "Errore di rete",
+        title: "Il messaggio non è stato eliminato",
         description: "Non è possibile connettersi al server",
       },
       unauthorized: {

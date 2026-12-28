@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
         description: "Zadané údaje hlasovania sú neplatné",
       },
       network: {
-        title: "Chyba siete",
+        title: "Hodnotenie sa neuložilo",
         description: "Nepodarilo sa pripojiť k serveru",
       },
       unauthorized: {

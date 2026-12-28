@@ -318,7 +318,7 @@ export const translations = {
         description: "Invalid request parameters",
       },
       network: {
-        title: "Network Error",
+        title: "The message was not deleted",
         description: "Unable to connect to the server",
       },
       unauthorized: {

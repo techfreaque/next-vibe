@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
         description: "Data suara tidak valid",
       },
       network: {
-        title: "Kesalahan jaringan",
+        title: "Penilaianmu belum tersimpan",
         description: "Tidak dapat terhubung ke server",
       },
       unauthorized: {
