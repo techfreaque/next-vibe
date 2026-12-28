@@ -59,6 +59,7 @@ import { RUN_CODE_ALIAS } from "../run-code/constants";
 import { addressOrigin, countDeadAddress } from "./address-origin";
 import { selectFetchUrlContent } from "./content-preview";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
+import { directPageHasContent } from "./direct-early";
 import {
   decodeBody,
   DIRECT_FETCH_MAX_BYTES,
@@ -71,6 +72,7 @@ import {
   isTlsCertificateFailure,
   looksLikeText,
   readableContentKind,
+  readPdfPage,
   skipsHtmlConversion,
   targetRefusedByPolicy,
 } from "./direct-fetch";
@@ -85,7 +87,6 @@ import {
   isDirectBlock,
   isHostWideDirectBlock,
 } from "./direct-first";
-import { directPageHasContent } from "./direct-early";
 import type { FetchWorkerEvidence } from "./fetch-worker";
 import { hostedFetchBlock, isHostedFetch } from "./hosted-policy";
 import { convertHtmlInWorker } from "./html-conversion";
@@ -1265,7 +1266,11 @@ class FetchUrlService {
     // One lane decision per host: the newest evidence wins.
     await this.quietBrowserHosts.forget(host);
     const now = Date.now();
-    await this.browserHosts.record(host, now + this.BROWSER_HOST_MEMORY_MS, now);
+    await this.browserHosts.record(
+      host,
+      now + this.BROWSER_HOST_MEMORY_MS,
+      now,
+    );
   }
 
   private async rememberRequestMode(urlKey: string): Promise<void> {
@@ -1557,9 +1562,8 @@ class FetchUrlService {
       // own fetch stops asking the site.
       const ownFetchCancel = new AbortController();
       const refused = new AbortController();
-      const targetRefused = Promise.withResolvers<
-        ReturnType<FetchUrlService["policyBlocked"]>
-      >();
+      const targetRefused =
+        Promise.withResolvers<ReturnType<FetchUrlService["policyBlocked"]>>();
       const vendorFetch: typeof globalThis.fetch = Object.assign(
         (input: string | URL | Request, init?: RequestInit) =>
           refused.signal.aborted
@@ -3497,9 +3501,15 @@ export class FetchUrlContentRepository {
       return notice(t("get.errors.target.emptyBody"));
     }
     const kind = readableContentKind(file.mimeType || undefined);
-    const text =
-      kind === "text" || (kind === "sniff" && looksLikeText(file.bytes));
-    if (!text || file.bytes.byteLength > DIRECT_FETCH_MAX_BYTES) {
+    const body =
+      file.bytes.byteLength > DIRECT_FETCH_MAX_BYTES
+        ? null
+        : kind === "pdf"
+          ? await readPdfPage(file.bytes)
+          : kind === "text" || (kind === "sniff" && looksLikeText(file.bytes))
+            ? decodeBody(file.bytes, null)
+            : null;
+    if (body === null) {
       return notice(
         file.bytes.byteLength > DIRECT_FILE_MAX_BYTES
           ? t("get.errors.saveTo.tooLarge", {
@@ -3508,7 +3518,6 @@ export class FetchUrlContentRepository {
           : t("get.errors.directUnsupportedContent"),
       );
     }
-    const body = decodeBody(file.bytes, null);
     if (body.trim() === "") {
       return notice(t("get.errors.target.emptyBody"));
     }
@@ -4457,7 +4466,8 @@ export class FetchUrlContentRepository {
     const firstFailure = failedAttempts[0];
     if (firstFailure) {
       const isTimeout =
-        firstFailure.deadlineFired || firstFailure.transportErrorName === "TimeoutError";
+        firstFailure.deadlineFired ||
+        firstFailure.transportErrorName === "TimeoutError";
       logger.error("Fetch URL error", {
         provider: "scrappey",
         recovered: true,

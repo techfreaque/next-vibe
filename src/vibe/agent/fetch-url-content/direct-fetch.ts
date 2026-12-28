@@ -24,6 +24,7 @@ import {
   type PublicUrlCheckProgress,
 } from "next-vibe/core/utils/ssrf-guard";
 
+import { extractPdfTextInWorker } from "../ai-stream/repository/handlers/pdf-text";
 import { FETCH_FILE_LIMIT_MB } from "./constants";
 import { type BotChallengeMarker, botChallengeMarker } from "./direct-first";
 import { hostedFetchBlock } from "./hosted-policy";
@@ -213,6 +214,7 @@ export function skipsHtmlConversion(mime: string | undefined): boolean {
   const normalized = mime?.split(";")[0]?.trim().toLowerCase();
   return (
     isJsonContentType(normalized) ||
+    normalized === PDF_CONTENT_TYPE ||
     normalized === "text/css" ||
     normalized === "text/plain" ||
     normalized === "text/markdown"
@@ -549,6 +551,7 @@ async function readDirectBody(
 }
 
 const OCTET_STREAM = "application/octet-stream";
+const PDF_CONTENT_TYPE = "application/pdf";
 
 /**
  * How the page reader treats a body of this content type: read it as text,
@@ -558,16 +561,25 @@ const OCTET_STREAM = "application/octet-stream";
  */
 export function readableContentKind(
   mime: string | undefined,
-): "text" | "sniff" | "unsupported" {
+): "text" | "pdf" | "sniff" | "unsupported" {
   if (!mime) {
     return "text";
   }
   if (mime === OCTET_STREAM) {
     return "sniff";
   }
+  if (mime === PDF_CONTENT_TYPE) {
+    return "pdf";
+  }
   return READABLE_CONTENT_TYPES.has(mime) || isJsonContentType(mime)
     ? "text"
     : "unsupported";
+}
+
+/** An unreadable or image-only PDF still has the download path. */
+export async function readPdfPage(data: Uint8Array): Promise<string | null> {
+  const parsed = await extractPdfTextInWorker(data).catch(() => null);
+  return parsed?.kind === "text" && parsed.text ? parsed.text : null;
 }
 
 /**
@@ -736,12 +748,22 @@ export async function fetchDirect(
       // Plain text: the page conversion treats it like a text/plain answer.
       evidence.contentType = "text/plain";
     }
-    const html = decodeBody(body.data, contentType);
+    const html =
+      readable === "pdf"
+        ? await readPdfPage(body.data)
+        : decodeBody(body.data, contentType);
+    if (signal.aborted) {
+      return finish("deadline");
+    }
+    if (html === null) {
+      return finish("unsupported-content-type");
+    }
     if (html.trim() === "") {
       return finish("empty");
     }
     const challengeMarker =
-      isJsonContentType(mime) && !html.trimStart().startsWith("<")
+      readable === "pdf" ||
+      (isJsonContentType(mime) && !html.trimStart().startsWith("<"))
         ? null
         : botChallengeMarker(html);
     if (challengeMarker) {

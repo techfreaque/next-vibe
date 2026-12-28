@@ -132,6 +132,50 @@ describe("fetchDirect application/octet-stream", () => {
   });
 });
 
+describe("fetchDirect PDF pages", () => {
+  it("extracts a bounded PDF response as text and leaves a damaged PDF downloadable", async () => {
+    const { fetchDirect, skipsHtmlConversion } = await loadDirect();
+    answers = { "documents.example.com": ["93.184.215.14"] };
+    const stream = "BT /F1 12 Tf 12 20 Td (Public report) Tj ET";
+    const pdf = [
+      "%PDF-1.4",
+      "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+      "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+      "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
+      `4 0 obj << /Length ${String(stream.length)} >>\nstream\n${stream}\nendstream\nendobj`,
+      "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
+      "trailer << /Size 6 /Root 1 0 R >>",
+      "%%EOF",
+    ].join("\n");
+    const fetchImpl = recordingFetch([], (url) => {
+      if (url.endsWith("/robots.txt")) {
+        return new Response(null, { status: 404 });
+      }
+      return new Response(url.endsWith("/report") ? pdf : "%PDF-1.4", {
+        headers: { "content-type": "application/pdf" },
+      });
+    });
+
+    const result = await fetchDirect(
+      "https://documents.example.com/report",
+      fetchImpl,
+      5000,
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      html: expect.stringContaining("Public report"),
+      evidence: { contentType: "application/pdf" },
+    });
+    expect(skipsHtmlConversion(result.evidence.contentType)).toBe(true);
+    expect(
+      await fetchDirect("https://documents.example.com/broken", fetchImpl, 5000),
+    ).toMatchObject({
+      ok: false,
+      evidence: { outcome: "unsupported-content-type" },
+    });
+  });
+});
+
 describe("fetchDirect SSRF guard", () => {
   it("uses an explicitly permitted cached robots policy during a 502, until it expires", async () => {
     const { fetchDirect, fetchDirectFile } = await loadDirect();

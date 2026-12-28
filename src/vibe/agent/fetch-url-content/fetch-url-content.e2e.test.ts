@@ -20,6 +20,8 @@ import { selfHostPageUrl } from "./self-host-guidance";
 const endpoint = fetchUrlEndpoints.GET;
 /** Tiny, stable public page. */
 const PAGE_URL = "https://example.com/";
+const PDF_URL =
+  "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf";
 
 describe("E2E: fetch URL content", () => {
   // /tools shows signed-out visitors a sign-in hub, so every test signs in.
@@ -158,6 +160,29 @@ describe("E2E: fetch URL content", () => {
       expect(result.response.data.content).toContain("Example Domain");
       await page
         .getByText("Example Domain")
+        .first()
+        .waitFor({ state: "visible" });
+    },
+  );
+
+  e2e.it(
+    "reads a public PDF and shows its extracted text",
+    async ({ loginAs, open, page, cleanup }) => {
+      const buyer = await createE2ECreditUser("fetch-url-pdf", 10);
+      cleanup(buyer.remove);
+      await loginAs(buyer.user);
+      const form = await open(endpoint);
+      await form.fill({ url: PDF_URL });
+
+      const result = await form.submit();
+      expect(result.sent).toBe(true);
+      if (!result.sent || !result.response.success) {
+        expect.unreachable("The PDF request must succeed");
+        return;
+      }
+      expect(result.response.data.content).toContain("Dummy PDF file");
+      await page
+        .getByText("Dummy PDF file", { exact: false })
         .first()
         .waitFor({ state: "visible" });
     },
