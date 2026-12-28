@@ -1,3 +1,4 @@
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Growth journey context: first touch is set once (referrer URL, locale,
  * country, device), the last campaign touch moves, the signup page is
@@ -5,8 +6,6 @@
  * every checkout. PGlite, no server.
  */
 
-import { leads } from "next-vibe/identity/lead/db";
-import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { ok } from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
@@ -24,9 +23,8 @@ import { growthJourneys } from "./db";
 import { ChannelType, SignupFlow } from "./enum";
 import type { GrowthJourneyRepository as GrowthJourneyRepositoryType } from "./repository";
 
-const pg = new PGlite();
-const testDb = drizzle(pg);
-mock.module("next-vibe/database", () => ({ db: testDb }));
+let pg: PGlite;
+let testDb: ReturnType<typeof drizzle>;
 
 // Loaded after the database mock is registered.
 let GrowthJourneyRepository: typeof GrowthJourneyRepositoryType;
@@ -53,34 +51,26 @@ async function journeyOf(
   return row;
 }
 
+async function addUsers(...ids: string[]): Promise<void> {
+  await pg.query(
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) SELECT id, id::text || '@synthetic-market.acme', 'x', 'Fixture', 'Fixture', 'en-GLOBAL' FROM unnest($1::uuid[]) AS u(id)",
+    [ids],
+  );
+}
+
 beforeAll(async () => {
+  pg = await createTestDatabase();
+  testDb = drizzle(pg);
+  mock.module("next-vibe/database", () => ({ db: testDb }));
   ({ GrowthJourneyRepository } = await import("./repository"));
   await pg.exec(`
-    ${looseTable(leads)}
-    CREATE TABLE growth_campaign_links (id uuid PRIMARY KEY, visits integer NOT NULL DEFAULT 0);
-    CREATE TABLE growth_visits (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), lead_id uuid NOT NULL,
-      visited_at timestamp NOT NULL, source text, medium text, campaign text,
-      content text, referrer_host text, ref_code text, landing_path text, geo_country text
-    );
-    CREATE TABLE growth_journeys (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), lead_id uuid NOT NULL UNIQUE,
-      user_id uuid UNIQUE, first_channel text NOT NULL, first_channel_type text NOT NULL,
-      first_source text, first_medium text, first_campaign text, first_content text,
-      first_term text, first_referrer_host text, first_referrer_url text,
-      first_landing_path text, first_ref_code text, first_link_id uuid,
-      first_touch_at timestamp NOT NULL DEFAULT now(), first_locale text,
-      first_geo_country text, first_device_type text, first_browser text,
-      last_channel text NOT NULL, last_channel_type text NOT NULL, last_source text,
-      last_medium text, last_campaign text, last_content text, last_term text,
-      last_referrer_host text, last_referrer_url text, last_landing_path text,
-      last_ref_code text, last_link_id uuid, last_touch_at timestamp NOT NULL DEFAULT now(),
-      signup_path text, signup_flow text, last_checkout_path text, last_checkout_at timestamp,
-      first_chat_at timestamp, first_model text, signed_up_at timestamp, newsletter_confirmed_at timestamp,
-      first_paid_at timestamp, first_paid_kind text, retained_at timestamp,
-      created_at timestamp NOT NULL DEFAULT now(), updated_at timestamp NOT NULL DEFAULT now()
-    );
+    -- The fixtures below only vary the attributes used by these queries.
+    ALTER TABLE leads ALTER COLUMN business_name SET DEFAULT '';
+    ALTER TABLE leads ALTER COLUMN country SET DEFAULT 'US';
+    ALTER TABLE leads ALTER COLUMN language SET DEFAULT 'en';
+    ALTER TABLE leads ALTER COLUMN source SET DEFAULT 'enums.leadSource.website';
   `);
+  await addUsers(user, secondUser, "7d3c1f2a-5b6e-4c8d-9a0b-1c2d3e4f5a08");
   await pg.query(
     "INSERT INTO leads (id, geo_country) VALUES ($1, null), ($2, null), ($3, null), ($4, null), ($5, null)",
     [lead, apiLead, secondLead, placeholderLead, internalLead],
@@ -306,6 +296,7 @@ describe("checkout page", () => {
   test("stamps lastCheckoutAt even when no prior checkout path was ever recorded", async () => {
     const noRefLead = randomUUID();
     const noRefUser = randomUUID();
+    await addUsers(noRefUser);
     await pg.query("INSERT INTO leads (id, device_type) VALUES ($1, $2)", [
       noRefLead,
       DeviceType.DESKTOP,
@@ -392,7 +383,9 @@ describe("server-side device type derivation", () => {
       DeviceType.TABLET,
     );
 
-    await GrowthJourneyRepository.attachUser(botLead, randomUUID(), logger);
+    const botUser = randomUUID();
+    await addUsers(botUser);
+    await GrowthJourneyRepository.attachUser(botLead, botUser, logger);
     expect((await journeyOf(botLead)).firstDeviceType).toBe(DeviceType.BOT);
   });
 });
@@ -436,7 +429,7 @@ describe("signup attribution gaps", () => {
 
   test("a first page after a signup attempt becomes the first touch", async () => {
     const lonely = "7d3c1f2a-5b6e-4c8d-9a0b-1c2d3e4f5a09";
-    await pg.query("INSERT INTO leads VALUES ($1, null)", [lonely]);
+    await pg.query("INSERT INTO leads (id, geo_country) VALUES ($1, null)", [lonely]);
     await GrowthJourneyRepository.recordSignupAttempt(
       lonely,
       { formPath: "/en-US/user/signup", callbackPath: null },

@@ -1,4 +1,5 @@
-import { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -10,9 +11,7 @@ import { PaymentStatus } from "@/payment/enum";
 import type { SignupWavesResponse } from "./definition";
 import { scopedTranslation } from "./i18n";
 
-const pg = new PGlite();
-const db = drizzle(pg);
-void mock.module("next-vibe/database", () => ({ db }));
+let pg: PGlite;
 void mock.module("@/leads/geo/asn/lookup", () => ({
   hostingAsnForIp: (): Promise<null> => Promise.resolve(null),
   hostingIdentityLookup: (): Promise<() => null> =>
@@ -42,20 +41,21 @@ async function signUp(
   ua: string,
   ip: string,
 ): Promise<void> {
-  await pg.query("INSERT INTO users (id, created_at) VALUES ($1, $2)", [
+  await pg.query("INSERT INTO users (id, created_at, email, password, private_name, public_name, locale, email_verified) VALUES ($1, $2, $3, 'x', '', 'Fixture', 'en-GLOBAL', true)", [
     id(n),
     time,
+    "member@seed-" + String(n) + ".invalid",
   ]);
   await pg.query(
     "INSERT INTO leads (id, created_at, user_agent, ip_address) VALUES ($1, $2, $3, $4)",
     [id(n + 5000), time, ua, ip],
   );
-  await pg.query("INSERT INTO user_lead_links VALUES ($1, $2, 'signup', $3)", [
+  await pg.query("INSERT INTO user_lead_links (user_id, lead_id, link_reason, created_at) VALUES ($1, $2, 'signup', $3)", [
     id(n),
     id(n + 5000),
     time,
   ]);
-  await pg.query("INSERT INTO credit_wallets VALUES ($1, NULL, $2)", [
+  await pg.query("INSERT INTO credit_wallets (id, user_id, lead_id) VALUES ($1, NULL, $2)", [
     id(n + 5000),
     id(n + 5000),
   ]);
@@ -63,7 +63,7 @@ async function signUp(
 
 const use = async (n: number, time: string): Promise<void> => {
   await pg.query(
-    `INSERT INTO credit_transactions (wallet_id, type, created_at) VALUES ($1, $2, $3)`,
+    `INSERT INTO credit_transactions (wallet_id, type, created_at, amount, balance_after) VALUES ($1, $2, $3, -1, 0)`,
     [id(n + 5000), CreditTransactionType.USAGE, time],
   );
 };
@@ -110,37 +110,14 @@ async function run(
 }
 
 beforeAll(async () => {
+  pg = await createTestDatabase();
+  void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
   await pg.exec(`
-    CREATE TABLE users (
-      id uuid PRIMARY KEY, created_at timestamp NOT NULL, private_name text,
-      email text, email_verified boolean NOT NULL DEFAULT true,
-      email_verification_deferred_for text, is_banned boolean NOT NULL DEFAULT false
-    );
-    CREATE TABLE leads (
-      id uuid PRIMARY KEY, created_at timestamp NOT NULL, ip_address text,
-      user_agent text, metadata jsonb, converted_user_id uuid,
-      last_engagement_at timestamp, is_bot boolean NOT NULL DEFAULT false
-    );
-    CREATE TABLE lead_lead_links (lead_id_1 uuid, lead_id_2 uuid);
-    CREATE TABLE user_lead_links (
-      user_id uuid, lead_id uuid, link_reason text NOT NULL, created_at timestamp NOT NULL
-    );
-    CREATE TABLE credit_wallets (id uuid PRIMARY KEY, user_id uuid, lead_id uuid);
-    CREATE TABLE credit_packs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), wallet_id uuid, type text);
-    CREATE TABLE credit_transactions (wallet_id uuid, type text, created_at timestamp);
-    CREATE TABLE chat_threads (user_id uuid, created_at timestamp);
-    CREATE TABLE payment_transactions (user_id uuid, status text);
-    CREATE TABLE anti_farming_events (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), kind text NOT NULL,
-      subnet text, email_domain text, created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE free_pool_claims (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      kind text NOT NULL, period text NOT NULL, pool_key text NOT NULL,
-      subnet text NOT NULL, granted boolean NOT NULL,
-      created_at timestamp NOT NULL DEFAULT now(),
-      UNIQUE (kind, period, pool_key)
-    );
+    -- The fixtures below only vary the attributes used by these queries.
+    ALTER TABLE leads ALTER COLUMN business_name SET DEFAULT '';
+    ALTER TABLE leads ALTER COLUMN country SET DEFAULT 'US';
+    ALTER TABLE leads ALTER COLUMN language SET DEFAULT 'en';
+    ALTER TABLE leads ALTER COLUMN source SET DEFAULT 'enums.leadSource.website';
   `);
   for (let i = 0; i < 12; i++) {
     await signUp(1 + i, `2026-11-08 ${10 + i}:00:00`, chrome(160), "8.8.4.4");
@@ -149,12 +126,12 @@ beforeAll(async () => {
   for (let i = 0; i < 16; i++) {
     await signUp(100 + i, at(i * 3), chrome(141), `100.200.${20 + i}.10`);
   }
-  await pg.query("INSERT INTO payment_transactions VALUES ($1, $2)", [
+  await pg.query("INSERT INTO payment_transactions (user_id, status, amount, currency) VALUES ($1, $2, 1, 'USD')", [
     id(100),
     PaymentStatus.REFUNDED,
   ]);
   await use(101, "2026-11-10 12:30:00");
-  await pg.query("INSERT INTO chat_threads VALUES ($1, $2)", [
+  await pg.query("INSERT INTO chat_threads (user_id, created_at, title, root_folder_id) VALUES ($1, $2, 'Fixture', 'private')", [
     id(101),
     "2026-11-11 09:00:00",
   ]);
@@ -210,7 +187,7 @@ it("pools a wave, lets people leave and can be undone", async () => {
   await use(106, "2026-11-12 13:00:00");
   expect(await pool(106)).toBe(`user:${id(106)}`);
   // A payment does the same without waiting for the account's next read.
-  await pg.query("INSERT INTO payment_transactions VALUES ($1, $2)", [
+  await pg.query("INSERT INTO payment_transactions (user_id, status, amount, currency) VALUES ($1, $2, 1, 'USD')", [
     id(107),
     PaymentStatus.SUCCEEDED,
   ]);

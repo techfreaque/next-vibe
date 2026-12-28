@@ -1,4 +1,5 @@
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -21,8 +22,7 @@ import {
   evaluateLowCreditPackNudgeEligibility,
 } from "./low-credit-pack-nudge-threshold";
 
-const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+let pg: PGlite;
 
 const activeSubUsers = new Set<string>();
 mock.module("@/subscription/repository", () => ({
@@ -104,6 +104,8 @@ describe("resolveBillingLowCreditPackNudge", () => {
   const optedOutUserId = makeUuid(104);
 
   beforeAll(async () => {
+    pg = await createTestDatabase();
+    mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
     for (let i = 1; i <= 200; i++) {
       const candidate = makeUuid(i);
       const arm = assignExperimentVariant(
@@ -125,36 +127,10 @@ describe("resolveBillingLowCreditPackNudge", () => {
     activeSubUsers.add(optedOutUserId);
 
     await pg.exec(`
-      CREATE TABLE leads (
-        id uuid PRIMARY KEY,
-        is_bot boolean NOT NULL DEFAULT false,
-        metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-        continues_lead_id uuid
-      );
-      CREATE TABLE lead_engagements (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-        lead_id uuid NOT NULL,
-        campaign_id uuid,
-        engagement_type text NOT NULL,
-        ip_address text,
-        user_agent text,
-        metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-        client_request_id text,
-        timestamp timestamp NOT NULL DEFAULT now(),
-        created_at timestamp NOT NULL DEFAULT now()
-      );
-      CREATE TABLE credit_wallets (
-        id uuid PRIMARY KEY,
-        user_id uuid,
-        lead_id uuid
-      );
-      CREATE TABLE credit_transactions (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-        wallet_id uuid NOT NULL,
-        type text NOT NULL,
-        amount numeric NOT NULL,
-        created_at timestamp NOT NULL
-      );
+      ALTER TABLE leads ALTER COLUMN business_name SET DEFAULT '';
+      ALTER TABLE leads ALTER COLUMN country SET DEFAULT 'US';
+      ALTER TABLE leads ALTER COLUMN language SET DEFAULT 'en';
+      ALTER TABLE leads ALTER COLUMN source SET DEFAULT 'enums.leadSource.website';
     `);
 
     await pg.exec(`
@@ -163,15 +139,20 @@ describe("resolveBillingLowCreditPackNudge", () => {
         ('${ctrlLeadId}', false, '{}'::jsonb),
         ('${optedOutLeadId}', false, '{"visitMeasurementOptOut":true}'::jsonb);
 
+      INSERT INTO users (id, email, password, private_name, public_name, locale) VALUES
+        ('${treatUserId}', 'treatUserId@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL'),
+        ('${ctrlUserId}', 'ctrlUserId@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL'),
+        ('${optedOutUserId}', 'optedOutUserId@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL');
+
       INSERT INTO credit_wallets (id, user_id, lead_id) VALUES
         ('${makeUuid(501)}', '${treatUserId}', NULL),
         ('${makeUuid(502)}', '${ctrlUserId}', NULL),
         ('${makeUuid(504)}', '${optedOutUserId}', NULL);
 
-      INSERT INTO credit_transactions (wallet_id, type, amount, created_at) VALUES
-        ('${makeUuid(501)}', '${CreditTransactionType.USAGE}', -490, '2026-12-03 10:00:00'),
-        ('${makeUuid(502)}', '${CreditTransactionType.USAGE}', -490, '2026-12-03 10:00:00'),
-        ('${makeUuid(504)}', '${CreditTransactionType.USAGE}', -490, '2026-12-03 10:00:00');
+      INSERT INTO credit_transactions (wallet_id, type, amount, created_at, balance_after) VALUES
+        ('${makeUuid(501)}', '${CreditTransactionType.USAGE}', -490, '2026-12-03 10:00:00', 0),
+        ('${makeUuid(502)}', '${CreditTransactionType.USAGE}', -490, '2026-12-03 10:00:00', 0),
+        ('${makeUuid(504)}', '${CreditTransactionType.USAGE}', -490, '2026-12-03 10:00:00', 0);
     `);
   });
 

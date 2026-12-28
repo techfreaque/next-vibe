@@ -1,4 +1,5 @@
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import {
   afterAll,
   beforeAll,
@@ -24,15 +25,12 @@ import type { PlatformMailInput } from "@/messenger/system-mailbox/platform-send
 import { PROVIDER_DAILY_CAPS } from "./config";
 import type { ProviderCapAlertRepository as Repository } from "./repository";
 
-const pg = new PGlite();
+let pg: PGlite;
+const walletId = crypto.randomUUID();
 const logger = createEndpointLogger(false, defaultLocale);
 const send = mock(async (_mail: PlatformMailInput) => ({
   ok: true,
   detail: "sent",
-}));
-void mock.module("next-vibe/database", () => ({
-  ...realDatabase,
-  db: drizzle(pg),
 }));
 void mock.module("@/messenger/system-mailbox/platform-send", () => ({
   PLATFORM_SENDER: "hi@unbottled.ai",
@@ -47,25 +45,21 @@ const nextDay = new Date("2026-12-04T00:10:00.000Z");
 const caps = [{ apiProvider: ApiProvider.NANO_GPT, capUsd: 30 }];
 
 beforeAll(async () => {
+  pg = await createTestDatabase();
+  void mock.module("next-vibe/database", () => ({
+    ...realDatabase,
+    db: drizzle(pg),
+  }));
   // Imported after the mocks so the repository binds the PGlite db.
   ({ ProviderCapAlertRepository } = await import("./repository"));
   ({ tasks } = await import("./task"));
-  await pg.exec(`
-    CREATE TABLE credit_transactions (
-      amount numeric, created_at timestamp, metadata jsonb,
-      type text DEFAULT '${CreditTransactionType.USAGE}'
-    );
-    CREATE TABLE provider_cap_alert_state (
-      api_provider text NOT NULL, threshold integer NOT NULL, utc_day date NOT NULL,
-      PRIMARY KEY (api_provider, threshold)
-    );
-  `);
+  await pg.query("INSERT INTO credit_wallets (id) VALUES ($1)", [walletId]);
 });
 
 beforeEach(async () => {
   enabled.mockReturnValue(true);
   send.mockClear();
-  await pg.exec("TRUNCATE credit_transactions, provider_cap_alert_state");
+  await pg.exec("DELETE FROM credit_transactions; DELETE FROM provider_cap_alert_state");
 });
 
 afterAll(async () => {
@@ -79,8 +73,8 @@ async function spendUsd(
   apiProvider: string = ApiProvider.NANO_GPT,
 ): Promise<void> {
   await pg.query(
-    "INSERT INTO credit_transactions (amount, created_at, metadata) VALUES ($1, $2, $3)",
-    [-1, at, JSON.stringify({ apiProvider, upstreamCostUsd: usd })],
+    "INSERT INTO credit_transactions (amount, created_at, metadata, wallet_id, type, balance_after) VALUES ($1, $2, $3, $4, $5, 0)",
+    [-1, at, JSON.stringify({ apiProvider, upstreamCostUsd: usd }), walletId, CreditTransactionType.USAGE],
   );
 }
 
@@ -181,12 +175,12 @@ it("reports Gab's authorization, current balance split and recorded quota credit
   try {
     await spendUsd(0, "2026-12-03 10:00", ApiProvider.GAB_AI);
     await pg.query(
-      "INSERT INTO credit_transactions (amount, created_at, metadata) VALUES ($1, $2, $3)",
+      "INSERT INTO credit_transactions (amount, created_at, metadata, wallet_id, type, balance_after) VALUES ($1, $2, $3, $4, $5, 0)",
       [-1, "2026-12-03 11:00", JSON.stringify({
         apiProvider: ApiProvider.GAB_AI,
         upstreamCostUsd: 0,
         gabQuotaCredits: [0.25, 0.125],
-      })],
+      }), walletId, CreditTransactionType.USAGE],
     );
     await ProviderCapAlertRepository.notifyExhausted(
       ApiProvider.GAB_AI,
