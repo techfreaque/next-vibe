@@ -5,6 +5,56 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { withBufferedToolCalls } from "./tool-call-delta-buffer";
 
+it("takes the alternate after the first unavailable frame with a partial answer and tool call", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = mock<typeof logger.error>();
+  const partial = { choices: [{ index: 0, delta: { content: "Partial" } }] };
+  const tool = {
+    choices: [{
+      index: 0,
+      delta: { tool_calls: [{
+        index: 0,
+        id: "incomplete",
+        type: "function",
+        function: { name: "lookup", arguments: "{" },
+      }] },
+    }],
+  };
+  const failed = {
+    error: { message: "The model failed to generate a response. Please try again." },
+    usage: { prompt_tokens: 31_104, completion_tokens: 42, total_tokens: 31_146 },
+  };
+  const resend = mock(async () => new Response(null, { status: 503 }));
+  const start = mock(async () => new Response(
+    'data: {"choices":[{"index":0,"delta":{"content":"Recovered"}}]}\n\n' +
+    'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n' +
+    "data: [DONE]\n\n",
+    { headers: { "content-type": "text/event-stream" } },
+  ));
+  const original = new Response(
+    [partial, tool, failed].map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join(""),
+    { headers: { "content-type": "text/event-stream" } },
+  );
+  const output = await withBufferedToolCalls(original, {
+    provider: "NanoGPT",
+    providerModel: "fixture-model",
+    logger: { ...logger, error },
+    retry: { resend, replaceVisible: true },
+    failover: { route: "openuncensored:fixture-model", start },
+  }).text();
+
+  expect(resend).not.toHaveBeenCalled();
+  expect(start).toHaveBeenCalledTimes(1);
+  expect(output).toContain("Recovered");
+  expect(output).toContain('"vibe_tool_input_preview":null');
+  expect(output).toContain('"unbottled_attempt_replaced"');
+  expect(output).not.toContain('"tool_calls":');
+  expect(error).toHaveBeenCalledWith(
+    "[NanoGPT] Upstream reported busy mid-stream",
+    expect.objectContaining({ failingOver: true, retrying: false, recovered: true }),
+  );
+});
+
 it.each([
   {
     kind: "upstream-busy",

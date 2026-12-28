@@ -1446,7 +1446,7 @@ async function* transformEvents(
       | "malformed-tool-call"
       | "upstream-timeout"
       | "billing-uncertain"
-      | "busy-before-output"
+      | "busy-first-attempt"
       | "busy-on-retry"
       | "empty-after-retries"
       | "empty-final-step",
@@ -1475,8 +1475,8 @@ async function* transformEvents(
             ? `[${opts.provider}] Final step after tool results returned no answer: failing over to the next route`
             : kind === "busy-on-retry"
               ? `[${opts.provider}] Upstream reported busy on both attempts: failing over to the next route`
-              : kind === "busy-before-output"
-                ? `[${opts.provider}] Upstream unavailable before the answer: failing over to the next route`
+              : kind === "busy-first-attempt"
+                ? `[${opts.provider}] Upstream unavailable on the first attempt: failing over to the next route`
                 : kind === "upstream-timeout"
                   ? `[${opts.provider}] Upstream timed out: failing over to the next route`
                   : kind === "billing-uncertain"
@@ -1908,8 +1908,13 @@ async function* transformEvents(
         // lost its connection at 472 s and again at 898 s on the re-send;
         // the compaction failed and stopped the turn while the model had an
         // OpenUncensored route.
+        // A route that cannot resend after receiving response bytes can
+        // still replace incomplete text through the alternate, just as on
+        // EOF. A forwarded tool call or finish boundary still blocks it.
         const failoverBlocked = upstreamFailure
-          ? failoverBlockedBy(retried)
+          ? failoverBlockedBy(
+              retried || retryBlockedBy === "response-bytes-received",
+            )
           : null;
         const canFailOver = upstreamFailure && failoverBlocked === null;
         // Only a failure nobody on our side caused counts as an upstream
@@ -2453,16 +2458,29 @@ async function* transformEvents(
         // the whole request (prod 2026-12-07 22:34-22:49, MYvOOF/XujqRx:
         // NanoGPT YetaLabs Kimi K3.1 Pro abliterated answered "service
         // temporarily unavailable" after ~55 s on both attempts of six
-        // consecutive requests while the model had four more routes). One
-        // busy answer stays a retry, never a hold.
+        // consecutive requests while the model had four more routes). Only
+        // repeated busy responses use this route-stall signal.
         const busyOnRetry = busy && !upstreamTimedOut && retried;
-        const busyBeforeOutput =
+        // A terminal service-unavailable frame can arrive after a partial
+        // answer and a buffered tool call. Repeating that request on the same
+        // route cost another 121 seconds before the alternate answered.
+        const reportedBusyStatus =
+          explicitUpstreamHttpStatus(errorMessage) ?? chunk.error?.["status"];
+        const busyOnFirstAttempt =
           opts.provider === "NanoGPT" &&
           busy &&
           !retried &&
-          !answerForwarded &&
-          (code === undefined || code === null) &&
-          /\bservice temporarily unavailable\b/i.test(errorMessage);
+          !upstreamTimedOut &&
+          (reportedBusyStatus === undefined ||
+            reportedBusyStatus === 502 ||
+            reportedBusyStatus === 503) &&
+          ((hasReceipt &&
+            readProgress.toolInputEvents > 0 &&
+            !/rate.?limit|\b429\b|retry.after|try again after/i.test(
+              `${typeof code === "string" ? code : ""} ${errorMessage}`,
+            )) ||
+            ((code === undefined || code === null) &&
+              /\bservice temporarily unavailable\b/i.test(errorMessage)));
         // A second malformed reply or NanoGPT's explicit assembly failure
         // can take the alternate, including after a transport retry.
         const malformedOnRetry =
@@ -2518,13 +2536,14 @@ async function* transformEvents(
           interrupted ||
           malformedFailover ||
           busyOnRetry ||
-          busyBeforeOutput ||
+          busyOnFirstAttempt ||
           timeoutFailover ||
           billingUncertain;
         const failoverBlocked = failoverEligible
           ? failoverBlockedBy(
               malformedFailover ||
                 busyOnRetry ||
+                busyOnFirstAttempt ||
                 timeoutFailover ||
                 billingUncertain,
             )
@@ -2651,8 +2670,8 @@ async function* transformEvents(
               ? "malformed-tool-call"
               : busyOnRetry
                 ? "busy-on-retry"
-                : busyBeforeOutput
-                  ? "busy-before-output"
+                : busyOnFirstAttempt
+                  ? "busy-first-attempt"
                   : timeoutFailover
                     ? "upstream-timeout"
                     : billingUncertain
@@ -2661,7 +2680,7 @@ async function* transformEvents(
             performance.now(),
             (malformedFailover ||
               busyOnRetry ||
-              busyBeforeOutput ||
+              busyOnFirstAttempt ||
               timeoutFailover ||
               billingUncertain) &&
               hasReceipt
