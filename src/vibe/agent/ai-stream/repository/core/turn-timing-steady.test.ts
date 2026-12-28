@@ -2520,6 +2520,12 @@ it("times a tool the loop ran after the SDK refused the call as tool execution, 
     endFallback();
     now = 37_050;
     endPersistence();
+    timing.startStep(1);
+    expect(timing.snapshot().steps[1]).toMatchObject({
+      betweenStepsMs: 34_050,
+      betweenStepsFallbackToolsMs: 34_000,
+      betweenStepsUnattributedMs: 50,
+    });
     const warn = mock<typeof logger.warn>(() => undefined);
     const info = mock<typeof logger.info>(() => undefined);
     timing.log(
@@ -2537,6 +2543,77 @@ it("times a tool the loop ran after the SDK refused the call as tool execution, 
       "[AI Stream] Slow upstream wait: scrappey",
       expect.anything(),
     );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("keeps local time between steps outside overlapping fallback tools", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const endFirst = timing.fallbackToolExecution("first", "generate_image");
+    now = 100;
+    timing.sdkStepEnded(0, 100, 100, {});
+    const endPersistence = timing.toolPersistence("error", "generate_image");
+    now = 125;
+    const endSecond = timing.fallbackToolExecution("second", "generate_image");
+    now = 300;
+    endFirst();
+    now = 400;
+    endSecond();
+    now = 450;
+    endPersistence();
+    expect(timing.snapshot().steps[0]?.toolPersistenceMs).toBe(50);
+    now = 25_400;
+    timing.startStep(1);
+    expect(timing.snapshot().steps[1]).toMatchObject({
+      betweenStepsMs: 25_300,
+      betweenStepsFallbackToolsMs: 300,
+      betweenStepsUnattributedMs: 25_000,
+    });
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("keeps a slow fallback image warning on the supplier after the next step starts", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    now = 3_000;
+    timing.sdkStepEnded(0, 3_000, 2_900, {});
+    const endFallback = timing.fallbackToolExecution("fallback-image", "generate_image");
+    recordMediaToolTiming("fallback-image", {
+      tool: "generate_image",
+      referenceMs: 200,
+      deliveryMs: 1_000,
+      attempts: [{
+        provider: "openrouter",
+        model: "bytedance-seed/seedream-5-5",
+        elapsedMs: 87_000,
+      }],
+    });
+    now = 91_424;
+    endFallback();
+    now = 91_442;
+    timing.startStep(1);
+    expect(timing.snapshot().steps[1]).toMatchObject({
+      betweenStepsMs: 88_442,
+      betweenStepsFallbackToolsMs: 88_424,
+      betweenStepsUnattributedMs: 18,
+    });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, "openuncensored", undefined);
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow upstream wait: openrouter",
+      expect.objectContaining({ slowPhase: "tool-execution", upstreamMs: 87_000 }),
+    );
+    expect(warn).not.toHaveBeenCalledWith("[AI Stream] Slow turn phase", expect.anything());
   } finally {
     clock.mockRestore();
   }

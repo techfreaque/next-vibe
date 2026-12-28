@@ -112,6 +112,7 @@ export const turnTimingSchema = z.object({
       startedAtMs: ms,
       request: stepRequestSchema.optional().catch(undefined),
       betweenStepsMs: optionalMs,
+      betweenStepsFallbackToolsMs: optionalMs,
       betweenStepsUnattributedMs: optionalMs,
       meaningfulPartAtMs: optionalMs,
       textEmittedAtMs: optionalMs,

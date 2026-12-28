@@ -796,7 +796,10 @@ export class TurnTiming {
     number,
     { toolCallId: string; toolName: string; ms: number }
   >();
-  private fallbackToolMsTotal = 0;
+  private readonly fallbackToolSpans = new Map<
+    number,
+    { startedAtMs: number; endedAtMs: number }[]
+  >();
   private readonly mediaToolTimings = new Map<number, MediaToolTiming>();
   private readonly webSearchTimings = new Map<number, WebSearchTurnTiming>();
   private readonly stepSpeechAttempts = new Map<
@@ -913,9 +916,20 @@ export class TurnTiming {
     const step: Step = { ...preparation, index, startedAtMs, attempts: [] };
     if (previous?.sdkEndedAtMs !== undefined) {
       step.betweenStepsMs = startedAtMs - previous.sdkEndedAtMs;
+      const fallbackMs = this.fallbackToolTimeBetween(
+        previous.index,
+        previous.sdkEndedAtMs,
+        startedAtMs,
+      );
+      if (fallbackMs > 0) {
+        step.betweenStepsFallbackToolsMs = fallbackMs;
+      }
       step.betweenStepsUnattributedMs = Math.max(
         0,
-        step.betweenStepsMs - (step.prepareMs ?? 0) - (step.creditHoldMs ?? 0),
+        step.betweenStepsMs -
+          (step.prepareMs ?? 0) -
+          (step.creditHoldMs ?? 0) -
+          fallbackMs,
       );
     }
     this.steps.push(step);
@@ -1267,14 +1281,7 @@ export class TurnTiming {
           step.longestToolTarget = wrappedTarget
             ? loggedToolName(wrappedTarget)
             : undefined;
-          const mediaTiming = takeMediaToolTiming(slowest.toolCallId);
-          if (mediaTiming) {
-            this.mediaToolTimings.set(index, mediaTiming);
-          }
-          const webSearchTiming = takeWebSearchTurnTiming(slowest.toolCallId);
-          if (webSearchTiming) {
-            this.webSearchTimings.set(index, webSearchTiming);
-          }
+          this.applyToolReceipts(index, slowest.toolCallId);
           const outcome = result?.content.find(
             (part) =>
               (part.type === "tool-error" || part.type === "tool-result") &&
@@ -1432,10 +1439,17 @@ export class TurnTiming {
   /** Time a tool the loop runs itself after the SDK refused the call. */
   fallbackToolExecution(toolCallId: string, toolName: string): () => void {
     const index = this.consumerStep;
-    const start = performance.now();
+    const startedAtMs = this.offset();
     return (): void => {
-      const ms = Math.round(performance.now() - start);
-      this.fallbackToolMsTotal += ms;
+      const endedAtMs = this.offset();
+      const ms = endedAtMs - startedAtMs;
+      const span = { startedAtMs, endedAtMs };
+      const spans = this.fallbackToolSpans.get(index);
+      if (spans) {
+        spans.push(span);
+      } else {
+        this.fallbackToolSpans.set(index, [span]);
+      }
       const previous = this.fallbackTools.get(index);
       if (!previous || ms > previous.ms) {
         this.fallbackTools.set(index, { toolCallId, toolName, ms });
@@ -1445,6 +1459,28 @@ export class TurnTiming {
         this.applyFallbackTool(index, step);
       }
     };
+  }
+
+  /** Count only the part of tool work inside this gap, once for parallel calls. */
+  private fallbackToolTimeBetween(
+    index: number,
+    fromMs: number,
+    toMs: number,
+  ): number {
+    let coveredUntilMs = fromMs;
+    let totalMs = 0;
+    const spans = this.fallbackToolSpans.get(index) ?? [];
+    for (const span of spans.toSorted(
+      (a, b) => a.startedAtMs - b.startedAtMs,
+    )) {
+      const startMs = Math.max(coveredUntilMs, span.startedAtMs);
+      const endMs = Math.min(toMs, span.endedAtMs);
+      if (endMs > startMs) {
+        totalMs += endMs - startMs;
+        coveredUntilMs = endMs;
+      }
+    }
+    return totalMs;
   }
 
   /** The step's slowest tool, counting tools the loop ran itself. */
@@ -1460,13 +1496,23 @@ export class TurnTiming {
     );
     step.longestToolName = loggedToolName(fallback.toolName);
     step.longestToolTarget = undefined;
+    step.longestToolRemote = undefined;
+    step.longestToolRemoteDispatch = undefined;
+    step.longestToolOutcome = undefined;
+    step.longestToolErrorKey = undefined;
+    step.longestToolFetchUrl = undefined;
+    step.longestToolCodeWallMs = undefined;
+    step.longestToolCodeOutcome = undefined;
+    step.longestToolCodeOverhead = undefined;
     if (fallback.ms < SLOW_PHASE_MS) {
       return;
     }
     this.slowestToolCallIds.set(index, fallback.toolCallId);
-    const webSearchTiming = takeWebSearchTurnTiming(fallback.toolCallId);
-    if (webSearchTiming) {
-      this.webSearchTimings.set(index, webSearchTiming);
+    this.applyToolReceipts(index, fallback.toolCallId);
+    const remoteDispatch = takeRemoteDispatchReceipt(fallback.toolCallId);
+    if (remoteDispatch) {
+      step.longestToolRemote = true;
+      step.longestToolRemoteDispatch = remoteDispatch;
     }
     if (
       fallback.toolName === FETCH_URL_ALIAS ||
@@ -1477,6 +1523,27 @@ export class TurnTiming {
         step.longestToolFetchUrl = { lanes: observed };
       }
     }
+    if (fallback.toolName === RUN_CODE_ALIAS) {
+      const observed = takeRunCodeTurnTiming(fallback.toolCallId);
+      step.longestToolCodeWallMs = observed?.codeWallMs;
+      step.longestToolCodeOutcome = observed?.outcome;
+      step.longestToolCodeOverhead = observed?.overhead;
+    }
+  }
+
+  private applyToolReceipts(index: number, toolCallId: string): void {
+    const mediaTiming = takeMediaToolTiming(toolCallId);
+    if (mediaTiming) {
+      this.mediaToolTimings.set(index, mediaTiming);
+    } else {
+      this.mediaToolTimings.delete(index);
+    }
+    const webSearchTiming = takeWebSearchTurnTiming(toolCallId);
+    if (webSearchTiming) {
+      this.webSearchTimings.set(index, webSearchTiming);
+    } else {
+      this.webSearchTimings.delete(index);
+    }
   }
 
   toolPersistence(
@@ -1484,16 +1551,17 @@ export class TurnTiming {
     toolName: string,
   ): () => void {
     const step = this.steps[this.consumerStep];
-    const start = performance.now();
-    const fallbackBefore = this.fallbackToolMsTotal;
+    const startedAtMs = this.offset();
     return (): void => {
       if (step) {
         // A fallback tool run inside this window is tool execution.
-        const elapsed = Math.max(
-          0,
-          Math.round(performance.now() - start) -
-            (this.fallbackToolMsTotal - fallbackBefore),
+        const endedAtMs = this.offset();
+        const fallbackMs = this.fallbackToolTimeBetween(
+          step.index,
+          startedAtMs,
+          endedAtMs,
         );
+        const elapsed = endedAtMs - startedAtMs - fallbackMs;
         step.toolPersistenceMs = (step.toolPersistenceMs ?? 0) + elapsed;
         if (elapsed > (step.longestToolPersistence?.ms ?? -1)) {
           step.longestToolPersistence = { stage, toolName, ms: elapsed };
