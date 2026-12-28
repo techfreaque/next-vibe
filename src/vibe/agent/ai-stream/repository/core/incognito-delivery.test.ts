@@ -15,6 +15,7 @@ import { AiStreamResumeRepository } from "../../resume/repository";
 import {
   type IncognitoDeliveryStore,
   IncognitoTurnDeliveryCollector,
+  readIncognitoDelivery,
   resetIncognitoDeliveryStoreForTest,
 } from "./incognito-delivery";
 
@@ -142,6 +143,75 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
         streamingState: ThreadStreamingState.IDLE,
         messages: [{ id: messageId, content: "Complete", metadata: { completionTokens: 111 } }],
       },
+    });
+  });
+
+  it("delivers a changed row of the browser's chat whole, in its place", async () => {
+    const threadId = crypto.randomUUID();
+    const question = crypto.randomUUID();
+    const waiting = crypto.randomUUID();
+    const now = new Date();
+    const row = {
+      id: waiting,
+      threadId,
+      role: ChatMessageRole.TOOL,
+      content: null,
+      parentId: question,
+      sequenceId: null,
+      authorId: null,
+      authorName: null,
+      isAI: true,
+      model: ChatModelId.KIMI_K2_5,
+      skill: "thea",
+      errorType: null,
+      errorMessage: null,
+      errorCode: null,
+      metadata: {
+        toolCall: {
+          toolCallId: "call-1",
+          toolName: "generate_image",
+          args: { model: "flux-3-klein" },
+          waitingForConfirmation: true,
+        },
+      },
+      upvotes: 0,
+      downvotes: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const collector = new IncognitoTurnDeliveryCollector(
+      ownerGuest,
+      threadId,
+      undefined,
+      [row],
+    );
+    const confirmed = {
+      toolCallId: "call-1",
+      toolName: "generate_image",
+      args: { model: "flux-3-klein" },
+      isConfirmed: true,
+      result: { creditCost: 1 },
+    };
+    collector.observePublish(
+      "tool-result",
+      makeEnvelope(`thread:${threadId}`, "tool-result", {
+        messages: [
+          { id: waiting, metadata: { toolCall: confirmed } },
+          // No row the browser sent and none this run made.
+          { id: crypto.randomUUID(), metadata: { toolCall: confirmed } },
+        ],
+      }),
+    );
+    await collector.finish(ThreadStreamingState.IDLE);
+
+    const delivered = await readIncognitoDelivery(ownerGuest, threadId);
+    expect(delivered?.messages).toHaveLength(1);
+    expect(delivered?.messages[0]).toMatchObject({
+      id: waiting,
+      role: ChatMessageRole.TOOL,
+      parentId: question,
+      skill: "thea",
+      metadata: { toolCall: { isConfirmed: true, result: { creditCost: 1 } } },
     });
   });
 

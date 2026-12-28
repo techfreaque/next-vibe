@@ -167,7 +167,8 @@ const storedMessageSchema = z.object({
   authorId: z.string().nullable(),
   authorName: z.string().nullable(),
   isAI: z.boolean(),
-  model: z.enum(ChatModelId).nullable(),
+  // A row from the browser can name a model that is gone; the reply still counts.
+  model: z.enum(ChatModelId).nullable().catch(null),
   skill: z.string().nullable(),
   errorType: z.string().nullable(),
   errorMessage: z.string().nullable(),
@@ -265,13 +266,18 @@ function applyMessagePatch(
   existing: ChatMessage | undefined,
   patch: WireMessagePatch,
   fallbackThreadId: string,
-): ChatMessage {
+): ChatMessage | null {
   const now = new Date();
   if (!existing) {
+    // A change to a row nobody knows. Making one up would replace the row the
+    // browser holds with one that has no place in the chat.
+    if (patch.role === undefined) {
+      return null;
+    }
     return {
       id: patch.id,
       threadId: patch.threadId ?? fallbackThreadId,
-      role: patch.role ?? ChatMessageRole.ASSISTANT,
+      role: patch.role,
       content: patch.content ?? null,
       parentId: patch.parentId ?? null,
       sequenceId: patch.sequenceId ?? null,
@@ -364,6 +370,11 @@ function parseStoredDelivery(raw: string): IncognitoPendingDelivery | null {
  */
 export class IncognitoTurnDeliveryCollector {
   private readonly messages = new Map<string, ChatMessage>();
+  /**
+   * The rows the browser sent. A confirmed call or a finished background task
+   * changes one of them, and the event names only what changed.
+   */
+  private readonly history: ReadonlyMap<string, ChatMessage>;
   private readonly deliveryId = crypto.randomUUID();
   private finished = false;
   private writeInFlight: Promise<void> | null = null;
@@ -380,7 +391,10 @@ export class IncognitoTurnDeliveryCollector {
     private readonly user: JwtPayloadType,
     private readonly threadId: string,
     private readonly store: IncognitoDeliveryStore = defaultDeliveryStore,
-  ) {}
+    history: readonly ChatMessage[] = [],
+  ) {
+    this.history = new Map(history.map((message) => [message.id, message]));
+  }
 
   /** Observe a WS publish on the messages channel (synchronous hook). */
   observePublish(event: string, envelope: AnyEndpointEventEnvelope): void {
@@ -393,11 +407,13 @@ export class IncognitoTurnDeliveryCollector {
     }
     for (const patch of parsed.data.messages) {
       const merged = applyMessagePatch(
-        this.messages.get(patch.id),
+        this.messages.get(patch.id) ?? this.history.get(patch.id),
         patch,
         this.threadId,
       );
-      this.messages.set(patch.id, merged);
+      if (merged) {
+        this.messages.set(patch.id, merged);
+      }
     }
     if (!this.finished && this.store !== NO_DELIVERY_STORE) {
       this.enqueueWrite(ThreadStreamingState.STREAMING, null);

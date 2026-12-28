@@ -2184,7 +2184,12 @@ export class AiStreamRepository {
 
     const incognitoDelivery =
       isIncognito && !relayReceiver
-        ? new IncognitoTurnDeliveryCollector(user, threadResultThreadId)
+        ? new IncognitoTurnDeliveryCollector(
+            user,
+            threadResultThreadId,
+            undefined,
+            data.messageHistory ?? [],
+          )
         : null;
     // An inference relay stores nothing here, but still names its own rows.
     const incognitoRun =
@@ -2194,6 +2199,7 @@ export class AiStreamRepository {
             user,
             threadResultThreadId,
             NO_DELIVERY_STORE,
+            data.messageHistory ?? [],
           )
         : null);
 
