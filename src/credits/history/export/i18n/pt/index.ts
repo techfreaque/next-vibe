@@ -25,16 +25,21 @@ export const translations: typeof enTranslations = {
     title: "Exportar histórico de créditos (CSV)",
     titleShort: "Exportar CSV",
     description:
-      "Baixe seu histórico de créditos em CSV. O arquivo inclui todos os débitos, compras, créditos concedidos e estornos, com data (UTC), tipo, modelo ou recurso, valor e saldo após cada transação. Abra no Excel, no Planilhas Google ou no seu sistema contábil. Se quiser, filtre por período e tipo. Até 10.000 linhas por arquivo.",
+      "Baixe seu histórico de créditos em CSV. O arquivo inclui todos os débitos, compras, créditos concedidos e estornos, com data, tipo, modelo ou recurso, valor e saldo após cada transação. Abra no Excel, no Planilhas Google ou no seu sistema contábil. Se quiser, filtre por período e tipo. Até 10.000 linhas por arquivo.",
     from: {
-      label: "De (data em UTC)",
+      label: "De",
       description:
         "Primeiro dia a incluir, no formato YYYY-MM-DD. Deixe em branco para incluir todo o histórico.",
     },
     to: {
-      label: "Até (data em UTC)",
+      label: "Até",
       description:
         "Último dia a incluir, no formato YYYY-MM-DD. Deixe em branco para usar a data de hoje.",
+    },
+    timeZone: {
+      label: "Fuso horário",
+      description:
+        "Fuso horário IANA dos dias e das horas no arquivo, por exemplo America/Sao_Paulo. Sem indicação, vale UTC.",
     },
     typeFilter: {
       label: "Tipo",
@@ -53,7 +58,7 @@ export const translations: typeof enTranslations = {
       truncated: { content: "Limitado à quantidade máxima de linhas" },
     },
     csv: {
-      date: "Data (UTC)",
+      date: "Data ({{zone}})",
       type: "Tipo",
       detail: "Modelo ou recurso",
       amount: "Valor (créditos)",

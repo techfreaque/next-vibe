@@ -15,6 +15,10 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import {
+  dayInTimeZone,
+  normalizeTimeZone,
+} from "next-vibe/core/utils/time-zone";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
@@ -31,7 +35,6 @@ import {
   type CreditCsvRow,
   creditExportFileName,
   inDayRange,
-  utcDay,
 } from "./csv";
 import type {
   CreditsExportGetRequestOutput,
@@ -63,6 +66,7 @@ export class CreditHistoryExportRepository {
     t: CreditsExportT,
   ): Promise<ResponseType<CreditsExportGetResponseOutput>> {
     const { from, to, typeFilter, packId } = data;
+    const timeZone = normalizeTimeZone(data.timeZone);
     if (from && to && from > to) {
       return fail({
         message: t("get.errors.rangeInverted", { from, to }),
@@ -123,16 +127,11 @@ export class CreditHistoryExportRepository {
         }
         for (const transaction of transactions) {
           const createdAt = new Date(transaction.createdAt);
-          // Synthetic summaries can precede newer ledger rows on page one.
-          if (
-            !isAdmin &&
-            transaction.typeKey &&
-            from &&
-            utcDay(createdAt) < from
-          ) {
+          // Newest first, so nothing after this one can be in range.
+          if (!isAdmin && from && dayInTimeZone(createdAt, timeZone) < from) {
             break collect;
           }
-          if (!inDayRange(createdAt, from, to)) {
+          if (!inDayRange(createdAt, from, to, timeZone)) {
             continue;
           }
           if (
@@ -162,7 +161,7 @@ export class CreditHistoryExportRepository {
 
       const csv = buildCreditHistoryCsv(
         {
-          date: t("get.csv.date"),
+          date: t("get.csv.date", { zone: timeZone }),
           type: t("get.csv.type"),
           detail: t("get.csv.detail"),
           amount: t("get.csv.amount"),
@@ -170,6 +169,7 @@ export class CreditHistoryExportRepository {
           messageId: t("get.csv.messageId"),
         },
         rows,
+        timeZone,
       );
       logger.info("Credit history exported", {
         userId: user.isPublic ? null : user.id,
@@ -179,7 +179,7 @@ export class CreditHistoryExportRepository {
         truncated,
       });
       return success({
-        fileName: creditExportFileName(new Date(), from, to),
+        fileName: creditExportFileName(new Date(), from, to, timeZone),
         rowCount: rows.length,
         truncated,
         csv,

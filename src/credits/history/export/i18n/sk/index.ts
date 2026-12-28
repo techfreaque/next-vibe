@@ -25,14 +25,19 @@ export const translations: typeof enTranslations = {
     title: "Exportovať históriu kreditov (CSV)",
     titleShort: "Exportovať CSV",
     description:
-      "Stiahni si históriu kreditov ako súbor CSV: každé čerpanie, nákup, pripísanie a vrátenie s dátumom (UTC), typom, modelom alebo funkciou, sumou a zostatkom po operácii. Otvoríš ho v Exceli, Tabuľkách Google aj v každom účtovnom programe. Voliteľne rozsah dní a filter typu. Až 10 000 riadkov v jednom súbore.",
+      "Stiahni si históriu kreditov ako súbor CSV: každé čerpanie, nákup, pripísanie a vrátenie s dátumom, typom, modelom alebo funkciou, sumou a zostatkom po operácii. Otvoríš ho v Exceli, Tabuľkách Google aj v každom účtovnom programe. Voliteľne rozsah dní a filter typu. Až 10 000 riadkov v jednom súbore.",
     from: {
-      label: "Od (deň UTC)",
+      label: "Od",
       description: "Prvý zahrnutý deň, RRRR-MM-DD. Prázdne znamená všetko.",
     },
     to: {
-      label: "Do (deň UTC)",
+      label: "Do",
       description: "Posledný zahrnutý deň, RRRR-MM-DD. Prázdne znamená dnes.",
+    },
+    timeZone: {
+      label: "Časové pásmo",
+      description:
+        "Časové pásmo IANA pre dni a časy v súbore, napríklad Europe/Bratislava. Bez zadania platí UTC.",
     },
     typeFilter: {
       label: "Typ",
@@ -51,7 +56,7 @@ export const translations: typeof enTranslations = {
       truncated: { content: "Orezané na limite riadkov" },
     },
     csv: {
-      date: "Dátum (UTC)",
+      date: "Dátum ({{zone}})",
       type: "Typ",
       detail: "Model alebo funkcia",
       amount: "Suma (kredity)",

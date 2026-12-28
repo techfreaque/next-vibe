@@ -90,7 +90,8 @@ export function directionCondition(
     case CreditHistoryDirection.IN:
       return sql`${creditTransactions.amount} > 0`;
     case CreditHistoryDirection.OUT:
-      return sql`${creditTransactions.amount} < 0`;
+      // Usage that was not charged is still usage
+      return sql`(${creditTransactions.amount} < 0 or (${creditTransactions.amount} = 0 and ${creditTransactions.type} = ${CreditTransactionType.USAGE}))`;
     case undefined:
       return undefined;
     default: {

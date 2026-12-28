@@ -164,6 +164,7 @@ export const translations: typeof enTranslations = {
     monthlyGuest: "Bezplatné mesačné kredity (bez účtu)",
     monthlyAccount: "Bezplatné mesačné kredity (bezplatný účet)",
     monthlyAccountNewsletter: "Bezplatné mesačné kredity (účet a newsletter)",
+    freeBeforeSignup: "Bezplatné kredity spred registrácie",
     freeGuest: "Bezplatné kredity (bez účtu)",
     accountUpgrade: "Bonus za bezplatný účet",
     newsletterBonus: "Bonus za newsletter",
@@ -421,6 +422,12 @@ export const translations: typeof enTranslations = {
   history: {
     get: {
       packId: "Balík kreditov",
+      grouped: "Série v jednom riadku",
+      groupedDescription:
+        "Rovnaké odpočty s odstupom najviac päť minút tvoria jeden riadok. Len vo vlastnej histórii.",
+      groupOf: "Záznamy jedného riadka",
+      groupOfDescription:
+        "ID ktoréhokoľvek záznamu z riadka. Vráti všetky jeho záznamy jednotlivo.",
       showFilters: "Zobraziť filtre",
       hideFilters: "Skryť filtre",
       guestGrantsHidden: "Bezplatné prídely hosťom sú skryté",
@@ -436,6 +443,9 @@ export const translations: typeof enTranslations = {
       grantedByUnknown: "neznámy účet",
       currentBalance: "Aktuálny zostatok",
       currentBalanceHint: "V balíkoch: {{paid}} · Bezplatné: {{free}}",
+      timeZone: "Časové pásmo",
+      timeZoneDescription:
+        "Časové pásmo IANA pre dni od a do, napríklad Europe/Bratislava. Bez zadania platí UTC.",
       showingRange: "Zobrazené záznamy {{from}} až {{to}} z {{total}}",
       from: "Od",
       to: "Do",

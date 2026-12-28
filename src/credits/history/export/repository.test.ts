@@ -30,7 +30,7 @@ import {
 } from "../../enum";
 import { scopedTranslation as creditsScoped } from "../../i18n";
 import { CreditRepository } from "../../repository";
-import { CSV_BOM, utcDay } from "./csv";
+import { CSV_BOM } from "./csv";
 import exportDefinition from "./definition";
 import { tools } from "./route";
 
@@ -135,7 +135,7 @@ describe("credit history CSV export", () => {
     expect(result.data.truncated).toBe(false);
     expect(result.data.rowCount).toBeGreaterThan(0);
     expect(result.data.fileName).toBe(
-      `credit-history-${utcDay(new Date())}.csv`,
+      `credit-history-${new Date().toISOString().slice(0, 10)}.csv`,
     );
     const lines = result.data.csv.slice(CSV_BOM.length).split("\r\n");
     expect(lines[0]).toBe(

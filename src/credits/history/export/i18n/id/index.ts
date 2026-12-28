@@ -25,16 +25,21 @@ export const translations: typeof enTranslations = {
     title: "Ekspor riwayat kredit (CSV)",
     titleShort: "Ekspor CSV",
     description:
-      "Unduh riwayat kredit sebagai file CSV. Setiap pemakaian, pembelian, pemberian, dan pengembalian kredit mencantumkan tanggal (UTC), jenis, model atau fitur, jumlah, dan saldo akhir. Buka file di Excel, Google Sheets, atau alat pembukuan lain. Rentang tanggal dan filter jenis bersifat opsional. Maksimal 10.000 baris per file.",
+      "Unduh riwayat kredit sebagai file CSV. Setiap pemakaian, pembelian, pemberian, dan pengembalian kredit mencantumkan tanggal, jenis, model atau fitur, jumlah, dan saldo akhir. Buka file di Excel, Google Sheets, atau alat pembukuan lain. Rentang tanggal dan filter jenis bersifat opsional. Maksimal 10.000 baris per file.",
     from: {
-      label: "Dari (tanggal UTC)",
+      label: "Dari",
       description:
         "Tanggal awal yang disertakan, dalam format YYYY-MM-DD. Kosongkan untuk menyertakan riwayat dari awal.",
     },
     to: {
-      label: "Sampai (tanggal UTC)",
+      label: "Sampai",
       description:
         "Tanggal akhir yang disertakan, dalam format YYYY-MM-DD. Kosongkan untuk memakai tanggal hari ini.",
+    },
+    timeZone: {
+      label: "Zona waktu",
+      description:
+        "Zona waktu IANA untuk tanggal dan jam di dalam file, misalnya Asia/Jakarta. Jika kosong, UTC.",
     },
     typeFilter: {
       label: "Jenis",
@@ -53,7 +58,7 @@ export const translations: typeof enTranslations = {
       truncated: { content: "Terpotong karena batas baris" },
     },
     csv: {
-      date: "Tanggal (UTC)",
+      date: "Tanggal ({{zone}})",
       type: "Jenis",
       detail: "Model atau fitur",
       amount: "Jumlah (kredit)",

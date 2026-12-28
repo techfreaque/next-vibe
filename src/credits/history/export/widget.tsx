@@ -8,6 +8,7 @@
 "use client";
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { getRuntimeTimeZone } from "next-vibe/core/utils/time-zone";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -132,7 +133,10 @@ export function CreditHistoryExportContainer(): JSX.Element {
             type="submit"
             size="sm"
             disabled={isFetching}
-            onClick={() => onSubmit?.()}
+            onClick={() => {
+              form.setValue("timeZone", getRuntimeTimeZone());
+              onSubmit?.();
+            }}
           >
             {isFetching ? t("get.widget.exporting") : t("get.widget.button")}
           </Button>

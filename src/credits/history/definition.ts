@@ -12,6 +12,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -199,6 +200,37 @@ const { GET } = createEndpoint({
         schema: z.iso.date().optional(),
         includeInCacheKey: true,
       }),
+      // Zone the from and to days are cut in
+      timeZone: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "history.get.timeZone" as const,
+        description: "history.get.timeZoneDescription" as const,
+        hidden: true,
+        schema: z.string().max(64).optional(),
+        includeInCacheKey: true,
+      }),
+
+      // Own ledger: bursts of the same charge count and page as one row
+      grouped: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "history.get.grouped" as const,
+        description: "history.get.groupedDescription" as const,
+        hidden: true,
+        schema: z.coerce.boolean().optional(),
+        includeInCacheKey: true,
+      }),
+      // The entries behind one of those rows, by the id of any of them
+      groupOf: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "history.get.groupOf" as const,
+        description: "history.get.groupOfDescription" as const,
+        hidden: true,
+        schema: z.guid().optional(),
+        includeInCacheKey: true,
+      }),
 
       // === CURRENT POOL BALANCE (admin targeted views) ===
       currentBalance: responseField(scopedTranslation, {
@@ -237,7 +269,12 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "history.get.totals" as const,
         schema: z
-          .object({ spent: z.number(), granted: z.number() })
+          .object({
+            spent: z.number(),
+            granted: z.number(),
+            /** The part of `spent` that nobody used: expired or taken back. */
+            gone: z.number().optional(),
+          })
           .nullable()
           .optional(),
       }),
@@ -334,6 +371,20 @@ const { GET } = createEndpoint({
               label: "history.get.payment" as const,
               schema: z.string().nullable().optional(),
             }),
+            // Payment entries: which plan or pack, and what was paid for it
+            paidFor: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "history.get.payment" as const,
+              schema: z
+                .object({
+                  plan: z.enum(SubscriptionPlan).nullable(),
+                  amount: z.number().nullable(),
+                  currency: z.enum(CurrenciesArr).nullable(),
+                  refunded: z.boolean(),
+                })
+                .nullable()
+                .optional(),
+            }),
             typeKey: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "history.get.type" as const,
@@ -358,6 +409,15 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "history.get.messageId" as const,
               schema: z.string().nullable(),
+            }),
+            // Grouped ledger: the row stands for this many entries
+            group: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "history.get.grouped" as const,
+              schema: z
+                .object({ count: z.number(), oldestId: z.string() })
+                .nullable()
+                .optional(),
             }),
             // Admin ledger: who issued an admin grant (credit_grant_audit)
             grantedBy: responseField(scopedTranslation, {

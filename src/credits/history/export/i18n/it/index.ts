@@ -25,14 +25,19 @@ export const translations: typeof enTranslations = {
     title: "Esporta lo storico crediti (CSV)",
     titleShort: "Esporta CSV",
     description:
-      "Scarica lo storico dei tuoi crediti come file CSV: ogni addebito, acquisto, accredito e rimborso con data (UTC), tipo, modello o funzione, importo e saldo dopo l'operazione. Si apre in Excel, Google Fogli o qualsiasi software di contabilità. Intervallo di giorni e filtro per tipo facoltativi. Fino a 10.000 righe per file.",
+      "Scarica lo storico dei tuoi crediti come file CSV: ogni addebito, acquisto, accredito e rimborso con data, tipo, modello o funzione, importo e saldo dopo l'operazione. Si apre in Excel, Google Fogli o qualsiasi software di contabilità. Intervallo di giorni e filtro per tipo facoltativi. Fino a 10.000 righe per file.",
     from: {
-      label: "Dal (giorno UTC)",
+      label: "Dal",
       description: "Primo giorno incluso, AAAA-MM-GG. Vuoto per tutto.",
     },
     to: {
-      label: "Al (giorno UTC)",
+      label: "Al",
       description: "Ultimo giorno incluso, AAAA-MM-GG. Vuoto per oggi.",
+    },
+    timeZone: {
+      label: "Fuso orario",
+      description:
+        "Fuso orario IANA dei giorni e degli orari nel file, ad esempio Europe/Rome. Se manca, vale UTC.",
     },
     typeFilter: {
       label: "Tipo",
@@ -51,7 +56,7 @@ export const translations: typeof enTranslations = {
       truncated: { content: "Tagliato al limite di righe" },
     },
     csv: {
-      date: "Data (UTC)",
+      date: "Data ({{zone}})",
       type: "Tipo",
       detail: "Modello o funzione",
       amount: "Importo (crediti)",

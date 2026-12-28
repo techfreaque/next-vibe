@@ -163,6 +163,7 @@ export const translations = {
     monthlyGuest: "Monthly free credits (no account)",
     monthlyAccount: "Monthly free credits (free account)",
     monthlyAccountNewsletter: "Monthly free credits (account + newsletter)",
+    freeBeforeSignup: "Free credits before you signed up",
     freeGuest: "Free credits (no account)",
     accountUpgrade: "Free account bonus",
     newsletterBonus: "Newsletter bonus",
@@ -416,6 +417,12 @@ export const translations = {
   history: {
     get: {
       packId: "Credit pack",
+      grouped: "Count runs as one row",
+      groupedDescription:
+        "Neighbouring charges for the same thing, at most five minutes apart, stand as one row. Your own history only.",
+      groupOf: "Entries behind a row",
+      groupOfDescription:
+        "The id of any entry in the row. Returns the single entries of that row.",
       showFilters: "Show filters",
       hideFilters: "Hide filters",
       guestGrantsHidden: "Guest free grants hidden",
@@ -431,6 +438,9 @@ export const translations = {
       grantedByUnknown: "unknown account",
       currentBalance: "Current balance",
       currentBalanceHint: "{{paid}} in packs · {{free}} free",
+      timeZone: "Time zone",
+      timeZoneDescription:
+        "IANA time zone of the From and To days, for example Europe/Vienna. UTC when left out.",
       showingRange: "Showing {{from}} to {{to}} of {{total}}",
       from: "From",
       to: "To",
