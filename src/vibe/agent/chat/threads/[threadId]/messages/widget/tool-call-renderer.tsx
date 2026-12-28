@@ -18,12 +18,12 @@
 
 "use client";
 import { CORTEX_PREVIEWED_ALIASES } from "next-vibe/agent/cortex/constants";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { ImageRefusalAction } from "next-vibe/agent/image-generation/refusal-action";
 import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
 import { ToolConsentAction } from "next-vibe/agent/models/uncensored-consent/widget/tool-consent-action";
-import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
-import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
+import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { Methods } from "next-vibe/core/definition/enums";
 import { definitionLoader } from "next-vibe/core/definition/loader";
@@ -59,10 +59,7 @@ import { Pre } from "next-vibe/ui/components/pre";
 import { Span } from "next-vibe/ui/components/span";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import {
-  type ReactHooksTranslationKey,
-  scopedTranslation as reactScopedTranslation,
-} from "next-vibe/unified-ui/hooks/i18n";
+import { scopedTranslation as reactScopedTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { NavigationStackProvider } from "next-vibe/unified-ui/hooks/use-navigation-stack";
 import { EndpointRenderer } from "next-vibe/unified-ui/renderers/web/EndpointRenderer";
@@ -1495,7 +1492,7 @@ export function ToolCallRenderer({
                   const mergedData = { ...argsObj, ...resultObj };
 
                   // Determine state:
-                  // - Waiting for confirmation: editable form with confirm/cancel buttons
+                  // - Waiting for confirmation: editable fields with actions owned by the chat card
                   // - Declined: disabled form with error message, no buttons
                   // - Complete: read-only display
                   const isDeclined = Boolean(hasError && toolCall.args);
@@ -1605,8 +1602,7 @@ export function ToolCallRenderer({
                         )}
 
                       {/* GET endpoints: use EndpointsPage so auto-fetch works.
-                        Widget submit is also wired to handleConfirmFromForm via onSubmit override.
-                        Real API is NOT called - confirm goes through sendMessage. */}
+                        The card owns the confirmation and sends it through the chat. */}
                       {wrappedVideoDefinition && nestedRequest ? (
                         <NavigationStackProvider>
                           <EndpointRenderer
@@ -1640,8 +1636,7 @@ export function ToolCallRenderer({
                           }}
                         />
                       ) : (
-                        /* POST/PATCH/PUT/DELETE and completed/declined: EndpointRenderer with
-                         confirmationForm - submit calls handleConfirm (sendMessage), not real API */
+                        /* The nested mutation only edits fields. The card submits the confirmation form. */
                         <ApprovalTargetProvider
                           value={{ instanceId: targetInstanceId, threadId }}
                         >
@@ -1662,33 +1657,9 @@ export function ToolCallRenderer({
                                   ? confirmationForm
                                   : undefined
                               }
-                              onSubmit={
-                                needsConfirmation ? handleConfirm : undefined
-                              }
-                              onCancel={
-                                needsConfirmation ? handleCancel : undefined
-                              }
-                              submitButton={
+                              className={
                                 needsConfirmation
-                                  ? {
-                                      text: "widgets.toolCall.actions.confirm" satisfies ReactHooksTranslationKey,
-                                      variant:
-                                        decision?.type === "confirmed"
-                                          ? "default"
-                                          : decision?.type === "declined"
-                                            ? "ghost"
-                                            : "default",
-                                    }
-                                  : undefined
-                              }
-                              cancelButton={
-                                needsConfirmation
-                                  ? {
-                                      variant:
-                                        decision?.type === "declined"
-                                          ? "destructive"
-                                          : "outline",
-                                    }
+                                  ? "[&_button[type=submit]]:hidden"
                                   : undefined
                               }
                               response={
