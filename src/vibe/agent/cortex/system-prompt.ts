@@ -249,6 +249,10 @@ async function cortexUnavailableNote(
   if (rootFolderId === DefaultFolderId.PUBLIC) {
     return "Not available in the public folder. Switch to your private folder to access memories and tasks.";
   }
+  // Without any tools the files are still worth showing, see the guide.
+  if (params.toolsDisabled) {
+    return null;
+  }
   // The section names cortex paths and tools; a skill or favorite whose
   // tool set leaves out cortex-read cannot use any of it. Prod MwbIun
   // (2026-12-08 12:33): a skill with 8 tools followed this section, called
@@ -284,6 +288,11 @@ export const cortexGuideFragment: SystemPromptFragment = {
     if (unavailable) {
       return `## Cortex\n${unavailable}`;
     }
+    if (params.toolsDisabled) {
+      return params.excludeMemories
+        ? null
+        : "## Cortex\nMemories and files the user keeps across conversations. You see what is listed here; you cannot open, save or change files in this chat. When the user wants that, tell them to pick a model that can use tools.";
+    }
     const { user, locale } = params;
     const { country } = getLanguageAndCountryFromLocale(locale);
     const { getLocaleRoots } = await import("./seeds/templates");
@@ -303,7 +312,12 @@ export const cortexFragment: SystemPromptFragment = {
   priority: 190,
   build: async (params) => {
     const { user, logger, locale } = params;
-    if (user.isPublic || (await cortexUnavailableNote(params))) {
+    if (
+      user.isPublic ||
+      // A list of files nobody can open says nothing without the memories.
+      (params.toolsDisabled && params.excludeMemories) ||
+      (await cortexUnavailableNote(params))
+    ) {
       return null;
     }
     const userId = user.id;

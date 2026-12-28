@@ -1,6 +1,7 @@
 /* eslint-disable i18next/no-literal-string */
 import "server-only";
 
+import { promptToolFilter } from "next-vibe/agent/ai-stream/system-prompt/tool-availability";
 import type { SystemPromptFragment } from "next-vibe/agent/ai-stream/system-prompt/types";
 
 import { CONTACT_FORM_ALIAS } from "./constants";
@@ -17,6 +18,10 @@ export const contactFragment: SystemPromptFragment = {
   placement: "leading",
   priority: 500,
   build: async (params) => {
+    const mayCall = await promptToolFilter(params);
+    if (!mayCall(CONTACT_FORM_ALIAS)) {
+      return null;
+    }
     const emailNote = params.user.isPublic
       ? "User not logged in - submit without email if not provided. Never ask for it."
       : "User is logged in - leave email field empty.";

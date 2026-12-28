@@ -865,6 +865,9 @@ async function prepareAiStream(
   const threadFixtureContext: ToolExecutionContext = {
     ...makeHeadlessContext(undefined, data.threadId, data.timezone),
     fixtureScopeId: params.fixtureScopeId,
+    // The prompt names only tools this run may call, its own list included.
+    availableToolsOverride: params.availableToolsOverride ?? null,
+    pinnedToolsOverride: params.pinnedToolsOverride ?? null,
   };
 
   // File upload promise for server threads (captured for SSE event emission)

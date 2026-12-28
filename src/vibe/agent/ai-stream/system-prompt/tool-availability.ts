@@ -75,6 +75,9 @@ export function resolvePromptToolPermissions(
 export async function promptToolFilter(
   params: SystemPromptServerParams,
 ): Promise<(toolAlias: string) => boolean> {
+  if (params.toolsDisabled) {
+    return () => false;
+  }
   const [
     permissions,
     { ExecuteToolGuards },

@@ -112,7 +112,12 @@ export function formatFavoritesSummary(
   ]
     .filter(({ alias }) => mayCall(alias))
     .map(({ alias, label }) => `\`${alias}\` (${label})`);
-  const footer = `${availableActions.length > 0 ? `\nTools: ${availableActions.join(" · ")}\n` : ""}
+  const footer =
+    availableActions.length === 0
+      ? ""
+      : `
+Tools: ${availableActions.join(" · ")}
+
 **Proactive optimization:** Continuously improve the user's character + favorites setup:
 - Notice patterns: if the user keeps asking for a certain style, tone, or expertise → suggest a dedicated character + favorite
 - Suggest model upgrades: if a favorite uses an expensive model for simple tasks, recommend a lighter one

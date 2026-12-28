@@ -111,6 +111,25 @@ describe("system prompt tool availability", () => {
     expect(trailingSystemMessage).not.toContain("rename-thread");
   });
 
+  it("names no tool to a signed-in run without tools", async () => {
+    const { systemPrompt, trailingSystemMessage } = await buildSystemPrompt({
+      ...params,
+      user: {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      rootFolderId: DefaultFolderId.BACKGROUND,
+      headless: true,
+      excludeMemories: true,
+      toolsDisabled: true,
+    });
+    const prompt = `${systemPrompt}\n${trailingSystemMessage ?? ""}`;
+    expect(prompt).not.toMatch(/cortex-|contact-form|favorite-|execute-tool/);
+    expect(prompt).not.toContain("## Cortex");
+  });
+
   it("advertises configured tools and renaming when tools are available", async () => {
     const { systemPrompt, trailingSystemMessage } =
       await buildSystemPrompt(params);

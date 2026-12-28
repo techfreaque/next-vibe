@@ -27,9 +27,7 @@ export const favoritesFragment: SystemPromptFragment = {
         logger,
       });
 
-      const mayCall = params.toolsDisabled
-        ? (): boolean => false
-        : await promptToolFilter(params);
+      const mayCall = await promptToolFilter(params);
       return formatFavoritesSummary(favorites, mayCall);
     } catch (error) {
       logger.error("Failed to load favorites for system prompt", {
