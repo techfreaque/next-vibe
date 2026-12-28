@@ -62,6 +62,7 @@ import {
   type MeasuredPrompt,
 } from "../repository/loop/cut-off-prompt";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
+import { servingProviderModel } from "./content-refusal-failover";
 import { createNanoGPT } from "./nano-gpt";
 import { ATTEMPT_REPLACE_HEADER } from "./openrouter/replacement-attempts";
 import {
@@ -199,8 +200,9 @@ export function openUncensoredRouteFailoverCredits(
   uncharged?: readonly UnchargedRequest[],
   shownPrice?: ModelOptionBase,
 ): number {
-  return model instanceof OpenUncensoredChatModel
-    ? model.routeFailoverCredits(operation, uncharged, shownPrice)
+  const adapter = servingProviderModel(model);
+  return adapter instanceof OpenUncensoredChatModel
+    ? adapter.routeFailoverCredits(operation, uncharged, shownPrice)
     : 0;
 }
 
@@ -212,8 +214,9 @@ export async function takeOpenUncensoredCharge(
   uncharged?: readonly UnchargedRequest[],
   shownPrice?: ModelOptionBase,
 ): Promise<OpenUncensoredCharge | null> {
-  return model instanceof OpenUncensoredChatModel
-    ? model.takeCharge(operation, measuredPrompt, uncharged, shownPrice)
+  const adapter = servingProviderModel(model);
+  return adapter instanceof OpenUncensoredChatModel
+    ? adapter.takeCharge(operation, measuredPrompt, uncharged, shownPrice)
     : null;
 }
 
@@ -226,15 +229,16 @@ export async function getOpenUncensoredBudgetModel(
   model: ChatModelOption,
   signal: AbortSignal,
 ): Promise<ChatModelOption> {
+  const adapter = servingProviderModel(languageModel);
   if (
-    !(languageModel instanceof OpenUncensoredChatModel) ||
+    !(adapter instanceof OpenUncensoredChatModel) ||
     !isModelOptionTokenBased(model)
   ) {
     return model;
   }
   const rates =
-    (await languageModel.quoteNextCall(signal)) ??
-    (await languageModel.quoteUnpinnedCeiling(signal));
+    (await adapter.quoteNextCall(signal)) ??
+    (await adapter.quoteUnpinnedCeiling(signal));
   if (!rates) {
     return model;
   }

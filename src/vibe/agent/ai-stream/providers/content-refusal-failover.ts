@@ -716,6 +716,22 @@ function withOutputLimit(
       };
 }
 
+const servingModels = new WeakMap<
+  { provider: string },
+  () => LanguageModelV4
+>();
+
+/** Recover the adapter for provider-specific quotes and wire receipts. */
+export function servingProviderModel<
+  T extends string | { provider: string } | undefined,
+>(model: T): T | LanguageModelV4 {
+  if (!model || typeof model === "string") {
+    return model;
+  }
+  const serving = servingModels.get(model);
+  return serving ? servingProviderModel(serving()) : model;
+}
+
 /**
  * Wrap a route's model: a route refusal before any output sends the same
  * request to `resolveNext` (undefined = no other route: the refusal
@@ -874,10 +890,14 @@ export function withContentRefusalFailover(
       : result.stream;
   }
 
-  return {
+  const wrapped: LanguageModelV4 = {
     specificationVersion: primary.specificationVersion,
-    provider: primary.provider,
-    modelId: primary.modelId,
+    get provider(): string {
+      return serving.provider;
+    },
+    get modelId(): string {
+      return serving.modelId;
+    },
     get supportedUrls(): LanguageModelV4["supportedUrls"] {
       return serving.supportedUrls;
     },
@@ -940,6 +960,9 @@ export function withContentRefusalFailover(
       };
     },
   };
+
+  servingModels.set(wrapped, () => serving);
+  return wrapped;
 
   /**
    * Pass the primary route's stream through until the provider breaks it off.

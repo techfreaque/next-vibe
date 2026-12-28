@@ -607,7 +607,14 @@ export class StreamLoop implements StreamLoopState {
       });
       return this.wireCharge;
     }
-    if (!this.wireBillingModel) {
+    // A wire receipt belongs to one route. Finished steps from earlier routes
+    // are settled by the route split using their recorded step costs.
+    if (
+      !this.wireBillingModel ||
+      this.servedRouteSwitches.some(
+        ({ counters }) => counters.tokenStepCount > 0,
+      )
+    ) {
       return Promise.resolve(null);
     }
     this.wireCharge ??= takeOpenUncensoredCharge(
