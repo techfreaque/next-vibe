@@ -98,9 +98,10 @@ export const translations: typeof enTranslations = {
     parse: {
       emptyPayload: "फ़ाइल चुनें या उसकी सामग्री पेस्ट करें।",
       invalidHeader:
-        "CSV हेडर यह होना चाहिए: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "हर पेरोल फ़ील्ड को उसके कॉलम से मिलाएँ। लागत केंद्र खाली छोड़ सकते हैं।",
       invalidJson: "JSON डेटा खराब है या JSON v1 पेरोल फ़ॉर्मेट से मेल नहीं खाता।",
-      invalidRowColumnCount: "लाइन {{line}} में ठीक 10 कॉलम नहीं हैं।",
+      invalidRowColumnCount:
+        "पंक्ति {{line}} में कॉलमों की संख्या शीर्षक पंक्ति से अलग है।",
       invalidEmployeeRef: "पंक्ति {{line}}: व्यक्ति का नाम या नंबर भरें।",
       invalidAmount:
         "लाइन {{line}} में रकम गायब, नेगेटिव या गलत है (दशमलव के बाद अधिकतम 2 अंक)।",
@@ -305,7 +306,7 @@ export const translations: typeof enTranslations = {
       rawPayload: {
         label: "या सामग्री यहाँ पेस्ट करें",
         description: "ठीक वैसे ही जैसे पेरोल सॉफ़्टवेयर ने लिखा।",
-        placeholder: "employeeRef,costCentreCode,gross,...",
+        placeholder: "फ़ाइल की सामग्री पेस्ट करें",
       },
       manualLines: {
         label: "मैन्युअल सारांश लाइनें (JSON)",
@@ -338,7 +339,12 @@ export const translations: typeof enTranslations = {
       backToList: "सभी वेतन",
       insertSample: "उदाहरण भरें",
       csvHeaderHint:
-        "CSV की पहली पंक्ति: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "अपने पेरोल सॉफ़्टवेयर के कॉलम नाम इस्तेमाल करें। जिन कॉलम की पहचान नहीं हुई, उन्हें नीचे मिलाएँ।",
+      mapColumns: "पेरोल के कॉलम मिलाएँ",
+      noColumn: "कोई कॉलम नहीं चुना गया",
+      sourceColumn: "कॉलम {{index}}: {{header}}",
+      useColumns: "ये कॉलम इस्तेमाल करें",
+      downloadSample: "उदाहरण CSV डाउनलोड करें",
       liveBalanced: "रकम का जोड़ सही है",
       liveUnbalanced: "रकम का जोड़ नहीं मिलता",
       liveSummary:

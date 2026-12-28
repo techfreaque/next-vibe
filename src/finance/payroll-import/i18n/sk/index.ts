@@ -101,10 +101,11 @@ export const translations: typeof enTranslations = {
     parse: {
       emptyPayload: "Vyberte súbor alebo vložte jeho obsah.",
       invalidHeader:
-        "Hlavička CSV musí byť: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Ku každému mzdovému poľu priraďte príslušný stĺpec. Nákladové stredisko môže zostať prázdne.",
       invalidJson:
         "Údaje JSON sú poškodené alebo nezodpovedajú mzdovému formátu JSON v1.",
-      invalidRowColumnCount: "Riadok {{line}} nemá presne 10 stĺpcov.",
+      invalidRowColumnCount:
+        "Riadok {{line}} má iný počet stĺpcov ako hlavička.",
       invalidEmployeeRef: "Riadok {{line}}: zadajte meno alebo číslo osoby.",
       invalidAmount:
         "Riadok {{line}} má chýbajúcu, zápornú alebo neplatnú sumu (najviac 2 desatinné miesta).",
@@ -314,7 +315,7 @@ export const translations: typeof enTranslations = {
       rawPayload: {
         label: "Alebo vložte obsah sem",
         description: "Presne tak, ako ho vytvoril mzdový program.",
-        placeholder: "employeeRef,costCentreCode,gross,...",
+        placeholder: "Vložte obsah súboru",
       },
       manualLines: {
         label: "Ručné súhrnné riadky (JSON)",
@@ -348,7 +349,12 @@ export const translations: typeof enTranslations = {
       backToList: "Všetky mzdy",
       insertSample: "Vložiť príklad",
       csvHeaderHint:
-        "Prvý riadok CSV: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Použite názvy stĺpcov z mzdového programu. Nerozpoznané stĺpce môžete priradiť nižšie.",
+      mapColumns: "Priradiť stĺpce miezd",
+      noColumn: "Nie je vybraný žiadny stĺpec",
+      sourceColumn: "Stĺpec {{index}}: {{header}}",
+      useColumns: "Použiť tieto stĺpce",
+      downloadSample: "Stiahnuť vzorový súbor CSV",
       liveBalanced: "Sumy sedia",
       liveUnbalanced: "Sumy nesedia",
       liveSummary:

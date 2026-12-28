@@ -15,7 +15,11 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { accountNodes, journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
+import {
+  accountNodes,
+  journalEntries,
+  journalEntryLines,
+} from "@/chart-of-accounts/db";
 import {
   AccountType,
   JournalEntryStatus,
@@ -237,7 +241,13 @@ beforeAll(async () => {
     `INSERT INTO accounting_periods (id, company_id, name, start_date, end_date, status) VALUES
       ($1, $3, '2026-02', '2026-02-01', '2026-02-28 23:59:59', $4),
       ($2, $3, '2026-03', '2026-03-01', '2026-03-31 23:59:59', $5)`,
-    [periodFebOpen, periodMarClosed, companyA, PeriodStatus.OPEN, PeriodStatus.CLOSED],
+    [
+      periodFebOpen,
+      periodMarClosed,
+      companyA,
+      PeriodStatus.OPEN,
+      PeriodStatus.CLOSED,
+    ],
   );
 
   ({ PayrollImportRepository } = await import("./import/repository"));
@@ -263,6 +273,31 @@ describe("payroll parser", () => {
     expect(totals.totalDebitsCents).toBe(totals.totalCreditsCents);
     expect(totals.isBalanced).toBe(true);
     expect(totals.discrepancyCents).toBe(0);
+  });
+
+  it("maps reordered payroll exports with decimal commas and extra reference columns", () => {
+    const csv = [
+      "Auszahlungsbetrag;Notiz;Personalnummer;Gesamtbrutto;Sozialversicherung AG;Krankenversicherung AG;Sozialversicherung AN;Krankenversicherung AN;Lohnsteuer;Sonstige Abzüge",
+      '2180,00;"Team; Berlin";EMP-001;3000,00;756,00;300,00;282,00;120,00;418,00;0,00',
+    ].join("\n");
+    expect(parsePayrollCsv(csv)).toMatchObject({
+      ok: true,
+      data: {
+        lines: [
+          {
+            employeeRef: "EMP-001",
+            costCentreCode: null,
+            grossCents: 300_000,
+            netPayableCents: 218_000,
+          },
+        ],
+        totals: { isBalanced: true },
+      },
+    });
+    expect(parsePayrollCsv(csv.replace("Notiz", "Nettolohn"))).toMatchObject({
+      ok: false,
+      code: "INVALID_HEADER",
+    });
   });
 
   it("flags a one-cent line discrepancy", () => {
@@ -327,8 +362,8 @@ describe("payroll parser", () => {
 
   it("builds a balanced preview and needs the other deductions account", () => {
     const outcome = parsePayrollCsv(BALANCED_CSV);
+    expect(outcome.ok).toBe(true);
     if (!outcome.ok) {
-      expect(outcome.ok).toBe(true);
       return;
     }
     const preview = buildPayrollGlPreview({
@@ -378,7 +413,11 @@ describe("payroll import, posting and reversal (PGlite)", () => {
       rawPayload: BALANCED_CSV,
       idempotencyKey: "import-2026-01",
     };
-    const first = await PayrollImportRepository.importBatch(accountantA, input, logger);
+    const first = await PayrollImportRepository.importBatch(
+      accountantA,
+      input,
+      logger,
+    );
     expect(first.success).toBe(true);
     if (!first.success) {
       return;
@@ -388,7 +427,11 @@ describe("payroll import, posting and reversal (PGlite)", () => {
     expect(first.data.currencyResponse).toBe("EUR");
     batchId = first.data.id;
 
-    const replay = await PayrollImportRepository.importBatch(accountantA, input, logger);
+    const replay = await PayrollImportRepository.importBatch(
+      accountantA,
+      input,
+      logger,
+    );
     expect(replay.success).toBe(true);
     expect(replay.success && replay.data.id).toBe(batchId);
     expect(replay.success && replay.data.idempotentReplay).toBe(true);
@@ -557,12 +600,18 @@ describe("payroll import, posting and reversal (PGlite)", () => {
       logger,
     );
     expect(closed.success).toBe(false);
-    expect(!closed.success && closed.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    expect(!closed.success && closed.errorType).toBe(
+      ErrorResponseTypes.CONFLICT,
+    );
 
     const reversed = await PayrollPostRepository.postOrReverseBatch(
       accountantA,
       { batchId },
-      { action: "REVERSE", reversalDate: "2026-02-20", idempotencyKey: "rev-1" },
+      {
+        action: "REVERSE",
+        reversalDate: "2026-02-20",
+        idempotencyKey: "rev-1",
+      },
       logger,
     );
     expect(reversed.success).toBe(true);
@@ -573,7 +622,10 @@ describe("payroll import, posting and reversal (PGlite)", () => {
       .select()
       .from(journalEntryLines)
       .where(
-        eq(journalEntryLines.journalEntryId, reversed.data.reversalJournalEntryId),
+        eq(
+          journalEntryLines.journalEntryId,
+          reversed.data.reversalJournalEntryId,
+        ),
       );
     const net = reversalLines.reduce(
       (sum, line) =>

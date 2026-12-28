@@ -108,10 +108,11 @@ export const translations: typeof enTranslations = {
     parse: {
       emptyPayload: "Wählen Sie eine Datei oder fügen Sie den Inhalt ein.",
       invalidHeader:
-        "Die CSV-Kopfzeile muss lauten: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Ordnen Sie jedem Lohnfeld die passende Spalte zu. Die Kostenstelle kann leer bleiben.",
       invalidJson:
         "Die JSON-Daten sind fehlerhaft oder entsprechen nicht dem Lohnformat JSON v1.",
-      invalidRowColumnCount: "Zeile {{line}} hat nicht genau 10 Spalten.",
+      invalidRowColumnCount:
+        "Zeile {{line}} hat eine andere Spaltenanzahl als die Kopfzeile.",
       invalidEmployeeRef:
         "Zeile {{line}}: Geben Sie Name oder Nummer der Person ein.",
       invalidAmount:
@@ -330,7 +331,7 @@ export const translations: typeof enTranslations = {
       rawPayload: {
         label: "Oder Inhalt hier einfügen",
         description: "Genau so, wie Ihre Lohnsoftware ihn ausgibt.",
-        placeholder: "employeeRef,costCentreCode,gross,...",
+        placeholder: "Dateiinhalt einfügen",
       },
       manualLines: {
         label: "Manuelle Summenzeilen (JSON)",
@@ -364,7 +365,12 @@ export const translations: typeof enTranslations = {
       backToList: "Alle Lohnabrechnungen",
       insertSample: "Beispiel einsetzen",
       csvHeaderHint:
-        "Erste Zeile der CSV-Datei: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Verwenden Sie die Spaltennamen aus Ihrer Lohnsoftware. Unbekannte Spalten können Sie unten zuordnen.",
+      mapColumns: "Spalten der Lohnabrechnung zuordnen",
+      noColumn: "Keine Spalte ausgewählt",
+      sourceColumn: "Spalte {{index}}: {{header}}",
+      useColumns: "Spalten übernehmen",
+      downloadSample: "Beispiel-CSV herunterladen",
       liveBalanced: "Die Beträge gehen auf",
       liveUnbalanced: "Die Beträge gehen nicht auf",
       liveSummary:

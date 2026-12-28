@@ -103,10 +103,11 @@ export const translations: typeof enTranslations = {
     parse: {
       emptyPayload: "Wybierz plik albo wklej jego zawartość.",
       invalidHeader:
-        "Nagłówek CSV musi brzmieć: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Dopasuj do każdego pola płacowego odpowiednią kolumnę. Centrum kosztów możesz pominąć.",
       invalidJson:
         "Dane JSON są uszkodzone lub nie pasują do formatu płacowego JSON v1.",
-      invalidRowColumnCount: "Wiersz {{line}} nie ma dokładnie 10 kolumn.",
+      invalidRowColumnCount:
+        "Wiersz {{line}} ma inną liczbę kolumn niż nagłówek.",
       invalidEmployeeRef: "Wiersz {{line}}: wpisz nazwisko lub numer osoby.",
       invalidAmount:
         "Wiersz {{line}} ma brakującą, ujemną lub błędną kwotę (najwyżej 2 miejsca po przecinku).",
@@ -318,7 +319,7 @@ export const translations: typeof enTranslations = {
       rawPayload: {
         label: "Albo wklej tu zawartość",
         description: "Dokładnie tak, jak zapisał program płacowy.",
-        placeholder: "employeeRef,costCentreCode,gross,...",
+        placeholder: "Wklej zawartość pliku",
       },
       manualLines: {
         label: "Ręczne wiersze zbiorcze (JSON)",
@@ -352,7 +353,12 @@ export const translations: typeof enTranslations = {
       backToList: "Wszystkie listy płac",
       insertSample: "Wstaw przykład",
       csvHeaderHint:
-        "Pierwszy wiersz pliku CSV: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Użyj nazw kolumn z programu płacowego. Nierozpoznane kolumny dopasujesz poniżej.",
+      mapColumns: "Dopasuj kolumny listy płac",
+      noColumn: "Nie wybrano kolumny",
+      sourceColumn: "Kolumna {{index}}: {{header}}",
+      useColumns: "Użyj tych kolumn",
+      downloadSample: "Pobierz przykładowy plik CSV",
       liveBalanced: "Kwoty się zgadzają",
       liveUnbalanced: "Kwoty się nie zgadzają",
       liveSummary:

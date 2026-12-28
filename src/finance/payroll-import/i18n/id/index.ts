@@ -99,9 +99,10 @@ export const translations: typeof enTranslations = {
     parse: {
       emptyPayload: "Pilih berkas atau tempel isinya.",
       invalidHeader:
-        "Header CSV harus: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Cocokkan setiap isian penggajian dengan kolomnya. Pusat biaya boleh dikosongkan.",
       invalidJson: "Data JSON rusak atau tidak sesuai format gaji JSON v1.",
-      invalidRowColumnCount: "Baris {{line}} tidak punya tepat 10 kolom.",
+      invalidRowColumnCount:
+        "Jumlah kolom pada baris {{line}} berbeda dari baris judul.",
       invalidEmployeeRef: "Baris {{line}}: isi nama atau nomor orangnya.",
       invalidAmount:
         "Baris {{line}} punya jumlah yang kosong, negatif, atau tidak valid (maksimal 2 desimal).",
@@ -311,7 +312,7 @@ export const translations: typeof enTranslations = {
       rawPayload: {
         label: "Atau tempel isinya di sini",
         description: "Persis seperti keluaran perangkat lunak gaji.",
-        placeholder: "employeeRef,costCentreCode,gross,...",
+        placeholder: "Tempel isi berkas",
       },
       manualLines: {
         label: "Baris ringkasan manual (JSON)",
@@ -344,7 +345,12 @@ export const translations: typeof enTranslations = {
       backToList: "Semua gaji",
       insertSample: "Isi contoh",
       csvHeaderHint:
-        "Baris pertama CSV: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Gunakan nama kolom dari aplikasi penggajian Anda. Cocokkan kolom yang tidak dikenali di bawah ini.",
+      mapColumns: "Cocokkan kolom penggajian",
+      noColumn: "Belum ada kolom yang dipilih",
+      sourceColumn: "Kolom {{index}}: {{header}}",
+      useColumns: "Gunakan kolom ini",
+      downloadSample: "Unduh contoh CSV",
       liveBalanced: "Jumlahnya cocok",
       liveUnbalanced: "Jumlahnya tidak cocok",
       liveSummary:

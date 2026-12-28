@@ -106,11 +106,11 @@ export const translations: typeof enTranslations = {
     parse: {
       emptyPayload: "Choisissez un fichier ou collez son contenu.",
       invalidHeader:
-        "L'en-tête CSV doit être : employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Associez chaque champ de paie à sa colonne. Le centre de coûts peut rester vide.",
       invalidJson:
         "Les données JSON sont mal formées ou ne suivent pas le format de paie JSON v1.",
       invalidRowColumnCount:
-        "La ligne {{line}} n'a pas exactement 10 colonnes.",
+        "La ligne {{line}} ne comporte pas le même nombre de colonnes que l’en-tête.",
       invalidEmployeeRef:
         "Ligne {{line}} : saisissez le nom ou le numéro de la personne.",
       invalidAmount:
@@ -325,7 +325,7 @@ export const translations: typeof enTranslations = {
       rawPayload: {
         label: "Ou collez le contenu ici",
         description: "Tel que votre logiciel de paie l'a produit.",
-        placeholder: "employeeRef,costCentreCode,gross,...",
+        placeholder: "Collez le contenu du fichier",
       },
       manualLines: {
         label: "Lignes récapitulatives saisies (JSON)",
@@ -359,7 +359,12 @@ export const translations: typeof enTranslations = {
       backToList: "Toutes les paies",
       insertSample: "Insérer un exemple",
       csvHeaderHint:
-        "Première ligne du CSV : employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Utilisez les noms de colonnes de votre logiciel de paie. Associez les colonnes inconnues ci-dessous.",
+      mapColumns: "Associer les colonnes de paie",
+      noColumn: "Aucune colonne sélectionnée",
+      sourceColumn: "Colonne {{index}} : {{header}}",
+      useColumns: "Utiliser ces colonnes",
+      downloadSample: "Télécharger un exemple de CSV",
       liveBalanced: "Les montants concordent",
       liveUnbalanced: "Les montants ne concordent pas",
       liveSummary:

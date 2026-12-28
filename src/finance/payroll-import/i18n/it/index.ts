@@ -103,10 +103,11 @@ export const translations: typeof enTranslations = {
     parse: {
       emptyPayload: "Scelga un file o incolli il contenuto.",
       invalidHeader:
-        "L'intestazione CSV deve essere: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Abbina ciascun campo paghe alla sua colonna. Puoi lasciare vuoto il centro di costo.",
       invalidJson:
         "I dati JSON non sono validi o non seguono il formato paghe JSON v1.",
-      invalidRowColumnCount: "La riga {{line}} non ha esattamente 10 colonne.",
+      invalidRowColumnCount:
+        "La riga {{line}} ha un numero di colonne diverso dall’intestazione.",
       invalidEmployeeRef:
         "Riga {{line}}: inserisca nome o numero della persona.",
       invalidAmount:
@@ -320,7 +321,7 @@ export const translations: typeof enTranslations = {
       rawPayload: {
         label: "Oppure incolli qui il contenuto",
         description: "Esattamente come lo produce il programma paghe.",
-        placeholder: "employeeRef,costCentreCode,gross,...",
+        placeholder: "Incolla il contenuto del file",
       },
       manualLines: {
         label: "Righe riepilogative manuali (JSON)",
@@ -354,7 +355,12 @@ export const translations: typeof enTranslations = {
       backToList: "Tutte le paghe",
       insertSample: "Inserisci un esempio",
       csvHeaderHint:
-        "Prima riga del CSV: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Usa i nomi delle colonne del tuo software paghe. Abbina qui sotto quelli che non vengono riconosciuti.",
+      mapColumns: "Abbina le colonne del cedolino",
+      noColumn: "Nessuna colonna selezionata",
+      sourceColumn: "Colonna {{index}}: {{header}}",
+      useColumns: "Usa queste colonne",
+      downloadSample: "Scarica un CSV di esempio",
       liveBalanced: "Gli importi tornano",
       liveUnbalanced: "Gli importi non tornano",
       liveSummary:

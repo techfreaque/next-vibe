@@ -1,5 +1,6 @@
 "use client";
 
+import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -7,6 +8,10 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
+import {
+  downloadFile,
+  supportsTextFileDownload,
+} from "next-vibe/ui/lib/download";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -29,13 +34,16 @@ import { type JSX, useMemo } from "react";
 
 import { FileDropArea } from "@/finance/file-drop-area";
 
+import { payrollCsvLabels } from "../csv-columns";
 import { payrollBatchStatusLabelKey } from "../enum";
 import {
   formatCentsDecimal,
+  inspectPayrollCsv,
   parsePayrollImportPayload,
   SAMPLE_SYNTHETIC_PAYROLL_CSV,
 } from "../parser";
 import type definition from "./definition";
+import { PayrollCsvMapping } from "./csv-mapping";
 import { ManualPayrollLines } from "./manual-lines";
 
 export function PayrollImportWidget({
@@ -76,12 +84,27 @@ export function PayrollImportWidget({
     return parsePayrollImportPayload({ sourceFormat, rawPayload });
   }, [manualLines, rawPayload, sourceFormat]);
 
+  const csvForMapping =
+    web &&
+    sourceFormat === "CSV_STANDARD" &&
+    livePreview?.ok === false &&
+    livePreview.code === "INVALID_HEADER" &&
+    rawPayload
+      ? inspectPayrollCsv(rawPayload)
+      : undefined;
+  const sample = (): string =>
+    payrollCsvLabels[getLanguageFromLocale(locale)].join(",") +
+    SAMPLE_SYNTHETIC_PAYROLL_CSV.slice(
+      SAMPLE_SYNTHETIC_PAYROLL_CSV.indexOf("\n"),
+    );
+
   const money = (cents: number, code: string | undefined): string =>
     formatMoney(formatCentsDecimal(cents), code, locale);
 
   const insertSample = (): void => {
     form.setValue("sourceFormat", "CSV_STANDARD", { shouldDirty: true });
-    form.setValue("rawPayload", SAMPLE_SYNTHETIC_PAYROLL_CSV, {
+    form.setValue("sourceFileName", undefined);
+    form.setValue("rawPayload", sample(), {
       shouldDirty: true,
     });
   };
@@ -94,7 +117,9 @@ export function PayrollImportWidget({
     form.setValue(
       "sourceFormat",
       /^\s*[[{]/.test(text) ? "JSON_V1" : "CSV_STANDARD",
-      { shouldDirty: true },
+      {
+        shouldDirty: true,
+      },
     );
     form.setValue("rawPayload", text, { shouldDirty: true });
     form.setValue("sourceFileName", file.name, { shouldDirty: true });
@@ -269,10 +294,38 @@ export function PayrollImportWidget({
                   >
                     {t("import.widget.insertSample")}
                   </Button>
-                  <Span className="min-w-0 break-words text-xs text-muted-foreground">
+                  {supportsTextFileDownload && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        downloadFile(
+                          "payroll-example.csv",
+                          `﻿${sample()}`,
+                          "text/csv;charset=utf-8",
+                        )
+                      }
+                    >
+                      {t("import.widget.downloadSample")}
+                    </Button>
+                  )}
+                  <P className="min-w-0 basis-full text-xs text-muted-foreground">
                     {t("import.widget.csvHeaderHint")}
-                  </Span>
+                  </P>
                 </Div>
+              )}
+              {csvForMapping && (
+                <PayrollCsvMapping
+                  key={JSON.stringify(csvForMapping.headers)}
+                  csv={csvForMapping}
+                  onApply={(value) =>
+                    form.setValue("rawPayload", value, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                />
               )}
               <TextFieldWidget
                 fieldName="sourceFileName"
@@ -282,6 +335,7 @@ export function PayrollImportWidget({
           )}
 
           {livePreview &&
+            !csvForMapping &&
             (livePreview.ok ? (
               <ResultBanner
                 variant={

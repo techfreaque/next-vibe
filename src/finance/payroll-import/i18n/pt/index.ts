@@ -102,10 +102,11 @@ export const translations: typeof enTranslations = {
     parse: {
       emptyPayload: "Escolha um arquivo ou cole o conteúdo.",
       invalidHeader:
-        "O cabeçalho CSV deve ser: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Associe cada campo da folha à coluna correspondente. O centro de custo pode ficar em branco.",
       invalidJson:
         "Os dados JSON estão malformados ou não seguem o formato de folha JSON v1.",
-      invalidRowColumnCount: "A linha {{line}} não tem exatamente 10 colunas.",
+      invalidRowColumnCount:
+        "A linha {{line}} tem um número de colunas diferente do cabeçalho.",
       invalidEmployeeRef: "Linha {{line}}: informe o nome ou número da pessoa.",
       invalidAmount:
         "A linha {{line}} tem um valor ausente, negativo ou inválido (no máximo 2 casas decimais).",
@@ -316,7 +317,7 @@ export const translations: typeof enTranslations = {
       rawPayload: {
         label: "Ou cole o conteúdo aqui",
         description: "Exatamente como o programa de folha gerou.",
-        placeholder: "employeeRef,costCentreCode,gross,...",
+        placeholder: "Cole o conteúdo do arquivo",
       },
       manualLines: {
         label: "Linhas de resumo manuais (JSON)",
@@ -350,7 +351,12 @@ export const translations: typeof enTranslations = {
       backToList: "Todas as folhas",
       insertSample: "Preencher um exemplo",
       csvHeaderHint:
-        "Primeira linha do CSV: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Use os nomes das colunas do seu programa de folha de pagamento. Associe abaixo as colunas que não forem reconhecidas.",
+      mapColumns: "Associar colunas da folha",
+      noColumn: "Nenhuma coluna selecionada",
+      sourceColumn: "Coluna {{index}}: {{header}}",
+      useColumns: "Usar estas colunas",
+      downloadSample: "Baixar CSV de exemplo",
       liveBalanced: "Os valores batem",
       liveUnbalanced: "Os valores não batem",
       liveSummary:

@@ -102,10 +102,11 @@ export const translations = {
     parse: {
       emptyPayload: "Choose a file or paste its content.",
       invalidHeader:
-        "The CSV header must be: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Match each payroll field to the corresponding column. You can leave the cost centre blank.",
       invalidJson:
         "The JSON payload is malformed or does not match the JSON v1 payroll format.",
-      invalidRowColumnCount: "Line {{line}} does not have exactly 10 columns.",
+      invalidRowColumnCount:
+        "Line {{line}} has a different number of columns from the header.",
       invalidEmployeeRef:
         "Line {{line}}: enter a name or number for the person.",
       invalidAmount:
@@ -315,7 +316,7 @@ export const translations = {
       rawPayload: {
         label: "Or paste the content here",
         description: "Exactly as your payroll software wrote it.",
-        placeholder: "employeeRef,costCentreCode,gross,...",
+        placeholder: "Paste the file contents",
       },
       manualLines: {
         label: "Manual summary lines (JSON)",
@@ -349,7 +350,12 @@ export const translations = {
       backToList: "All payrolls",
       insertSample: "Fill in an example",
       csvHeaderHint:
-        "First line of a CSV file: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Use the column names from your payroll software. If any are unfamiliar, match them below.",
+      mapColumns: "Match payroll columns",
+      noColumn: "No column selected",
+      sourceColumn: "Column {{index}}: {{header}}",
+      useColumns: "Use these columns",
+      downloadSample: "Download example CSV",
       liveBalanced: "The amounts add up",
       liveUnbalanced: "The amounts do not add up",
       liveSummary:

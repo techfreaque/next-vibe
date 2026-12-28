@@ -16,6 +16,13 @@
 import { z } from "zod";
 
 import {
+  hasPayrollCsvFields,
+  matchPayrollCsvFields,
+  PAYROLL_CSV_FIELDS,
+  type PayrollCsvField,
+} from "./csv-columns";
+
+import {
   ISO_DATE_REGEX,
   PAYROLL_DISCLAIMER_TEXT,
   type PayrollGlLineSide,
@@ -23,18 +30,7 @@ import {
   type PayrollLegKey,
 } from "./enum";
 
-export const EXPECTED_CSV_HEADERS = [
-  "employeeRef",
-  "costCentreCode",
-  "gross",
-  "employerSocial",
-  "employerHealth",
-  "employeeSocial",
-  "employeeHealth",
-  "incomeTax",
-  "otherDeductions",
-  "netPayable",
-] as const;
+export { PAYROLL_CSV_FIELDS as EXPECTED_CSV_HEADERS } from "./csv-columns";
 
 export const MAX_PAYROLL_LINES = 5000;
 /** Per line and per field cap, keeps every batch total inside int4. */
@@ -336,7 +332,7 @@ function finalizeLines(lines: ParsedPayrollLine[]): ParsePayrollOutcome {
   return { ok: true, data: { lines, totals } };
 }
 
-function splitCsvRow(line: string): string[] | null {
+function splitCsvRow(line: string, separator: string): string[] | null {
   const fields: string[] = [];
   let current = "";
   let inQuotes = false;
@@ -359,7 +355,7 @@ function splitCsvRow(line: string): string[] | null {
         return null;
       }
       inQuotes = true;
-    } else if (ch === ",") {
+    } else if (ch === separator) {
       fields.push(current.trim());
       current = "";
     } else {
@@ -372,6 +368,37 @@ function splitCsvRow(line: string): string[] | null {
   }
   fields.push(current.trim());
   return fields;
+}
+
+export function inspectPayrollCsv(raw: string):
+  | {
+      headers: string[];
+      separator: string;
+      body: string;
+      fields: (PayrollCsvField | undefined)[];
+    }
+  | undefined {
+  const cleaned = raw.replace(/^\uFEFF/, "").replace(/^(?:[ \t]*\r?\n)+/, "");
+  const end = cleaned.indexOf("\n");
+  const header = end === -1 ? cleaned : cleaned.slice(0, end);
+  const detected = [",", ";", "\t"]
+    .map((separator) => ({
+      separator,
+      headers: splitCsvRow(header.replace(/\r$/, ""), separator),
+    }))
+    .toSorted(
+      (left, right) =>
+        (right.headers?.length ?? 0) - (left.headers?.length ?? 0),
+    )[0];
+  if (!detected?.headers || detected.headers.length < 2) {
+    return undefined;
+  }
+  return {
+    ...detected,
+    headers: detected.headers,
+    body: end === -1 ? "" : cleaned.slice(end + 1),
+    fields: matchPayrollCsvFields(detected.headers),
+  };
 }
 
 function buildLine(input: {
@@ -399,60 +426,56 @@ function buildLine(input: {
  * Amounts are major-unit decimals with at most two fraction digits.
  */
 export function parsePayrollCsv(rawCsv: string): ParsePayrollOutcome {
-  const cleaned = rawCsv.replace(/^\uFEFF/, "").trim();
-  if (cleaned.length === 0) {
+  if (!rawCsv.trim()) {
     return { ok: false, code: "EMPTY_PAYLOAD" };
   }
 
-  const rawRows = cleaned
-    .split(/\r?\n/)
-    .map((row) => row.trim())
-    .filter((row) => row.length > 0);
-
-  if (rawRows.length < 2) {
-    return { ok: false, code: "NO_LINES" };
-  }
-
-  const headerCells = splitCsvRow(rawRows[0] ?? "");
-  if (
-    !headerCells ||
-    headerCells.length !== EXPECTED_CSV_HEADERS.length ||
-    EXPECTED_CSV_HEADERS.some((expected, idx) => headerCells[idx] !== expected)
-  ) {
+  const csv = inspectPayrollCsv(rawCsv);
+  if (!csv || !hasPayrollCsvFields(csv.fields)) {
     return { ok: false, code: "INVALID_HEADER", lineNumber: 1 };
   }
 
-  const dataRows = rawRows.slice(1);
+  const dataRows = csv.body
+    .split(/\r?\n/)
+    .map((row, index) => ({ row, lineNumber: index + 2 }))
+    .filter(({ row }) => row.trim());
+  if (dataRows.length === 0) {
+    return { ok: false, code: "NO_LINES" };
+  }
   if (dataRows.length > MAX_PAYROLL_LINES) {
     return { ok: false, code: "TOO_MANY_LINES" };
   }
 
   const parsedLines: ParsedPayrollLine[] = [];
 
-  for (let idx = 0; idx < dataRows.length; idx += 1) {
-    const lineNumber = idx + 2;
-    const cells = splitCsvRow(dataRows[idx] ?? "");
-    if (!cells || cells.length !== EXPECTED_CSV_HEADERS.length) {
+  for (const { row, lineNumber } of dataRows) {
+    const cells = splitCsvRow(row, csv.separator);
+    if (!cells || cells.length !== csv.headers.length) {
       return { ok: false, code: "INVALID_ROW_COLUMN_COUNT", lineNumber };
     }
 
-    const employeeRef = (cells[0] ?? "").trim();
+    const value = (field: PayrollCsvField): string =>
+      cells[csv.fields.indexOf(field)] ?? "";
+    const amount = (field: PayrollCsvField): number | null =>
+      parseMajorToCents(value(field).replace(",", "."));
+
+    const employeeRef = value("employeeRef");
     if (
       employeeRef.length === 0 ||
       employeeRef.length > MAX_EMPLOYEE_REF_LENGTH
     ) {
       return { ok: false, code: "INVALID_EMPLOYEE_REF", lineNumber };
     }
-    const costCentreCode = (cells[1] ?? "").trim() || null;
+    const costCentreCode = value("costCentreCode") || null;
 
-    const grossCents = parseMajorToCents(cells[2] ?? "");
-    const employerSocialCents = parseMajorToCents(cells[3] ?? "");
-    const employerHealthCents = parseMajorToCents(cells[4] ?? "");
-    const employeeSocialCents = parseMajorToCents(cells[5] ?? "");
-    const employeeHealthCents = parseMajorToCents(cells[6] ?? "");
-    const incomeTaxCents = parseMajorToCents(cells[7] ?? "");
-    const otherDeductionsCents = parseMajorToCents(cells[8] ?? "");
-    const netPayableCents = parseMajorToCents(cells[9] ?? "");
+    const grossCents = amount("gross");
+    const employerSocialCents = amount("employerSocial");
+    const employerHealthCents = amount("employerHealth");
+    const employeeSocialCents = amount("employeeSocial");
+    const employeeHealthCents = amount("employeeHealth");
+    const incomeTaxCents = amount("incomeTax");
+    const otherDeductionsCents = amount("otherDeductions");
+    const netPayableCents = amount("netPayable");
 
     if (
       grossCents === null ||
@@ -928,7 +951,7 @@ export function translateLegsToFunctionalCents(
 
 /** Synthetic sample (no real employee data) for quick onboarding. */
 export const SAMPLE_SYNTHETIC_PAYROLL_CSV = [
-  EXPECTED_CSV_HEADERS.join(","),
+  PAYROLL_CSV_FIELDS.join(","),
   "EMP-001,CC-ENG,3000.00,756.00,300.00,282.00,120.00,418.00,0.00,2180.00",
   "EMP-002,CC-OPS,2500.00,630.00,250.00,235.00,100.00,315.00,50.00,1800.00",
 ].join("\n");

@@ -105,11 +105,11 @@ export const translations: typeof enTranslations = {
     parse: {
       emptyPayload: "Elija un archivo o pegue su contenido.",
       invalidHeader:
-        "La cabecera CSV debe ser: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Asigna una columna a cada campo de nómina. Puedes dejar el centro de coste en blanco.",
       invalidJson:
         "Los datos JSON están mal formados o no siguen el formato de nómina JSON v1.",
       invalidRowColumnCount:
-        "La línea {{line}} no tiene exactamente 10 columnas.",
+        "La línea {{line}} tiene un número de columnas distinto al de la cabecera.",
       invalidEmployeeRef:
         "Línea {{line}}: indique el nombre o número de la persona.",
       invalidAmount:
@@ -324,7 +324,7 @@ export const translations: typeof enTranslations = {
       rawPayload: {
         label: "O pegue aquí el contenido",
         description: "Tal como lo genera su programa de nóminas.",
-        placeholder: "employeeRef,costCentreCode,gross,...",
+        placeholder: "Pega el contenido del archivo",
       },
       manualLines: {
         label: "Líneas resumen manuales (JSON)",
@@ -358,7 +358,12 @@ export const translations: typeof enTranslations = {
       backToList: "Todas las nóminas",
       insertSample: "Poner un ejemplo",
       csvHeaderHint:
-        "Primera línea del CSV: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
+        "Usa los nombres de columna de tu programa de nóminas. Si alguno no se reconoce, puedes asignarlo más abajo.",
+      mapColumns: "Asignar columnas de nómina",
+      noColumn: "Ninguna columna seleccionada",
+      sourceColumn: "Columna {{index}}: {{header}}",
+      useColumns: "Usar estas columnas",
+      downloadSample: "Descargar CSV de ejemplo",
       liveBalanced: "Los importes cuadran",
       liveUnbalanced: "Los importes no cuadran",
       liveSummary:
