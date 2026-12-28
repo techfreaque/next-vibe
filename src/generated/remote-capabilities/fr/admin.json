@@ -744069,6 +744069,31 @@
           },
           "schemaType": "primitive"
         },
+        "streamingRunId": {
+          "type": "badge",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "backgroundTasks": {
           "type": "container",
           "child": {
