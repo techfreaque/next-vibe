@@ -602,84 +602,13 @@ export function ApiKeysContainer(): JSX.Element {
   const needsVerification =
     data.apiUnlock.hold === ApiUnlockHold.PAYMENT_RISK &&
     data.apiUnlock.trustedCreditsLeft <= 0;
-  return (
-    <WidgetShell layout={admin ? "page" : undefined} className="gap-4">
-      <WidgetHeader
-        title={t("list.title")}
-        backButton={
-          canGoBack ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={(): void => {
-                pop();
-              }}
-              className="gap-1.5 -ml-1"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t("widget.back")}
-            </Button>
-          ) : undefined
-        }
-      />
-
-      {admin ? (
-        <P className="m-0 text-sm text-muted-foreground">
-          {t("widget.adminOverview")}
-        </P>
-      ) : (
-        <ApiKeysIntroduction />
-      )}
-
-      {error ? (
-        <Alert variant="destructive" className="mx-1">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : undefined}
-
-      {!data.isPaid && !needsVerification && (
-        <Div
-          data-testid="api-keys-paid-notice"
-          className="flex flex-col gap-2 rounded-xl border border-primary/40 bg-primary/5 p-4"
-        >
-          <Span className="text-sm font-semibold">
-            {t("widget.upgradeTitle", { subPrice: prices.subPrice })}
-          </Span>
-          <P className="m-0 text-xs text-muted-foreground">
-            {t("widget.upgradeBody")}
-          </P>
-          <Link
-            href={`/${locale}/${API_UNLOCK_PATH}`}
-            className="inline-flex h-10 items-center self-start rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            {t("widget.upgradeCta")}
-          </Link>
-        </Div>
-      )}
-
-      {data.apiUnlock.hold === ApiUnlockHold.PAYMENT_RISK ||
-      (data.isPaid && !data.apiUnlock.unlocked && !admin) ? (
-        <EndpointsPage
-          logger={logger}
-          endpoint={apiUnlockEndpoints}
-          forceMethod="GET"
-          locale={locale}
-          user={user}
-          platform={platform}
-        />
-      ) : undefined}
-
+  const renderKeyPage = (
+    creation: JSX.Element,
+    apiKey: string | undefined,
+  ): JSX.Element => (
+    <>
       <Div className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm">
-        <ApiKeyCreationAction
-          canReview={data.isPaid && !needsVerification}
-          onChanged={refreshList}
-          renderSetup={
-            admin
-              ? undefined
-              : (key) => <ApiKeySetup baseUrl={data.baseUrl} apiKey={key} />
-          }
-        />
+        {creation}
         {!data.isPaid && !needsVerification && (
           <P className="m-0 text-xs text-muted-foreground">
             {t("widget.createInactiveHint")}
@@ -764,8 +693,84 @@ export function ApiKeysContainer(): JSX.Element {
           {t("widget.docsLink")}
         </Link>
       ) : (
-        <ApiKeySetup baseUrl={data.baseUrl} />
+        <ApiKeySetup baseUrl={data.baseUrl} apiKey={apiKey} />
       )}
+    </>
+  );
+
+  return (
+    <WidgetShell layout={admin ? "page" : undefined} className="gap-4">
+      <WidgetHeader
+        title={t("list.title")}
+        backButton={
+          canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={(): void => {
+                pop();
+              }}
+              className="gap-1.5 -ml-1"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("widget.back")}
+            </Button>
+          ) : undefined
+        }
+      />
+
+      {admin ? (
+        <P className="m-0 text-sm text-muted-foreground">
+          {t("widget.adminOverview")}
+        </P>
+      ) : (
+        <ApiKeysIntroduction />
+      )}
+
+      {error ? (
+        <Alert variant="destructive" className="mx-1">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : undefined}
+
+      {!data.isPaid && !needsVerification && (
+        <Div
+          data-testid="api-keys-paid-notice"
+          className="flex flex-col gap-2 rounded-xl border border-primary/40 bg-primary/5 p-4"
+        >
+          <Span className="text-sm font-semibold">
+            {t("widget.upgradeTitle", { subPrice: prices.subPrice })}
+          </Span>
+          <P className="m-0 text-xs text-muted-foreground">
+            {t("widget.upgradeBody")}
+          </P>
+          <Link
+            href={`/${locale}/${API_UNLOCK_PATH}`}
+            className="inline-flex h-10 items-center self-start rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            {t("widget.upgradeCta")}
+          </Link>
+        </Div>
+      )}
+
+      {data.apiUnlock.hold === ApiUnlockHold.PAYMENT_RISK ||
+      (data.isPaid && !data.apiUnlock.unlocked && !admin) ? (
+        <EndpointsPage
+          logger={logger}
+          endpoint={apiUnlockEndpoints}
+          forceMethod="GET"
+          locale={locale}
+          user={user}
+          platform={platform}
+        />
+      ) : undefined}
+
+      <ApiKeyCreationAction
+        canReview={data.isPaid && !needsVerification}
+        onChanged={refreshList}
+        render={renderKeyPage}
+      />
     </WidgetShell>
   );
 }

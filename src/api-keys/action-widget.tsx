@@ -29,7 +29,7 @@ import {
   ActionFieldSource,
   ActionPanel,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/action-panel";
-import { type JSX, type ReactNode, useId, useState } from "react";
+import { type JSX, useId, useState } from "react";
 import { z } from "zod";
 
 import revokeEndpoints from "./[id]/definition";
@@ -73,11 +73,11 @@ function useKeyActionContext(): {
 export function ApiKeyCreationAction({
   canReview = true,
   onChanged,
-  renderSetup,
+  render,
 }: {
   canReview?: boolean;
   onChanged: () => void;
-  renderSetup?: (key: string) => ReactNode;
+  render?: (panel: JSX.Element, key: string | undefined) => JSX.Element;
 }): JSX.Element | null {
   const user = useWidgetUser();
   return user.isPublic ? null : (
@@ -86,7 +86,7 @@ export function ApiKeyCreationAction({
       ownerId={user.id}
       canReview={canReview}
       onChanged={onChanged}
-      renderSetup={renderSetup}
+      render={render}
     />
   );
 }
@@ -95,12 +95,12 @@ function BoundKeyCreation({
   ownerId,
   canReview,
   onChanged,
-  renderSetup,
+  render,
 }: {
   ownerId: string;
   canReview: boolean;
   onChanged: () => void;
-  renderSetup?: (key: string) => ReactNode;
+  render?: (panel: JSX.Element, key: string | undefined) => JSX.Element;
 }): JSX.Element {
   const { locale, logger, user, disabled, t, actionT } = useKeyActionContext();
   const nameId = useId();
@@ -197,7 +197,7 @@ function BoundKeyCreation({
     }
   };
 
-  return (
+  const panel = (
     <ActionPanel
       action={apiKeyCreateAction}
       locale={locale}
@@ -293,7 +293,6 @@ function BoundKeyCreation({
                 {t("widget.create")}
               </Button>
             )}
-            {secret && renderSetup?.(secret)}
           </>
         )
       }
@@ -382,6 +381,7 @@ function BoundKeyCreation({
       }
     />
   );
+  return render?.(panel, secret) ?? panel;
 }
 
 export function ApiKeyRevocationAction({
