@@ -11,6 +11,9 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "tabId",
   // Measured in the failing browser (browser-failure-evidence.ts)
   "browserFailureFacts",
+  "receivedScripts",
+  // What the server found when it compared them (release-file.ts)
+  "releaseFile",
   // React #185 render-loop monitor readings (render-loop-monitor.ts)
   "renderLoopCommitsLastSecond",
   "renderLoopPeakCommitsPerSecond",

@@ -101,6 +101,7 @@ const EVIDENCE_KEYS = [
   "extensionMarkers",
   // What the failing browser measured (browser-failure-evidence.ts)
   "browserFailureFacts",
+  "releaseFile",
   // The row's own browser
   "userAgent",
 ] as const;

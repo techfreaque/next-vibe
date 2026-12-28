@@ -2,7 +2,7 @@
  * What the user is watching or listening to on this page right now. A stale
  * tab (stale-build.ts) only reloads itself while nothing here is active: no
  * request or upload pending, no AI reply streaming, no audio or video playing
- * (the /create/speech tab is where people listen to their TTS output), no
+ * (the /media-studio/speech tab is where people listen to their TTS output), no
  * microphone recording or call.
  *
  * Work that has a clear start and end marks itself (markPageBusy, released

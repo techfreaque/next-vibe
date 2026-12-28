@@ -34,6 +34,16 @@ export const translations = {
       ok: {
         title: "Accepted",
       },
+      notice: {
+        title: "Notice for the person",
+      },
+      noticeClose: {
+        title: "Label of the close button",
+      },
+    },
+    changedFile: {
+      text: "Something on your network changed a file of this page, so part of it does not work. A content filter, antivirus program, VPN or ad blocker can do this. Turn it off for this site or use another network, then reload the page.",
+      close: "Close",
     },
     success: {
       title: "Logged",

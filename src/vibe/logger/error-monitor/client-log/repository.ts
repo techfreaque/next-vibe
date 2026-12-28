@@ -24,6 +24,7 @@ import {
   OUTCOME_REPORT_PREFIX,
 } from "../../operational-outcomes";
 import { parseDimensionedOutcome } from "../../outcome-dimension";
+import { parseReceivedScripts } from "../../received-scripts";
 import { securityClientIp } from "../../security-event";
 import type { EndpointLogger } from "../../types";
 import { recordOperationalOutcome } from "../operational-outcome-counter";
@@ -42,8 +43,10 @@ import {
   CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
   FOREIGN_SOURCE_FINGERPRINT_IGNORE_KEYS,
 } from "./fingerprint-keys";
+import { scopedTranslation } from "./i18n";
 import { isNetworkFailureReport, leadNetworkEvidence } from "./lead-network";
 import { clientOccurrenceEvidence } from "./occurrence-evidence";
+import { checkReleaseFiles } from "./release-file";
 import {
   edgeUploadReceipt,
   requestReceiptEvidence,
@@ -236,6 +239,14 @@ export class ClientLogRepository {
         ? await requestReceiptEvidence(data.metadata)
         : null;
     const stoppedRun = await stoppedRunEvidence(data.metadata);
+    // A script that did not parse: did this release's own bytes arrive?
+    const received = findString(data.metadata, "receivedScripts");
+    const releaseFiles = received
+      ? await checkReleaseFiles({
+          scripts: parseReceivedScripts(received),
+          pageBuildId: findString(data.metadata, "pageBuildId"),
+        })
+      : null;
     // Who hit it, from the verified JWT - ids and roles only, never PII.
     const metadata = [
       ...(data.metadata ?? []),
@@ -249,6 +260,7 @@ export class ClientLogRepository {
       ...(automatedClient ? [automatedClient] : []),
       ...(requestReceipt ? [requestReceipt] : []),
       ...(stoppedRun ? [stoppedRun] : []),
+      ...(releaseFiles ? [{ releaseFile: releaseFiles.releaseFile }] : []),
       ...(incompleteResponse ? [incompleteResponse] : []),
       ...(imageReceipt ? [{ imageResponseReceipt: imageReceipt }] : []),
       ...(scriptReceipt ? [{ scriptResponseReceipt: scriptReceipt }] : []),
@@ -296,6 +308,14 @@ export class ClientLogRepository {
       }
     }
 
+    if (releaseFiles?.changed) {
+      const { t } = scopedTranslation.scopedT(locale);
+      return success({
+        ok: true,
+        notice: t("post.changedFile.text"),
+        noticeClose: t("post.changedFile.close"),
+      });
+    }
     return success({ ok: true });
   }
 }

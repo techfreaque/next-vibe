@@ -65,8 +65,8 @@ import {
   CHUNK_RELOAD_KEY,
   CHUNK_RELOAD_WINDOW_MS,
 } from "./chunk-reload-policy";
-import { OperationalOutcome } from "./operational-outcomes";
 import { navigationDataEvidence } from "./navigation-data";
+import { OperationalOutcome } from "./operational-outcomes";
 import {
   chunkLoadDiagnostics,
   describeUrl,

@@ -37,6 +37,16 @@ export const translations: typeof enTranslations = {
       ok: {
         title: "Aceptado",
       },
+      notice: {
+        title: "Aviso para la persona",
+      },
+      noticeClose: {
+        title: "Texto del botón de cerrar",
+      },
+    },
+    changedFile: {
+      text: "Algo en tu red ha modificado un archivo de esta página y por eso una parte no funciona. Puede ser un filtro de contenido, un antivirus, una VPN o un bloqueador de anuncios. Desactívalo para este sitio o cambia de red y vuelve a cargar la página.",
+      close: "Cerrar",
     },
     success: {
       title: "Logged",

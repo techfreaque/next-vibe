@@ -97,6 +97,19 @@ export const { POST } = createEndpoint({
         label: "post.response.ok.title" as const,
         schema: z.boolean(),
       }),
+      // For the person whose page broke: the server found that a file of the
+      // page did not arrive as we sent it (release-file.ts).
+      notice: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.notice.title" as const,
+        schema: z.string().optional(),
+      }),
+      noticeClose: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.noticeClose.title" as const,
+        hidden: true,
+        schema: z.string().optional(),
+      }),
     },
   }),
 

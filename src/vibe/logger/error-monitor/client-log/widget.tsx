@@ -54,7 +54,7 @@ export function ClientErrorReportWidget({
         <ResultBanner
           variant="success"
           title={t("post.success.title")}
-          message={t("post.success.description")}
+          message={data.notice ?? t("post.success.description")}
         />
       )}
     </WidgetShell>
