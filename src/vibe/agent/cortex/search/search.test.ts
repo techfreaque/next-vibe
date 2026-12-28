@@ -1018,6 +1018,46 @@ describe("Cortex Search E2E", () => {
           ],
         ]),
       );
+
+      const upload = written.find(
+        (row) => row.path.startsWith("/uploads/") && row.path.includes(chat.id),
+      );
+      if (!upload) {
+        expect.unreachable("no indexed upload");
+      }
+      const stalePath = upload.path.replace(/\.md$/, "-removed.md");
+      for (const { path, deletedChatCount, missingListedUploadCount } of [
+        {
+          path: stalePath,
+          deletedChatCount: 0,
+          missingListedUploadCount: 1,
+        },
+        {
+          path: stalePath.replace(chat.id, crypto.randomUUID()),
+          deletedChatCount: 1,
+          missingListedUploadCount: 0,
+        },
+      ]) {
+        errors.mockClear();
+        await db.update(cortexNodes).set({ path }).where(eq(cortexNodes.id, upload.id));
+        expect(await find()).toEqual(
+          kinds.filter((_, index) => index !== 0 && index !== 4 && index !== 6),
+        );
+        expect(errors.mock.calls).toContainEqual([
+          "Cortex search dropped a hit that no listing shows",
+          {
+            root: "uploads",
+            dropped: 1,
+            refusalDetail: {
+              invalidUploadPathCount: 0,
+              deletedChatCount,
+              otherOwnerCount: 0,
+              incognitoChatCount: 0,
+              missingListedUploadCount,
+            },
+          },
+        ]);
+      }
     },
     SEARCH_TIMEOUT,
   );

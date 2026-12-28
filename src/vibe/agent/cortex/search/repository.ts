@@ -6,7 +6,10 @@ import "server-only";
  * Falls back to FTS-only when embeddings are unavailable.
  */
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -16,9 +19,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, supportsAdvancedSql } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
+import { chatThreads } from "../../chat/db";
 import { isUuid } from "../../chat/slugify";
 import { cortexCoverage } from "../_shared/read-ledger";
 import { stripFrontmatter, truncateContent } from "../_shared/text-utils";
@@ -499,6 +504,9 @@ async function reportUnlisted(
     logger.error("Cortex search dropped a hit that no listing shows", {
       root,
       dropped: dropped.length,
+      ...(root === "uploads" && {
+        refusalDetail: await describeUnlistedUploads(userId, dropped),
+      }),
       ...(root === "skills" && {
         refusalDetail: {
           legacyDefaultCount: dropped.filter(({ path }) =>
@@ -519,6 +527,60 @@ async function reportUnlisted(
 }
 
 const UUID_LENGTH = 36;
+
+/** Separate stale index rows from a live chat's upload missing from its listing. */
+async function describeUnlistedUploads(
+  userId: string,
+  rows: readonly { path: string }[],
+): Promise<LoggerMetadata> {
+  const threadIds = rows.map(({ path }) =>
+    uploadKey(path)?.slice(0, UUID_LENGTH),
+  );
+  const validIds = [...new Set(threadIds.filter((id) => id !== undefined))];
+  const counts = {
+    invalidUploadPathCount: rows.length - threadIds.filter(Boolean).length,
+    deletedChatCount: 0,
+    otherOwnerCount: 0,
+    incognitoChatCount: 0,
+    missingListedUploadCount: 0,
+  };
+  if (validIds.length === 0) {
+    return counts;
+  }
+  const chats = await db
+    .select({
+      id: chatThreads.id,
+      owned: sql<boolean>`coalesce(${chatThreads.userId} = ${userId}::uuid, false)`,
+      incognito: sql<boolean>`${chatThreads.rootFolderId} = ${DefaultFolderId.INCOGNITO}`,
+    })
+    .from(chatThreads)
+    .where(inArray(chatThreads.id, validIds))
+    .catch((error: Error) => ({ failure: databaseFailureDiagnostics(error) }));
+  if ("failure" in chats) {
+    return {
+      invalidUploadPathCount: counts.invalidUploadPathCount,
+      sourceLookupFailed: true,
+      ...chats.failure,
+    };
+  }
+  const byId = new Map(chats.map((chat) => [chat.id, chat]));
+  for (const id of threadIds) {
+    if (id === undefined) {
+      continue;
+    }
+    const chat = byId.get(id);
+    if (!chat) {
+      counts.deletedChatCount += 1;
+    } else if (!chat.owned) {
+      counts.otherOwnerCount += 1;
+    } else if (chat.incognito) {
+      counts.incognitoChatCount += 1;
+    } else {
+      counts.missingListedUploadCount += 1;
+    }
+  }
+  return counts;
+}
 
 /**
  * What stays the same when a chat is renamed or moved to another folder: the
