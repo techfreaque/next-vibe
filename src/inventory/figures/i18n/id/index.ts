@@ -1,0 +1,98 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    inventory: "Inventaris",
+  },
+  get: {
+    title: "Angka inventaris",
+    titleShort: "Angka",
+    description:
+      "Produk yang tersedia, menipis atau habis, transfer dan gudang, sebagai angka untuk dasbor.",
+    fields: {
+      companyId: {
+        label: "Perusahaan",
+        description: "Perusahaan yang data pembayarannya ingin ditampilkan",
+      },
+      range: "Periode",
+      figures: "Hanya angka ini",
+    },
+    figures: {
+      productsInStock: {
+        label: "Tersedia",
+      },
+      productsOutOfStock: {
+        label: "Stok habis",
+      },
+      productsLowOnStock: {
+        label: "Stok menipis",
+      },
+      transfersInTransit: {
+        label: "Transfer dalam perjalanan",
+      },
+      warehouses: {
+        label: "Gudang",
+      },
+      stockToWatch: {
+        label: "Stok perlu perhatian",
+      },
+    },
+    columns: {
+      product: "Produk",
+      warehouse: "Gudang",
+      available: "Tersedia",
+    },
+    unnamedProduct: "Produk tanpa nama",
+    actions: {
+      newOrder: "Pesanan pembelian baru",
+    },
+    links: {
+      stock: "Level stok",
+      transfers: "Transfer",
+      warehouses: "Gudang",
+      reorder: "Yang perlu dipesan ulang",
+    },
+    errors: {
+      validation: {
+        title: "Kesalahan validasi",
+        description: "Parameter permintaan tidak valid",
+      },
+      network: {
+        title: "Gangguan jaringan",
+        description: "Gangguan koneksi jaringan",
+      },
+      unauthorized: {
+        title: "Perlu masuk",
+        description: "Perlu autentikasi",
+      },
+      forbidden: {
+        title: "Akses ditolak",
+        description: "Hanya anggota perusahaan ini yang dapat mengaksesnya",
+      },
+      notFound: {
+        title: "Tidak ditemukan",
+        description: "Perusahaan tidak ditemukan",
+      },
+      server: {
+        title: "Kesalahan server",
+        description: "Terjadi kesalahan internal server",
+      },
+      unknown: {
+        title: "Kesalahan tak dikenal",
+        description: "Terjadi kesalahan tak dikenal",
+      },
+      unsavedChanges: {
+        title: "Perubahan belum disimpan",
+        description: "Ada perubahan yang belum disimpan",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Terjadi konflik",
+      },
+    },
+    success: {
+      title: "Berhasil",
+      description: "Data dasbor dimuat",
+    },
+  },
+};

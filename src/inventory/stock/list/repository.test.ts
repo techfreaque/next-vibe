@@ -78,20 +78,24 @@ test("stock list scopes warehouse, product names and currency and preserves deci
     search.success && search.data.stockLevels.map((row) => row.stockStatus),
   ).toEqual([StockStatus.IN_STOCK]);
 });
-test("dashboard counts a product only once across warehouses and subtracts reservations", async () => {
-  const { InventoryDashboardRepository } =
-    await import("../../dashboard/repository");
-  const result = await InventoryDashboardRepository.getDashboard(
+test("the figures count a product only once across warehouses and subtracts reservations", async () => {
+  const { InventoryFiguresRepository } =
+    await import("../../figures/repository");
+  const result = await InventoryFiguresRepository.read(
     actor,
     { companyId: company },
     logger,
+    defaultLocale,
   );
-  expect(result.success && result.data).toMatchObject({
-    inStockCount: 1,
-    outOfStockCount: 1,
-    lowStockCount: 1,
-    pendingTransferCount: 0,
-    warehouseCount: 2,
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      productsInStock: { current: { value: 1 } },
+      productsOutOfStock: { current: { value: 1 } },
+      productsLowOnStock: { current: { value: 1 } },
+      transfersInTransit: { current: { value: 0 } },
+      warehouses: { current: { value: 2 } },
+      stockToWatch: { filteredTotal: 2 },
+    },
   });
-  expect(result.success && result.data.attention?.length).toBe(2);
 });

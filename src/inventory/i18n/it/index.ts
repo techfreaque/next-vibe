@@ -1285,84 +1285,9 @@ export const translations: typeof enTranslations = {
   },
 
   // Inventory Dashboard
-  dashboard: {
-    get: {
-      title: "Panoramica dell'inventario",
-      titleShort: "Panoramica",
-      description:
-        "snapshot dal vivo della salute delle scorte, dei trasferimenti in sospeso e dei conteggi di magazzino.",
-      widget: {
-        navStockLevelsHint: "Quantità, valore e punti di riordino",
-        navTransfersHint: "In transito: {{count}}",
-        navWarehousesHint: "Sedi: {{count}}",
-        noWarehouses: "Nessun magazzino",
-        noWarehousesHint: "Crea un magazzino per ricevere e spostare merce.",
-        kpiInStock: "In stock",
-        kpiOutOfStock: "Fuori dal magazzino",
-        kpiLowStock: "Basso stock",
-        kpiWarehouses: "Magazzini",
-        attention: "Scorte da controllare",
-        noAttention: "Nessun articolo da riordinare.",
-        newPurchaseOrder: "Nuovo ordine",
-        kpiTransfersInTransit: "Trasferimenti in transito",
-        alertOutOfStock: "Prodotto {{count}} esaurito",
-        alertOutOfStockPlural: "Prodotti {{count}} esauriti",
-        navStockLevels: "Livelli di stock",
-        navTransfers: "Trasferimenti",
-        navWarehouses: "Magazzini",
-        loading: "Caricamento…",
-        pendingTransfers: "Trasferimento {{count}} in transito",
-        pendingTransfersPlural: "Trasferimenti {{count}} in transito",
-        openReorder: "Da riordinare",
-      },
-      companyId: {
-        label: "Società",
-        description:
-          "Società per mostrare le statistiche di inventario per (opzionale)",
-      },
-      errors: {
-        validation: {
-          title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
-        },
-        unauthorized: {
-          title: "Non firmata",
-          description: "Accedi per visualizzare la panoramica dell'inventario",
-        },
-        forbidden: {
-          title: "Accesso negato",
-          description: "Nessun accesso a questa azienda",
-        },
-        conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
-        server: {
-          title: "Errore del server",
-          description: "Non caricare la panoramica dell'inventario",
-        },
-        unknown: {
-          title: "Errore sconosciuto",
-          description: "Si è verificato un errore imprevisto",
-        },
-        network: {
-          title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
-        },
-        notFound: { title: "Non trovato", description: "Società non trovata" },
-        unsavedChanges: {
-          title: "Modifiche non salvate",
-          description: "Hai modifiche non salvate",
-        },
-      },
-      success: {
-        title: "Dashboard Caricato",
-        description: "Panoramica dell'inventario recuperato",
-      },
-      response: {
-        inStockCount: "In stock",
-        outOfStockCount: "Fuori dal magazzino",
-        lowStockCount: "Basso stock",
-        pendingTransferCount: "Trasferimenti",
-        warehouseCount: "Magazzini",
-      },
-    },
+  company: {
+    label: "Società",
+    description:
+      "Società per mostrare le statistiche di inventario per (opzionale)",
   },
 };

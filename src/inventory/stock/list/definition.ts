@@ -44,8 +44,8 @@ const fields = customWidgetObject({
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
-      label: "dashboard.get.companyId.label",
-      description: "dashboard.get.companyId.description",
+      label: "company.label",
+      description: "company.description",
       schema: z.uuid().optional(),
       listEndpoint: async () =>
         (await import("@/companies/list/definition")).default.GET,
@@ -90,7 +90,7 @@ const fields = customWidgetObject({
 
     selectedCompanyId: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
-      label: "dashboard.get.companyId.label",
+      label: "company.label",
       hidden: true,
       schema: z.uuid().nullable(),
     }),
@@ -173,7 +173,7 @@ const fields = customWidgetObject({
           }),
           companyId: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            label: "dashboard.get.companyId.label",
+            label: "company.label",
             hidden: true,
             schema: z.uuid(),
           }),

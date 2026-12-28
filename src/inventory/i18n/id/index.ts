@@ -1287,89 +1287,9 @@ export const translations: typeof enTranslations = {
   },
 
   // Inventory Dashboard
-  dashboard: {
-    get: {
-      title: "Ringkasan inventaris",
-      titleShort: "Ringkasan",
-      description:
-        "Gambaran langsung kondisi stok, transfer tertunda, dan jumlah gudang.",
-      widget: {
-        noWarehousesHint:
-          "Buat gudang untuk mulai menerima dan memindahkan stok.",
-        navStockLevelsHint: "Jumlah, nilai, dan batas pesan ulang",
-        navTransfersHint: "Dalam pengiriman: {{count}}",
-        navWarehousesHint: "Lokasi: {{count}}",
-        noWarehouses: "Belum ada gudang",
-        kpiInStock: "Tersedia",
-        kpiOutOfStock: "Stok habis",
-        kpiLowStock: "Stok menipis",
-        kpiWarehouses: "Gudang",
-        attention: "Stok perlu perhatian",
-        noAttention: "Semua produk masih di atas batas stok minimum.",
-        newPurchaseOrder: "Pesanan pembelian baru",
-        kpiTransfersInTransit: "Transfer dalam pengiriman",
-        alertOutOfStock: "{{count}} produk habis",
-        alertOutOfStockPlural: "{{count}} produk habis",
-        navStockLevels: "Level stok",
-        navTransfers: "Transfer",
-        navWarehouses: "Gudang",
-        loading: "Memuat…",
-        pendingTransfers: "{{count}} transfer dalam pengiriman",
-        pendingTransfersPlural: "{{count}} transfer dalam pengiriman",
-        openReorder: "Yang perlu dipesan ulang",
-      },
-      companyId: {
-        label: "Perusahaan",
-        description:
-          "Perusahaan yang statistik inventarisnya ditampilkan (opsional)",
-      },
-      errors: {
-        validation: {
-          title: "Kesalahan validasi",
-          description: "Periksa kolom yang wajib diisi",
-        },
-        unauthorized: {
-          title: "Belum masuk",
-          description:
-            "Masuk terlebih dahulu untuk melihat ringkasan inventaris",
-        },
-        forbidden: {
-          title: "Akses ditolak",
-          description: "Tidak ada akses ke perusahaan ini",
-        },
-        conflict: { title: "Konflik", description: "Terjadi konflik data" },
-        server: {
-          title: "Kesalahan server",
-          description: "Gagal memuat ringkasan inventaris",
-        },
-        unknown: {
-          title: "Kesalahan tidak diketahui",
-          description: "Terjadi kesalahan yang tidak terduga",
-        },
-        network: {
-          title: "Kesalahan jaringan",
-          description: "Periksa koneksi Anda lalu coba lagi",
-        },
-        notFound: {
-          title: "Tidak ditemukan",
-          description: "Perusahaan tidak ditemukan",
-        },
-        unsavedChanges: {
-          title: "Perubahan belum disimpan",
-          description: "Ada perubahan yang belum disimpan",
-        },
-      },
-      success: {
-        title: "Ringkasan dimuat",
-        description: "Ringkasan inventaris berhasil dimuat",
-      },
-      response: {
-        inStockCount: "Tersedia",
-        outOfStockCount: "Stok habis",
-        lowStockCount: "Stok menipis",
-        pendingTransferCount: "Transfer tertunda",
-        warehouseCount: "Gudang",
-      },
-    },
+  company: {
+    label: "Perusahaan",
+    description:
+      "Perusahaan yang statistik inventarisnya ditampilkan (opsional)",
   },
 };

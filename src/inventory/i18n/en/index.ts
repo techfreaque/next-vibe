@@ -1253,84 +1253,8 @@ export const translations = {
   },
 
   // Inventory Dashboard
-  dashboard: {
-    get: {
-      title: "Inventory overview",
-      titleShort: "Overview",
-      description:
-        "Live snapshot of stock health, pending transfers, and warehouse counts.",
-      widget: {
-        noWarehousesHint:
-          "Create a warehouse to start receiving and moving stock.",
-        navStockLevelsHint: "Quantities, value and reorder points",
-        navTransfersHint: "In transit: {{count}}",
-        navWarehousesHint: "Locations: {{count}}",
-        noWarehouses: "No warehouses yet",
-        kpiInStock: "In stock",
-        kpiOutOfStock: "Out of stock",
-        kpiLowStock: "Low stock",
-        kpiWarehouses: "Warehouses",
-        attention: "Stock needing attention",
-        noAttention: "No items are below their stock threshold.",
-        newPurchaseOrder: "New purchase order",
-        kpiTransfersInTransit: "Transfers in transit",
-        alertOutOfStock: "{{count}} product out of stock",
-        alertOutOfStockPlural: "{{count}} products out of stock",
-        navStockLevels: "Stock levels",
-        navTransfers: "Transfers",
-        navWarehouses: "Warehouses",
-        loading: "Loading…",
-        pendingTransfers: "{{count}} transfer in transit",
-        pendingTransfersPlural: "{{count}} transfers in transit",
-        openReorder: "What to reorder",
-      },
-      companyId: {
-        label: "Company",
-        description: "Company to show inventory stats for (optional)",
-      },
-      errors: {
-        validation: {
-          title: "Validation error",
-          description: "Check required fields",
-        },
-        unauthorized: {
-          title: "Not signed in",
-          description: "Sign in to view inventory overview",
-        },
-        forbidden: {
-          title: "Access denied",
-          description: "No access to this company",
-        },
-        conflict: { title: "Conflict", description: "Data conflict" },
-        server: {
-          title: "Server error",
-          description: "Failed to load inventory overview",
-        },
-        unknown: {
-          title: "Unknown error",
-          description: "An unexpected error occurred",
-        },
-        network: {
-          title: "Network error",
-          description: "Check your connection and try again",
-        },
-        notFound: { title: "Not found", description: "Company not found" },
-        unsavedChanges: {
-          title: "Unsaved changes",
-          description: "You have unsaved changes",
-        },
-      },
-      success: {
-        title: "Dashboard loaded",
-        description: "Inventory overview retrieved",
-      },
-      response: {
-        inStockCount: "In stock",
-        outOfStockCount: "Out of stock",
-        lowStockCount: "Low stock",
-        pendingTransferCount: "Pending transfers",
-        warehouseCount: "Warehouses",
-      },
-    },
+  company: {
+    label: "Company",
+    description: "Company to show inventory stats for (optional)",
   },
 };

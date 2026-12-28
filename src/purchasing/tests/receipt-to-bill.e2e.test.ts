@@ -19,7 +19,7 @@ import {
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import inventoryDashboard from "@/inventory/dashboard/definition";
 import { stockLevels, stockMovements, warehouses } from "@/inventory/db";
-import { scopedTranslation as inventoryTranslation } from "@/inventory/i18n";
+import { scopedTranslation as inventoryTranslation } from "@/inventory/figures/i18n";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 import { catalogProducts } from "@/products/db";
@@ -213,7 +213,7 @@ describe("Purchasing receipt and supplier bill", () => {
       };
       const visitInventory = async (low: number): Promise<void> => {
         const quantity = page
-          .getByText(inventoryT("dashboard.get.widget.kpiInStock"), {
+          .getByText(inventoryT("get.figures.productsInStock.label"), {
             exact: true,
           })
           .locator("../following-sibling::*[1]")
@@ -224,7 +224,7 @@ describe("Purchasing receipt and supplier bill", () => {
           () => quantity.waitFor(),
         );
         await page
-          .getByText(inventoryT("dashboard.get.widget.kpiLowStock"), {
+          .getByText(inventoryT("get.figures.productsLowOnStock.label"), {
             exact: true,
           })
           .locator("../following-sibling::*[1]")
@@ -325,7 +325,7 @@ describe("Purchasing receipt and supplier bill", () => {
       await page
         .locator("#admin-tool-inventory-dashboard")
         .getByRole("button", {
-          name: inventoryT("dashboard.get.widget.navStockLevels"),
+          name: inventoryT("get.links.stock"),
           exact: true,
         })
         .click();

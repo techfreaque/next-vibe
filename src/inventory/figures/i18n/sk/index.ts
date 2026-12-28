@@ -1,0 +1,98 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    inventory: "Skladové hospodárstvo",
+  },
+  get: {
+    title: "Čísla skladu",
+    titleShort: "Čísla",
+    description:
+      "Produkty na sklade, dochádzajúce a vypredané, presuny a sklady ako čísla pre prehľady.",
+    fields: {
+      companyId: {
+        label: "Firma",
+        description: "Firma, ktorej údaje sa zobrazia v prehľade",
+      },
+      range: "Obdobie",
+      figures: "Len tieto čísla",
+    },
+    figures: {
+      productsInStock: {
+        label: "Na sklade",
+      },
+      productsOutOfStock: {
+        label: "Vypredané",
+      },
+      productsLowOnStock: {
+        label: "Nízka zásoba",
+      },
+      transfersInTransit: {
+        label: "Presuny na ceste",
+      },
+      warehouses: {
+        label: "Sklady",
+      },
+      stockToWatch: {
+        label: "Zásoby na doplnenie",
+      },
+    },
+    columns: {
+      product: "Produkt",
+      warehouse: "Sklad",
+      available: "Dostupné",
+    },
+    unnamedProduct: "Produkt bez názvu",
+    actions: {
+      newOrder: "Nová nákupná objednávka",
+    },
+    links: {
+      stock: "Stav zásob",
+      transfers: "Presuny",
+      warehouses: "Sklady",
+      reorder: "Čo doobjednať",
+    },
+    errors: {
+      validation: {
+        title: "Neplatné údaje",
+        description: "Neplatné parametre požiadavky",
+      },
+      network: {
+        title: "Chyba siete",
+        description: "Chyba sieťového pripojenia",
+      },
+      unauthorized: {
+        title: "Vyžaduje sa prihlásenie",
+        description: "Prihláste sa.",
+      },
+      forbidden: {
+        title: "Prístup zamietnutý",
+        description: "Musíte byť členom tejto firmy.",
+      },
+      notFound: {
+        title: "Nenašlo sa",
+        description: "Firma sa nenašla",
+      },
+      server: {
+        title: "Chyba servera",
+        description: "Nastala interná chyba servera.",
+      },
+      unknown: {
+        title: "Neznáma chyba",
+        description: "Nastala neznáma chyba.",
+      },
+      unsavedChanges: {
+        title: "Neuložené zmeny",
+        description: "Máte neuložené zmeny.",
+      },
+      conflict: {
+        title: "Konflikt",
+        description: "Údaje sa medzičasom zmenili.",
+      },
+    },
+    success: {
+      title: "Úspech",
+      description: "Údaje prehľadu boli načítané.",
+    },
+  },
+};

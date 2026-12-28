@@ -1,0 +1,98 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    inventory: "Inventario",
+  },
+  get: {
+    title: "Cifre del magazzino",
+    titleShort: "Cifre",
+    description:
+      "Prodotti disponibili, in esaurimento o esauriti, trasferimenti e magazzini, come cifre per i pannelli.",
+    fields: {
+      companyId: {
+        label: "Azienda",
+        description: "La società per mostrare i dati del cruscotto per",
+      },
+      range: "Periodo",
+      figures: "Solo questi dati",
+    },
+    figures: {
+      productsInStock: {
+        label: "Disponibili",
+      },
+      productsOutOfStock: {
+        label: "Esauriti",
+      },
+      productsLowOnStock: {
+        label: "Scorte basse",
+      },
+      transfersInTransit: {
+        label: "Trasferimenti in transito",
+      },
+      warehouses: {
+        label: "Magazzini",
+      },
+      stockToWatch: {
+        label: "Scorte da controllare",
+      },
+    },
+    columns: {
+      product: "Prodotto",
+      warehouse: "Magazzino",
+      available: "Disponibile",
+    },
+    unnamedProduct: "Prodotto senza nome",
+    actions: {
+      newOrder: "Nuovo ordine di acquisto",
+    },
+    links: {
+      stock: "Livelli delle scorte",
+      transfers: "Trasferimenti",
+      warehouses: "Magazzini",
+      reorder: "Da riordinare",
+    },
+    errors: {
+      validation: {
+        title: "Errore di convalida",
+        description: "Parametri della richiesta non validi",
+      },
+      network: {
+        title: "Errore di rete",
+        description: "Errore di connessione di rete",
+      },
+      unauthorized: {
+        title: "Autenticazione richiesta",
+        description: "Accedi per continuare",
+      },
+      forbidden: {
+        title: "Accesso negato",
+        description: "Deve essere un membro di questa azienda",
+      },
+      notFound: {
+        title: "Non trovato",
+        description: "Società non trovata",
+      },
+      server: {
+        title: "Errore del server",
+        description: "Si è verificato un errore interno del server",
+      },
+      unknown: {
+        title: "Errore sconosciuto",
+        description: "Si è verificato un errore sconosciuto",
+      },
+      unsavedChanges: {
+        title: "Modifiche non salvate",
+        description: "Ci sono cambiamenti non rilevati",
+      },
+      conflict: {
+        title: "Conflitto",
+        description: "Si è verificato un conflitto",
+      },
+    },
+    success: {
+      title: "Operazione riuscita",
+      description: "Dati di Dashboard caricato",
+    },
+  },
+};

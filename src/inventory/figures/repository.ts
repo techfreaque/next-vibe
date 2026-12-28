@@ -1,0 +1,298 @@
+/**
+ * Reads the inventory figures of one company. Only the figures asked for are
+ * queried, so a dashboard pays for what it shows.
+ */
+
+import "server-only";
+
+import { and, asc, count, eq, isNull, or, type SQL, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import {
+  countFigure,
+  textColumn,
+  wantsFigure,
+} from "next-vibe/dataflow/dashboard/figures";
+import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { CompanyMemberRole } from "@/companies/enum";
+import { CompanyAuthRepository } from "@/companies/repository";
+import { catalogProducts } from "@/products/db";
+
+import { stockLevels, warehouses, warehouseTransfers } from "../db";
+import { StockStatus, TransferStatus } from "../enum";
+import { INVENTORY_REPLENISHMENT_ALIAS } from "../replenishment/constants";
+import { INVENTORY_STOCK_ALIAS } from "../stock/list/constants";
+import { DEFAULT_LOW_STOCK_THRESHOLD } from "../stock/list/threshold";
+import { INVENTORY_TRANSFERS_ALIAS } from "../transfer/list/constants";
+import { INVENTORY_WAREHOUSES_ALIAS } from "../warehouse/list/constants";
+import type {
+  InventoryFiguresRequestOutput,
+  InventoryFiguresResponseOutput,
+} from "./definition";
+import { type InventoryFiguresT, scopedTranslation } from "./i18n";
+
+const WATCH_LIMIT = 8;
+
+interface Scope {
+  companyId: string;
+  userId: string;
+  canWrite: boolean;
+  t: InventoryFiguresT;
+}
+
+type Figures = InventoryFiguresResponseOutput;
+
+/** What can still be sold from one warehouse. */
+const available = sql`${stockLevels.quantityOnHand} - ${stockLevels.quantityReserved}`;
+/** At its reorder point, or below the usual minimum when it has none. */
+const isLow = sql`(case when ${stockLevels.reorderPoint} is null then ${available} < ${DEFAULT_LOW_STOCK_THRESHOLD} else ${available} <= ${stockLevels.reorderPoint} end)`;
+
+export class InventoryFiguresRepository {
+  static async read(
+    userId: string,
+    data: InventoryFiguresRequestOutput,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<Figures>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const access = await CompanyAuthRepository.openCompany(
+      userId,
+      data.companyId,
+      logger,
+      locale,
+    );
+    if (!access.success) {
+      return access;
+    }
+    if (!access.data) {
+      return success({});
+    }
+    const { companyId, role } = access.data;
+    const wants = (...names: (keyof Figures)[]): boolean =>
+      wantsFigure(data.figures, ...names);
+    const scope: Scope = {
+      companyId,
+      userId,
+      canWrite: role !== CompanyMemberRole.VIEWER,
+      t,
+    };
+    try {
+      const [products, transfersInTransit, warehouseCount, stockToWatch] =
+        await Promise.all([
+          wants("productsInStock", "productsOutOfStock", "productsLowOnStock")
+            ? readProducts(scope)
+            : {},
+          wants("transfersInTransit") ? readTransfers(scope) : undefined,
+          wants("warehouses") ? readWarehouses(scope) : undefined,
+          wants("stockToWatch") ? readStockToWatch(scope) : undefined,
+        ]);
+      return success({
+        ...products,
+        transfersInTransit,
+        warehouses: warehouseCount,
+        stockToWatch,
+      });
+    } catch (error) {
+      logger.error("Failed to read inventory figures", parseError(error));
+      return fail({
+        message: t("get.errors.server.title"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+}
+
+function activeWarehouses(companyId: string): SQL | undefined {
+  return and(
+    eq(warehouses.companyId, companyId),
+    eq(warehouses.isActive, true),
+  );
+}
+
+function stockLink({ companyId, t }: Scope, status: string): SenseLink {
+  return {
+    tool: INVENTORY_STOCK_ALIAS,
+    label: t("get.links.stock"),
+    data: { companyId, status },
+  };
+}
+
+/** Counts a product once, however many warehouses hold it. */
+async function readProducts(
+  scope: Scope,
+): Promise<
+  Pick<Figures, "productsInStock" | "productsOutOfStock" | "productsLowOnStock">
+> {
+  const products = db
+    .select({
+      available: sql<string>`sum(${available})`.as("available"),
+      low: sql<boolean>`bool_or(${isLow})`.as("low"),
+    })
+    .from(stockLevels)
+    .innerJoin(warehouses, eq(warehouses.id, stockLevels.warehouseId))
+    .where(activeWarehouses(scope.companyId))
+    .groupBy(stockLevels.productId)
+    .as("product_totals");
+  const [row] = await db
+    .select({
+      inStock: sql`count(*) filter (where ${products.available} > 0)`.mapWith(
+        Number,
+      ),
+      out: sql`count(*) filter (where ${products.available} <= 0)`.mapWith(
+        Number,
+      ),
+      low: sql`count(*) filter (where ${products.available} > 0 and ${products.low})`.mapWith(
+        Number,
+      ),
+    })
+    .from(products);
+  return {
+    productsInStock: countFigure(row?.inStock ?? 0, {
+      link: stockLink(scope, StockStatus.IN_STOCK),
+    }),
+    productsOutOfStock: countFigure(row?.out ?? 0, {
+      link: stockLink(scope, StockStatus.OUT),
+    }),
+    productsLowOnStock: countFigure(row?.low ?? 0, {
+      link: stockLink(scope, StockStatus.LOW),
+    }),
+  };
+}
+
+async function readTransfers({
+  companyId,
+  t,
+}: Scope): Promise<Figures["transfersInTransit"]> {
+  const [row] = await db
+    .select({ count: count() })
+    .from(warehouseTransfers)
+    .where(
+      and(
+        eq(warehouseTransfers.companyId, companyId),
+        eq(warehouseTransfers.status, TransferStatus.IN_TRANSIT),
+      ),
+    );
+  return countFigure(row?.count ?? 0, {
+    link: {
+      tool: INVENTORY_TRANSFERS_ALIAS,
+      label: t("get.links.transfers"),
+      data: { companyId, status: TransferStatus.IN_TRANSIT },
+    },
+  });
+}
+
+async function readWarehouses({
+  companyId,
+  t,
+}: Scope): Promise<Figures["warehouses"]> {
+  const [row] = await db
+    .select({ count: count() })
+    .from(warehouses)
+    .where(activeWarehouses(companyId));
+  return countFigure(row?.count ?? 0, {
+    link: {
+      tool: INVENTORY_WAREHOUSES_ALIAS,
+      label: t("get.links.warehouses"),
+      data: { companyId },
+    },
+  });
+}
+
+/** Sold out or low per warehouse, the emptiest first. */
+async function readStockToWatch({
+  companyId,
+  userId,
+  canWrite,
+  t,
+}: Scope): Promise<Figures["stockToWatch"]> {
+  const rows = await db
+    .select({
+      id: stockLevels.id,
+      warehouseId: warehouses.id,
+      warehouse: warehouses.name,
+      productId: stockLevels.productId,
+      product: catalogProducts.name,
+      available: sql`${available}`.mapWith(Number),
+      total: sql`count(*) over ()`.mapWith(Number),
+    })
+    .from(stockLevels)
+    .innerJoin(warehouses, eq(warehouses.id, stockLevels.warehouseId))
+    .leftJoin(
+      catalogProducts,
+      and(
+        eq(catalogProducts.id, stockLevels.productId),
+        or(
+          eq(catalogProducts.companyId, warehouses.companyId),
+          and(
+            isNull(catalogProducts.companyId),
+            eq(catalogProducts.ownerUserId, userId),
+          ),
+        ),
+      ),
+    )
+    .where(and(activeWarehouses(companyId), or(sql`${available} <= 0`, isLow)))
+    .orderBy(asc(available), asc(catalogProducts.name), asc(stockLevels.id))
+    .limit(WATCH_LIMIT);
+  return {
+    kind: "records",
+    columns: [
+      textColumn("product", t("get.columns.product")),
+      textColumn("warehouse", t("get.columns.warehouse")),
+      {
+        id: "available",
+        type: "number",
+        nullable: true,
+        label: t("get.columns.available"),
+      },
+    ],
+    filteredTotal: rows[0]?.total ?? 0,
+    nextCursor: null,
+    link: {
+      tool: INVENTORY_REPLENISHMENT_ALIAS,
+      label: t("get.links.reorder"),
+      data: { companyId },
+    },
+    rows: rows.map((row) => ({
+      key: row.id,
+      cells: {
+        product: row.product ?? t("get.unnamedProduct"),
+        warehouse: row.warehouse,
+        available: row.available,
+      },
+      ...(canWrite
+        ? {
+            actions: [
+              {
+                tool: "purchasing_order_create_POST",
+                label: t("get.actions.newOrder"),
+                data: {
+                  companyId,
+                  deliveryWarehouseId: row.warehouseId,
+                  ...(row.product
+                    ? {
+                        lines: [
+                          {
+                            productId: row.productId,
+                            description: row.product,
+                            quantity: 1,
+                          },
+                        ],
+                      }
+                    : {}),
+                },
+              },
+            ],
+          }
+        : {}),
+    })),
+  };
+}

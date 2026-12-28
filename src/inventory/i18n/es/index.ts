@@ -668,8 +668,8 @@ export const translations: typeof enTranslations = {
   // Stock receive
   stockReceive: {
     post: {
-      title: "Recibir acciones",
-      titleShort: "Recibir acciones",
+      title: "Recibir existencias",
+      titleShort: "Recibir existencias",
       description: "Ha llegado mercancía. Indique cuántas unidades y su coste.",
       widget: {
         backToStock: "Volver a la acción",
@@ -1291,87 +1291,9 @@ export const translations: typeof enTranslations = {
   },
 
   // Inventory Dashboard
-  dashboard: {
-    get: {
-      title: "Resumen de inventario",
-      titleShort: "Sinopsis",
-      description:
-        "instantánea en vivo de la salud de stock, transferencias pendientes y conteos de almacén.",
-      widget: {
-        navStockLevelsHint: "Cantidades, valor y puntos de pedido",
-        navTransfersHint: "En tránsito: {{count}}",
-        navWarehousesHint: "Ubicaciones: {{count}}",
-        noWarehouses: "Aún no hay almacenes",
-        noWarehousesHint: "Crea un almacén para recibir y mover existencias.",
-        kpiInStock: "En stock",
-        kpiOutOfStock: "Existencias",
-        kpiLowStock: "Stock bajo",
-        kpiWarehouses: "Almacenes",
-        attention: "Existencias que requieren atención",
-        noAttention: "Ningún artículo necesita reposición.",
-        newPurchaseOrder: "Nuevo pedido",
-        kpiTransfersInTransit: "Traslados en tránsito",
-        alertOutOfStock: "Producto {{count}} fuera de stock",
-        alertOutOfStockPlural: "Productos {{count}} fuera de stock",
-        navStockLevels: "Niveles de existencias",
-        navTransfers: "Transferencias",
-        navWarehouses: "Almacenes",
-        loading: "Cargando…",
-        pendingTransfers: "Transferencia {{count}} en tránsito",
-        pendingTransfersPlural: "Transferencias {{count}} en tránsito",
-        openReorder: "Qué reponer",
-      },
-      companyId: {
-        label: "Empresa",
-        description:
-          "Empresa para mostrar estadísticas de inventario para (opcional)",
-      },
-      errors: {
-        validation: {
-          title: "Error de validación",
-          description: "Comprobación de campos necesarios",
-        },
-        unauthorized: {
-          title: "No se registró",
-          description: "Inicie sesión para ver la vista general del inventario",
-        },
-        forbidden: {
-          title: "Acceso denegado",
-          description: "No hay acceso a esta empresa",
-        },
-        conflict: { title: "Conflicto", description: "Conflicto de datos" },
-        server: {
-          title: "Error del servidor",
-          description: "No se pudo cargar el resumen de inventario",
-        },
-        unknown: {
-          title: "Error desconocido",
-          description: "Ocurrió un error inesperado",
-        },
-        network: {
-          title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
-        },
-        notFound: {
-          title: "No encontrado",
-          description: "Compañía no encontrada",
-        },
-        unsavedChanges: {
-          title: "Cambios sin guardar",
-          description: "Tienes cambios sin guardar",
-        },
-      },
-      success: {
-        title: "Cargadora de pizarra",
-        description: "Resumen de inventario recuperado",
-      },
-      response: {
-        inStockCount: "En stock",
-        outOfStockCount: "Existencias",
-        lowStockCount: "Stock bajo",
-        pendingTransferCount: "Transferencias pendientes",
-        warehouseCount: "Almacenes",
-      },
-    },
+  company: {
+    label: "Empresa",
+    description:
+      "Empresa para mostrar estadísticas de inventario para (opcional)",
   },
 };
