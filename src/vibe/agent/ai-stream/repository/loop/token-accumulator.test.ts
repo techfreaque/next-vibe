@@ -105,8 +105,10 @@ function openRouterMeta(
  */
 function expectedCredits(usd: number, funding = 1.134): number {
   const markup =
-    funding === 1.134 ? OPENROUTER_MARKUP_PERCENTAGE : STANDARD_MARKUP_PERCENTAGE;
-  return Number(((usd / 0.01) * funding * (1 + markup)).toFixed(6));
+    funding === 1.134
+      ? OPENROUTER_MARKUP_PERCENTAGE
+      : STANDARD_MARKUP_PERCENTAGE;
+  return roundMediaCost((usd / CREDIT_VALUE_USD) * funding * (1 + markup));
 }
 
 /**
@@ -114,7 +116,10 @@ function expectedCredits(usd: number, funding = 1.134): number {
  * markup: provider funding factor, OpenRouter or standard markup, at ledger
  * precision. No provider = funding 1 and the standard markup.
  */
-function expectedReceiptCredits(usd: number, apiProvider?: ApiProvider): number {
+function expectedReceiptCredits(
+  usd: number,
+  apiProvider?: ApiProvider,
+): number {
   const markup =
     apiProvider === ApiProvider.OPENROUTER
       ? OPENROUTER_MARKUP_PERCENTAGE
@@ -123,7 +128,7 @@ function expectedReceiptCredits(usd: number, apiProvider?: ApiProvider): number 
     (usd / CREDIT_VALUE_USD) *
     getProviderFundingFactor(apiProvider) *
     (1 + markup);
-  return Number(credits.toFixed(6));
+  return roundMediaCost(credits);
 }
 
 /** Flat per-request fee of a fixed-price chat model (0 for token-priced). */

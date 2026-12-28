@@ -19,6 +19,7 @@ import {
   type UsageUpstreamCost,
 } from "@/credits/db";
 import { CreditFundingType, CreditTransactionType } from "@/credits/enum";
+import { PAID_NET_CASH_PER_CREDIT_USD } from "@/products/constants";
 import { ChatModelId } from "@/vibe/agent/ai-stream/models";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import { ApiProvider } from "@/vibe/agent/models/models";
@@ -66,13 +67,15 @@ describe("margin guard repository", () => {
     await pgliteReady;
     const walletId = crypto.randomUUID();
     const createdAt = new Date("2031-07-14T05:00:00Z");
+    const paidCredits = 10;
+    const netRevenue = (paidCredits * PAID_NET_CASH_PER_CREDIT_USD).toFixed(2);
     try {
       await db.insert(creditWallets).values({ id: walletId });
       await db.insert(creditTransactions).values(
         [
           {
             fundingType: CreditFundingType.SUBSCRIPTION,
-            credits: 10,
+            credits: paidCredits,
             cost: 0.1,
           },
           {
@@ -124,7 +127,7 @@ describe("margin guard repository", () => {
           "claude-opus-5.5 (nano-gpt) (paid usage)",
         );
         expect(result.data.belowTarget).toContain(
-          "cash $0.10 vs net revenue $0.09, 1 jobs",
+          `cash $0.10 vs net revenue $${netRevenue}, 1 jobs`,
         );
       }
     } finally {

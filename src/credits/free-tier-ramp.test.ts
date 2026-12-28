@@ -52,6 +52,7 @@ import {
   CreditTransactionType,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { CREDIT_SCALE, toLedgerCredits } from "./precision";
 import { scopedTranslation as publicCapTranslation } from "./public-cap/i18n";
 import { PublicCapRepository } from "./public-cap/repository";
 import { CreditRepository } from "./repository";
@@ -198,6 +199,14 @@ describe("free tier price ramp exemption", () => {
   }, 30_000);
 
   it("settles a full free-priced charge split across two lead wallets", async () => {
+    const listedCharge = 4.074842;
+    const firstBalance = 3.644062;
+    const freeCharge = toLedgerCredits(
+      (listedCharge * (1 + FREE_TIER_STANDARD_MARKUP_PERCENTAGE)) /
+        (1 + STANDARD_MARKUP_PERCENTAGE),
+    );
+    const secondDebit = toLedgerCredits(freeCharge - firstBalance);
+    expect(secondDebit).toBeGreaterThan(0);
     const user = await guestUser();
     const linked = await guestUser();
     await freeBalance(user);
@@ -205,7 +214,7 @@ describe("free tier price ramp exemption", () => {
 
     const [first] = await db
       .update(creditWallets)
-      .set({ freeCreditsRemaining: 3.644062 })
+      .set({ freeCreditsRemaining: firstBalance })
       .where(eq(creditWallets.leadId, user.leadId))
       .returning();
     const [second] = await db
@@ -229,26 +238,29 @@ describe("free tier price ramp exemption", () => {
     );
     const feature = `split-free-ramp-${user.leadId}`;
     try {
-      const result = await charge(user, 4.074842, feature);
+      const result = await charge(user, listedCharge, feature);
       expect(result.success).toBe(true);
       const rows = await db
         .select({ amount: creditTransactions.amount })
         .from(creditTransactions)
         .where(eq(creditTransactions.feature, feature));
       expect(rows.map((row) => row.amount).toSorted((a, b) => a - b)).toEqual([
-        -3.644062, -0.204393,
+        -firstBalance,
+        -secondDebit,
       ]);
 
       await db
         .update(creditWallets)
-        .set({ freeCreditsRemaining: 3.644062 })
+        .set({ freeCreditsRemaining: firstBalance })
         .where(eq(creditWallets.id, first.id));
       await db
         .update(creditWallets)
-        .set({ freeCreditsRemaining: 0.204392 })
+        .set({
+          freeCreditsRemaining: toLedgerCredits(secondDebit - 1 / CREDIT_SCALE),
+        })
         .where(eq(creditWallets.id, second.id));
       const shortfallFeature = `${feature}-short`;
-      const short = await charge(user, 4.074842, shortfallFeature);
+      const short = await charge(user, listedCharge, shortfallFeature);
       expect(short.success).toBe(false);
       expect(
         await db

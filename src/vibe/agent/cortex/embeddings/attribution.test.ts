@@ -13,10 +13,12 @@ import {
 import { creditHolds, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
+import { toLedgerCredits } from "@/credits/precision";
 import { CreditRepository } from "@/credits/repository";
 import {
   CREDIT_VALUE_USD,
   FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE,
+  OPENROUTER_MARKUP_PERCENTAGE,
 } from "@/products/constants";
 
 import { absorbedCostUsd } from "../../ai-stream/provider-costs/absorbed";
@@ -47,14 +49,16 @@ const logger = createEndpointLogger(false, defaultLocale);
 const originalKey = agentEnv.OPENROUTER_API_KEY;
 const originalDeps = ProviderCostsRepository.deps;
 const receiptUsd = 0.000002;
-/**
- * The test users pay from their free credits, which the price ramp leaves at
- * the old markup.
- */
-const freeCreditCharge =
+// The receipt is priced at ledger precision before the free-wallet conversion.
+const listedCharge = toLedgerCredits(
   (receiptUsd / CREDIT_VALUE_USD) *
-  getProviderFundingFactor(ApiProvider.OPENROUTER) *
-  (1 + FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE);
+    getProviderFundingFactor(ApiProvider.OPENROUTER) *
+    (1 + OPENROUTER_MARKUP_PERCENTAGE),
+);
+const freeCreditCharge = toLedgerCredits(
+  (listedCharge * (1 + FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE)) /
+    (1 + OPENROUTER_MARKUP_PERCENTAGE),
+);
 const embedding = Array.from({ length: EMBEDDING_DIMENSIONS }, (_, i) =>
   i === 0 ? 1 : 0,
 );
@@ -261,7 +265,7 @@ describe("Cortex embedding attribution", () => {
         expect(
           ledger.find((row) => row.providerJobId === generationId),
         ).toEqual({
-          amount: expect.closeTo(-freeCreditCharge, 6),
+          amount: -freeCreditCharge,
           feature: CORTEX_CREDIT_FEATURE[feature],
           modelId: EMBEDDING_MODEL,
           providerJobId: generationId,

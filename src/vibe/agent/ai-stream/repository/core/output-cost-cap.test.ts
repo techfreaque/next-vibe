@@ -6,6 +6,8 @@
 
 import { describe, expect, it } from "bun:test";
 
+import { ceilLedgerCredits, CREDIT_SCALE } from "@/credits/precision";
+
 import {
   ApiProvider,
   calculateCreditCost,
@@ -114,29 +116,43 @@ describe("computeOutputCap", () => {
   });
 
   it("a mid balance caps only above what a normal answer needs", () => {
+    const inputTokens = 20_000;
+    const outputTokens = 100_001;
+    // Put the wallet between two whole-token costs to check the rounding down.
+    const remainingCredits =
+      worstCaseInputCredits(kimi, inputTokens) +
+      worstCaseOutputCredits(kimi, outputTokens + 0.5, inputTokens);
     const cap = computeOutputCap({
       model: kimi,
       modelCost: 2.5,
-      remainingCredits: 500,
-      inputTokens: 20_000,
+      remainingCredits,
+      inputTokens,
     });
-    expect(cap.kind).toBe("capped");
-    if (cap.kind === "capped") {
-      expect(cap.maxOutputTokens).toBeGreaterThan(100_000);
-    }
+    expect(cap).toEqual({ kind: "capped", maxOutputTokens: outputTokens });
   });
 
   it("refuses when the input leaves less than the minimum output", () => {
     const base = { model: kimi, modelCost: 2.5, inputTokens: 10_000 };
-    const refused = computeOutputCap({ ...base, remainingCredits: 7 });
-    expect(refused.kind).toBe("unaffordable");
-    if (refused.kind === "unaffordable") {
-      expect(refused.requiredCredits).toBeGreaterThan(17);
-      expect(refused.requiredCredits).toBeLessThan(19);
-    }
-    expect(computeOutputCap({ ...base, remainingCredits: 19 }).kind).toBe(
-      "capped",
+    const requiredCredits = ceilLedgerCredits(
+      worstCaseInputCredits(kimi, base.inputTokens) +
+        worstCaseOutputCredits(
+          kimi,
+          MIN_AFFORDABLE_REASONING_OUTPUT_TOKENS,
+          base.inputTokens,
+        ),
     );
+    expect(
+      computeOutputCap({
+        ...base,
+        remainingCredits: requiredCredits - 1 / CREDIT_SCALE,
+      }),
+    ).toEqual({ kind: "unaffordable", requiredCredits });
+    expect(
+      computeOutputCap({ ...base, remainingCredits: requiredCredits }),
+    ).toEqual({
+      kind: "capped",
+      maxOutputTokens: MIN_AFFORDABLE_REASONING_OUTPUT_TOKENS,
+    });
   });
 
   it("admits a Kimi K3 chat at ten credits without changing later steps", () => {
@@ -161,17 +177,31 @@ describe("computeOutputCap", () => {
 
   it("uses fractional balances without a tenth-credit floor", () => {
     const inputTokens = 20_000;
+    const inputCredits = worstCaseInputCredits(kimi, inputTokens);
+    const minimum =
+      inputCredits +
+      worstCaseOutputCredits(
+        kimi,
+        MIN_AFFORDABLE_REASONING_OUTPUT_TOKENS,
+        inputTokens,
+      );
+    const remainingCredits = Math.ceil(minimum * 10) / 10 + 0.09;
     const cap = computeOutputCap({
       model: kimi,
       modelCost: 2.5,
-      remainingCredits: 20.09,
+      remainingCredits,
       inputTokens,
     });
+    expect(cap.kind).toBe("capped");
     if (cap.kind === "capped") {
-      const cost =
-        worstCaseInputCredits(kimi, inputTokens) +
-        worstCaseOutputCredits(kimi, cap.maxOutputTokens, inputTokens);
-      expect(cost).toBeLessThanOrEqual(20.09);
+      expect(
+        inputCredits +
+          worstCaseOutputCredits(kimi, cap.maxOutputTokens, inputTokens),
+      ).toBeLessThanOrEqual(remainingCredits);
+      expect(
+        inputCredits +
+          worstCaseOutputCredits(kimi, cap.maxOutputTokens + 1, inputTokens),
+      ).toBeGreaterThan(remainingCredits);
     }
   });
 

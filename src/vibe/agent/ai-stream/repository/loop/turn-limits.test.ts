@@ -58,6 +58,7 @@ import { scopedTranslation as imageGenTranslation } from "../../../image-generat
 import {
   ApiProvider,
   calculateCreditCost,
+  calculateTokenCostUsd,
   upstreamCostToCredits,
 } from "../../../models/models";
 import { ModelSelectionType } from "../../../skills/enum";
@@ -75,6 +76,7 @@ import {
 } from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
+import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
 import { createOpenUncensored } from "../../providers/openuncensored";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
 import { markProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
@@ -120,6 +122,9 @@ mock.module("next-vibe/remote-connection/inference-state", () => ({
   }> => ({ hasSystem: false, forceSystem: false }),
   invalidateInstanceInferenceState: (): void => undefined,
 }));
+
+const FIXTURE_PROMPT_TOKENS = 200;
+const FIXTURE_COMPLETION_TOKENS = 2_500;
 
 type Writer = stream.ToolExecutionContextImpl["dbWriter"];
 interface ToolLoopFixture {
@@ -312,9 +317,12 @@ function makeToolLoop(params: {
             },
           ],
           usage: {
-            prompt_tokens: 200,
-            completion_tokens: recorded?.completionTokens ?? 2_500,
-            total_tokens: 200 + (recorded?.completionTokens ?? 2_500),
+            prompt_tokens: FIXTURE_PROMPT_TOKENS,
+            completion_tokens:
+              recorded?.completionTokens ?? FIXTURE_COMPLETION_TOKENS,
+            total_tokens:
+              FIXTURE_PROMPT_TOKENS +
+              (recorded?.completionTokens ?? FIXTURE_COMPLETION_TOKENS),
             ...(recorded?.reasoningTokens !== undefined
               ? {
                   completion_tokens_details: {
@@ -3756,8 +3764,19 @@ it("finishes normally when the last allowed step is a final answer", async () =>
   expect(notice).not.toHaveBeenCalled();
 });
 
+const grok = getChatModelById(ChatModelId.GROK_4_7);
+const grokFixtureCharge = upstreamCostToCredits(
+  calculateTokenCostUsd(
+    grok,
+    FIXTURE_PROMPT_TOKENS,
+    FIXTURE_COMPLETION_TOKENS,
+    0,
+  ) * OPENROUTER_TOKEN_FALLBACK_MULTIPLIER,
+  grok,
+);
+
 it.each([
-  [ChatModelId.GROK_4_7, 6, 1],
+  [ChatModelId.GROK_4_7, grokFixtureCharge + 0.1, 1],
   [ChatModelId.UNCENSORED_LM_V1_2, 10, 6.5],
 ] as const)(
   "settles completed usage before an unaffordable round on %s",
@@ -3812,6 +3831,9 @@ it.each([
     const [charge] = deduction.mock.calls[0];
     expect(charge.amount).toBeGreaterThan(0);
     expect(charge.amount).toBeLessThanOrEqual(creditBalance);
+    if (model === ChatModelId.GROK_4_7) {
+      expect(charge.amount).toBe(grokFixtureCharge);
+    }
     expect(settled).toHaveBeenCalledTimes(1);
   },
 );

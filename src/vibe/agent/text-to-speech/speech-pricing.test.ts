@@ -9,6 +9,8 @@
 
 import { describe, expect, it } from "bun:test";
 
+import { toLedgerCredits } from "@/credits/precision";
+
 import {
   ApiProvider,
   calculateSttCreditCost,
@@ -69,12 +71,10 @@ function sttRate(
 
 /** What a user pays for this many provider credits, at wallet precision. */
 function retail(providerCredits: number, apiProvider: ApiProvider): number {
-  return Number(
-    (
-      providerCredits *
+  return toLedgerCredits(
+    providerCredits *
       getProviderFundingFactor(apiProvider) *
-      getProviderMarkupFactor(apiProvider)
-    ).toFixed(6),
+      getProviderMarkupFactor(apiProvider),
   );
 }
 
@@ -304,10 +304,15 @@ describe("OpenRouter audio funding", () => {
     expect(meter.addChunk(voice, 3, undefined)).toBe(singleChunk);
 
     const secondHold = meter.estimateCatalogCharge(voice, 3);
-    expect(secondHold).toBeGreaterThan(singleChunk);
+    const combined = calculateTtsCreditCost(voice, 6);
+    expect(combined).toBe(
+      retail(6 * voice.creditCostPerCharacter, voice.apiProvider),
+    );
+    expect(combined).toBeGreaterThan(singleChunk);
+    expect(secondHold).toBe(toLedgerCredits(combined - singleChunk));
     expect(meter.estimateCatalogCharge(voice, 3)).toBe(secondHold);
     expect(meter.addChunk(voice, 3, undefined)).toBe(secondHold);
-    expect(meter.total).toBe(calculateTtsCreditCost(voice, 6));
+    expect(meter.total).toBe(combined);
   });
 
   it("includes the 1.134 funding factor in quotes and settled TTS and STT", () => {

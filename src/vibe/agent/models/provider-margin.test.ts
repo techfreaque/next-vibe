@@ -42,10 +42,7 @@ import {
   TARGET_NET_MARGIN,
 } from "./provider-margin";
 
-/**
- * The price ramp only raises markups, so margins pinned at today's markup are
- * floors: assert at least the stated value (1e-4 slack for float rounding).
- */
+/** Allow 1e-4 for rounding at the stated margin floors. */
 const MARGIN_SLACK = 1e-4;
 
 /** Credits the live route config charges for one evidence entry. */
@@ -158,8 +155,11 @@ describe("NanoGPT chat model net margin", () => {
     );
     expect(neon && getRouteFailedJobFactor(neon)).toBe(1.15);
 
-    // December 25 UTC: observed debits, provider costs and the unused summary.
-    const revenue = 194.898518 * PAID_NET_CASH_PER_CREDIT_USD;
+    // December 25 UTC: keep the cash yield from the same period as the
+    // recorded wallet debits so this comparison measures the summary cost.
+    const observedCredits = 194.898518;
+    const observedNetCashPerCreditUsd = 0.008909;
+    const revenue = observedCredits * observedNetCashPerCreditUsd;
     const deliveredUsd = 1.15887645;
     const unusedSummaryUsd = 0.089331;
     expect(1 - (deliveredUsd + unusedSummaryUsd) / revenue).toBeLessThan(
