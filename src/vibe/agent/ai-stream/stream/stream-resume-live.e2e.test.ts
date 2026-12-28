@@ -16,6 +16,7 @@ import { describe } from "vitest";
 
 import {
   returnMidRunOnCellular,
+  sleepPastReplayMidAnswer,
   switchThreadMidRunOnCellular,
 } from "../testing/e2e-resume-live";
 
@@ -28,5 +29,9 @@ describe("E2E: chat resume mid-run (still streaming)", () => {
   e2e.it(
     "switches to another thread mid-run and back on cellular after the run outgrew the replay buffer",
     (fixtures) => switchThreadMidRunOnCellular(fixtures),
+  );
+  e2e.it(
+    "wakes in the middle of a long answer after the replay ran out and shows its whole text while it goes on",
+    (fixtures) => sleepPastReplayMidAnswer(fixtures),
   );
 });

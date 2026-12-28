@@ -135,11 +135,9 @@ async function sidebarRowStreaming(page: Page): Promise<boolean> {
 }
 
 async function stopButtonShown(page: Page): Promise<boolean> {
-  return (
-    (await page
-      .getByTitle(t("actions.stopGeneration"), { exact: true })
-      .count()) > 0
-  );
+  return page
+    .getByRole("button", { name: t("actions.stopGeneration"), exact: true })
+    .isVisible();
 }
 
 /** Resolves once the next messages read of the page has fully arrived. */
