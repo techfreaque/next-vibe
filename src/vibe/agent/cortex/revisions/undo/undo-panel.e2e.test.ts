@@ -49,9 +49,10 @@ describe("E2E: getting files back on the Cortex page", () => {
         page.getByRole("button", { name, exact: true });
 
       await gotoReady(`/cortex?path=${encodeURIComponent(FILE)}`, async () => {
-        await button("Delete").waitFor();
+        await button("More for Travel").last().waitFor();
       });
-      await button("Delete").click();
+      await button("More for Travel").last().click();
+      await page.getByRole("menuitem", { name: "Delete" }).click();
       await page.getByRole("alertdialog").getByText("trash").waitFor();
       await page
         .getByRole("alertdialog")
@@ -62,24 +63,18 @@ describe("E2E: getting files back on the Cortex page", () => {
         async () => (await getNode(owner.user.id, FILE)) === null,
       );
 
-      await button(t("trash.title")).click();
-      const panel = page.getByRole("dialog");
-      await panel.getByText(FILE).waitFor();
-      await panel.getByRole("button", { name: t("widget.restore") }).click();
-      await page
-        .getByRole("alertdialog")
-        .getByRole("button", { name: t("widget.confirmProceed") })
-        .click();
+      const place = (name: string): Locator =>
+        page.getByRole("treeitem", { name });
+      await place("Trash").click();
+      await button(t("widget.restore")).click();
       await until("the file is back", () => holds("120 euros"));
       // The list follows by itself.
-      await panel.getByText(t("widget.trashEmptyTitle")).waitFor();
-      await page.keyboard.press("Escape");
-      await panel.waitFor({ state: "detached" });
+      await page.getByText(t("widget.trashEmptyTitle")).waitFor();
 
       await save(owner.user, "Hotel up to 140 euros.");
-      await button(t("changes.title")).click();
-      await panel
-        .getByRole("button", { name: t("widget.undoChange") })
+      await place("Changes").click();
+      await page.getByText("Earlier changes to this file").first().waitFor();
+      await button(`${t("widget.undoChange")}: Travel`)
         .first()
         .click();
       await page
