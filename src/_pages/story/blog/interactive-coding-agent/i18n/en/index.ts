@@ -24,7 +24,7 @@ export const translations = {
     batch: {
       label: "Default",
       title: "Batch",
-      body: "Runs headless. Collects everything the agent prints and returns it in the conversation. Stops after 30 minutes.",
+      body: "Runs headless. Collects everything the agent prints and returns it in the conversation. No time limit. Give the run a name and you can message it, stop it or continue it later.",
     },
     interactive: {
       label: "Watch and steer",
@@ -64,7 +64,7 @@ export const translations = {
     item4:
       "A session launched by the local machine may report on any task its own instance owns.",
     item5:
-      "No live channel to report back on? Interactive mode falls back to batch, so the caller still gets an answer.",
+      "No task to report back on? The caller is told that the window is open, and the result stays in the terminal.",
   },
   tryIt: {
     title: "Try it",

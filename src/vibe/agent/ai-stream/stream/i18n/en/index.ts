@@ -787,7 +787,7 @@ export const translations = {
       unknownModel:
         "This installation has no model called {{model}}. Available on your own subscriptions: {{models}}.",
       missingModelOrSkill:
-        "model or skill required - pass one directly or provide a favoriteId with a resolvable model selection",
+        "model, skill or provider required - pass one directly or provide a favoriteId with a resolvable model selection",
       favoriteNotFound:
         "Favorite unavailable. Use a favorite from this account, or remove favoriteId and specify a skill or model.",
       ambiguousModel:

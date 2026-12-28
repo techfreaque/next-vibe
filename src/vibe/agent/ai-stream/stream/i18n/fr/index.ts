@@ -795,7 +795,7 @@ export const translations: typeof enTranslations = {
       unknownModel:
         "Cette installation n’a aucun modèle nommé {{model}}. Disponibles avec vos abonnements : {{models}}.",
       missingModelOrSkill:
-        "model ou skill requis : passez-en un directement ou fournissez un favoriteId avec une sélection de modèle résolvable",
+        "model, skill ou provider requis : passez-en un directement ou fournissez un favoriteId avec une sélection de modèle résolvable",
       favoriteNotFound:
         "Favori indisponible. Utilisez un favori de ce compte ou retirez favoriteId et indiquez une compétence ou un modèle.",
       ambiguousModel:

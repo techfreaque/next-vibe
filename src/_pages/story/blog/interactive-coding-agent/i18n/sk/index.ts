@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     batch: {
       label: "Predvolený",
       title: "Dávkový",
-      body: "Beží bez rozhrania. Zachytí celý výstup agenta a vráti ho do četu. Po 30 minútach sa zastaví.",
+      body: "Beží bez rozhrania. Zachytí celý výstup agenta a vráti ho do četu. Bez časového limitu. Pomenujte ho a môžete mu písať, zastaviť ho alebo v ňom neskôr pokračovať.",
     },
     interactive: {
       label: "Sleduj a usmerňuj",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     item4:
       "Relácia spustená na lokálnom počítači môže ohlásiť výsledok ktorejkoľvek úlohy, ktorú vlastní jej vlastná inštancia.",
     item5:
-      "Ak chýba aktívne spojenie na odovzdanie výsledku, interaktívny režim prejde na dávkový. Volajúci tak odpoveď dostane aj vtedy.",
+      "Neexistuje úloha, do ktorej sa dá výsledok nahlásiť? Volajúci sa dozvie, že okno je otvorené, a výsledok zostane v termináli.",
   },
   tryIt: {
     title: "Vyskúšať",

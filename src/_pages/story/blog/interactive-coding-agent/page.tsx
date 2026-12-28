@@ -36,16 +36,16 @@ export const dynamic = "force-static";
 export const revalidate = 3600;
 
 /** Shipped with commit 4a24358341 (30 Oct 2026); post published 6 Nov 2026. */
-// Mirrors providers/claude-code/repository.ts → injectTaskContext
+// Mirrors withTaskReport in src/vibe/agent/ai-stream/run/terminal.ts
 const TASK_CONTEXT_SNIPPET = `[TASK CONTEXT] When the work is complete, call MCP tool "complete-task"
 on MCP server "<your-instance>" with taskId="<task-id>"
 and response={"output":"<full result text>"} - pass the complete result.`;
 
 const CLI_SNIPPET = `# batch (default): runs headless, returns the output
-vibe coding-agent "Fix the failing login test and run the suite"
+vibe ai-run --provider=claude-code "Fix the failing login test and run the suite"
 
 # interactive: opens a terminal window, reports back when done
-vibe coding-agent "Refactor the billing module" --interactiveMode=true`;
+vibe ai-run --provider=claude-code "Refactor the billing module" --interactiveMode=true`;
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;

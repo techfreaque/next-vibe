@@ -790,7 +790,7 @@ export const translations: typeof enTranslations = {
       unknownModel:
         "Táto inštalácia nemá model s názvom {{model}}. Dostupné cez tvoje predplatné: {{models}}.",
       missingModelOrSkill:
-        "Chýba model alebo zručnosť. Zadajte ich priamo alebo použite favoriteId obľúbenej konfigurácie s platným výberom modelu.",
+        "Chýba model, zručnosť alebo provider. Zadajte ich priamo alebo použite favoriteId obľúbenej konfigurácie s platným výberom modelu.",
       favoriteNotFound:
         "Obľúbená položka je nedostupná. Použite obľúbenú položku z tohto účtu alebo odstráňte favoriteId a zadajte zručnosť či model.",
       ambiguousModel:

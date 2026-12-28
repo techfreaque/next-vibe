@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     batch: {
       label: "Par défaut",
       title: "Batch",
-      body: "Tourne en arrière-plan. Récupère tout ce que l'agent affiche et le renvoie dans la conversation. S'arrête au bout de 30 minutes.",
+      body: "Tourne en arrière-plan. Récupère tout ce que l'agent affiche et le renvoie dans la conversation. Sans limite de temps. Donnez-lui un nom : vous pourrez lui écrire, l'arrêter ou le reprendre plus tard.",
     },
     interactive: {
       label: "Regarder et piloter",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     item4:
       "Une session lancée par la machine locale peut rendre compte de n'importe quelle tâche appartenant à sa propre instance.",
     item5:
-      "Pas de canal live pour rendre compte ? Le mode interactif bascule en batch, et l'appelant obtient quand même une réponse.",
+      "Pas de tâche à laquelle rendre compte ? L'appelant apprend que la fenêtre est ouverte, et le résultat reste dans le terminal.",
   },
   tryIt: {
     title: "Essayez",

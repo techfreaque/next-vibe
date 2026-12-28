@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     batch: {
       label: "Bawaan",
       title: "Batch",
-      body: "Berjalan headless. Mengumpulkan semua yang dicetak agent dan mengembalikannya ke percakapan. Berhenti setelah 30 menit.",
+      body: "Berjalan headless. Mengumpulkan semua yang dicetak agent dan mengembalikannya ke percakapan. Tanpa batas waktu. Beri nama, lalu kamu bisa mengiriminya pesan, menghentikannya, atau melanjutkannya nanti.",
     },
     interactive: {
       label: "Pantau dan arahkan",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     item4:
       "Sesi yang diluncurkan oleh mesin lokal boleh melapor untuk task apa pun milik instance-nya sendiri.",
     item5:
-      "Tidak ada kanal live untuk melapor balik? Mode interaktif beralih ke batch, jadi pemanggil tetap mendapat jawaban.",
+      "Tidak ada tugas untuk dilapori? Pemanggil diberi tahu bahwa jendelanya sudah terbuka, dan hasilnya tetap di terminal.",
   },
   tryIt: {
     title: "Coba",

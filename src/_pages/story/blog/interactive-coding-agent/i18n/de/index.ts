@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     batch: {
       label: "Standard",
       title: "Batch",
-      body: "Läuft im Hintergrund. Sammelt alles ein, was der Agent ausgibt, und liefert es ins Gespräch. Bricht nach 30 Minuten ab.",
+      body: "Läuft im Hintergrund. Sammelt alles ein, was der Agent ausgibt, und liefert es ins Gespräch. Ohne Zeitlimit. Gib dem Lauf einen Namen, dann kannst du ihm schreiben, ihn stoppen oder später fortsetzen.",
     },
     interactive: {
       label: "Zuschauen und steuern",
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     item4:
       "Eine vom lokalen Rechner gestartete Session darf zu jedem Task berichten, der ihrer eigenen Instanz gehört.",
     item5:
-      "Kein Live-Kanal für die Rückmeldung? Dann fällt der interaktive Modus auf Batch zurück, und der Aufrufer bekommt trotzdem eine Antwort.",
+      "Kein Task für die Rückmeldung? Dann erfährt der Aufrufer, dass das Fenster offen ist, und das Ergebnis bleibt im Terminal.",
   },
   tryIt: {
     title: "Selbst ausprobieren",

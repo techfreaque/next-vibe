@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     batch: {
       label: "Domyślny",
       title: "Batch",
-      body: "Działa w tle. Zbiera wszystko, co agent wypisze, i oddaje to do rozmowy. Kończy po 30 minutach.",
+      body: "Działa w tle. Zbiera wszystko, co agent wypisze, i oddaje to do rozmowy. Bez limitu czasu. Nadaj mu nazwę, a możesz do niego pisać, zatrzymać go albo wrócić do niego później.",
     },
     interactive: {
       label: "Patrz i steruj",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     item4:
       "Sesja uruchomiona z lokalnej maszyny może raportować każde zadanie należące do jej własnej instancji.",
     item5:
-      "Brak kanału na żywo do odpowiedzi? Tryb interaktywny przechodzi wtedy na batch, więc wywołujący i tak dostaje odpowiedź.",
+      "Nie ma zadania, do którego można zgłosić wynik? Wywołujący dowiaduje się, że okno jest otwarte, a wynik zostaje w terminalu.",
   },
   tryIt: {
     title: "Wypróbuj",

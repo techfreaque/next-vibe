@@ -773,7 +773,7 @@ export const translations: typeof enTranslations = {
       unknownModel:
         "इस इंस्टॉलेशन में {{model}} नाम का कोई मॉडल नहीं है। आपकी सदस्यताओं में उपलब्ध: {{models}}।",
       missingModelOrSkill:
-        "model या skill ज़रूरी है: एक सीधे दें, या ऐसा favoriteId दें जिससे मॉडल तय हो सके",
+        "model, skill या provider ज़रूरी है: एक सीधे दें, या ऐसा favoriteId दें जिससे मॉडल तय हो सके",
       favoriteNotFound:
         "पसंदीदा उपलब्ध नहीं है। इस खाते का कोई पसंदीदा चुनें या favoriteId हटाकर कोई स्किल या मॉडल दें।",
       ambiguousModel: "या तो सीधा model दें या पसंदीदा/स्किल, दोनों नहीं",
