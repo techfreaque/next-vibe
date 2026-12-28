@@ -331,7 +331,7 @@ export function TanstackPage({
               t("guest.uncensored", stats),
               <Span key="media">
                 {t("guest.media", stats)}{" "}
-                <Link href={`/${locale}/create`} className={LINK_CLASS}>
+                <Link href={`/${locale}/media-studio`} className={LINK_CLASS}>
                   {t("guest.mediaLink")}
                 </Link>
               </Span>,

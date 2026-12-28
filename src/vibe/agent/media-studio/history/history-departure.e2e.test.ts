@@ -4,7 +4,10 @@ import { db } from "next-vibe/database";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
-import { createHref, rerunHref } from "@/_pages/create/_shared/create-kinds";
+import {
+  createHref,
+  rerunHref,
+} from "next-vibe/agent/media-studio/create-kinds";
 
 import { until } from "../../ai-stream/testing/e2e-chat";
 import { replayAfterDeparture } from "../../ai-stream/testing/e2e-departure";
@@ -112,7 +115,9 @@ describe("E2E: leave Media Studio during a generation", () => {
             await page.close();
             break;
           case "video":
-            await page.goto(new URL(`/${defaultLocale}/create`, url).href);
+            await page.goto(
+              new URL(`/${defaultLocale}/media-studio`, url).href,
+            );
             break;
           case "music":
             await context.setOffline(true);

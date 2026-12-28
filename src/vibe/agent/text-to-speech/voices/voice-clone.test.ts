@@ -612,7 +612,7 @@ describe("My voices: clone from chat attachment + human-only consent", () => {
     expect(result.data.customVoiceId).toBeUndefined();
     expect(result.data.pendingName).toBe("Flow voice");
     expect(result.data.pendingFileUrl).toBe(attachmentUrl);
-    expect(result.data.consentUrl).toContain("/create/speech");
+    expect(result.data.consentUrl).toContain("/media-studio/speech");
     expect(result.data.message).toContain("consent card");
     expect(
       toolNeedsVoiceConsent({
@@ -651,7 +651,7 @@ describe("My voices: clone from chat attachment + human-only consent", () => {
       expect(mcpResult.errorType.errorKey).toBe(
         ErrorResponseTypes.FORBIDDEN.errorKey,
       );
-      expect(mcpResult.message).toContain("/create/speech");
+      expect(mcpResult.message).toContain("/media-studio/speech");
     }
 
     const cliResult = await VoicesRepository.upload(
@@ -668,7 +668,7 @@ describe("My voices: clone from chat attachment + human-only consent", () => {
       expect(cliResult.errorType.errorKey).toBe(
         ErrorResponseTypes.FORBIDDEN.errorKey,
       );
-      expect(cliResult.message).toContain("/create/speech");
+      expect(cliResult.message).toContain("/media-studio/speech");
     }
   });
 

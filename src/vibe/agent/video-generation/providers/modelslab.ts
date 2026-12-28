@@ -25,6 +25,7 @@ import {
   isRetryablePollStatus,
   MediaJobPoll,
 } from "../../shared/media-job-poll";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { markRetryableElsewhere } from "../../shared/media-route-failover";
 import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import {
@@ -32,7 +33,6 @@ import {
   extractModelsLabJobId,
   readProviderResponseDate,
 } from "../../shared/provider-job-id";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation } from "../i18n";
 import { prepareInlineFrameImage } from "./inline-frame-image";
 import { withPendingVideoJob } from "./pending-job";
@@ -1110,7 +1110,7 @@ export async function generateVideoWithModelsLab(params: {
       });
       // An image-to-video model does take images: "does not support
       // image-to-video, retry without the model" sent the user (prod
-      // 2026-11-26 11:00, grok-i2v and kling-v2-5-turbo-i2v on /create/video)
+      // 2026-11-26 11:00, grok-i2v and kling-v2-5-turbo-i2v on /media-studio/video)
       // in circles. Its rejection is about THIS image, so show the reason.
       return fail({
         message: takesImages

@@ -44,7 +44,7 @@ describe("E2E: Media Studio return", () => {
             }
           }),
         );
-        await gotoReady("/create/speech", async () => {
+        await gotoReady("/media-studio/speech", async () => {
           await page
             .getByRole("heading", { name: t("widget.titles.speech") })
             .waitFor();

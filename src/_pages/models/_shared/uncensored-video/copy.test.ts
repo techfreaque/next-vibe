@@ -11,21 +11,22 @@ import {
 } from "next-vibe/agent/video-generation/models";
 import { SEO_LOCALES } from "next-vibe/core/i18n/core/seo-locales";
 
-import { scopedTranslation as createT } from "@/_pages/create/i18n";
+import { scopedTranslation as createT } from "next-vibe/agent/media-studio/i18n";
 import { searchTopicCopy } from "@/_pages/story/_shared/search-topics/copy";
 import { getUseCaseSummary } from "@/_pages/story/blog/_use-cases/copy";
 import { scopedTranslation as videoGenT } from "@/_pages/story/blog/ai-video-generators-compared/i18n";
 import { scopedTranslation as grokT } from "@/_pages/story/blog/grok-video-alternatives/i18n";
 import { scopedTranslation as wanT } from "@/_pages/story/blog/wan-video-model-guide/i18n";
 
-import { modelCopy, UNAVAILABLE_MODEL } from "next-vibe/agent/models/public-catalog/model-copy";
+import {
+  modelCopy,
+  UNAVAILABLE_MODEL,
+} from "next-vibe/agent/models/public-catalog/model-copy";
 import { videoCopyParams } from "./copy";
 
 const uncensored = Object.values(VideoGenModelId).flatMap((id) => {
   const option = getVideoGenModelById(id);
-  return option &&
-    !isLegacyModel(option) &&
-    isUncensoredContent(option.content)
+  return option && !isLegacyModel(option) && isUncensoredContent(option.content)
     ? [videoGenModelDefinitions[id]]
     : [];
 });

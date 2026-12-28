@@ -1,6 +1,12 @@
 "use client";
 
 import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+import {
+  findStudioModel,
+  matchEnumValue,
+  type StudioModel,
+} from "next-vibe/agent/media-studio/studio-types";
 import {
   ApiProvider,
   calculateSttCreditCost,
@@ -36,14 +42,8 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { type JSX, useEffect, useId, useState } from "react";
 import { useWatch } from "react-hook-form";
 
-import { scopedTranslation } from "../i18n";
 import { isValidStudioMediaReference } from "./image-modes";
 import { StudioForm, StudioSelect } from "./studio-form";
-import {
-  findStudioModel,
-  matchEnumValue,
-  type StudioModel,
-} from "./studio-types";
 
 const dirty = { shouldDirty: true };
 

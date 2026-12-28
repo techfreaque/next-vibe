@@ -2,15 +2,15 @@
 
 /**
  * Saved Studio defaults on the client: used by the Studio forms
- * (/create/image, /create/video) outside this endpoint's own widget.
+ * (/media-studio/image, /media-studio/video) outside this endpoint's own widget.
  */
 
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useCallback, useState } from "react";
 
 import { EMPTY_STUDIO_DEFAULTS, type StudioDefaults } from "./apply";

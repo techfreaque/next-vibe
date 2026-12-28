@@ -13,15 +13,15 @@ import {
   sql,
 } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
+import {
+  CREATE_KINDS,
+  type CreateKind,
+} from "next-vibe/agent/media-studio/create-kinds";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { z } from "zod";
 
-import {
-  CREATE_KINDS,
-  type CreateKind,
-} from "@/_pages/create/_shared/create-kinds";
 import { v1MediaJobs } from "@/v1/db";
 
 import { chatMessages, chatThreads } from "../chat/db";

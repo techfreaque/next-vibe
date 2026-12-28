@@ -4,11 +4,10 @@
  * and blocking repeat submits that still exceed the refused ceiling.
  */
 
+import type { CreateKind } from "next-vibe/agent/media-studio/create-kinds";
+import type { StudioModel } from "next-vibe/agent/media-studio/studio-types";
 import { hasVariableSttPrice } from "next-vibe/agent/speech-to-text/models";
 import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
-
-import type { CreateKind } from "./create-kinds";
-import type { StudioModel } from "./studio-types";
 
 export function findLighterStudioModel({
   kind,

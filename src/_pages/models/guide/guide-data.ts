@@ -36,7 +36,7 @@ import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-fiel
 import {
   createHref,
   IMAGE_MODE_PARAM,
-} from "@/_pages/create/_shared/create-kinds";
+} from "next-vibe/agent/media-studio/create-kinds";
 
 export const MODEL_GUIDE_PATH = "/models/guide";
 
@@ -181,7 +181,7 @@ function toChatPick(
 }
 
 function editImageHref(locale: CountryLanguage, modelId?: string): string {
-  const base = `/${locale}/create/image?${IMAGE_MODE_PARAM}=edit`;
+  const base = `/${locale}/media-studio/image?${IMAGE_MODE_PARAM}=edit`;
   return modelId ? `${base}&model=${encodeURIComponent(modelId)}` : base;
 }
 

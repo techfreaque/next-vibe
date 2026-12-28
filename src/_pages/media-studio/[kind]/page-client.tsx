@@ -5,11 +5,28 @@ import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
 import upscaleDefinitions from "next-vibe/agent/image-upscale/definition";
 import { isUpscaleFactor } from "next-vibe/agent/image-upscale/models";
 import {
+  CREATE_MODEL_PARAM,
+  CREATE_SETTINGS_PARAM,
+  IMAGE_MODE_PARAM,
+  parseImageMode,
+  parseSettingsParam,
+} from "next-vibe/agent/media-studio/create-kinds";
+import {
   fitImageDefaults,
   fitVideoDefaults,
   imageRouteSupport,
   videoRouteSupport,
 } from "next-vibe/agent/media-studio/defaults/apply";
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+import {
+  refreshStudioHistory,
+  StudioHistory,
+} from "next-vibe/agent/media-studio/studio-history";
+import { confirmStudioRunStarted } from "next-vibe/agent/media-studio/studio-lost-response";
+import {
+  findStudioModel,
+  type StudioModel,
+} from "next-vibe/agent/media-studio/studio-types";
 import { resolveRequestedModel } from "next-vibe/agent/models/requested-model";
 import musicDefinitions from "next-vibe/agent/music-generation/definition";
 import { MusicDuration } from "next-vibe/agent/music-generation/enum";
@@ -68,23 +85,12 @@ import {
 } from "../_shared/audio-forms";
 import { CommercialUseOverview } from "../_shared/commercial-use-overview";
 import { CreateAnswerSection } from "../_shared/create-answer";
-import {
-  CREATE_MODEL_PARAM,
-  CREATE_SETTINGS_PARAM,
-  IMAGE_MODE_PARAM,
-  parseImageMode,
-  parseSettingsParam,
-} from "../_shared/create-kinds";
 import { ImageModeLinks } from "../_shared/image-modes";
 import { StudioSound } from "../_shared/sound-form";
-import { refreshStudioHistory, StudioHistory } from "../_shared/studio-history";
-import { confirmStudioRunStarted } from "../_shared/studio-lost-response";
 import { StudioSessionRetry } from "../_shared/studio-session-retry";
 import { StudioShell } from "../_shared/studio-shell";
-import { findStudioModel, type StudioModel } from "../_shared/studio-types";
 import { StudioUpscale } from "../_shared/upscale-form";
 import { StudioImage, StudioVideo } from "../_shared/visual-forms";
-import { scopedTranslation } from "../i18n";
 import type { CreatePageData } from "./page";
 
 const submitLabel = {

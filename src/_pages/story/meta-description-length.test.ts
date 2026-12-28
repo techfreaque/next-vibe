@@ -8,7 +8,7 @@ import { FEEDBACK_REWARD_CREDITS } from "@/credits/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
-import { scopedTranslation as createT } from "../create/i18n";
+import { scopedTranslation as createT } from "next-vibe/agent/media-studio/i18n";
 import { scopedTranslation as docsApiT } from "@/v1/reference/i18n";
 import { scopedTranslation as helpT } from "../help/i18n";
 import { scopedTranslation as layoutT } from "@/seo/i18n";
@@ -761,7 +761,7 @@ const ANSWER_PAGE_FILES = [
   "src/_pages/story/blog/uncensored-ai-image-generator/page.tsx",
   "src/_pages/story/blog/ai-video-generators-compared/page.tsx",
   "src/_pages/story/blog/uncensored-ai-alternatives/page.tsx",
-  "src/_pages/create/_shared/create-answer.tsx",
+  "src/_pages/media-studio/_shared/create-answer.tsx",
 ] as const;
 
 describe("Answer-first pages copy and link hygiene", () => {

@@ -1,5 +1,5 @@
 /**
- * Public generation pages: /[locale]/create/<kind>.
+ * Public generation pages: /[locale]/media-studio/<kind>.
  * One page per media job, full control over model and options. Every
  * user-facing "generate with X" link points here (never at /tools/*).
  *
@@ -43,7 +43,7 @@ export function createHref(
   kind: CreateKind,
   modelId?: string,
 ): string {
-  const base = `/${locale}/create/${kind}`;
+  const base = `/${locale}/media-studio/${kind}`;
   if (modelId === undefined) {
     return base;
   }
@@ -76,7 +76,7 @@ export function rerunHref(
     kind === "image" && mode && mode !== "generate"
       ? `${IMAGE_MODE_PARAM}=${mode}&`
       : "";
-  return `/${locale}/create/${kind}?${modeParam}${CREATE_SETTINGS_PARAM}=${encodeURIComponent(JSON.stringify(settings))}`;
+  return `/${locale}/media-studio/${kind}?${modeParam}${CREATE_SETTINGS_PARAM}=${encodeURIComponent(JSON.stringify(settings))}`;
 }
 
 /** Image page in edit or upscale mode with `imageUrl` as the source picture. */

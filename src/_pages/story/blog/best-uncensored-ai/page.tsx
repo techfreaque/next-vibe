@@ -614,7 +614,7 @@ export function TanstackPage({
                 icon={MessageSquare}
               />
               <Cta
-                href={imagePick?.createHref ?? `/${locale}/create/image`}
+                href={imagePick?.createHref ?? `/${locale}/media-studio/image`}
                 label={t("cta.image")}
                 icon={ImageIcon}
                 variant="secondary"

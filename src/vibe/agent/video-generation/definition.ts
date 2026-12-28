@@ -61,7 +61,7 @@ const { POST } = createEndpoint({
   idempotencyKey: true,
   icon: "video",
   category: "ai",
-  ui: { scope: "self", webPage: { path: "create/video" } },
+  ui: { scope: "self", webPage: { path: "media-studio/video" } },
   subCategory: "Generation",
   tags: ["tags.video", "tags.generation", "tags.ai"],
   dynamicTitle: ({ request }) => {

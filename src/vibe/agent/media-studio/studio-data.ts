@@ -2,6 +2,10 @@ import "server-only";
 
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
+  CREATE_KINDS,
+  type CreateKind,
+} from "next-vibe/agent/media-studio/create-kinds";
+import {
   EMPTY_STUDIO_DEFAULTS,
   type StudioDefaults,
 } from "next-vibe/agent/media-studio/defaults/apply";
@@ -10,6 +14,16 @@ import { MEDIA_HISTORY_PAGE_SIZE } from "next-vibe/agent/media-studio/history/co
 import type { MediaHistoryResponseOutput } from "next-vibe/agent/media-studio/history/definition";
 import { scopedTranslation as historyTranslation } from "next-vibe/agent/media-studio/history/i18n";
 import { MediaHistoryRepository } from "next-vibe/agent/media-studio/history/repository";
+import { HUB_HISTORY_PAGE_SIZE } from "next-vibe/agent/media-studio/studio-constants";
+import {
+  studioModelLists,
+  studioModelRequests,
+  studioUpscaler,
+} from "next-vibe/agent/media-studio/studio-models";
+import type {
+  CommercialUseRow,
+  StudioModel,
+} from "next-vibe/agent/media-studio/studio-types";
 import type { ModelRequest } from "next-vibe/agent/models/requested-model";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
@@ -18,16 +32,6 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { isVerifiedCrawlerDocument } from "next-vibe/platforms/web/middleware/public-document.server";
-
-import type { CommercialUseRow } from "./commercial-use-overview";
-import { CREATE_KINDS, type CreateKind } from "./create-kinds";
-import { HUB_HISTORY_PAGE_SIZE } from "./studio-constants";
-import {
-  studioModelLists,
-  studioModelRequests,
-  studioUpscaler,
-} from "./studio-models";
-import type { StudioModel } from "./studio-types";
 
 export interface StudioPageData {
   user: JwtPayloadType;

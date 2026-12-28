@@ -1,4 +1,7 @@
-import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -10,7 +13,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { expect, it } from "vitest";
 
-import { scopedTranslation as studioTranslation } from "@/_pages/create/i18n";
+import { scopedTranslation as studioTranslation } from "next-vibe/agent/media-studio/i18n";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
 import { createE2EFreeGuest } from "../ai-stream/testing/e2e-credit-user";

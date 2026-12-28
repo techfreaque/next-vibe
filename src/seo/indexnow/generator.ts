@@ -35,6 +35,7 @@ import {
 import { GENERATED_DIR, getProjectRoot } from "@/env/paths";
 
 const OUTPUT_FILE = `${GENERATED_DIR}/seo/page-revisions.ts`;
+const MEDIA_STUDIO_DIR = "src/vibe/agent/media-studio";
 const PAGES_REL_DIR = "src/_pages";
 const HASH_LENGTH = 8;
 
@@ -49,7 +50,6 @@ const SKIP_ROUTE_PREFIXES = [
   "/frame",
   "/install",
   "/invoice",
-  "/media-studio",
   "/pricing",
   "/setup",
   "/shared",
@@ -226,10 +226,10 @@ function extraSharedDirsForRoute(
       extra.push(join(pagesRoot, "story/blog/_use-cases"));
     }
   }
-  if (routePath === "/create/[kind]") {
+  if (routePath === "/media-studio" || routePath === "/media-studio/[kind]") {
     extra.push(
-      join(pagesRoot, "create/_shared"),
-      join(pagesRoot, "create/i18n"),
+      join(pagesRoot, "media-studio/_shared"),
+      join(pagesRoot, "../vibe/agent/media-studio"),
     );
   }
   if (
@@ -324,6 +324,7 @@ export const generator: GeneratorDefinition = {
     return [
       join(root, "src/seo/indexnow/generator.ts"),
       ...collectAllSourceFiles(join(root, PAGES_REL_DIR)),
+      ...collectAllSourceFiles(join(root, MEDIA_STUDIO_DIR)),
       ...collectAllSourceFiles(
         join(root, "src/vibe/agent/models/public-catalog"),
       ),

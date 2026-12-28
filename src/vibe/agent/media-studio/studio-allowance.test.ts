@@ -5,10 +5,12 @@ import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
 import {
   findLighterStudioModel,
   isStudioRefusalBlocked,
-} from "./studio-allowance";
-import type { StudioModel } from "./studio-types";
+} from "next-vibe/agent/media-studio/studio-allowance";
+import type { StudioModel } from "next-vibe/agent/media-studio/studio-types";
 
-function makeModel(overrides: Partial<StudioModel> & { id: string; name: string; rate: number }): StudioModel {
+function makeModel(
+  overrides: Partial<StudioModel> & { id: string; name: string; rate: number },
+): StudioModel {
   return {
     detailPath: null,
     content: ContentLevel.UNCENSORED,

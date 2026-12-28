@@ -76,9 +76,9 @@ it("renders marked public documents without a lead or optional database reads", 
   const { loadSkillLandingPage } =
     await import("@/_pages/skill/[skillId]/loader");
   const { tanstackLoader: loadStudioHub } =
-    await import("@/_pages/create/page");
+    await import("@/_pages/media-studio/page");
   const { tanstackLoader: loadGenerator } =
-    await import("@/_pages/create/[kind]/page");
+    await import("@/_pages/media-studio/[kind]/page");
   const locale = defaultLocale;
   const logger = createEndpointLogger(false, locale);
   const page = { platform: Platform.NEXT_PAGE, locale };
@@ -179,12 +179,12 @@ it("renders marked public documents without a lead or optional database reads", 
   });
   expect(typeof skill.skillData.name).toBe("string");
   const emptyHistory = { items: [], nextCursor: null };
-  requestPath = `/${locale}/create`;
+  requestPath = `/${locale}/media-studio`;
   expect(await loadStudioHub(pageParams)).toMatchObject({
     user: { isPublic: true, leadId: "" },
     history: emptyHistory,
   });
-  requestPath = `/${locale}/create/video`;
+  requestPath = `/${locale}/media-studio/video`;
   expect(
     await loadGenerator({ params: Promise.resolve({ locale, kind: "video" }) }),
   ).toMatchObject({

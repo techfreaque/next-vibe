@@ -68,7 +68,7 @@ describe("client-locale-loader", () => {
   });
 
   it.each([
-    "src/_pages/create/i18n/index.ts",
+    "src/vibe/agent/media-studio/i18n/index.ts",
     "src/seo/i18n/index.ts",
     "src/vibe/core/i18n/shared/index.ts",
   ])("keeps Vite locale loading lazy after an HMR request for %s", (file) => {
@@ -106,15 +106,47 @@ describe("client-locale-loader", () => {
   });
 
   it.each([
-    ["/repo/src/_pages/story/business/i18n/de/index.ts", "de", "/repo/src/_pages/story/business/i18n"],
-    ["/repo/src/_pages/layout-i18n/pl/index.ts", "pl", "/repo/src/_pages/layout-i18n"],
-    ["/repo/src/vibe/core/i18n/shared/fr/index.ts", "fr", "/repo/src/vibe/core/i18n/shared"],
-    ["/repo/src/vibe/ui/web/i18n/it/index.ts", "it", "/repo/src/vibe/ui/web/i18n"],
+    [
+      "/repo/src/_pages/story/business/i18n/de/index.ts",
+      "de",
+      "/repo/src/_pages/story/business/i18n",
+    ],
+    [
+      "/repo/src/_pages/layout-i18n/pl/index.ts",
+      "pl",
+      "/repo/src/_pages/layout-i18n",
+    ],
+    [
+      "/repo/src/vibe/core/i18n/shared/fr/index.ts",
+      "fr",
+      "/repo/src/vibe/core/i18n/shared",
+    ],
+    [
+      "/repo/src/vibe/ui/web/i18n/it/index.ts",
+      "it",
+      "/repo/src/vibe/ui/web/i18n",
+    ],
     ["/repo/src/credits/i18n/es/index.ts", "es", "/repo/src/credits/i18n"],
-    ["/repo/src/vibe/help-tool/i18n/sk/index.ts", "sk", "/repo/src/vibe/help-tool/i18n"],
-    ["/repo/src/user/public/signup/i18n/hi/index.ts", "hi", "/repo/src/user/public/signup/i18n"],
-    ["/repo/src/contact/i18n/pt/index.ts?t=456", "pt", "/repo/src/contact/i18n"],
-    ["C:\\repo\\src\\contact\\i18n\\id\\index.ts", "id", "C:/repo/src/contact/i18n"],
+    [
+      "/repo/src/vibe/help-tool/i18n/sk/index.ts",
+      "sk",
+      "/repo/src/vibe/help-tool/i18n",
+    ],
+    [
+      "/repo/src/user/public/signup/i18n/hi/index.ts",
+      "hi",
+      "/repo/src/user/public/signup/i18n",
+    ],
+    [
+      "/repo/src/contact/i18n/pt/index.ts?t=456",
+      "pt",
+      "/repo/src/contact/i18n",
+    ],
+    [
+      "C:\\repo\\src\\contact\\i18n\\id\\index.ts",
+      "id",
+      "C:/repo/src/contact/i18n",
+    ],
   ])(
     "maps non-English locale file %s to its Vite-tracked SSR scope entries",
     (filePath, language, expectedScopeDir) => {

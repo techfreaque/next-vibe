@@ -6,7 +6,13 @@ import { buildModelGuideData } from "./guide-data";
 
 let restoreProviders: () => void;
 beforeEach(() => {
-  restoreProviders = mockV1Providers({ openRouter: false, uncensoredAI: true, nanoGPT: true, falAi: true, modelsLab: true });
+  restoreProviders = mockV1Providers({
+    openRouter: false,
+    uncensoredAI: true,
+    nanoGPT: true,
+    falAi: true,
+    modelsLab: true,
+  });
 });
 afterEach(() => restoreProviders());
 
@@ -22,17 +28,17 @@ describe("buildModelGuideData", () => {
 
     const animate = byId.get("animatePhoto");
     expect(animate).toBeDefined();
-    expect(animate?.actionHref).toBe("/en-US/create/video");
+    expect(animate?.actionHref).toBe("/en-US/media-studio/video");
     expect(animate?.picks.length).toBeGreaterThan(0);
     for (const pick of animate?.picks ?? []) {
-      expect(pick.tryHref).toContain("/en-US/create/video?model=");
+      expect(pick.tryHref).toContain("/en-US/media-studio/video?model=");
       expect(pick.modelPageHref).toContain("/en-US/models/");
       expect(pick.priceLabel.length).toBeGreaterThan(0);
     }
 
     const editImage = byId.get("editImage");
     expect(editImage).toBeDefined();
-    expect(editImage?.actionHref).toBe("/en-US/create/image?mode=edit");
+    expect(editImage?.actionHref).toBe("/en-US/media-studio/image?mode=edit");
     expect(editImage?.picks.length).toBeGreaterThan(0);
 
     const uncensored = byId.get("uncensoredWriting");

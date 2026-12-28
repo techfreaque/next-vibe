@@ -386,7 +386,7 @@ export class VoicesRepository {
 
       let consentId = (await VoicesRepository.currentConsent(user.id))?.id;
       if (!consentId) {
-        const speechStudioPath = `/${locale}/create/speech`;
+        const speechStudioPath = `/${locale}/media-studio/speech`;
         const speechStudioUrl = `${coreEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}${speechStudioPath}`;
         // Consent is strictly human-only: AI and MCP can never accept it.
         if (platform === Platform.AI) {

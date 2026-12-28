@@ -9,6 +9,8 @@ import {
   UpscaleFactorPicker,
   UpscaleResult,
 } from "next-vibe/agent/image-upscale/widget";
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+import type { StudioModel } from "next-vibe/agent/media-studio/studio-types";
 import {
   useWidgetForm,
   useWidgetLocale,
@@ -17,14 +19,12 @@ import {
 import type { JSX } from "react";
 import { useWatch } from "react-hook-form";
 
-import { scopedTranslation } from "../i18n";
 import {
   ImageModeSwitch,
   SourceImageInput,
   useStudioSourceImage,
 } from "./image-modes";
 import { StudioForm } from "./studio-form";
-import type { StudioModel } from "./studio-types";
 
 const dirty = { shouldDirty: true };
 

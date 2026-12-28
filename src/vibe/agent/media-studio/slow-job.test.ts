@@ -10,7 +10,7 @@ import {
   trackInFlightRequest,
 } from "next-vibe/platforms/web/in-flight-requests";
 
-import { scopedTranslation } from "@/_pages/create/i18n";
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
 
 import { MediaStudioRepository } from "./repository";
 
@@ -66,7 +66,10 @@ describe("slow media jobs", () => {
       jest.advanceTimersByTime(60_000);
       await delivered.promise;
       expect(deliver).toHaveBeenCalledTimes(1);
-      expect(deliver.mock.calls[0]?.slice(0, 2)).toEqual(["call-video", "wakeUp"]);
+      expect(deliver.mock.calls[0]?.slice(0, 2)).toEqual([
+        "call-video",
+        "wakeUp",
+      ]);
     } finally {
       job.resolve(null);
     }

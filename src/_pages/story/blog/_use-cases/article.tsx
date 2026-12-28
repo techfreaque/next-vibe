@@ -96,7 +96,7 @@ const IN_ARTICLE_LINKS: Partial<
   wan30: [
     { path: "/story/blog/wan-video-model-guide", key: "wanGuide" },
     { path: "/story/blog/seedance-2-5-uncensored", key: "seedanceGuide" },
-    { path: "/create/video", key: "createVideo" },
+    { path: "/media-studio/video", key: "createVideo" },
   ],
   nsfwLlm: [
     { path: "/story/blog/ai-roleplay-without-filter", key: "roleplayGuide" },
@@ -119,7 +119,7 @@ const IN_ARTICLE_LINKS: Partial<
       path: "/story/blog/uncensored-ai-image-generator",
       key: "imageGenerator",
     },
-    { path: "/create/image", key: "createImage" },
+    { path: "/media-studio/image", key: "createImage" },
   ],
 };
 

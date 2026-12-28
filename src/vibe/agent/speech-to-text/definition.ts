@@ -40,7 +40,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["vibe", "agent", "speech-to-text"],
-  ui: { scope: "self", webPage: { path: "create/transcribe" } },
+  ui: { scope: "self", webPage: { path: "media-studio/transcribe" } },
   aliases: [TRANSCRIBE_AUDIO_ALIAS],
   dynamicCredits: ({ response }) => response?.creditCost,
   // The request requires uploaded File objects, which chat tools cannot send.

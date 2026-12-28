@@ -8,7 +8,7 @@ import {
   SEO_LOCALES,
 } from "next-vibe/core/i18n/core/seo-locales";
 
-import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
+import { CREATE_KINDS } from "next-vibe/agent/media-studio/create-kinds";
 import { moreComparisons } from "next-vibe/agent/models/public-catalog/model-compare";
 import {
   canonicalComparisonPath,
@@ -213,8 +213,8 @@ describe("sitemap.xml", () => {
       "/skills",
       "/models",
       "/models/changelog",
-      "/create",
-      ...CREATE_KINDS.map((kind) => `/create/${kind}`),
+      "/media-studio",
+      ...CREATE_KINDS.map((kind) => `/media-studio/${kind}`),
     ];
     for (const locale of SEO_LOCALES) {
       for (const path of hubs) {

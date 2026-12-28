@@ -1,3 +1,9 @@
+import {
+  CREATE_KINDS,
+  createHref,
+  type CreateKind,
+} from "next-vibe/agent/media-studio/create-kinds";
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
@@ -12,9 +18,6 @@ import { Nav } from "next-vibe/ui/components/nav";
 import { Span } from "next-vibe/ui/components/span";
 import { H1, P } from "next-vibe/ui/components/typography";
 import type { JSX, ReactNode } from "react";
-
-import { scopedTranslation } from "../i18n";
-import { CREATE_KINDS, createHref, type CreateKind } from "./create-kinds";
 
 export const STUDIO_ICONS = {
   image: ImageIcon,
@@ -51,7 +54,7 @@ export function StudioShell({
     <Div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
       {kind && (
         <Link
-          href={`/${locale}/create`}
+          href={`/${locale}/media-studio`}
           className="mb-4 inline-flex items-center gap-2 rounded text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" />

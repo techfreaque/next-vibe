@@ -10,7 +10,7 @@ import {
   CREATE_SETTINGS_PARAM,
   IMAGE_MODE_PARAM,
   parseSettingsParam,
-} from "@/_pages/create/_shared/create-kinds";
+} from "next-vibe/agent/media-studio/create-kinds";
 
 import {
   createE2EUser,
@@ -182,7 +182,7 @@ describe("E2E: Media Studio model provenance", () => {
 
       for (const kind of new Set(media.map(([kind]) => kind))) {
         const panel = page.locator(".studio-history-panel");
-        await gotoReady(`/create/${kind}`, async () => {
+        await gotoReady(`/media-studio/${kind}`, async () => {
           await page
             .locator("[data-hydrated]")
             .first()

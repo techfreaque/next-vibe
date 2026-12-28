@@ -6,7 +6,7 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { scopedTranslation as frameworkTranslation } from "next-vibe/core/i18n/shared";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 
-import { isCreateKind } from "@/_pages/create/_shared/create-kinds";
+import { isCreateKind } from "next-vibe/agent/media-studio/create-kinds";
 import { scopedTranslation as contactTranslation } from "@/contact/i18n";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import {

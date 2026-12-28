@@ -17,7 +17,10 @@ import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
 
-import { getModelFacts, toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  getModelFacts,
+  toModelSlug,
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 
@@ -76,7 +79,8 @@ describe("E2E: model pages", () => {
         for (const key of ["lab", "tier", "price", "context", "providers"]) {
           await until(
             `fact row ${key}`,
-            async () => (await sheet.locator(`[data-fact="${key}"]`).count()) === 1,
+            async () =>
+              (await sheet.locator(`[data-fact="${key}"]`).count()) === 1,
           );
         }
         expect(await sheet.locator('[data-fact="lab"]').innerText()).toContain(
@@ -85,16 +89,28 @@ describe("E2E: model pages", () => {
 
         const expectedPrompt = t("chatPrompt");
         const ctas = page.locator('a[href*="/threads/private/new?"]');
-        await until("all three model CTAs carry the default prompt", async () => {
-          const urls = await ctas.evaluateAll((links) =>
-            links.map((link) => new URL(link.getAttribute("href") ?? "", document.baseURI).href),
-          );
-          return urls.length === 3 && urls.every((href) => {
-            const url = new URL(href);
-            return url.searchParams.get("q") === expectedPrompt &&
-              url.searchParams.get("model") === MODEL;
-          });
-        });
+        await until(
+          "all three model CTAs carry the default prompt",
+          async () => {
+            const urls = await ctas.evaluateAll((links) =>
+              links.map(
+                (link) =>
+                  new URL(link.getAttribute("href") ?? "", document.baseURI)
+                    .href,
+              ),
+            );
+            return (
+              urls.length === 3 &&
+              urls.every((href) => {
+                const url = new URL(href);
+                return (
+                  url.searchParams.get("q") === expectedPrompt &&
+                  url.searchParams.get("model") === MODEL
+                );
+              })
+            );
+          },
+        );
 
         await expectNoPlaceholders(page, facts.slug);
         await expectNoOverflow(page, `${facts.slug} @${viewport.width}`);
@@ -125,9 +141,7 @@ describe("E2E: model pages", () => {
         const tableText = await table.innerText();
         expect(tableText).toContain(left.name);
         expect(tableText).toContain(right.name);
-        expect(
-          await table.locator('[data-fact="price"]').count(),
-        ).toBe(1);
+        expect(await table.locator('[data-fact="price"]').count()).toBe(1);
 
         await expectNoPlaceholders(page, "compare");
         await expectNoOverflow(page, `compare @${viewport.width}`);
@@ -135,77 +149,87 @@ describe("E2E: model pages", () => {
     );
   }
 
-  e2e.it("index groups by tier and search filters", async ({ page, gotoReady }) => {
-    await page.setViewportSize(PHONE);
-    const search = page.locator("#models-search");
-    await gotoReady("/models", async () => {
-      await page.locator("[data-tier]").first().waitFor({ state: "visible" });
-    });
-    expect(await page.locator("[data-tier]").count()).toBeGreaterThanOrEqual(2);
-    await expectNoOverflow(page, "index");
+  e2e.it(
+    "index groups by tier and search filters",
+    async ({ page, gotoReady }) => {
+      await page.setViewportSize(PHONE);
+      const search = page.locator("#models-search");
+      await gotoReady("/models", async () => {
+        await page.locator("[data-tier]").first().waitFor({ state: "visible" });
+      });
+      expect(await page.locator("[data-tier]").count()).toBeGreaterThanOrEqual(
+        2,
+      );
+      await expectNoOverflow(page, "index");
 
-    const facts = getModelFacts(OTHER, await availability);
-    expect(facts).not.toBeNull();
-    if (facts === null) {
-      return;
-    }
-    // Typing before hydration is wiped - retry until the filter applies.
-    // Clear first: refilling an identical value fires no React onChange.
-    await until("search filters to the model", async () => {
-      await search.fill("");
-      await search.fill(facts.name);
-      const tiers = await page.locator("[data-tier]").count();
-      const hit = await page
-        .locator(`a[href$="/models/${facts.slug}"]`)
-        .count();
-      return hit > 0 && tiers === 1;
-    });
-    await search.fill("zz-no-such-model-zz");
-    await until(
-      "empty search hides every tier",
-      async () => (await page.locator("[data-tier]").count()) === 0,
-    );
-    await expectNoOverflow(page, "index (filtered)");
-  });
+      const facts = getModelFacts(OTHER, await availability);
+      expect(facts).not.toBeNull();
+      if (facts === null) {
+        return;
+      }
+      // Typing before hydration is wiped - retry until the filter applies.
+      // Clear first: refilling an identical value fires no React onChange.
+      await until("search filters to the model", async () => {
+        await search.fill("");
+        await search.fill(facts.name);
+        const tiers = await page.locator("[data-tier]").count();
+        const hit = await page
+          .locator(`a[href$="/models/${facts.slug}"]`)
+          .count();
+        return hit > 0 && tiers === 1;
+      });
+      await search.fill("zz-no-such-model-zz");
+      await until(
+        "empty search hides every tier",
+        async () => (await page.locator("[data-tier]").count()) === 0,
+      );
+      await expectNoOverflow(page, "index (filtered)");
+    },
+  );
 
-  e2e.it("legacy model page links its successor", async ({ page, gotoReady }) => {
-    const facts = getModelFacts(LEGACY, await availability);
-    expect(facts?.successor).toBeTruthy();
-    if (facts === null || facts.successor === null) {
-      return;
-    }
-    await gotoReady(`/models/${facts.slug}`, async () => {
-      await page.locator("h1").first().waitFor({ state: "visible" });
-    });
-    const link = page.getByRole("link", {
-      name: t("model.legacyCta", { successor: facts.successor.name }),
-    });
-    expect(await link.getAttribute("href")).toMatch(
-      new RegExp(`/models/${facts.successor.slug}$`),
-    );
-  });
+  e2e.it(
+    "legacy model page links its successor",
+    async ({ page, gotoReady }) => {
+      const facts = getModelFacts(LEGACY, await availability);
+      expect(facts?.successor).toBeTruthy();
+      if (facts === null || facts.successor === null) {
+        return;
+      }
+      await gotoReady(`/models/${facts.slug}`, async () => {
+        await page.locator("h1").first().waitFor({ state: "visible" });
+      });
+      const link = page.getByRole("link", {
+        name: t("model.legacyCta", { successor: facts.successor.name }),
+      });
+      expect(await link.getAttribute("href")).toMatch(
+        new RegExp(`/models/${facts.successor.slug}$`),
+      );
+    },
+  );
 
-  e2e.it("media model page renders facts and a Generate CTA", async ({
-    page,
-    gotoReady,
-  }) => {
-    const media = listMediaFacts(await availability).find((facts) => facts.type === "image");
-    expect(media).toBeTruthy();
-    if (media === undefined) {
-      return;
-    }
-    await gotoReady(`/models/${media.slug}`, async () => {
-      await page.locator("h1").first().waitFor({ state: "visible" });
-    });
-    expect(await page.locator('[data-fact="price"]').count()).toBe(1);
-    const cta = page.getByRole("link", {
-      name: t("media.generateCta", { model: media.name }),
-    });
-    expect(await cta.first().getAttribute("href")).toMatch(
-      new RegExp(`/create/image\\?model=${media.modelId}$`),
-    );
-    await expectNoOverflow(page, "media model page");
-  });
+  e2e.it(
+    "media model page renders facts and a Generate CTA",
+    async ({ page, gotoReady }) => {
+      const media = listMediaFacts(await availability).find(
+        (facts) => facts.type === "image",
+      );
+      expect(media).toBeTruthy();
+      if (media === undefined) {
+        return;
+      }
+      await gotoReady(`/models/${media.slug}`, async () => {
+        await page.locator("h1").first().waitFor({ state: "visible" });
+      });
+      expect(await page.locator('[data-fact="price"]').count()).toBe(1);
+      const cta = page.getByRole("link", {
+        name: t("media.generateCta", { model: media.name }),
+      });
+      expect(await cta.first().getAttribute("href")).toMatch(
+        new RegExp(`/media-studio/image\\?model=${media.modelId}$`),
+      );
+      await expectNoOverflow(page, "media model page");
+    },
+  );
 
   e2e.it("unknown model is a 404", async ({ page, baseUrl }) => {
     const response = await page.goto(
@@ -236,7 +260,9 @@ describe("E2E: model pages", () => {
         "q stripped from the URL",
         async () => !new URL(page.url()).searchParams.has("q"),
       );
-      expect(new URL(page.url()).pathname).toMatch(/\/threads\/incognito\/new$/);
+      expect(new URL(page.url()).pathname).toMatch(
+        /\/threads\/incognito\/new$/,
+      );
     },
     120_000,
   );
@@ -256,9 +282,8 @@ describe("E2E: model pages", () => {
       await gotoReady(`/threads/incognito/new?model=${LINKED}`, async () => {
         await trigger.locator("span.truncate + span").first().waitFor();
       });
-      await until(
-        "trigger shows the linked model",
-        async () => (await trigger.innerText()).includes(facts.name),
+      await until("trigger shows the linked model", async () =>
+        (await trigger.innerText()).includes(facts.name),
       );
       await until(
         "model stripped from the URL",
@@ -280,9 +305,12 @@ describe("E2E: model pages", () => {
         () => option.waitFor(),
       );
       await page
-        .getByText("Choose another model to continue, since we don’t recognize “not-a-model”.", {
-          exact: true,
-        })
+        .getByText(
+          "Choose another model to continue, since we don’t recognize “not-a-model”.",
+          {
+            exact: true,
+          },
+        )
         .waitFor();
       await option.click();
       await selectorTrigger(page).waitFor();
@@ -297,30 +325,33 @@ describe("E2E: model pages", () => {
     120_000,
   );
 
-  e2e.it("sitemap.xml is valid and lists model pages", async ({ page, baseUrl }) => {
-    const index = await page.request.get(`${baseUrl}/sitemap.xml`);
-    expect(index.status()).toBe(200);
-    expect(await index.text()).toContain("<sitemapindex");
-    // Child sitemap: model pages in the default locale.
-    const response = await page.request.get(
-      `${baseUrl}/sitemap.xml?type=models&locale=${defaultLocale}`,
-    );
-    expect(response.status()).toBe(200);
-    expect(response.headers()["content-type"]).toContain("xml");
-    const xml = await response.text();
-    expect(xml).toContain(
-      `/${defaultLocale}/models/${toModelSlug(MODEL)}</loc>`,
-    );
-    expect(xml).toContain('hreflang="x-default"');
-    expect(xml).not.toContain("/threads/");
-    await page.goto(`${baseUrl}/${defaultLocale}/models`);
-    const parseError = await page.evaluate(
-      (source: string) =>
-        new DOMParser()
-          .parseFromString(source, "application/xml")
-          .getElementsByTagName("parsererror").length,
-      xml,
-    );
-    expect(parseError).toBe(0);
-  });
+  e2e.it(
+    "sitemap.xml is valid and lists model pages",
+    async ({ page, baseUrl }) => {
+      const index = await page.request.get(`${baseUrl}/sitemap.xml`);
+      expect(index.status()).toBe(200);
+      expect(await index.text()).toContain("<sitemapindex");
+      // Child sitemap: model pages in the default locale.
+      const response = await page.request.get(
+        `${baseUrl}/sitemap.xml?type=models&locale=${defaultLocale}`,
+      );
+      expect(response.status()).toBe(200);
+      expect(response.headers()["content-type"]).toContain("xml");
+      const xml = await response.text();
+      expect(xml).toContain(
+        `/${defaultLocale}/models/${toModelSlug(MODEL)}</loc>`,
+      );
+      expect(xml).toContain('hreflang="x-default"');
+      expect(xml).not.toContain("/threads/");
+      await page.goto(`${baseUrl}/${defaultLocale}/models`);
+      const parseError = await page.evaluate(
+        (source: string) =>
+          new DOMParser()
+            .parseFromString(source, "application/xml")
+            .getElementsByTagName("parsererror").length,
+        xml,
+      );
+      expect(parseError).toBe(0);
+    },
+  );
 });

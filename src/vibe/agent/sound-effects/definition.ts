@@ -50,7 +50,7 @@ const { POST } = createEndpoint({
   icon: "volume-2",
   category: "ai",
   subCategory: "Generation",
-  ui: { scope: "self", webPage: { path: "create/sound" } },
+  ui: { scope: "self", webPage: { path: "media-studio/sound" } },
   tags: ["tags.soundEffects", "tags.audio", "tags.generation", "tags.ai"],
   dynamicTitle: ({ request }) => {
     const prompt = request?.prompt;

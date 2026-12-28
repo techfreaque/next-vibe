@@ -35,8 +35,12 @@ describe("resolvePreviewImageSrc", () => {
     expect(resolvePreviewImageSrc("https://")).toBeUndefined();
     expect(resolvePreviewImageSrc("https://photos")).toBeUndefined();
     expect(resolvePreviewImageSrc("https://photos.")).toBeUndefined();
-    expect(resolvePreviewImageSrc("https://.example.test/a.png")).toBeUndefined();
-    expect(resolvePreviewImageSrc("https://example..test/a.png")).toBeUndefined();
+    expect(
+      resolvePreviewImageSrc("https://.example.test/a.png"),
+    ).toBeUndefined();
+    expect(
+      resolvePreviewImageSrc("https://example..test/a.png"),
+    ).toBeUndefined();
     expect(resolvePreviewImageSrc("//example.test/a.png")).toBeUndefined();
     expect(resolvePreviewImageSrc("ftp://example.test/a.png")).toBeUndefined();
     expect(resolvePreviewImageSrc("javascript:alert(1)")).toBeUndefined();

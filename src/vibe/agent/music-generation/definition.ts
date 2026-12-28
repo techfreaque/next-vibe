@@ -23,6 +23,7 @@ import {
 import { z } from "zod";
 
 import { mediaUrlSchema } from "../chat/storage/storage-url";
+import { getModelPrice } from "../models/models";
 import { MUSIC_GEN_ALIAS } from "./constants";
 import {
   DEFAULT_MUSIC_DURATION,
@@ -30,7 +31,6 @@ import {
   MusicDurationOptions,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { getModelPrice } from "../models/models";
 import {
   getMusicGenModelById,
   MusicGenModelId,
@@ -63,7 +63,7 @@ const { POST } = createEndpoint({
   idempotencyKey: true,
   icon: "music",
   category: "ai",
-  ui: { scope: "self", webPage: { path: "create/music" } },
+  ui: { scope: "self", webPage: { path: "media-studio/music" } },
   subCategory: "Generation",
   tags: ["tags.music", "tags.generation", "tags.ai"],
   dynamicTitle: ({ request }) => {

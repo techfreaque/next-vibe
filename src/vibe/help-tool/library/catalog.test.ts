@@ -186,13 +186,19 @@ test("the authorized directory provides the task destinations in one job each", 
   expect(operationLabels.has("Account & access")).toBe(true);
   expect(operationLabels.has("My account")).toBe(false);
 
-  const getPaidRoutes = new Set((jobs.get("get-paid") ?? []).map(({ route }) => route));
+  const getPaidRoutes = new Set(
+    (jobs.get("get-paid") ?? []).map(({ route }) => route),
+  );
   expect(getPaidRoutes.has("payment/invoice/line/add/POST")).toBe(false);
   expect(getPaidRoutes.has("payment/estimate/line/add/POST")).toBe(false);
   expect(getPaidRoutes.has("subscription-provider-switch-start")).toBe(false);
-  expect(getPaidRoutes.has("subscription/company/[companyId]/get/GET")).toBe(false);
+  expect(getPaidRoutes.has("subscription/company/[companyId]/get/GET")).toBe(
+    false,
+  );
   expect(getPaidRoutes.has("subscription-provider-switch")).toBe(true);
-  expect(getPaidRoutes.has("subscription/company/[companyId]/list/GET")).toBe(true);
+  expect(getPaidRoutes.has("subscription/company/[companyId]/list/GET")).toBe(
+    true,
+  );
 
   for (const metricRoute of [
     "payments-refund-count",
@@ -234,7 +240,8 @@ test("the authorized directory provides the task destinations in one job each", 
     companyId,
     locale: "en-US",
   });
-  const changedOperations = entriesByJob(narrowed.entries).get("operations") ?? [];
+  const changedOperations =
+    entriesByJob(narrowed.entries).get("operations") ?? [];
   expect(changedOperations.some(({ route }) => route === "health")).toBe(true);
   expect(changedOperations.some(({ route }) => route === "error-logs")).toBe(
     false,
@@ -314,8 +321,8 @@ test("customer task words reach their own pages without exposing directory tools
       new Map(),
     );
   const taskPages: readonly (readonly [string, string])[] = [
-    ["image", "/en-US/create/image"],
-    ["speech", "/en-US/create/speech"],
+    ["image", "/en-US/media-studio/image"],
+    ["speech", "/en-US/media-studio/speech"],
     [
       "password",
       "/en-US/user/settings?view=user%2Fprivate%2Fme%2Fpassword%2FPOST",

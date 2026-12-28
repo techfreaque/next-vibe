@@ -1,5 +1,5 @@
 /**
- * Image-to-video only models (Media Studio /create/video, chat tool, API):
+ * Image-to-video only models (Media Studio /media-studio/video, chat tool, API):
  * a request without a start image is rejected with a named validation error
  * before any balance check or provider call.
  */

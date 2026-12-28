@@ -12,7 +12,7 @@ import {
   parseImageMode,
   parseSettingsParam,
   rerunHref,
-} from "./create-kinds";
+} from "next-vibe/agent/media-studio/create-kinds";
 
 const SOURCE = "https://unbottled.ai/api/en-GLOBAL/files/t1/generated.webp";
 

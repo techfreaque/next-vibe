@@ -7,7 +7,7 @@ import { REQUEST_ID_HEADER_NAME } from "next-vibe/logger/with-log-context";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
-import { scopedTranslation as createScopedTranslation } from "@/_pages/create/i18n";
+import { scopedTranslation as createScopedTranslation } from "next-vibe/agent/media-studio/i18n";
 
 import { setVisibility } from "../../ai-stream/testing/e2e-resume";
 import {
@@ -41,7 +41,7 @@ describe("E2E: Media Studio lost response", () => {
         const buyer = await createE2EUser(uniqueEmail("studio-lost"));
         cleanup(() => deleteE2EUser(buyer));
         await signInAs(fixture, buyer);
-        await gotoReady("/create/speech", async () => {
+        await gotoReady("/media-studio/speech", async () => {
           await page
             .getByRole("heading", { name: t("widget.titles.speech") })
             .waitFor();
@@ -64,7 +64,9 @@ describe("E2E: Media Studio lost response", () => {
           expect(requestId).toBeTruthy();
           attempts += 1;
           actionKeys.add(
-            route.request().headers()[IDEMPOTENCY_KEY_HEADER_NAME.toLowerCase()],
+            route.request().headers()[
+              IDEMPOTENCY_KEY_HEADER_NAME.toLowerCase()
+            ],
           );
           if (stored) {
             runs.push(

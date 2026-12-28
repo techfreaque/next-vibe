@@ -1,5 +1,5 @@
 /**
- * E2E: /create/sound history updates live. A finished clip's card must swap
+ * E2E: /media-studio/sound history updates live. A finished clip's card must swap
  * "Generating" for the player without a reload.
  * Requires a server (Atlas dev): `vibe dev`.
  */
@@ -43,7 +43,7 @@ describe("E2E: sound effect history", () => {
           .where(eq(studioGenerations.userId, buyer.user.id));
       });
 
-      const form = await open(endpoint, { path: "/create/sound" });
+      const form = await open(endpoint, { path: "/media-studio/sound" });
       await form.fill({ prompt: PROMPT });
       await page
         .getByRole("button", {
@@ -103,23 +103,28 @@ describe("E2E: sound effect history", () => {
         return;
       }
       cleanup(async () => {
-        await db.delete(studioGenerations).where(eq(studioGenerations.id, row.id));
+        await db
+          .delete(studioGenerations)
+          .where(eq(studioGenerations.id, row.id));
       });
 
       const card = page.locator("article, li, div").filter({ hasText: title });
-      await gotoReady("/create/sound", () =>
+      await gotoReady("/media-studio/sound", () =>
         page.getByText(title).first().waitFor(),
       );
       await card.getByText(runningLabel).first().waitFor();
 
       // A loaded server answers the history read slower than the poll
       // interval; each poll must still land instead of cancelling the last.
-      await page.route("**/api/*/vibe/agent/media-studio/history?**", async (route) => {
-        await new Promise<void>((resolve) => {
-          setTimeout(resolve, SLOW_HISTORY_MS);
-        });
-        await route.continue().catch(() => undefined);
-      });
+      await page.route(
+        "**/api/*/vibe/agent/media-studio/history?**",
+        async (route) => {
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, SLOW_HISTORY_MS);
+          });
+          await route.continue().catch(() => undefined);
+        },
+      );
       await db
         .update(studioGenerations)
         .set({

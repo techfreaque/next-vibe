@@ -26,40 +26,48 @@ describe("E2E: text to speech", () => {
   const e2e = useE2E("vibe/agent/text-to-speech", { fixtures: true });
   const { t } = scopedTranslation.scopedT(defaultLocale);
 
-  e2e.it("speaks the text, or says which provider key is missing", async ({ open, loginAs, cleanup }) => {
-    const buyer = await createE2ECreditUser("tts", 50);
-    cleanup(buyer.remove);
-    await loginAs(buyer.user);
-    const voice = getBestTtsModel(
-      { selectionType: ModelSelectionType.MANUAL, manualModelId: DEFAULT_TTS_VOICE_ID },
-      buyer.user,
-      await getEnvAvailability(),
-    );
+  e2e.it(
+    "speaks the text, or says which provider key is missing",
+    async ({ open, loginAs, cleanup }) => {
+      const buyer = await createE2ECreditUser("tts", 50);
+      cleanup(buyer.remove);
+      await loginAs(buyer.user);
+      const voice = getBestTtsModel(
+        {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: DEFAULT_TTS_VOICE_ID,
+        },
+        buyer.user,
+        await getEnvAvailability(),
+      );
 
-    const form = await open(endpoint);
-    await form.fill({ text: "Hi." });
+      const form = await open(endpoint);
+      await form.fill({ text: "Hi." });
 
-    const result = await form.submit();
-    expect(result.sent).toBe(true);
-    if (!result.sent) return;
+      const result = await form.submit();
+      expect(result.sent).toBe(true);
+      if (!result.sent) return;
 
-    if (voice) {
-      expect(result.response.success, JSON.stringify(result.response)).toBe(true);
-      if (!result.response.success) return;
-      expect(result.response.data.audioUrl.length).toBeGreaterThan(0);
-      return;
-    }
+      if (voice) {
+        expect(result.response.success, JSON.stringify(result.response)).toBe(
+          true,
+        );
+        if (!result.response.success) return;
+        expect(result.response.data.audioUrl.length).toBeGreaterThan(0);
+        return;
+      }
 
-    // No voice provider on this server: a clear setup message, not "Not Found"
-    expect(result.response.success).toBe(false);
-    await form.alert.waitFor({ state: "visible" });
-    expect(await form.alert.textContent()).toContain(
-      t("post.errors.noTtsProviderConfigured"),
-    );
-  });
+      // No voice provider on this server: a clear setup message, not "Not Found"
+      expect(result.response.success).toBe(false);
+      await form.alert.waitFor({ state: "visible" });
+      expect(await form.alert.textContent()).toContain(
+        t("post.errors.noTtsProviderConfigured"),
+      );
+    },
+  );
 
   e2e.it("blocks an empty text before sending", async ({ open }) => {
-    const form = await open(endpoint, { path: "/create/speech" });
+    const form = await open(endpoint, { path: "/media-studio/speech" });
     expect(await form.field("text").locator("textarea").inputValue()).toBe("");
     expect(await form.submitButton.isVisible()).toBe(true);
     expect(await form.submitButton.isDisabled()).toBe(true);

@@ -22,7 +22,11 @@ import {
   SHORT_LINK_HOP_COOKIE,
 } from "@/leads/growth/attribution";
 import { compareCanonicalRedirectPath } from "@/seo/compare-canonical-redirect";
-import { legacyRedirectPath, pathAfterLocale } from "@/seo/legacy-routes";
+import {
+  legacyRedirectIsPermanent,
+  legacyRedirectPath,
+  pathAfterLocale,
+} from "@/seo/legacy-routes";
 import {
   RETIRED_SHARE_IMAGE_PATHS,
   RETIRED_SHARE_IMAGE_TARGET,
@@ -569,8 +573,12 @@ export async function middleware(
     const canonicalPrefix = `/${canonicalSeoLocale(localeRedirect.locale)}/`;
     const isCanonicalTarget =
       legacyTarget !== null && legacyTarget.startsWith(canonicalPrefix);
+    const permanentLegacyRoute =
+      legacyTarget !== null && legacyRedirectIsPermanent(destinationRest);
     const permanent =
-      localeRedirect.permanent || (sameLanguage && isCanonicalTarget);
+      localeRedirect.permanent ||
+      (sameLanguage && isCanonicalTarget) ||
+      permanentLegacyRoute;
     const targetPath = legacyTarget ?? destination;
     const redirectUrl = new URL(targetPath, publicOrigin);
     redirectUrl.search = request.nextUrl.search;
@@ -578,6 +586,9 @@ export async function middleware(
       redirectUrl,
       permanent ? 308 : 307,
     );
+    if (permanentLegacyRoute && !localeRedirect.permanent) {
+      response.headers.set("Cache-Control", "private, no-store");
+    }
     return isCanonicalTarget
       ? withCanonicalHeader(response, targetPath)
       : response;

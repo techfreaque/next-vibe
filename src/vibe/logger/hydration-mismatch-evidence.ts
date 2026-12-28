@@ -5,7 +5,7 @@
  * both lengths and a coarse shape of each string (never the text), so a
  * logged-in user's names, prompts or balances never reach the error log.
  *
- * Prod 2026-12-09: untranslated #418 groups on /create/image, /create/sound
+ * Prod 2026-12-09: untranslated #418 groups on /media-studio/image, /media-studio/sound
  * and /user/settings (Upc1ad00, CSssMuqt, _6hQmr577, ybPUQS0r, kQ3slqhd,
  * EsI1dcVL) could not be reproduced locally; the first located node names the
  * component to fix.
@@ -554,7 +554,9 @@ export function compareRejectedText(
         childTags: [...element.children]
           .slice(0, MAX_REPORTED)
           .map(({ localName }) => localName),
-        serverLengths: served.slice(0, MAX_REPORTED).map(({ length }) => length),
+        serverLengths: served
+          .slice(0, MAX_REPORTED)
+          .map(({ length }) => length),
       })),
   };
 }

@@ -5,6 +5,8 @@
 
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import type { CreateKind } from "next-vibe/agent/media-studio/create-kinds";
+import type { CommercialUseRow } from "next-vibe/agent/media-studio/studio-types";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
@@ -46,11 +48,7 @@ import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
 import { buildFaqStructuredData } from "../_components/faq-structured-data";
-import {
-  CommercialUseOverview,
-  type CommercialUseRow,
-} from "../create/_shared/commercial-use-overview";
-import type { CreateKind } from "../create/_shared/create-kinds";
+import { CommercialUseOverview } from "../media-studio/_shared/commercial-use-overview";
 import { ArticleScroll, InlineCode } from "../story/_shared/article";
 import { CONTAINER } from "../story/_shared/marketing";
 import type { UncensoredRow } from "../story/blog/uncensored-rows";

@@ -9,7 +9,9 @@ import {
 describe("isOwnInstanceUrl", () => {
   const app = "https://unbottled.ai";
   it("matches the app origin, its www alias and relative paths", () => {
-    expect(isOwnInstanceUrl("https://unbottled.ai/api/en-US/x", app)).toBe(true);
+    expect(isOwnInstanceUrl("https://unbottled.ai/api/en-US/x", app)).toBe(
+      true,
+    );
     expect(isOwnInstanceUrl("https://www.unbottled.ai/api/x", app)).toBe(true);
     expect(isOwnInstanceUrl("/api/en-US/x", app)).toBe(true);
   });
@@ -47,8 +49,11 @@ describe("ownInstancePathCategory", () => {
       ownInstancePathCategory("https://unbottled.ai/de-DE/pricing", app),
     ).toBe("pricing");
     expect(
-      ownInstancePathCategory("https://unbottled.ai/en-US/create/image", app),
-    ).toBe("create");
+      ownInstancePathCategory(
+        "https://unbottled.ai/en-US/media-studio/image",
+        app,
+      ),
+    ).toBe("media-studio");
     expect(ownInstancePathCategory("/uploads/abc.png", app)).toBe("uploads");
     expect(
       ownInstancePathCategory("https://unbottled.ai/en-US/unknown/id", app),
@@ -69,7 +74,7 @@ describe("isOwnPublicPage", () => {
       "/en-US/subscription",
       "/en-GLOBAL/subscription/overview",
       "/subscription/buy/",
-      "/en-US/create/image",
+      "/en-US/media-studio/image",
     ]) {
       expect(isOwnPublicPage(`${app}${path}`, app), path).toBe(true);
     }

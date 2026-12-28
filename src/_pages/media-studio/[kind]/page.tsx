@@ -1,12 +1,11 @@
 /**
- * Public generation page: /[locale]/create/[kind]
+ * Public generation page: /[locale]/media-studio/[kind]
  * image | video | music | speech | transcribe - the full-control form for
  * each media job, with the model/voice preselectable via query param.
  */
 
 export const dynamic = "force-dynamic";
 
-import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { notFound } from "next-vibe/ui/lib/not-found";
@@ -14,9 +13,12 @@ import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 
-import { type CreateKind, isCreateKind } from "../_shared/create-kinds";
-import { studioData } from "../_shared/studio-data";
-import { scopedTranslation } from "../i18n";
+import {
+  type CreateKind,
+  isCreateKind,
+} from "next-vibe/agent/media-studio/create-kinds";
+import { studioData } from "next-vibe/agent/media-studio/studio-data";
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
 import { CreatePageClient } from "./page-client";
 
 interface Props {
@@ -27,7 +29,9 @@ export type CreatePageData = Awaited<ReturnType<typeof studioData>> & {
   kind: CreateKind;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: Props): Promise<ReturnType<typeof metadataGenerator>> {
   const { locale, kind } = await params;
   if (!isCreateKind(kind)) {
     notFound();
@@ -36,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
-    path: `create/${kind}`,
+    path: `media-studio/${kind}`,
     title: t(`kinds.${kind}.metaTitle`, { appName }),
     category: t("meta.category"),
     description: t(`kinds.${kind}.metaDescription`),

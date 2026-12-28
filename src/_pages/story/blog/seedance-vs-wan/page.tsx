@@ -44,7 +44,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { createHref } from "@/_pages/create/_shared/create-kinds";
+import { createHref } from "next-vibe/agent/media-studio/create-kinds";
 import {
   liveVideoIds,
   videoCopyParams,

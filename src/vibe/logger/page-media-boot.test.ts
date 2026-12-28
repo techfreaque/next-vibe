@@ -8,7 +8,7 @@ import type { EndpointLogger } from "./types";
 
 it("watches players from client boot, before any server answer (stale-tab reload)", async () => {
   const page = new JSDOM("<!doctype html><html><body></body></html>", {
-    url: "https://example.com/en-US/create/speech",
+    url: "https://example.com/en-US/media-studio/speech",
   });
   const keys = ["window", "document", "HTMLMediaElement"] as const;
   const saved = keys.map((key) =>

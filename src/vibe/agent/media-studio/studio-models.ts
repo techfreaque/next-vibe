@@ -17,6 +17,12 @@ import {
   isImageUpscaleAvailable,
   upscaleCredits,
 } from "next-vibe/agent/image-upscale/models";
+import type { CreateKind } from "next-vibe/agent/media-studio/create-kinds";
+import {
+  matchEnumValue,
+  type StudioModel,
+  type StudioVoice,
+} from "next-vibe/agent/media-studio/studio-types";
 import type { CommercialUseInfo } from "next-vibe/agent/models/commercial-use/enum";
 import { ModelUtility } from "next-vibe/agent/models/enum";
 import { mediaRefusalQuote } from "next-vibe/agent/models/media-refusal";
@@ -70,13 +76,6 @@ import {
   resolveV1SpeechVoice,
   resolveV1TranscriptionModel,
 } from "@/v1/shared/media-models";
-
-import type { CreateKind } from "./create-kinds";
-import {
-  matchEnumValue,
-  type StudioModel,
-  type StudioVoice,
-} from "./studio-types";
 
 type MediaOption = Pick<
   ModelOptionBase,

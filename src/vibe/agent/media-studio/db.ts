@@ -9,10 +9,9 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import { CREATE_KINDS } from "next-vibe/agent/media-studio/create-kinds";
 import { leads } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
-
-import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
 
 import type { StudioSettings } from "./settings";
 

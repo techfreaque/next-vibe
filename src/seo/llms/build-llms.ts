@@ -31,8 +31,8 @@ import {
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
-import { scopedTranslation as studioTranslation } from "@/_pages/create/i18n";
+import { CREATE_KINDS } from "next-vibe/agent/media-studio/create-kinds";
+import { scopedTranslation as studioTranslation } from "next-vibe/agent/media-studio/i18n";
 import { scopedTranslation as keyFactsTranslation } from "@/_pages/story/_shared/key-facts/i18n";
 import type { KeyFactId } from "@/_pages/story/_shared/key-facts/key-facts";
 import { loadKeyFacts } from "@/_pages/story/_shared/key-facts/key-facts-loader";
@@ -354,11 +354,15 @@ export async function buildLlmsTxt(
       t("pages.pricingDesc", { planCount: planTiers.length }),
     ),
     link(t("pages.api"), page("/docs/api"), t("pages.apiDesc")),
-    link(studioT("studio"), page("/create"), studioT("hub.metaDescription")),
+    link(
+      studioT("studio"),
+      page("/media-studio"),
+      studioT("hub.metaDescription"),
+    ),
     ...CREATE_KINDS.map((kind) =>
       link(
         studioT(`kinds.${kind}.title`),
-        page(`/create/${kind}`),
+        page(`/media-studio/${kind}`),
         studioT(`kinds.${kind}.metaDescription`),
       ),
     ),

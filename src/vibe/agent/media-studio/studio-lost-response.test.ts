@@ -4,7 +4,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { confirmStudioRunStarted } from "./studio-lost-response";
+import { confirmStudioRunStarted } from "next-vibe/agent/media-studio/studio-lost-response";
 
 const user: JwtPayloadType = {
   isPublic: true,

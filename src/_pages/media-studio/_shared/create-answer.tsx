@@ -1,3 +1,6 @@
+import type { CreateKind } from "next-vibe/agent/media-studio/create-kinds";
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+import type { StudioModel } from "next-vibe/agent/media-studio/studio-types";
 import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   formatMoney,
@@ -37,10 +40,6 @@ import {
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
 
-import { scopedTranslation } from "../i18n";
-import type { CreateKind } from "./create-kinds";
-import type { StudioModel } from "./studio-types";
-
 const TIER_RANK: Record<typeof ContentLevelValue, number> = {
   [ContentLevel.UNCENSORED]: 0,
   [ContentLevel.OPEN]: 1,
@@ -52,7 +51,7 @@ const LINK_CLASS =
 
 /**
  * Answer-first overview, live model price/tier comparison table, FAQ JSON-LD
- * and internal links for the /create/image and /create/video studio pages.
+ * and internal links for the /media-studio/image and /media-studio/video studio pages.
  */
 export function CreateAnswerSection({
   locale,

@@ -219,12 +219,12 @@ export function TanstackPage({ locale }: TudoSobreIaPageData): JSX.Element {
           actions={
             <>
               <Cta
-                href={`/${locale}/create/video`}
+                href={`/${locale}/media-studio/video`}
                 label={t("cta.video")}
                 icon={Video}
               />
               <Cta
-                href={`/${locale}/create`}
+                href={`/${locale}/media-studio`}
                 label={t("cta.studio")}
                 variant="secondary"
               />

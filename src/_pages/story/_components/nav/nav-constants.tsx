@@ -29,7 +29,7 @@ export type NavPaths =
   | "/story/business"
   | "/story/earn"
   | "/story/invest"
-  | "/create"
+  | "/media-studio"
   | "/help"
   | "/admin"
   | "/threads/incognito/new"

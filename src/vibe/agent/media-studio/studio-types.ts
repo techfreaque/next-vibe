@@ -7,6 +7,8 @@ import type {
 } from "next-vibe/agent/skills/enum";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
+import type { CreateKind } from "./create-kinds";
+
 export interface StudioModel {
   id: string;
   name: string;
@@ -67,4 +69,13 @@ export function matchEnumValue<T extends string>(
     }
   }
   return undefined;
+}
+
+export interface CommercialUseRow {
+  id: string;
+  name: string;
+  kind: CreateKind;
+  info: CommercialUseInfo;
+  /** Public model page, when there is one. */
+  href: string | null;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { scopedTranslation as studio } from "next-vibe/agent/media-studio/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
@@ -31,7 +32,6 @@ import type { IconComponent } from "next-vibe/ui/lib/helper";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { type JSX, type ReactNode, useEffect } from "react";
 
-import { scopedTranslation as studio } from "@/_pages/create/i18n";
 import { useCredits } from "@/credits/hooks";
 import { useNewsletterPromo } from "@/newsletter/hooks";
 import { FREE_CREDIT_MAX_TOTAL } from "@/products/constants";
@@ -177,7 +177,7 @@ function useDestinations({
     ],
     explore: [
       {
-        path: "create",
+        path: "media-studio",
         label: studio.scopedT(locale).t("studio"),
         icon: Palette,
       },
@@ -474,7 +474,7 @@ export function AccountDock({
           size="unset"
           className="w-14 shrink-0 flex-col gap-0.5 rounded-xl border border-border bg-card text-[10px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
         >
-          <Link href={`/${locale}/create`}>
+          <Link href={`/${locale}/media-studio`}>
             <Palette className="size-4" />
             {studio.scopedT(locale).t("navName")}
           </Link>

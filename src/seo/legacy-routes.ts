@@ -10,6 +10,7 @@
  * currency.
  */
 
+import { isCreateKind } from "next-vibe/agent/media-studio/create-kinds";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { canonicalSeoLocale } from "next-vibe/core/i18n/core/seo-locales";
 
@@ -18,6 +19,7 @@ interface LegacyRoute {
   target: string;
   /** Indexable public page: redirect to the canonical SEO locale. */
   canonical: boolean;
+  permanentWithoutLocale?: boolean;
 }
 
 /** Exact old paths (locale-less, no slashes at either end). */
@@ -69,6 +71,18 @@ const RETIRED_SKILL_PREVIEWS = new Set([
 const ROUTE_GROUP_SEGMENT = /\/(?:\(|%28)[a-z-]+(?:\)|%29)(?=\/)/gi;
 
 function findLegacyRoute(rest: string): LegacyRoute | null {
+  const [section, kind, extra] = rest.split("/");
+  if (
+    section === "create" ||
+    (section === "media-studio" && extra !== undefined)
+  ) {
+    return {
+      target:
+        kind && isCreateKind(kind) ? `media-studio/${kind}` : "media-studio",
+      canonical: false,
+      permanentWithoutLocale: true,
+    };
+  }
   const exact = EXACT_ROUTES[rest];
   if (exact) {
     return exact;
@@ -83,6 +97,10 @@ function findLegacyRoute(rest: string): LegacyRoute | null {
     return target === rest ? null : { target, canonical: false };
   }
   return null;
+}
+
+export function legacyRedirectIsPermanent(rest: string): boolean {
+  return findLegacyRoute(rest)?.permanentWithoutLocale ?? false;
 }
 
 export interface CanonicalRedirectOptions {

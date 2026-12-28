@@ -36,7 +36,7 @@ import {
   seoLanguageAlternates,
 } from "next-vibe/core/i18n/core/seo-locales";
 
-import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
+import { CREATE_KINDS } from "next-vibe/agent/media-studio/create-kinds";
 import { BLOG_POSTS, blogPostSeoLocales } from "@/seo/blog-posts";
 import { UNCENSORED_AI_FAQ_PATH } from "@/_pages/story/blog/topics";
 import { listCompareEntries } from "@/_pages/story/compare/_shared/platforms";
@@ -80,8 +80,8 @@ export const SITEMAP_STATIC_PATHS: readonly string[] = [
   "/skills",
   "/models",
   "/models/compare",
-  "/create",
-  ...CREATE_KINDS.map((kind) => `/create/${kind}`),
+  "/media-studio",
+  ...CREATE_KINDS.map((kind) => `/media-studio/${kind}`),
 ];
 
 export interface SitemapEntry {
@@ -370,8 +370,8 @@ export function sitemapType(path: string): SitemapType {
   if (
     path === "/models" ||
     path.startsWith("/models/") ||
-    path === "/create" ||
-    path.startsWith("/create/")
+    path === "/media-studio" ||
+    path.startsWith("/media-studio/")
   ) {
     return "models";
   }

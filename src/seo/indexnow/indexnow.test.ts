@@ -48,9 +48,7 @@ describe("IndexNow diff", () => {
 
   it("skips URLs already submitted and is stable across a round trip", () => {
     const stored = serializeFingerprints(urls.map(fingerprintUrl));
-    expect(pendingUrls(urls, parseFingerprints(stored), false)).toHaveLength(
-      0,
-    );
+    expect(pendingUrls(urls, parseFingerprints(stored), false)).toHaveLength(0);
   });
 
   it("resubmits a URL whose lastmod changed", () => {
@@ -224,7 +222,10 @@ describe("IndexNow streaming mode", () => {
 
   it("prioritizes dated content before core pages and compare pairs last", () => {
     const input = [
-      { url: "https://unbottled.ai/en-GLOBAL/models/compare/a/b", lastmod: null },
+      {
+        url: "https://unbottled.ai/en-GLOBAL/models/compare/a/b",
+        lastmod: null,
+      },
       { url: "https://unbottled.ai/en-GLOBAL/story/about-us", lastmod: null },
       {
         url: "https://unbottled.ai/en-GLOBAL/story/blog/older",
@@ -252,7 +253,9 @@ describe("IndexNow streaming mode", () => {
     expect(expanded.length).toBeGreaterThanOrEqual(8);
     expect(expanded.every((e) => e.lastmod === "2026-11-29")).toBe(true);
     expect(
-      expanded.some((e) => e.url === "https://unbottled.ai/en-GLOBAL/skill/thea"),
+      expanded.some(
+        (e) => e.url === "https://unbottled.ai/en-GLOBAL/skill/thea",
+      ),
     ).toBe(true);
     expect(
       expanded.some((e) => e.url === "https://unbottled.ai/de-DE/skill/thea"),
@@ -361,8 +364,8 @@ describe("IndexNow streaming mode", () => {
     expect(
       contentRevisionForPath("/models/compare/claude-sonnet-5-5/gpt-6-2-sol"),
     ).toBe(PAGE_CONTENT_REVISIONS["/models/compare/[a]/[b]"] ?? null);
-    expect(contentRevisionForPath("/create/image")).toBe(
-      PAGE_CONTENT_REVISIONS["/create/[kind]"] ?? null,
+    expect(contentRevisionForPath("/media-studio/image")).toBe(
+      PAGE_CONTENT_REVISIONS["/media-studio/[kind]"] ?? null,
     );
     expect(
       sitemapPathFromUrl("https://unbottled.ai/de-DE/story/uncensored-ai-faq"),

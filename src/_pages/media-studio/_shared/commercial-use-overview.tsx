@@ -2,9 +2,11 @@
  * Commercial use at a glance: every media model grouped by its license status
  * and reason, plus the AI-output section of the terms. Built only from the
  * per-model labels (models/commercial-use) and the existing terms text, so it
- * adds no legal wording of its own. Used on the /create hub, the /create tool pages and /models.
+ * adds no legal wording of its own. Used on the /media-studio hub, the /media-studio tool pages and /models.
  */
 
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+import type { CommercialUseRow } from "next-vibe/agent/media-studio/studio-types";
 import {
   CommercialUse,
   type CommercialUseInfo,
@@ -26,17 +28,6 @@ import type { JSX } from "react";
 import { configScopedTranslation } from "@/env/i18n";
 
 import { scopedTranslation as termsTranslation } from "../../story/terms-of-service/i18n";
-import { scopedTranslation } from "../i18n";
-import type { CreateKind } from "./create-kinds";
-
-export interface CommercialUseRow {
-  id: string;
-  name: string;
-  kind: CreateKind;
-  info: CommercialUseInfo;
-  /** Public model page, when there is one. */
-  href: string | null;
-}
 
 /** Restricted first: that is what a buyer needs to see before using output. */
 const STATUS_ORDER = [

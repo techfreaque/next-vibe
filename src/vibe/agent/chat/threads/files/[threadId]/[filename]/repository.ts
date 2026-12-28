@@ -123,7 +123,7 @@ function describeAttachmentRequest(
     (referer.origin === requestUrl?.origin ||
       (appOrigin !== null && referer.origin === appOrigin));
   const refererRoute = referer?.pathname.match(
-    /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|create|skill|skills)(?:\/(.*)|$)/,
+    /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|create|media-studio|skill|skills)(?:\/(.*)|$)/,
   );
   const refererPage = refererRoute?.[1];
   const referringChat =

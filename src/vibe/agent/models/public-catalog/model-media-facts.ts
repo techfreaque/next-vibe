@@ -7,6 +7,10 @@
 
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import type { AgentTranslationKey } from "next-vibe/agent/i18n";
+import {
+  createHref,
+  type CreateKind,
+} from "next-vibe/agent/media-studio/create-kinds";
 import type { CommercialUseInfo } from "next-vibe/agent/models/commercial-use/enum";
 import { type Modality, ModelUtility } from "next-vibe/agent/models/enum";
 import {
@@ -29,11 +33,6 @@ import type {
   IntelligenceLevelValue,
 } from "next-vibe/agent/skills/enum";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
-
-import {
-  createHref,
-  type CreateKind,
-} from "@/_pages/create/_shared/create-kinds";
 
 import {
   CATALOG_DEFINITIONS,

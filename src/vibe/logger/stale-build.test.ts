@@ -161,7 +161,7 @@ describe("stale tab (prod 76VcMk1v9iafeBT3: r1218i tab through 8 deploys)", () =
     expect(t.reloads()).toBe(1);
   });
 
-  it("never reloads while the user listens, watches or waits (prod /create/speech)", () => {
+  it("never reloads while the user listens, watches or waits (prod /media-studio/speech)", () => {
     const t = setup(false);
     const playing = markPageBusy("media-playing");
     t.clock.now += STALE_CONFIRM_MS;

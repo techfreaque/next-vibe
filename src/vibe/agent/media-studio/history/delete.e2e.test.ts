@@ -136,7 +136,7 @@ describe("E2E: delete one Media Studio item", () => {
           exact: true,
         });
         await gotoReady(
-          "/create/image",
+          "/media-studio/image",
           async () => {
             await page.locator("[data-hydrated]").first().waitFor();
             await deleteButton.waitFor();
@@ -260,10 +260,14 @@ describe("E2E: delete one Media Studio item", () => {
       name: t("delete.action"),
       exact: true,
     });
-    await gotoReady("/create/image", async () => {
-      await page.locator("[data-hydrated]").first().waitFor();
-      await deleteButton.waitFor();
-    }, "en-US");
+    await gotoReady(
+      "/media-studio/image",
+      async () => {
+        await page.locator("[data-hydrated]").first().waitFor();
+        await deleteButton.waitFor();
+      },
+      "en-US",
+    );
     await deleteButton.click();
     const dialog = page.getByRole("alertdialog", {
       name: t("delete.confirmTitle"),
@@ -292,7 +296,11 @@ describe("E2E: delete one Media Studio item", () => {
     // Finished tool calls are folded into one row.
     await page.getByTestId("steps-summary").click();
     await page.getByText(t("delete.deleted"), { exact: true }).waitFor();
-    expect(await page.getByText("The rest of the message stays.", { exact: true }).isVisible()).toBe(true);
+    expect(
+      await page
+        .getByText("The rest of the message stays.", { exact: true })
+        .isVisible(),
+    ).toBe(true);
     if (screenshots) {
       await page.screenshot({
         path: `${screenshots}/chat-placeholder-en-US.png`,
