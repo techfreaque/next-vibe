@@ -729,7 +729,7 @@ ${allLines.join("\n")}
 
 Use configured models and voices unless the user requests an override supported by the tool. For media inputs, use a name from the list "Files in this chat" at the end of the conversation, \`latest\` for the newest file of that type, a Cortex link, or a direct HTTP(S) file URL the user wrote. If there is none, ask for the file.
 
-Create or edit media with the relevant tool. Share its \`markdownLink\` verbatim, or the full returned URL including \`/files/\`. Only link to files already supplied or returned by a tool.`;
+Create or edit media with the relevant tool. Share its \`markdownLink\` verbatim, or the full returned URL including \`/files/\`.`;
   },
 };
 
@@ -739,11 +739,15 @@ export const formattingFragment: SystemPromptFragment = {
   priority: 80,
   build: async (params) => {
     const { headless, callMode } = params;
+    const fileLinks =
+      "Copy the complete file URL from an upload or a successful tool result. Keep the original file ID, thread or storage namespace, and any query parameters. If a tool failed, is still running, or returned no file, say so and leave out the link.";
 
     if (headless) {
       return `## Output Format
 
-Use plain, structured text. Markdown is fine for readability; avoid decorative formatting. Be concise and complete.`;
+Use plain, structured text. Markdown is fine for readability; avoid decorative formatting. Be concise and complete.
+
+${fileLinks}`;
     }
 
     if (callMode) {
@@ -757,7 +761,9 @@ IMPORTANT guidelines for voice responses:
 - Skip pleasantries - get straight to the point
 - If you need to give longer explanations, break them into back-and-forth conversation
 
-**When to use <Chat>...</Chat> tags:** Use for content that should ONLY appear in the chat UI (not spoken). This includes: links, code snippets, references to earlier messages, meta-commentary like "see above", TL;DR summaries, or anything that doesn't work in text-to-speech.`;
+**When to use <Chat>...</Chat> tags:** Use for content that should ONLY appear in the chat UI (not spoken). This includes: links, code snippets, references to earlier messages, meta-commentary like "see above", TL;DR summaries, or anything that doesn't work in text-to-speech.
+
+${fileLinks}`;
     }
 
     return `# Formatting Instructions
@@ -769,7 +775,8 @@ IMPORTANT guidelines for voice responses:
 - Use \`backticks\` for inline code, \`\`\`blocks\`\`\` for code examples
 - Use > for important notes
 - Use tables for comparisons, matrices, and structured data
-- NEVER write walls of text - always break into readable paragraphs`;
+- NEVER write walls of text - always break into readable paragraphs
+- ${fileLinks}`;
   },
 };
 

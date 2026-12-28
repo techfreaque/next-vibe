@@ -595,6 +595,9 @@ describe("system prompt tool availability", () => {
       ).toHaveLength(1);
     }
     expect(media).toContain("Share its `markdownLink` verbatim");
+    const output = systemPrompt.split("# Formatting Instructions")[1];
+    expect(output).toContain("Keep the original file ID, thread or storage namespace");
+    expect(output).toContain("returned no file, say so and leave out the link");
   });
 
   it("guides interactive turns to confirm ambiguous expensive generations using catalog prices and omits it when headless", async () => {

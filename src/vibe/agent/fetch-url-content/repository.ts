@@ -48,6 +48,7 @@ import {
   realtimeRedisKv,
   type SharedExpiryStore,
 } from "../../realtime/shared-expiry-store";
+import { toolCallLogTag } from "../ai-stream/repository/core/tool-failure-log";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
 import { isStorageUrl } from "../chat/storage/storage-url";
@@ -3578,10 +3579,12 @@ export class FetchUrlContentRepository {
       ? null
       : await convertHtmlInWorker(body, url);
     if (converted && !converted.ok) {
-      return fail({
-        message: t("get.errors.internal.detail", { message: converted.error }),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
+      return this.conversionFailure(
+        converted.error,
+        converted.conversionStatus,
+        body.length,
+        t,
+      );
     }
     const processed = selectFetchUrlContent(converted?.data ?? body, query);
     return success({
@@ -3594,6 +3597,23 @@ export class FetchUrlContentRepository {
       truncated: processed.truncated,
       truncatedNote: processed.truncatedNote,
     });
+  }
+
+  private static conversionFailure(
+    message: string,
+    status: string,
+    inputChars: number,
+    t: FetchUrlContentT,
+  ): ErrorResponseType {
+    return withRouteFailureSource(
+      fail({
+        message: t("get.errors.internal.detail", { message }),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      }),
+      "handler-result",
+      "fetch-html-conversion-failed",
+      { status, inputChars },
+    );
   }
 
   static async fetchUrl(
@@ -3713,6 +3733,9 @@ export class FetchUrlContentRepository {
         : undefined;
     const phases =
       result.scraperAttempts?.map((attempt) => ({ ...attempt })) ?? [];
+    const toolCallTag = toolExecutionContext.callerToolCallId
+      ? toolCallLogTag(toolExecutionContext.callerToolCallId)
+      : undefined;
     const scrapeCallerContext = {
       hasAssistantTurn: !!toolExecutionContext.aiMessageId,
       hasToolMessage: !!toolExecutionContext.currentToolMessageId,
@@ -3937,6 +3960,10 @@ export class FetchUrlContentRepository {
         // and any supplier receipts per occurrence, even when a group recurs.
         occurrenceEvidence: {
           ...origin,
+          toolCallTag,
+          failureStage,
+          conversionStatus: result.htmlConversionDetail?.status,
+          conversionInputChars: result.htmlConversionDetail?.inputChars,
           targetHost: result.urlRejection ? undefined : targetHost,
           firstMode: firstAttempt?.mode,
           firstProxyCode: firstAttempt?.proxyErrorCode,
@@ -4405,6 +4432,16 @@ export class FetchUrlContentRepository {
           },
           { isErrorResponse: true },
         );
+      }
+      if (result.htmlConversionDetail) {
+        const failure = this.conversionFailure(
+          result.error,
+          result.htmlConversionDetail.status,
+          result.htmlConversionDetail.inputChars,
+          t,
+        );
+        markHttpRefusalReported(failure);
+        return failure;
       }
       if (isHostedFetch() && supplierFailed) {
         return fetchSelfHostGuidance({

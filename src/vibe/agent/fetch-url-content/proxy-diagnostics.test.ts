@@ -6,6 +6,7 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UNKNOWN_HOST_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
+  httpFailureSource,
   setHttpSecurityContext,
 } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -3700,16 +3701,29 @@ describe("Scrappey proxy failures", () => {
         undefined,
         logger,
         t,
-        rootlessToolExecutionContext(),
+        { ...rootlessToolExecutionContext(), callerToolCallId: "conversion-fixture-call" },
       );
       expect(result).toMatchObject({
         success: false,
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
+      if (!result.success) {
+        expect(httpFailureSource(result)).toMatchObject({
+          stage: "handler-result",
+          denialCode: "fetch-html-conversion-failed",
+          evidence: { status: "worker-failed", inputChars: html.length },
+        });
+      }
       expect(convert).toHaveBeenCalledWith(html, target);
       expect(report).toHaveBeenCalledWith(
         "Fetch URL error",
         expect.objectContaining({
+          occurrenceEvidence: expect.objectContaining({
+            toolCallTag: expect.stringMatching(/^[\w-]{12}$/),
+            failureStage: "html-conversion",
+            conversionStatus: "worker-failed",
+            conversionInputChars: html.length,
+          }),
           htmlConversionDetail: {
             elapsedMs: expect.any(Number),
             inputChars: html.length,
