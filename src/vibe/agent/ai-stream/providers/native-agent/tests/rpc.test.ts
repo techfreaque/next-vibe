@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { JsonRpcClient, type RpcTransport } from "../providers/codex/rpc";
+import { JsonRpcClient, type RpcTransport } from "../codex/rpc";
 
 describe("JSON-RPC failures", () => {
   it("times out unanswered requests and closes pending requests", async () => {

@@ -3,10 +3,10 @@ import { chmodSync, readFileSync, unlinkSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { dirname, join, resolve } from "node:path";
 
-import { AntigravityResumeMismatchError } from "../../../../coding-agent/providers/antigravity/run";
-import { CodexResumeMismatchError } from "../../../../coding-agent/providers/codex/run";
-import type { NativeEvent } from "../../../../coding-agent/runtime/native-events";
 import { AgentError } from "../../../../coding-agent/types";
+import { AntigravityResumeMismatchError } from "../antigravity/run";
+import { CodexResumeMismatchError } from "../codex/run";
+import type { NativeEvent } from "../native-events";
 import { SupervisedClaudeRun } from "./claude-run";
 import { NativeRunJournal } from "./journal";
 import {

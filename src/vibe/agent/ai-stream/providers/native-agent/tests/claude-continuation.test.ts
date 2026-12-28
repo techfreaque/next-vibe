@@ -1,8 +1,9 @@
-import { afterAll, afterEach, expect, it, spyOn } from "bun:test";
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+
+import { afterAll, afterEach, expect, it, spyOn } from "bun:test";
 import { and, eq, isNull } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -12,20 +13,22 @@ import { z } from "zod";
 import { DefaultFolderId } from "../../../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole } from "../../../../chat/enum";
-import { NO_SKILL_ID } from "../../../../skills/constants";
 import { agentEnv } from "../../../../env";
-import { resolveClaudeExecutable } from "../../../../coding-agent/providers/claude-code/repository";
-import { createNativeTestAdmin, isolateNativeIndexing,
-  isolateNativeQuota } from "./replay-user";
+import { NO_SKILL_ID } from "../../../../skills/constants";
 import { ChatModelId } from "../../../models";
 import { AiStreamRepository } from "../../../repository";
 import { scopedTranslation } from "../../../stream/i18n";
-
+import * as partsFixture from "../../../testing/claude-code-fixture-store";
 import { seedFixtureThread } from "../../../testing/fixture-seed";
 import { fixtures } from "../../../testing/fixtures.db";
-import * as partsFixture from "../../../testing/claude-code-fixture-store";
+import { resolveClaudeExecutable } from "../claude/executable";
 import { nativeAgentSessions } from "../db";
-import { nativeReplayPrefix, type NativeReplayName } from "./replay-samples";
+import { type NativeReplayName, nativeReplayPrefix } from "./replay-samples";
+import {
+  createNativeTestAdmin,
+  isolateNativeIndexing,
+  isolateNativeQuota,
+} from "./replay-user";
 import { trackNativeTestWorkers } from "./worker-lifetime.fixture";
 
 isolateNativeIndexing();

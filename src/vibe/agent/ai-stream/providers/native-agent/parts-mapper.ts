@@ -20,7 +20,7 @@ import {
   type NativeEvent,
   type NativeTurnStatus,
   type NativeUsage,
-} from "../../../coding-agent/runtime/native-events";
+} from "./native-events";
 import { truncate } from "./seed-transcript";
 import { type NativeCli, nativeToolName } from "./tool-name";
 

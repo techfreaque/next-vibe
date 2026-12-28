@@ -7,7 +7,7 @@ import type * as NodeSqlite from "node:sqlite";
 import type * as BunSqlite from "bun:sqlite";
 import { z } from "zod";
 
-import type { NativeEvent } from "../../../../coding-agent/runtime/native-events";
+import type { NativeEvent } from "../native-events";
 import {
   isPrivateDirectory,
   isPrivateFile,

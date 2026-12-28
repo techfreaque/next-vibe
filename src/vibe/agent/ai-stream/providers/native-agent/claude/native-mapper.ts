@@ -9,15 +9,15 @@
 
 import { z } from "zod";
 
+import { jsonObjectSchema } from "../codex/protocol";
 import {
   addUsage,
   type NativeEvent,
   type NativeTurnStatus,
   type NativeUsage,
   splitMcpToolName,
-} from "../../runtime/native-events";
-import { settleTurn } from "../../runtime/quota-refusal";
-import { jsonObjectSchema } from "../codex/protocol";
+} from "../native-events";
+import { settleTurn } from "../quota-refusal";
 
 const usageSchema = z.object({
   input_tokens: z.number().optional(),

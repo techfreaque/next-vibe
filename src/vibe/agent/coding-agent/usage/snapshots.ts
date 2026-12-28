@@ -4,7 +4,10 @@ import { createInterface } from "node:readline";
 
 import { z } from "zod";
 
-import { type Json, jsonSchema } from "../providers/codex/protocol";
+import {
+  type Json,
+  jsonSchema,
+} from "../../ai-stream/providers/native-agent/codex/protocol";
 import type { QuotaWindow } from "./schema";
 
 export const WEEKLY_MINUTES = 10080;

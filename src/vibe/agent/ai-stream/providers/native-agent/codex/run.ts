@@ -3,10 +3,17 @@ import { join } from "node:path";
 
 import { z } from "zod";
 
-import type { NativeEventSink } from "../../runtime/native-events";
-import { agentDir, transcriptTail } from "../../runtime/paths";
-import { settleTurn } from "../../runtime/quota-refusal";
-import { AgentError, type RunResult, type Sandbox } from "../../types";
+import {
+  agentDir,
+  transcriptTail,
+} from "../../../../coding-agent/runtime/paths";
+import {
+  AgentError,
+  type RunResult,
+  type Sandbox,
+} from "../../../../coding-agent/types";
+import type { NativeEventSink } from "../native-events";
+import { settleTurn } from "../quota-refusal";
 import { isFinalAnswer, transcriptEntry } from "./events";
 import { CodexNativeMapper } from "./native-mapper";
 import {

@@ -26,16 +26,16 @@
 
 import type { UsageRequestType } from "@/credits/db";
 
-import type {
-  NativeEvent,
-  NativeUsage,
-} from "../../../coding-agent/runtime/native-events";
 import {
   ApiProvider,
   calculateTokenCostUsd,
   listedCostToCredits,
 } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
+import type {
+  NativeEvent,
+  NativeUsage,
+} from "../../providers/native-agent/native-events";
 import type { OpenUncensoredCharge } from "../../providers/openuncensored";
 import { upstreamBudgetUsd } from "./output-cost-cap";
 

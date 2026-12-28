@@ -24,7 +24,7 @@ import { createInterface } from "node:readline";
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
-/** @typedef {import("../providers/codex/protocol").JsonObject} JsonObject */
+/** @typedef {import("../codex/protocol").JsonObject} JsonObject */
 /** @typedef {number | string} RequestId */
 
 const serverSchema = z.object({

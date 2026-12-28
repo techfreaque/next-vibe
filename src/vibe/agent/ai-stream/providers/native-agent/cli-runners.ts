@@ -16,18 +16,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { externalProcessEnv } from "next-vibe/env/derived-env";
 
-import {
-  AntigravityRun,
-  type StdioMcpServer,
-} from "../../../coding-agent/providers/antigravity/run";
-import { spawnCodexAppServer } from "../../../coding-agent/providers/codex/process";
-import {
-  AgentRun,
-  type RunHistoryMessage,
-  type RunInput,
-} from "../../../coding-agent/providers/codex/run";
-import type { NativeEventSink } from "../../../coding-agent/runtime/native-events";
 import { scopedTranslation } from "../../stream/i18n";
+import { AntigravityRun, type StdioMcpServer } from "./antigravity/run";
+import { spawnCodexAppServer } from "./codex/process";
+import { AgentRun, type RunHistoryMessage, type RunInput } from "./codex/run";
+import type { NativeEventSink } from "./native-events";
 import { OpenCodeRun } from "./open-code";
 import {
   type NativeRunAuthContext,
@@ -37,7 +30,7 @@ import {
 import type { NativeRunOptions } from "./options/schema";
 import type { NativeCli } from "./tool-name";
 
-export { CodexResumeMismatchError } from "../../../coding-agent/providers/codex/run";
+export { CodexResumeMismatchError } from "./codex/run";
 
 export interface NativeCliRunOptions {
   cli: Exclude<NativeCli, "claude">;

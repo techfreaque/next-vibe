@@ -32,6 +32,7 @@ import {
 } from "@/credits/usage-channel-context";
 
 import { chatModelDefinitions, ChatModelId } from "../ai-stream/models";
+import { DEFAULT_ANTIGRAVITY_MODEL } from "../ai-stream/providers/native-agent/antigravity/run";
 import { evaluateNativeRunPolicy } from "../ai-stream/providers/native-agent/options/policy";
 import {
   type NativeReasoningEffort,
@@ -62,7 +63,6 @@ import { NO_SKILL_ID } from "../skills/constants";
 import { stripThinkTags } from "../text-to-speech/content-processing";
 import type { RunRequestOutput, RunResponseOutput } from "./definition";
 import { AgentStatus, CodingAgentProvider, Sandbox } from "./enum";
-import { DEFAULT_ANTIGRAVITY_MODEL } from "./providers/antigravity/run";
 import { findRunning, serveControl } from "./runtime/control";
 import {
   acknowledgeAgentMessages,

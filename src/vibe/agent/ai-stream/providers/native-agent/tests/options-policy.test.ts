@@ -64,10 +64,7 @@ const allowedSubdir = join(allowedRepo, "packages", "demo");
 const siblingPrefixRepo = join(tempBase, "repo-evil");
 const nonGitDir = join(tempBase, "plain-dir");
 const symlinkEscape = join(allowedRepo, "escape-link");
-const fakeAgy = join(
-  import.meta.dirname,
-  "../../../../coding-agent/tests/fake-agy.fixture.mjs",
-);
+const fakeAgy = join(import.meta.dirname, "fake-agy.fixture.mjs");
 
 mkdirSync(workspaceRoot, { recursive: true, mode: 0o700 });
 mkdirSync(join(allowedRepo, ".git"), { recursive: true, mode: 0o700 });

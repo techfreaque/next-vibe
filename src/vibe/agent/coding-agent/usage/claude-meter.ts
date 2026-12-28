@@ -1,7 +1,7 @@
 /** Each Claude account's quota meter, fed by the account's own runs. */
 import "server-only";
 
-import { MAIN_CLAUDE_ACCOUNT } from "../providers/claude-code/accounts";
+import { MAIN_CLAUDE_ACCOUNT } from "../../ai-stream/providers/native-agent/claude/accounts";
 import { saveQuotaSnapshot } from "../runtime/journal";
 import { stateDir } from "../runtime/paths";
 import { QuotaProvider } from "./schema";

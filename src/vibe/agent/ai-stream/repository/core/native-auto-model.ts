@@ -10,9 +10,6 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 
-import { resolveAgyBinary } from "../../../coding-agent/providers/antigravity/run";
-import { resolveClaudeExecutable } from "../../../coding-agent/providers/claude-code/repository";
-import { resolveCodexBinary } from "../../../coding-agent/providers/codex/process";
 import type { UsageResponse } from "../../../coding-agent/usage/definition";
 import {
   currentQuotaWindows,
@@ -35,6 +32,9 @@ import {
 } from "../../../usage-policy/pacing";
 import type { StoredSourcePolicy } from "../../../usage-policy/repository";
 import { ChatModelId } from "../../models";
+import { resolveAgyBinary } from "../../providers/native-agent/antigravity/run";
+import { resolveClaudeExecutable } from "../../providers/native-agent/claude/executable";
+import { resolveCodexBinary } from "../../providers/native-agent/codex/process";
 
 type Subscription = UsageResponse["providers"][number]["provider"];
 

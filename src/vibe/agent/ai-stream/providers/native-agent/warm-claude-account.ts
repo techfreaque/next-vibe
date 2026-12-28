@@ -5,7 +5,7 @@ import { statSync } from "node:fs";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 
-import { usableClaudeAccounts } from "../../../coding-agent/providers/claude-code/accounts";
+import { usableClaudeAccounts } from "./claude/accounts";
 import { resolveClaudeTranscriptPath } from "./claude-session";
 import { nativeAgentSessions } from "./db";
 

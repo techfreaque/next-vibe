@@ -13,7 +13,7 @@ import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { codingAgentChildEnv } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
-import { AgentError } from "../../types";
+import { AgentError } from "../../../../coding-agent/types";
 import type { RpcTransport } from "./rpc";
 
 /** Environment variables; not `NodeJS.ProcessEnv`, which hosts augment with required keys such as NODE_ENV. */

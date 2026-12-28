@@ -1,7 +1,7 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 
-import type { NativeTurnStatus } from "../../../../coding-agent/runtime/native-events";
 import { AgentError } from "../../../../coding-agent/types";
+import type { NativeTurnStatus } from "../native-events";
 import { verifiedOpenCodeModel } from "./catalog";
 import { OpenCodeAcpClient } from "./client";
 import { OpenCodeNativeMapper } from "./mapper";

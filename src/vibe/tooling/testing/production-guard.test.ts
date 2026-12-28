@@ -1,8 +1,9 @@
-import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { Socket } from "node:net";
 import { fileURLToPath } from "node:url";
 
-import { resolveClaudeExecutable } from "../../agent/coding-agent/providers/claude-code/repository";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
+
+import { resolveClaudeExecutable } from "../../agent/ai-stream/providers/native-agent/claude/executable";
 import {
   assertTestEnvironment,
   assertTestTarget,

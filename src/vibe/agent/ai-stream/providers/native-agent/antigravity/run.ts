@@ -14,16 +14,18 @@ import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { codingAgentChildEnv } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
-import { readQuotaSnapshot, saveQuotaSnapshot } from "../../runtime/journal";
-import type { NativeEventSink } from "../../runtime/native-events";
-import { agentDir, stateDir } from "../../runtime/paths";
-import { AgentError, type RunResult } from "../../types";
+import {
+  readQuotaSnapshot,
+  saveQuotaSnapshot,
+} from "../../../../coding-agent/runtime/journal";
+import { agentDir, stateDir } from "../../../../coding-agent/runtime/paths";
+import { AgentError, type RunResult } from "../../../../coding-agent/types";
 import {
   AGY_REFUSAL_QUOTA_KEY,
   mergeAgyRefusals,
   parseAgyQuotaRefusal,
   parseSnapshot,
-} from "../../usage/snapshots";
+} from "../../../../coding-agent/usage/snapshots";
 import { oneLine } from "../codex/events";
 import {
   type Json,
@@ -32,6 +34,7 @@ import {
   jsonSchema,
 } from "../codex/protocol";
 import type { RunInput } from "../codex/run";
+import type { NativeEventSink } from "../native-events";
 import { AntigravityNativeMapper, contentText } from "./native-mapper";
 import {
   type AcpToolIdentity,

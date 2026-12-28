@@ -14,20 +14,26 @@ import { after, describe, it } from "node:test";
 
 import { z } from "zod";
 
-import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../providers/antigravity/constants";
-import { canPermitAntigravityWorkspaceRead } from "../providers/antigravity/permissions";
+import { readQuotaSnapshot } from "../../../../coding-agent/runtime/journal";
+import {
+  agentDir,
+  transcriptTail,
+} from "../../../../coding-agent/runtime/paths";
+import {
+  AGY_REFUSAL_QUOTA_KEY,
+  parseSnapshot,
+} from "../../../../coding-agent/usage/snapshots";
+import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../antigravity/constants";
+import { canPermitAntigravityWorkspaceRead } from "../antigravity/permissions";
 import {
   type AntigravityReconnectInfo,
   AntigravityResumeMismatchError,
   AntigravityRun,
   type AntigravitySessionOptions,
   DEFAULT_ANTIGRAVITY_MODEL,
-} from "../providers/antigravity/run";
-import type { RunInput } from "../providers/codex/run";
-import type { NativeEvent, NativeEventSink } from "../runtime/native-events";
-import { readQuotaSnapshot } from "../runtime/journal";
-import { agentDir, transcriptTail } from "../runtime/paths";
-import { AGY_REFUSAL_QUOTA_KEY, parseSnapshot } from "../usage/snapshots";
+} from "../antigravity/run";
+import type { RunInput } from "../codex/run";
+import type { NativeEvent, NativeEventSink } from "../native-events";
 
 const FIXTURE = join(import.meta.dirname, "fake-agy.fixture.mjs");
 const originalPath = process.env.PATH;
@@ -199,13 +205,23 @@ describe(
     });
 
     it("names the unavailable model instead of a generic exit", async () => {
-      process.env.AGY_FIXTURE_MODELS = "gemini-helium-high,gemini-4-hydrogen-high";
+      process.env.AGY_FIXTURE_MODELS =
+        "gemini-helium-high,gemini-4-hydrogen-high";
       try {
-        const { run } = fixture({ prompt: "hello", model: "gemini-4-neon-high" });
-        await assert.rejects(run.start(), /does not offer model "gemini-4-neon-high"[\s\S]*gemini-helium-high/);
+        const { run } = fixture({
+          prompt: "hello",
+          model: "gemini-4-neon-high",
+        });
+        await assert.rejects(
+          run.start(),
+          /does not offer model "gemini-4-neon-high"[\s\S]*gemini-helium-high/,
+        );
         const result = await run.result();
         assert.equal(result.status, "failed");
-        assert.match(result.error ?? "", /does not offer model "gemini-4-neon-high"/);
+        assert.match(
+          result.error ?? "",
+          /does not offer model "gemini-4-neon-high"/,
+        );
       } finally {
         delete process.env.AGY_FIXTURE_MODELS;
       }
@@ -567,8 +583,9 @@ describe(
               fullAccess && prompt === "ACP_EDIT" ? "After" : "Before",
             );
             assert.deepEqual(
-              probe.find(({ message }) => message?.id === "native-acp-permission")
-                ?.message?.result,
+              probe.find(
+                ({ message }) => message?.id === "native-acp-permission",
+              )?.message?.result,
               {
                 outcome: {
                   outcome: "selected",

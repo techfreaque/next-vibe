@@ -5,13 +5,13 @@ import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { codingAgentChildEnv } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
-import { AgentStatus } from "../enum";
-import { ClaudeNativeMapper } from "../providers/claude-code/native-mapper";
-import type { RunInput } from "../providers/codex/run";
-import { AgentError, type RunResult } from "../types";
-import { recordClaudeQuota } from "../usage/claude-meter";
-import type { NativeEventSink } from "./native-events";
-import { quotaRefusal, settleTurn } from "./quota-refusal";
+import { AgentStatus } from "../../../../coding-agent/enum";
+import { AgentError, type RunResult } from "../../../../coding-agent/types";
+import { recordClaudeQuota } from "../../../../coding-agent/usage/claude-meter";
+import type { RunInput } from "../codex/run";
+import type { NativeEventSink } from "../native-events";
+import { quotaRefusal, settleTurn } from "../quota-refusal";
+import { ClaudeNativeMapper } from "./native-mapper";
 
 const blockSchema = z.object({
   type: z.string(),

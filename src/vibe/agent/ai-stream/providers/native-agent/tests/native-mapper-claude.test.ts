@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { ClaudeNativeMapper } from "../providers/claude-code/native-mapper";
-import type { NativeEvent } from "../runtime/native-events";
+import { ClaudeNativeMapper } from "../claude/native-mapper";
+import type { NativeEvent } from "../native-events";
 
 const line = (
   frame: Record<string, string | number | boolean | null | object>,

@@ -12,6 +12,12 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { resolveAgyBinary } from "../../ai-stream/providers/native-agent/antigravity/run";
+import {
+  type ClaudeAccount,
+  MAIN_CLAUDE_ACCOUNT,
+  usableClaudeAccounts,
+} from "../../ai-stream/providers/native-agent/claude/accounts";
 import {
   defaultSourcePacing,
   evaluateSubscription,
@@ -26,12 +32,6 @@ import {
   withSourcePolicyLock,
 } from "../../usage-policy/repository";
 import { readWeeklySubscriptionValue } from "../../usage-policy/reservations";
-import { resolveAgyBinary } from "../providers/antigravity/run";
-import {
-  type ClaudeAccount,
-  MAIN_CLAUDE_ACCOUNT,
-  usableClaudeAccounts,
-} from "../providers/claude-code/accounts";
 import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/journal";
 import { stateDir } from "../runtime/paths";
 import { claudeQuotaKey } from "./claude-meter";

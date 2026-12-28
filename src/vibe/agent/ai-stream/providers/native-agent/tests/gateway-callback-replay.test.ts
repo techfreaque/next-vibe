@@ -1,5 +1,4 @@
 /** Run with a migrated test database and Unix-socket access. The only CLI is the ACP replay. */
-import { afterAll, afterEach, beforeAll, expect, it, spyOn } from "bun:test";
 import {
   chmodSync,
   mkdirSync,
@@ -11,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
+import { afterAll, afterEach, beforeAll, expect, it, spyOn } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import {
@@ -53,20 +53,18 @@ import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
 import { chatSettings } from "../../../../chat/settings/db";
 import { createE2EUser, seedThread } from "../../../../chat/testing/e2e-seed";
-import { AntigravityRun } from "../../../../coding-agent/providers/antigravity/run";
-import { resolveClaudeExecutable } from "../../../../coding-agent/providers/claude-code/repository";
 import { CORTEX_MKDIR_ALIAS } from "../../../../cortex/constants";
 import { cortexNodes } from "../../../../cortex/db";
 import { CortexMkdirRepository } from "../../../../cortex/mkdir/repository";
 import { agentEnv } from "../../../../env";
 import { FETCH_URL_ALIAS } from "../../../../fetch-url-content/constants";
 import { FetchUrlContentRepository } from "../../../../fetch-url-content/repository";
-import { NO_SKILL_ID } from "../../../../skills/constants";
-import { buildFavoriteConfig } from "../../../../skills/favorites/repository";
 import {
   calculateTokenCostUsd,
   getFreeTierCreditRatio,
 } from "../../../../models/models";
+import { NO_SKILL_ID } from "../../../../skills/constants";
+import { buildFavoriteConfig } from "../../../../skills/favorites/repository";
 import cancel from "../../../cancel/definition";
 import { ChatModelId, getChatModelById } from "../../../models";
 import { AbortReason, isStreamAbort } from "../../../repository/core/constants";
@@ -77,14 +75,16 @@ import { pinBalance } from "../../../stream/tests/helpers/balance";
 import * as partsFixture from "../../../testing/claude-code-fixture-store";
 import { seedFixtureThread } from "../../../testing/fixture-seed";
 import { fixtures } from "../../../testing/fixtures.db";
+import { AntigravityRun } from "../antigravity/run";
+import { resolveClaudeExecutable } from "../claude/executable";
 import * as nativeHistory from "../structured-history";
 import { installGatewayCliFixture } from "./gateway-cli.fixture";
 import {
-  captureModel,
   acpObservation,
+  captureModel,
+  type GatewayRecording,
   gatewayRecording,
   gatewayRecordingCase,
-  type GatewayRecording,
   observeGatewayRecording,
   recordingName,
   recordingPath,
@@ -100,8 +100,8 @@ import {
   syntheticFetchResult,
   syntheticFetchUrl,
 } from "./gateway-wallet.fixture";
-import { isolateNativeIndexing, isolateNativeQuota } from "./replay-user";
 import { replayOnRecordedModel } from "./recorded-model.fixture";
+import { isolateNativeIndexing, isolateNativeQuota } from "./replay-user";
 import { trackNativeTestWorkers } from "./worker-lifetime.fixture";
 
 const rootFolderId = DefaultFolderId.PRIVATE;

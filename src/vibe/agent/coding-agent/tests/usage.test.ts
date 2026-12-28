@@ -1,15 +1,16 @@
-import { spyOn } from "bun:test";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, rmdir, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 
+import { spyOn } from "bun:test";
+
+import * as agyRuntime from "../../ai-stream/providers/native-agent/antigravity/run";
 import { defaultSourcePacing } from "../../usage-policy/pacing";
-import type { UsageResponse } from "../usage/definition";
-import * as agyRuntime from "../providers/antigravity/run";
 import * as journal from "../runtime/journal";
 import { AgentError } from "../types";
+import type { UsageResponse } from "../usage/definition";
 import * as quotaProbes from "../usage/probes";
 import { probeAgyQuota } from "../usage/probes";
 import {
@@ -67,14 +68,21 @@ test("passive quota reads do not probe an uninstalled Antigravity CLI", async ()
   const binary = spyOn(agyRuntime, "resolveAgyBinary").mockReturnValue(
     new AgentError("unavailable", "Fixture has no Antigravity CLI"),
   );
-  const readSnapshot = spyOn(journal, "readQuotaSnapshot").mockReturnValue(undefined);
-  const saveSnapshot = spyOn(journal, "saveQuotaSnapshot").mockImplementation(() => {});
+  const readSnapshot = spyOn(journal, "readQuotaSnapshot").mockReturnValue(
+    undefined,
+  );
+  const saveSnapshot = spyOn(journal, "saveQuotaSnapshot").mockImplementation(
+    () => {},
+  );
   const probe = spyOn(quotaProbes, "probeAgyQuota").mockResolvedValue({
     probeFailure: "binary-unavailable",
   });
   try {
     delete process.env.PCV_AGY_BIN;
-    process.env.AGY_USAGE_LIMITS_FILE = join(tmpdir(), `absent-agy-${crypto.randomUUID()}.json`);
+    process.env.AGY_USAGE_LIMITS_FILE = join(
+      tmpdir(),
+      `absent-agy-${crypto.randomUUID()}.json`,
+    );
     const result = await getCodingAgentUsageWithPacing(
       { refresh: false },
       new AbortController().signal,
@@ -193,7 +201,6 @@ test("Codex reads both rollout buckets by duration", () => {
     null,
   );
   assert.equal(parseCodexRolloutLine('{"rate_limits":', now), undefined);
-
 });
 
 test("Antigravity parses both providers, ignores disabled buckets and keeps inactive resets unset", () => {
@@ -313,8 +320,16 @@ test("Antigravity quota refusals override a meter that still shows quota left", 
     JSON.stringify({
       captured_at: now,
       windows: {
-        "gemini-weekly": { used_percentage: 52, resets_at: now + 40 * 3600, window_minutes: WEEKLY_MINUTES },
-        "3p-weekly": { used_percentage: 50, resets_at: now + 148 * 3600, window_minutes: WEEKLY_MINUTES },
+        "gemini-weekly": {
+          used_percentage: 52,
+          resets_at: now + 40 * 3600,
+          window_minutes: WEEKLY_MINUTES,
+        },
+        "3p-weekly": {
+          used_percentage: 50,
+          resets_at: now + 148 * 3600,
+          window_minutes: WEEKLY_MINUTES,
+        },
       },
     }),
   );
@@ -335,24 +350,38 @@ test("Antigravity quota refusals override a meter that still shows quota left", 
 
   // A short refusal is the five-hour window; Gemini models map to gemini-*.
   assert.deepEqual(
-    Object.keys(parseAgyQuotaRefusal("Quota reached, resets in ~3.5 h", "gemini-4-neon-high", now)?.windows ?? {}),
+    Object.keys(
+      parseAgyQuotaRefusal(
+        "Quota reached, resets in ~3.5 h",
+        "gemini-4-neon-high",
+        now,
+      )?.windows ?? {},
+    ),
     ["gemini-5h"],
   );
-  assert.equal(parseAgyQuotaRefusal("Antigravity ACP exited with 1", undefined, now), undefined);
+  assert.equal(
+    parseAgyQuotaRefusal("Antigravity ACP exited with 1", undefined, now),
+    undefined,
+  );
 
   // After the reset, or once the meter shows the next window, the refusal no longer applies.
   assert.equal(
-    applyAgyRefusals(meter, refusal, now + 149 * 3600)?.windows?.["3p-weekly"]?.used_percentage,
+    applyAgyRefusals(meter, refusal, now + 149 * 3600)?.windows?.["3p-weekly"]
+      ?.used_percentage,
     50,
   );
   const nextWindow = parseSnapshot(
     JSON.stringify({
       captured_at: now + 150 * 3600,
-      windows: { "3p-weekly": { used_percentage: 1, resets_at: now + 320 * 3600 } },
+      windows: {
+        "3p-weekly": { used_percentage: 1, resets_at: now + 320 * 3600 },
+      },
     }),
   );
   assert.equal(
-    applyAgyRefusals(nextWindow, refusal, now + 100 * 3600)?.windows?.["3p-weekly"]?.used_percentage,
+    applyAgyRefusals(nextWindow, refusal, now + 100 * 3600)?.windows?.[
+      "3p-weekly"
+    ]?.used_percentage,
     1,
   );
 });
@@ -361,9 +390,18 @@ test("a refused quota is exhausted for its source only, whatever the cached or r
   const dir = await mkdtemp(join(tmpdir(), "vibe-agy-refusal-test-"));
   const at = Date.now() / 1000;
   const file = join(dir, "agy.json");
-  const saved = { home: process.env.PCV_SUBAGENTS_HOME, file: process.env.AGY_USAGE_LIMITS_FILE };
-  const probe = spyOn(quotaProbes, "probeAgyQuota").mockResolvedValue({ probeFailure: "command-failed" });
-  const meter = (capturedAt: number, used: number, resetsAt: number): Promise<void> =>
+  const saved = {
+    home: process.env.PCV_SUBAGENTS_HOME,
+    file: process.env.AGY_USAGE_LIMITS_FILE,
+  };
+  const probe = spyOn(quotaProbes, "probeAgyQuota").mockResolvedValue({
+    probeFailure: "command-failed",
+  });
+  const meter = (
+    capturedAt: number,
+    used: number,
+    resetsAt: number,
+  ): Promise<void> =>
     writeFile(
       file,
       JSON.stringify({
@@ -382,7 +420,12 @@ test("a refused quota is exhausted for its source only, whatever the cached or r
       "gemini-4-hydrogen-medium",
       at,
     );
-    journal.saveQuotaSnapshot(dir, AGY_REFUSAL_QUOTA_KEY, at, JSON.stringify(refusal));
+    journal.saveQuotaSnapshot(
+      dir,
+      AGY_REFUSAL_QUOTA_KEY,
+      at,
+      JSON.stringify(refusal),
+    );
 
     // Read before the refusal; read after it with an untouched, moving window; and long out of date.
     for (const captured of [at - 900, at + 1, at - 30 * 3600]) {
@@ -390,22 +433,38 @@ test("a refused quota is exhausted for its source only, whatever the cached or r
       const google = await readSavedQuota("antigravity-google");
       assert.equal(google.stale, false);
       assert.equal(google.weekly?.usedPercent, 100);
-      const [entry] = attachPoliciesToUsageEntries([google], new Map(), at * 1000);
+      const [entry] = attachPoliciesToUsageEntries(
+        [google],
+        new Map(),
+        at * 1000,
+      );
       assert.equal(entry?.policy?.reason, "exhausted");
       assert.equal(entry?.policy?.eligibleOwnerInteractive, false);
       assert.equal(recommendProvider(entry ? [entry] : [], at), null);
-      const gate = await readCurrentQuota("antigravity-google", new AbortController().signal);
+      const gate = await readCurrentQuota(
+        "antigravity-google",
+        new AbortController().signal,
+      );
       assert.equal(gate.weekly?.usedPercent, 100);
     }
     await meter(at - 900, 0, at + 167 * 3600);
-    assert.equal((await readSavedQuota("antigravity-claude")).weekly?.usedPercent, 10);
+    assert.equal(
+      (await readSavedQuota("antigravity-claude")).weekly?.usedPercent,
+      10,
+    );
 
     // A later window that is in use ends the refusal.
     await meter(at + 1, 3, at + 168 * 3600);
-    assert.equal((await readSavedQuota("antigravity-google")).weekly?.usedPercent, 3);
+    assert.equal(
+      (await readSavedQuota("antigravity-google")).weekly?.usedPercent,
+      3,
+    );
   } finally {
     probe.mockRestore();
-    for (const [key, value] of [["PCV_SUBAGENTS_HOME", saved.home], ["AGY_USAGE_LIMITS_FILE", saved.file]] as const) {
+    for (const [key, value] of [
+      ["PCV_SUBAGENTS_HOME", saved.home],
+      ["AGY_USAGE_LIMITS_FILE", saved.file],
+    ] as const) {
       if (value === undefined) {
         delete process.env[key];
       } else {
@@ -419,8 +478,19 @@ test("a refused quota is exhausted for its source only, whatever the cached or r
 test("an explicit refresh measures Antigravity live even when the saved reading is recent", async () => {
   const fresh = { captured_at: now - 60, windows: {} };
   const live = { captured_at: now, windows: {} };
-  assert.equal(await refreshQuotaSnapshot(fresh, now, () => Promise.resolve(live), true), live);
-  assert.equal(await refreshQuotaSnapshot(fresh, now, () => Promise.resolve(undefined), true), fresh);
+  assert.equal(
+    await refreshQuotaSnapshot(fresh, now, () => Promise.resolve(live), true),
+    live,
+  );
+  assert.equal(
+    await refreshQuotaSnapshot(
+      fresh,
+      now,
+      () => Promise.resolve(undefined),
+      true,
+    ),
+    fresh,
+  );
 });
 
 test("policy-aware usage evaluation excludes paused, over-pace, and at-reserve subscriptions from autonomous recommendation", () => {
@@ -472,15 +542,24 @@ test("policy-aware usage evaluation excludes paused, over-pace, and at-reserve s
       ],
       [
         "codex",
-        { pacing: { ...defaultSourcePacing, reservePercent: 10 }, override: null },
+        {
+          pacing: { ...defaultSourcePacing, reservePercent: 10 },
+          override: null,
+        },
       ],
       [
         "antigravity-google",
-        { pacing: { ...defaultSourcePacing, reservePercent: 10 }, override: null },
+        {
+          pacing: { ...defaultSourcePacing, reservePercent: 10 },
+          override: null,
+        },
       ],
       [
         "antigravity-claude",
-        { pacing: { ...defaultSourcePacing, reservePercent: 10 }, override: null },
+        {
+          pacing: { ...defaultSourcePacing, reservePercent: 10 },
+          override: null,
+        },
       ],
     ]),
     nowMs,
@@ -541,11 +620,14 @@ test("a fabricated untouched weekly window never beats a running one", () => {
     },
   };
   assert.equal(
-    contradictsRunningWindow(reset, real, real.rate_limits.seven_day.resets_at + 6),
+    contradictsRunningWindow(
+      reset,
+      real,
+      real.rate_limits.seven_day.resets_at + 6,
+    ),
     false,
   );
 });
-
 
 test("refresh skips a fresh snapshot and probes for old or missing snapshots", async () => {
   const fresh = { captured_at: now - 3599 };
@@ -566,8 +648,12 @@ test("refresh skips a fresh snapshot and probes for old or missing snapshots", a
 
 test("an unsuccessful refresh preserves the capture time and an old reading counts until its reset", async () => {
   const stale = { captured_at: now - 41 * 3600 };
-  const afterFailure = await refreshQuotaSnapshot(stale, now, () => Promise.resolve(undefined));
-  const afterOldSample = await refreshQuotaSnapshot(stale, now, () => Promise.resolve({ captured_at: now - 7200 }));
+  const afterFailure = await refreshQuotaSnapshot(stale, now, () =>
+    Promise.resolve(undefined),
+  );
+  const afterOldSample = await refreshQuotaSnapshot(stale, now, () =>
+    Promise.resolve({ captured_at: now - 7200 }),
+  );
   assert.equal(snapshotAgeHours(afterFailure, now), 41);
   assert.equal(afterOldSample, stale);
   assert.equal(snapshotAgeHours(undefined, now), null);
@@ -588,31 +674,58 @@ test("an unsuccessful refresh preserves the capture time and an old reading coun
     [
       exhausted,
       { ...exhausted, stale: false, snapshotAgeHours: 0 },
-      { ...exhausted, stale: false, snapshotAgeHours: 0, weekly: { ...exhausted.weekly, usedPercent: 0 } },
+      {
+        ...exhausted,
+        stale: false,
+        snapshotAgeHours: 0,
+        weekly: { ...exhausted.weekly, usedPercent: 0 },
+      },
     ],
     new Map(),
     now * 1000,
   );
 
   // An old 100% refuses nothing: a provider that is really used up says so itself.
-  assert.deepEqual(currentQuotaWindows(exhausted, now * 1000), { weekly: null, fiveHour: null });
+  assert.deepEqual(currentQuotaWindows(exhausted, now * 1000), {
+    weekly: null,
+    fiveHour: null,
+  });
   assert.equal(unavailable?.policy?.reason, null);
-  const old = { ...exhausted, weekly: { ...exhausted.weekly, usedPercent: 60 } };
+  const old = {
+    ...exhausted,
+    weekly: { ...exhausted.weekly, usedPercent: 60 },
+  };
   assert.equal(currentQuotaWindows(old, now * 1000).weekly?.usedPercent, 60);
   assert.equal(currentQuotaWindows(old, (now + 90000) * 1000).weekly, null);
   assert.equal(recommendProvider([old], now), "codex");
   assert.equal(confirmed?.policy?.reason, "exhausted");
   assert.equal(reset?.policy?.reason, null);
   assert.equal(recommendProvider([exhausted], now), null);
-  assert.equal(recommendProvider([exhausted], now, { ownerInteractive: true }), null);
+  assert.equal(
+    recommendProvider([exhausted], now, { ownerInteractive: true }),
+    null,
+  );
   assert.equal(recommendProvider(reset ? [reset] : [], now), "codex");
 });
 
 test("Claude rate-limit events carry only measured subscription windows", () => {
   const report = [
-    { type: "rate_limit_event", rate_limit_info: { rateLimitType: "five_hour", status: "allowed" } },
-    { type: "rate_limit_event", rate_limit_info: { rateLimitType: "seven_day", status: "allowed", utilization: 0.24, resetsAt: now + 86400 } },
-  ].map((event) => JSON.stringify(event)).join("\n");
+    {
+      type: "rate_limit_event",
+      rate_limit_info: { rateLimitType: "five_hour", status: "allowed" },
+    },
+    {
+      type: "rate_limit_event",
+      rate_limit_info: {
+        rateLimitType: "seven_day",
+        status: "allowed",
+        utilization: 0.24,
+        resetsAt: now + 86400,
+      },
+    },
+  ]
+    .map((event) => JSON.stringify(event))
+    .join("\n");
   const snapshot = parseClaudeUsage(report, now);
   assert.equal(snapshotTime(snapshot), now);
   assert.equal(snapshot?.rate_limits?.five_hour, undefined);
@@ -629,8 +742,16 @@ test("Claude Code 2.x rate-limit events report utilization per unified window", 
       rateLimitType: "seven_day",
       overageStatus: "rejected",
       unifiedWindows: {
-        seven_day: { utilization: 0.28, resetsAt: now + 86400, status: "allowed" },
-        five_hour: { utilization: 0.5, resetsAt: now + 3600, status: "allowed" },
+        seven_day: {
+          utilization: 0.28,
+          resetsAt: now + 86400,
+          status: "allowed",
+        },
+        five_hour: {
+          utilization: 0.5,
+          resetsAt: now + 3600,
+          status: "allowed",
+        },
         unrelated: { utilization: 1 },
       },
     },
@@ -663,7 +784,11 @@ async function withFakeCodex(
           type: "token_count",
           rate_limits: {
             limit_id: "codex",
-            primary: { used_percent: 78, window_minutes: WEEKLY_MINUTES, resets_at: Math.round(Date.now() / 1000) + 86400 },
+            primary: {
+              used_percent: 78,
+              window_minutes: WEEKLY_MINUTES,
+              resets_at: Math.round(Date.now() / 1000) + 86400,
+            },
             secondary: null,
           },
         },
@@ -689,7 +814,10 @@ test("the Codex probe closes stdin, so `codex exec` does not wait for piped inpu
       `#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{"type":"thread.started","thread_id":"${threadId}"}'\n`,
     async (home) => {
       const started = performance.now();
-      const result = await quotaProbes.probeCodexQuota(home, new AbortController().signal);
+      const result = await quotaProbes.probeCodexQuota(
+        home,
+        new AbortController().signal,
+      );
       assert.ok(performance.now() - started < 10_000);
       assert.ok(!("probeFailure" in result));
       assert.equal(result.rate_limits?.seven_day?.used_percentage, 78);
@@ -699,9 +827,13 @@ test("the Codex probe closes stdin, so `codex exec` does not wait for piped inpu
 
 test("a failed Codex probe reports its exit code and the CLI's own words", async () => {
   await withFakeCodex(
-    () => "#!/bin/sh\necho 'Error: not logged in. Run codex login.' >&2\nexit 3\n",
+    () =>
+      "#!/bin/sh\necho 'Error: not logged in. Run codex login.' >&2\nexit 3\n",
     async (home) => {
-      const result = await quotaProbes.probeCodexQuota(home, new AbortController().signal);
+      const result = await quotaProbes.probeCodexQuota(
+        home,
+        new AbortController().signal,
+      );
       assert.deepEqual(result, {
         probeFailure: "command-failed",
         commandCode: "3",
@@ -720,13 +852,22 @@ test("a launch re-measures a stale snapshot first and surfaces a failed probe", 
     "codex",
     JSON.stringify({
       captured_at: Date.now() / 1000 - 20 * 3600,
-      rate_limits: { seven_day: { used_percentage: 40, resets_at: Date.now() / 1000 + 86400 } },
+      rate_limits: {
+        seven_day: {
+          used_percentage: 40,
+          resets_at: Date.now() / 1000 + 86400,
+        },
+      },
     }),
   );
-  const readSnapshot = spyOn(journal, "readQuotaSnapshot").mockImplementation((_dir, key) => store.get(key));
-  const saveSnapshot = spyOn(journal, "saveQuotaSnapshot").mockImplementation((_dir, key, _at, data) => {
-    store.set(key, data);
-  });
+  const readSnapshot = spyOn(journal, "readQuotaSnapshot").mockImplementation(
+    (_dir, key) => store.get(key),
+  );
+  const saveSnapshot = spyOn(journal, "saveQuotaSnapshot").mockImplementation(
+    (_dir, key, _at, data) => {
+      store.set(key, data);
+    },
+  );
   const probe = spyOn(quotaProbes, "probeCodexQuota").mockResolvedValue({
     probeFailure: "command-timed-out",
     detail: "upstream stalled",
@@ -734,13 +875,19 @@ test("a launch re-measures a stale snapshot first and surfaces a failed probe", 
   try {
     process.env.CODEX_HOME = dir;
     process.env.CODEX_USAGE_LIMITS_FILE = join(dir, "absent.json");
-    const failed = await readCurrentQuota("codex", new AbortController().signal);
+    const failed = await readCurrentQuota(
+      "codex",
+      new AbortController().signal,
+    );
     assert.equal(probe.mock.calls.length, 1);
     assert.equal(failed.stale, true);
     assert.equal(failed.probeError?.reason, "command-timed-out");
 
     // The usage read without a probe still shows why the last refresh failed.
-    assert.equal((await readSavedQuota("codex")).probeError?.detail, "upstream stalled");
+    assert.equal(
+      (await readSavedQuota("codex")).probeError?.detail,
+      "upstream stalled",
+    );
 
     const resetsAt = Math.round(Date.now() / 1000) + 86400;
     probe.mockResolvedValue({

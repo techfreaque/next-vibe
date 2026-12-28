@@ -13,7 +13,7 @@ import {
 } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../coding-agent/providers/antigravity/constants";
+import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../providers/native-agent/antigravity/constants";
 import { scopedTranslation } from "../stream/i18n";
 import { AbortReason } from "./core/constants";
 import type { shapeRunResult } from "./run-result";
@@ -122,7 +122,8 @@ it("uses the explicit skill for a missing legacy favorite and preserves an owned
 });
 
 it("propagates empty provider failures in new, append and incognito runs even with a committed continuation ID", async () => {
-  const providerErrorText = "malformed tool call data that could not be repaired";
+  const providerErrorText =
+    "malformed tool call data that could not be repaired";
   for (const mode of ["none", "new", "append"] as const) {
     for (const lastAiMessageId of ["fallback", "last"]) {
       const outcome = await result(

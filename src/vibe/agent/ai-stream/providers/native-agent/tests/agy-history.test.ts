@@ -10,16 +10,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { ChatMessageRole } from "../../../../chat/enum";
-import type { NativeEvent } from "../../../../coding-agent/runtime/native-events";
 import { createNativeCliRunner } from "../cli-runners";
+import type { NativeEvent } from "../native-events";
 import { buildNativeHistory, nativeSystemPrompt } from "../structured-history";
 import { type NativeSessionRow, planNativeSync } from "../sync-plan";
 import { startRunToolGateway } from "../tool-gateway";
 
-const fakeAgy = join(
-  import.meta.dirname,
-  "../../../../coding-agent/tests/fake-agy.fixture.mjs",
-);
+const fakeAgy = join(import.meta.dirname, "fake-agy.fixture.mjs");
 const cleanup: Array<() => Promise<void> | void> = [];
 
 afterEach(async () => {

@@ -4,7 +4,7 @@
  * journal, the ai-stream native-agent provider) only read this union.
  */
 
-import type { JsonObject } from "../providers/codex/protocol";
+import type { JsonObject } from "./codex/protocol";
 
 /** Token usage of one model request inside a native turn (not cumulative). */
 export interface NativeUsage {

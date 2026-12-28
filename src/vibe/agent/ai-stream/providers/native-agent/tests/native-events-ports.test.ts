@@ -3,11 +3,14 @@ import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 
-import { AntigravityRun } from "../providers/antigravity/run";
-import type { NativeEvent } from "../runtime/native-events";
-import { agentDir } from "../runtime/paths";
-import { StructuredRun } from "../runtime/structured-run";
-import { removeTestDirs, testDir } from "./test-paths.fixture";
+import { agentDir } from "../../../../coding-agent/runtime/paths";
+import {
+  removeTestDirs,
+  testDir,
+} from "../../../../coding-agent/tests/test-paths.fixture";
+import { AntigravityRun } from "../antigravity/run";
+import { StructuredRun } from "../claude/structured-run";
+import type { NativeEvent } from "../native-events";
 
 const CLAUDE = join(import.meta.dirname, "fake-claude.fixture.mjs");
 const AGY = join(import.meta.dirname, "fake-agy.fixture.mjs");

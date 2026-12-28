@@ -5,10 +5,10 @@ import { join } from "node:path";
 
 import { externalProcessEnv } from "next-vibe/env/derived-env";
 
-import { resolveAgyBinary } from "../providers/antigravity/run";
-import { listClaudeAccounts } from "../providers/claude-code/accounts";
-import { resolveClaudeExecutable } from "../providers/claude-code/repository";
-import { resolveCodexBinary } from "../providers/codex/process";
+import { resolveAgyBinary } from "../../ai-stream/providers/native-agent/antigravity/run";
+import { listClaudeAccounts } from "../../ai-stream/providers/native-agent/claude/accounts";
+import { resolveClaudeExecutable } from "../../ai-stream/providers/native-agent/claude/executable";
+import { resolveCodexBinary } from "../../ai-stream/providers/native-agent/codex/process";
 import { stateDir } from "../runtime/paths";
 import { finishCliLogin, runCli, startCliLogin } from "./cli-login";
 import type { Subscription, SubscriptionState } from "./schema";

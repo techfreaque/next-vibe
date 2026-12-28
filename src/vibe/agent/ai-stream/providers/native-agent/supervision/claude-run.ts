@@ -6,15 +6,15 @@ import type { Readable, Writable } from "node:stream";
 import { CODING_AGENT_CHILD_ENV } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
-import { ClaudeNativeMapper } from "../../../../coding-agent/providers/claude-code/native-mapper";
-import { resolveClaudeExecutable } from "../../../../coding-agent/providers/claude-code/repository";
+import { AgentError } from "../../../../coding-agent/types";
+import { recordClaudeQuota } from "../../../../coding-agent/usage/claude-meter";
+import { resolveClaudeExecutable } from "../claude/executable";
+import { ClaudeNativeMapper } from "../claude/native-mapper";
 import type {
   NativeEvent,
   NativeEventSink,
   NativeTurnStatus,
-} from "../../../../coding-agent/runtime/native-events";
-import { AgentError } from "../../../../coding-agent/types";
-import { recordClaudeQuota } from "../../../../coding-agent/usage/claude-meter";
+} from "../native-events";
 import { buildClaudeProcessEnv } from "../options/claude";
 import { claudeNativeArgs } from "./claude-args";
 import type { NativeLaunch, SupervisedNativeRunner } from "./protocol";

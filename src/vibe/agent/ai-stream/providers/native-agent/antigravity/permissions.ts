@@ -3,12 +3,9 @@ import { relative, resolve, sep } from "node:path";
 
 import { z } from "zod";
 
-import { nativeCwdSchema } from "../../../ai-stream/providers/native-agent/options/schema";
-import {
-  isPathWithinRoot,
-  isSensitiveHostPath,
-} from "../../../ai-stream/providers/native-agent/workspace";
 import { jsonSchema } from "../codex/protocol";
+import { nativeCwdSchema } from "../options/schema";
+import { isPathWithinRoot, isSensitiveHostPath } from "../workspace";
 
 export const acpToolIdentitySchema = z.object({
   toolCallId: z.string().min(1),

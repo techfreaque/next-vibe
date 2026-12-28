@@ -7,10 +7,10 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { type ChatMessage, chatThreads } from "../../../chat/db";
-import type { NativeEvent } from "../../../coding-agent/runtime/native-events";
 import { fetchAncestorBranch } from "../../repository/core/tree-walk";
 import { nativeAgentSessions } from "./db";
 import type { NativeGatewayPump } from "./gateway-pump";
+import type { NativeEvent } from "./native-events";
 import { planNativeSync } from "./sync-plan";
 import type { NativeCli } from "./tool-name";
 

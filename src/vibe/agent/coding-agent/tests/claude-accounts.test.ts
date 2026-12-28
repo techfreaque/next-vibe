@@ -11,17 +11,17 @@ import { delimiter, join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
+import {
+  claudeAccountEnv,
+  listClaudeAccounts,
+  usableClaudeAccounts,
+} from "../../ai-stream/providers/native-agent/claude/accounts";
 import { defaultSourcePacing } from "../../usage-policy/pacing";
 import {
   finishClaudeSignIn,
   removeClaudeAccount,
   startClaudeSignIn,
 } from "../accounts/sign-in";
-import {
-  claudeAccountEnv,
-  listClaudeAccounts,
-  usableClaudeAccounts,
-} from "../providers/claude-code/accounts";
 import { readQuotaSnapshot } from "../runtime/journal";
 import { claudeQuotaKey, recordClaudeQuota } from "../usage/claude-meter";
 import {
@@ -143,8 +143,14 @@ describe("choosing a Claude account", () => {
       }
       expect(ends.length).toBe(size * 3);
       // Only the main account keeps the owner's last percent.
-      expect(Math.min(...ends.filter(({ id }) => id !== "main").map(({ used }) => used))).toBe(100);
-      expect(Math.min(...ends.map(({ used }) => used))).toBeGreaterThanOrEqual(99);
+      expect(
+        Math.min(
+          ...ends.filter(({ id }) => id !== "main").map(({ used }) => used),
+        ),
+      ).toBe(100);
+      expect(Math.min(...ends.map(({ used }) => used))).toBeGreaterThanOrEqual(
+        99,
+      );
     });
   }
 });

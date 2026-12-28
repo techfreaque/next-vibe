@@ -3,7 +3,7 @@ import { it } from "node:test";
 
 import { z } from "zod";
 
-import { StructuredRun } from "../runtime/structured-run";
+import { StructuredRun } from "../claude/structured-run";
 
 it("pipes the Claude prompt and removes derived settings from the supplied child environment", async () => {
   const prompt = "Use stdin for the current turn.\nSecond line.";

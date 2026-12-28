@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { jsonObjectSchema } from "../../../../coding-agent/providers/codex/protocol";
-import type { NativeEvent } from "../../../../coding-agent/runtime/native-events";
+import { jsonObjectSchema } from "../codex/protocol";
+import type { NativeEvent } from "../native-events";
 import {
   nativeReasoningEffortSchema,
   nativeSandboxModeSchema,

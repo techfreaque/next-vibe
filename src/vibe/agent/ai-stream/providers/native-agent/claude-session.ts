@@ -22,11 +22,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { z } from "zod";
 
-import {
-  claudeAccountDir,
-  MAIN_CLAUDE_ACCOUNT,
-} from "../../../coding-agent/providers/claude-code/accounts";
 import { scopedTranslation } from "../../stream/i18n";
+import { claudeAccountDir, MAIN_CLAUDE_ACCOUNT } from "./claude/accounts";
 
 export {
   buildClaudeCliArgs,

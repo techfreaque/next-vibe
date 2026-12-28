@@ -8,7 +8,7 @@
  * no hint whether to wait, retry, or switch model (prod 2026-11-17: 56 turns).
  */
 
-import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../../coding-agent/providers/antigravity/constants";
+import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../providers/native-agent/antigravity/constants";
 import { isProviderCapacityRefusal } from "../../providers/shared/capacity-refusal";
 import { REQUEST_TEXT_FIREWALL_ERROR } from "../../providers/shared/upstream-error";
 import type { AiStreamTranslationKey } from "../../stream/i18n";

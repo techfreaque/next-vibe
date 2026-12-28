@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
-import { OpenCodeNativeMapper } from "../../ai-stream/providers/native-agent/open-code/mapper";
-import { ClaudeNativeMapper } from "../providers/claude-code/native-mapper";
-import { CodexNativeMapper } from "../providers/codex/native-mapper";
-import { quotaRefusal, settleTurn } from "../runtime/quota-refusal";
-import { StructuredRun } from "../runtime/structured-run";
+import { ClaudeNativeMapper } from "../claude/native-mapper";
+import { StructuredRun } from "../claude/structured-run";
+import { CodexNativeMapper } from "../codex/native-mapper";
+import { OpenCodeNativeMapper } from "../open-code/mapper";
+import { quotaRefusal, settleTurn } from "../quota-refusal";
 
 // Recorded answers: agy 2026-12-23 and 2026-12-26, Codex 2026-12-19.
 const GOOGLE =
@@ -36,7 +36,9 @@ it("recognizes the recorded refusals and leaves reports about quotas alone", () 
 
 it("fails Claude Code, Codex and OpenCode turns that end on a refusal", () => {
   const claude = new ClaudeNativeMapper()
-    .push(JSON.stringify({ type: "result", subtype: "success", result: CLAUDE }))
+    .push(
+      JSON.stringify({ type: "result", subtype: "success", result: CLAUDE }),
+    )
     .find((event) => event.type === "turn-end");
   assert.equal(claude?.status, "failed");
   assert.equal(claude?.error, CLAUDE);
@@ -79,10 +81,7 @@ it("fails a Claude Code run with the refusal as the reason", async () => {
       { type: "result", subtype: "success", is_error: true, result: CLAUDE },
       CLAUDE,
     ],
-    [
-      { type: "result", subtype: "success", result: CLAUDE },
-      CLAUDE,
-    ],
+    [{ type: "result", subtype: "success", result: CLAUDE }, CLAUDE],
   ] as const) {
     const run = new StructuredRun(
       {

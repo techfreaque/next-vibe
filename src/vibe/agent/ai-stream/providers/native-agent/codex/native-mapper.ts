@@ -12,8 +12,8 @@ import type {
   NativeEvent,
   NativeTurnStatus,
   NativeUsage,
-} from "../../runtime/native-events";
-import { settleTurn } from "../../runtime/quota-refusal";
+} from "../native-events";
+import { settleTurn } from "../quota-refusal";
 import { type JsonObject, jsonObjectSchema, jsonSchema } from "./protocol";
 
 const itemSchema = z.object({

@@ -8,18 +8,18 @@
 
 import { z } from "zod";
 
-import type {
-  NativeEvent,
-  NativeTurnStatus,
-  NativeUsage,
-} from "../../runtime/native-events";
-import { settleTurn } from "../../runtime/quota-refusal";
 import {
   type Json,
   type JsonObject,
   jsonObjectSchema,
   jsonSchema,
 } from "../codex/protocol";
+import type {
+  NativeEvent,
+  NativeTurnStatus,
+  NativeUsage,
+} from "../native-events";
+import { settleTurn } from "../quota-refusal";
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "./constants";
 
 const usageSchema = z.object({

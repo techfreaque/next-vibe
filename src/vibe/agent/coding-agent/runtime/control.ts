@@ -25,12 +25,12 @@ import { createInterface } from "node:readline";
 
 import { z } from "zod";
 
-import { codingAgentProviderSchema } from "../enum";
 import {
   type JsonObject,
   jsonObjectSchema,
   jsonSchema,
-} from "../providers/codex/protocol";
+} from "../../ai-stream/providers/native-agent/codex/protocol";
+import { codingAgentProviderSchema } from "../enum";
 import {
   AgentError,
   agentErrorCodeSchema,

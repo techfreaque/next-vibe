@@ -31,8 +31,8 @@ import {
   type MCPToolsListResult,
 } from "next-vibe/platforms/mcp/types";
 
-import type { StdioMcpServer } from "../../../coding-agent/providers/antigravity/run";
 import { scopedTranslation } from "../../stream/i18n";
+import type { StdioMcpServer } from "./antigravity/run";
 
 const MAX_FRAME_BYTES = 4 * 1024 * 1024;
 const MAX_PENDING_BYTES = 2 * MAX_FRAME_BYTES;

@@ -1,4 +1,4 @@
-import type { NativeEventSink } from "../../../coding-agent/runtime/native-events";
+import type { NativeEventSink } from "./native-events";
 import type { ReportNativeProgress } from "./options/policy";
 
 /**

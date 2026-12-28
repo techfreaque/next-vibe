@@ -11,8 +11,8 @@ import {
   claudeAccountsRoot,
   listClaudeAccounts,
   MAIN_CLAUDE_ACCOUNT,
-} from "../providers/claude-code/accounts";
-import { resolveClaudeExecutable } from "../providers/claude-code/repository";
+} from "../../ai-stream/providers/native-agent/claude/accounts";
+import { resolveClaudeExecutable } from "../../ai-stream/providers/native-agent/claude/executable";
 import { stateDir } from "../runtime/paths";
 import {
   endCliLogin,

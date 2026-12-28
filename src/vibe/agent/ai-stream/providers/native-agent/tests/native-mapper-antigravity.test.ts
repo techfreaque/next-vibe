@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { AntigravityNativeMapper } from "../providers/antigravity/native-mapper";
-import type { JsonObject } from "../providers/codex/protocol";
+import { AntigravityNativeMapper } from "../antigravity/native-mapper";
+import type { JsonObject } from "../codex/protocol";
 
 const update = (fields: JsonObject): JsonObject => ({
   sessionId: "s-1",
@@ -197,7 +197,11 @@ describe("AntigravityNativeMapper", () => {
         sessionUpdate: "usage_update",
         _meta: {
           antigravity: {
-            turnUsage: { inputTokens: 40, cachedReadTokens: 10, outputTokens: 3 },
+            turnUsage: {
+              inputTokens: 40,
+              cachedReadTokens: 10,
+              outputTokens: 3,
+            },
           },
         },
       }),

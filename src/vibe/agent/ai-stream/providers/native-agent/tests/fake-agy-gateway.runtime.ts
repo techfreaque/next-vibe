@@ -13,7 +13,7 @@ import type {
 } from "next-vibe/platforms/mcp/types";
 import { z } from "zod";
 
-import type { StdioMcpServer } from "../../../../coding-agent/providers/antigravity/run";
+import type { StdioMcpServer } from "../antigravity/run";
 
 const traceDirectory = process.env["VIBE_GATEWAY_TRACE"];
 if (!traceDirectory) {

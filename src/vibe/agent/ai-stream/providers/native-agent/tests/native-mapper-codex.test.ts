@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { CodexNativeMapper } from "../providers/codex/native-mapper";
-import type { JsonObject } from "../providers/codex/protocol";
-import type { NativeEvent } from "../runtime/native-events";
+import { CodexNativeMapper } from "../codex/native-mapper";
+import type { JsonObject } from "../codex/protocol";
+import type { NativeEvent } from "../native-events";
 
 function run(notifications: [string, JsonObject][]): NativeEvent[] {
   const mapper = new CodexNativeMapper();

@@ -15,14 +15,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { missingProjectRules } from "../../../coding-agent/project-rules";
-import { AntigravityResumeMismatchError } from "../../../coding-agent/providers/antigravity/run";
-import {
-  claudeAccountDir,
-  MAIN_CLAUDE_ACCOUNT,
-} from "../../../coding-agent/providers/claude-code/accounts";
-import { CodexResumeMismatchError } from "../../../coding-agent/providers/codex/run";
-import type { NativeEvent } from "../../../coding-agent/runtime/native-events";
-import { StructuredRun } from "../../../coding-agent/runtime/structured-run";
 import type { RunResult } from "../../../coding-agent/types";
 import { pickClaudeAccount } from "../../../coding-agent/usage/repository";
 import { LocalStreamRuns } from "../../repository/core/local-stream-runs";
@@ -32,8 +24,13 @@ import {
 } from "../../repository/core/native-run-meter";
 import { withPartsFixture } from "../../testing/claude-code-fixture-store";
 import { logProviderRequest } from "../shared/debug-file-logger";
+import { AntigravityResumeMismatchError } from "./antigravity/run";
+import { claudeAccountDir, MAIN_CLAUDE_ACCOUNT } from "./claude/accounts";
+import { StructuredRun } from "./claude/structured-run";
 import { appendClaudeHistory, claudeTranscriptMatches } from "./claude-session";
 import { createNativeCliRunner } from "./cli-runners";
+import { CodexResumeMismatchError } from "./codex/run";
+import type { NativeEvent } from "./native-events";
 import { isAvailableOpenCodeRoute } from "./open-code/catalog";
 import { prepareClaudeNativeLaunch } from "./options/claude";
 import type { ResolvedNativeRunPolicy } from "./options/policy";

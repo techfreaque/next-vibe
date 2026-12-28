@@ -23,10 +23,10 @@ import { CallbackMode } from "next-vibe/execute-tool/constants";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { codingAgentChildEnv } from "next-vibe/tooling/check/repository/agent-guard";
 
+import { DEFAULT_ANTIGRAVITY_MODEL } from "../ai-stream/providers/native-agent/antigravity/run";
 import type { RunRequestOutput, RunResponseOutput } from "./definition";
 import { CodingAgentProvider } from "./enum";
 import type { CodingAgentT } from "./i18n";
-import { DEFAULT_ANTIGRAVITY_MODEL } from "./providers/antigravity/run";
 
 type Provider = NonNullable<RunRequestOutput["provider"]>;
 

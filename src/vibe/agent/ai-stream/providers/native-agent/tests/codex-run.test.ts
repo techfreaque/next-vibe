@@ -3,21 +3,25 @@ import { after, describe, it } from "node:test";
 
 import { z } from "zod";
 
-import { incomingSchema, type JsonObject } from "../providers/codex/protocol";
-import { RpcError, type RpcTransport } from "../providers/codex/rpc";
-import {
-  AgentRun,
-  CodexResumeMismatchError,
-  type RunInput,
-  type RunPorts,
-} from "../providers/codex/run";
 import {
   callAgent,
   findRunning,
   listRunning,
   serveControl,
-} from "../runtime/control";
-import { removeTestDirs, testDir, testRoot } from "./test-paths.fixture";
+} from "../../../../coding-agent/runtime/control";
+import {
+  removeTestDirs,
+  testDir,
+  testRoot,
+} from "../../../../coding-agent/tests/test-paths.fixture";
+import { incomingSchema, type JsonObject } from "../codex/protocol";
+import { RpcError, type RpcTransport } from "../codex/rpc";
+import {
+  AgentRun,
+  CodexResumeMismatchError,
+  type RunInput,
+  type RunPorts,
+} from "../codex/run";
 
 after(removeTestDirs);
 
@@ -52,12 +56,17 @@ function fakeServer(
       requests.push({ method: message.method, params });
       const reply = (defaults[message.method] ?? (() => ({})))(params);
       queueMicrotask(() =>
-        push(reply instanceof Error
-          ? { id: message.id, error: {
-              code: reply instanceof RpcError ? reply.code : undefined,
-              message: reply.message,
-            } }
-          : { id: message.id, result: reply }),
+        push(
+          reply instanceof Error
+            ? {
+                id: message.id,
+                error: {
+                  code: reply instanceof RpcError ? reply.code : undefined,
+                  message: reply.message,
+                },
+              }
+            : { id: message.id, result: reply },
+        ),
       );
     },
     close: () => closeListeners.forEach((listener) => listener("closed")),

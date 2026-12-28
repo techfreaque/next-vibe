@@ -8,9 +8,9 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 
+import { listClaudeAccounts } from "../../ai-stream/providers/native-agent/claude/accounts";
 import { readSourcePolicy } from "../../usage-policy/repository";
 import { scopedTranslation } from "../i18n";
-import { listClaudeAccounts } from "../providers/claude-code/accounts";
 import {
   readClaudeAccounts,
   summarizeClaudeAccounts,

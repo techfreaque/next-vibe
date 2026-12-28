@@ -13,12 +13,15 @@ import { delimiter, dirname, join, parse } from "node:path";
 import { after, describe, it } from "node:test";
 
 import {
+  removeTestDirs,
+  testDir,
+} from "../../../../coding-agent/tests/test-paths.fixture";
+import { AgentError } from "../../../../coding-agent/types";
+import {
   codexEnvironment,
   resolveCodexBinary,
   spawnCodexAppServer,
-} from "../providers/codex/process";
-import { AgentError } from "../types";
-import { removeTestDirs, testDir } from "./test-paths.fixture";
+} from "../codex/process";
 
 const WIN = process.platform === "win32";
 const NAME = WIN ? "codex.cmd" : "codex";
@@ -129,10 +132,7 @@ describe("resolving the Codex binary", () => {
         }),
         installed,
       );
-      assert.equal(
-        resolveCodexBinary({ pcv_codex_bin: installed }),
-        installed,
-      );
+      assert.equal(resolveCodexBinary({ pcv_codex_bin: installed }), installed);
       expectError(
         resolveCodexBinary({ PATH: install, PATHEXT: ".PS1;.exe.cmd" }),
         /not found/,
@@ -167,13 +167,17 @@ describe("resolving the Codex binary", () => {
     },
   );
 
-  it("rejects Windows shell expansion in executable paths", { skip: !WIN }, () => {
-    const dir = testDir("codex-%unsafe%-");
-    expectError(
-      resolveCodexBinary({ PCV_CODEX_BIN: binary(dir) }),
-      /percent variables/,
-    );
-  });
+  it(
+    "rejects Windows shell expansion in executable paths",
+    { skip: !WIN },
+    () => {
+      const dir = testDir("codex-%unsafe%-");
+      expectError(
+        resolveCodexBinary({ PCV_CODEX_BIN: binary(dir) }),
+        /percent variables/,
+      );
+    },
+  );
 });
 
 describe("the environment Codex receives", () => {
