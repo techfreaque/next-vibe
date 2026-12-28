@@ -602,6 +602,8 @@ export const translations: typeof enTranslations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "Usa la fecha y hora de la última actualización para rechazar cambios basados en una versión anterior.",
     title: "Editar tarea",
     titleShort: "Editar tarea",
     description:

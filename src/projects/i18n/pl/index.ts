@@ -600,6 +600,8 @@ export const translations: typeof enTranslations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "Podaj czas ostatniej aktualizacji zadania, aby odrzucić zmiany oparte na starszej wersji.",
     title: "Edytuj zadanie",
     titleShort: "Edytuj zadanie",
     description: "Zmień tytuł, wykonawcę, termin lub planowane godziny.",

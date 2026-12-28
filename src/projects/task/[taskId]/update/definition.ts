@@ -81,6 +81,14 @@ const { PATCH } = createEndpoint({
       status: taskStatusField,
       ...taskEditableFields,
       agent: taskAgentField,
+      expectedUpdatedAt: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "response.updatedAt",
+        description: "taskUpdate.expectedUpdatedAt",
+        hidden: true,
+        schema: z.iso.datetime().optional(),
+      }),
 
       task: taskSummaryResponse,
     },

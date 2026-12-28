@@ -600,6 +600,8 @@ export const translations: typeof enTranslations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "Gunakan waktu pembaruan terakhir tugas agar perubahan berdasarkan versi lama ditolak.",
     title: "Edit tugas",
     titleShort: "Edit tugas",
     description:

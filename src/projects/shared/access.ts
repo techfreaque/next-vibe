@@ -219,12 +219,14 @@ export async function loadTask(
   logger: EndpointLogger,
   locale: CountryLanguage,
   reader: ProjectsReader = db,
+  lock?: "update",
 ): Promise<ResponseType<{ row: ProjectTask; member: CompanyMember }>> {
-  const [row] = await reader
+  const query = reader
     .select()
     .from(projectTasks)
     .where(eq(projectTasks.id, taskId))
     .limit(1);
+  const [row] = await (lock ? query.for(lock) : query);
   return authorizeRow(row, userId, logger, locale, reader);
 }
 

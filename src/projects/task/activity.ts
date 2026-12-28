@@ -27,6 +27,11 @@ const PLATFORM_AGENT: Partial<Record<Platform, string>> = {
   [Platform.CRON]: "Cron",
 };
 
+/** Revisions must advance even when two writes acquire the row within one millisecond. */
+export function nextTaskRevision(previous: Date): Date {
+  return new Date(Math.max(Date.now(), previous.getTime() + 1));
+}
+
 /**
  * The actor of a request: the named agent, else the AI, MCP or cron caller,
  * else the person behind the login.

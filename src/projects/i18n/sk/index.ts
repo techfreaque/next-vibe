@@ -599,6 +599,8 @@ export const translations: typeof enTranslations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "Zadajte čas poslednej aktualizácie úlohy, aby sa odmietli zmeny založené na staršej verzii.",
     title: "Upraviť úlohu",
     titleShort: "Upraviť úlohu",
     description: "Zmeniť názov, riešiteľa, termín alebo plánované hodiny.",

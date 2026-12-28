@@ -29,7 +29,12 @@ import {
   projectsForbidden,
   projectsServerError,
 } from "../../../shared/access";
-import { actorStamps, recordTaskActivity, taskActor } from "../../activity";
+import {
+  actorStamps,
+  nextTaskRevision,
+  recordTaskActivity,
+  taskActor,
+} from "../../activity";
 import { completedAtFor, taskSummary, taskSummaryColumns } from "../../write";
 import type {
   TaskMoveRequestOutput,
@@ -49,7 +54,14 @@ export class TaskMoveRepository {
     const actor = taskActor(userId, data.agent, platform);
     try {
       const result = await db.transaction(async (tx) => {
-        const access = await loadTask(taskId, actor.userId, logger, locale, tx);
+        const access = await loadTask(
+          taskId,
+          actor.userId,
+          logger,
+          locale,
+          tx,
+          "update",
+        );
         if (!access.success) {
           return access;
         }
@@ -84,7 +96,7 @@ export class TaskMoveRepository {
           task.status,
           task.completedAt,
         );
-        const now = new Date();
+        const now = nextTaskRevision(task.updatedAt);
         const [updated] = await tx
           .update(projectTasks)
           .set({

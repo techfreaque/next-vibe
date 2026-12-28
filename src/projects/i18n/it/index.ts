@@ -604,6 +604,8 @@ export const translations: typeof enTranslations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "Usa la data e l’ora dell’ultimo aggiornamento per rifiutare modifiche basate su una versione precedente.",
     title: "Modifica attività",
     titleShort: "Modifica attività",
     description: "Cambi titolo, assegnatario, scadenza o ore previste.",

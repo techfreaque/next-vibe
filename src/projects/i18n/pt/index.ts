@@ -598,6 +598,8 @@ export const translations: typeof enTranslations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "Use a data e hora da última atualização da tarefa para rejeitar alterações baseadas numa versão anterior.",
     title: "Editar tarefa",
     titleShort: "Editar tarefa",
     description: "Altere título, responsável, prazo ou horas previstas.",

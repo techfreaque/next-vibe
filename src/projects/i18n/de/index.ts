@@ -611,6 +611,8 @@ export const translations: typeof enTranslations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "Zeitstempel der letzten Änderung, damit Änderungen auf Basis einer älteren Version abgelehnt werden.",
     title: "Aufgabe bearbeiten",
     titleShort: "Aufgabe bearbeiten",
     description:
