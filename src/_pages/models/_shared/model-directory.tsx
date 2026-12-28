@@ -18,7 +18,7 @@ import { Ul } from "next-vibe/ui/components/ul";
 import type { JSX } from "react";
 
 import { CONTAINER } from "../../story/_shared/marketing";
-import { scopedTranslation } from "../i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import type { DirectoryGroup } from "next-vibe/agent/models/public-catalog/model-catalog-entries";
 import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 

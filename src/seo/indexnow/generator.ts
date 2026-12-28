@@ -240,7 +240,6 @@ function extraSharedDirsForRoute(
     extra.push(
       join(pagesRoot, "models/_shared"),
       join(pagesRoot, "../vibe/agent/models/public-catalog"),
-      join(pagesRoot, "models/i18n"),
     );
   }
   if (routePath === "/subscription/overview") {

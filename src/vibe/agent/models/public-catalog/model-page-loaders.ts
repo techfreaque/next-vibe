@@ -26,7 +26,7 @@ import {
 
 import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
 import type { BlogPostSlug } from "@/_pages/story/blog/posts-meta";
-import { scopedTranslation } from "@/_pages/models/i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   buildModelHistoryView,
   type ModelHistoryView,

@@ -23,7 +23,7 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 import { useState } from "react";
 
-import { scopedTranslation } from "../i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import type { PickerModel } from "next-vibe/agent/models/public-catalog/model-facts";
 import { tierName } from "next-vibe/agent/models/public-catalog/model-format";
 

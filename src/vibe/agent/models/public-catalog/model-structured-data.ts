@@ -14,7 +14,7 @@ import {
   organizationId,
   pageUrl,
 } from "@/_pages/_components/structured-data";
-import { scopedTranslation } from "@/_pages/models/i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import type { ModelFacts } from "./model-facts";
 import { tierPriceText } from "./model-format";
 import type { MediaModelFacts } from "./model-media-facts";

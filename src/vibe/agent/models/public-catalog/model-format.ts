@@ -20,7 +20,7 @@ import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import { getCreditUnitPrice } from "@/products/credit-money";
 
-import { scopedTranslation } from "@/_pages/models/i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   canonicalComparisonPath,
   type ModelFacts,

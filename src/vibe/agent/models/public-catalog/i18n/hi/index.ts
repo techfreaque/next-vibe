@@ -1,4 +1,4 @@
-import type { translations as enTranslations } from "../en";
+import type { translations as enTranslations } from "next-vibe/agent/models/public-catalog/i18n/en";
 
 export const translations: typeof enTranslations = {
   compareHub: {

@@ -30,7 +30,7 @@ import {
   type UncensoredKind,
   uncensoredKind,
 } from "next-vibe/agent/models/public-catalog/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { type AnswerAverages, averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";

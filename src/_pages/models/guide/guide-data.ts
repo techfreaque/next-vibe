@@ -34,7 +34,7 @@ import {
   listMediaFacts,
   type MediaModelFacts,
 } from "next-vibe/agent/models/public-catalog/model-media-facts";
-import { scopedTranslation as modelsScopedTranslation } from "../i18n";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 
 export const MODEL_GUIDE_PATH = "/models/guide";
 

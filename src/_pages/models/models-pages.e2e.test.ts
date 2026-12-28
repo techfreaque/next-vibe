@@ -19,7 +19,7 @@ import { describe, expect } from "vitest";
 
 import { getModelFacts, toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 
 /** Same provider-key availability the pages render with. */
 const availability = getEnvAvailability();

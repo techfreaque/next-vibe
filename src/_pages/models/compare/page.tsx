@@ -22,7 +22,7 @@ import {
   ModelPricingLink,
   ModelTaskGuideLink,
 } from "../_shared/model-research-links";
-import { scopedTranslation } from "../i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 
 export const dynamic = "force-static";
 export const revalidate = 3600;

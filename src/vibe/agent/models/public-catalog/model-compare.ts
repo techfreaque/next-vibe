@@ -27,7 +27,7 @@ import { configScopedTranslation } from "@/env/i18n";
 
 import type { FaqItem } from "@/_pages/_components/faq-structured-data";
 import type { BlogPostSlug } from "@/_pages/story/blog/posts-meta";
-import { scopedTranslation } from "@/_pages/models/i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   canonicalComparisonPath,
   type ModelFacts,

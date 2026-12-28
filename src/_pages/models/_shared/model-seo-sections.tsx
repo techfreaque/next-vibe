@@ -33,7 +33,7 @@ import {
 } from "@/_pages/_components/faq-structured-data";
 
 import { PageSection } from "../../story/_shared/marketing";
-import { scopedTranslation } from "../i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { formatNumber, mediaUnitText, modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 import { ModelPlanChatCta } from "./model-plan-chat-cta";
 import { ModelPricingLink } from "./model-research-links";

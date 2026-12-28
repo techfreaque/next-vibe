@@ -27,7 +27,7 @@ import {
 } from "next-vibe/agent/models/public-catalog/model-catalog-entries";
 import { MODEL_CHANGELOG_PATH } from "next-vibe/agent/models/public-catalog/model-changelog-paths";
 import { scopedTranslation as changelogTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import type { ModelsIndexPageData } from "./page";
 
 const SEARCH_INPUT_ID = "models-search";

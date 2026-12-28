@@ -26,7 +26,7 @@ import {
   tierName,
   uncensoredKind,
 } from "next-vibe/agent/models/public-catalog/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 
 import type { ComparePair, UncensoredRow } from "./uncensored-rows";
 

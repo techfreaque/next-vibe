@@ -58,7 +58,7 @@ import {
   type ModelSeoContent,
   ModelSeoSections,
 } from "../_shared/model-seo-sections";
-import { scopedTranslation } from "../i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { ModelPageClient } from "./page-client";
 
 export const dynamic = "force-dynamic";

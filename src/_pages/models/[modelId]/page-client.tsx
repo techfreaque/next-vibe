@@ -30,7 +30,7 @@ import {
   ModelPricingLink,
 } from "../_shared/model-research-links";
 import { ModelIcon, SampleAnswersSlot, TierBadge } from "../_shared/model-ui";
-import { scopedTranslation } from "../i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { MediaModelPageClient } from "./media-page-client";
 import type { ChatModelPageData, MediaModelPageData } from "./page";
 

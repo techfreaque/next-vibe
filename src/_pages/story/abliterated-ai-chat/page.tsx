@@ -35,7 +35,7 @@ import {
   modelHref,
   type UncensoredKind,
 } from "next-vibe/agent/models/public-catalog/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { API_DOCS_PATH } from "@/api-keys/constants";
 import { configScopedTranslation } from "@/env/i18n";

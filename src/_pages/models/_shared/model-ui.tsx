@@ -22,7 +22,7 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import type { JSX } from "react";
 
 import { PageSection } from "../../story/_shared/marketing";
-import { scopedTranslation } from "../i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import type { ModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import { formatNumber, tierName, tierTone } from "next-vibe/agent/models/public-catalog/model-format";
 

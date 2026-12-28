@@ -4,7 +4,7 @@ import type { JSX } from "react";
 import { scopedTranslation as apiDocsTranslation } from "@/v1/reference/i18n";
 
 import { CardLink } from "../../story/_shared/marketing";
-import { scopedTranslation } from "../i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 
 export function ModelPricingLink({
   locale,

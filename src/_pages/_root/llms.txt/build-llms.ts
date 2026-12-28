@@ -44,7 +44,7 @@ import {
 } from "next-vibe/agent/models/public-catalog/model-facts";
 import { formatNumber, tierName } from "next-vibe/agent/models/public-catalog/model-format";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
-import { scopedTranslation as modelsTranslation } from "../../models/i18n";
+import { scopedTranslation as modelsTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   firstParagraph,
   PRIORITY_SKILL_IDS,
