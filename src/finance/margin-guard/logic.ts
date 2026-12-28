@@ -81,6 +81,8 @@ export interface ProviderWindowTotals {
   ledgerCostUsd: number;
   /** Recorded attempts the provider billed that no ledger row charged, same hours. */
   absorbedCostUsd: number;
+  /** Included in absorbedCostUsd. Owner-metered settlements do not collect credits. */
+  ownerUsageUsd?: number;
   /** Supplier-reported spend from tracked attempts, including the ledgered ones. */
   reportedAttemptCostUsd?: number;
   /** Credits charged in the wallet-covered hours. */
@@ -99,6 +101,8 @@ export interface ModelWindowTotals {
   /** Unledgered attempt cost of this model (provider USD, before markup). */
   absorbedCostUsd: number;
   absorbedAttempts: number;
+  ownerUsageUsd?: number;
+  ownerUsageRecords?: number;
   credits: number;
   /** Paid debit and its share of recorded supplier cost, excluding refusals at cost. */
   paidUsage?: { credits: number; ledgerCostUsd: number; jobs: number };
@@ -115,8 +119,11 @@ export interface MarginFinding {
   paidUsage?: true;
   key: string;
   cashUsd: number;
+  ledgerCashUsd: number;
   /** Part of cashUsd from absorbed attempts. */
   absorbedCashUsd: number;
+  /** Excess tracked receipts within the measured wallet debit. */
+  unsettledCashUsd?: number;
   revenueUsd: number;
   netMargin: number;
   jobs: number | null;
@@ -164,11 +171,16 @@ export function evaluateMargins(input: {
       scope: "provider",
       key: provider.label,
       cashUsd,
+      ledgerCashUsd:
+        Math.max(0, provider.ledgerCostUsd - (provider.atCostUsd ?? 0)) *
+        provider.walletCashFactor,
       // Already inside the wallet debits; shown so the line explains itself.
       absorbedCashUsd: Math.min(
         provider.absorbedCostUsd * provider.walletCashFactor,
         cashUsd,
       ),
+      unsettledCashUsd:
+        reconcileProvider(provider).timingUsd * provider.walletCashFactor,
       revenueUsd: credits * PAID_NET_CASH_PER_CREDIT_USD,
       netMargin: netMargin(cashUsd, credits),
       jobs: null,
@@ -184,6 +196,7 @@ export function evaluateMargins(input: {
         paidUsage: true,
         key,
         cashUsd,
+        ledgerCashUsd: cashUsd,
         absorbedCashUsd: 0,
         revenueUsd: paid.credits * PAID_NET_CASH_PER_CREDIT_USD,
         netMargin: netMargin(cashUsd, paid.credits),
@@ -206,6 +219,7 @@ export function evaluateMargins(input: {
       scope: "model",
       key,
       cashUsd,
+      ledgerCashUsd: model.ledgerCostUsd * model.costCashFactor,
       absorbedCashUsd,
       revenueUsd: model.credits * PAID_NET_CASH_PER_CREDIT_USD,
       netMargin: netMargin(cashUsd, model.credits),
@@ -216,6 +230,24 @@ export function evaluateMargins(input: {
     checked,
     below: checked.filter((finding) => finding.netMargin < TARGET_NET_MARGIN),
   };
+}
+
+/** Identify where the recorded costs first exhausted the margin headroom. */
+export function marginBreachCause(
+  finding: MarginFinding,
+): "paidPrice" | "ledgerMargin" | "absorbed" | "unsettled" | "unexplained" {
+  const ceiling = finding.revenueUsd * (1 - TARGET_NET_MARGIN);
+  if (finding.ledgerCashUsd > ceiling) {
+    return finding.paidUsage ? "paidPrice" : "ledgerMargin";
+  }
+  const withAbsorbed = finding.ledgerCashUsd + finding.absorbedCashUsd;
+  if (withAbsorbed > ceiling) {
+    return "absorbed";
+  }
+  if (withAbsorbed + (finding.unsettledCashUsd ?? 0) > ceiling) {
+    return "unsettled";
+  }
+  return "unexplained";
 }
 
 /** One plain-text line per finding, for the alert mail and the response. */

@@ -20,6 +20,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import * as spending from "@/credits/anti-farming/spending";
 import { CreditRepository } from "@/credits/repository";
 
+import * as receipts from "../ai-stream/provider-costs/recorder";
 import * as fixtures from "../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../env";
 import * as providers from "../env-availability";
@@ -1459,6 +1460,47 @@ describe("STT request cost", () => {
     );
     expect(fixture.calls).toEqual([]);
     expect(fixture.deduction).not.toHaveBeenCalled();
+  });
+
+  it("keeps a billed Eden transcription failure without a customer debit", async () => {
+    const fixture = setup();
+    const record = spyOn(receipts, "recordAbsorbedProviderCharge").mockResolvedValue(undefined);
+    spyOn(providers, "getEnvAvailability").mockResolvedValue({
+      ...availability,
+      nanoGPT: false,
+      edenAiStt: true,
+    });
+    spyOn(fixtures, "createFixtureFetch").mockReturnValue(
+      Object.assign(
+        async (input: RequestInfo | URL): Promise<Response> => {
+          if (String(input) === EDEN_AI_URLS.upload) {
+            return Response.json({ file_id: "eden-file" });
+          }
+          expect(String(input)).toBe(EDEN_AI_URLS.universalAiAsync);
+          return Response.json({
+            public_id: "eden-failed-job",
+            status: "failed",
+            cost: "0.001",
+          });
+        },
+        { preconnect: globalThis.fetch.preconnect },
+      ),
+    );
+
+    expect((await fixture.submit()).success).toBe(false);
+    expect(fixture.deduction).not.toHaveBeenCalled();
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        apiProvider: ApiProvider.EDEN_AI_STT,
+        modelId: SttModelId.WHISPER_LARGE_V3,
+        providerJobId: "eden-failed-job",
+        costSource: "provider-reported",
+        costUsd: 0.001,
+        absorptionReason: "nothing-delivered",
+      }),
+      expect.anything(),
+    );
   });
 
   it("classifies an explicit Eden AI empty transcript with zero segments as STT_NO_SPEECH_DETECTED", async () => {

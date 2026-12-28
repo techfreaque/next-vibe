@@ -211,6 +211,55 @@ describe("margin guard repository", () => {
     }
   });
 
+  it("uses the UTC usage day for a wallet that posts model totals in a batch", async () => {
+    await pgliteReady;
+    const snapshotId = crypto.randomUUID();
+    const walletId = crypto.randomUUID();
+    try {
+      await db.insert(financeProviderSnapshots).values({
+        id: snapshotId,
+        provider: FinanceSource.MODELSLAB,
+        bucketAt: new Date("2031-07-15T00:00:00Z"),
+        capturedAt: new Date("2031-07-15T00:50:00Z"),
+        elapsedHours: 24,
+        spendUsd: 3,
+        spendEvidence: "balance-delta",
+      });
+      await db.insert(creditWallets).values({ id: walletId });
+      await db.insert(creditTransactions).values(
+        [
+          { createdAt: new Date("2031-07-14T00:20:00Z"), cost: 1 },
+          { createdAt: new Date("2031-07-14T23:40:00Z"), cost: 2 },
+          { createdAt: new Date("2031-07-15T00:20:00Z"), cost: 0.5 },
+        ].map(({ createdAt, cost }) => ({
+          walletId,
+          type: CreditTransactionType.USAGE,
+          amount: -200,
+          balanceAfter: 0,
+          createdAt,
+          metadata: { cost: 200, apiProvider: ApiProvider.MODELSLAB, upstreamCostUsd: cost },
+        })),
+      );
+      const { t } = scopedTranslation.scopedT(defaultLocale);
+      const result = await FinanceMarginGuardRepository.check(
+        { dryRun: true },
+        createEndpointLogger(false, defaultLocale),
+        t,
+        new Date("2031-07-15T01:00:00Z"),
+      );
+      expectWalletReconciliation(result, "ModelsLab", {
+        hours: 1,
+        walletUsd: 3,
+        ledgerUsd: 3,
+        absorbedUsd: 0,
+        unexplainedUsd: 0,
+      });
+    } finally {
+      await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
+      await db.delete(financeProviderSnapshots).where(eq(financeProviderSnapshots.id, snapshotId));
+    }
+  });
+
   it("uses a measured dashboard counter even when the adapter falls back to ledger estimates", async () => {
     await pgliteReady;
     const measuredId = crypto.randomUUID();

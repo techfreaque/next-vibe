@@ -139,6 +139,8 @@ interface AbsorbedGroup {
   modelId: string | null;
   absorbedUsd: number;
   attempts: number;
+  ownerUsageUsd?: number;
+  ownerUsageRecords?: number;
 }
 
 interface WalletCoverage {
@@ -170,6 +172,8 @@ export class FinanceMarginGuardRepository {
         modelId: row.modelId,
         absorbedUsd: row.absorbedUsd,
         attempts: row.attempts,
+        ownerUsageUsd: row.ownerUsageUsd,
+        ownerUsageRecords: row.ownerUsageRecords,
       }));
   }
 
@@ -333,7 +337,7 @@ export class FinanceMarginGuardRepository {
   /** Match settled attempts and owner receipts to actual wallet captures. */
   private static async walletCosts(
     coverage: readonly WalletCoverage[],
-  ): Promise<Map<string, { absorbed: number; reported: number }>> {
+  ): Promise<Map<string, { absorbed: number; reported: number; ownerUsage: number }>> {
     const attempts = providerGenerationAttempts;
     const ownerProvider = sql<string>`substr(${agentUsageLedger.source}, length('api-key:') + 1)`;
     const ownerCoverage = coverage.map(({ apiProviders, periods }) => ({
@@ -389,13 +393,16 @@ export class FinanceMarginGuardRepository {
         )
         .groupBy(ownerProvider),
     ]);
-    const totals = new Map(rows.map((row) => [row.provider, row]));
+    const totals = new Map(
+      rows.map((row) => [row.provider, { ...row, ownerUsage: 0 }]),
+    );
     for (const row of ownerRows) {
       const current = totals.get(row.provider);
       totals.set(row.provider, {
         provider: row.provider,
         absorbed: (current?.absorbed ?? 0) + row.absorbed,
         reported: current?.reported ?? 0,
+        ownerUsage: row.absorbed,
       });
     }
     return totals;
@@ -472,6 +479,9 @@ export class FinanceMarginGuardRepository {
       const model = entry(row.apiProvider, row.modelId);
       model.absorbedCostUsd += row.absorbedUsd;
       model.absorbedAttempts += row.attempts;
+      model.ownerUsageUsd = (model.ownerUsageUsd ?? 0) + (row.ownerUsageUsd ?? 0);
+      model.ownerUsageRecords =
+        (model.ownerUsageRecords ?? 0) + (row.ownerUsageRecords ?? 0);
     }
     return [...models.values()];
   }
@@ -626,7 +636,9 @@ export class FinanceMarginGuardRepository {
       });
       const coverage = adapters.map(({ adapter, wallet }) => ({
         apiProviders: adapter.apiProviders,
-        periods: wallet.periods,
+        // Daily model billing belongs to the UTC usage day. The wallet
+        // capture that observes the batch can run after midnight.
+        periods: adapter.dailyWalletDebits ? [{ from, to }] : wallet.periods,
       }));
       const [ledger, absorbed, walletLedger, attemptCosts, cutOffCarried] =
         await Promise.all([
@@ -655,6 +667,10 @@ export class FinanceMarginGuardRepository {
           walletCashFactor: walletCashFactor(adapter.apiProviders),
           ledgerCostUsd: rows.reduce((sum, row) => sum + row.costUsd, 0),
           absorbedCostUsd,
+          ownerUsageUsd: costs.reduce(
+            (sum, cost) => sum + (cost?.ownerUsage ?? 0),
+            0,
+          ),
           reportedAttemptCostUsd: costs.reduce(
             (sum, cost) => sum + (cost?.reported ?? 0),
             0,

@@ -20,6 +20,15 @@ export const translations: typeof enTranslations = {
     cancellations: "Cancelamentos",
     cap: "Teto de gastos",
     margin: "Margem líquida",
+    ownerUsageIncluded: "Dos quais, uso do proprietário",
+    marginCause: "Motivo da queda abaixo da meta",
+    marginCauses: {
+      paidPrice: "O preço do uso pago não cobre a margem pretendida",
+      ledgerMargin: "Uso contabilizado abaixo da margem pretendida",
+      absorbed: "Pedidos que falharam ou não foram cobrados",
+      unsettled: "Comprovativos do fornecedor em falta no registo",
+      unexplained: "Débitos da carteira sem explicação",
+    },
     marginSubject:
       "{{count}} registros abaixo da meta de margem líquida de {{target}}",
     window: "Período (UTC)",

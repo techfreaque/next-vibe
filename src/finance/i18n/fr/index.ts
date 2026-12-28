@@ -20,6 +20,15 @@ export const translations: typeof enTranslations = {
     cancellations: "Résiliations",
     cap: "Plafond de dépenses",
     margin: "Marge nette",
+    ownerUsageIncluded: "Dont utilisation du propriétaire",
+    marginCause: "Pourquoi la marge est sous l’objectif",
+    marginCauses: {
+      paidPrice: "Le prix de l’usage payant ne couvre pas la marge cible",
+      ledgerMargin: "Usage comptabilisé sous la marge cible",
+      absorbed: "Requêtes échouées ou non facturées",
+      unsettled: "Justificatifs du fournisseur absents du registre",
+      unexplained: "Débits inexpliqués du portefeuille",
+    },
     marginSubject:
       "{{count}} éléments sous l’objectif de marge nette de {{target}}",
     window: "Période (UTC)",

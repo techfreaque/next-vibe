@@ -7,6 +7,7 @@ import {
   formatAtCost,
   formatFinding,
   formatReconcile,
+  marginBreachCause,
   netMargin,
   reconcileProvider,
   walletSpendPeriods,
@@ -37,6 +38,33 @@ describe("margin guard evaluation", () => {
       models: [],
     });
     expect(result.below.map((f) => f.key)).toEqual(["ModelsLab"]);
+  });
+
+  it("shows which costs pushed the same provider below target", () => {
+    const credits = 64.4591 / PAID_NET_CASH_PER_CREDIT_USD;
+    const uncensored = {
+      ...provider,
+      label: "uncensored.ai",
+      walletUsd: 45.9,
+      ledgerCostUsd: 43.3,
+      absorbedCostUsd: 0.65,
+      credits,
+    };
+    const { below } = evaluateMargins({
+      providers: [
+        uncensored,
+        { ...uncensored, absorbedCostUsd: 2 },
+        { ...uncensored, ledgerCostUsd: 45.2, absorbedCostUsd: 0 },
+        { ...uncensored, reportedAttemptCostUsd: 45.5 },
+      ],
+      models: [],
+    });
+    expect(below.map(marginBreachCause)).toEqual([
+      "unexplained",
+      "absorbed",
+      "ledgerMargin",
+      "unsettled",
+    ]);
   });
 
   it("judges window totals only: one costly hour inside a matching day passes", () => {
@@ -94,6 +122,7 @@ describe("margin guard evaluation", () => {
       150 * PAID_NET_CASH_PER_CREDIT_USD,
       6,
     );
+    expect(result.below.map(marginBreachCause)).toEqual(["ledgerMargin"]);
   });
 
   it("counts a model's absorbed attempts as its cost", () => {

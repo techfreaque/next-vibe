@@ -20,6 +20,15 @@ export const translations: typeof enTranslations = {
     cancellations: "Cancelaciones",
     cap: "Límite de gasto",
     margin: "Margen neto",
+    ownerUsageIncluded: "De los cuales, uso del propietario",
+    marginCause: "Motivo por el que no se alcanzó el objetivo",
+    marginCauses: {
+      paidPrice: "El precio de pago no cubre el margen objetivo",
+      ledgerMargin: "Uso contabilizado por debajo del margen objetivo",
+      absorbed: "Solicitudes fallidas o no cobradas",
+      unsettled: "Cargos del proveedor sin asiento contable",
+      unexplained: "Cargos de la cartera sin explicación",
+    },
     marginSubject:
       "{{count}} registros por debajo del margen neto objetivo del {{target}}",
     window: "Periodo (UTC)",

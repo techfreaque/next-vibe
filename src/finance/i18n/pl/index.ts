@@ -20,6 +20,15 @@ export const translations: typeof enTranslations = {
     cancellations: "Anulowania",
     cap: "Limit wydatków",
     margin: "Marża netto",
+    ownerUsageIncluded: "W tym użycie właściciela",
+    marginCause: "Przyczyna spadku poniżej celu",
+    marginCauses: {
+      paidPrice: "Cena płatnego użycia nie zapewnia docelowej marży",
+      ledgerMargin: "Zaksięgowane użycie poniżej docelowej marży",
+      absorbed: "Nieudane lub nienaliczone żądania",
+      unsettled: "Brak rozliczeń dostawcy w rejestrze",
+      unexplained: "Niewyjaśnione obciążenia portfela",
+    },
     marginSubject:
       "Liczba pozycji poniżej docelowej marży netto {{target}}: {{count}}",
     window: "Okres (UTC)",

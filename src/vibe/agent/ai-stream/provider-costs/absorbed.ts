@@ -38,6 +38,8 @@ export interface AbsorbedCostGroup {
   attempts: number;
   /** Provider cost of those attempts, USD, no markup. */
   absorbedUsd: number;
+  ownerUsageUsd: number;
+  ownerUsageRecords: number;
   /** Portion from settlement records rather than provider attempts. */
   walletShortfallUsd: number;
   /**
@@ -116,6 +118,8 @@ export async function absorbedCostGroups(params: {
       modelId: row.modelId,
       attempts: Number(row.attempts),
       absorbedUsd: Number(row.absorbedUsd),
+      ownerUsageUsd: 0,
+      ownerUsageRecords: 0,
       walletShortfallUsd: Number(row.walletShortfallUsd),
       freeTierOvershootUsd: Number(row.freeTierOvershootUsd),
       waived: {
@@ -138,6 +142,8 @@ export async function absorbedCostGroups(params: {
     if (existing) {
       existing.attempts += owner.attempts;
       existing.absorbedUsd += owner.absorbedUsd;
+      existing.ownerUsageUsd += owner.ownerUsageUsd;
+      existing.ownerUsageRecords += owner.ownerUsageRecords;
     } else {
       groups.set(key, owner);
     }
@@ -188,6 +194,8 @@ async function ownerAbsorbedCostGroups(params: {
     .groupBy(day, apiProvider, table.modelId);
   return rows.map((row) => ({
     ...row,
+    ownerUsageUsd: row.absorbedUsd,
+    ownerUsageRecords: row.attempts,
     walletShortfallUsd: 0,
     freeTierOvershootUsd: 0,
     waived: {

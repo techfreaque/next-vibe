@@ -20,6 +20,15 @@ export const translations: typeof enTranslations = {
     cancellations: "Zrušenia",
     cap: "Strop výdavkov",
     margin: "Čistá marža",
+    ownerUsageIncluded: "Z toho spotreba vlastníka",
+    marginCause: "Dôvod nedosiahnutia cieľovej marže",
+    marginCauses: {
+      paidPrice: "Cena platenej spotreby nepokrýva cieľovú maržu",
+      ledgerMargin: "Zaúčtovaná spotreba pod cieľovou maržou",
+      absorbed: "Neúspešné alebo neúčtované požiadavky",
+      unsettled: "Doklady od poskytovateľa chýbajú v evidencii",
+      unexplained: "Nevysvetlené zrážky zo zostatku",
+    },
     marginSubject:
       "Počet položiek pod cieľovou čistou maržou {{target}}: {{count}}",
     window: "Obdobie (UTC)",

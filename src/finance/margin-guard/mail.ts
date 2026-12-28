@@ -13,6 +13,7 @@ import { spendEvidenceCopy } from "../spend-evidence";
 import {
   type CutOffCarriedTotals,
   type MarginFinding,
+  marginBreachCause,
   type ModelWindowTotals,
   type ProviderWindowTotals,
   reconcileProvider,
@@ -106,6 +107,7 @@ export function buildMarginGuardMail(
             mailT("alertMail.charged"),
             mailT("alertMail.absorbed"),
             mailT("alertMail.attempts"),
+            mailT("alertMail.marginCause"),
           ],
           rows: below
             .toSorted((left, right) => targetGap(right) - targetGap(left))
@@ -116,6 +118,7 @@ export function buildMarginGuardMail(
               usd.format(finding.revenueUsd),
               usd.format(finding.absorbedCashUsd),
               finding.jobs === null ? "" : number.format(finding.jobs),
+              mailT(`alertMail.marginCauses.${marginBreachCause(finding)}`),
             ]),
         },
       ],
@@ -135,7 +138,10 @@ export function buildMarginGuardMail(
                 ({ walletUsd, absorbedCostUsd }) =>
                   walletUsd > 0 || absorbedCostUsd > 0,
               )
-              .map(reconcileProvider)
+              .map((provider) => ({
+                ...reconcileProvider(provider),
+                ownerUsageUsd: provider.ownerUsageUsd ?? 0,
+              }))
               .map(
                 (item) =>
                   `${formatMarginMailRow(item.label, [
@@ -144,6 +150,10 @@ export function buildMarginGuardMail(
                     [
                       mailT("alertMail.absorbed"),
                       usd.format(item.absorbedCostUsd),
+                    ],
+                    [
+                      mailT("alertMail.ownerUsageIncluded"),
+                      usd.format(item.ownerUsageUsd),
                     ],
                     [
                       mailT("alertMail.attempts"),
@@ -185,7 +195,13 @@ export function buildMarginGuardMail(
                   ],
                   [
                     mailT("alertMail.attempts"),
-                    number.format(model.absorbedAttempts),
+                    number.format(
+                      model.absorbedAttempts - (model.ownerUsageRecords ?? 0),
+                    ),
+                  ],
+                  [
+                    mailT("alertMail.ownerUsageIncluded"),
+                    usd.format(model.ownerUsageUsd ?? 0),
                   ],
                 ]),
               ),

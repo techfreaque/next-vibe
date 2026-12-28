@@ -13,6 +13,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
+import { recordUndeliveredEdenReceipt } from "../models/eden-ai-receipts";
 import { FIXTURE_REPLAY_HEADER } from "../ai-stream/testing/fetch-cache";
 import { concatMp3, parseMp3 } from "../audio-concat/mp3";
 import { agentEnv } from "../env";
@@ -840,7 +841,7 @@ export class TtsSynthesis {
       case ApiProvider.EDEN_AI_TTS:
         return TtsSynthesis.callEdenAITTS(
           text,
-          model.providerModel,
+          model,
           logger,
           t,
           fetchImpl,
@@ -1419,7 +1420,7 @@ export class TtsSynthesis {
    */
   private static async callEdenAITTS(
     text: string,
-    providerModel: string,
+    route: TtsModelOption,
     logger: EndpointLogger,
     t: TextToSpeechT,
     fetchImpl: TtsFetchImpl,
@@ -1434,10 +1435,11 @@ export class TtsSynthesis {
       });
     }
 
-    const { model, voice } = parseEdenAiTtsProviderModel(providerModel);
+    const { model, voice } = parseEdenAiTtsProviderModel(route.providerModel);
     logger.debug("[TTS] Calling Eden AI TTS API", { model, voice });
 
     const { label: edenLabel } = PROVIDER_SETUP_INSTRUCTIONS.edenAiTts;
+    const startedAt = new Date();
     const fetchResult = await fetchTtsWithRetry({
       fetchImpl,
       url: EDEN_AI_URLS.universalAi,
@@ -1563,8 +1565,25 @@ export class TtsSynthesis {
       });
     }
     const result = parsed.data;
+    const providerJobId =
+      normalizeProviderJobId(result.public_id ?? result.id) ??
+      extractHeaderRequestId(response.headers);
+    const recordUndelivered = (): Promise<void> =>
+      recordUndeliveredEdenReceipt(
+        {
+          apiProvider: ApiProvider.EDEN_AI_TTS,
+          modelId: route.id,
+          providerModel: model,
+          providerJobId: providerJobId ?? null,
+          httpStatus: response.status,
+          startedAt,
+          cost: result.cost,
+        },
+        logger,
+      );
 
     if (result.status !== "success") {
+      await recordUndelivered();
       const errorMessage =
         edenAiErrorMessage(result.error) ?? "Unknown provider error";
       logger.error("[TTS] Eden AI provider error", {
@@ -1582,6 +1601,7 @@ export class TtsSynthesis {
 
     const audioResourceUrl = result.output?.audio_resource_url;
     if (!audioResourceUrl) {
+      await recordUndelivered();
       logger.error("[TTS] No audio URL in Eden AI response", { model });
       return fail({
         message: t("post.errors.noAudioUrl"),
@@ -1596,11 +1616,12 @@ export class TtsSynthesis {
       fetchImpl,
     );
     if (!audioResult.success) {
+      await recordUndelivered();
       return audioResult;
     }
-    const providerJobId =
-      normalizeProviderJobId(result.public_id ?? result.id) ??
-      extractHeaderRequestId(response.headers);
+    if (!isDeliveredMediaUrl(audioResult.data)) {
+      await recordUndelivered();
+    }
     // Eden AI reports what it charged us; billing prefers it over the list rate.
     return success({
       audioUrl: audioResult.data,

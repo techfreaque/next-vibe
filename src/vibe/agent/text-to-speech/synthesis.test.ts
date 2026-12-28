@@ -14,6 +14,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
+import * as receipts from "../ai-stream/provider-costs/recorder";
 import { parseMp3 } from "../audio-concat/mp3";
 import { agentEnv } from "../env";
 import type { AgentEnvAvailability } from "../env-availability";
@@ -670,6 +671,40 @@ describe("shared TTS synthesis: same-voice failover", () => {
       ApiProvider.EDEN_AI_TTS,
     );
     expect(result.success && result.data.providerCostUsd).toBe(0.001);
+  });
+
+  it("keeps Eden's reported charge when the audio cannot be downloaded", async () => {
+    const record = spyOn(receipts, "recordAbsorbedProviderCharge").mockResolvedValue(undefined);
+    try {
+      const result = await run(
+        async (url) =>
+          url === edenSpeech
+            ? Response.json({
+                status: "success",
+                cost: 0.001,
+                public_id: "eden-fixture",
+                output: { audio_resource_url: audioUrl },
+              })
+            : new Response(null, { status: 404 }),
+        { availability: { ...availability, openAiTts: false, edenAiTts: true } },
+        TtsModelId.OPENAI_NOVA,
+      );
+      expect(result.success).toBe(false);
+      expect(record).toHaveBeenCalledTimes(1);
+      expect(record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          apiProvider: ApiProvider.EDEN_AI_TTS,
+          modelId: TtsModelId.OPENAI_NOVA,
+          providerJobId: "eden-fixture",
+          costSource: "provider-reported",
+          costUsd: 0.001,
+          absorptionReason: "nothing-delivered",
+        }),
+        expect.anything(),
+      );
+    } finally {
+      record.mockRestore();
+    }
   });
 
   it("reports unavailability after the same voice also fails on its second gateway", async () => {

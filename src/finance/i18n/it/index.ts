@@ -20,6 +20,15 @@ export const translations: typeof enTranslations = {
     cancellations: "Disdette",
     cap: "Limite di spesa",
     margin: "Margine netto",
+    ownerUsageIncluded: "Di cui utilizzo del proprietario",
+    marginCause: "Motivo del mancato raggiungimento dell’obiettivo",
+    marginCauses: {
+      paidPrice: "Il prezzo a pagamento non copre il margine obiettivo",
+      ledgerMargin: "Utilizzo contabilizzato sotto il margine obiettivo",
+      absorbed: "Richieste non riuscite o non addebitate",
+      unsettled: "Addebiti del fornitore assenti dal registro",
+      unexplained: "Addebiti del portafoglio senza riscontro",
+    },
     marginSubject:
       "{{count}} voci sotto il margine netto obiettivo del {{target}}",
     window: "Periodo (UTC)",

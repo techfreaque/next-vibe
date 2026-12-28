@@ -39,6 +39,7 @@ import { observeMediaProviderFetch } from "../ai-stream/providers/shared/stream-
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { readSpeechLanguagePreference } from "../chat/settings/speech-language";
 import { agentEnv } from "../env";
+import { recordUndeliveredEdenReceipt } from "../models/eden-ai-receipts";
 import {
   buildMissingKeyMessage,
   getNanoGptSetup,
@@ -117,7 +118,7 @@ import {
   filterSttModels,
   getBestSttModel,
   sttModelDefinitions,
-  SttModelId,
+  type SttModelId,
   type SttModelOption,
   type SttModelSelection,
 } from "./models";
@@ -504,7 +505,7 @@ export class SpeechToTextRepository {
       case ApiProvider.EDEN_AI_STT:
         return SpeechToTextRepository.transcribeWithEdenAI(
           file,
-          modelOption.providerModel,
+          modelOption,
           language,
           logger,
           t,
@@ -1634,7 +1635,7 @@ export class SpeechToTextRepository {
    */
   private static async transcribeWithEdenAI(
     file: File,
-    providerModel: string,
+    route: SttModelOption,
     /** ISO-639-1; undefined = the provider detects it */
     language: string | undefined,
     logger: EndpointLogger,
@@ -1680,7 +1681,7 @@ export class SpeechToTextRepository {
       normalizedMime: mimeType,
       fileSize: file.size,
       language,
-      edenProvider: providerModel,
+      edenProvider: route.providerModel,
       fileHeader,
     });
 
@@ -1688,7 +1689,7 @@ export class SpeechToTextRepository {
       blob,
       normalizedFileName,
       mimeType,
-      providerModel,
+      route,
       language,
       logger,
       t,
@@ -1707,7 +1708,7 @@ export class SpeechToTextRepository {
     blob: Blob,
     fileName: string,
     mimeType: string,
-    edenProvider: string,
+    route: SttModelOption,
     /** ISO-639-1; undefined = the provider detects it */
     language: string | undefined,
     logger: EndpointLogger,
@@ -1715,7 +1716,7 @@ export class SpeechToTextRepository {
     fetchImpl: typeof globalThis.fetch,
     onProviderJobId?: ProviderJobIdRecorder,
   ): Promise<SttChunkResponse> {
-    const model = edenAiSttModel(edenProvider);
+    const model = edenAiSttModel(route.providerModel);
     const formData = new FormData();
     formData.append("file", blob, fileName);
     // Only kept until the job ran; 1 day is the shortest Eden allows.
@@ -1782,6 +1783,7 @@ export class SpeechToTextRepository {
     /** Eden measures the audio on upload; the STT output has no duration. */
     const uploadDuration = upload.data.metadata?.duration ?? undefined;
 
+    const startedAt = new Date();
     const response = await fetchImpl(EDEN_AI_URLS.universalAiAsync, {
       method: "POST",
       headers: {
@@ -1812,6 +1814,20 @@ export class SpeechToTextRepository {
 
     const created = edenAiSttJobSchema.safeParse(await response.json());
     if (!created.success || !created.data.public_id) {
+      if (created.success && created.data.status !== "processing") {
+        await recordUndeliveredEdenReceipt(
+          {
+            apiProvider: ApiProvider.EDEN_AI_STT,
+            modelId: route.id,
+            providerModel: model,
+            providerJobId: null,
+            httpStatus: response.status,
+            startedAt,
+            cost: created.data.cost,
+          },
+          logger,
+        );
+      }
       logger.error("[STT] No public ID from Eden AI", {
         model,
         fileId,
@@ -1837,14 +1853,16 @@ export class SpeechToTextRepository {
             t,
             fetchImpl,
             response,
+            { modelId: route.id, startedAt },
           )
-        : SpeechToTextRepository.edenAiJobResult(
+        : await SpeechToTextRepository.edenAiJobResult(
             created.data,
             publicId,
             model,
             uploadDuration,
             logger,
             t,
+            { modelId: route.id, startedAt, httpStatus: response.status },
           );
     if (!result.success) {
       // Job errors don't know the input - attach it so format problems
@@ -1866,15 +1884,26 @@ export class SpeechToTextRepository {
   /**
    * Turn a settled (non-processing) Eden AI v3 STT job into our result.
    */
-  private static edenAiJobResult(
+  private static async edenAiJobResult(
     job: EdenAiSttJob,
     publicId: string,
     model: string,
     uploadDuration: number | undefined,
     logger: EndpointLogger,
     t: SpeechToTextT,
-  ): SttChunkResponse {
+    receipt: { modelId: string; startedAt: Date; httpStatus: number },
+  ): Promise<SttChunkResponse> {
     if (job.status !== "success") {
+      await recordUndeliveredEdenReceipt(
+        {
+          ...receipt,
+          apiProvider: ApiProvider.EDEN_AI_STT,
+          providerModel: model,
+          providerJobId: normalizeProviderJobId(publicId) ?? null,
+          cost: job.cost,
+        },
+        logger,
+      );
       const jobError = edenAiErrorMessage(job.error);
       logger.error("[STT] Provider returned error", {
         model,
@@ -2088,6 +2117,7 @@ export class SpeechToTextRepository {
     t: SpeechToTextT,
     fetchImpl: typeof globalThis.fetch,
     submitResponse: Response,
+    receipt: { modelId: string; startedAt: Date },
   ): Promise<SttChunkResponse> {
     let attempts = 0;
     let lastResponse: Response = submitResponse;
@@ -2147,6 +2177,7 @@ export class SpeechToTextRepository {
             uploadDuration,
             logger,
             t,
+            { ...receipt, httpStatus: response.status },
           );
         }
 

@@ -2,9 +2,12 @@ import { render } from "@react-email/render";
 import { expect, it } from "bun:test";
 
 import { HoldOutcome, HoldReason } from "@/payment/risk/hold-review/enum";
+import { PAID_NET_CASH_PER_CREDIT_USD } from "@/vibe/agent/models/provider-margin";
 
 import { composeFinanceAlertMail } from "./alert-mail";
 import { AlertSeverity, FinanceAlertType, FinanceAlertTypeDB, FinanceSource } from "./enum";
+import { evaluateMargins } from "./margin-guard/logic";
+import { buildMarginGuardMail } from "./margin-guard/mail";
 
 it("renders each finance alert from named evidence without dumping its metadata", async () => {
   for (const type of FinanceAlertTypeDB) {
@@ -82,4 +85,30 @@ it("renders the same debit split in the mail for every supported language", asyn
     expect(mail.text).not.toContain("{{");
     expect(await render(mail.jsx)).toContain(money.format(3));
   }
+});
+
+it("identifies which costs pushed the provider over the margin floor in the mail", async () => {
+  const providers = [{
+    label: "uncensored.ai",
+    walletHours: 24,
+    walletCashFactor: 1,
+    walletUsd: 45.9,
+    ledgerCostUsd: 43.3,
+    absorbedCostUsd: 0.65,
+    ownerUsageUsd: 0.65,
+    credits: 64.4591 / PAID_NET_CASH_PER_CREDIT_USD,
+  }];
+  const { below } = evaluateMargins({ providers, models: [] });
+  const mail = buildMarginGuardMail({
+    from: new Date("2026-12-27T00:00:00Z"),
+    to: new Date("2026-12-28T00:00:00Z"),
+    below,
+    providers,
+    models: [],
+    cutOffCarried: [],
+  }, "en-US", "https://example.test");
+  expect(mail.text).toContain("Unexplained wallet debits");
+  expect(mail.text).toContain("$1.95");
+  expect(mail.text).toContain("Of which owner usage: $0.65");
+  expect(await render(mail.jsx)).toContain("Unexplained wallet debits");
 });
