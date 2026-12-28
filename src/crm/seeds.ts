@@ -17,7 +17,7 @@ import { DEV_SEED_DEMO_USER_EMAIL } from "@/user/dev-seed-users";
 
 import { crmActivities, crmOpportunities } from "./db";
 import { CrmActivityKind, OpportunityStatus } from "./enum";
-import { activeStages, ensureDefaultStages } from "./shared/access";
+import { activeStages, ensureDefaultStages } from "./stage/shared/stages";
 
 type ActivityKind = (typeof CrmActivityKind)[keyof typeof CrmActivityKind];
 

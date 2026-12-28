@@ -23,13 +23,12 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { crmOpportunities } from "../../db";
 import { OpportunityStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { canWriteCrm, resolveCrmCompany } from "../../shared/access";
 import {
   activeStages,
-  canWriteCrm,
   ensureDefaultStages,
-  resolveCrmCompany,
   stageDisplayName,
-} from "../../shared/access";
+} from "../shared/stages";
 import type {
   CrmStageListRequestOutput,
   CrmStageListResponseOutput,
