@@ -189,12 +189,9 @@ function robotsCacheWindows(
 
 const READABLE_CONTENT_TYPES = new Set([
   "text/html",
-  "application/xhtml+xml",
   "text/plain",
   "text/markdown",
   "text/css",
-  "text/xml",
-  "application/xml",
 ]);
 
 export function isJsonContentType(mime: string | undefined): boolean {
@@ -205,15 +202,23 @@ export function isJsonContentType(mime: string | undefined): boolean {
   );
 }
 
+function isXmlContentType(mime: string | undefined): boolean {
+  return (
+    mime === "text/xml" ||
+    mime === "application/xml" ||
+    (mime?.startsWith("application/") === true && mime.endsWith("+xml"))
+  );
+}
+
 /**
- * Readable text formats that are already plain text, Markdown, CSS, or JSON
- * and must not be parsed as HTML. Running Turndown on them strips markup-like
- * literals, escapes Markdown syntax, and can time out on large source files.
+ * Preserve text and structured data as supplied. XHTML still needs page
+ * conversion, while converting XML data would strip its fields.
  */
 export function skipsHtmlConversion(mime: string | undefined): boolean {
   const normalized = mime?.split(";")[0]?.trim().toLowerCase();
   return (
     isJsonContentType(normalized) ||
+    (normalized !== "application/xhtml+xml" && isXmlContentType(normalized)) ||
     normalized === PDF_CONTENT_TYPE ||
     normalized === "text/css" ||
     normalized === "text/plain" ||
@@ -571,7 +576,9 @@ export function readableContentKind(
   if (mime === PDF_CONTENT_TYPE) {
     return "pdf";
   }
-  return READABLE_CONTENT_TYPES.has(mime) || isJsonContentType(mime)
+  return READABLE_CONTENT_TYPES.has(mime) ||
+    isJsonContentType(mime) ||
+    isXmlContentType(mime)
     ? "text"
     : "unsupported";
 }

@@ -109,13 +109,19 @@ describe("fetchDirect application/octet-stream", () => {
             headers: octet,
           });
     });
-    const text = await fetchDirect("https://raw.example.com/script", fetchImpl, 5000);
+    const text = await fetchDirect(
+      "https://raw.example.com/script",
+      fetchImpl,
+      5000,
+    );
     expect(text).toMatchObject({
       ok: true,
       html: "#!/bin/sh\necho 'hello'\n",
       evidence: { contentSniff: "text", contentType: "text/plain" },
     });
-    expect(await fetchDirect("https://raw.example.com/image", fetchImpl, 5000)).toMatchObject({
+    expect(
+      await fetchDirect("https://raw.example.com/image", fetchImpl, 5000),
+    ).toMatchObject({
       ok: false,
       evidence: { outcome: "unsupported-content-type", contentSniff: "binary" },
     });
@@ -123,12 +129,50 @@ describe("fetchDirect application/octet-stream", () => {
 
   it("tells text from binary bytes", async () => {
     const { looksLikeText } = await loadDirect();
-    const encode = (value: string): Uint8Array => new TextEncoder().encode(value);
-    expect(looksLikeText(encode("plain text\twith tabs\r\nand lines"))).toBe(true);
+    const encode = (value: string): Uint8Array =>
+      new TextEncoder().encode(value);
+    expect(looksLikeText(encode("plain text\twith tabs\r\nand lines"))).toBe(
+      true,
+    );
     expect(looksLikeText(encode("Zażółć gęślą jaźń"))).toBe(true);
     expect(looksLikeText(new Uint8Array([0x61, 0, 0x62]))).toBe(false);
     expect(looksLikeText(new Uint8Array([0xff, 0xfe, 0xfd]))).toBe(false);
     expect(looksLikeText(new Uint8Array([]))).toBe(false);
+  });
+});
+
+describe("fetchDirect XML", () => {
+  it.each([
+    [
+      "application/rss+xml",
+      "<rss><channel><title>News</title></channel></rss>",
+    ],
+    ["application/atom+xml", "<feed><title>News</title></feed>"],
+    ["application/xml", "<report><title>News</title></report>"],
+    ["text/xml", "<report><title>News</title></report>"],
+  ])("returns %s with its markup intact", async (contentType, body) => {
+    const { fetchDirect, skipsHtmlConversion } = await loadDirect();
+    answers = { "feeds.example.com": ["93.184.215.14"] };
+    const fetchImpl = recordingFetch([], (url) =>
+      url.endsWith("/robots.txt")
+        ? new Response(null, { status: 404 })
+        : new Response(body, {
+            headers: { "content-type": `${contentType}; charset=utf-8` },
+          }),
+    );
+
+    const result = await fetchDirect(
+      "https://feeds.example.com/feed",
+      fetchImpl,
+      5000,
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      html: body,
+      evidence: { contentType },
+    });
+    expect(skipsHtmlConversion(result.evidence.contentType)).toBe(true);
   });
 });
 
@@ -168,7 +212,11 @@ describe("fetchDirect PDF pages", () => {
     });
     expect(skipsHtmlConversion(result.evidence.contentType)).toBe(true);
     expect(
-      await fetchDirect("https://documents.example.com/broken", fetchImpl, 5000),
+      await fetchDirect(
+        "https://documents.example.com/broken",
+        fetchImpl,
+        5000,
+      ),
     ).toMatchObject({
       ok: false,
       evidence: { outcome: "unsupported-content-type" },
@@ -198,17 +246,42 @@ describe("fetchDirect SSRF guard", () => {
         : new Response(null, { status: 502 });
     });
     try {
-      expect(await fetchDirect("https://public.example.com/one", fetchImpl, 5000))
-        .toMatchObject({ ok: true });
+      expect(
+        await fetchDirect("https://public.example.com/one", fetchImpl, 5000),
+      ).toMatchObject({ ok: true });
       healthy = false;
       clock.mockReturnValue(now + 61_000);
-      expect(await fetchDirectFile("https://public.example.com/two", fetchImpl, 5000))
-        .toMatchObject({ ok: true, evidence: { robotsStatus: 502, robotsUsedStalePolicy: true } });
-      expect(await fetchDirect("https://public.example.com/private", fetchImpl, 5000))
-        .toMatchObject({ ok: false, evidence: { outcome: "robots-disallowed", robotsStatus: 502 } });
+      expect(
+        await fetchDirectFile(
+          "https://public.example.com/two",
+          fetchImpl,
+          5000,
+        ),
+      ).toMatchObject({
+        ok: true,
+        evidence: { robotsStatus: 502, robotsUsedStalePolicy: true },
+      });
+      expect(
+        await fetchDirect(
+          "https://public.example.com/private",
+          fetchImpl,
+          5000,
+        ),
+      ).toMatchObject({
+        ok: false,
+        evidence: { outcome: "robots-disallowed", robotsStatus: 502 },
+      });
       clock.mockReturnValue(now + 181_000);
-      expect(await fetchDirect("https://public.example.com/expired", fetchImpl, 5000))
-        .toMatchObject({ ok: false, evidence: { outcome: "robots-unavailable", robotsStatus: 502 } });
+      expect(
+        await fetchDirect(
+          "https://public.example.com/expired",
+          fetchImpl,
+          5000,
+        ),
+      ).toMatchObject({
+        ok: false,
+        evidence: { outcome: "robots-unavailable", robotsStatus: 502 },
+      });
       expect(requests).not.toContain("https://public.example.com/private");
       expect(requests).not.toContain("https://public.example.com/expired");
     } finally {
@@ -216,20 +289,39 @@ describe("fetchDirect SSRF guard", () => {
     }
   });
 
-  it.each([404, 410])("reuses explicitly fresh HTTP %s robots absence", async (status) => {
-    const { fetchDirect, fetchDirectFile } = await loadDirect();
-    answers = { "public.example.com": ["93.184.215.14"] };
-    const calls: string[] = [];
-    const fetchImpl = recordingFetch(calls, (url) =>
-      url.endsWith("/robots.txt")
-        ? new Response(null, { status, headers: { "cache-control": "max-age=60" } })
-        : new Response("readable page"),
-    );
-    expect((await fetchDirect("https://public.example.com/one", fetchImpl, 5000)).ok).toBe(true);
-    expect(await fetchDirectFile("https://public.example.com/two", fetchImpl, 5000))
-      .toMatchObject({ ok: true, evidence: { robotsStatus: status, robotsRequestsStarted: 0 } });
-    expect(calls.filter((url) => url.endsWith("/robots.txt"))).toHaveLength(1);
-  });
+  it.each([404, 410])(
+    "reuses explicitly fresh HTTP %s robots absence",
+    async (status) => {
+      const { fetchDirect, fetchDirectFile } = await loadDirect();
+      answers = { "public.example.com": ["93.184.215.14"] };
+      const calls: string[] = [];
+      const fetchImpl = recordingFetch(calls, (url) =>
+        url.endsWith("/robots.txt")
+          ? new Response(null, {
+              status,
+              headers: { "cache-control": "max-age=60" },
+            })
+          : new Response("readable page"),
+      );
+      expect(
+        (await fetchDirect("https://public.example.com/one", fetchImpl, 5000))
+          .ok,
+      ).toBe(true);
+      expect(
+        await fetchDirectFile(
+          "https://public.example.com/two",
+          fetchImpl,
+          5000,
+        ),
+      ).toMatchObject({
+        ok: true,
+        evidence: { robotsStatus: status, robotsRequestsStarted: 0 },
+      });
+      expect(calls.filter((url) => url.endsWith("/robots.txt"))).toHaveLength(
+        1,
+      );
+    },
+  );
 
   it("uses an explicitly fresh robots policy when repeat requests would stall", async () => {
     const { fetchDirect, fetchDirectFile } = await loadDirect();
@@ -252,8 +344,13 @@ describe("fetchDirect SSRF guard", () => {
       });
     });
 
-    expect((await fetchDirect("https://public.example.com/one", fetchImpl, 5000)).ok).toBe(true);
-    expect((await fetchDirectFile("https://public.example.com/two", fetchImpl, 5000)).ok).toBe(true);
+    expect(
+      (await fetchDirect("https://public.example.com/one", fetchImpl, 5000)).ok,
+    ).toBe(true);
+    expect(
+      (await fetchDirectFile("https://public.example.com/two", fetchImpl, 5000))
+        .ok,
+    ).toBe(true);
     expect(
       await fetchDirect("https://public.example.com/private", fetchImpl, 5000),
     ).toMatchObject({ ok: false, evidence: { outcome: "robots-disallowed" } });
@@ -288,8 +385,12 @@ describe("fetchDirect SSRF guard", () => {
     });
     const origin = "https://public.example.com";
     expect((await fetchDirect(`${origin}/one`, fetchImpl, 5000)).ok).toBe(true);
-    expect((await fetchDirectFile(`${origin}/two`, fetchImpl, 5000)).ok).toBe(true);
-    expect(await fetchDirect(`${origin}/private`, fetchImpl, 5000)).toMatchObject({
+    expect((await fetchDirectFile(`${origin}/two`, fetchImpl, 5000)).ok).toBe(
+      true,
+    );
+    expect(
+      await fetchDirect(`${origin}/private`, fetchImpl, 5000),
+    ).toMatchObject({
       ok: false,
       evidence: { outcome: "robots-disallowed", robotsRequestsStarted: 0 },
     });
@@ -320,9 +421,19 @@ describe("fetchDirect SSRF guard", () => {
           : new Response("readable page"),
       );
       for (const path of ["/one", "/two"]) {
-        expect((await fetchDirect(`https://public.example.com${path}`, fetchImpl, 5000)).ok).toBe(true);
+        expect(
+          (
+            await fetchDirect(
+              `https://public.example.com${path}`,
+              fetchImpl,
+              5000,
+            )
+          ).ok,
+        ).toBe(true);
       }
-      expect(calls.filter((url) => url.endsWith("/robots.txt"))).toHaveLength(2);
+      expect(calls.filter((url) => url.endsWith("/robots.txt"))).toHaveLength(
+        2,
+      );
     }
   });
 
@@ -349,7 +460,9 @@ describe("fetchDirect SSRF guard", () => {
         },
       });
     }
-    expect(calls).toEqual(Array(2).fill("https://public.example.com/robots.txt"));
+    expect(calls).toEqual(
+      Array(2).fill("https://public.example.com/robots.txt"),
+    );
   });
 
   it("reports the scope of a robots refusal without retaining the matching path", async () => {
@@ -481,8 +594,16 @@ describe("direct fetch deadline evidence", () => {
     lookupFailures.set("temporary.example.test", "EAI_AGAIN");
     for (const fetchResource of [fetchDirect, fetchDirectFile]) {
       for (const fixture of [
-        { host: "missing.example.test", dns: "not-found", outcome: "ssrf-refused" },
-        { host: "temporary.example.test", dns: "temporary", outcome: "robots-unavailable" },
+        {
+          host: "missing.example.test",
+          dns: "not-found",
+          outcome: "ssrf-refused",
+        },
+        {
+          host: "temporary.example.test",
+          dns: "temporary",
+          outcome: "robots-unavailable",
+        },
       ]) {
         expect(
           await fetchResource(
@@ -556,29 +677,41 @@ describe("direct fetch deadline evidence", () => {
       let robotsRequests = 0;
       const targetSignals: (AbortSignal | null | undefined)[] = [];
       const fetchImpl = Object.assign(
-        (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+        (
+          input: string | URL | Request,
+          init?: RequestInit,
+        ): Promise<Response> => {
           if (new URL(String(input)).pathname === "/robots.txt") {
             robotsRequests++;
             return Promise.resolve(new Response("User-agent: *"));
           }
           targetSignals.push(init?.signal);
           return targetSignals.length === 1
-            ? Promise.reject(Object.assign(new Error("reset"), { code: "ECONNRESET" }))
-            : Promise.resolve(new Response("readable text", {
-                headers: { "content-type": "text/plain" },
-              }));
+            ? Promise.reject(
+                Object.assign(new Error("reset"), { code: "ECONNRESET" }),
+              )
+            : Promise.resolve(
+                new Response("readable text", {
+                  headers: { "content-type": "text/plain" },
+                }),
+              );
         },
         { preconnect: globalThis.fetch.preconnect },
       );
-      expect(await fetchResource("https://public.example.com/page", fetchImpl, 5_000))
-        .toMatchObject({
-          ok: true,
-          evidence: {
-            targetRequestsStarted: 2,
-            targetHeadersReceived: 1,
-            targetResetBeforeRetry: { elapsedMs: expect.any(Number) },
-          },
-        });
+      expect(
+        await fetchResource(
+          "https://public.example.com/page",
+          fetchImpl,
+          5_000,
+        ),
+      ).toMatchObject({
+        ok: true,
+        evidence: {
+          targetRequestsStarted: 2,
+          targetHeadersReceived: 1,
+          targetResetBeforeRetry: { elapsedMs: expect.any(Number) },
+        },
+      });
       expect(robotsRequests).toBe(1);
       expect(targetSignals).toHaveLength(2);
       expect(targetSignals[0]).toBe(targetSignals[1]);
@@ -601,7 +734,9 @@ describe("direct fetch deadline evidence", () => {
             return Response.redirect("https://public.example.com/end");
           }
           return ++destinationRequests === 1
-            ? Promise.reject(Object.assign(new Error("reset"), { code: "ECONNRESET" }))
+            ? Promise.reject(
+                Object.assign(new Error("reset"), { code: "ECONNRESET" }),
+              )
             : new Response("readable text");
         }),
         5_000,
@@ -612,7 +747,10 @@ describe("direct fetch deadline evidence", () => {
         evidence: { targetRequestsStarted: 3, targetHeadersReceived: 2 },
       });
       expect(calls.map((url) => new URL(url).pathname)).toEqual([
-        "/robots.txt", "/start", "/end", "/end",
+        "/robots.txt",
+        "/start",
+        "/end",
+        "/end",
       ]);
     }
   });
@@ -645,7 +783,11 @@ describe("direct fetch deadline evidence", () => {
       },
       { preconnect: globalThis.fetch.preconnect },
     );
-    const silent = fetchDirect("https://silent.example.com/page", fetchImpl, 5_000);
+    const silent = fetchDirect(
+      "https://silent.example.com/page",
+      fetchImpl,
+      5_000,
+    );
     await silentStarted;
     expect(
       await fetchDirect("https://public.example.com/page", fetchImpl, 5_000),
@@ -734,38 +876,40 @@ describe("direct fetch deadline evidence", () => {
 it.each([
   { robotsStatus: 403, status: 522 },
   { robotsStatus: 429, status: 429 },
-])("timestamps a direct target refusal on both fetch paths (%j)", async ({
-  robotsStatus,
-  status,
-}) => {
-  const { fetchDirect, fetchDirectFile } = await loadDirect();
-  answers = { "public.example.com": ["93.184.216.34"] };
-  const fetchFixture = recordingFetch([], (url) =>
-    new Response(null, {
-      status: url.endsWith("/robots.txt") ? robotsStatus : status,
-    }),
-  );
-  for (const fetchResource of [fetchDirect, fetchDirectFile]) {
-    const before = Date.now();
-    const result = await fetchResource(
-      "https://public.example.com/page",
-      fetchFixture,
-      5_000,
+])(
+  "timestamps a direct target refusal on both fetch paths (%j)",
+  async ({ robotsStatus, status }) => {
+    const { fetchDirect, fetchDirectFile } = await loadDirect();
+    answers = { "public.example.com": ["93.184.216.34"] };
+    const fetchFixture = recordingFetch(
+      [],
+      (url) =>
+        new Response(null, {
+          status: url.endsWith("/robots.txt") ? robotsStatus : status,
+        }),
     );
-    const startedAt = Date.parse(result.evidence.startedAt ?? "");
-    expect(result).toMatchObject({
-      ok: false,
-      evidence: {
-        outcome: "http-status",
-        phase: "target-body",
-        robotsStatus,
-        status,
-      },
-    });
-    expect(startedAt).toBeGreaterThanOrEqual(before);
-    expect(startedAt).toBeLessThanOrEqual(Date.now());
-  }
-});
+    for (const fetchResource of [fetchDirect, fetchDirectFile]) {
+      const before = Date.now();
+      const result = await fetchResource(
+        "https://public.example.com/page",
+        fetchFixture,
+        5_000,
+      );
+      const startedAt = Date.parse(result.evidence.startedAt ?? "");
+      expect(result).toMatchObject({
+        ok: false,
+        evidence: {
+          outcome: "http-status",
+          phase: "target-body",
+          robotsStatus,
+          status,
+        },
+      });
+      expect(startedAt).toBeGreaterThanOrEqual(before);
+      expect(startedAt).toBeLessThanOrEqual(Date.now());
+    }
+  },
+);
 
 it("keeps the byte count when the target disconnects after sending headers", async () => {
   const { fetchDirect } = await loadDirect();
