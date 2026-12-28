@@ -14,8 +14,8 @@ import { act, type JSX } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 
-import { scopedTranslation as authShellTranslation } from "@/_pages/user/(auth)/i18n";
-import { AuthShell } from "@/_pages/user/_components/auth-shell";
+import { scopedTranslation as authShellTranslation } from "@/user/public/i18n";
+import { AuthShell } from "@/user/public/auth-shell";
 
 import definition from "./definition";
 import { scopedTranslation as loginTranslation } from "./i18n";

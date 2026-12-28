@@ -30,13 +30,13 @@ import referralLinksDefinition from "@/referral/links/definition";
 import referralPayoutDefinition from "@/referral/payout/definition";
 import referralStatsDefinition from "@/referral/stats/definition";
 
-import type { ReferralPageT } from "./i18n";
-import { scopedTranslation as pageT } from "./i18n";
 import {
   buildCommissionRows,
   type CommissionRow,
   getReferralParams,
-} from "./i18n/utils";
+} from "./commission";
+import type { ReferralPageT } from "./i18n";
+import { scopedTranslation as pageT } from "./i18n";
 
 function ChainTable({
   t,

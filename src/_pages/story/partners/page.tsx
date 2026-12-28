@@ -23,9 +23,9 @@ import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { getReferralParams } from "@/_pages/user/(account)/referral/i18n/utils";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { configScopedTranslation } from "@/env/i18n";
+import { getReferralParams } from "@/referral/dashboard/commission";
 
 import {
   Cta,

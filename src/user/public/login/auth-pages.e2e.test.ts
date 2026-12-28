@@ -9,7 +9,7 @@ import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Page } from "playwright";
 import { describe, expect } from "vitest";
 
-import { scopedTranslation as authShellT } from "@/_pages/user/(auth)/i18n";
+import { scopedTranslation as authShellT } from "@/user/public/i18n";
 
 const { t } = authShellT.scopedT(defaultLocale);
 

@@ -31,10 +31,10 @@ import { configScopedTranslation } from "@/env/i18n";
 import { DEV_SEED_PASSWORD, DEV_SEED_USERS } from "@/user/dev-seed-users";
 import { safeCallbackPath } from "@/user/public/login/callback-url";
 import { scopedTranslation as loginScopedTranslation } from "@/user/public/login/i18n";
+import { LoginForm } from "@/user/public/login/page-form";
 import type { LoginOptions } from "@/user/public/login/repository";
 import { LoginRepository } from "@/user/public/login/repository";
 
-import { LoginForm } from "./_components/login-form";
 import { scopedTranslation as pageT } from "./i18n";
 
 interface Props {

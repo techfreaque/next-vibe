@@ -18,9 +18,9 @@ import {
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { getReferralExampleParams } from "@/_pages/user/(account)/referral/i18n/utils";
 import { configScopedTranslation } from "@/env/i18n";
 import { getReferralRateParams } from "@/referral/config";
+import { getReferralExampleParams } from "@/referral/dashboard/commission";
 
 import {
   ArticleBody,

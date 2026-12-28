@@ -18,8 +18,8 @@ import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 import { safeCallbackPath } from "@/user/public/login/callback-url";
+import SignUpForm from "@/user/public/signup/page-form";
 
-import SignUpForm from "./_components/sign-up-form";
 import { scopedTranslation as pageT } from "./i18n";
 
 interface Props {

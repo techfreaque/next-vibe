@@ -11,7 +11,7 @@ import { startTransition, useEffect, useState } from "react";
 
 import { Logo } from "@/_pages/_components/logo";
 import { SITE_CONTAINER } from "@/_pages/story/constants";
-import { scopedTranslation } from "@/_pages/user/(auth)/i18n";
+import { scopedTranslation } from "@/user/public/i18n";
 
 /**
  * Focused auth shell: back link, centred logo, one card, quiet legal footer.

@@ -4,7 +4,7 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { getUsdPriceCents } from "@/products/repository-client";
 import { computeLevelPercentages, REFERRAL_CONFIG } from "@/referral/config";
 
-import type { ReferralPageT } from ".";
+import type { ReferralPageT } from "./i18n";
 
 export interface CommissionRow {
   who: string;

@@ -22,8 +22,7 @@ import { NewsletterStatusProvider } from "@/newsletter/_components/newsletter-st
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 import { NewsletterStatusRepository } from "@/newsletter/status/repository";
 import { SubscriptionStatus } from "@/subscription/enum";
-
-import { accountNavItems } from "../_components/account-nav-items";
+import { accountNavItems } from "@/user/private/account-nav-items";
 
 export interface AccountLayoutData {
   locale: CountryLanguage;

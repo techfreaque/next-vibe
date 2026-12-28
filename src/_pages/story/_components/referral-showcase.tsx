@@ -12,13 +12,13 @@ import type { JSX } from "react";
 import { useCallback } from "react";
 import { useInView } from "react-intersection-observer";
 
-import { scopedTranslation as referralScopedTranslation } from "@/_pages/user/(account)/referral/i18n";
 import {
   buildCommissionRows,
   getChainScenarios,
   getChainTotal,
   getReferralParams,
-} from "@/_pages/user/(account)/referral/i18n/utils";
+} from "@/referral/dashboard/commission";
+import { scopedTranslation as referralScopedTranslation } from "@/referral/dashboard/i18n";
 
 interface ReferralShowcaseProps {
   locale: CountryLanguage;

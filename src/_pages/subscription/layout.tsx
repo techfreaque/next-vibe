@@ -17,7 +17,6 @@ import type { JSX, ReactNode } from "react";
 
 import Footer from "@/_pages/story/_components/footer";
 import { Navbar } from "@/_pages/story/_components/nav/navbar";
-import { accountNavItems } from "@/_pages/user/_components/account-nav-items";
 import type { AnswerAverages } from "@/credits/answer-averages";
 import { AnswerAveragesProvider } from "@/credits/answer-averages-context";
 import { readAnswerAverages } from "@/credits/answer-averages-repository";
@@ -25,6 +24,7 @@ import { NewsletterStatusProvider } from "@/newsletter/_components/newsletter-st
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 import { NewsletterStatusRepository } from "@/newsletter/status/repository";
 import { SubscriptionStatus } from "@/subscription/enum";
+import { accountNavItems } from "@/user/private/account-nav-items";
 
 export interface SubscriptionLayoutData {
   locale: CountryLanguage;
