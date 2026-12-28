@@ -91,19 +91,15 @@ function collectLeafEntries(
 }
 
 function extractPlaceholders(text: string): string[] {
-  return [...text.matchAll(/\{\{([^}]+)\}\}/gu)]
-    .map((m) => m[1] ?? "")
-    .sort();
+  return [...text.matchAll(/\{\{([^}]+)\}\}/gu)].map((m) => m[1] ?? "").sort();
 }
 
 beforeAll(async () => {
   ({ CreditControlLimitsRepository } = await import("./limits/repository"));
-  ({ CreditControlInstalmentsRepository } = await import(
-    "./instalments/repository"
-  ));
-  ({ CreditControlLateChargesRepository } = await import(
-    "./late-charges/repository"
-  ));
+  ({ CreditControlInstalmentsRepository } =
+    await import("./instalments/repository"));
+  ({ CreditControlLateChargesRepository } =
+    await import("./late-charges/repository"));
 
   await pg.exec(`
     CREATE TABLE IF NOT EXISTS users (
@@ -560,9 +556,9 @@ describe("customer credit limits & credit hold monitoring (DB integration)", () 
       logger,
       defaultLocale,
     );
-    expect(releaseOk.success && releaseOk.data.resultingCreditHold === false).toBe(
-      true,
-    );
+    expect(
+      releaseOk.success && releaseOk.data.resultingCreditHold === false,
+    ).toBe(true);
   });
 });
 
@@ -849,9 +845,39 @@ describe("payment instalment agreements (DB integration)", () => {
         logger,
         defaultLocale,
       );
-      expect(cancelled.success && cancelled.data.planStatus === "CANCELLED").toBe(
-        true,
+      expect(cancelled).toMatchObject({
+        success: true,
+        data: {
+          planStatus: "CANCELLED",
+          instalments: [{ status: "CANCELLED" }, { status: "CANCELLED" }],
+        },
+      });
+      // Older plans kept their original instalment statuses when cancelled.
+      await testDb
+        .update(paymentInstalmentPlans)
+        .set({ instalments: secondPlan.data.instalments })
+        .where(eq(paymentInstalmentPlans.id, secondPlan.data.resultPlanId));
+      const listed = await CreditControlInstalmentsRepository.listPlans(
+        accountantA,
+        { companyId: companyA, status: "CANCELLED", asOfDate: "2026-12-01" },
+        logger,
+        defaultLocale,
       );
+      expect(listed).toMatchObject({
+        success: true,
+        data: {
+          summary: { overdueInstalmentsCount: 0 },
+          items: [
+            {
+              status: "CANCELLED",
+              totalAgreedAmount: "200.00",
+              totalRemainingAmount: "0.00",
+              overdueCount: 0,
+              instalments: [{ status: "CANCELLED" }, { status: "CANCELLED" }],
+            },
+          ],
+        },
+      });
     }
   });
 });
@@ -1090,9 +1116,18 @@ describe("RBAC (VIEWER vs ACCOUNTANT), multi-tenant isolation & 10-locale i18n p
         defaultLocale,
       ),
     ]);
-    expect(!vWriteLimit.success && vWriteLimit.errorType === ErrorResponseTypes.FORBIDDEN).toBe(true);
-    expect(!vWritePlan.success && vWritePlan.errorType === ErrorResponseTypes.FORBIDDEN).toBe(true);
-    expect(!vWriteDraft.success && vWriteDraft.errorType === ErrorResponseTypes.FORBIDDEN).toBe(true);
+    expect(
+      !vWriteLimit.success &&
+        vWriteLimit.errorType === ErrorResponseTypes.FORBIDDEN,
+    ).toBe(true);
+    expect(
+      !vWritePlan.success &&
+        vWritePlan.errorType === ErrorResponseTypes.FORBIDDEN,
+    ).toBe(true);
+    expect(
+      !vWriteDraft.success &&
+        vWriteDraft.errorType === ErrorResponseTypes.FORBIDDEN,
+    ).toBe(true);
 
     // Foreign company accountant blocked with 403 on GET & POST for companyA
     const [fReadLimits, fReadPlans, fReadDrafts] = await Promise.all([
@@ -1115,9 +1150,18 @@ describe("RBAC (VIEWER vs ACCOUNTANT), multi-tenant isolation & 10-locale i18n p
         defaultLocale,
       ),
     ]);
-    expect(!fReadLimits.success && fReadLimits.errorType === ErrorResponseTypes.FORBIDDEN).toBe(true);
-    expect(!fReadPlans.success && fReadPlans.errorType === ErrorResponseTypes.FORBIDDEN).toBe(true);
-    expect(!fReadDrafts.success && fReadDrafts.errorType === ErrorResponseTypes.FORBIDDEN).toBe(true);
+    expect(
+      !fReadLimits.success &&
+        fReadLimits.errorType === ErrorResponseTypes.FORBIDDEN,
+    ).toBe(true);
+    expect(
+      !fReadPlans.success &&
+        fReadPlans.errorType === ErrorResponseTypes.FORBIDDEN,
+    ).toBe(true);
+    expect(
+      !fReadDrafts.success &&
+        fReadDrafts.errorType === ErrorResponseTypes.FORBIDDEN,
+    ).toBe(true);
 
     // Cross-tenant invoice reference in companyA rejected with 404 NOT_FOUND
     const crossPlan = await CreditControlInstalmentsRepository.mutatePlan(
@@ -1135,7 +1179,10 @@ describe("RBAC (VIEWER vs ACCOUNTANT), multi-tenant isolation & 10-locale i18n p
       logger,
       defaultLocale,
     );
-    expect(!crossPlan.success && crossPlan.errorType === ErrorResponseTypes.NOT_FOUND).toBe(true);
+    expect(
+      !crossPlan.success &&
+        crossPlan.errorType === ErrorResponseTypes.NOT_FOUND,
+    ).toBe(true);
 
     const crossDraft = await CreditControlLateChargesRepository.mutateDraft(
       accountantA,
@@ -1151,7 +1198,10 @@ describe("RBAC (VIEWER vs ACCOUNTANT), multi-tenant isolation & 10-locale i18n p
       logger,
       defaultLocale,
     );
-    expect(!crossDraft.success && crossDraft.errorType === ErrorResponseTypes.NOT_FOUND).toBe(true);
+    expect(
+      !crossDraft.success &&
+        crossDraft.errorType === ErrorResponseTypes.NOT_FOUND,
+    ).toBe(true);
   });
 
   it("maintains 100% key, non-empty value, and {{param}} placeholder parity across all 10 locales", () => {

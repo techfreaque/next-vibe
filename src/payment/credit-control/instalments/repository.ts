@@ -114,6 +114,7 @@ export class CreditControlInstalmentsRepository {
       const rows = await db
         .select({
           plan: paymentInstalmentPlans,
+          invoiceStatus: paymentInvoices.status,
           invoiceNumber: paymentInvoices.invoiceNumber,
           invoiceSequenceNumber: paymentInvoices.invoiceSequenceNumber,
           providerInvoiceId: paymentInvoices.providerInvoiceId,
@@ -146,9 +147,14 @@ export class CreditControlInstalmentsRepository {
       let overdueInstalmentsCount = 0;
 
       const items = rows.map((row) => {
+        const closed =
+          row.plan.status === "CANCELLED" ||
+          row.plan.status === "COMPLETED" ||
+          row.invoiceStatus !== InvoiceStatus.OPEN;
         const evaluated = evaluateInstalmentStatuses(
           row.plan.instalments,
           asOfDate,
+          closed,
         );
         if (row.plan.status === "ACTIVE") {
           activeCount += 1;
@@ -455,6 +461,23 @@ export class CreditControlInstalmentsRepository {
             });
           }
 
+          const [invoice] = await tx
+            .select({ status: paymentInvoices.status })
+            .from(paymentInvoices)
+            .where(
+              and(
+                eq(paymentInvoices.id, plan.invoiceId),
+                eq(paymentInvoices.companyId, data.companyId),
+              ),
+            )
+            .limit(1);
+          if (invoice?.status !== InvoiceStatus.OPEN) {
+            return fail({
+              message: t("instalments.invoiceNotOpen"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            });
+          }
+
           const applied = applyInstalmentPayment({
             instalments: plan.instalments,
             paymentCents,
@@ -615,10 +638,16 @@ export class CreditControlInstalmentsRepository {
             });
           }
 
+          const closed = evaluateInstalmentStatuses(
+            plan.instalments,
+            asOfDate,
+            true,
+          );
           const [updated] = await tx
             .update(paymentInstalmentPlans)
             .set({
               status: "CANCELLED",
+              instalments: closed.items,
               note: data.note?.trim() || plan.note,
               revision: plan.revision + 1,
               updatedAt: new Date(),

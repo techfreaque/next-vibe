@@ -120,6 +120,7 @@ export const translations: typeof enTranslations = {
     CANCELLED: "रद्द",
   },
   instalmentItemStatus: {
+    CANCELLED: "रद्द",
     PENDING: "आगे देय",
     PAID: "भुगतान किया",
     OVERDUE: "देर हो गई",

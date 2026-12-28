@@ -128,6 +128,7 @@ export const translations = {
     CANCELLED: "Cancelled",
   },
   instalmentItemStatus: {
+    CANCELLED: "Cancelled",
     PENDING: "Due later",
     PAID: "Paid",
     OVERDUE: "Late",

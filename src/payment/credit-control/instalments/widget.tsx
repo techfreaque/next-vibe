@@ -90,8 +90,9 @@ function planStatusVariant(
 
 const ITEM_STATUS_VARIANTS: Record<
   InstalmentItemStatus,
-  "info" | "success" | "danger"
+  "info" | "success" | "danger" | "muted"
 > = {
+  CANCELLED: "muted",
   PENDING: "info",
   PAID: "success",
   OVERDUE: "danger",
@@ -99,7 +100,7 @@ const ITEM_STATUS_VARIANTS: Record<
 
 function itemStatusVariant(
   status: InstalmentItemStatus,
-): "info" | "success" | "danger" {
+): "info" | "success" | "danger" | "muted" {
   return ITEM_STATUS_VARIANTS[status];
 }
 
@@ -471,7 +472,8 @@ export function InstalmentPlansGetWidget(): JSX.Element {
                           />
                         );
                         const payButton =
-                          inst.status !== "PAID" ? (
+                          inst.status === "PENDING" ||
+                          inst.status === "OVERDUE" ? (
                             <Button
                               type="button"
                               size="sm"
@@ -588,16 +590,16 @@ export function InstalmentPlansPostWidget({
   ).read;
   const plans = (
     plansRead?.response?.success ? plansRead.response.data.items : []
-  ).filter(
-    (plan) =>
-      plan.status === "ACTIVE" ||
-      (plan.status === "DEFAULTED" && action !== "record_payment"),
+  ).filter((plan) =>
+    action === "record_payment"
+      ? plan.status === "ACTIVE" && Number(plan.totalRemainingAmount) > 0
+      : plan.status === "ACTIVE" || plan.status === "DEFAULTED",
   );
   const planId = form?.watch("planId");
   const plan = plans.find((entry) => entry.id === planId);
   const instalmentIndex = form?.watch("instalmentIndex");
   const openItems = (plan?.instalments ?? []).filter(
-    (item) => item.status !== "PAID",
+    (item) => item.status === "PENDING" || item.status === "OVERDUE",
   );
 
   const invoice = useApiQuery({
@@ -634,7 +636,11 @@ export function InstalmentPlansPostWidget({
       form.setValue("totalAgreedAmount", next?.totalRemainingAmount);
       return;
     }
-    chooseItem(next?.instalments.find((item) => item.status !== "PAID"));
+    chooseItem(
+      next?.instalments.find(
+        (item) => item.status === "PENDING" || item.status === "OVERDUE",
+      ),
+    );
   };
   const chooseItem = (item: (typeof openItems)[number] | undefined): void => {
     form.setValue("instalmentIndex", item?.index ?? null, {

@@ -321,11 +321,12 @@ export function buildInstalmentSchedule(params: {
 }
 
 /**
- * Evaluates live PENDING / PAID / OVERDUE status for every instalment as of `asOfDateIso`.
+ * Evaluates current status and the payable balance, including closed schedules.
  */
 export function evaluateInstalmentStatuses(
   instalments: InstalmentScheduleItem[],
   asOfDateIso: string,
+  closed = false,
 ): {
   items: InstalmentScheduleItem[];
   totalAgreedCents: bigint;
@@ -350,6 +351,8 @@ export function evaluateInstalmentStatuses(
     if (paidCents >= amountCents && amountCents > ZERO) {
       status = "PAID";
       paidCount += 1;
+    } else if (closed) {
+      status = "CANCELLED";
     } else if (diffDaysUtc(asOfDateIso, item.dueDate) > 0) {
       status = "OVERDUE";
       overdueCount += 1;
@@ -364,7 +367,7 @@ export function evaluateInstalmentStatuses(
   });
 
   const totalRemainingCents =
-    totalAgreedCents > totalPaidCents
+    !closed && totalAgreedCents > totalPaidCents
       ? totalAgreedCents - totalPaidCents
       : ZERO;
 

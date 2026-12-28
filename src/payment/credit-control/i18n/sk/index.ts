@@ -128,6 +128,7 @@ export const translations: typeof enTranslations = {
     CANCELLED: "Zrušený",
   },
   instalmentItemStatus: {
+    CANCELLED: "Zrušený",
     PENDING: "Ešte nie je splatná",
     PAID: "Uhradená",
     OVERDUE: "Mešká",

@@ -34,7 +34,12 @@ export const INSTALMENT_PLAN_STATUSES = [
 
 export type InstalmentPlanStatus = (typeof INSTALMENT_PLAN_STATUSES)[number];
 
-export const INSTALMENT_ITEM_STATUSES = ["PENDING", "PAID", "OVERDUE"] as const;
+export const INSTALMENT_ITEM_STATUSES = [
+  "PENDING",
+  "PAID",
+  "OVERDUE",
+  "CANCELLED",
+] as const;
 
 export type InstalmentItemStatus = (typeof INSTALMENT_ITEM_STATUSES)[number];
 
