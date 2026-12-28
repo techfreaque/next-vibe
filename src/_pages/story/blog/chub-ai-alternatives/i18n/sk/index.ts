@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatívy bez cenzúry k Chub AI: karty a ceny (2026)",
+    title: "Alternatívy k Chub AI na hranie rolí a karty postáv",
     description:
-      "Chub AI prešiel iba na kryptomeny a obmedzil chat zadarmo. Porovnaj alternatívy bez cenzúry: {{appName}}, Janitor AI, SillyTavern, RisuAI a SpicyChat.",
+      "Porovnaj náhrady za Chub AI: čet v prehliadači, import kariet postáv, bezplatné možnosti a aplikácie pre lokálne modely.",
     category: "Porovnanie",
     imageAlt: "Porovnanie alternatív k Chub AI na hranie rolí s postavami",
     keywords:
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "{{appName}} a ďalšie alternatívy ({{count}}). Ceny, filtre a nápovedu sme overili na ich vlastných stránkach {{date}}.",
   },
   intro: {
-    lead: "Chub má najväčšiu otvorenú knižnicu kariet postáv na webe. Od leta 2026 však prijíma platby len v kryptomenách, bezplatný denný limit je nízky a oficiálnu aplikáciu pre iPhone už nemá.",
+    lead: "Ak si chceš vybrať postavu a hneď začať četovať, skús Janitor AI alebo Character Tavern. Ak už máš karty z Chub vo formáte PNG alebo JSON, SillyTavern a RisuAI ich vedia importovať a umožnia ti vybrať si model.",
     p2: "Pozri sa, kam môžeš presunúť svoje postavy. Každú možnosť sme overili na jej vlastných stránkach {{date}}. Sme medzi nimi aj my, preto uvádzame, v čom má Chub navrch.",
   },
   subject: {

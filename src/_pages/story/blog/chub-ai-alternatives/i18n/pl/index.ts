@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatywy bez cenzury dla Chub AI: karty i ceny (2026)",
+    title: "Alternatywy dla Chub AI do kart postaci i roleplayu",
     description:
-      "Chub AI przeszedł na płatności krypto i ograniczył darmowy czat. Porównaj alternatywy bez cenzury: {{appName}}, Janitor AI, SillyTavern, RisuAI i SpicyChat.",
+      "Porównaj zamienniki Chub AI do odgrywania ról: czat w przeglądarce, import kart postaci, darmowe opcje i aplikacje do modeli lokalnych.",
     category: "Porównanie",
     imageAlt: "Alternatywy dla Chub AI do roleplayu z postaciami w porównaniu",
     keywords:
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "{{count}} alternatyw i {{appName}}, sprawdzone {{date}} na ich własnych cennikach, stronach o filtrach i stronach pomocy.",
   },
   intro: {
-    lead: "Chub ma największą otwartą bibliotekę kart postaci w sieci. Od lata 2026 ma też paywall tylko na krypto, mały dzienny darmowy limit i żadnej oficjalnej aplikacji na iPhone'a.",
+    lead: "Jeśli chcesz od razu wybrać postać i zacząć rozmowę, sprawdź Janitor AI albo Character Tavern. Jeśli masz karty z Chub w plikach PNG lub JSON, wczytasz je w SillyTavern i RisuAI, a model wybierzesz samodzielnie.",
     p2: "Gdzie więc zabrać swoje postacie? Każdą opcję poniżej sprawdziliśmy {{date}} na jej własnych stronach. Jesteśmy jedną z nich i mówimy też, gdzie Chub nadal wygrywa.",
   },
   subject: {

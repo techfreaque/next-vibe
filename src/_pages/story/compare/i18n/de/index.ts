@@ -559,12 +559,16 @@ export const translations: typeof enTranslations = {
       sourceName: "Abliteration",
     },
     sidehop: {
-      summary: "{{name}} veröffentlicht Guthabentarife für unzensierte Modelle über eine OpenAI-kompatible API.",
+      summary:
+        "{{name}} veröffentlicht Guthabentarife für unzensierte Modelle über eine OpenAI-kompatible API.",
       filterShort: "Unzensierte Modelle",
       privacyShort: "Speicherung hängt vom Modellhost ab",
-      access: "Du brauchst ein Konto und Prepaid-Guthaben. Die Aufladung per Karte oder Kryptowährung beginnt jeweils bei {{minimum}}. Abgerechnet wird pro Token, ohne Abo. Die Listenpreise verstehen sich vor Steuern.",
-      catalog: "Sidehop listet {{count}} unzensierte Modelle. Für {{model}} nennt der Anbieter {{input}} je Million Eingabetokens und {{output}} je Million Ausgabetokens.",
-      privacy: "Laut Sidehop werden Prompts und Antworten nach der Verarbeitung in der Regel nicht gespeichert. Modellhosts können Inhalte aufbewahren. Bei unterstützten Modellen lassen sich Anfragen auf Hosts beschränken, die auf die Speicherung der Inhalte verzichten.",
+      access:
+        "Du brauchst ein Konto und Prepaid-Guthaben. Die Aufladung per Karte oder Kryptowährung beginnt jeweils bei {{minimum}}. Abgerechnet wird pro Token, ohne Abo. Die Listenpreise verstehen sich vor Steuern.",
+      catalog:
+        "Sidehop listet {{count}} unzensierte Modelle. Für {{model}} nennt der Anbieter {{input}} je Million Eingabetokens und {{output}} je Million Ausgabetokens.",
+      privacy:
+        "Laut Sidehop werden Prompts und Antworten nach der Verarbeitung in der Regel nicht gespeichert. Modellhosts können Inhalte aufbewahren. Bei unterstützten Modellen lassen sich Anfragen auf Hosts beschränken, die auf die Speicherung der Inhalte verzichten.",
     },
     demonRoute: {
       access:
@@ -1025,9 +1029,9 @@ export const translations: typeof enTranslations = {
     },
     freedomGpt: {
       meta: {
-        title: "FreedomGPT-Alternative: {{appName}} vs. FreedomGPT",
+        title: "Alternative zu FreedomGPT: {{appName}} im Vergleich",
         description:
-          "{{appName}} vs FreedomGPT: Liberty und unzensierte Optionen, Inhaltsregeln, Datenschutz, Credits, API und Open Source. Fakten mit Quellen, beide Seiten.",
+          "Du suchst eine Alternative zu FreedomGPT? Vergleiche Modellauswahl, Gastzugang, Chatverlauf und Möglichkeiten für den Betrieb auf deinem eigenen Server.",
         keywords:
           "FreedomGPT Alternative, FreedomGPT Erfahrungen, FreedomGPT Preise, FreedomGPT deutsch, Liberty Modell, KI ohne Zensur, ChatGPT ohne Zensur, ChatGPT Alternative ohne Filter, unzensierte KI, FreedomGPT alternative, FreedomGPT vs, FreedomGPT review, FreedomGPT pricing, FreedomGPT Pro, Liberty model, FreedomGPT uncensored, censor-free AI, uncensored ChatGPT alternative, {{appName}} vs FreedomGPT",
       },
@@ -1038,7 +1042,7 @@ export const translations: typeof enTranslations = {
         readTime: "6 Min. Lesezeit",
       },
       intro: {
-        lead: "FreedomGPT und {{appName}} teilen eine Idee: Mainstream- und unzensierte Modelle in einer Liste. Die Unterschiede liegen in den Regeln, den Credits und dem, was mit deinen Nachrichten passiert.",
+        lead: "Probier {{appName}}, wenn du als Gast chatten, zwischen unzensierten Modellen wählen oder die Open-Source-App selbst betreiben willst. Du kannst {{featuredName}} im selben Chat neben anderen Modellen ausprobieren.",
         p2: "Fakten zu FreedomGPT von Startseite, Preisseite, Datenschutzerklärung, Doku und GitHub, geprüft am {{date}}. Unsere live aus unserer Konfiguration.",
       },
       relation:
@@ -1102,9 +1106,9 @@ export const translations: typeof enTranslations = {
     },
     gabAi: {
       meta: {
-        title: "unbottled.ai vs. Gab AI: Arya, Datenschutz und Regeln",
+        title: "Gab AI oder {{appName}}? Politik-Chat und Datenschutz",
         description:
-          "Arya beantwortet auf beiden Plattformen politische Fragen. Vergleiche unzensierte Chats, Regeln für Erotik, Datenschutz, Credits und API.",
+          "Vergleiche Gab AI mit {{appName}} für Gespräche über Politik. Darum unterscheiden sich der Gratis-Einstieg, die Inhaltsregeln und der Chatverlauf im Browser.",
         keywords:
           "Gab AI Alternative, Gab AI Erfahrungen, Gab AI Preise, Gab AI deutsch, Arya KI, konservative KI, KI ohne Zensur, unzensierte KI, Gab AI alternative, Gab AI vs, Gab AI review, Gab AI pricing, Gab AI Plus, Arya AI, Gab Arya, is Gab AI uncensored, Gab AI NSFW, Gab AI API, conservative AI chatbot, right-wing AI, uncensored AI chat, {{appName}} vs Gab AI",
       },
@@ -1115,7 +1119,7 @@ export const translations: typeof enTranslations = {
         readTime: "7 Min. Lesezeit",
       },
       intro: {
-        lead: "Gab AI hat Arya für alle gebaut, die genug von Chatbots haben, die sie über Politik, Kultur und Glauben belehren. Wir bieten Arya ebenfalls an, über Gabs eigene API. Die eigentliche Frage ist also nicht, wer unzensiert ist. Sondern welche Regeln du rund um das Modell willst.",
+        lead: "Bei Gab AI bekommst du Gratis-Credits, nachdem du deine E-Mail-Adresse bestätigt hast. Auf {{appName}} kannst du als Gast über Politik chatten und den Inkognito-Verlauf im Browser behalten. Vergleiche die Antworten von {{featuredName}} und anderen Modellen im selben Chat.",
         p2: "Fakten zu Gab AI von Startseite, Preisseite, API-Seite, AGB und Datenschutzerklärung, geprüft am {{date}}. Unsere live aus unserer Konfiguration.",
       },
       relation:

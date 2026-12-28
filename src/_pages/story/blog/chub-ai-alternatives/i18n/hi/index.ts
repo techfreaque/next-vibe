@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "अनसेंसर्ड Chub AI विकल्प: कैरेक्टर कार्ड और कीमतें (2026)",
+    title: "किरदार कार्ड और रोलप्ले के लिए Chub AI के विकल्प",
     description:
-      "Chub AI अब सिर्फ़ क्रिप्टो लेता है और फ़्री चैट सीमित है। अनसेंसर्ड विकल्पों की तुलना करें: {{appName}}, Janitor AI, SillyTavern, RisuAI, SpicyChat और CrushOn।",
+      "Chub AI के विकल्पों में देखें कि कहाँ ब्राउज़र में रोलप्ले कर सकते हैं, कहाँ अपने किरदार कार्ड ला सकते हैं और कहाँ मुफ़्त या लोकल मॉडल का विकल्प है।",
     category: "तुलना",
     imageAlt: "कैरेक्टर रोलप्ले के लिए Chub AI के विकल्पों की तुलना",
     keywords:
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "{{count}} विकल्प और {{appName}}। सब कुछ {{date}} को उनके अपने प्राइसिंग, फ़िल्टर और हेल्प पेज पर जाँचा गया।",
   },
   intro: {
-    lead: "वेब पर कैरेक्टर कार्ड की सबसे बड़ी ओपन लाइब्रेरी Chub के पास है। लेकिन 2026 की गर्मियों से यहाँ सिर्फ़ क्रिप्टो पेवॉल है, रोज़ का फ़्री कोटा छोटा है और आधिकारिक iPhone ऐप नहीं है।",
+    lead: "किरदार ढूँढ़कर सीधे चैट शुरू करनी है, तो Janitor AI या Character Tavern आज़माएँ। अगर आपके पास Chub कार्ड PNG या JSON फ़ाइलों में हैं, तो SillyTavern और RisuAI में उन्हें इंपोर्ट करके अपना मॉडल चुन सकते हैं।",
     p2: "तो अपने कैरेक्टर कहाँ ले जाएँ? नीचे हर विकल्प {{date}} को उसके अपने पेज पर जाँचा गया है। हम भी इनमें से एक हैं, और हम बताते हैं कि Chub कहाँ आगे है।",
   },
   subject: {

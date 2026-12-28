@@ -545,12 +545,16 @@ export const translations: typeof enTranslations = {
       sourceName: "Abliteration",
     },
     sidehop: {
-      summary: "{{name}} अपने अनसेंसर्ड मॉडलों के प्रीपेड रेट प्रकाशित करता है। इसकी API OpenAI के साथ काम करती है।",
+      summary:
+        "{{name}} अपने अनसेंसर्ड मॉडलों के प्रीपेड रेट प्रकाशित करता है। इसकी API OpenAI के साथ काम करती है।",
       filterShort: "अनसेंसर्ड मॉडल",
       privacyShort: "डेटा रखने के नियम होस्ट पर निर्भर हैं",
-      access: "खाता और प्रीपेड बैलेंस चाहिए। कार्ड और क्रिप्टो, दोनों से कम से कम {{minimum}} का टॉप-अप करना होता है। शुल्क प्रति टोकन लगता है और सदस्यता की ज़रूरत नहीं होती। दी गई कीमतों में टैक्स शामिल नहीं है।",
-      catalog: "Sidehop की सूची में {{count}} अनसेंसर्ड मॉडल हैं। उदाहरण के लिए, {{model}} की दर प्रति दस लाख इनपुट टोकन {{input}} और प्रति दस लाख आउटपुट टोकन {{output}} है।",
-      privacy: "Sidehop के मुताबिक, वह आम तौर पर अनुरोध पूरा होने के बाद प्रॉम्प्ट और जवाब सहेजकर नहीं रखता। मॉडल होस्ट यह सामग्री रख सकते हैं। जिन मॉडलों में यह विकल्प है, उनके अनुरोध केवल ऐसे होस्ट को भेजे जा सकते हैं जो सामग्री सहेजकर न रखने की प्रतिबद्धता देते हैं।",
+      access:
+        "खाता और प्रीपेड बैलेंस चाहिए। कार्ड और क्रिप्टो, दोनों से कम से कम {{minimum}} का टॉप-अप करना होता है। शुल्क प्रति टोकन लगता है और सदस्यता की ज़रूरत नहीं होती। दी गई कीमतों में टैक्स शामिल नहीं है।",
+      catalog:
+        "Sidehop की सूची में {{count}} अनसेंसर्ड मॉडल हैं। उदाहरण के लिए, {{model}} की दर प्रति दस लाख इनपुट टोकन {{input}} और प्रति दस लाख आउटपुट टोकन {{output}} है।",
+      privacy:
+        "Sidehop के मुताबिक, वह आम तौर पर अनुरोध पूरा होने के बाद प्रॉम्प्ट और जवाब सहेजकर नहीं रखता। मॉडल होस्ट यह सामग्री रख सकते हैं। जिन मॉडलों में यह विकल्प है, उनके अनुरोध केवल ऐसे होस्ट को भेजे जा सकते हैं जो सामग्री सहेजकर न रखने की प्रतिबद्धता देते हैं।",
     },
     demonRoute: {
       access:
@@ -1006,9 +1010,9 @@ export const translations: typeof enTranslations = {
     },
     freedomGpt: {
       meta: {
-        title: "FreedomGPT का विकल्प: {{appName}} vs FreedomGPT (2026)",
+        title: "FreedomGPT का विकल्प: {{appName}} से तुलना",
         description:
-          "{{appName}} vs FreedomGPT: Liberty और अनसेंसर्ड विकल्प, कंटेंट नियम, प्राइवेसी, क्रेडिट, API और ओपन सोर्स। दोनों तरफ़ के तथ्य, सोर्स के साथ।",
+          "FreedomGPT का विकल्प ढूँढ़ रहे हैं? बदलने से पहले मॉडल, मेहमान के तौर पर चैट, चैट इतिहास और अपने सर्वर पर चलाने की सुविधा की तुलना करें।",
         keywords:
           "FreedomGPT alternative, FreedomGPT vs, FreedomGPT review, FreedomGPT pricing, FreedomGPT Pro, Liberty model, FreedomGPT uncensored, censor-free AI, uncensored ChatGPT alternative, बिना सेंसरशिप AI, FreedomGPT का विकल्प, {{appName}} vs FreedomGPT",
       },
@@ -1019,7 +1023,7 @@ export const translations: typeof enTranslations = {
         readTime: "6 मिनट पढ़ें",
       },
       intro: {
-        lead: "FreedomGPT और {{appName}} का आइडिया एक है: मेनस्ट्रीम और अनसेंसर्ड मॉडल एक ही लिस्ट में। फ़र्क नियमों में है, क्रेडिट में है, और इसमें कि आपके मैसेज का क्या होता है।",
+        lead: "अगर आपको FreedomGPT का ऐसा विकल्प चाहिए जिसमें मेहमान के तौर पर चैट, बिना सेंसर वाले मॉडल और अपने सर्वर पर ऐप चलाने की सुविधा हो, तो {{appName}} आज़माएँ। एक ही चैट में {{featuredName}} के साथ दूसरे मॉडल भी आज़मा सकते हैं।",
         p2: "FreedomGPT के तथ्य उसके होमपेज, प्राइसिंग, प्राइवेसी पॉलिसी, डॉक्स और GitHub से, {{date}} को चेक किए गए। हमारे तथ्य सीधे हमारे लाइव कॉन्फ़िग से।",
       },
       relation:
@@ -1083,9 +1087,9 @@ export const translations: typeof enTranslations = {
     },
     gabAi: {
       meta: {
-        title: "unbottled.ai या Gab AI: Arya, निजता और नियम",
+        title: "Gab AI या {{appName}}: राजनीति पर चैट और गोपनीयता",
         description:
-          "दोनों पर Arya से राजनीति पर बात कर सकते हैं। बिना सेंसर वाली चैट, वयस्क कहानियों के नियम, निजता, क्रेडिट और API की तुलना करें।",
+          "राजनीति पर बात करने के लिए Gab AI और {{appName}} की तुलना करें। मुफ़्त इस्तेमाल, सामग्री के नियम और चैट इतिहास कहाँ रहता है, यह जानें।",
         keywords:
           "Gab AI alternative, Gab AI vs, Gab AI review, Gab AI pricing, Gab AI Plus, Arya AI, Gab Arya, is Gab AI uncensored, Gab AI NSFW, Gab AI API, conservative AI chatbot, right-wing AI, अनसेंसर्ड AI चैट, Gab AI का विकल्प, {{appName}} vs Gab AI",
       },
@@ -1096,7 +1100,7 @@ export const translations: typeof enTranslations = {
         readTime: "7 मिनट पढ़ें",
       },
       intro: {
-        lead: "Gab AI ने Arya उन लोगों के लिए बनाया जो राजनीति, संस्कृति और आस्था पर लेक्चर देने वाले चैटबॉट से थक चुके हैं। हम भी Arya चलाते हैं, Gab के अपने API से। तो असली सवाल यह नहीं कि कौन अनसेंसर्ड है। सवाल यह है कि मॉडल के चारों तरफ़ आपको कौन से नियम चाहिए।",
+        lead: "Gab AI ईमेल की पुष्टि के बाद मुफ़्त क्रेडिट देता है। {{appName}} पर आप मेहमान के तौर पर राजनीति पर बात कर सकते हैं और इनकॉग्निटो इतिहास ब्राउज़र में रख सकते हैं। उसी चैट में {{featuredName}} की तुलना दूसरे मॉडल से कर सकते हैं।",
         p2: "Gab AI के तथ्य उसके होमपेज, प्राइसिंग पेज, API पेज, शर्तों और प्राइवेसी पॉलिसी से, {{date}} को चेक किए गए। हमारे तथ्य सीधे हमारे लाइव कॉन्फ़िग से।",
       },
       relation:

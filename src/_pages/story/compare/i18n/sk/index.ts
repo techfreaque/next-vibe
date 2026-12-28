@@ -560,12 +560,16 @@ export const translations: typeof enTranslations = {
       sourceName: "Abliterácia",
     },
     sidehop: {
-      summary: "{{name}} zverejňuje sadzby za modely bez cenzúry v rozhraní API kompatibilnom s OpenAI.",
+      summary:
+        "{{name}} zverejňuje sadzby za modely bez cenzúry v rozhraní API kompatibilnom s OpenAI.",
       filterShort: "Modely bez cenzúry",
       privacyShort: "Uchovávanie závisí od poskytovateľa",
-      access: "Potrebujete účet a predplatený kredit. Pri platbe kartou aj kryptomenou je minimálne dobitie {{minimum}}. Platí sa za token bez predplatného. Ceny sú uvedené bez dane.",
-      catalog: "Sidehop uvádza {{count}} modelov bez cenzúry. Pri modeli {{model}} je v cenníku napríklad {{input}} za milión vstupných tokenov a {{output}} za milión výstupných tokenov.",
-      privacy: "Sidehop uvádza, že po spracovaní spravidla neuchováva zadania ani odpovede. Poskytovatelia modelov si obsah môžu ponechať. Pri podporovaných modeloch sa dajú požiadavky obmedziť na poskytovateľov, ktorí sa zaviazali obsah neuchovávať.",
+      access:
+        "Potrebujete účet a predplatený kredit. Pri platbe kartou aj kryptomenou je minimálne dobitie {{minimum}}. Platí sa za token bez predplatného. Ceny sú uvedené bez dane.",
+      catalog:
+        "Sidehop uvádza {{count}} modelov bez cenzúry. Pri modeli {{model}} je v cenníku napríklad {{input}} za milión vstupných tokenov a {{output}} za milión výstupných tokenov.",
+      privacy:
+        "Sidehop uvádza, že po spracovaní spravidla neuchováva zadania ani odpovede. Poskytovatelia modelov si obsah môžu ponechať. Pri podporovaných modeloch sa dajú požiadavky obmedziť na poskytovateľov, ktorí sa zaviazali obsah neuchovávať.",
     },
     demonRoute: {
       access:
@@ -1023,9 +1027,9 @@ export const translations: typeof enTranslations = {
     },
     freedomGpt: {
       meta: {
-        title: "Alternatíva k FreedomGPT | {{appName}} a FreedomGPT (2026)",
+        title: "Alternatíva k FreedomGPT: porovnanie s {{appName}}",
         description:
-          "{{appName}} oproti FreedomGPT: Liberty a možnosti bez cenzúry, pravidlá obsahu, súkromie, kredity, API a open source. Fakty so zdrojmi, z oboch strán.",
+          "Hľadáš náhradu za FreedomGPT? Pred prechodom porovnaj výber modelov, prístup pre hostí, históriu četu a možnosť prevádzky na vlastnom serveri.",
         keywords:
           "alternatíva k FreedomGPT, porovnanie FreedomGPT, recenzia FreedomGPT, ceny FreedomGPT, FreedomGPT Pro, model Liberty, FreedomGPT bez cenzúry, AI bez cenzúry, alternatíva k ChatGPT bez cenzúry, {{appName}} a FreedomGPT",
       },
@@ -1036,7 +1040,7 @@ export const translations: typeof enTranslations = {
         readTime: "Čítanie na 6 minút",
       },
       intro: {
-        lead: "FreedomGPT a {{appName}} spája rovnaká myšlienka: bežné aj necenzurované modely v jednom zozname. Rozdiely sú v pravidlách, kreditoch a v spracúvaní tvojich správ.",
+        lead: "Vyskúšaj {{appName}}, ak hľadáš náhradu za FreedomGPT s četom pre hostí, výberom necenzurovaných modelov a otvoreným kódom na vlastnú prevádzku. V jednom čete môžeš vyskúšať {{featuredName}} aj ďalšie modely.",
         p2: "Údaje o FreedomGPT pochádzajú z domovskej stránky, cenníka, zásad ochrany osobných údajov, dokumentácie a GitHubu. Overené {{date}}. Naše údaje sa načítavajú priamo z konfigurácie.",
       },
       relation:
@@ -1100,9 +1104,9 @@ export const translations: typeof enTranslations = {
     },
     gabAi: {
       meta: {
-        title: "unbottled.ai alebo Gab AI: Arya, súkromie a pravidlá",
+        title: "Gab AI alebo {{appName}}: čet o politike a súkromie",
         description:
-          "V oboch službách sa môžeš s Aryou rozprávať o politike. Porovnaj čet bez cenzúry, pravidlá tvorby pre dospelých, súkromie, kredity a API.",
+          "Porovnaj Gab AI a {{appName}} pri rozhovoroch o politike. Zisti, ako sa líši bezplatný prístup, pravidlá pre obsah a ukladanie histórie v prehliadači.",
         keywords:
           "alternatíva k Gab AI, porovnanie Gab AI, recenzia Gab AI, ceny Gab AI, Gab AI Plus, Arya AI, Gab Arya, Gab AI bez cenzúry, Gab AI NSFW, Gab AI API, konzervatívny četbot AI, pravicová AI, AI čet bez cenzúry, {{appName}} a Gab AI",
       },
@@ -1113,7 +1117,7 @@ export const translations: typeof enTranslations = {
         readTime: "Čítanie na 7 minút",
       },
       intro: {
-        lead: "Gab AI vytvoril model Arya pre ľudí, ktorých unavuje poučovanie četbotov o politike, kultúre a viere. Arya používame aj my cez vlastné API Gab. Rozhoduje, aké pravidlá chceš okolo modelu.",
+        lead: "Gab AI dáva bezplatné kredity po overení e-mailu. Na {{appName}} môžeš ako hosť četovať o politike a ponechať históriu inkognito v prehliadači. V jednom čete môžeš porovnať odpovede modelu {{featuredName}} s odpoveďami iných modelov.",
         p2: "Údaje o Gab AI pochádzajú z jeho domovskej stránky, cenníka, stránky API, podmienok a zásad ochrany osobných údajov. Overené {{date}}. Naše údaje sa načítavajú priamo z konfigurácie.",
       },
       relation:

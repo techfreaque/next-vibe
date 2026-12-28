@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatives sans censure à Chub AI : cartes et prix",
+    title: "Alternatives à Chub AI pour le jeu de rôle et les fiches",
     description:
-      "Chub AI ne prend plus que la crypto et bride le chat gratuit. Alternatives sans censure : {{appName}}, Janitor AI, SillyTavern et SpicyChat.",
+      "Comparez les alternatives à Chub AI : jeu de rôle dans le navigateur, import de fiches de personnage, options gratuites et modèles locaux.",
     category: "Comparatif",
     imageAlt:
       "Les alternatives à Chub AI pour le jeu de rôle avec des personnages, comparées",
@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       "{{count}} alternatives et {{appName}}, vérifiées le {{date}} sur leurs propres pages de tarifs, de filtre et d'aide.",
   },
   intro: {
-    lead: "Chub possède la plus grande bibliothèque ouverte de fiches de personnage du web. Depuis l'été 2026, il a aussi un paywall payable uniquement en crypto, un petit quota gratuit quotidien et aucune appli iPhone officielle.",
+    lead: "Essayez Janitor AI ou Character Tavern pour parcourir les personnages et discuter aussitôt. Si vous avez des fiches Chub au format PNG ou JSON, SillyTavern et RisuAI peuvent les importer et vous laisser choisir le modèle.",
     p2: "Voici donc où emmener vos personnages. Chaque option ci-dessous a été vérifiée sur ses propres pages le {{date}}. Nous en faisons partie, et nous disons où Chub garde l'avantage.",
   },
   subject: {

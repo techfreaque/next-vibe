@@ -26,7 +26,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 
 import {
   ArticleBody,
@@ -113,6 +113,7 @@ export function pageParams(data: VersusPageData): UsParams {
   return {
     ...data.params,
     name: PLATFORMS[data.versus].name,
+    featuredName: modelFact(data.featured, (model) => model.name),
     date: formatCompareDate(platformCheckedDate(data.versus), data.locale),
   };
 }

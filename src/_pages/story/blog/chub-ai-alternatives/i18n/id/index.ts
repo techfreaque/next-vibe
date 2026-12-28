@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatif Chub AI tanpa sensor: kartu & harga (2026)",
+    title: "Alternatif Chub AI untuk Roleplay dan Kartu Karakter",
     description:
-      "Chub AI kini hanya terima kripto dan membatasi chat gratis. Bandingkan alternatif tanpa sensor: {{appName}}, Janitor AI, SillyTavern, RisuAI, SpicyChat.",
+      "Bandingkan alternatif Chub AI untuk roleplay di browser, impor kartu karakter, opsi gratis, dan aplikasi yang mendukung model lokal.",
     category: "Perbandingan",
     imageAlt: "Perbandingan alternatif Chub AI untuk roleplay karakter",
     keywords:
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "{{count}} alternatif plus {{appName}}, dicek di halaman harga, filter dan bantuan masing-masing pada {{date}}.",
   },
   intro: {
-    lead: "Chub punya perpustakaan kartu karakter terbuka terbesar di web. Sejak musim panas 2026, Chub juga memasang paywall khusus kripto, jatah gratis harian yang kecil dan tidak punya aplikasi iPhone resmi.",
+    lead: "Coba Janitor AI atau Character Tavern kalau ingin mencari karakter dan langsung mengobrol. Kalau sudah punya kartu Chub dalam format PNG atau JSON, Anda bisa mengimpornya ke SillyTavern atau RisuAI dan memilih model sendiri.",
     p2: "Jadi, ke mana karakter Anda dibawa? Setiap opsi di bawah dicek di halamannya sendiri pada {{date}}. Kami salah satunya, dan kami sebut juga di mana Chub masih unggul.",
   },
   subject: {

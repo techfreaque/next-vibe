@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored Chub AI Alternatives: Cards & Prices (2026)",
+    title: "Chub AI Alternatives for Character Cards and Roleplay",
     description:
-      "Chub AI went crypto-only and capped free chat. Compare uncensored character alternatives: {{appName}}, Janitor AI, SillyTavern, RisuAI, SpicyChat and CrushOn.",
+      "Compare browser-based Chub AI alternatives and apps that import your character cards. See which have free options and which can run with a local model.",
     category: "Comparison",
     imageAlt: "Chub AI alternatives for character roleplay, compared",
     keywords:
@@ -17,7 +17,7 @@ export const translations = {
       "{{count}} alternatives and {{appName}}, checked on their own pricing, filter and help pages on {{date}}.",
   },
   intro: {
-    lead: "Chub has the biggest open library of character cards on the web. Since summer 2026 it also has a crypto-only paywall, a small daily free allowance and no official iPhone app.",
+    lead: "Try Janitor AI or Character Tavern if you want to browse characters and start chatting. If you already have Chub cards as PNG or JSON files, SillyTavern and RisuAI can import them and let you choose your model.",
     p2: "So here is where to take your characters. Every option below was checked on its own pages on {{date}}. We are one of them, and we say where Chub still wins.",
   },
   subject: {

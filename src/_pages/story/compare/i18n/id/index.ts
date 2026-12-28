@@ -559,12 +559,16 @@ export const translations: typeof enTranslations = {
       sourceName: "Abliteration",
     },
     sidehop: {
-      summary: "{{name}} memublikasikan tarif prabayar untuk model tanpa sensor di API yang kompatibel dengan OpenAI.",
+      summary:
+        "{{name}} memublikasikan tarif prabayar untuk model tanpa sensor di API yang kompatibel dengan OpenAI.",
       filterShort: "Model tanpa sensor",
       privacyShort: "Penyimpanan data bergantung pada penyedia",
-      access: "Pengguna perlu membuat akun dan mengisi saldo prabayar. Isi ulang dengan kartu maupun kripto mulai dari {{minimum}}. Biaya dihitung per token tanpa langganan. Harga yang tercantum belum termasuk pajak.",
-      catalog: "Sidehop mencantumkan {{count}} model tanpa sensor. Sebagai contoh, tarif {{model}} adalah {{input}} per juta token masukan dan {{output}} per juta token keluaran.",
-      privacy: "Menurut Sidehop, prompt dan respons umumnya tidak disimpan setelah diproses. Penyedia model mungkin menyimpan konten. Pada model yang mendukungnya, pengguna bisa membatasi permintaan ke penyedia yang berkomitmen untuk tidak menyimpan konten tersebut.",
+      access:
+        "Pengguna perlu membuat akun dan mengisi saldo prabayar. Isi ulang dengan kartu maupun kripto mulai dari {{minimum}}. Biaya dihitung per token tanpa langganan. Harga yang tercantum belum termasuk pajak.",
+      catalog:
+        "Sidehop mencantumkan {{count}} model tanpa sensor. Sebagai contoh, tarif {{model}} adalah {{input}} per juta token masukan dan {{output}} per juta token keluaran.",
+      privacy:
+        "Menurut Sidehop, prompt dan respons umumnya tidak disimpan setelah diproses. Penyedia model mungkin menyimpan konten. Pada model yang mendukungnya, pengguna bisa membatasi permintaan ke penyedia yang berkomitmen untuk tidak menyimpan konten tersebut.",
     },
     demonRoute: {
       access:
@@ -1024,9 +1028,9 @@ export const translations: typeof enTranslations = {
     },
     freedomGpt: {
       meta: {
-        title: "Alternatif FreedomGPT: {{appName}} vs FreedomGPT (2026)",
+        title: "Alternatif FreedomGPT: Bandingkan dengan {{appName}}",
         description:
-          "{{appName}} vs FreedomGPT: Liberty dan opsi tanpa sensor, aturan konten, privasi, kredit, API, dan open source. Fakta dengan sumber, dari kedua sisi.",
+          "Mencari alternatif FreedomGPT? Bandingkan pilihan model, akses tamu, riwayat chat, dan opsi menjalankan aplikasi di server sendiri sebelum pindah.",
         keywords:
           "alternatif FreedomGPT, FreedomGPT vs, ulasan FreedomGPT, harga FreedomGPT, FreedomGPT Pro, model Liberty, FreedomGPT uncensored, AI bebas sensor, alternatif ChatGPT tanpa sensor, {{appName}} vs FreedomGPT",
       },
@@ -1037,7 +1041,7 @@ export const translations: typeof enTranslations = {
         readTime: "6 menit baca",
       },
       intro: {
-        lead: "FreedomGPT dan {{appName}} punya ide yang sama: model mainstream dan tanpa sensor dalam satu daftar. Bedanya ada di aturan, kredit, dan apa yang terjadi pada pesan Anda.",
+        lead: "Coba {{appName}} kalau Anda mencari alternatif FreedomGPT yang punya chat tamu, pilihan model tanpa sensor, dan aplikasi sumber terbuka yang bisa dijalankan di server sendiri. Anda bisa mencoba {{featuredName}} bersama model lain dalam chat yang sama.",
         p2: "Fakta FreedomGPT dari beranda, halaman harga, kebijakan privasi, dokumentasi, dan GitHub-nya, dicek {{date}}. Fakta kami dibaca langsung dari konfigurasi kami.",
       },
       relation:
@@ -1101,9 +1105,9 @@ export const translations: typeof enTranslations = {
     },
     gabAi: {
       meta: {
-        title: "unbottled.ai atau Gab AI: Arya, privasi, dan aturan",
+        title: "Gab AI atau {{appName}}: Chat Politik dan Privasi",
         description:
-          "Arya bisa diajak membahas politik di kedua aplikasi. Bandingkan chat tanpa sensor, aturan fiksi dewasa, privasi, kredit, dan akses API.",
+          "Bandingkan Gab AI dan {{appName}} untuk membahas politik. Lihat perbedaan akses gratis, aturan konten, dan penyimpanan riwayat chat di browser.",
         keywords:
           "alternatif Gab AI, Gab AI vs, ulasan Gab AI, harga Gab AI, Gab AI Plus, Arya AI, Gab Arya, apakah Gab AI tanpa sensor, Gab AI NSFW, Gab AI API, chatbot AI konservatif, AI sayap kanan, chat AI tanpa sensor, {{appName}} vs Gab AI",
       },
@@ -1114,7 +1118,7 @@ export const translations: typeof enTranslations = {
         readTime: "7 menit baca",
       },
       intro: {
-        lead: "Gab AI membuat Arya untuk orang yang lelah dengan chatbot yang menggurui soal politik, budaya, dan agama. Kami juga menjalankan Arya, lewat API milik Gab. Jadi pertanyaan sebenarnya bukan mana yang tanpa sensor, tapi aturan mana yang Anda inginkan di sekitar modelnya.",
+        lead: "Gab AI memberi kredit gratis setelah Anda memverifikasi email. Di {{appName}}, Anda bisa membahas politik sebagai tamu dan menyimpan riwayat incognito di browser. Dalam chat yang sama, bandingkan jawaban {{featuredName}} dengan jawaban model lain.",
         p2: "Fakta Gab AI dari beranda, halaman harga, halaman API, ketentuan, dan kebijakan privasinya, dicek {{date}}. Fakta kami dibaca langsung dari konfigurasi kami.",
       },
       relation:
