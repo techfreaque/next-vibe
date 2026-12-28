@@ -125,7 +125,6 @@ export const dynamicEmbeddings: (CortexSeedEmbedding & { id: string })[] = [
       env: {},
       seedsDir,
       seeds,
-      seedFiles: [],
       readFile: (path) => (path === dynamicFile ? existingDynamic : ""),
       writeFile: (path, content) => {
         written.set(path, content);
@@ -141,7 +140,6 @@ export const dynamicEmbeddings: (CortexSeedEmbedding & { id: string })[] = [
       env: { OPENROUTER_API_KEY: "sk-or-live-key" },
       seedsDir,
       seeds,
-      seedFiles: [],
       readFile: (path) => (path === dynamicFile ? existingDynamic : ""),
       writeFile: (path, content) => {
         written.set(path, content);
@@ -191,7 +189,6 @@ export const dynamicEmbeddings: (CortexSeedEmbedding & { id: string })[] = [
       env: { [REGENERATE_EMBEDDINGS_ENV]: "true" },
       seedsDir,
       seeds,
-      seedFiles: [],
       readFile: (path) => (path === dynamicFile ? existingDynamic : ""),
       writeFile: (path, content) => {
         written.set(path, content);
@@ -213,6 +210,7 @@ export const dynamicEmbeddings: (CortexSeedEmbedding & { id: string })[] = [
     expect(embeddedTexts).toHaveLength(1);
     expect(embeddedTexts[0]).toContain("# Role (edited)");
 
+    expect([...written.keys()]).toEqual([dynamicFile]);
     const updatedContent = written.get(dynamicFile) ?? "";
     const parsed = parseDynamicEmbeddings(updatedContent);
     expect(parsed.size).toBe(2);

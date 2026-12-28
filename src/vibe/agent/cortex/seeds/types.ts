@@ -2,7 +2,7 @@
  * Cortex Seed Types
  *
  * Types for all cortex seed items - memory scaffolds and document templates.
- * Each item gets its own .ts file + sibling .embedding.ts.
+ * The items live in templates.ts, their embeddings in dynamic.embedding.ts.
  *
  * `userRole` - optional role filter. If set, only seeded for users with that role.
  * Undefined = seeded for all authenticated users.
@@ -45,18 +45,13 @@ export interface CortexSeedItem {
   updateIfUnchanged?: boolean;
 }
 
-/** Embedding data - lives in sibling .embedding.ts, written by `vibe gen` */
+/** Embedding data - lives in dynamic.embedding.ts, written by `vibe gen` */
 export interface CortexSeedEmbedding {
-  /** Must match the path in the sibling .ts file */
+  /** Must match the path of the seed item */
   path: string;
   /** SHA-256 of (path + content). Written by `vibe gen`. */
   embeddingHash: string;
   /** Pre-computed 3072-dim embedding. Written by `vibe gen`. */
   // prettier-ignore
   embedding: number[];
-}
-
-export interface CortexSeedEntry {
-  item: CortexSeedItem;
-  embedding: CortexSeedEmbedding | undefined;
 }
