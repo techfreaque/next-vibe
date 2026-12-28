@@ -76,10 +76,10 @@ export const translations: typeof enTranslations = {
     hasRule: "Ada aturan",
   },
   report: {
-    title: "Pengisian ulang stok",
-    titleShort: "Isi ulang stok",
+    title: "Yang perlu dipesan ulang",
+    titleShort: "Yang perlu dipesan ulang",
     description:
-      "Produk yang stok proyeksinya di bawah minimum, lengkap dengan jumlah yang perlu dipesan, pemasok, dan perkiraan tiba.",
+      "Produk di bawah minimum, berapa yang dipesan, dan dari siapa.",
     success: {
       title: "Laporan pengisian ulang dimuat",
       description: "Produk berikut perlu dipesan.",
@@ -97,13 +97,13 @@ export const translations: typeof enTranslations = {
       rules: "Aturan pemesanan ulang",
       vendorPrices: "Harga pemasok",
       leadTime: "{{days}} hari",
+      addPrice: "Tambah harga pemasok",
     },
   },
   order: {
-    title: "Pesan pengisian ulang",
+    title: "Pesan produk ini",
     titleShort: "Pesan",
-    description:
-      "Membuat draf pesanan pembelian untuk jumlah yang disarankan: satu per pemasok, gudang, dan mata uang, dengan harga pemasok.",
+    description: "Anda mendapat satu draf pesanan per pemasok dan gudang.",
     consequence:
       "Draf pesanan tidak dikirim. Periksa dan kirim dari menu Pembelian.",
     success: {
@@ -116,16 +116,17 @@ export const translations: typeof enTranslations = {
       poNumber: "Nomor pesanan",
       vendorName: "Pemasok",
       warehouseName: "Gudang",
-      lineCount: "Baris",
+      lineCount: "produk",
       total: "Total",
       currency: "Mata uang",
       withoutVendor: "Tidak dipesan: tanpa pemasok",
     },
     widget: {
-      created: "{{count}} draf pesanan pembelian dibuat",
+      created: "Draf pesanan dibuat: {{count}}",
       none: "Tidak ada yang perlu dipesan. Semua produk yang punya aturan sudah tercukupi.",
       open: "Buka",
       skipped: "Dilewati, tambahkan harga pemasok dulu:",
+      submit: "Buat draf pesanan",
     },
   },
   reorderRuleList: {

@@ -72,7 +72,7 @@ export const translations = {
   },
   tags: {
     purchasing: "Purchasing",
-    vendor: "Vendor",
+    vendor: "Supplier",
     order: "Purchase order",
     receipt: "Receipt",
     create: "Create",
@@ -90,10 +90,10 @@ export const translations = {
   },
   endpointCategories: {
     purchasing: "Purchasing",
-    vendors: "Vendors",
+    vendors: "Suppliers",
     purchaseOrders: "Purchase orders",
     purchasingOrders: "Purchase orders",
-    purchasingVendors: "Vendors",
+    purchasingVendors: "Suppliers",
   },
   enums: {
     poStatus: {
@@ -110,17 +110,17 @@ export const translations = {
   // Vendor create
   vendorCreate: {
     post: {
-      title: "Create vendor",
-      titleShort: "Create vendor",
+      title: "Create supplier",
+      titleShort: "Create supplier",
       description: "Register a new supplier for your company.",
       widget: {
         back: "Back",
-        viewVendor: "Open vendor",
+        viewVendor: "Open supplier",
         createAnother: "Create another",
         subtitle:
           "Add a supplier once. Purchase orders and bills pick it by name.",
         cancel: "Cancel",
-        allVendors: "All vendors",
+        allVendors: "All suppliers",
       },
       errors: {
         validation: {
@@ -129,7 +129,7 @@ export const translations = {
         },
         unauthorized: {
           title: "Not signed in",
-          description: "Sign in to create vendors",
+          description: "Sign in to create suppliers",
         },
         forbidden: {
           title: "Access denied",
@@ -137,7 +137,7 @@ export const translations = {
         },
         conflict: {
           title: "Code already exists",
-          description: "A vendor with this code already exists",
+          description: "A supplier with this code already exists",
         },
         server: {
           title: "Server error",
@@ -158,11 +158,11 @@ export const translations = {
         },
       },
       success: {
-        title: "Vendor created",
-        description: "Vendor registered successfully",
+        title: "Supplier created",
+        description: "Supplier registered successfully",
       },
       response: {
-        id: "Vendor ID",
+        id: "Supplier ID",
         name: "Name",
         code: "Code",
         email: "Email",
@@ -174,15 +174,15 @@ export const translations = {
       label: "From contact",
       description:
         "Pick an existing contact who supplies you. Name, address and tax IDs are copied from it.",
-      nameRequired: "Enter a vendor name or pick a contact.",
+      nameRequired: "Enter a supplier name or pick a contact.",
     },
     companyId: {
       label: "Company",
-      description: "Company this vendor belongs to",
+      description: "Company this supplier belongs to",
       placeholder: "Company UUID",
     },
     name: {
-      label: "Vendor name",
+      label: "Supplier name",
       description: "Legal name of the supplier",
       placeholder: "Acme GmbH",
     },
@@ -193,27 +193,27 @@ export const translations = {
     },
     email: {
       label: "Email",
-      description: "Vendor contact email",
+      description: "Supplier contact email",
       placeholder: "orders@acme.com",
     },
     phone: {
       label: "Phone",
-      description: "Vendor contact phone",
+      description: "Supplier contact phone",
       placeholder: "+49 30 12345678",
     },
     website: {
       label: "Website",
-      description: "Vendor website",
+      description: "Supplier website",
       placeholder: "https://acme.com",
     },
     vatNumber: {
       label: "VAT number",
-      description: "Vendor VAT registration number",
+      description: "Supplier VAT registration number",
       placeholder: "DE123456789",
     },
     taxId: {
       label: "Tax ID",
-      description: "Vendor tax identification number",
+      description: "Supplier tax identification number",
       placeholder: "12345678",
     },
     addressLine1: {
@@ -244,7 +244,7 @@ export const translations = {
     },
     defaultCurrency: {
       label: "Default currency",
-      description: "Currency for purchase orders to this vendor",
+      description: "Currency for purchase orders to this supplier",
       placeholder: "EUR",
     },
     defaultPaymentTermsDays: {
@@ -254,7 +254,7 @@ export const translations = {
     },
     notes: {
       label: "Notes",
-      description: "Internal notes about this vendor",
+      description: "Internal notes about this supplier",
       placeholder: "Preferred supplier for electronics",
     },
   },
@@ -262,16 +262,16 @@ export const translations = {
   // Vendor list
   vendorList: {
     get: {
-      title: "Vendors",
-      titleShort: "Vendors",
-      description: "List all vendors for a company.",
+      title: "Suppliers",
+      titleShort: "Suppliers",
+      description: "List all suppliers for a company.",
       widget: {
         back: "Back",
         active: "Active",
         inactive: "Inactive",
         total: "total",
-        createVendor: "New vendor",
-        empty: "No vendors yet",
+        createVendor: "New supplier",
+        empty: "No suppliers yet",
         vatLabel: "VAT",
         vatPrefix: "VAT:",
         paymentTerms: "Net {{days}} days",
@@ -280,17 +280,17 @@ export const translations = {
         loading: "Loading…",
         subtitle: "Suppliers you buy from, with their terms and contact.",
         filterAll: "All",
-        statusFilter: "Vendor status",
+        statusFilter: "Supplier status",
         search: "Search name, code, email or VAT",
-        colVendor: "Vendor",
+        colVendor: "Supplier",
         colContact: "Email",
         colCurrency: "Currency",
         colStatus: "Status",
         emptyHint:
           "Add the suppliers you buy from. Purchase orders and supplier bills pick them by name.",
-        noMatch: "No vendors match this filter",
+        noMatch: "No suppliers match this filter",
         clearFilters: "Clear filters",
-        count: "{{shown}} of {{total}} vendors",
+        count: "{{shown}} of {{total}} suppliers",
       },
       errors: {
         validation: {
@@ -299,7 +299,7 @@ export const translations = {
         },
         unauthorized: {
           title: "Not signed in",
-          description: "Sign in to list vendors",
+          description: "Sign in to list suppliers",
         },
         forbidden: {
           title: "Access denied",
@@ -308,7 +308,7 @@ export const translations = {
         conflict: { title: "Conflict", description: "Data conflict" },
         server: {
           title: "Server error",
-          description: "Failed to list vendors",
+          description: "Failed to list suppliers",
         },
         unknown: {
           title: "Unknown error",
@@ -325,11 +325,11 @@ export const translations = {
         },
       },
       success: {
-        title: "Vendors loaded",
-        description: "Vendor list retrieved",
+        title: "Suppliers loaded",
+        description: "Supplier list retrieved",
       },
       response: {
-        id: "Vendor ID",
+        id: "Supplier ID",
         name: "Name",
         code: "Code",
         email: "Email",
@@ -346,23 +346,23 @@ export const translations = {
   // Vendor get
   vendorGet: {
     get: {
-      title: "Get vendor",
-      titleShort: "Vendor details",
+      title: "Get supplier",
+      titleShort: "Supplier details",
       description: "Retrieve full details for a vendor.",
       widget: {
         companyName: "Company",
         orderCount: "Purchase orders",
         receivingCount: "Awaiting receipt",
-        details: "Vendor details",
-        related: "Vendor actions",
-        backToList: "Vendors",
+        details: "Supplier details",
+        related: "Supplier actions",
+        backToList: "Suppliers",
         back: "Back",
-        edit: "Edit vendor",
+        edit: "Edit supplier",
         createOrder: "New purchase order",
         uploadInvoice: "Upload invoice",
         viewOrders: "View orders",
         deactivate: "Deactivate",
-        select: "Select vendor",
+        select: "Select supplier",
         paymentTerms: "Payment terms",
         dueOnReceipt: "Due on receipt",
         netDays: "Net {{days}} days",
@@ -370,24 +370,24 @@ export const translations = {
         deactivateTitle: "Deactivate {{name}}?",
         deactivateMessage:
           "You can no longer order from this vendor. Existing purchase orders and bills stay as they are.",
-        deactivateFailed: "Vendor was not deactivated",
-        loadFailed: "Could not load this vendor",
+        deactivateFailed: "Supplier was not deactivated",
+        loadFailed: "Could not load this supplier",
         retry: "Try again",
-        loading: "Loading vendor",
+        loading: "Loading supplier",
       },
       vendorId: { label: "Vendor ID", description: "Vendor to retrieve" },
       errors: {
         validation: {
           title: "Validation error",
-          description: "Invalid vendor ID",
+          description: "Invalid supplier ID",
         },
         unauthorized: {
           title: "Not signed in",
-          description: "Sign in to view vendors",
+          description: "Sign in to view suppliers",
         },
         forbidden: {
           title: "Access denied",
-          description: "No access to this vendor",
+          description: "No access to this supplier",
         },
         conflict: { title: "Conflict", description: "Data conflict" },
         server: { title: "Server error", description: "Failed to load vendor" },
@@ -400,8 +400,8 @@ export const translations = {
           description: "Check your connection and try again",
         },
         notFound: {
-          title: "Vendor not found",
-          description: "Vendor does not exist",
+          title: "Supplier not found",
+          description: "Supplier does not exist",
         },
         unsavedChanges: {
           title: "Unsaved changes",
@@ -409,11 +409,11 @@ export const translations = {
         },
       },
       success: {
-        title: "Vendor loaded",
-        description: "Vendor details retrieved",
+        title: "Supplier loaded",
+        description: "Supplier details retrieved",
       },
       response: {
-        id: "Vendor ID",
+        id: "Supplier ID",
         companyId: "Company ID",
         name: "Name",
         code: "Code",
@@ -441,18 +441,18 @@ export const translations = {
   // Vendor update
   vendorUpdate: {
     patch: {
-      title: "Update vendor",
-      titleShort: "Update vendor",
-      description: "Update vendor details.",
+      title: "Update supplier",
+      titleShort: "Update supplier",
+      description: "Update supplier details.",
       isActive: {
         label: "Active",
-        description: "Active vendors can be picked on new purchase orders.",
+        description: "Active suppliers can be picked on new purchase orders.",
       },
       widget: {
-        backToVendor: "Back to vendor",
-        viewVendor: "View vendor",
+        backToVendor: "Back to supplier",
+        viewVendor: "View supplier",
         sectionStatus: "Status",
-        title: "Edit vendor",
+        title: "Edit supplier",
         cancel: "Cancel",
         save: "Save changes",
         sectionCompany: "Company and tax",
@@ -462,7 +462,7 @@ export const translations = {
       },
       vendorId: { label: "Vendor ID", description: "Vendor to update" },
       name: {
-        label: "Vendor name",
+        label: "Supplier name",
         description: "Legal name of the supplier",
         placeholder: "Acme GmbH",
       },
@@ -473,22 +473,22 @@ export const translations = {
       },
       email: {
         label: "Email",
-        description: "Vendor contact email",
+        description: "Supplier contact email",
         placeholder: "orders@acme.com",
       },
       phone: {
         label: "Phone",
-        description: "Vendor contact phone",
+        description: "Supplier contact phone",
         placeholder: "+49 30 12345678",
       },
       website: {
         label: "Website",
-        description: "Vendor website",
+        description: "Supplier website",
         placeholder: "https://acme.com",
       },
       vatNumber: {
         label: "VAT number",
-        description: "Vendor VAT registration number",
+        description: "Supplier VAT registration number",
         placeholder: "DE123456789",
       },
       taxId: {
@@ -524,7 +524,7 @@ export const translations = {
       },
       defaultCurrency: {
         label: "Default currency",
-        description: "Currency for purchase orders to this vendor",
+        description: "Currency for purchase orders to this supplier",
         placeholder: "EUR",
       },
       defaultPaymentTermsDays: {
@@ -534,7 +534,7 @@ export const translations = {
       },
       notes: {
         label: "Notes",
-        description: "Internal notes about this vendor",
+        description: "Internal notes about this supplier",
         placeholder: "Preferred supplier",
       },
       errors: {
@@ -544,19 +544,19 @@ export const translations = {
         },
         unauthorized: {
           title: "Not signed in",
-          description: "Sign in to update vendors",
+          description: "Sign in to update suppliers",
         },
         forbidden: {
           title: "Access denied",
-          description: "No access to this vendor",
+          description: "No access to this supplier",
         },
         conflict: {
           title: "Code conflict",
-          description: "That vendor code is already taken",
+          description: "That supplier code is already taken",
         },
         server: {
           title: "Server error",
-          description: "Failed to update vendor",
+          description: "Failed to update supplier",
         },
         unknown: {
           title: "Unknown error",
@@ -567,8 +567,8 @@ export const translations = {
           description: "Check your connection and try again",
         },
         notFound: {
-          title: "Vendor not found",
-          description: "Vendor does not exist",
+          title: "Supplier not found",
+          description: "Supplier does not exist",
         },
         unsavedChanges: {
           title: "Unsaved changes",
@@ -576,11 +576,11 @@ export const translations = {
         },
       },
       success: {
-        title: "Vendor updated",
-        description: "Vendor updated successfully",
+        title: "Supplier updated",
+        description: "Supplier updated successfully",
       },
       response: {
-        id: "Vendor ID",
+        id: "Supplier ID",
         name: "Name",
         isActive: "Active",
         updatedAt: "Updated",
@@ -591,40 +591,40 @@ export const translations = {
   // Vendor deactivate
   vendorDeactivate: {
     post: {
-      title: "Deactivate vendor",
+      title: "Deactivate supplier",
       titleShort: "Deactivate",
       description:
-        "Mark a vendor as inactive. Existing purchase orders are not affected.",
+        "Mark a supplier as inactive. Existing purchase orders are not affected.",
       vendorId: { label: "Vendor ID", description: "Vendor to deactivate" },
       widget: {
         warning:
           "New purchase orders can no longer pick this vendor. Existing orders, receipts and bills stay as they are. You can reactivate it later from Edit vendor.",
-        backToList: "Back to vendors",
-        backToVendor: "Back to vendor",
+        backToList: "Back to suppliers",
+        backToVendor: "Back to supplier",
         subtitle: "Stop ordering from this supplier.",
         cancel: "Cancel",
-        openVendor: "Open vendor",
-        alreadyInactive: "This vendor is already inactive",
+        openVendor: "Open supplier",
+        alreadyInactive: "This supplier is already inactive",
         reactivateHint:
-          "To order from it again, open the vendor, choose Edit vendor and switch it back to active.",
+          "To order from it again, open the supplier, choose Edit supplier and switch it back to active.",
       },
       errors: {
         validation: {
           title: "Validation error",
-          description: "Invalid vendor ID",
+          description: "Invalid supplier ID",
         },
         unauthorized: {
           title: "Not signed in",
-          description: "Sign in to deactivate vendors",
+          description: "Sign in to deactivate suppliers",
         },
         forbidden: {
           title: "Access denied",
-          description: "No access to this vendor",
+          description: "No access to this supplier",
         },
         conflict: { title: "Conflict", description: "Data conflict" },
         server: {
           title: "Server error",
-          description: "Failed to deactivate vendor",
+          description: "Failed to deactivate supplier",
         },
         unknown: {
           title: "Unknown error",
@@ -635,8 +635,8 @@ export const translations = {
           description: "Check your connection and try again",
         },
         notFound: {
-          title: "Vendor not found",
-          description: "Vendor does not exist",
+          title: "Supplier not found",
+          description: "Supplier does not exist",
         },
         unsavedChanges: {
           title: "Unsaved changes",
@@ -644,11 +644,11 @@ export const translations = {
         },
       },
       success: {
-        title: "Vendor deactivated",
-        description: "Vendor is now inactive",
+        title: "Supplier deactivated",
+        description: "Supplier is now inactive",
       },
       response: {
-        id: "Vendor ID",
+        id: "Supplier ID",
         isActive: "Active",
       },
     },
@@ -692,7 +692,7 @@ export const translations = {
         },
         notFound: {
           title: "Not found",
-          description: "Vendor or company not found",
+          description: "Supplier or company not found",
         },
         unsavedChanges: {
           title: "Unsaved changes",
@@ -705,7 +705,7 @@ export const translations = {
       },
       widget: {
         submit: "Save order",
-        browseVendors: "Browse vendors",
+        browseVendors: "Browse suppliers",
         browseWarehouses: "Browse warehouses",
         viewOrder: "Open purchase order",
         backToList: "Back to list",
@@ -733,9 +733,9 @@ export const translations = {
       placeholder: "Company UUID",
     },
     vendorId: {
-      label: "Vendor",
+      label: "Supplier",
       description: "Supplier receiving this purchase order",
-      placeholder: "Vendor UUID",
+      placeholder: "Supplier UUID",
     },
     currency: {
       label: "Currency",
@@ -806,7 +806,7 @@ export const translations = {
         statusAll: "All",
         orders: "purchase orders",
         order: "purchase order",
-        colPoVendor: "Purchase order / vendor",
+        colPoVendor: "Purchase order / supplier",
         colDate: "Date",
         colAmount: "Amount",
         colStatus: "Status",
@@ -871,8 +871,8 @@ export const translations = {
       response: {
         id: "Purchase order ID",
         poNumber: "Purchase order number",
-        vendorId: "Vendor",
-        vendorName: "Vendor",
+        vendorId: "Supplier",
+        vendorName: "Supplier",
         status: "Status",
         currency: "Currency",
         total: "Total",
@@ -891,7 +891,7 @@ export const translations = {
         "Retrieve a purchase order with all lines and receipt history.",
       widget: {
         vendorTierDifference:
-          "Order unit price {{order}} differs from the current vendor tier {{tier}}.",
+          "Order unit price {{order}} differs from the current supplier tier {{tier}}.",
         precision:
           "Line totals use the original supplier unit price before display rounding.",
         back: "Back",
@@ -915,7 +915,7 @@ export const translations = {
         overdue: "(overdue)",
         received: "received",
         billCreated: "AP bill created from this purchase order.",
-        vendorLabel: "Vendor:",
+        vendorLabel: "Supplier:",
       },
       poId: {
         label: "Purchase order ID",
@@ -963,7 +963,7 @@ export const translations = {
       response: {
         id: "Purchase order ID",
         companyId: "Company ID",
-        vendorId: "Vendor ID",
+        vendorId: "Supplier ID",
         poNumber: "Purchase order number",
         status: "Status",
         currency: "Currency",
@@ -1016,9 +1016,9 @@ export const translations = {
         description: "Purchase order to update",
       },
       vendorId: {
-        label: "Vendor",
-        description: "Change vendor (optional)",
-        placeholder: "Vendor UUID",
+        label: "Supplier",
+        description: "Change supplier (optional)",
+        placeholder: "Supplier UUID",
       },
       currency: {
         label: "Currency",
@@ -1457,7 +1457,7 @@ export const translations = {
       unitPrice: {
         label: "Unit price",
         description:
-          "Price per unit. Leave empty to use the vendor price for this product.",
+          "Price per unit. Leave empty to use the supplier price for this product.",
         placeholder: "99.00",
       },
       taxRate: {
@@ -1608,15 +1608,15 @@ export const translations = {
         kpiDraft: "Drafts",
         kpiConfirmed: "Confirmed",
         kpiAwaitingReceipt: "Awaiting receipt",
-        kpiActiveVendors: "Active vendors",
+        kpiActiveVendors: "Active suppliers",
         warningDueThisWeek:
           "One purchase order is due this week. Check its delivery date.",
         warningDueThisWeekPlural:
           "{{count}} purchase orders are due this week. Check their delivery dates.",
         navNewPo: "New purchase order",
         navAllPos: "All purchase orders",
-        navVendors: "Vendors",
-        navNewVendor: "New vendor",
+        navVendors: "Suppliers",
+        navNewVendor: "New supplier",
         loading: "Loading…",
       },
       companyId: {
@@ -1663,7 +1663,7 @@ export const translations = {
         draftCount: "Draft purchase orders",
         confirmedCount: "Confirmed purchase orders",
         awaitingReceiptCount: "Awaiting receipt",
-        activeVendorCount: "Active vendors",
+        activeVendorCount: "Active suppliers",
         dueThisWeekCount: "Due this week",
       },
     },

@@ -4,7 +4,7 @@ export const translations = {
     contacts: "contacts",
     partner: "partner",
     customer: "customer",
-    vendor: "vendor",
+    vendor: "supplier",
   },
   enums: {
     partnerKind: {

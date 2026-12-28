@@ -77,10 +77,9 @@ export const translations: typeof enTranslations = {
     hasRule: "Règle définie",
   },
   report: {
-    title: "Réapprovisionnement",
-    titleShort: "Réappro",
-    description:
-      "Les produits dont le stock prévisionnel est sous le minimum, avec la quantité à commander, le fournisseur et la date d'arrivée prévue.",
+    title: "À réapprovisionner",
+    titleShort: "À réapprovisionner",
+    description: "Produits sous leur minimum, combien commander et à qui.",
     success: {
       title: "Réapprovisionnement chargé",
       description: "Ces produits sont à commander.",
@@ -98,13 +97,14 @@ export const translations: typeof enTranslations = {
       rules: "Règles de réapprovisionnement",
       vendorPrices: "Tarifs fournisseurs",
       leadTime: "{{days}} jours",
+      addPrice: "Ajouter un prix fournisseur",
     },
   },
   order: {
-    title: "Lancer le réapprovisionnement",
+    title: "Commander ces produits",
     titleShort: "Commander",
     description:
-      "Crée des brouillons de commande d'achat pour les quantités proposées : un par fournisseur, entrepôt et devise, au tarif fournisseur.",
+      "Vous obtenez un brouillon de commande par fournisseur et entrepôt.",
     consequence:
       "Les brouillons ne sont pas envoyés. Vérifiez-les et envoyez-les depuis les Achats.",
     success: {
@@ -117,16 +117,17 @@ export const translations: typeof enTranslations = {
       poNumber: "N° de commande",
       vendorName: "Fournisseur",
       warehouseName: "Entrepôt",
-      lineCount: "Lignes",
+      lineCount: "produits",
       total: "Total",
       currency: "Devise",
       withoutVendor: "Non commandé : pas de fournisseur",
     },
     widget: {
-      created: "{{count}} brouillons de commande d'achat créés",
+      created: "Brouillons de commande créés : {{count}}",
       none: "Rien à commander. Tous les produits avec une règle sont couverts.",
       open: "Ouvrir",
       skipped: "Ignorés, ajoutez d'abord un tarif fournisseur :",
+      submit: "Créer les brouillons de commande",
     },
   },
   reorderRuleList: {

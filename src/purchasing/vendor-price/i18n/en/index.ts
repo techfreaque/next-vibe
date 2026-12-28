@@ -1,18 +1,18 @@
 export const translations = {
   tags: {
     purchasing: "purchasing",
-    vendorPrice: "vendor price",
+    vendorPrice: "supplier price",
   },
   fields: {
     companyId: {
       label: "Company",
-      description: "The company whose vendor prices you manage.",
+      description: "The company whose supplier prices you manage.",
       placeholder: "Select a company",
     },
     vendorId: {
-      label: "Vendor",
+      label: "Supplier",
       description: "The supplier who sells this product.",
-      placeholder: "Select a vendor",
+      placeholder: "Select a supplier",
     },
     productId: {
       label: "Product",
@@ -20,18 +20,19 @@ export const translations = {
       placeholder: "Select a product",
     },
     vendorProductCode: {
-      label: "Vendor product code",
-      description: "The vendor's own article number, printed on the order.",
+      label: "Supplier product code",
+      description: "The supplier's own article number, printed on the order.",
       placeholder: "e.g. ACM-4711",
     },
     vendorProductName: {
-      label: "Vendor product name",
-      description: "The name the vendor uses for this product.",
+      label: "Supplier product name",
+      description: "The name the supplier uses for this product.",
       placeholder: "e.g. Office chair, black",
     },
     currency: {
       label: "Currency",
-      description: "Currency of the price. Defaults to the vendor's currency.",
+      description:
+        "Currency of the price. Defaults to the supplier's currency.",
       placeholder: "EUR",
     },
     price: {
@@ -51,9 +52,9 @@ export const translations = {
       placeholder: "0",
     },
     isPreferred: {
-      label: "Preferred vendor",
+      label: "Preferred supplier",
       description:
-        "Replenishment orders from this vendor first. Only one vendor per product can be preferred.",
+        "Replenishment orders from this supplier first. Only one supplier per product can be preferred.",
     },
     validFrom: {
       label: "Valid from",
@@ -65,7 +66,7 @@ export const translations = {
     },
     search: {
       label: "Search",
-      description: "Vendor, product or vendor product code.",
+      description: "Supplier, product or supplier product code.",
       placeholder: "Search prices",
     },
     includeArchived: {
@@ -73,33 +74,33 @@ export const translations = {
       description: "Also list archived prices.",
     },
     priceId: {
-      label: "Vendor price",
-      description: "The vendor price to change.",
+      label: "Supplier price",
+      description: "The supplier price to change.",
     },
   },
   response: {
     id: "ID",
-    vendorName: "Vendor",
+    vendorName: "Supplier",
     productName: "Product",
     isActive: "Active",
     canWrite: "Can edit",
     total: "Prices",
   },
   list: {
-    title: "Vendor prices",
-    titleShort: "Vendor prices",
+    title: "Supplier prices",
+    titleShort: "Supplier prices",
     description:
-      "What each vendor charges per product, from which quantity and how fast they deliver.",
+      "What each supplier charges per product, from which quantity and how fast they deliver.",
     success: {
-      title: "Vendor prices loaded",
-      description: "The vendor prices are up to date.",
+      title: "Supplier prices loaded",
+      description: "The supplier prices are up to date.",
     },
     widget: {
-      add: "Add vendor price",
+      add: "Add supplier price",
       edit: "Edit",
       archive: "Archive",
       empty:
-        "No vendor prices yet. Add one so purchase orders and replenishment know what to pay.",
+        "No supplier prices yet. Add one so purchase orders and replenishment know what to pay.",
       preferred: "Preferred",
       archived: "Archived",
       expired: "Expired",
@@ -110,36 +111,36 @@ export const translations = {
       validToOnly: "until {{to}}",
       always: "Always",
       noCompany: "You are not a member of any company yet.",
-      panelTitle: "Vendor prices",
+      panelTitle: "Supplier prices",
     },
   },
   create: {
-    title: "Add vendor price",
-    titleShort: "New vendor price",
+    title: "Add supplier price",
+    titleShort: "New supplier price",
     description:
-      "Record what a vendor charges for a product. Purchase order lines and replenishment use it.",
+      "Record what a supplier charges for a product. Purchase order lines and replenishment use it.",
     success: {
-      title: "Vendor price saved",
+      title: "Supplier price saved",
       description: "New purchase order lines for this product use this price.",
     },
   },
   update: {
-    title: "Edit vendor price",
+    title: "Edit supplier price",
     titleShort: "Edit price",
     description: "Change the price, quantity, lead time or validity.",
     success: {
-      title: "Vendor price updated",
+      title: "Supplier price updated",
       description: "The change applies to new purchase order lines.",
     },
   },
   archive: {
-    title: "Archive vendor price",
+    title: "Archive supplier price",
     titleShort: "Archive",
     description: "Stop using this price for new orders.",
     consequence:
       "Existing purchase orders keep their prices. New lines and replenishment ignore this price.",
     success: {
-      title: "Vendor price archived",
+      title: "Supplier price archived",
       description: "New orders no longer use this price.",
     },
   },
@@ -148,6 +149,7 @@ export const translations = {
     cancel: "Cancel",
     create: "Save price",
     save: "Save changes",
+    more: "Supplier's code, minimum quantity and dates",
   },
   errors: {
     validation: {
@@ -160,7 +162,7 @@ export const translations = {
     },
     unauthorized: {
       title: "Sign in required",
-      description: "Sign in to manage vendor prices.",
+      description: "Sign in to manage supplier prices.",
     },
     forbidden: {
       title: "No access",
@@ -168,13 +170,13 @@ export const translations = {
         "You need write access to this company's purchasing to do this.",
     },
     notFound: {
-      title: "Vendor price not found",
+      title: "Supplier price not found",
       description:
-        "This vendor price does not exist or belongs to another company.",
+        "This supplier price does not exist or belongs to another company.",
     },
     server: {
       title: "Server error",
-      description: "The vendor price could not be saved. Try again.",
+      description: "The supplier price could not be saved. Try again.",
     },
     unknown: {
       title: "Unexpected error",
@@ -187,10 +189,10 @@ export const translations = {
     conflict: {
       title: "Conflict",
       description:
-        "The vendor price changed in the meantime. Reload and try again.",
+        "The supplier price changed in the meantime. Reload and try again.",
     },
     vendorNotFound:
-      "This vendor does not exist, is inactive or belongs to another company.",
+      "This supplier does not exist, is inactive or belongs to another company.",
     productNotFound:
       "This product does not exist or belongs to another company.",
     invalidValidity: "The end date must be on or after the start date.",

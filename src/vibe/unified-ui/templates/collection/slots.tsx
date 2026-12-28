@@ -35,7 +35,6 @@ export interface CollectionSlotsProps {
   selectionActions?: (
     keys: readonly string[],
   ) => readonly ControlPanelSelectionAction[];
-  rowActions?: (row: Record<string, WidgetData>) => ReactNode;
 }
 
 const CollectionSlotsContext = createContext<CollectionSlotsProps>({});

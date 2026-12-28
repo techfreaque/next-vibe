@@ -28,7 +28,7 @@ export const translations = {
 
   provenance: {
     ubl_xml: "UBL XML",
-    vendor_directory_match: "Vendor directory",
+    vendor_directory_match: "Supplier directory",
     manual_correction: "Manual correction",
     extracted_unverified: "Unverified extraction",
     missing: "Missing",
@@ -47,7 +47,7 @@ export const translations = {
     tax_subtotal_mismatch: "Tax subtotals mismatch",
     line_price_mismatch: "Line quantity × unit price mismatch",
     buyer_vat_mismatch: "Buyer VAT ID does not match company",
-    unresolved_supplier: "Supplier not matched in vendor directory",
+    unresolved_supplier: "Supplier not matched in supplier directory",
     possible_duplicate: "Possible duplicate bill detected",
     low_extraction_confidence: "Low extraction confidence",
     invalid_date: "Invalid document date",
@@ -68,7 +68,7 @@ export const translations = {
     supplierVatNumber: "Supplier VAT number",
     supplierRegistrationNumber: "Supplier registration ID",
     supplierIban: "Supplier IBAN",
-    matchedVendorId: "Matched vendor",
+    matchedVendorId: "Matched supplier",
     documentNumber: "Document number",
     issueDate: "Issue date",
     dueDate: "Due date",

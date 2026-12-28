@@ -77,10 +77,10 @@ export const translations: typeof enTranslations = {
     hasRule: "Regel vorhanden",
   },
   report: {
-    title: "Disposition",
-    titleShort: "Disposition",
+    title: "Nachbestellen",
+    titleShort: "Nachbestellen",
     description:
-      "Produkte, deren Prognosebestand unter dem Mindestbestand liegt, mit Bestellmenge, Lieferant und voraussichtlichem Eingang.",
+      "Artikel unter dem Mindestbestand, wie viel zu bestellen ist und bei wem.",
     success: {
       title: "Disposition geladen",
       description: "Diese Produkte müssen nachbestellt werden.",
@@ -98,13 +98,13 @@ export const translations: typeof enTranslations = {
       rules: "Meldebestände",
       vendorPrices: "Lieferantenpreise",
       leadTime: "{{days}} Tage",
+      addPrice: "Lieferantenpreis eintragen",
     },
   },
   order: {
-    title: "Nachschub bestellen",
+    title: "Diese Artikel bestellen",
     titleShort: "Bestellen",
-    description:
-      "Legt Bestellentwürfe für die vorgeschlagenen Mengen an: je Lieferant, Lager und Währung einen, zum Lieferantenpreis.",
+    description: "Sie erhalten einen Bestellentwurf je Lieferant und Lager.",
     consequence:
       "Bestellentwürfe werden nicht versendet. Prüfen und versenden Sie sie im Einkauf.",
     success: {
@@ -117,16 +117,17 @@ export const translations: typeof enTranslations = {
       poNumber: "Bestellnummer",
       vendorName: "Lieferant",
       warehouseName: "Lager",
-      lineCount: "Positionen",
+      lineCount: "Artikel",
       total: "Summe",
       currency: "Währung",
       withoutVendor: "Nicht bestellt: kein Lieferant",
     },
     widget: {
-      created: "{{count}} Bestellentwürfe angelegt",
+      created: "Bestellentwürfe angelegt: {{count}}",
       none: "Nichts zu bestellen. Alle Produkte mit Regel sind gedeckt.",
       open: "Öffnen",
       skipped: "Übersprungen, zuerst Lieferantenpreis anlegen:",
+      submit: "Bestellentwürfe anlegen",
     },
   },
   reorderRuleList: {

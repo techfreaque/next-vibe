@@ -56,8 +56,8 @@ export const translations = {
     notDraft: "Only draft credit notes can be edited.",
     notPosted: "Post the credit note first.",
     noLines: "Add at least one line with an amount above 0.",
-    supplierRequired: "Pick a vendor or enter the supplier name.",
-    vendorNotFound: "This vendor does not belong to the company.",
+    supplierRequired: "Pick a supplier or enter the supplier name.",
+    vendorNotFound: "This supplier does not belong to the company.",
     billNotCreditable:
       "Only approved or paid bills of this company can be credited.",
     billLineMismatch: "This line is not on the credited bill.",
@@ -112,9 +112,9 @@ export const translations = {
       placeholder: "Pick the bill",
     },
     vendorId: {
-      label: "Vendor",
+      label: "Supplier",
       description: "The supplier who issued the credit note.",
-      placeholder: "Pick a vendor",
+      placeholder: "Pick a supplier",
     },
     supplierName: {
       label: "Supplier name",

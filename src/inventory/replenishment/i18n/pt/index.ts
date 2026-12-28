@@ -76,10 +76,9 @@ export const translations: typeof enTranslations = {
     hasRule: "Com regra",
   },
   report: {
-    title: "Reposição",
-    titleShort: "Reposição",
-    description:
-      "Produtos com previsão abaixo do mínimo, com a quantidade a pedir, o fornecedor e a chegada prevista.",
+    title: "O que repor",
+    titleShort: "O que repor",
+    description: "Produtos abaixo do mínimo, quanto pedir e de quem.",
     success: {
       title: "Reposição carregada",
       description: "Estes produtos precisam ser pedidos.",
@@ -96,13 +95,13 @@ export const translations: typeof enTranslations = {
       rules: "Regras de reposição",
       vendorPrices: "Preços de fornecedores",
       leadTime: "{{days}} dias",
+      addPrice: "Adicionar preço do fornecedor",
     },
   },
   order: {
-    title: "Pedir reposição",
+    title: "Pedir estes produtos",
     titleShort: "Pedir",
-    description:
-      "Cria rascunhos de pedido de compra com as quantidades sugeridas: um por fornecedor, depósito e moeda, pelo preço do fornecedor.",
+    description: "Você recebe um rascunho de pedido por fornecedor e depósito.",
     consequence:
       "Os rascunhos não são enviados. Revise e envie pelo módulo Compras.",
     success: {
@@ -115,16 +114,17 @@ export const translations: typeof enTranslations = {
       poNumber: "Número do pedido",
       vendorName: "Fornecedor",
       warehouseName: "Depósito",
-      lineCount: "Linhas",
+      lineCount: "produtos",
       total: "Total",
       currency: "Moeda",
       withoutVendor: "Não pedido: sem fornecedor",
     },
     widget: {
-      created: "{{count}} rascunhos de pedido de compra criados",
+      created: "Rascunhos de pedido criados: {{count}}",
       none: "Nada para pedir. Todo produto com regra está coberto.",
       open: "Abrir",
       skipped: "Ignorados, cadastre antes um preço de fornecedor:",
+      submit: "Criar rascunhos de pedido",
     },
   },
   reorderRuleList: {

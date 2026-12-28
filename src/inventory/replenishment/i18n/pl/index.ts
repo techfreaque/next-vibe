@@ -76,10 +76,9 @@ export const translations: typeof enTranslations = {
     hasRule: "Reguła ustawiona",
   },
   report: {
-    title: "Uzupełnianie zapasów",
-    titleShort: "Uzupełnianie zapasów",
-    description:
-      "Produkty, których prognoza spadła poniżej minimum, z ilością do zamówienia, dostawcą i przewidywaną datą dostawy.",
+    title: "Do zamówienia",
+    titleShort: "Do zamówienia",
+    description: "Produkty poniżej minimum, ile zamówić i u kogo.",
     success: {
       title: "Raport uzupełniania wczytany",
       description: "Te produkty trzeba zamówić.",
@@ -97,13 +96,13 @@ export const translations: typeof enTranslations = {
       rules: "Stany minimalne",
       vendorPrices: "Cenniki dostawców",
       leadTime: "{{days}} dni",
+      addPrice: "Dodaj cenę dostawcy",
     },
   },
   order: {
-    title: "Zamów uzupełnienie",
+    title: "Zamów te produkty",
     titleShort: "Zamów",
-    description:
-      "Tworzy szkice zamówień zakupu na proponowane ilości: osobno dla każdego dostawcy, magazynu i waluty, po cenie dostawcy.",
+    description: "Powstanie jeden szkic zamówienia na dostawcę i magazyn.",
     consequence: "Szkice nie są wysyłane. Sprawdź je i wyślij w module Zakupy.",
     success: {
       title: "Szkice zamówień zakupu utworzone",
@@ -115,16 +114,17 @@ export const translations: typeof enTranslations = {
       poNumber: "Numer zamówienia",
       vendorName: "Dostawca",
       warehouseName: "Magazyn",
-      lineCount: "Pozycje",
+      lineCount: "produkty",
       total: "Razem",
       currency: "Waluta",
       withoutVendor: "Niezamówione: brak dostawcy",
     },
     widget: {
-      created: "Utworzono szkice zamówień zakupu: {{count}}",
+      created: "Utworzone szkice zamówień: {{count}}",
       none: "Nic do zamówienia. Każdy produkt z regułą jest pokryty.",
       open: "Otwórz",
       skipped: "Pominięte, najpierw dodaj cenę dostawcy:",
+      submit: "Utwórz szkice zamówień",
     },
   },
   reorderRuleList: {

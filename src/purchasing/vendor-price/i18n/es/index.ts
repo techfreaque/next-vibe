@@ -155,6 +155,7 @@ export const translations: typeof enTranslations = {
     cancel: "Cancelar",
     create: "Guardar precio",
     save: "Guardar cambios",
+    more: "Código del proveedor, cantidad mínima y fechas",
   },
   errors: {
     validation: {

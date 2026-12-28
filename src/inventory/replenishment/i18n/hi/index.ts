@@ -76,10 +76,9 @@ export const translations: typeof enTranslations = {
     hasRule: "रूल सेट है",
   },
   report: {
-    title: "रीप्लेनिशमेंट",
-    titleShort: "रीप्लेनिशमेंट",
-    description:
-      "वे प्रोडक्ट जिनका अनुमानित स्टॉक मिनिमम से नीचे है, साथ में ऑर्डर क्वांटिटी, वेंडर और अनुमानित डिलीवरी।",
+    title: "क्या मँगाना है",
+    titleShort: "क्या मँगाना है",
+    description: "न्यूनतम से कम हो चुके उत्पाद, कितना और किससे मँगाना है।",
     success: {
       title: "रीप्लेनिशमेंट लोड हो गया",
       description: "इन प्रोडक्ट को ऑर्डर करना है।",
@@ -97,13 +96,13 @@ export const translations: typeof enTranslations = {
       rules: "रीऑर्डर रूल",
       vendorPrices: "वेंडर प्राइस",
       leadTime: "{{days}} दिन",
+      addPrice: "आपूर्तिकर्ता मूल्य जोड़ें",
     },
   },
   order: {
-    title: "रीप्लेनिशमेंट ऑर्डर करें",
-    titleShort: "ऑर्डर करें",
-    description:
-      "सुझाई गई क्वांटिटी के लिए ड्राफ़्ट परचेज़ ऑर्डर बनाता है: हर वेंडर, वेयरहाउस और करेंसी के लिए एक, वेंडर प्राइस पर।",
+    title: "ये उत्पाद मँगाएँ",
+    titleShort: "मँगाएँ",
+    description: "हर आपूर्तिकर्ता और गोदाम के लिए एक मसौदा ऑर्डर बनेगा।",
     consequence: "ड्राफ़्ट ऑर्डर भेजे नहीं जाते। इन्हें परचेज़ में जाँचकर भेजें।",
     success: {
       title: "ड्राफ़्ट परचेज़ ऑर्डर बन गए",
@@ -115,16 +114,17 @@ export const translations: typeof enTranslations = {
       poNumber: "ऑर्डर नंबर",
       vendorName: "वेंडर",
       warehouseName: "वेयरहाउस",
-      lineCount: "लाइन",
+      lineCount: "उत्पाद",
       total: "कुल",
       currency: "करेंसी",
       withoutVendor: "ऑर्डर नहीं हुआ: कोई वेंडर नहीं",
     },
     widget: {
-      created: "{{count}} ड्राफ़्ट परचेज़ ऑर्डर बन गए",
+      created: "मसौदा ऑर्डर बने: {{count}}",
       none: "ऑर्डर करने को कुछ नहीं है। रूल वाला हर प्रोडक्ट कवर है।",
       open: "खोलें",
       skipped: "छोड़े गए, पहले वेंडर प्राइस जोड़ें:",
+      submit: "मसौदा ऑर्डर बनाएँ",
     },
   },
   reorderRuleList: {

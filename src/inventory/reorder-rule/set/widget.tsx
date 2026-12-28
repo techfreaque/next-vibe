@@ -2,6 +2,7 @@
 
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
+  useWidgetForm,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -11,6 +12,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { InventoryFormPage } from "../../_shared/inventory-form-page";
+import { useProductName, useWarehouseName } from "../../_shared/record-names";
 import type definition from "./definition";
 
 export function ReorderRuleSetWidget({
@@ -20,6 +22,9 @@ export function ReorderRuleSetWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
+  const form = useWidgetForm<typeof definition.POST>();
+  const warehouseName = useWarehouseName(form?.watch("warehouseId"));
+  const productName = useProductName(form?.watch("productId"));
   return (
     <InventoryFormPage
       title={t("reorderRuleSet.title")}
@@ -41,10 +46,14 @@ export function ReorderRuleSetWidget({
       }
     >
       <EntityPickerFieldWidget
+        showPrefilled
+        selectedLabel={warehouseName}
         fieldName="warehouseId"
         field={field.children.warehouseId}
       />
       <EntityPickerFieldWidget
+        showPrefilled
+        selectedLabel={productName}
         fieldName="productId"
         field={field.children.productId}
       />

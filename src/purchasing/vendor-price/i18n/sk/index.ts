@@ -153,6 +153,7 @@ export const translations: typeof enTranslations = {
     cancel: "Zrušiť",
     create: "Uložiť cenu",
     save: "Uložiť zmeny",
+    more: "Kód dodávateľa, minimálne množstvo a dátumy",
   },
   errors: {
     validation: {

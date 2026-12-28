@@ -21,13 +21,13 @@ export const translations = {
       placeholder: "Select a product",
     },
     vendorId: {
-      label: "Vendor",
+      label: "Supplier",
       description: "Show only products ordered from this vendor.",
-      placeholder: "Select a vendor",
+      placeholder: "Select a supplier",
     },
     noVendor: {
-      label: "No vendor",
-      description: "Show only products without a usable vendor price.",
+      label: "No supplier",
+      description: "Show only products without a usable supplier price.",
     },
     search: {
       label: "Search",
@@ -64,20 +64,20 @@ export const translations = {
     reorderPoint: "Minimum",
     reorderQuantity: "Order quantity",
     suggestedQuantity: "To order",
-    vendorName: "Vendor",
+    vendorName: "Supplier",
     unitPrice: "Unit price",
     currency: "Currency",
     leadTimeDays: "Lead time (days)",
     expectedDate: "Expected arrival",
-    noVendor: "No vendor",
+    noVendor: "No supplier",
     canWrite: "Can edit",
     hasRule: "Rule set",
   },
   report: {
-    title: "Replenishment",
-    titleShort: "Replenishment",
+    title: "What to reorder",
+    titleShort: "What to reorder",
     description:
-      "Products whose forecast is below the minimum, with the quantity to order, the vendor and the expected arrival.",
+      "Products running below their minimum, how much to order and from whom.",
     success: {
       title: "Replenishment loaded",
       description: "These products need ordering.",
@@ -87,21 +87,21 @@ export const translations = {
       order: "Order",
       empty:
         "Nothing to reorder. Every product with a rule is above its minimum.",
-      noVendor: "No vendor",
+      noVendor: "No supplier",
       noCompany: "You are not a member of any company yet.",
       onOrderNote:
         "On order counts open purchase orders including drafts, so ordering twice does not double the quantity.",
-      presetNoVendor: "Without vendor",
+      presetNoVendor: "Without supplier",
       rules: "Reorder rules",
-      vendorPrices: "Vendor prices",
+      vendorPrices: "Supplier prices",
       leadTime: "{{days}} days",
+      addPrice: "Add supplier price",
     },
   },
   order: {
-    title: "Order replenishment",
+    title: "Order these products",
     titleShort: "Order",
-    description:
-      "Create draft purchase orders for the suggested quantities: one per vendor, warehouse and currency, at the vendor price.",
+    description: "You get one draft order per supplier and warehouse.",
     consequence:
       "Draft orders are not sent. Review and send them from Purchasing.",
     success: {
@@ -112,18 +112,19 @@ export const translations = {
       orders: "Draft purchase orders",
       poId: "Purchase order",
       poNumber: "Order number",
-      vendorName: "Vendor",
+      vendorName: "Supplier",
       warehouseName: "Warehouse",
-      lineCount: "Lines",
+      lineCount: "products",
       total: "Total",
       currency: "Currency",
-      withoutVendor: "Not ordered: no vendor",
+      withoutVendor: "Not ordered: no supplier",
     },
     widget: {
-      created: "{{count}} draft purchase orders created",
+      created: "Draft orders created: {{count}}",
       none: "Nothing to order. Every product with a rule is covered.",
       open: "Open",
-      skipped: "Skipped, add a vendor price first:",
+      skipped: "Skipped, add a supplier price first:",
+      submit: "Create draft orders",
     },
   },
   reorderRuleList: {
@@ -199,7 +200,7 @@ export const translations = {
       description: "The data changed in the meantime. Reload and try again.",
     },
     noVendor:
-      "No vendor price for: {{products}}. Add a vendor price first, then order again.",
+      "No supplier price for: {{products}}. Add a supplier price first, then order again.",
     warehouseNotFound:
       "This warehouse does not exist, is inactive or belongs to another company.",
     productNotFound:

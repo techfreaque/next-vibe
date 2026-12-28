@@ -307,9 +307,19 @@ const { GET } = createEndpoint({
       empty: { title: "report.widget.empty" },
       controls: ReplenishmentCollectionControls,
       actions: [
-        resourceViewRef(fields, "rows", orderDefinition.POST, {
-          data: { stockLevelId: "id", companyId: { request: "companyId" } },
-        }),
+        resourceViewRef(
+          fields,
+          "rows",
+          orderDefinition.POST,
+          {
+            data: { stockLevelId: "id", companyId: { request: "companyId" } },
+          },
+          {
+            openForm: true,
+            placement: "button",
+            when: { field: "noVendor", in: [false] },
+          },
+        ),
       ],
     },
   },

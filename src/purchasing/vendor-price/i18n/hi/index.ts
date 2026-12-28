@@ -150,6 +150,7 @@ export const translations: typeof enTranslations = {
     cancel: "कैंसल",
     create: "प्राइस सेव करें",
     save: "बदलाव सेव करें",
+    more: "आपूर्तिकर्ता का कोड, न्यूनतम मात्रा और तारीखें",
   },
   errors: {
     validation: {

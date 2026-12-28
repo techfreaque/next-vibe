@@ -76,10 +76,9 @@ export const translations: typeof enTranslations = {
     hasRule: "Pravidlo nastavené",
   },
   report: {
-    title: "Doplnenie zásob",
-    titleShort: "Doplnenie zásob",
-    description:
-      "Produkty, ktorých predpokladaná zásoba je pod minimom, s množstvom na objednanie, dodávateľom a očakávaným dodaním.",
+    title: "Čo doobjednať",
+    titleShort: "Čo doobjednať",
+    description: "Produkty pod minimom, koľko objednať a od koho.",
     success: {
       title: "Prehľad doplnenia zásob načítaný",
       description: "Tieto produkty treba objednať.",
@@ -97,13 +96,13 @@ export const translations: typeof enTranslations = {
       rules: "Pravidlá doobjednania",
       vendorPrices: "Cenníky dodávateľov",
       leadTime: "{{days}} dní",
+      addPrice: "Pridať cenu dodávateľa",
     },
   },
   order: {
-    title: "Objednať doplnenie zásob",
+    title: "Objednať tieto produkty",
     titleShort: "Objednať",
-    description:
-      "Vytvorí koncepty nákupných objednávok na navrhnuté množstvá: jeden na dodávateľa, sklad a menu, za cenu dodávateľa.",
+    description: "Vznikne jeden koncept na dodávateľa a sklad.",
     consequence:
       "Koncepty sa neodosielajú. Skontrolujte ich a odošlite v module Nákup.",
     success: {
@@ -116,16 +115,17 @@ export const translations: typeof enTranslations = {
       poNumber: "Číslo objednávky",
       vendorName: "Dodávateľ",
       warehouseName: "Sklad",
-      lineCount: "Riadky",
+      lineCount: "produkty",
       total: "Spolu",
       currency: "Mena",
       withoutVendor: "Neobjednané: chýba dodávateľ",
     },
     widget: {
-      created: "Vytvorené koncepty nákupných objednávok: {{count}}",
+      created: "Vytvorené koncepty objednávok: {{count}}",
       none: "Nie je čo objednať. Každý produkt s pravidlom je pokrytý.",
       open: "Otvoriť",
       skipped: "Preskočené, najprv pridajte cenu dodávateľa:",
+      submit: "Vytvoriť koncepty objednávok",
     },
   },
   reorderRuleList: {

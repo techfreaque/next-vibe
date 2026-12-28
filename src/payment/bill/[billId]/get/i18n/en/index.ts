@@ -57,7 +57,7 @@ export const translations = {
       lineDescription: "Description",
       quantity: "Qty",
       unitPrice: "Unit price",
-      expectedVendorTierUnitPrice: "Current vendor tier unit price",
+      expectedVendorTierUnitPrice: "Current supplier tier unit price",
       taxRate: "Tax rate",
       lineTaxAmount: "Tax",
       lineTotal: "Total",
@@ -95,7 +95,7 @@ export const translations = {
       journal: "Booking: {{numbers}}",
     },
     vendorTierDifference:
-      "Bill unit price {{bill}} differs from the current vendor tier {{tier}}.",
+      "Bill unit price {{bill}} differs from the current supplier tier {{tier}}.",
     lineReviewRequired:
       "Line totals differ from the recorded bill total. Review the original supplier document before editing or approving.",
     removeAction: "Remove",

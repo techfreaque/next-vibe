@@ -77,10 +77,9 @@ export const translations: typeof enTranslations = {
     hasRule: "Con regla",
   },
   report: {
-    title: "Reaprovisionamiento",
-    titleShort: "Reaprovisionamiento",
-    description:
-      "Productos cuya previsión está por debajo del mínimo, con la cantidad a pedir, el proveedor y la llegada prevista.",
+    title: "Qué reponer",
+    titleShort: "Qué reponer",
+    description: "Productos por debajo del mínimo, cuánto pedir y a quién.",
     success: {
       title: "Reaprovisionamiento cargado",
       description: "Hay que pedir estos productos.",
@@ -98,13 +97,13 @@ export const translations: typeof enTranslations = {
       rules: "Reglas de reaprovisionamiento",
       vendorPrices: "Tarifas de proveedores",
       leadTime: "{{days}} días",
+      addPrice: "Añadir precio de proveedor",
     },
   },
   order: {
-    title: "Pedir reaprovisionamiento",
+    title: "Pedir estos productos",
     titleShort: "Pedir",
-    description:
-      "Crea borradores de pedido de compra con las cantidades sugeridas: uno por proveedor, almacén y moneda, al precio del proveedor.",
+    description: "Obtendrá un borrador de pedido por proveedor y almacén.",
     consequence:
       "Los borradores no se envían. Revíselos y envíelos desde Compras.",
     success: {
@@ -117,16 +116,17 @@ export const translations: typeof enTranslations = {
       poNumber: "Número de pedido",
       vendorName: "Proveedor",
       warehouseName: "Almacén",
-      lineCount: "Líneas",
+      lineCount: "productos",
       total: "Total",
       currency: "Moneda",
       withoutVendor: "Sin pedir: no hay proveedor",
     },
     widget: {
-      created: "{{count}} borradores de pedido de compra creados",
+      created: "Borradores de pedido creados: {{count}}",
       none: "Nada que pedir. Todos los productos con regla están cubiertos.",
       open: "Abrir",
       skipped: "Omitidos, añada antes un precio de proveedor:",
+      submit: "Crear borradores de pedido",
     },
   },
   reorderRuleList: {

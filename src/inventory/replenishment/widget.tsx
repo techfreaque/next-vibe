@@ -10,6 +10,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import type { WidgetData } from "next-vibe/core/utils/json";
 import {
   formatDocDate,
   formatMoney,
@@ -63,17 +64,30 @@ export function ReplenishmentCollectionControls({
   const companyId = data?.selectedCompanyId ?? undefined;
   const orderable = (data?.rows ?? []).filter((row) => !row.noVendor);
   const canWrite = interactive && data?.canWrite === true;
-  const orderAll = (): void => {
+  const order = (ids: readonly string[]): void => {
     void import("./order/definition").then(({ default: endpoint }) =>
       navigation.push(endpoint.POST, {
-        data: {
-          companyId,
-          stockLevelIds: orderable.map((row) => row.id),
-        },
+        data: { companyId, stockLevelIds: [...ids] },
         renderInModal: true,
       }),
     );
   };
+  const addPrice = (productId: string): void => {
+    void import("@/purchasing/vendor-price/create/definition").then(
+      ({ default: endpoint }) =>
+        navigation.push(endpoint.POST, {
+          data: { companyId, productId, isPreferred: true },
+        }),
+    );
+  };
+  const openPrices = (): void => {
+    void import("@/purchasing/vendor-price/list/definition").then(
+      ({ default: endpoint }) =>
+        navigation.push(endpoint.GET, { data: { companyId } }),
+    );
+  };
+  const rowOf = (id: WidgetData): Row | undefined =>
+    data?.rows.find((row) => row.id === id);
   const openRules = (): void => {
     void import("../reorder-rule/list/definition").then(
       ({ default: endpoint }) =>
@@ -88,13 +102,52 @@ export function ReplenishmentCollectionControls({
             <ControlPanelNewButton
               locale={locale}
               label={t("report.widget.orderAll")}
-              onClick={orderAll}
+              onClick={() => order(orderable.map((row) => row.id))}
             />
           )}
           <Button type="button" size="sm" variant="outline" onClick={openRules}>
             {t("report.widget.rules")}
           </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={openPrices}
+          >
+            {t("report.widget.vendorPrices")}
+          </Button>
         </>
+      }
+      renderCell={(columnId, cell, cellRow) => {
+        const row = rowOf(cellRow.id);
+        if (columnId === "unitPrice" && row && typeof cell === "number") {
+          return formatMoney(cell, row.currency, locale);
+        }
+        return columnId === "vendorName" && row?.noVendor && canWrite ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="link"
+            className="h-auto p-0"
+            onClick={(event) => {
+              event.stopPropagation();
+              addPrice(row.productId);
+            }}
+          >
+            {t("report.widget.addPrice")}
+          </Button>
+        ) : undefined;
+      }}
+      selectionActions={(keys) =>
+        canWrite && keys.some((key) => orderable.some((row) => row.id === key))
+          ? [
+              {
+                id: "order",
+                label: t("report.widget.order"),
+                run: () => order(keys),
+              },
+            ]
+          : []
       }
     >
       {children}

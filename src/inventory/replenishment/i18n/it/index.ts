@@ -76,10 +76,9 @@ export const translations: typeof enTranslations = {
     hasRule: "Regola impostata",
   },
   report: {
-    title: "Riapprovvigionamento",
-    titleShort: "Riapprovvigionamento",
-    description:
-      "I prodotti con giacenza prevista sotto la scorta minima, con quantità da ordinare, fornitore e arrivo previsto.",
+    title: "Da riordinare",
+    titleShort: "Da riordinare",
+    description: "Prodotti sotto la scorta minima, quanto ordinare e da chi.",
     success: {
       title: "Riapprovvigionamento caricato",
       description: "Questi prodotti vanno riordinati.",
@@ -97,13 +96,13 @@ export const translations: typeof enTranslations = {
       rules: "Regole di riordino",
       vendorPrices: "Listini fornitori",
       leadTime: "{{days}} giorni",
+      addPrice: "Aggiungi prezzo fornitore",
     },
   },
   order: {
-    title: "Ordina il riapprovvigionamento",
+    title: "Ordina questi prodotti",
     titleShort: "Ordina",
-    description:
-      "Crea bozze di ordini d'acquisto per le quantità suggerite: una per fornitore, magazzino e valuta, al prezzo del fornitore.",
+    description: "Ottiene una bozza d'ordine per fornitore e magazzino.",
     consequence:
       "Le bozze non vengono inviate. Le controlli e le invii da Acquisti.",
     success: {
@@ -116,16 +115,17 @@ export const translations: typeof enTranslations = {
       poNumber: "Numero ordine",
       vendorName: "Fornitore",
       warehouseName: "Magazzino",
-      lineCount: "Righe",
+      lineCount: "prodotti",
       total: "Totale",
       currency: "Valuta",
       withoutVendor: "Non ordinato: nessun fornitore",
     },
     widget: {
-      created: "{{count}} bozze di ordini d'acquisto create",
+      created: "Bozze d'ordine create: {{count}}",
       none: "Niente da ordinare. Ogni prodotto con una regola è coperto.",
       open: "Apri",
       skipped: "Saltati, aggiunga prima un prezzo fornitore:",
+      submit: "Crea bozze d'ordine",
     },
   },
   reorderRuleList: {

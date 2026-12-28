@@ -4,18 +4,26 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  formatMoney,
+  formatQuantity,
+} from "next-vibe/unified-ui/_shared/format-money";
+import {
+  useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
 import { InventoryFormPage } from "../../_shared/inventory-form-page";
+import replenishmentDefinition from "../definition";
 import type definition from "./definition";
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -27,6 +35,22 @@ export function ReplenishmentOrderWidget(_props: {
   const locale = useWidgetLocale();
   const navigation = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
+  const form = useWidgetForm<typeof definition.POST>();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const companyId = form?.watch("companyId");
+  const single = form?.watch("stockLevelId");
+  const chosen = form?.watch("stockLevelIds") ?? (single ? [single] : null);
+  const report = useApiQuery({
+    endpoint: replenishmentDefinition.GET,
+    requestData: { companyId },
+    options: { enabled: interactive && data === undefined },
+    logger,
+    user,
+  }).data;
+  const rows = (report?.rows ?? []).filter(
+    (row) => !row.noVendor && (!chosen || chosen.includes(row.id)),
+  );
   const orders = data?.orders;
   const skipped = data?.withoutVendor.length ?? 0;
 
@@ -112,10 +136,40 @@ export function ReplenishmentOrderWidget(_props: {
       result={result}
       submit={
         <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "order.titleShort" }}
+          field={{ text: "order.widget.submit" }}
         />
       }
     >
+      {rows.length > 0 && (
+        <Div className="divide-y rounded-md border">
+          {rows.map((row) => (
+            <Div
+              key={row.id}
+              className="flex items-start justify-between gap-3 px-3 py-2 text-sm"
+            >
+              <Div className="flex min-w-0 flex-col gap-0.5">
+                <Span className="font-medium [overflow-wrap:anywhere]">
+                  {`${formatQuantity(row.suggestedQuantity, locale)} × ${row.productName}`}
+                </Span>
+                <Span className="text-muted-foreground">
+                  {[row.vendorName, row.warehouseName]
+                    .filter(Boolean)
+                    .join(", ")}
+                </Span>
+              </Div>
+              {row.unitPrice !== null && (
+                <Span className="shrink-0 tabular-nums">
+                  {formatMoney(
+                    row.unitPrice * row.suggestedQuantity,
+                    row.currency,
+                    locale,
+                  )}
+                </Span>
+              )}
+            </Div>
+          ))}
+        </Div>
+      )}
       <Span className="text-sm text-muted-foreground">
         {t("order.consequence")}
       </Span>

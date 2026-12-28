@@ -12,6 +12,7 @@
 
 import "server-only";
 
+import { and, desc, eq, gte, isNull, lte, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
@@ -31,6 +32,8 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { OrderCreateRepository } from "@/purchasing/order/create/repository";
 import { OrderLineAddRepository } from "@/purchasing/order/line/add/repository";
 import { lockCompany } from "@/purchasing/sourcing/server";
+import { taxRates } from "@/tax/db";
+import { TaxType } from "@/tax/enum";
 
 import { resolveReplenishmentCompany } from "../access";
 import { type ReplenishmentRow, replenishmentRows } from "../compute";
@@ -177,6 +180,31 @@ export class ReplenishmentOrderRepository {
     });
   }
 
+  /** The full VAT rate valid today, as a line typed by hand starts with. */
+  private static async usualVatRate(
+    tx: DbTransaction,
+    companyId: string,
+  ): Promise<number | undefined> {
+    const today = new Date().toISOString().slice(0, 10);
+    const [row] = await tx
+      .select({ rate: taxRates.rate })
+      .from(taxRates)
+      .where(
+        and(
+          eq(taxRates.companyId, companyId),
+          eq(taxRates.type, TaxType.VAT),
+          eq(taxRates.isActive, true),
+          eq(taxRates.isCompound, false),
+          lte(taxRates.rate, 1),
+          or(isNull(taxRates.validFrom), lte(taxRates.validFrom, today)),
+          or(isNull(taxRates.validTo), gte(taxRates.validTo, today)),
+        ),
+      )
+      .orderBy(desc(taxRates.rate))
+      .limit(1);
+    return row?.rate;
+  }
+
   /**
    * One draft purchase order with a line per row at the vendor price. A
    * failed line rolls back the replenishment run.
@@ -230,6 +258,10 @@ export class ReplenishmentOrderRepository {
       });
     }
     const poId = created.data.result.id;
+    const taxRate = await ReplenishmentOrderRepository.usualVatRate(
+      tx,
+      companyId,
+    );
     let total = 0;
     for (const row of group) {
       const line = await OrderLineAddRepository.addLine(
@@ -240,7 +272,7 @@ export class ReplenishmentOrderRepository {
           itemDescription: row.productName,
           quantity: row.suggestedQuantity,
           unitPrice: row.unitPrice ?? undefined,
-          taxRate: undefined,
+          taxRate,
         },
         logger,
         locale,

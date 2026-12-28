@@ -150,6 +150,7 @@ export const translations: typeof enTranslations = {
     cancel: "Batal",
     create: "Simpan harga",
     save: "Simpan perubahan",
+    more: "Kode pemasok, jumlah minimum, dan tanggal",
   },
   errors: {
     validation: {

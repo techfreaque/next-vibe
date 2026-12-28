@@ -71,9 +71,7 @@ export function InventoryFormPage({
     >
       {result ?? (
         <>
-          <Div className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 @md:p-6">
-            {children}
-          </Div>
+          <Div className="flex min-w-0 flex-col gap-4">{children}</Div>
           {footer}
         </>
       )}
