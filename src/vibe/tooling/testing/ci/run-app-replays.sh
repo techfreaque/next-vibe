@@ -126,6 +126,21 @@ bun test --isolate --timeout=20000 \
   ./src/vibe/agent/media-studio/history/history-return.e2e.test.ts || failed=1
 bun test --isolate --timeout=20000 \
   ./src/vibe/agent/media-studio/history/lost-response.e2e.test.ts || failed=1
+
+# On trial: a red file is reported and does not stop the release. After three
+# green runs in a row it moves up to the tests that do.
+for file in \
+  src/user/public/login/login.e2e.test.ts \
+  src/user/public/signup/signup.e2e.test.ts \
+  src/vibe/agent/ai-stream/stream/guest-chat.e2e.test.ts \
+  src/vibe/agent/ai-stream/stream/stream.e2e.test.ts \
+  src/_pages/story/story-pages.e2e.test.ts \
+  src/_pages/seo-route-contract.e2e.test.ts; do
+  started=$SECONDS state=green
+  bun test --isolate --timeout=20000 "./$file" > "$fixture_root/trial.log" 2>&1 || state=red
+  echo "TRIAL $state $((SECONDS - started))s $file"
+  if [[ "$state" == red ]]; then sed 's/^(fail)/(trial fail)/' "$fixture_root/trial.log"; fi
+done
 if [[ "$failed" == 1 ]]; then
   # The tail holds only the last test file. A sync test that waited for a change
   # in vain (favorites FSB8) needs what the pair's socket, bridge and sync

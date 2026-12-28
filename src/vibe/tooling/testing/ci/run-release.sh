@@ -126,8 +126,10 @@ fi
 
 failed=0
 for index in "${!names[@]}"; do
-  name=${names[$index]}
-  if wait "${jobs_running[$index]}"; then
+  name=${names[$index]} passed=1
+  wait "${jobs_running[$index]}" || passed=0
+  grep -a '^TRIAL ' "$logs/$name.log" || true
+  if [[ "$passed" == 1 ]]; then
     echo "PASSED $name"
     if [[ "$name" == install ]]; then : > "$installed"; fi
     continue
