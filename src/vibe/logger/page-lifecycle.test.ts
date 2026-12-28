@@ -333,4 +333,13 @@ describe("page lifecycle", () => {
     page.fire("pagehide");
     expect(seen).not.toBeNull();
   });
+
+  it("says how long the page's own timer has not run", () => {
+    const page = fakePage();
+    page.advance(LIFECYCLE_TICK_MS);
+    expect(page.lifecycle.msSinceTimerRan()).toBe(0);
+    // A busy page: time passes, no timer runs.
+    page.stall(8_000);
+    expect(page.lifecycle.msSinceTimerRan()).toBe(8_000);
+  });
 });

@@ -155,6 +155,13 @@ export const prefetchAsset: (
   "load" | "error" | "limit" | "unsupported"
 > => Promise.resolve("unsupported");
 
+export const loadStylesheetUnapplied: (
+  href: string,
+  onLink: (link: EventTarget) => void,
+) => Promise<"load" | "error" | "unsupported"> = (): Promise<
+  "load" | "error" | "unsupported"
+> => Promise.resolve("unsupported");
+
 export const refreshCachedAsset: (
   href: string,
   limitMs: number,

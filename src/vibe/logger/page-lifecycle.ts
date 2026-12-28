@@ -168,6 +168,11 @@ export interface PageLifecycle {
   pageUnloadedSince: (startedAt: number) => number | null;
   /** Latest device wake or frozen-page resume. */
   lastWakeAt: () => number | null;
+  /**
+   * Since our own timer last ran. Far above LIFECYCLE_TICK_MS in a visible
+   * page: something kept the page's only thread busy.
+   */
+  msSinceTimerRan: () => number | null;
   /** Device sleep time inside [from, to]. */
   deviceSleptMs: (from: number, to: number) => number;
   /** The page went from hidden to visible inside (from, to]. */
@@ -495,6 +500,8 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
       lastPagehideEvent.at >= startedAt
         ? lastPagehideEvent.at - startedAt
         : null,
+    msSinceTimerRan: () =>
+      tick === null ? null : Math.round(env.monotonicNow() - tick.mono),
     lastWakeAt: () => {
       const wake = lastAt.get("device-wake") ?? null;
       const resume = lastAt.get("resume") ?? null;
@@ -585,6 +592,7 @@ const inertLifecycle: PageLifecycle = {
   lastPageRestoreAt: () => null,
   pageUnloadedSince: () => null,
   lastWakeAt: () => null,
+  msSinceTimerRan: () => null,
   deviceSleptMs: () => 0,
   becameVisibleBetween: () => false,
   onPageLifecycle: () => (): void => undefined,

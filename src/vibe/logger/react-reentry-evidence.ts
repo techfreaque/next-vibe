@@ -5,7 +5,10 @@
  * a browser sheet taking focus). Prod 0EVDWWtoon_G3Zkc 12-19: Firefox Android
  * on /story, the scheduler's MessageChannel task threw it with only our
  * frames and no other error from the tab. The report records which page
- * events happened just before, so the next one names the trigger.
+ * events happened just before, so the next one names the trigger. Prod
+ * zE4109GnlD-UIBk- 12-25, the same browser: no dialog, focus change or resize
+ * within 23 s. Firefox also runs other tasks when it interrupts a page that
+ * has been busy for long, so the report says how long our timer has not run.
  */
 
 import {
@@ -13,6 +16,8 @@ import {
   addWindowListener,
   getDocumentHasFocus,
 } from "next-vibe/ui/lib/dom";
+
+import { pageLifecycle } from "./page-lifecycle";
 
 type ReentryEvent =
   | "blur"
@@ -80,16 +85,21 @@ export function reactReentryEvidence(
 
 /** Metadata to spread into an error report: only for React error #327. */
 export function reactReentryMetadata(message: string): {
-  reactReentry?: ReturnType<typeof reactReentryEvidence>;
+  reactReentry?: ReturnType<typeof reactReentryEvidence> & {
+    msSinceTimerRan: number | null;
+  };
 } {
   if (!isReactReentryError(message) || typeof performance === "undefined") {
     return {};
   }
   return {
-    reactReentry: reactReentryEvidence(
-      performance.now(),
-      lastEventAt,
-      getDocumentHasFocus(),
-    ),
+    reactReentry: {
+      ...reactReentryEvidence(
+        performance.now(),
+        lastEventAt,
+        getDocumentHasFocus(),
+      ),
+      msSinceTimerRan: pageLifecycle().msSinceTimerRan(),
+    },
   };
 }

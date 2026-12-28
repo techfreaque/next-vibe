@@ -328,6 +328,38 @@ export function prefetchAsset(
 }
 
 /**
+ * Load one stylesheet into the cache without applying it to the screen.
+ * `onLink` gets the element before the load starts, so that its error event
+ * can be told from a failure of the page.
+ */
+export function loadStylesheetUnapplied(
+  href: string,
+  onLink: (link: EventTarget) => void,
+): Promise<"load" | "error" | "unsupported"> {
+  return new Promise((resolve) => {
+    const head = typeof document === "undefined" ? null : document.head;
+    if (!head) {
+      resolve("unsupported");
+      return;
+    }
+    const link = document.createElement("link");
+    onLink(link);
+    const finish = (outcome: "load" | "error"): void => {
+      link.remove();
+      resolve(outcome);
+    };
+    link.rel = "stylesheet";
+    link.media = "print";
+    // The full address: React adopts a stylesheet whose written address is the
+    // one it is about to add, and this one is removed again.
+    link.href = new URL(href, document.baseURI).href;
+    link.addEventListener("load", () => finish("load"), { once: true });
+    link.addEventListener("error", () => finish("error"), { once: true });
+    head.append(link);
+  });
+}
+
+/**
  * Replace the browser's HTTP cache entry for one same-origin static asset
  * (`cache: "reload"`). A truncated immutable chunk the browser cached as
  * complete is otherwise served from cache on every reload for a year.

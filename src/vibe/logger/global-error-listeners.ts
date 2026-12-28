@@ -159,6 +159,10 @@ import {
   urlExtension,
 } from "./resource-diagnostics";
 import { installPageMediaObservers } from "./stale-build";
+import {
+  isStylePreloadRepair,
+  repairFailedStylePreload,
+} from "./style-preload-repair";
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
 declare global {
@@ -2475,6 +2479,29 @@ export function isRetryableUnansweredSameOriginMedia(details: {
   );
 }
 
+/**
+ * A stylesheet preload of ours that got no HTTP answer: the connection was
+ * dead, not the file. It is loaded again (style-preload-repair.ts).
+ */
+export function isRetryableUnansweredStylePreload(details: {
+  linkPreload: boolean;
+  linkDestination: string | null;
+  applicationBundle: boolean;
+  resourceOrigin: string | null;
+  responseSource: string | null;
+  responseStatus: number | null;
+}): boolean {
+  return (
+    details.linkPreload &&
+    details.linkDestination === "style" &&
+    details.applicationBundle &&
+    details.resourceOrigin === "same-origin" &&
+    (details.responseSource === "never-sent" ||
+      details.responseSource === null) &&
+    (details.responseStatus ?? 0) === 0
+  );
+}
+
 /** HTMLMediaElement MEDIA_ERR_DECODE. */
 const MEDIA_ERR_DECODE = 3;
 
@@ -2763,7 +2790,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
   if (!(event instanceof ErrorEvent)) {
     const target = event.target;
     if (target instanceof HTMLElement) {
-      if (isScriptMadeLoadError(logger, event, target)) {
+      if (
+        isStylePreloadRepair(target) ||
+        isScriptMadeLoadError(logger, event, target)
+      ) {
         return;
       }
       const failedAt =
@@ -3076,6 +3106,16 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         responseSource: details.responseSource,
         responseStatus: details.responseStatus,
       });
+      const retryableStylePreload =
+        link !== null &&
+        isRetryableUnansweredStylePreload({
+          linkPreload: link.relList.contains("preload"),
+          linkDestination: link.as || null,
+          applicationBundle,
+          resourceOrigin: details.resourceOrigin,
+          responseSource: details.responseSource,
+          responseStatus: details.responseStatus,
+        });
       const retryableHiddenMediaDecode = isHiddenDecodeFailedSameOriginMedia({
         tag,
         applicationBundle,
@@ -3900,6 +3940,13 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             timer = setTimeout(() => reportRecheck(true), RESOURCE_RECHECK_MS);
           }
         });
+      } else if (retryableStylePreload && src !== null && event.isTrusted) {
+        // At once: the page may need the file before a recheck is due.
+        retryAfterFailure = "sent";
+        void (async (): Promise<void> => {
+          await repairFailedStylePreload(src);
+          reportRecheck(true);
+        })();
       } else {
         timer = setTimeout(recheckAfterChunkRetry, RESOURCE_RECHECK_MS);
       }
