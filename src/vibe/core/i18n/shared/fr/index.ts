@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  error: {
+    title: "Erreur",
+    message: "Une erreur s'est produite. Veuillez réessayer.",
+  },
   errorTypes: {
     too_many_requests:
       "Trop de requêtes. Patientez un instant, puis réessayez.",
@@ -88,6 +92,12 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    serverError: {
+      description: "Une erreur serveur s'est produite. Veuillez réessayer.",
+    },
+    validationFailed: {
+      description: "La validation a échoué. Vérifiez votre saisie.",
+    },
     invalid_request_data: "Données de requête invalides",
     invalidLocaleDetail: "Langue invalide « {{locale}} »",
     invalidRequestDataDetail: "Données de requête invalides : {{error}}",
@@ -121,6 +131,16 @@ export const translations: typeof enTranslations = {
       "\n\nExemple :\n  {{example}}\n\nOu en mode interactif :\n  {{interactive}}\n\nPlus d'infos :\n  {{help}}",
     report: "{{header}}{{fields}}{{hints}}",
     unexpected: "La validation a échoué de façon inattendue : {{error}}",
+  },
+  cli: {
+    vibe: {
+      errors: {
+        routeUnavailableOnServer:
+          "{{toolName}} ne fonctionne que dans le CLI vibe. Ce serveur ne le propose pas.",
+        executionFailed: "Échec de l'exécution",
+        unknownErrorDetail: "Une erreur inconnue s'est produite : {{error}}",
+      },
+    },
   },
   shared: {
     permissions: {

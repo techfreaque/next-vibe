@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  error: {
+    title: "Chyba",
+    message: "Vyskytla sa chyba. Skús znova.",
+  },
   errorTypes: {
     too_many_requests:
       "Príliš veľa požiadaviek. Chvíľu počkaj a skús to znova.",
@@ -87,6 +91,12 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    serverError: {
+      description: "Vyskytla sa chyba servera. Skús znova.",
+    },
+    validationFailed: {
+      description: "Overenie údajov zlyhalo. Skontroluj zadanie.",
+    },
     invalid_request_data: "Neplatné údaje požiadavky",
     invalidLocaleDetail: "Neplatný kód jazyka a regiónu „{{locale}}“",
     invalidRequestDataDetail: "Neplatné údaje požiadavky: {{error}}",
@@ -120,6 +130,16 @@ export const translations: typeof enTranslations = {
       "\n\nPríklad:\n  {{example}}\n\nAlebo spustite interaktívne:\n  {{interactive}}\n\nViac informácií:\n  {{help}}",
     report: "{{header}}{{fields}}{{hints}}",
     unexpected: "Neočakávaná chyba pri overovaní údajov: {{error}}",
+  },
+  cli: {
+    vibe: {
+      errors: {
+        routeUnavailableOnServer:
+          "Nástroj {{toolName}} funguje iba v rozhraní vibe CLI. Tento server ho neponúka.",
+        executionFailed: "Spustenie zlyhalo",
+        unknownErrorDetail: "Vyskytla sa neznáma chyba: {{error}}",
+      },
+    },
   },
   shared: {
     permissions: {

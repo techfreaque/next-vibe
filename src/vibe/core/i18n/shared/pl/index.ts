@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  error: {
+    title: "Błąd",
+    message: "Wystąpił błąd. Proszę spróbować ponownie.",
+  },
   errorTypes: {
     too_many_requests: "Zbyt wiele żądań. Odczekaj chwilę i spróbuj ponownie.",
     auth_error: "Błąd uwierzytelniania",
@@ -87,6 +91,12 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    serverError: {
+      description: "Wystąpił błąd serwera. Proszę spróbować ponownie.",
+    },
+    validationFailed: {
+      description: "Walidacja nie powiodła się. Sprawdź swoje dane.",
+    },
     invalid_request_data: "Nieprawidłowe dane żądania",
     invalidLocaleDetail: 'Nieprawidłowy locale "{{locale}}"',
     invalidRequestDataDetail: "Nieprawidłowe dane żądania: {{error}}",
@@ -120,6 +130,16 @@ export const translations: typeof enTranslations = {
       "\n\nPrzykład:\n  {{example}}\n\nAlbo uruchom interaktywnie:\n  {{interactive}}\n\nWięcej informacji:\n  {{help}}",
     report: "{{header}}{{fields}}{{hints}}",
     unexpected: "Walidacja nieoczekiwanie nie powiodła się: {{error}}",
+  },
+  cli: {
+    vibe: {
+      errors: {
+        routeUnavailableOnServer:
+          "{{toolName}} działa tylko w vibe CLI. Ten serwer go nie udostępnia.",
+        executionFailed: "Wykonanie nie powiodło się",
+        unknownErrorDetail: "Wystąpił nieznany błąd: {{error}}",
+      },
+    },
   },
   shared: {
     permissions: {

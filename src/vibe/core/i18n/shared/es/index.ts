@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  error: {
+    title: "Error",
+    message: "Se produjo un error. Por favor, inténtalo de nuevo.",
+  },
   errorTypes: {
     too_many_requests:
       "Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.",
@@ -88,6 +92,13 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    serverError: {
+      description:
+        "Se produjo un error de servidor. Por favor, inténtalo de nuevo.",
+    },
+    validationFailed: {
+      description: "La validación falló. Por favor, compruebe su entrada.",
+    },
     invalid_request_data: "Datos de solicitud inválidos",
     // Detailed variants. The bare labels above and every `errorTypes.*` entry
     // double as generic, param-free banner text, so the cause gets its own key
@@ -129,6 +140,16 @@ export const translations: typeof enTranslations = {
      */
     report: "{{header}}{{fields}}{{hints}}",
     unexpected: "La validación falló inesperadamente: {{error}}",
+  },
+  cli: {
+    vibe: {
+      errors: {
+        routeUnavailableOnServer:
+          "{{toolName}} solo funciona en la CLI de vibe. Este servidor no lo ofrece.",
+        executionFailed: "La ejecución falló",
+        unknownErrorDetail: "Se produjo un error desconocido: {{error}}",
+      },
+    },
   },
   shared: {
     permissions: {

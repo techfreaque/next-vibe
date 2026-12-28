@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  error: {
+    title: "एरर",
+    message: "कुछ गड़बड़ हो गई। फिर से कोशिश करें।",
+  },
   errorTypes: {
     too_many_requests: "बहुत ज़्यादा अनुरोध। थोड़ी देर रुककर फिर कोशिश करें।",
     auth_error: "ऑथेंटिकेशन एरर",
@@ -86,6 +90,12 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    serverError: {
+      description: "सर्वर में गड़बड़ हुई। फिर से कोशिश करें।",
+    },
+    validationFailed: {
+      description: "वैलिडेशन फ़ेल हुआ। अपना इनपुट जाँचें।",
+    },
     invalid_request_data: "रिक्वेस्ट डेटा अमान्य है",
     invalidLocaleDetail: 'अमान्य लोकेल "{{locale}}"',
     invalidRequestDataDetail: "रिक्वेस्ट डेटा अमान्य है: {{error}}",
@@ -119,6 +129,16 @@ export const translations: typeof enTranslations = {
       "\n\nउदाहरण:\n  {{example}}\n\nया इंटरैक्टिव चलाएँ:\n  {{interactive}}\n\nऔर जानकारी:\n  {{help}}",
     report: "{{header}}{{fields}}{{hints}}",
     unexpected: "वैलिडेशन अनपेक्षित रूप से विफल रहा: {{error}}",
+  },
+  cli: {
+    vibe: {
+      errors: {
+        routeUnavailableOnServer:
+          "{{toolName}} सिर्फ़ vibe CLI में चलता है। यह सर्वर इसे नहीं देता।",
+        executionFailed: "एक्ज़िक्यूशन फ़ेल हुआ",
+        unknownErrorDetail: "एक अज्ञात एरर आया: {{error}}",
+      },
+    },
   },
   shared: {
     permissions: {
