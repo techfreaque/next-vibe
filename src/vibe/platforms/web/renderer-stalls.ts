@@ -73,6 +73,9 @@ interface RendererCpuSample {
   mainThreadUserCpuMs?: number;
   mainThreadSystemCpuMs?: number;
   hostCpuStealPct?: number;
+  /** Time the steal share was measured over; longer than the stall when the
+   * reading right before it was itself held up. */
+  hostCpuWindowMs?: number;
   /**
    * Guest CPU busy share (excluding idle, iowait and steal) and the most time
    * stolen from one vCPU in the window. A busy guest with the renderer
@@ -127,42 +130,55 @@ interface RendererCpuSample {
 
 interface RendererHostSteal {
   stallHostCpuStealPct: number;
-  stolenEstimateMs: number;
-  ownCpuEstimateMs: number;
+  stolenAtLeastMs: number;
+  ownThreadCpuMs: number;
 }
 
 /**
- * On guest kernels without paravirtual time accounting, CPU counters can
- * include time stolen by the hypervisor. Attribute a stall to host steal
- * only when the estimated stolen time accounts for at least as much as the
- * remaining renderer CPU.
+ * A stall belongs to the host only if its own row shows it: CPU was stolen
+ * during the stall, and the renderer thread ran for less than half of it.
+ * With either value missing it stays an unexplained stall. The steal window
+ * can start before the stall, so only what cannot have fallen outside counts.
+ * Guest kernels without paravirtual time accounting book stolen time as ours;
+ * such a stall also stays unexplained, because the row cannot tell them apart.
  */
 export function rendererStallHostSteal(
   stallMs: number,
   cpu: Pick<
     RendererCpuSample,
-    "hostCpuStealPct" | "mainThreadCpuMs" | "cpuUserMs" | "cpuSystemMs"
+    | "hostCpuStealPct"
+    | "hostCpuWindowMs"
+    | "mainThreadCpuMs"
+    | "mainThreadUserCpuMs"
+    | "mainThreadSystemCpuMs"
   >,
 ): RendererHostSteal | undefined {
-  const { hostCpuStealPct, mainThreadCpuMs, cpuUserMs, cpuSystemMs } = cpu;
+  const { hostCpuStealPct, hostCpuWindowMs } = cpu;
+  const ownThreadCpuMs =
+    cpu.mainThreadCpuMs ??
+    (cpu.mainThreadUserCpuMs === undefined ||
+    cpu.mainThreadSystemCpuMs === undefined
+      ? undefined
+      : cpu.mainThreadUserCpuMs + cpu.mainThreadSystemCpuMs);
   if (
     hostCpuStealPct === undefined ||
-    hostCpuStealPct < RENDERER_STEAL_MIN_PCT
+    hostCpuWindowMs === undefined ||
+    ownThreadCpuMs === undefined ||
+    ownThreadCpuMs >= stallMs / 2
   ) {
     return undefined;
   }
-  const stolenEstimateMs = Math.round((stallMs * hostCpuStealPct) / 100);
-  const ownCpuEstimateMs = Math.max(
-    0,
-    (mainThreadCpuMs ?? cpuUserMs + cpuSystemMs) - stolenEstimateMs,
+  const outsideMs = Math.max(0, hostCpuWindowMs - stallMs - TICK_MS);
+  const stolenAtLeastMs = Math.round(
+    (hostCpuWindowMs * hostCpuStealPct) / 100 - outsideMs,
   );
-  if (stolenEstimateMs < ownCpuEstimateMs) {
+  if (stolenAtLeastMs < (stallMs * RENDERER_STEAL_MIN_PCT) / 100) {
     return undefined;
   }
   return {
     stallHostCpuStealPct: hostCpuStealPct,
-    stolenEstimateMs,
-    ownCpuEstimateMs,
+    stolenAtLeastMs,
+    ownThreadCpuMs,
   };
 }
 
@@ -364,31 +380,53 @@ export function hostReclaimDelta(
   };
 }
 
+const LATEST_BEFORE_MS = 1_000;
+
 // Keep at most one read outstanding per procfs file. Only a completed
 // sample from the previous tick can bracket a stall with the recovery read.
-function sampleAtTick<T>(read: () => Promise<T | undefined>): {
+// Exposed for tests.
+export function sampleAtTick<T>(read: () => Promise<T | undefined>): {
   read: (tick: number) => Promise<T | undefined> | undefined;
+  /** A reading taken now, also when an older one is still on its way. */
+  readAfterPending: (tick: number) => Promise<T | undefined> | undefined;
   completedAt: (tick: number) => T | undefined;
+  /** The newest reading that was complete in its own tick, up to 1 s old. */
+  latestBefore: (tick: number) => { tick: number; value: T } | undefined;
 } {
-  let pending = false;
+  let pending: Promise<T | undefined> | undefined;
   let last:
     | { tick: number; completedAt: number; value: T | undefined }
     | undefined;
+  let inTime: { tick: number; value: T } | undefined;
+  const start = (tick: number): Promise<T | undefined> => {
+    pending = read().then((value) => {
+      last = { tick, completedAt: performance.now(), value };
+      if (value !== undefined && last.completedAt <= tick + TICK_MS) {
+        inTime = { tick, value };
+      }
+      pending = undefined;
+      return value;
+    });
+    return pending;
+  };
   return {
     read(tick) {
-      if (pending || process.platform !== "linux") {
+      return pending || process.platform !== "linux" ? undefined : start(tick);
+    },
+    readAfterPending(tick) {
+      if (process.platform !== "linux") {
         return undefined;
       }
-      pending = true;
-      return read().then((value) => {
-        last = { tick, completedAt: performance.now(), value };
-        pending = false;
-        return value;
-      });
+      return pending ? pending.then(() => pending ?? start(tick)) : start(tick);
     },
     completedAt(tick) {
       return last?.tick === tick && last.completedAt <= tick + TICK_MS
         ? last.value
+        : undefined;
+    },
+    latestBefore(tick) {
+      return inTime && tick - inTime.tick <= LATEST_BEFORE_MS
+        ? inTime
         : undefined;
     },
   };
@@ -519,7 +557,10 @@ export function startRendererStallMonitor(
     const threadCpu = process.threadCpuUsage?.();
     const threadCpuBefore = previousThreadCpu;
     const threadBefore = sampleThread.completedAt(previousTickAt);
-    const hostBefore = sampleHost.completedAt(previousTickAt);
+    // Steal also holds up the thread that reads the counters: at a full hour
+    // the reading before a stall was late, and five stalls of up to 2 s went
+    // out without their steal (prod dAGm0VOEIkoHEcuF, 2026-12-28).
+    const hostBefore = sampleHost.latestBefore(previousTickAt);
     const reclaimBefore = sampleReclaim.completedAt(previousTickAt);
     const thread = sampleThread.read(now);
     const host = sampleHost.read(now);
@@ -570,7 +611,9 @@ export function startRendererStallMonitor(
         recorded.cpu = cpu;
       }
       const threadAtRecovery = threadBefore ? thread : undefined;
-      const hostAtRecovery = hostBefore ? host : undefined;
+      const hostAtRecovery = hostBefore
+        ? (host ?? sampleHost.readAfterPending(now))
+        : undefined;
       const reclaimAtRecovery = reclaimBefore ? reclaim : undefined;
       const procfs =
         threadAtRecovery || hostAtRecovery || reclaimAtRecovery
@@ -586,10 +629,20 @@ export function startRendererStallMonitor(
               return Object.assign(cpu, {
                 mainThreadCpuMs: threadDelta?.stallThreadCpuMs,
                 mainThreadRunnableMs: threadDelta?.stallRunQueueMs,
-                hostCpuStealPct: hostCpuStealPercent(hostBefore, hostAfter),
-                hostGuestBusyPct: hostCpuWindow(hostBefore, hostAfter)
+                hostCpuStealPct: hostCpuStealPercent(
+                  hostBefore?.value,
+                  hostAfter,
+                ),
+                hostCpuWindowMs:
+                  hostBefore && hostAfter
+                    ? Math.round(now - hostBefore.tick)
+                    : undefined,
+                hostGuestBusyPct: hostCpuWindow(hostBefore?.value, hostAfter)
                   ?.guestBusyPct,
-                hostPeakVcpuStealMs: peakVcpuStealMs(hostBefore, hostAfter),
+                hostPeakVcpuStealMs: peakVcpuStealMs(
+                  hostBefore?.value,
+                  hostAfter,
+                ),
                 ...hostReclaimDelta(reclaimBefore, reclaimAfter),
               });
             })

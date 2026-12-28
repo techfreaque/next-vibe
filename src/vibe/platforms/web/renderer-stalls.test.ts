@@ -10,6 +10,7 @@ import {
   rendererStallReport,
   rendererStallsBetween,
   resetRendererStallsForTests,
+  sampleAtTick,
   startRendererStallMonitor,
   summarizeGcBetween,
 } from "./renderer-stalls";
@@ -19,28 +20,64 @@ describe("renderer stalls", () => {
     resetRendererStallsForTests();
   });
 
-  it("attributes a stall to the host when estimated steal outweighs renderer CPU", () => {
-    expect(
-      rendererStallHostSteal(2268, {
-        hostCpuStealPct: 40,
-        mainThreadCpuMs: 1528,
-        cpuUserMs: 2353,
-        cpuSystemMs: 409,
-      }),
-    ).toEqual({
-      stallHostCpuStealPct: 40,
-      stolenEstimateMs: 907,
-      ownCpuEstimateMs: 621,
+  // Prod S1 2026-12-28 04:00:04 (dAGm0VOEIkoHEcuF), with the steal its row lost.
+  const stolen = {
+    hostCpuStealPct: 71,
+    hostCpuWindowMs: 1770,
+    mainThreadUserCpuMs: 422,
+    mainThreadSystemCpuMs: 71,
+  };
+
+  it("gives a stall to the host when CPU was stolen and the renderer hardly ran", () => {
+    expect(rendererStallHostSteal(1670, stolen)).toEqual({
+      stallHostCpuStealPct: 71,
+      stolenAtLeastMs: 1257,
+      ownThreadCpuMs: 493,
     });
+  });
+
+  it("keeps a stall unexplained when the renderer was busy for most of it", () => {
+    // S2 06:00:05: 814 of 1,074 ms on the thread at 65% steal.
+    expect(
+      rendererStallReport(1074, true, {
+        hostCpuStealPct: 65,
+        hostCpuWindowMs: 1174,
+        mainThreadCpuMs: 814,
+      }),
+    ).toEqual({ kind: "readiness-missed" });
+    expect(
+      rendererStallHostSteal(1670, { ...stolen, mainThreadCpuMs: 835 }),
+    ).toBeUndefined();
+  });
+
+  it("keeps a stall unexplained when a value is missing", () => {
+    for (const missing of [
+      "hostCpuStealPct",
+      "hostCpuWindowMs",
+      "mainThreadUserCpuMs",
+    ] as const) {
+      expect(
+        rendererStallReport(1670, true, { ...stolen, [missing]: undefined }),
+      ).toEqual({ kind: "readiness-missed" });
+    }
+  });
+
+  it("does not count steal that can have ended before the stall", () => {
+    const early = { ...stolen, hostCpuWindowMs: 1900, mainThreadCpuMs: 200 };
+    expect(
+      rendererStallHostSteal(800, { ...early, hostCpuStealPct: 55 }),
+    ).toBeUndefined();
+    expect(
+      rendererStallHostSteal(800, { ...early, hostCpuStealPct: 80 }),
+    ).toMatchObject({ stolenAtLeastMs: 520 });
   });
 
   it("stores an admitted pause that outlasts the edge readiness probe", () => {
     // Prod S1 2026-12-26 20:04:22: 853 ms, 5% steal, 89% main-thread CPU.
     const busy = {
       hostCpuStealPct: 5,
+      hostCpuWindowMs: 953,
       mainThreadCpuMs: 760,
-      cpuUserMs: 1700,
-      cpuSystemMs: 90,
     };
     expect(rendererStallReport(853, true, busy)).toEqual({
       kind: "readiness-missed",
@@ -61,9 +98,6 @@ describe("renderer stalls", () => {
     expect(rendererStallReport(2000, false, busy)).toEqual({
       kind: "stalled-during-boot",
     });
-    expect(
-      rendererStallReport(900, true, { ...busy, hostCpuStealPct: 77 }),
-    ).toMatchObject({ kind: "host-steal" });
   });
 
   it("keeps the deadline equal to the edge probe's own", async () => {
@@ -74,33 +108,9 @@ describe("renderer stalls", () => {
   });
 
   it("requires strong steal evidence even when the renderer used little CPU", () => {
-    const cpu = { mainThreadCpuMs: 550, cpuUserMs: 800, cpuSystemMs: 100 };
-    expect(rendererStallHostSteal(2300, cpu)).toBeUndefined();
+    const cpu = { hostCpuWindowMs: 2400, mainThreadCpuMs: 550 };
     expect(
       rendererStallHostSteal(2300, { ...cpu, hostCpuStealPct: 13 }),
-    ).toBeUndefined();
-  });
-
-  it("keeps the deploy contention stall as an error", () => {
-    expect(
-      rendererStallHostSteal(9574, {
-        hostCpuStealPct: 13,
-        mainThreadCpuMs: 4820,
-        cpuUserMs: 1,
-        cpuSystemMs: 4824,
-      }),
-    ).toBeUndefined();
-  });
-
-  it("uses process CPU without schedstat and keeps CPU-heavy stalls as errors", () => {
-    const cpu = { hostCpuStealPct: 30, cpuUserMs: 1000, cpuSystemMs: 200 };
-    expect(rendererStallHostSteal(2000, cpu)).toEqual({
-      stallHostCpuStealPct: 30,
-      stolenEstimateMs: 600,
-      ownCpuEstimateMs: 600,
-    });
-    expect(
-      rendererStallHostSteal(2000, { ...cpu, cpuSystemMs: 201 }),
     ).toBeUndefined();
   });
 
@@ -244,6 +254,31 @@ describe("renderer stalls", () => {
       jest.useRealTimers();
     }
   });
+
+  it.skipIf(process.platform !== "linux")(
+    "measures a stall from the last reading that was in time when the next one was held up",
+    async () => {
+      const monotonic = spyOn(performance, "now").mockReturnValue(10);
+      const held = Promise.withResolvers<number>();
+      const readings = [Promise.resolve(1), held.promise, Promise.resolve(3)];
+      const sample = sampleAtTick(() => readings.shift() ?? held.promise);
+      try {
+        await sample.read(0);
+        void sample.read(100);
+        monotonic.mockReturnValue(1_900);
+        // The tick after the stall: the reading of tick 100 is still on its way.
+        expect(sample.completedAt(100)).toBeUndefined();
+        expect(sample.latestBefore(100)).toEqual({ tick: 0, value: 1 });
+        expect(sample.read(1_900)).toBeUndefined();
+        const after = sample.readAfterPending(1_900);
+        held.resolve(2);
+        expect(await after).toBe(3);
+        expect(sample.latestBefore(5_000)).toBeUndefined();
+      } finally {
+        monotonic.mockRestore();
+      }
+    },
+  );
 
   it("keeps the latest eight stalls", () => {
     for (let i = 0; i < 10; i++) {

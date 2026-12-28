@@ -327,6 +327,7 @@ export async function register(): Promise<void> {
       { isRendererAdmitted },
       { rendererWarmupDuring },
       { PhaseProfiler, describeStallProfile, stallTimerOccurrence },
+      { codeAtBuiltFrames },
       { readHostContainerCpu },
       { HOST_CPU_STEAL_VENDOR_WARNING },
       { loggerEnv },
@@ -338,6 +339,7 @@ export async function register(): Promise<void> {
       import("@/vibe/platforms/web/renderer-admission"),
       import("@/vibe/platforms/web/start/renderer-listeners"),
       import("@/vibe/tasks/watchdog/phase-profiler"),
+      import("@/vibe/tasks/watchdog/frame-code"),
       import("@/vibe/platforms/web/start/event-loop-scheduler"),
       import("@/vibe/logger/host-cpu-steal"),
       import("@/vibe/logger/env"),
@@ -387,11 +389,19 @@ export async function register(): Promise<void> {
             ),
             procfs,
           ]);
+          const frames = [
+            profile?.timerStallAlignment?.hotFrames,
+            profile?.timerStallHotStacks,
+            profile?.profiledHotFrames,
+          ]
+            .filter(Boolean)
+            .join("; ");
           const profiled = {
             ...details,
             ...cpu,
             hostContainerCpu,
             ...profile,
+            hotFrameCode: await codeAtBuiltFrames(frames, 4),
           };
           // Only a stall after `vibe start` opened the public proxy held user
           // requests. Before that (boot, warm-up) the node was not admitted.
@@ -415,6 +425,7 @@ export async function register(): Promise<void> {
               hostCpuStealPct: cpu.hostCpuStealPct ?? null,
               profileEvidence: profile?.profileEvidence ?? null,
               hotFrames: profile?.profiledHotFrames ?? null,
+              hotFrameCode: (await codeAtBuiltFrames(frames, 1)) ?? null,
               ...stallTimerOccurrence(profile),
             },
           };
