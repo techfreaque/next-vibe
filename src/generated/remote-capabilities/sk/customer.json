@@ -331,7 +331,7 @@
         },
         "acquisitionCost": {
           "type": "text",
-          "label": "Obstarávacia cena",
+          "label": "Kúpna cena bez DPH",
           "schema": {
             "def": {
               "type": "string"
@@ -345,7 +345,7 @@
         },
         "currency": {
           "type": "text",
-          "label": "Kód meny",
+          "label": "Mena",
           "schema": {
             "def": {
               "type": "string"
@@ -359,7 +359,7 @@
         },
         "acquiredOn": {
           "type": "text",
-          "label": "Dátum obstarania",
+          "label": "Kúpené dňa",
           "schema": {
             "def": {
               "type": "string",
@@ -1045,7 +1045,7 @@
         "acquisitionCost": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Obstarávacia cena",
+          "label": "Kúpna cena bez DPH",
           "description": "Použite bodku a najviac štyri desatinné miesta.",
           "schema": {
             "def": {
@@ -1077,9 +1077,8 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Kód meny",
-          "description": "Zadajte trojpísmenový kód meny, napríklad EUR.",
+          "fieldType": "currency_select",
+          "label": "Mena",
           "schema": {
             "def": {
               "type": "optional",
@@ -1112,7 +1111,7 @@
         "acquiredOn": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dátum obstarania",
+          "label": "Kúpené dňa",
           "schema": {
             "def": {
               "type": "optional",
@@ -1330,9 +1329,9 @@
   },
   {
     "toolName": "assets-create",
-    "title": "Evidovať obstaranie",
-    "titleShort": "Evidovať obstaranie",
-    "description": "Zadajte obstarávaciu cenu a prideľte majetku inventárne číslo v rámci firmy.",
+    "title": "Pridať dlhodobý majetok",
+    "titleShort": "Pridať dlhodobý majetok",
+    "description": "Zaznamenajte, čo firma kúpila na roky: cenu, miesto, zodpovednú osobu a neskôr odpisy.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1427,7 +1426,7 @@
         "acquisitionCost": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Obstarávacia cena",
+          "label": "Kúpna cena bez DPH",
           "description": "Použite bodku a najviac štyri desatinné miesta.",
           "schema": {
             "def": {
@@ -1453,9 +1452,8 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Kód meny",
-          "description": "Zadajte trojpísmenový kód meny, napríklad EUR.",
+          "fieldType": "currency_select",
+          "label": "Mena",
           "schema": {
             "def": {
               "type": "string",
@@ -1482,7 +1480,7 @@
         "acquiredOn": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dátum obstarania",
+          "label": "Kúpené dňa",
           "schema": {
             "def": {
               "type": "string",
@@ -1598,7 +1596,7 @@
         "eventType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Udalosť životného cyklu",
+          "label": "Čo sa stalo",
           "includeInCacheKey": true,
           "options": [
             {
@@ -2515,9 +2513,9 @@
   },
   {
     "toolName": "assets-lifecycle-post",
-    "title": "Zaúčtovať udalosť životného cyklu majetku",
-    "titleShort": "Zaúčtovať udalosť",
-    "description": "Atomický vyrovnaný zápis do hlavnej knihy pre obstaranie, technické zhodnotenie, predaj alebo likvidáciu.",
+    "title": "Zaúčtovať kúpu, predaj alebo vyradenie majetku",
+    "titleShort": "Zaúčtovať majetok",
+    "description": "Zapíše do vašich kníh kúpu, zhodnotenie, predaj alebo likvidáciu dlhodobého majetku.",
     "fields": {
       "usage": {
         "request": "data",
@@ -2567,7 +2565,7 @@
         "eventType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Udalosť životného cyklu",
+          "label": "Čo sa stalo",
           "options": [
             {
               "value": "ACQUISITION_POST",
@@ -2624,7 +2622,7 @@
         "eventDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dátum udalosti",
+          "label": "Dátum",
           "schema": {
             "def": {
               "type": "string",
@@ -2753,7 +2751,7 @@
         "assetAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Účet dlhodobého majetku",
+          "label": "Účet majetku",
           "schema": {
             "def": {
               "type": "string",
@@ -2772,7 +2770,7 @@
         "clearingAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Účet obstarania / zúčtovania",
+          "label": "Zaplatené z",
           "schema": {
             "def": {
               "type": "optional",
@@ -2822,7 +2820,7 @@
         "receivableOrClearingAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Účet pohľadávky / zúčtovania",
+          "label": "Peniaze prijaté na",
           "schema": {
             "def": {
               "type": "optional",
@@ -2847,7 +2845,7 @@
         "disposalGainAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Účet výnosu z predaja",
+          "label": "Účet pre zisk",
           "schema": {
             "def": {
               "type": "optional",
@@ -2872,7 +2870,7 @@
         "disposalLossAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Účet straty / zostatkovej ceny",
+          "label": "Účet pre stratu",
           "schema": {
             "def": {
               "type": "optional",
@@ -3018,7 +3016,7 @@
         },
         "eventTypeOut": {
           "type": "text",
-          "label": "Udalosť životného cyklu",
+          "label": "Čo sa stalo",
           "schema": {
             "def": {
               "type": "enum",
@@ -3053,7 +3051,7 @@
         },
         "eventDateOut": {
           "type": "text",
-          "label": "Dátum udalosti",
+          "label": "Dátum",
           "schema": {
             "def": {
               "type": "string"
@@ -3813,7 +3811,7 @@
               },
               "acquisitionCost": {
                 "type": "text",
-                "label": "Obstarávacia cena",
+                "label": "Kúpna cena bez DPH",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -3827,7 +3825,7 @@
               },
               "currency": {
                 "type": "text",
-                "label": "Kód meny",
+                "label": "Mena",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -3841,7 +3839,7 @@
               },
               "acquiredOn": {
                 "type": "text",
-                "label": "Dátum obstarania",
+                "label": "Kúpené dňa",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -3974,7 +3972,7 @@
         },
         "costTotals": {
           "type": "text",
-          "label": "Obstarávacia cena",
+          "label": "Kúpna cena bez DPH",
           "hidden": true,
           "schema": {
             "def": {
@@ -7321,7 +7319,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "schema": {
             "def": {
@@ -146770,7 +146768,7 @@
         },
         "bookedCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena zaúčtovania",
           "schema": {
             "def": {
@@ -146786,7 +146784,7 @@
         },
         "foreignCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena faktúry pre kurzové rozdiely",
           "schema": {
             "def": {
@@ -147303,9 +147301,9 @@
   },
   {
     "toolName": "finance-budgets-manage",
-    "title": "Ročné a mesačné rozpočty",
+    "title": "Rozpočty",
     "titleShort": "Rozpočty",
-    "description": "Definujte ročné a mesačné rozpočty spoločnosti podľa účtov hlavnej knihy s voliteľným strediskom.",
+    "description": "Koľko plánujete za rok zarobiť a minúť.",
     "fields": {
       "usage": {
         "request": "data",
@@ -147344,7 +147342,7 @@
           "type": "form_field",
           "fieldType": "number",
           "includeInCacheKey": true,
-          "label": "Fiškálny rok",
+          "label": "Rok",
           "schema": {
             "def": {
               "type": "optional",
@@ -147452,6 +147450,45 @@
           },
           "schemaType": "primitive"
         },
+        "planYear": {
+          "type": "form_field",
+          "fieldType": "number",
+          "includeInCacheKey": true,
+          "label": "Rok plánovania",
+          "description": "Vypíše aj účty na plánovanie so zápismi z predošlého roka.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "reportCompanyId": {
           "type": "text",
           "label": "Spoločnosť",
@@ -147494,6 +147531,171 @@
               "type": "boolean"
             },
             "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "planCurrency": {
+          "type": "text",
+          "label": "Mena",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "planAccounts": {
+          "type": "text",
+          "label": "Rok plánovania",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "accountId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "code": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "name": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "accountType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "REVENUE": "REVENUE",
+                          "EXPENSE": "EXPENSE"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "REVENUE": "REVENUE",
+                        "EXPENSE": "EXPENSE"
+                      },
+                      "options": ["REVENUE", "EXPENSE"]
+                    },
+                    "lastYear": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "checks": [{}]
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "accountId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "code": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "name": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "accountType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "REVENUE": "REVENUE",
+                        "EXPENSE": "EXPENSE"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "REVENUE": "REVENUE",
+                      "EXPENSE": "EXPENSE"
+                    },
+                    "options": ["REVENUE", "EXPENSE"]
+                  },
+                  "lastYear": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "checks": [{}]
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                }
+              },
+              "type": "object"
+            }
           },
           "usage": {
             "response": true
@@ -148082,9 +148284,9 @@
   },
   {
     "toolName": "finance-budgets-save",
-    "title": "Uložiť rozpočet",
-    "titleShort": "Uložiť rozpočet",
-    "description": "Vytvárajte alebo upravujte rozpočty, mesačné plány a stavy rozpočtu.",
+    "title": "Rozpočet",
+    "titleShort": "Rozpočet",
+    "description": "Naplánujte príjmy a náklady podľa účtov.",
     "fields": {
       "usage": {
         "request": "data",
@@ -148197,8 +148399,8 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Názov rozpočtu",
-          "placeholder": "napr. Prevádzkový rozpočet 2026",
+          "label": "Názov",
+          "placeholder": "napr. Rozpočet 2027",
           "schema": {
             "def": {
               "type": "optional",
@@ -148220,7 +148422,7 @@
         "fiscalYear": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Fiškálny rok",
+          "label": "Rok",
           "schema": {
             "def": {
               "type": "optional",
@@ -148256,7 +148458,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "placeholder": "EUR",
           "schema": {
@@ -148326,7 +148528,7 @@
         "dimensionId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nákladové stredisko / dimenzia",
+          "label": "Platí pre",
           "schema": {
             "def": {
               "type": "optional",
@@ -148953,9 +149155,9 @@
   },
   {
     "toolName": "finance-budget-variance",
-    "title": "Plnenie rozpočtu a odchýlky",
-    "titleShort": "Odchýlky rozpočtu",
-    "description": "Porovnajte rozpočtové ciele so zaúčtovanou skutočnosťou v hlavnej knihe a sledujte prekročené náklady či výpadky výnosov.",
+    "title": "Rozpočet a skutočnosť",
+    "titleShort": "Rozpočet a skutočnosť",
+    "description": "Kde ste nad plánom alebo pod ním.",
     "fields": {
       "usage": {
         "request": "data",
@@ -149165,7 +149367,7 @@
         },
         "budgetName": {
           "type": "text",
-          "label": "Názov rozpočtu",
+          "label": "Názov",
           "schema": {
             "def": {
               "type": "nullable",
@@ -149185,7 +149387,7 @@
         },
         "fiscalYear": {
           "type": "text",
-          "label": "Fiškálny rok",
+          "label": "Rok",
           "schema": {
             "def": {
               "type": "nullable",
@@ -149249,7 +149451,7 @@
         },
         "dimensionId": {
           "type": "text",
-          "label": "Nákladové stredisko / dimenzia",
+          "label": "Platí pre",
           "schema": {
             "def": {
               "type": "nullable",
@@ -149273,7 +149475,7 @@
         },
         "dimensionCode": {
           "type": "text",
-          "label": "Nákladové stredisko / dimenzia",
+          "label": "Platí pre",
           "schema": {
             "def": {
               "type": "nullable",
@@ -149293,7 +149495,7 @@
         },
         "dimensionName": {
           "type": "text",
-          "label": "Nákladové stredisko / dimenzia",
+          "label": "Platí pre",
           "schema": {
             "def": {
               "type": "nullable",
@@ -149449,7 +149651,7 @@
         },
         "revenueVariance": {
           "type": "text",
-          "label": "Odchýlka výnosov",
+          "label": "Príjmy oproti plánu",
           "schema": {
             "def": {
               "type": "number",
@@ -149519,7 +149721,7 @@
         },
         "expenseVariance": {
           "type": "text",
-          "label": "Odchýlka nákladov",
+          "label": "Náklady oproti plánu",
           "schema": {
             "def": {
               "type": "number",
@@ -149589,7 +149791,7 @@
         },
         "netProfitVariance": {
           "type": "text",
-          "label": "Odchýlka čistého zisku",
+          "label": "Zisk oproti plánu",
           "schema": {
             "def": {
               "type": "number",
@@ -150295,7 +150497,7 @@
     "toolName": "cash-book",
     "title": "Pokladničná kniha",
     "titleShort": "Pokladničná kniha",
-    "description": "Sledujte stav hotovosti a číslované doklady podľa pokladnice a meny.",
+    "description": "Hotovosť v pokladni s každým príjmom a výdajom.",
     "fields": {
       "usage": {
         "request": "data",
@@ -150326,7 +150528,7 @@
         "deskId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Kód pokladnice",
+          "label": "Krátky názov pokladne",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -150407,7 +150609,7 @@
         },
         "selectedDeskId": {
           "type": "text",
-          "label": "Kód pokladnice",
+          "label": "Krátky názov pokladne",
           "schema": {
             "def": {
               "type": "nullable",
@@ -150440,7 +150642,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Kód pokladnice",
+                "label": "Krátky názov pokladne",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -150458,7 +150660,7 @@
               },
               "code": {
                 "type": "text",
-                "label": "Kód pokladnice",
+                "label": "Krátky názov pokladne",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150545,7 +150747,7 @@
               },
               "evidence": {
                 "type": "text",
-                "label": "Odkaz na podklad",
+                "label": "Číslo dokladu",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150767,7 +150969,7 @@
               },
               "bookedOn": {
                 "type": "text",
-                "label": "Dátum pohybu alebo otvorenia",
+                "label": "Dátum",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -150832,7 +151034,7 @@
               },
               "reason": {
                 "type": "text",
-                "label": "Účel platby",
+                "label": "Za čo",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150846,7 +151048,7 @@
               },
               "counterparty": {
                 "type": "text",
-                "label": "Platiteľ alebo príjemca",
+                "label": "Od koho alebo komu",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150860,7 +151062,7 @@
               },
               "counterAccountCode": {
                 "type": "text",
-                "label": "Protiúčet",
+                "label": "Zaúčtovať na",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150874,7 +151076,7 @@
               },
               "evidence": {
                 "type": "text",
-                "label": "Odkaz na podklad",
+                "label": "Číslo dokladu",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150888,7 +151090,7 @@
               },
               "relationship": {
                 "type": "text",
-                "label": "Označenie právneho vzťahu",
+                "label": "Zmluva alebo objednávka",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150922,7 +151124,7 @@
               },
               "relationshipTotalEur": {
                 "type": "text",
-                "label": "Celková suma z právneho vzťahu (EUR)",
+                "label": "Dohodnutá celková suma (EUR)",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -151265,7 +151467,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "description": "Jedna reportovacia mena (rôzne meny sa nikdy nemiešajú)",
           "placeholder": "Predvolená mena",
@@ -153792,8 +153994,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
+          "placeholder": "Mena firmy",
           "description": "Nechajte prázdne pre menu firmy.",
           "schema": {
             "def": {
@@ -153815,7 +154018,7 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Nákladové stredisko alebo projekt",
           "description": "Len zápisy priradené tejto dimenzii, vážené ich podielom.",
           "schema": {
@@ -153834,6 +154037,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -154564,8 +154768,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
+          "placeholder": "Mena firmy",
           "description": "Nechajte prázdne pre menu firmy.",
           "schema": {
             "def": {
@@ -154587,7 +154792,7 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Nákladové stredisko alebo projekt",
           "description": "Len zápisy priradené tejto dimenzii, vážené ich podielom.",
           "schema": {
@@ -154606,6 +154811,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -157689,9 +157895,9 @@
   },
   {
     "toolName": "finance-payroll-import-post",
-    "title": "Zaúčtovanie miezd",
+    "title": "Zaúčtovať mzdy",
     "titleShort": "Zaúčtovať mzdy",
-    "description": "Zaúčtujte odsúhlasenú mzdovú dávku jedným vyrovnaným dokladom do hlavnej knihy alebo stornujte zaúčtovanú dávku.",
+    "description": "Jeden zápis za celé mzdy. Dá sa zrušiť.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -157723,7 +157929,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Akcia",
+          "label": "Čo chcete urobiť?",
           "description": "Zaúčtovať dávku do hlavnej knihy alebo ju stornovať.",
           "options": [
             {
@@ -157788,8 +157994,8 @@
         "reversalDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dátum storna",
-          "description": "Predvolene deň výplaty. Musí byť v ten deň alebo neskôr a v otvorenom období.",
+          "label": "Zrušiť k dátumu",
+          "description": "Prázdne znamená deň výplaty.",
           "placeholder": "2026-02-10",
           "schema": {
             "def": {
@@ -157812,8 +158018,8 @@
         "reversalReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Dôvod storna",
-          "description": "Voliteľná poznámka k stornu.",
+          "label": "Prečo?",
+          "description": "Zostane pri zápise.",
           "placeholder": "Chybné spracovanie miezd",
           "schema": {
             "def": {
@@ -157908,7 +158114,7 @@
         },
         "totalGrossCents": {
           "type": "text",
-          "label": "Hrubé mzdy",
+          "label": "Hrubé",
           "schema": {
             "def": {
               "type": "number",
@@ -157936,7 +158142,7 @@
         },
         "totalNetPayableCents": {
           "type": "text",
-          "label": "Čisté mzdy na výplatu",
+          "label": "Čisté",
           "schema": {
             "def": {
               "type": "number",
@@ -158240,9 +158446,9 @@
   },
   {
     "toolName": "finance-payroll-import",
-    "title": "Import mzdového dokladu",
-    "titleShort": "Importovať mzdy",
-    "description": "Vložte alebo nahrajte mzdový doklad. Sumy sa prevedú presne na centy a každý riadok aj súčet dávky sa overia mzdovým vzorcom.",
+    "title": "Načítať mzdy",
+    "titleShort": "Načítať mzdy",
+    "description": "Nahrajte súbor z mzdového programu alebo prepíšte sumy z výplatných pások. Zatiaľ sa nič neúčtuje.",
     "fields": {
       "usage": {
         "request": "data",
@@ -158273,8 +158479,8 @@
         "sourceFormat": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Formát",
-          "description": "Formát mzdových údajov.",
+          "label": "Ako to zadáte?",
+          "description": "Nahrajte alebo vložte súbor, alebo sumy napíšte ručne.",
           "options": [
             {
               "value": "CSV_STANDARD",
@@ -158320,8 +158526,8 @@
         "payrollPeriod": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Mzdové obdobie",
-          "description": "Mesiac miezd vo formáte RRRR-MM.",
+          "label": "Mzdový mesiac",
+          "description": "Mesiac, za ktorý sa mzda vypláca.",
           "placeholder": "2026-01",
           "schema": {
             "def": {
@@ -158339,7 +158545,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Deň výplaty",
-          "description": "Dátum zaúčtovania dokladu vo formáte RRRR-MM-DD.",
+          "description": "Mzdy sa zaúčtujú v tento deň.",
           "placeholder": "2026-02-10",
           "schema": {
             "def": {
@@ -158355,9 +158561,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
-          "description": "Trojpísmenový kód meny ISO. Predvolene mena firmy.",
+          "description": "Len ak to nie je mena firmy.",
           "placeholder": "EUR",
           "schema": {
             "def": {
@@ -158380,8 +158586,8 @@
         "sourceFileName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Názov zdrojového súboru",
-          "description": "Voliteľný názov exportovaného mzdového súboru.",
+          "label": "Názov súboru",
+          "description": "Aby ste súbor neskôr našli.",
           "placeholder": "mzdy-2026-01.csv",
           "schema": {
             "def": {
@@ -158404,8 +158610,8 @@
         "rawPayload": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Mzdové údaje",
-          "description": "Text CSV alebo JSON presne tak, ako ho exportoval mzdový program.",
+          "label": "Alebo vložte obsah sem",
+          "description": "Presne tak, ako ho vytvoril mzdový program.",
           "placeholder": "employeeRef,costCentreCode,gross,...",
           "schema": {
             "def": {
@@ -158641,7 +158847,7 @@
         },
         "totalGrossCents": {
           "type": "text",
-          "label": "Hrubé mzdy",
+          "label": "Hrubé",
           "schema": {
             "def": {
               "type": "number",
@@ -158837,7 +159043,7 @@
         },
         "totalNetPayableCents": {
           "type": "text",
-          "label": "Čisté mzdy na výplatu",
+          "label": "Čisté",
           "schema": {
             "def": {
               "type": "number",
@@ -159004,9 +159210,9 @@
   },
   {
     "toolName": "finance-payroll-import-list",
-    "title": "Import miezd z externého programu",
-    "titleShort": "Import miezd",
-    "description": "Importujte mzdové doklady z mzdového programu, odsúhlaste ich na cent a zaúčtujte jedným vyrovnaným dokladom do hlavnej knihy.",
+    "title": "Mzdy",
+    "titleShort": "Mzdy",
+    "description": "Načítajte mesačné mzdy a zaúčtujte ich jedným zápisom.",
     "fields": {
       "usage": {
         "request": "data",
@@ -159819,7 +160025,7 @@
               },
               "totalGrossCents": {
                 "type": "text",
-                "label": "Hrubé mzdy",
+                "label": "Hrubé",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -160015,7 +160221,7 @@
               },
               "totalNetPayableCents": {
                 "type": "text",
-                "label": "Čisté mzdy na výplatu",
+                "label": "Čisté",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -160466,9 +160672,9 @@
   },
   {
     "toolName": "finance-payroll-mapping-save",
-    "title": "Priradenie mzdových účtov",
+    "title": "Mzdové účty",
     "titleShort": "Mzdové účty",
-    "description": "Vyberte účty hlavnej knihy, na ktoré sa zaúčtuje mzdová dávka.",
+    "description": "Raz určte, na ktorý účet pôjde každá časť miezd.",
     "fields": {
       "usage": {
         "request": "data",
@@ -160801,8 +161007,9 @@
         },
         "priceCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena ceny",
+          "placeholder": "Mena firmy",
           "description": "Prázdne: mena firmy.",
           "schema": {
             "def": {
@@ -163009,7 +163216,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "schema": {
             "def": {
@@ -164769,7 +164976,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "schema": {
             "def": {
@@ -169073,9 +169280,9 @@
   },
   {
     "toolName": "treasury-debt-post-instalment",
-    "title": "Zaúčtovať splátku do hlavnej knihy",
+    "title": "Zaúčtovať splátku",
     "titleShort": "Zaúčtovať splátku",
-    "description": "Atomicky zaúčtuje naplánovanú splátku do hlavnej knihy (MD Záväzok + MD Úrokový náklad / D Banka alebo Záväzky).",
+    "description": "Zaúčtuje istinu, úroky aj platbu z banky v jednom kroku.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -169186,7 +169393,7 @@
         "postingDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dátum zaúčtovania",
+          "label": "Zaplatené dňa",
           "placeholder": "2026-02-01",
           "schema": {
             "def": {
@@ -169209,7 +169416,7 @@
         "liabilityAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Účet záväzku istiny",
+          "label": "Účet úveru",
           "schema": {
             "def": {
               "type": "optional",
@@ -169234,7 +169441,7 @@
         "interestExpenseAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Účet úrokových nákladov",
+          "label": "Účet úrokov",
           "schema": {
             "def": {
               "type": "optional",
@@ -169259,7 +169466,7 @@
         "cashAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Účet banky / záväzkov",
+          "label": "Platené z",
           "schema": {
             "def": {
               "type": "optional",
@@ -169284,7 +169491,7 @@
         "exchangeRate": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Výmenný kurz (do funkčnej meny)",
+          "label": "Kurz",
           "placeholder": "1.0000",
           "schema": {
             "def": {
@@ -169327,7 +169534,7 @@
         },
         "facilityNumber": {
           "type": "text",
-          "label": "Číslo zmluvy",
+          "label": "Číslo",
           "schema": {
             "def": {
               "type": "string"
@@ -169427,7 +169634,7 @@
         },
         "postingDateOut": {
           "type": "text",
-          "label": "Dátum zaúčtovania",
+          "label": "Zaplatené dňa",
           "schema": {
             "def": {
               "type": "string"
@@ -169483,7 +169690,7 @@
         },
         "totalPayment": {
           "type": "text",
-          "label": "Celková splátka",
+          "label": "Platíte",
           "schema": {
             "def": {
               "type": "string"
@@ -169583,9 +169790,9 @@
   },
   {
     "toolName": "treasury-debt-create",
-    "title": "Vytvoriť splátkový kalendár úveru alebo lízingu",
-    "titleShort": "Nový úver / lízing",
-    "description": "Nastavte úver alebo lízing s presným centovým splátkovým kalendárom (anuitným, lineárnym alebo úrokovým).",
+    "title": "Nový úver alebo leasing",
+    "titleShort": "Nový úver alebo leasing",
+    "description": "Zadajte podmienky zo zmluvy. Každú splátku uvidíte ešte pred uložením.",
     "fields": {
       "usage": {
         "request": "data",
@@ -169615,7 +169822,7 @@
         "facilityType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Typ zmluvy",
+          "label": "Druh",
           "options": [
             {
               "value": "BANK_LOAN",
@@ -169672,7 +169879,7 @@
         "amortizationMethod": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Metóda splácania",
+          "label": "Ako splácate?",
           "options": [
             {
               "value": "ANNUITY",
@@ -169718,7 +169925,7 @@
         "dayCountBasis": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Konvencia počtu dní",
+          "label": "Úrokové dni",
           "options": [
             {
               "value": "30_360",
@@ -169764,7 +169971,7 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Názov zmluvy",
+          "label": "Názov",
           "placeholder": "napr. Prevádzkový úver 2026",
           "schema": {
             "def": {
@@ -169781,7 +169988,7 @@
         "lenderName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Veriteľ / prenajímateľ",
+          "label": "Banka alebo leasingová spoločnosť",
           "placeholder": "napr. Tatra banka / Erste Leasing",
           "schema": {
             "def": {
@@ -169797,7 +170004,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "placeholder": "EUR",
           "schema": {
@@ -169821,7 +170028,7 @@
         "principalAmount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Istina",
+          "label": "Suma",
           "schema": {
             "def": {
               "type": "number",
@@ -169839,7 +170046,7 @@
         "annualInterestRatePercent": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Ročná úroková sadzba (%)",
+          "label": "Úrok ročne (%)",
           "schema": {
             "def": {
               "type": "default",
@@ -169880,7 +170087,7 @@
         "termMonths": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Doba splácania (mesiace)",
+          "label": "Počet mesiacov",
           "schema": {
             "def": {
               "type": "number",
@@ -169911,7 +170118,7 @@
         "residualValue": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Zostatková hodnota / posledná splátka",
+          "label": "Posledná splátka na konci",
           "schema": {
             "def": {
               "type": "default",
@@ -169935,7 +170142,7 @@
         "liabilityAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Účet záväzku istiny",
+          "label": "Účet úveru",
           "schema": {
             "def": {
               "type": "optional",
@@ -169960,7 +170167,7 @@
         "interestExpenseAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Účet úrokových nákladov",
+          "label": "Účet úrokov",
           "schema": {
             "def": {
               "type": "optional",
@@ -169985,7 +170192,7 @@
         "cashAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Účet banky / záväzkov",
+          "label": "Platené z",
           "schema": {
             "def": {
               "type": "optional",
@@ -170088,7 +170295,7 @@
         },
         "facilityNumber": {
           "type": "text",
-          "label": "Číslo zmluvy",
+          "label": "Číslo",
           "schema": {
             "def": {
               "type": "string"
@@ -170102,7 +170309,7 @@
         },
         "facilityTypeOut": {
           "type": "text",
-          "label": "Typ zmluvy",
+          "label": "Druh",
           "schema": {
             "def": {
               "type": "enum",
@@ -170134,7 +170341,7 @@
         },
         "amortizationMethodOut": {
           "type": "text",
-          "label": "Metóda splácania",
+          "label": "Ako splácate?",
           "schema": {
             "def": {
               "type": "enum",
@@ -170159,7 +170366,7 @@
         },
         "dayCountBasisOut": {
           "type": "text",
-          "label": "Konvencia počtu dní",
+          "label": "Úrokové dni",
           "schema": {
             "def": {
               "type": "enum",
@@ -170184,7 +170391,7 @@
         },
         "nameOut": {
           "type": "text",
-          "label": "Názov zmluvy",
+          "label": "Názov",
           "schema": {
             "def": {
               "type": "string"
@@ -170198,7 +170405,7 @@
         },
         "lenderNameOut": {
           "type": "text",
-          "label": "Veriteľ / prenajímateľ",
+          "label": "Banka alebo leasingová spoločnosť",
           "schema": {
             "def": {
               "type": "string"
@@ -170226,7 +170433,7 @@
         },
         "principalAmountOut": {
           "type": "text",
-          "label": "Istina",
+          "label": "Suma",
           "schema": {
             "def": {
               "type": "string"
@@ -170240,7 +170447,7 @@
         },
         "annualInterestRatePercentOut": {
           "type": "text",
-          "label": "Ročná úroková sadzba (%)",
+          "label": "Úrok ročne (%)",
           "schema": {
             "def": {
               "type": "string"
@@ -170268,7 +170475,7 @@
         },
         "termMonthsOut": {
           "type": "text",
-          "label": "Doba splácania (mesiace)",
+          "label": "Počet mesiacov",
           "schema": {
             "def": {
               "type": "number",
@@ -170297,7 +170504,7 @@
         },
         "residualValueOut": {
           "type": "text",
-          "label": "Zostatková hodnota / posledná splátka",
+          "label": "Posledná splátka na konci",
           "schema": {
             "def": {
               "type": "string"
@@ -170668,9 +170875,9 @@
   },
   {
     "toolName": "treasury-debt-list",
-    "title": "Úvery a lízingové záväzky",
-    "titleShort": "Úvery a lízing",
-    "description": "Sledujte bankové úvery, pôžičky spoločníkov a splátkové kalendáre finančného a operatívneho lízingu so zostatkami a zaúčtovaním do hlavnej knihy.",
+    "title": "Úvery a leasing",
+    "titleShort": "Úvery a leasing",
+    "description": "Koľko ešte dlhujete, kedy je ďalšia splátka a čo je už zaúčtované.",
     "fields": {
       "usage": {
         "request": "data",
@@ -170728,7 +170935,7 @@
         "facilityType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Typ zmluvy",
+          "label": "Druh",
           "includeInCacheKey": true,
           "options": [
             {
@@ -185353,7 +185560,7 @@
     "toolName": "inventory-landed-cost-allocate",
     "title": "Pripočítať dopravu alebo clo k zásobám",
     "titleShort": "Pripočítať vedľajší náklad",
-    "description": "Rozpočíta náklady na dopravu, clo alebo manipuláciu na šarže jednej dodávky. Najprv spustite náhľad, potom ho vypnite a zaúčtujte.",
+    "description": "Doprava, clo alebo manipulácia predražujú tovar. Vyberte, ktorého tovaru sa týkajú.",
     "fields": {
       "usage": {
         "request": "data",
@@ -185435,7 +185642,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Rozpočítať podľa",
-          "description": "Hodnota: podľa nákupnej ceny šarže. Množstvo: na kus. Hmotnosť: podľa zadaných hmotností.",
+          "description": "Podľa nákupnej hodnoty, počtu kusov alebo zadanej hmotnosti.",
           "options": [
             {
               "value": "enums.method.value",
@@ -185485,8 +185692,8 @@
         "receipt": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Číslo príjemky",
-          "description": "Podiel dostane každá šarža prijatá pod týmto číslom.",
+          "label": "Alebo celá dodávka",
+          "description": "Číslo príjmu tovaru. Každý jeho tovar dostane podiel.",
           "schema": {
             "def": {
               "type": "optional",
@@ -185583,7 +185790,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Dátum zaúčtovania",
-          "description": "RRRR-MM-DD. Prázdne znamená dnes.",
+          "description": "Prázdne znamená dnes.",
           "placeholder": "2026-12-31",
           "schema": {
             "def": {
@@ -186591,9 +186798,9 @@
   },
   {
     "toolName": "inventory-lots-consume-fifo",
-    "title": "Vydať zásoby (FIFO)",
-    "titleShort": "Výdaj FIFO",
-    "description": "Deterministicky spotrebujte najstaršie otvorené vrstvy FIFO a zaevidujte náklady.",
+    "title": "Vydať najprv najstarší tovar",
+    "titleShort": "Vydať tovar",
+    "description": "Odoberie tovar z najstarších šarží a zaúčtuje jeho cenu.",
     "fields": {
       "usage": {
         "request": "data",
@@ -186661,7 +186868,7 @@
         "movementReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Referencia pohybu",
+          "label": "Referencia",
           "placeholder": "napr. SO-2026-0388",
           "schema": {
             "def": {
@@ -186717,7 +186924,7 @@
         "includeExpired": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Zahrnúť expirované",
+          "label": "Použiť aj šarže po expirácii",
           "schema": {
             "def": {
               "type": "default",
@@ -188304,9 +188511,9 @@
   },
   {
     "toolName": "inventory-lots-receive",
-    "title": "Prijať šaržu / sériové číslo",
+    "title": "Prijať šaržu alebo sériové číslo",
     "titleShort": "Prijať šaržu",
-    "description": "Zaevidujte príjem šarže alebo sériového čísla s voliteľnou pozíciou a expiráciou.",
+    "description": "Naskladní dodanú šaržu alebo jeden očíslovaný kus s nákladmi a dátumom expirácie.",
     "fields": {
       "usage": {
         "request": "data",
@@ -192439,9 +192646,9 @@
   },
   {
     "toolName": "inventory-stocktake-post",
-    "title": "Zaúčtovať inventúrne rozdiely",
-    "titleShort": "Zaúčtovať inventúru",
-    "description": "Atomicky zapíšte skladové úpravy, aktualizujte šarže a zaúčtujte vyrovnaný zápis v hlavnej knihe.",
+    "title": "Opraviť zásoby a účtovníctvo",
+    "titleShort": "Opraviť zásoby a účtovníctvo",
+    "description": "Zásoby sa nastavia na spočítané množstvá a rozdiel sa zaúčtuje.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -192492,8 +192699,9 @@
         },
         "inventoryAssetAccountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Účet zásob",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -192510,6 +192718,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -192517,8 +192726,9 @@
         },
         "varianceAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Účet inventúrnych rozdielov",
+          "fieldType": "entity_picker",
+          "label": "Účet pre rozdiel",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -192535,6 +192745,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -192579,7 +192790,7 @@
         },
         "sessionNumber": {
           "type": "text",
-          "label": "Číslo inventúry",
+          "label": "Číslo",
           "schema": {
             "def": {
               "type": "string"
@@ -192620,7 +192831,7 @@
         },
         "adjustedLineCount": {
           "type": "text",
-          "label": "Upravené položky",
+          "label": "Opravené produkty",
           "schema": {
             "def": {
               "type": "number",
@@ -192648,7 +192859,7 @@
         },
         "totalVarianceValueCents": {
           "type": "text",
-          "label": "Čistý rozdiel",
+          "label": "Hodnota rozdielu",
           "schema": {
             "def": {
               "type": "number",
@@ -192774,9 +192985,9 @@
   },
   {
     "toolName": "inventory-stocktake-create",
-    "title": "Vytvoriť inventúru",
+    "title": "Nová inventúra",
     "titleShort": "Nová inventúra",
-    "description": "Zaznamenajte stavy zásob ku dňu, zadajte spočítané množstvá a vypočítajte rozdiely.",
+    "description": "Spočítajte jeden sklad. Produkty bez údaja zostanú bez zmeny.",
     "fields": {
       "usage": {
         "request": "data",
@@ -192826,7 +193037,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Ku dňu",
+          "label": "Dátum",
           "placeholder": "RRRR-MM-DD",
           "schema": {
             "def": {
@@ -192844,17 +193055,30 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
+          "placeholder": "Mena firmy",
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
+                  "type": "enum",
+                  "entries": {
+                    "EUR": "EUR",
+                    "USD": "USD",
+                    "PLN": "PLN",
+                    "GBP": "GBP"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "EUR": "EUR",
+                  "USD": "USD",
+                  "PLN": "PLN",
+                  "GBP": "GBP"
+                },
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -192866,8 +193090,9 @@
         },
         "inventoryAssetAccountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Účet zásob",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -192884,6 +193109,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -192891,8 +193117,9 @@
         },
         "varianceAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Účet inventúrnych rozdielov",
+          "fieldType": "entity_picker",
+          "label": "Účet pre rozdiel",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -192909,6 +193136,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -193021,7 +193249,7 @@
               "countedQty": {
                 "type": "form_field",
                 "fieldType": "number",
-                "label": "Spočítané mn.",
+                "label": "Spočítané",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -193173,7 +193401,7 @@
         },
         "sessionNumber": {
           "type": "text",
-          "label": "Číslo inventúry",
+          "label": "Číslo",
           "schema": {
             "def": {
               "type": "string"
@@ -193187,7 +193415,7 @@
         },
         "asOfDateOut": {
           "type": "text",
-          "label": "Ku dňu",
+          "label": "Dátum",
           "schema": {
             "def": {
               "type": "string"
@@ -193242,7 +193470,7 @@
         },
         "netVarianceValueCents": {
           "type": "text",
-          "label": "Čistý rozdiel",
+          "label": "Hodnota rozdielu",
           "schema": {
             "def": {
               "type": "number",
@@ -193591,9 +193819,9 @@
   },
   {
     "toolName": "inventory-stocktake-list",
-    "title": "Inventúry zásob",
-    "titleShort": "Inventúra",
-    "description": "Spravujte inventúry ku dňu, inventúrne rozdiely a zaúčtovanie rozdielov do hlavnej knihy.",
+    "title": "Inventúry",
+    "titleShort": "Inventúry",
+    "description": "Spočítajte, čo je naozaj na sklade, a opravte zásoby aj účtovníctvo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -289487,9 +289715,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
-          "description": "Tri písmená, napr. EUR. Prázdne pole znamená menu firmy.",
+          "description": "Prázdne pole znamená menu firmy.",
           "schema": {
             "def": {
               "type": "optional",
@@ -292757,9 +292985,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
-          "description": "Tri písmená, napr. EUR. Prázdne pole znamená menu firmy.",
+          "description": "Prázdne pole znamená menu firmy.",
           "schema": {
             "def": {
               "type": "optional",
@@ -321909,7 +322137,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Kód meny",
           "schema": {
             "def": {
@@ -327031,24 +327259,30 @@
           ],
           "schema": {
             "def": {
-              "type": "enum",
-              "entries": {
-                "enums.scheme.union": "enums.scheme.union",
-                "enums.scheme.nonUnion": "enums.scheme.nonUnion",
-                "enums.scheme.import": "enums.scheme.import"
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.scheme.union": "enums.scheme.union",
+                    "enums.scheme.nonUnion": "enums.scheme.nonUnion",
+                    "enums.scheme.import": "enums.scheme.import"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.scheme.union": "enums.scheme.union",
+                  "enums.scheme.nonUnion": "enums.scheme.nonUnion",
+                  "enums.scheme.import": "enums.scheme.import"
+                },
+                "options": [
+                  "enums.scheme.union",
+                  "enums.scheme.nonUnion",
+                  "enums.scheme.import"
+                ]
               }
             },
-            "type": "enum",
-            "enum": {
-              "enums.scheme.union": "enums.scheme.union",
-              "enums.scheme.nonUnion": "enums.scheme.nonUnion",
-              "enums.scheme.import": "enums.scheme.import"
-            },
-            "options": [
-              "enums.scheme.union",
-              "enums.scheme.nonUnion",
-              "enums.scheme.import"
-            ]
+            "type": "default"
           },
           "usage": {
             "request": "data"
@@ -328686,7 +328920,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "schema": {
             "def": {

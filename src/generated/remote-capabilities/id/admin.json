@@ -45267,7 +45267,7 @@
         },
         "acquisitionCost": {
           "type": "text",
-          "label": "Biaya perolehan",
+          "label": "Harga beli tanpa PPN",
           "schema": {
             "def": {
               "type": "string"
@@ -45281,7 +45281,7 @@
         },
         "currency": {
           "type": "text",
-          "label": "Kode mata uang",
+          "label": "Mata uang",
           "schema": {
             "def": {
               "type": "string"
@@ -45295,7 +45295,7 @@
         },
         "acquiredOn": {
           "type": "text",
-          "label": "Tanggal perolehan",
+          "label": "Dibeli pada",
           "schema": {
             "def": {
               "type": "string",
@@ -45981,7 +45981,7 @@
         "acquisitionCost": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Biaya perolehan",
+          "label": "Harga beli tanpa PPN",
           "description": "Gunakan titik dan maksimal empat angka desimal.",
           "schema": {
             "def": {
@@ -46013,9 +46013,8 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Kode mata uang",
-          "description": "Masukkan kode mata uang tiga huruf, misalnya IDR.",
+          "fieldType": "currency_select",
+          "label": "Mata uang",
           "schema": {
             "def": {
               "type": "optional",
@@ -46048,7 +46047,7 @@
         "acquiredOn": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tanggal perolehan",
+          "label": "Dibeli pada",
           "schema": {
             "def": {
               "type": "optional",
@@ -46266,9 +46265,9 @@
   },
   {
     "toolName": "assets-create",
-    "title": "Catat perolehan",
-    "titleShort": "Catat perolehan",
-    "description": "Masukkan biaya perolehan dan tetapkan nomor inventaris di perusahaan.",
+    "title": "Tambah aset tetap",
+    "titleShort": "Tambah aset tetap",
+    "description": "Catat barang yang dibeli perusahaan untuk dipakai bertahun-tahun: harga, lokasi, penanggung jawab, lalu penyusutannya.",
     "fields": {
       "usage": {
         "request": "data",
@@ -46363,7 +46362,7 @@
         "acquisitionCost": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Biaya perolehan",
+          "label": "Harga beli tanpa PPN",
           "description": "Gunakan titik dan maksimal empat angka desimal.",
           "schema": {
             "def": {
@@ -46389,9 +46388,8 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Kode mata uang",
-          "description": "Masukkan kode mata uang tiga huruf, misalnya IDR.",
+          "fieldType": "currency_select",
+          "label": "Mata uang",
           "schema": {
             "def": {
               "type": "string",
@@ -46418,7 +46416,7 @@
         "acquiredOn": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tanggal perolehan",
+          "label": "Dibeli pada",
           "schema": {
             "def": {
               "type": "string",
@@ -46534,7 +46532,7 @@
         "eventType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Peristiwa siklus hidup",
+          "label": "Apa yang terjadi",
           "includeInCacheKey": true,
           "options": [
             {
@@ -47451,9 +47449,9 @@
   },
   {
     "toolName": "assets-lifecycle-post",
-    "title": "Catat Peristiwa Siklus Hidup Aset",
-    "titleShort": "Catat peristiwa",
-    "description": "Buat entri jurnal buku besar yang atomik dan seimbang untuk perolehan, peningkatan teknis, penjualan, atau penghapusan.",
+    "title": "Catat pembelian, penjualan, atau pelepasan aset",
+    "titleShort": "Catat aset",
+    "description": "Mencatat pembelian, peningkatan, penjualan, atau penghapusan aset tetap di pembukuan Anda.",
     "fields": {
       "usage": {
         "request": "data",
@@ -47503,7 +47501,7 @@
         "eventType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Peristiwa siklus hidup",
+          "label": "Apa yang terjadi",
           "options": [
             {
               "value": "ACQUISITION_POST",
@@ -47560,7 +47558,7 @@
         "eventDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tanggal peristiwa",
+          "label": "Tanggal",
           "schema": {
             "def": {
               "type": "string",
@@ -47689,7 +47687,7 @@
         "assetAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Akun aset tetap",
+          "label": "Akun aset",
           "schema": {
             "def": {
               "type": "string",
@@ -47708,7 +47706,7 @@
         "clearingAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Akun perolehan / kliring",
+          "label": "Dibayar dari",
           "schema": {
             "def": {
               "type": "optional",
@@ -47758,7 +47756,7 @@
         "receivableOrClearingAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Akun piutang / kliring",
+          "label": "Uang diterima di",
           "schema": {
             "def": {
               "type": "optional",
@@ -47783,7 +47781,7 @@
         "disposalGainAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Akun laba pelepasan",
+          "label": "Akun untuk laba",
           "schema": {
             "def": {
               "type": "optional",
@@ -47808,7 +47806,7 @@
         "disposalLossAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Akun rugi pelepasan",
+          "label": "Akun untuk rugi",
           "schema": {
             "def": {
               "type": "optional",
@@ -47954,7 +47952,7 @@
         },
         "eventTypeOut": {
           "type": "text",
-          "label": "Peristiwa siklus hidup",
+          "label": "Apa yang terjadi",
           "schema": {
             "def": {
               "type": "enum",
@@ -47989,7 +47987,7 @@
         },
         "eventDateOut": {
           "type": "text",
-          "label": "Tanggal peristiwa",
+          "label": "Tanggal",
           "schema": {
             "def": {
               "type": "string"
@@ -48749,7 +48747,7 @@
               },
               "acquisitionCost": {
                 "type": "text",
-                "label": "Biaya perolehan",
+                "label": "Harga beli tanpa PPN",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -48763,7 +48761,7 @@
               },
               "currency": {
                 "type": "text",
-                "label": "Kode mata uang",
+                "label": "Mata uang",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -48777,7 +48775,7 @@
               },
               "acquiredOn": {
                 "type": "text",
-                "label": "Tanggal perolehan",
+                "label": "Dibeli pada",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -48910,7 +48908,7 @@
         },
         "costTotals": {
           "type": "text",
-          "label": "Biaya perolehan",
+          "label": "Harga beli tanpa PPN",
           "hidden": true,
           "schema": {
             "def": {
@@ -52257,7 +52255,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "schema": {
             "def": {
@@ -238701,7 +238699,7 @@
         },
         "bookedCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang pembukuan",
           "schema": {
             "def": {
@@ -238717,7 +238715,7 @@
         },
         "foreignCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang faktur untuk konversi",
           "schema": {
             "def": {
@@ -239234,9 +239232,9 @@
   },
   {
     "toolName": "finance-budgets-manage",
-    "title": "Anggaran Tahunan & Bulanan",
+    "title": "Anggaran",
     "titleShort": "Anggaran",
-    "description": "Tetapkan anggaran tahunan dan bulanan perusahaan per akun buku besar dengan cakupan pusat biaya opsional.",
+    "description": "Rencana pemasukan dan pengeluaran per tahun.",
     "fields": {
       "usage": {
         "request": "data",
@@ -239275,7 +239273,7 @@
           "type": "form_field",
           "fieldType": "number",
           "includeInCacheKey": true,
-          "label": "Tahun Fiskal",
+          "label": "Tahun",
           "schema": {
             "def": {
               "type": "optional",
@@ -239383,6 +239381,45 @@
           },
           "schemaType": "primitive"
         },
+        "planYear": {
+          "type": "form_field",
+          "fieldType": "number",
+          "includeInCacheKey": true,
+          "label": "Tahun rencana",
+          "description": "Juga menampilkan akun untuk direncanakan beserta pembukuan tahun sebelumnya.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "reportCompanyId": {
           "type": "text",
           "label": "Perusahaan",
@@ -239425,6 +239462,171 @@
               "type": "boolean"
             },
             "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "planCurrency": {
+          "type": "text",
+          "label": "Mata Uang",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "planAccounts": {
+          "type": "text",
+          "label": "Tahun rencana",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "accountId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "code": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "name": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "accountType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "REVENUE": "REVENUE",
+                          "EXPENSE": "EXPENSE"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "REVENUE": "REVENUE",
+                        "EXPENSE": "EXPENSE"
+                      },
+                      "options": ["REVENUE", "EXPENSE"]
+                    },
+                    "lastYear": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "checks": [{}]
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "accountId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "code": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "name": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "accountType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "REVENUE": "REVENUE",
+                        "EXPENSE": "EXPENSE"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "REVENUE": "REVENUE",
+                      "EXPENSE": "EXPENSE"
+                    },
+                    "options": ["REVENUE", "EXPENSE"]
+                  },
+                  "lastYear": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "checks": [{}]
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                }
+              },
+              "type": "object"
+            }
           },
           "usage": {
             "response": true
@@ -240013,9 +240215,9 @@
   },
   {
     "toolName": "finance-budgets-save",
-    "title": "Simpan Anggaran",
-    "titleShort": "Simpan Anggaran",
-    "description": "Buat atau perbarui anggaran, target bulanan, dan status siklus anggaran.",
+    "title": "Anggaran",
+    "titleShort": "Anggaran",
+    "description": "Rencanakan pendapatan dan biaya per akun.",
     "fields": {
       "usage": {
         "request": "data",
@@ -240128,8 +240330,8 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nama Anggaran",
-          "placeholder": "mis. Anggaran Operasional 2026",
+          "label": "Nama",
+          "placeholder": "mis. Anggaran 2027",
           "schema": {
             "def": {
               "type": "optional",
@@ -240151,7 +240353,7 @@
         "fiscalYear": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Tahun Fiskal",
+          "label": "Tahun",
           "schema": {
             "def": {
               "type": "optional",
@@ -240187,7 +240389,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata Uang",
           "placeholder": "EUR",
           "schema": {
@@ -240257,7 +240459,7 @@
         "dimensionId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Pusat Biaya / Dimensi",
+          "label": "Berlaku untuk",
           "schema": {
             "def": {
               "type": "optional",
@@ -240884,9 +241086,9 @@
   },
   {
     "toolName": "finance-budget-variance",
-    "title": "Varians Anggaran vs. Realisasi",
-    "titleShort": "Varians Anggaran",
-    "description": "Bandingkan target anggaran dengan realisasi buku besar yang diposting, menyorot beban melebihi anggaran dan pendapatan di bawah target.",
+    "title": "Anggaran dan angka sebenarnya",
+    "titleShort": "Anggaran dan angka sebenarnya",
+    "description": "Di mana Anda di atas atau di bawah rencana.",
     "fields": {
       "usage": {
         "request": "data",
@@ -241096,7 +241298,7 @@
         },
         "budgetName": {
           "type": "text",
-          "label": "Nama Anggaran",
+          "label": "Nama",
           "schema": {
             "def": {
               "type": "nullable",
@@ -241116,7 +241318,7 @@
         },
         "fiscalYear": {
           "type": "text",
-          "label": "Tahun Fiskal",
+          "label": "Tahun",
           "schema": {
             "def": {
               "type": "nullable",
@@ -241180,7 +241382,7 @@
         },
         "dimensionId": {
           "type": "text",
-          "label": "Pusat Biaya / Dimensi",
+          "label": "Berlaku untuk",
           "schema": {
             "def": {
               "type": "nullable",
@@ -241204,7 +241406,7 @@
         },
         "dimensionCode": {
           "type": "text",
-          "label": "Pusat Biaya / Dimensi",
+          "label": "Berlaku untuk",
           "schema": {
             "def": {
               "type": "nullable",
@@ -241224,7 +241426,7 @@
         },
         "dimensionName": {
           "type": "text",
-          "label": "Pusat Biaya / Dimensi",
+          "label": "Berlaku untuk",
           "schema": {
             "def": {
               "type": "nullable",
@@ -241380,7 +241582,7 @@
         },
         "revenueVariance": {
           "type": "text",
-          "label": "Varians Pendapatan",
+          "label": "Pendapatan dibanding rencana",
           "schema": {
             "def": {
               "type": "number",
@@ -241450,7 +241652,7 @@
         },
         "expenseVariance": {
           "type": "text",
-          "label": "Varians Beban",
+          "label": "Biaya dibanding rencana",
           "schema": {
             "def": {
               "type": "number",
@@ -241520,7 +241722,7 @@
         },
         "netProfitVariance": {
           "type": "text",
-          "label": "Varians Laba Bersih",
+          "label": "Laba dibanding rencana",
           "schema": {
             "def": {
               "type": "number",
@@ -242226,7 +242428,7 @@
     "toolName": "cash-book",
     "title": "Buku kas",
     "titleShort": "Buku kas",
-    "description": "Pantau uang tunai dan lihat bukti kas bernomor menurut kas dan mata uang.",
+    "description": "Uang tunai di kas, dengan setiap uang masuk dan keluar.",
     "fields": {
       "usage": {
         "request": "data",
@@ -242257,7 +242459,7 @@
         "deskId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Kode kas",
+          "label": "Nama singkat kas",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -242338,7 +242540,7 @@
         },
         "selectedDeskId": {
           "type": "text",
-          "label": "Kode kas",
+          "label": "Nama singkat kas",
           "schema": {
             "def": {
               "type": "nullable",
@@ -242371,7 +242573,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Kode kas",
+                "label": "Nama singkat kas",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -242389,7 +242591,7 @@
               },
               "code": {
                 "type": "text",
-                "label": "Kode kas",
+                "label": "Nama singkat kas",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242476,7 +242678,7 @@
               },
               "evidence": {
                 "type": "text",
-                "label": "Referensi bukti",
+                "label": "Nomor bukti",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242698,7 +242900,7 @@
               },
               "bookedOn": {
                 "type": "text",
-                "label": "Tanggal transaksi atau pembukaan",
+                "label": "Tanggal",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -242763,7 +242965,7 @@
               },
               "reason": {
                 "type": "text",
-                "label": "Keperluan pembayaran",
+                "label": "Untuk apa",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242777,7 +242979,7 @@
               },
               "counterparty": {
                 "type": "text",
-                "label": "Pembayar atau penerima",
+                "label": "Dari siapa atau kepada siapa",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242791,7 +242993,7 @@
               },
               "counterAccountCode": {
                 "type": "text",
-                "label": "Akun lawan",
+                "label": "Dibukukan ke",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242805,7 +243007,7 @@
               },
               "evidence": {
                 "type": "text",
-                "label": "Referensi bukti",
+                "label": "Nomor bukti",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242819,7 +243021,7 @@
               },
               "relationship": {
                 "type": "text",
-                "label": "Referensi kontrak atau kewajiban",
+                "label": "Kontrak atau pesanan",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242853,7 +243055,7 @@
               },
               "relationshipTotalEur": {
                 "type": "text",
-                "label": "Total nilai kontrak atau kewajiban (EUR)",
+                "label": "Jumlah total yang disepakati (EUR)",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -243196,7 +243398,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata Uang",
           "description": "Satu mata uang pelaporan (mata uang campuran tidak pernah dijumlahkan)",
           "placeholder": "Default perusahaan",
@@ -248891,8 +249093,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
+          "placeholder": "Mata uang perusahaan",
           "description": "Kosongkan untuk memakai mata uang perusahaan.",
           "schema": {
             "def": {
@@ -248914,7 +249117,7 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Pusat biaya atau proyek",
           "description": "Hanya jurnal yang ditandai dengan dimensi ini, dibobot sesuai porsinya.",
           "schema": {
@@ -248933,6 +249136,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -249663,8 +249867,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
+          "placeholder": "Mata uang perusahaan",
           "description": "Kosongkan untuk memakai mata uang perusahaan.",
           "schema": {
             "def": {
@@ -249686,7 +249891,7 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Pusat biaya atau proyek",
           "description": "Hanya jurnal yang ditandai dengan dimensi ini, dibobot sesuai porsinya.",
           "schema": {
@@ -249705,6 +249910,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -254757,9 +254963,9 @@
   },
   {
     "toolName": "finance-payroll-import-post",
-    "title": "Posting Jurnal Gaji",
-    "titleShort": "Posting Gaji",
-    "description": "Posting batch gaji yang sudah terekonsiliasi sebagai satu jurnal seimbang ke buku besar, atau batalkan batch yang sudah diposting.",
+    "title": "Bukukan gaji",
+    "titleShort": "Bukukan gaji",
+    "description": "Satu jurnal untuk seluruh gaji. Bisa dibatalkan.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -254791,7 +254997,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Tindakan",
+          "label": "Apa yang ingin dilakukan?",
           "description": "Posting batch ke buku besar atau batalkan.",
           "options": [
             {
@@ -254857,7 +255063,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Tanggal pembatalan",
-          "description": "Bawaan: tanggal pembayaran. Harus sama atau setelahnya dan berada di periode terbuka.",
+          "description": "Kosong berarti tanggal gajian.",
           "placeholder": "2026-02-10",
           "schema": {
             "def": {
@@ -254880,8 +255086,8 @@
         "reversalReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Alasan pembatalan",
-          "description": "Catatan opsional yang disimpan pada pembatalan.",
+          "label": "Mengapa?",
+          "description": "Disimpan bersama jurnal.",
           "placeholder": "Proses gaji salah",
           "schema": {
             "def": {
@@ -254976,7 +255182,7 @@
         },
         "totalGrossCents": {
           "type": "text",
-          "label": "Gaji bruto",
+          "label": "Bruto",
           "schema": {
             "def": {
               "type": "number",
@@ -255004,7 +255210,7 @@
         },
         "totalNetPayableCents": {
           "type": "text",
-          "label": "Gaji bersih yang harus dibayar",
+          "label": "Bersih",
           "schema": {
             "def": {
               "type": "number",
@@ -255308,9 +255514,9 @@
   },
   {
     "toolName": "finance-payroll-import",
-    "title": "Impor Jurnal Gaji",
-    "titleShort": "Impor Gaji",
-    "description": "Tempel atau unggah jurnal gaji. Jumlah diubah ke sen yang tepat, lalu setiap baris dan total batch dicek dengan rumus gaji.",
+    "title": "Masukkan data gaji",
+    "titleShort": "Masukkan gaji",
+    "description": "Unggah berkas dari perangkat lunak gaji Anda atau ketik jumlah dari slip gaji. Belum ada yang dibukukan.",
     "fields": {
       "usage": {
         "request": "data",
@@ -255341,8 +255547,8 @@
         "sourceFormat": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Format",
-          "description": "Format data gaji.",
+          "label": "Bagaimana memasukkannya?",
+          "description": "Unggah atau tempel berkas, atau ketik jumlahnya.",
           "options": [
             {
               "value": "CSV_STANDARD",
@@ -255388,8 +255594,8 @@
         "payrollPeriod": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Periode gaji",
-          "description": "Bulan gaji dengan format YYYY-MM.",
+          "label": "Bulan gaji",
+          "description": "Bulan kerja yang digaji.",
           "placeholder": "2026-01",
           "schema": {
             "def": {
@@ -255407,7 +255613,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Tanggal pembayaran",
-          "description": "Tanggal jurnal diposting, format YYYY-MM-DD.",
+          "description": "Gaji dibukukan pada hari ini.",
           "placeholder": "2026-02-10",
           "schema": {
             "def": {
@@ -255423,9 +255629,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
-          "description": "Kode mata uang ISO 3 huruf. Bawaan: mata uang perusahaan.",
+          "description": "Hanya jika bukan mata uang perusahaan.",
           "placeholder": "EUR",
           "schema": {
             "def": {
@@ -255448,8 +255654,8 @@
         "sourceFileName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nama file sumber",
-          "description": "Nama opsional file gaji yang diekspor.",
+          "label": "Nama berkas",
+          "description": "Agar berkas mudah ditemukan nanti.",
           "placeholder": "gaji-2026-01.csv",
           "schema": {
             "def": {
@@ -255472,8 +255678,8 @@
         "rawPayload": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Data gaji",
-          "description": "Teks CSV atau JSON persis seperti hasil ekspor aplikasi penggajian.",
+          "label": "Atau tempel isinya di sini",
+          "description": "Persis seperti keluaran perangkat lunak gaji.",
           "placeholder": "employeeRef,costCentreCode,gross,...",
           "schema": {
             "def": {
@@ -255709,7 +255915,7 @@
         },
         "totalGrossCents": {
           "type": "text",
-          "label": "Gaji bruto",
+          "label": "Bruto",
           "schema": {
             "def": {
               "type": "number",
@@ -255905,7 +256111,7 @@
         },
         "totalNetPayableCents": {
           "type": "text",
-          "label": "Gaji bersih yang harus dibayar",
+          "label": "Bersih",
           "schema": {
             "def": {
               "type": "number",
@@ -256072,9 +256278,9 @@
   },
   {
     "toolName": "finance-payroll-import-list",
-    "title": "Impor Gaji dari Aplikasi Eksternal",
-    "titleShort": "Impor Gaji",
-    "description": "Impor jurnal gaji dari aplikasi penggajian Anda, rekonsiliasi sampai ke sen, lalu posting satu jurnal seimbang ke buku besar.",
+    "title": "Gaji",
+    "titleShort": "Gaji",
+    "description": "Masukkan gaji bulanan dan bukukan dalam satu jurnal.",
     "fields": {
       "usage": {
         "request": "data",
@@ -256887,7 +257093,7 @@
               },
               "totalGrossCents": {
                 "type": "text",
-                "label": "Gaji bruto",
+                "label": "Bruto",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -257083,7 +257289,7 @@
               },
               "totalNetPayableCents": {
                 "type": "text",
-                "label": "Gaji bersih yang harus dibayar",
+                "label": "Bersih",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -257534,9 +257740,9 @@
   },
   {
     "toolName": "finance-payroll-mapping-save",
-    "title": "Pemetaan Akun Gaji",
-    "titleShort": "Akun Gaji",
-    "description": "Pilih akun buku besar yang dipakai saat batch gaji diposting.",
+    "title": "Akun gaji",
+    "titleShort": "Akun gaji",
+    "description": "Tentukan sekali akun untuk setiap bagian gaji.",
     "fields": {
       "usage": {
         "request": "data",
@@ -259395,8 +259601,9 @@
         },
         "priceCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang harga",
+          "placeholder": "Mata uang perusahaan",
           "description": "Kosong: mata uang perusahaan.",
           "schema": {
             "def": {
@@ -262233,7 +262440,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang (EUR, USD, atau PLN)",
           "schema": {
             "def": {
@@ -263808,7 +264015,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "schema": {
             "def": {
@@ -265568,7 +265775,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "schema": {
             "def": {
@@ -270306,9 +270513,9 @@
   },
   {
     "toolName": "treasury-debt-post-instalment",
-    "title": "Posting angsuran ke buku besar",
-    "titleShort": "Posting angsuran",
-    "description": "Memposting angsuran terjadwal secara atomik ke buku besar (Debit Liabilitas Pokok + Debit Beban Bunga / Kredit Bank atau Utang).",
+    "title": "Bukukan cicilan",
+    "titleShort": "Bukukan cicilan",
+    "description": "Membukukan pokok, bunga, dan pembayaran bank sekaligus.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -270419,7 +270626,7 @@
         "postingDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tanggal posting",
+          "label": "Dibayar pada",
           "placeholder": "2026-02-01",
           "schema": {
             "def": {
@@ -270442,7 +270649,7 @@
         "liabilityAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Akun liabilitas pokok",
+          "label": "Akun pinjaman",
           "schema": {
             "def": {
               "type": "optional",
@@ -270467,7 +270674,7 @@
         "interestExpenseAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Akun beban bunga",
+          "label": "Akun bunga",
           "schema": {
             "def": {
               "type": "optional",
@@ -270492,7 +270699,7 @@
         "cashAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Akun bank / utang akrual",
+          "label": "Dibayar dari",
           "schema": {
             "def": {
               "type": "optional",
@@ -270517,7 +270724,7 @@
         "exchangeRate": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Kurs (ke mata uang fungsional)",
+          "label": "Kurs",
           "placeholder": "1.0000",
           "schema": {
             "def": {
@@ -270560,7 +270767,7 @@
         },
         "facilityNumber": {
           "type": "text",
-          "label": "Nomor fasilitas",
+          "label": "Nomor",
           "schema": {
             "def": {
               "type": "string"
@@ -270660,7 +270867,7 @@
         },
         "postingDateOut": {
           "type": "text",
-          "label": "Tanggal posting",
+          "label": "Dibayar pada",
           "schema": {
             "def": {
               "type": "string"
@@ -270716,7 +270923,7 @@
         },
         "totalPayment": {
           "type": "text",
-          "label": "Total angsuran",
+          "label": "Anda bayar",
           "schema": {
             "def": {
               "type": "string"
@@ -270816,9 +271023,9 @@
   },
   {
     "toolName": "treasury-debt-create",
-    "title": "Buat jadwal pinjaman atau sewa",
-    "titleShort": "Pinjaman / sewa baru",
-    "description": "Atur fasilitas pinjaman atau sewa dengan amortisasi tepat hingga sen (anuitas, pokok tetap, atau bunga saja).",
+    "title": "Pinjaman atau leasing baru",
+    "titleShort": "Pinjaman atau leasing baru",
+    "description": "Isi syarat dari kontrak Anda. Semua cicilan terlihat sebelum disimpan.",
     "fields": {
       "usage": {
         "request": "data",
@@ -270848,7 +271055,7 @@
         "facilityType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Jenis fasilitas",
+          "label": "Jenis",
           "options": [
             {
               "value": "BANK_LOAN",
@@ -270905,7 +271112,7 @@
         "amortizationMethod": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Metode amortisasi",
+          "label": "Bagaimana cara melunasinya?",
           "options": [
             {
               "value": "ANNUITY",
@@ -270951,7 +271158,7 @@
         "dayCountBasis": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Basis hitungan hari",
+          "label": "Hari bunga",
           "options": [
             {
               "value": "30_360",
@@ -270997,7 +271204,7 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nama fasilitas",
+          "label": "Nama",
           "placeholder": "mis. Pinjaman modal kerja 2026",
           "schema": {
             "def": {
@@ -271014,7 +271221,7 @@
         "lenderName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Pemberi pinjaman / lessor",
+          "label": "Bank atau perusahaan leasing",
           "placeholder": "mis. Bank Mandiri / Erste Leasing",
           "schema": {
             "def": {
@@ -271030,7 +271237,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "placeholder": "EUR",
           "schema": {
@@ -271054,7 +271261,7 @@
         "principalAmount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Jumlah pokok",
+          "label": "Jumlah",
           "schema": {
             "def": {
               "type": "number",
@@ -271072,7 +271279,7 @@
         "annualInterestRatePercent": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Suku bunga tahunan (%)",
+          "label": "Bunga per tahun (%)",
           "schema": {
             "def": {
               "type": "default",
@@ -271113,7 +271320,7 @@
         "termMonths": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Tenor (bulan)",
+          "label": "Berapa bulan",
           "schema": {
             "def": {
               "type": "number",
@@ -271144,7 +271351,7 @@
         "residualValue": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Nilai residu / balon",
+          "label": "Pembayaran akhir",
           "schema": {
             "def": {
               "type": "default",
@@ -271168,7 +271375,7 @@
         "liabilityAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Akun liabilitas pokok",
+          "label": "Akun pinjaman",
           "schema": {
             "def": {
               "type": "optional",
@@ -271193,7 +271400,7 @@
         "interestExpenseAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Akun beban bunga",
+          "label": "Akun bunga",
           "schema": {
             "def": {
               "type": "optional",
@@ -271218,7 +271425,7 @@
         "cashAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Akun bank / utang akrual",
+          "label": "Dibayar dari",
           "schema": {
             "def": {
               "type": "optional",
@@ -271321,7 +271528,7 @@
         },
         "facilityNumber": {
           "type": "text",
-          "label": "Nomor fasilitas",
+          "label": "Nomor",
           "schema": {
             "def": {
               "type": "string"
@@ -271335,7 +271542,7 @@
         },
         "facilityTypeOut": {
           "type": "text",
-          "label": "Jenis fasilitas",
+          "label": "Jenis",
           "schema": {
             "def": {
               "type": "enum",
@@ -271367,7 +271574,7 @@
         },
         "amortizationMethodOut": {
           "type": "text",
-          "label": "Metode amortisasi",
+          "label": "Bagaimana cara melunasinya?",
           "schema": {
             "def": {
               "type": "enum",
@@ -271392,7 +271599,7 @@
         },
         "dayCountBasisOut": {
           "type": "text",
-          "label": "Basis hitungan hari",
+          "label": "Hari bunga",
           "schema": {
             "def": {
               "type": "enum",
@@ -271417,7 +271624,7 @@
         },
         "nameOut": {
           "type": "text",
-          "label": "Nama fasilitas",
+          "label": "Nama",
           "schema": {
             "def": {
               "type": "string"
@@ -271431,7 +271638,7 @@
         },
         "lenderNameOut": {
           "type": "text",
-          "label": "Pemberi pinjaman / lessor",
+          "label": "Bank atau perusahaan leasing",
           "schema": {
             "def": {
               "type": "string"
@@ -271459,7 +271666,7 @@
         },
         "principalAmountOut": {
           "type": "text",
-          "label": "Jumlah pokok",
+          "label": "Jumlah",
           "schema": {
             "def": {
               "type": "string"
@@ -271473,7 +271680,7 @@
         },
         "annualInterestRatePercentOut": {
           "type": "text",
-          "label": "Suku bunga tahunan (%)",
+          "label": "Bunga per tahun (%)",
           "schema": {
             "def": {
               "type": "string"
@@ -271501,7 +271708,7 @@
         },
         "termMonthsOut": {
           "type": "text",
-          "label": "Tenor (bulan)",
+          "label": "Berapa bulan",
           "schema": {
             "def": {
               "type": "number",
@@ -271530,7 +271737,7 @@
         },
         "residualValueOut": {
           "type": "text",
-          "label": "Nilai residu / balon",
+          "label": "Pembayaran akhir",
           "schema": {
             "def": {
               "type": "string"
@@ -271681,7 +271888,7 @@
         },
         "instalments": {
           "type": "text",
-          "label": "Angsuran",
+          "label": "Cicilan",
           "schema": {
             "def": {
               "type": "array",
@@ -271901,9 +272108,9 @@
   },
   {
     "toolName": "treasury-debt-list",
-    "title": "Pinjaman & liabilitas sewa",
-    "titleShort": "Pinjaman & sewa",
-    "description": "Pantau pinjaman bank, pinjaman pemegang saham, serta jadwal sewa pembiayaan dan operasi beserta saldo tersisa dan posting buku besar.",
+    "title": "Pinjaman dan leasing",
+    "titleShort": "Pinjaman dan leasing",
+    "description": "Sisa utang, kapan cicilan berikutnya, dan apa yang sudah dibukukan.",
     "fields": {
       "usage": {
         "request": "data",
@@ -271961,7 +272168,7 @@
         "facilityType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Jenis fasilitas",
+          "label": "Jenis",
           "includeInCacheKey": true,
           "options": [
             {
@@ -272296,7 +272503,7 @@
         },
         "facilities": {
           "type": "text",
-          "label": "Fasilitas",
+          "label": "Kontrak",
           "schema": {
             "def": {
               "type": "array",
@@ -286586,7 +286793,7 @@
     "toolName": "inventory-landed-cost-allocate",
     "title": "Tambahkan ongkos kirim atau bea ke persediaan",
     "titleShort": "Tambah biaya perolehan",
-    "description": "Membagi biaya pengiriman, bea cukai, atau penanganan ke lot-lot dalam satu pengiriman. Jalankan pratinjau dulu, lalu matikan pratinjau untuk menjurnal.",
+    "description": "Ongkir, bea, atau penanganan membuat stok lebih mahal. Pilih barang yang terkait.",
     "fields": {
       "usage": {
         "request": "data",
@@ -286668,7 +286875,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Bagi berdasarkan",
-          "description": "Nilai: menurut nilai beli tiap lot. Jumlah: per unit. Berat: menurut berat yang Anda isi.",
+          "description": "Menurut nilai beli, jumlah, atau berat yang Anda isi.",
           "options": [
             {
               "value": "enums.method.value",
@@ -286718,8 +286925,8 @@
         "receipt": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nomor penerimaan",
-          "description": "Semua lot yang diterima dengan nomor ini ikut mendapat bagian.",
+          "label": "Atau satu pengiriman penuh",
+          "description": "Nomor penerimaan barang. Semua barangnya mendapat bagian.",
           "schema": {
             "def": {
               "type": "optional",
@@ -286816,7 +287023,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Tanggal jurnal",
-          "description": "YYYY-MM-DD. Kosong berarti hari ini.",
+          "description": "Kosong berarti hari ini.",
           "placeholder": "2026-12-31",
           "schema": {
             "def": {
@@ -287824,9 +288031,9 @@
   },
   {
     "toolName": "inventory-lots-consume-fifo",
-    "title": "Konsumsi stok (FIFO)",
-    "titleShort": "Konsumsi FIFO",
-    "description": "Konsumsi lapisan biaya terbuka tertua secara deterministik dalam urutan FIFO dan catat alokasi HPP.",
+    "title": "Keluarkan stok terlama dulu",
+    "titleShort": "Keluarkan stok",
+    "description": "Mengambil barang dari lot terlama dan membukukan biayanya.",
     "fields": {
       "usage": {
         "request": "data",
@@ -287894,7 +288101,7 @@
         "movementReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Referensi pergerakan",
+          "label": "Referensi",
           "placeholder": "mis. SO-2026-0388",
           "schema": {
             "def": {
@@ -287950,7 +288157,7 @@
         "includeExpired": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Sertakan lot kedaluwarsa",
+          "label": "Pakai juga lot kedaluwarsa",
           "schema": {
             "def": {
               "type": "default",
@@ -289537,9 +289744,9 @@
   },
   {
     "toolName": "inventory-lots-receive",
-    "title": "Terima lapisan lot / seri",
-    "titleShort": "Terima lot",
-    "description": "Catat lapisan biaya masuk untuk batch lot atau item bernomor seri dengan lokasi rak dan kedaluwarsa opsional.",
+    "title": "Terima batch atau nomor seri",
+    "titleShort": "Terima batch",
+    "description": "Memasukkan batch yang datang atau satu barang bernomor ke stok, lengkap dengan biaya dan tanggal kedaluwarsa.",
     "fields": {
       "usage": {
         "request": "data",
@@ -289655,7 +289862,7 @@
         "lotNumber": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nomor lot",
+          "label": "Nomor batch",
           "placeholder": "mis. LOT-2026-001",
           "schema": {
             "def": {
@@ -290019,7 +290226,7 @@
         },
         "lotNumberOut": {
           "type": "text",
-          "label": "Nomor lot",
+          "label": "Nomor batch",
           "schema": {
             "def": {
               "type": "string"
@@ -293672,9 +293879,9 @@
   },
   {
     "toolName": "inventory-stocktake-post",
-    "title": "Posting selisih stok opname",
-    "titleShort": "Posting opname",
-    "description": "Catat penyesuaian stok secara atomik, perbarui lapisan lot, dan posting jurnal selisih seimbang.",
+    "title": "Perbaiki stok dan pembukuan",
+    "titleShort": "Perbaiki stok dan pembukuan",
+    "description": "Stok disesuaikan dengan jumlah hitungan dan selisihnya dibukukan.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -293725,8 +293932,9 @@
         },
         "inventoryAssetAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Akun aset inventaris",
+          "fieldType": "entity_picker",
+          "label": "Akun persediaan",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -293743,6 +293951,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -293750,8 +293959,9 @@
         },
         "varianceAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Akun selisih inventaris",
+          "fieldType": "entity_picker",
+          "label": "Akun untuk selisih",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -293768,6 +293978,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -293812,7 +294023,7 @@
         },
         "sessionNumber": {
           "type": "text",
-          "label": "Nomor sesi",
+          "label": "Nomor",
           "schema": {
             "def": {
               "type": "string"
@@ -293853,7 +294064,7 @@
         },
         "adjustedLineCount": {
           "type": "text",
-          "label": "Baris disesuaikan",
+          "label": "Produk yang diperbaiki",
           "schema": {
             "def": {
               "type": "number",
@@ -293881,7 +294092,7 @@
         },
         "totalVarianceValueCents": {
           "type": "text",
-          "label": "Selisih bersih",
+          "label": "Nilai selisih",
           "schema": {
             "def": {
               "type": "number",
@@ -294007,9 +294218,9 @@
   },
   {
     "toolName": "inventory-stocktake-create",
-    "title": "Buat sesi stok opname",
+    "title": "Stok opname baru",
     "titleShort": "Stok opname baru",
-    "description": "Ambil snapshot stok per tanggal, catat hasil hitungan fisik, dan pratinjau selisihnya.",
+    "description": "Hitung satu gudang. Produk yang dikosongkan tidak berubah.",
     "fields": {
       "usage": {
         "request": "data",
@@ -294059,7 +294270,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Per tanggal",
+          "label": "Tanggal",
           "placeholder": "TTTT-BB-HH",
           "schema": {
             "def": {
@@ -294077,17 +294288,30 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
+          "placeholder": "Mata uang perusahaan",
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
+                  "type": "enum",
+                  "entries": {
+                    "EUR": "EUR",
+                    "USD": "USD",
+                    "PLN": "PLN",
+                    "GBP": "GBP"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "EUR": "EUR",
+                  "USD": "USD",
+                  "PLN": "PLN",
+                  "GBP": "GBP"
+                },
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -294099,8 +294323,9 @@
         },
         "inventoryAssetAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Akun aset inventaris",
+          "fieldType": "entity_picker",
+          "label": "Akun persediaan",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -294117,6 +294342,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -294124,8 +294350,9 @@
         },
         "varianceAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Akun selisih inventaris",
+          "fieldType": "entity_picker",
+          "label": "Akun untuk selisih",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -294142,6 +294369,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -294254,7 +294482,7 @@
               "countedQty": {
                 "type": "form_field",
                 "fieldType": "number",
-                "label": "Jml hitungan",
+                "label": "Dihitung",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -294406,7 +294634,7 @@
         },
         "sessionNumber": {
           "type": "text",
-          "label": "Nomor sesi",
+          "label": "Nomor",
           "schema": {
             "def": {
               "type": "string"
@@ -294420,7 +294648,7 @@
         },
         "asOfDateOut": {
           "type": "text",
-          "label": "Per tanggal",
+          "label": "Tanggal",
           "schema": {
             "def": {
               "type": "string"
@@ -294475,7 +294703,7 @@
         },
         "netVarianceValueCents": {
           "type": "text",
-          "label": "Selisih bersih",
+          "label": "Nilai selisih",
           "schema": {
             "def": {
               "type": "number",
@@ -294824,9 +295052,9 @@
   },
   {
     "toolName": "inventory-stocktake-list",
-    "title": "Sesi stok opname",
+    "title": "Stok opname",
     "titleShort": "Stok opname",
-    "description": "Kelola sesi penghitungan stok fisik, selisih sistem vs hitungan, dan posting jurnal selisih ke buku besar.",
+    "description": "Hitung barang yang benar-benar ada di rak, lalu perbaiki stok dan pembukuan.",
     "fields": {
       "usage": {
         "request": "data",
@@ -569928,9 +570156,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
-          "description": "Tiga huruf, mis. IDR. Kosongkan untuk memakai mata uang perusahaan.",
+          "description": "Kosongkan untuk memakai mata uang perusahaan.",
           "schema": {
             "def": {
               "type": "optional",
@@ -573198,9 +573426,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
-          "description": "Tiga huruf, mis. IDR. Kosongkan untuk memakai mata uang perusahaan.",
+          "description": "Kosongkan untuk memakai mata uang perusahaan.",
           "schema": {
             "def": {
               "type": "optional",
@@ -635352,7 +635580,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Kode mata uang",
           "schema": {
             "def": {
@@ -640474,24 +640702,30 @@
           ],
           "schema": {
             "def": {
-              "type": "enum",
-              "entries": {
-                "enums.scheme.union": "enums.scheme.union",
-                "enums.scheme.nonUnion": "enums.scheme.nonUnion",
-                "enums.scheme.import": "enums.scheme.import"
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.scheme.union": "enums.scheme.union",
+                    "enums.scheme.nonUnion": "enums.scheme.nonUnion",
+                    "enums.scheme.import": "enums.scheme.import"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.scheme.union": "enums.scheme.union",
+                  "enums.scheme.nonUnion": "enums.scheme.nonUnion",
+                  "enums.scheme.import": "enums.scheme.import"
+                },
+                "options": [
+                  "enums.scheme.union",
+                  "enums.scheme.nonUnion",
+                  "enums.scheme.import"
+                ]
               }
             },
-            "type": "enum",
-            "enum": {
-              "enums.scheme.union": "enums.scheme.union",
-              "enums.scheme.nonUnion": "enums.scheme.nonUnion",
-              "enums.scheme.import": "enums.scheme.import"
-            },
-            "options": [
-              "enums.scheme.union",
-              "enums.scheme.nonUnion",
-              "enums.scheme.import"
-            ]
+            "type": "default"
           },
           "usage": {
             "request": "data"
@@ -642129,7 +642363,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "schema": {
             "def": {

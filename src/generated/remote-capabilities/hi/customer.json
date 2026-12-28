@@ -331,7 +331,7 @@
         },
         "acquisitionCost": {
           "type": "text",
-          "label": "अधिग्रहण लागत",
+          "label": "खरीद मूल्य, कर के बिना",
           "schema": {
             "def": {
               "type": "string"
@@ -345,7 +345,7 @@
         },
         "currency": {
           "type": "text",
-          "label": "मुद्रा कोड",
+          "label": "मुद्रा",
           "schema": {
             "def": {
               "type": "string"
@@ -359,7 +359,7 @@
         },
         "acquiredOn": {
           "type": "text",
-          "label": "अधिग्रहण की तारीख",
+          "label": "खरीद की तारीख",
           "schema": {
             "def": {
               "type": "string",
@@ -1045,7 +1045,7 @@
         "acquisitionCost": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "अधिग्रहण लागत",
+          "label": "खरीद मूल्य, कर के बिना",
           "description": "दशमलव बिंदु इस्तेमाल करें और उसके बाद अधिकतम चार अंक दें।",
           "schema": {
             "def": {
@@ -1077,9 +1077,8 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "मुद्रा कोड",
-          "description": "तीन अक्षरों वाला मुद्रा कोड दें, जैसे INR।",
+          "fieldType": "currency_select",
+          "label": "मुद्रा",
           "schema": {
             "def": {
               "type": "optional",
@@ -1112,7 +1111,7 @@
         "acquiredOn": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "अधिग्रहण की तारीख",
+          "label": "खरीद की तारीख",
           "schema": {
             "def": {
               "type": "optional",
@@ -1330,9 +1329,9 @@
   },
   {
     "toolName": "assets-create",
-    "title": "अधिग्रहण दर्ज करें",
-    "titleShort": "अधिग्रहण दर्ज करें",
-    "description": "अधिग्रहण लागत दर्ज करें और कंपनी में एक इन्वेंट्री नंबर दें।",
+    "title": "स्थायी संपत्ति जोड़ें",
+    "titleShort": "स्थायी संपत्ति जोड़ें",
+    "description": "कंपनी ने जो चीज़ें सालों के इस्तेमाल के लिए खरीदीं, उनका हिसाब रखें: कीमत, जगह, ज़िम्मेदार व्यक्ति और बाद में मूल्यह्रास।",
     "fields": {
       "usage": {
         "request": "data",
@@ -1427,7 +1426,7 @@
         "acquisitionCost": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "अधिग्रहण लागत",
+          "label": "खरीद मूल्य, कर के बिना",
           "description": "दशमलव बिंदु इस्तेमाल करें और उसके बाद अधिकतम चार अंक दें।",
           "schema": {
             "def": {
@@ -1453,9 +1452,8 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "मुद्रा कोड",
-          "description": "तीन अक्षरों वाला मुद्रा कोड दें, जैसे INR।",
+          "fieldType": "currency_select",
+          "label": "मुद्रा",
           "schema": {
             "def": {
               "type": "string",
@@ -1482,7 +1480,7 @@
         "acquiredOn": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "अधिग्रहण की तारीख",
+          "label": "खरीद की तारीख",
           "schema": {
             "def": {
               "type": "string",
@@ -1598,7 +1596,7 @@
         "eventType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "जीवनचक्र घटना",
+          "label": "क्या हुआ",
           "includeInCacheKey": true,
           "options": [
             {
@@ -2515,9 +2513,9 @@
   },
   {
     "toolName": "assets-lifecycle-post",
-    "title": "परिसंपत्ति जीवनचक्र घटना पोस्ट करें",
-    "titleShort": "घटना पोस्ट करें",
-    "description": "अधिग्रहण, तकनीकी सुधार, बिक्री या स्क्रैप के लिए संतुलित सामान्य बही प्रविष्टि पोस्ट करें।",
+    "title": "संपत्ति की खरीद, बिक्री या निपटान दर्ज करें",
+    "titleShort": "संपत्ति दर्ज करें",
+    "description": "स्थायी संपत्ति की खरीद, सुधार, बिक्री या स्क्रैप को आपके बहीखाते में दर्ज करता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -2567,7 +2565,7 @@
         "eventType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "जीवनचक्र घटना",
+          "label": "क्या हुआ",
           "options": [
             {
               "value": "ACQUISITION_POST",
@@ -2624,7 +2622,7 @@
         "eventDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "घटना तिथि",
+          "label": "तारीख",
           "schema": {
             "def": {
               "type": "string",
@@ -2753,7 +2751,7 @@
         "assetAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "परिसंपत्ति खाता",
+          "label": "संपत्ति खाता",
           "schema": {
             "def": {
               "type": "string",
@@ -2772,7 +2770,7 @@
         "clearingAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "अधिग्रहण / समाशोधन खाता",
+          "label": "भुगतान किस खाते से",
           "schema": {
             "def": {
               "type": "optional",
@@ -2797,7 +2795,7 @@
         "accumulatedDepAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "संचित मूल्यह्रास खाता",
+          "label": "पिछले मूल्यह्रास का खाता",
           "schema": {
             "def": {
               "type": "optional",
@@ -2822,7 +2820,7 @@
         "receivableOrClearingAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "प्राप्य / समाशोधन खाता",
+          "label": "पैसा किस खाते में आया",
           "schema": {
             "def": {
               "type": "optional",
@@ -2847,7 +2845,7 @@
         "disposalGainAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "निपटान लाभ खाता",
+          "label": "लाभ का खाता",
           "schema": {
             "def": {
               "type": "optional",
@@ -2872,7 +2870,7 @@
         "disposalLossAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "निपटान हानि खाता",
+          "label": "हानि का खाता",
           "schema": {
             "def": {
               "type": "optional",
@@ -3018,7 +3016,7 @@
         },
         "eventTypeOut": {
           "type": "text",
-          "label": "जीवनचक्र घटना",
+          "label": "क्या हुआ",
           "schema": {
             "def": {
               "type": "enum",
@@ -3053,7 +3051,7 @@
         },
         "eventDateOut": {
           "type": "text",
-          "label": "घटना तिथि",
+          "label": "तारीख",
           "schema": {
             "def": {
               "type": "string"
@@ -3813,7 +3811,7 @@
               },
               "acquisitionCost": {
                 "type": "text",
-                "label": "अधिग्रहण लागत",
+                "label": "खरीद मूल्य, कर के बिना",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -3827,7 +3825,7 @@
               },
               "currency": {
                 "type": "text",
-                "label": "मुद्रा कोड",
+                "label": "मुद्रा",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -3841,7 +3839,7 @@
               },
               "acquiredOn": {
                 "type": "text",
-                "label": "अधिग्रहण की तारीख",
+                "label": "खरीद की तारीख",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -3974,7 +3972,7 @@
         },
         "costTotals": {
           "type": "text",
-          "label": "अधिग्रहण लागत",
+          "label": "खरीद मूल्य, कर के बिना",
           "hidden": true,
           "schema": {
             "def": {
@@ -7321,7 +7319,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "schema": {
             "def": {
@@ -146765,7 +146763,7 @@
         },
         "bookedCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "बुक की करेंसी",
           "schema": {
             "def": {
@@ -146781,7 +146779,7 @@
         },
         "foreignCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "FX के लिए इनवॉइस करेंसी",
           "schema": {
             "def": {
@@ -147298,9 +147296,9 @@
   },
   {
     "toolName": "finance-budgets-manage",
-    "title": "वार्षिक और मासिक बजट",
+    "title": "बजट",
     "titleShort": "बजट",
-    "description": "वैकल्पिक कॉस्ट सेंटर के साथ प्रति जीएल खाता कंपनी-स्तरीय वार्षिक और मासिक बजट परिभाषित करें।",
+    "description": "हर साल आप कितना कमाने और खर्च करने की सोचते हैं।",
     "fields": {
       "usage": {
         "request": "data",
@@ -147339,7 +147337,7 @@
           "type": "form_field",
           "fieldType": "number",
           "includeInCacheKey": true,
-          "label": "वित्त वर्ष",
+          "label": "साल",
           "schema": {
             "def": {
               "type": "optional",
@@ -147447,6 +147445,45 @@
           },
           "schemaType": "primitive"
         },
+        "planYear": {
+          "type": "form_field",
+          "fieldType": "number",
+          "includeInCacheKey": true,
+          "label": "योजना का वर्ष",
+          "description": "योजना के खाते और पिछले साल की बुकिंग भी दिखाता है।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "reportCompanyId": {
           "type": "text",
           "label": "कंपनी",
@@ -147489,6 +147526,171 @@
               "type": "boolean"
             },
             "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "planCurrency": {
+          "type": "text",
+          "label": "मुद्रा",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "planAccounts": {
+          "type": "text",
+          "label": "योजना का वर्ष",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "accountId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "code": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "name": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "accountType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "REVENUE": "REVENUE",
+                          "EXPENSE": "EXPENSE"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "REVENUE": "REVENUE",
+                        "EXPENSE": "EXPENSE"
+                      },
+                      "options": ["REVENUE", "EXPENSE"]
+                    },
+                    "lastYear": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "checks": [{}]
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "accountId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "code": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "name": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "accountType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "REVENUE": "REVENUE",
+                        "EXPENSE": "EXPENSE"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "REVENUE": "REVENUE",
+                      "EXPENSE": "EXPENSE"
+                    },
+                    "options": ["REVENUE", "EXPENSE"]
+                  },
+                  "lastYear": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "checks": [{}]
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                }
+              },
+              "type": "object"
+            }
           },
           "usage": {
             "response": true
@@ -148077,9 +148279,9 @@
   },
   {
     "toolName": "finance-budgets-save",
-    "title": "बजट सहेजें",
-    "titleShort": "बजट सहेजें",
-    "description": "बजट, मासिक लक्ष्य लाइनें और बजट स्थिति बनाएँ या अपडेट करें।",
+    "title": "बजट",
+    "titleShort": "बजट",
+    "description": "हर खाते के लिए आय और खर्च की योजना बनाएँ।",
     "fields": {
       "usage": {
         "request": "data",
@@ -148192,8 +148394,8 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "बजट नाम",
-          "placeholder": "उदा. वित्त वर्ष 2026 संचालन बजट",
+          "label": "नाम",
+          "placeholder": "जैसे बजट 2027",
           "schema": {
             "def": {
               "type": "optional",
@@ -148215,7 +148417,7 @@
         "fiscalYear": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "वित्त वर्ष",
+          "label": "साल",
           "schema": {
             "def": {
               "type": "optional",
@@ -148251,7 +148453,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "placeholder": "EUR",
           "schema": {
@@ -148321,7 +148523,7 @@
         "dimensionId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "कॉस्ट सेंटर / डाइमेंशन",
+          "label": "किस पर लागू",
           "schema": {
             "def": {
               "type": "optional",
@@ -148948,9 +149150,9 @@
   },
   {
     "toolName": "finance-budget-variance",
-    "title": "बजट बनाम वास्तविक विचलन",
-    "titleShort": "बजट विचलन",
-    "description": "बजट लक्ष्यों की तुलना लाइव पोस्ट किए गए जनरल लेजर वास्तविक आंकड़ों से करें और अधिक खर्च या कम राजस्व को चिह्नित करें।",
+    "title": "बजट और असली आँकड़े",
+    "titleShort": "बजट और असली आँकड़े",
+    "description": "आप योजना से कहाँ ऊपर या नीचे हैं।",
     "fields": {
       "usage": {
         "request": "data",
@@ -149160,7 +149362,7 @@
         },
         "budgetName": {
           "type": "text",
-          "label": "बजट नाम",
+          "label": "नाम",
           "schema": {
             "def": {
               "type": "nullable",
@@ -149180,7 +149382,7 @@
         },
         "fiscalYear": {
           "type": "text",
-          "label": "वित्त वर्ष",
+          "label": "साल",
           "schema": {
             "def": {
               "type": "nullable",
@@ -149244,7 +149446,7 @@
         },
         "dimensionId": {
           "type": "text",
-          "label": "कॉस्ट सेंटर / डाइमेंशन",
+          "label": "किस पर लागू",
           "schema": {
             "def": {
               "type": "nullable",
@@ -149268,7 +149470,7 @@
         },
         "dimensionCode": {
           "type": "text",
-          "label": "कॉस्ट सेंटर / डाइमेंशन",
+          "label": "किस पर लागू",
           "schema": {
             "def": {
               "type": "nullable",
@@ -149288,7 +149490,7 @@
         },
         "dimensionName": {
           "type": "text",
-          "label": "कॉस्ट सेंटर / डाइमेंशन",
+          "label": "किस पर लागू",
           "schema": {
             "def": {
               "type": "nullable",
@@ -149444,7 +149646,7 @@
         },
         "revenueVariance": {
           "type": "text",
-          "label": "राजस्व विचलन",
+          "label": "योजना के मुकाबले आय",
           "schema": {
             "def": {
               "type": "number",
@@ -149514,7 +149716,7 @@
         },
         "expenseVariance": {
           "type": "text",
-          "label": "व्यय विचलन",
+          "label": "योजना के मुकाबले खर्च",
           "schema": {
             "def": {
               "type": "number",
@@ -149584,7 +149786,7 @@
         },
         "netProfitVariance": {
           "type": "text",
-          "label": "शुद्ध लाभ विचलन",
+          "label": "योजना के मुकाबले लाभ",
           "schema": {
             "def": {
               "type": "number",
@@ -150290,7 +150492,7 @@
     "toolName": "cash-book",
     "title": "नकद बही",
     "titleShort": "नकद बही",
-    "description": "हर नकद काउंटर और मुद्रा के लिए हाथ में नकदी और क्रमांक वाले वाउचर देखें।",
+    "description": "नकद पेटी का पैसा, हर आमद और भुगतान के साथ।",
     "fields": {
       "usage": {
         "request": "data",
@@ -150321,7 +150523,7 @@
         "deskId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "नकद काउंटर कोड",
+          "label": "नकद पेटी का छोटा नाम",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -150402,7 +150604,7 @@
         },
         "selectedDeskId": {
           "type": "text",
-          "label": "नकद काउंटर कोड",
+          "label": "नकद पेटी का छोटा नाम",
           "schema": {
             "def": {
               "type": "nullable",
@@ -150435,7 +150637,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "नकद काउंटर कोड",
+                "label": "नकद पेटी का छोटा नाम",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -150453,7 +150655,7 @@
               },
               "code": {
                 "type": "text",
-                "label": "नकद काउंटर कोड",
+                "label": "नकद पेटी का छोटा नाम",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150540,7 +150742,7 @@
               },
               "evidence": {
                 "type": "text",
-                "label": "सबूत का संदर्भ",
+                "label": "रसीद संख्या",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150762,7 +150964,7 @@
               },
               "bookedOn": {
                 "type": "text",
-                "label": "लेन-देन या काउंटर खोलने की तारीख",
+                "label": "तारीख",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -150827,7 +151029,7 @@
               },
               "reason": {
                 "type": "text",
-                "label": "भुगतान का कारण",
+                "label": "किसलिए",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150841,7 +151043,7 @@
               },
               "counterparty": {
                 "type": "text",
-                "label": "भुगतानकर्ता या प्राप्तकर्ता",
+                "label": "किससे या किसे",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150855,7 +151057,7 @@
               },
               "counterAccountCode": {
                 "type": "text",
-                "label": "प्रतिपक्ष खाता",
+                "label": "किस खाते में",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150869,7 +151071,7 @@
               },
               "evidence": {
                 "type": "text",
-                "label": "सबूत का संदर्भ",
+                "label": "रसीद संख्या",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150883,7 +151085,7 @@
               },
               "relationship": {
                 "type": "text",
-                "label": "अनुबंध या देनदारी का संदर्भ",
+                "label": "अनुबंध या ऑर्डर",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -150917,7 +151119,7 @@
               },
               "relationshipTotalEur": {
                 "type": "text",
-                "label": "अनुबंध या देनदारी की कुल राशि (EUR)",
+                "label": "तय कुल रकम (EUR)",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -151260,7 +151462,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "description": "एकल रिपोर्टिंग मुद्रा (मिश्रित मुद्राएँ कभी नहीं जोड़ी जातीं)",
           "placeholder": "कंपनी डिफ़ॉल्ट",
@@ -153787,8 +153989,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
+          "placeholder": "कंपनी की मुद्रा",
           "description": "कंपनी की मुद्रा के लिए ख़ाली छोड़ें।",
           "schema": {
             "def": {
@@ -153810,7 +154013,7 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "कॉस्ट सेंटर या प्रोजेक्ट",
           "description": "सिर्फ़ इस डायमेंशन से जुड़ी एंट्री, उनके हिस्से के अनुपात में।",
           "schema": {
@@ -153829,6 +154032,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -154559,8 +154763,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
+          "placeholder": "कंपनी की मुद्रा",
           "description": "कंपनी की मुद्रा के लिए ख़ाली छोड़ें।",
           "schema": {
             "def": {
@@ -154582,7 +154787,7 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "कॉस्ट सेंटर या प्रोजेक्ट",
           "description": "सिर्फ़ इस डायमेंशन से जुड़ी एंट्री, उनके हिस्से के अनुपात में।",
           "schema": {
@@ -154601,6 +154806,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -157684,9 +157890,9 @@
   },
   {
     "toolName": "finance-payroll-import-post",
-    "title": "पेरोल जर्नल पोस्ट करें",
-    "titleShort": "पेरोल पोस्ट करें",
-    "description": "मिलान किए गए पेरोल बैच को जनरल लेजर में एक बराबर जर्नल एंट्री के रूप में पोस्ट करें, या पोस्ट किया गया बैच रिवर्स करें।",
+    "title": "वेतन बुक करें",
+    "titleShort": "वेतन बुक करें",
+    "description": "पूरे वेतन के लिए एक एंट्री। इसे वापस लिया जा सकता है।",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -157718,7 +157924,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "कार्रवाई",
+          "label": "क्या करना है?",
           "description": "बैच को जनरल लेजर में पोस्ट करें या रिवर्स करें।",
           "options": [
             {
@@ -157783,8 +157989,8 @@
         "reversalDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "रिवर्सल की तारीख",
-          "description": "डिफ़ॉल्ट: भुगतान की तारीख। उसी दिन या बाद की और खुली अवधि में होनी चाहिए।",
+          "label": "किस तारीख को वापस लें",
+          "description": "खाली छोड़ने पर वेतन की तारीख।",
           "placeholder": "2026-02-10",
           "schema": {
             "def": {
@@ -157807,8 +158013,8 @@
         "reversalReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "रिवर्सल का कारण",
-          "description": "रिवर्सल पर सेव होने वाला वैकल्पिक नोट।",
+          "label": "क्यों?",
+          "description": "एंट्री के साथ रखा जाता है।",
           "placeholder": "गलत पेरोल रन",
           "schema": {
             "def": {
@@ -157903,7 +158109,7 @@
         },
         "totalGrossCents": {
           "type": "text",
-          "label": "सकल वेतन",
+          "label": "कुल",
           "schema": {
             "def": {
               "type": "number",
@@ -157931,7 +158137,7 @@
         },
         "totalNetPayableCents": {
           "type": "text",
-          "label": "देय शुद्ध वेतन",
+          "label": "शुद्ध",
           "schema": {
             "def": {
               "type": "number",
@@ -158235,9 +158441,9 @@
   },
   {
     "toolName": "finance-payroll-import",
-    "title": "पेरोल जर्नल इंपोर्ट करें",
-    "titleShort": "पेरोल इंपोर्ट करें",
-    "description": "पेरोल जर्नल पेस्ट या अपलोड करें। रकम सटीक पैसे में बदली जाती है और हर लाइन व बैच के कुल योग की पेरोल समीकरण से जांच होती है।",
+    "title": "वेतन का डेटा लाएँ",
+    "titleShort": "वेतन लाएँ",
+    "description": "अपने पेरोल सॉफ़्टवेयर की फ़ाइल अपलोड करें या वेतन पर्ची की रकम भरें। अभी कुछ बुक नहीं होता।",
     "fields": {
       "usage": {
         "request": "data",
@@ -158268,8 +158474,8 @@
         "sourceFormat": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "फ़ॉर्मेट",
-          "description": "पेरोल डेटा का फ़ॉर्मेट।",
+          "label": "कैसे भरेंगे?",
+          "description": "फ़ाइल अपलोड या पेस्ट करें, या रकम हाथ से भरें।",
           "options": [
             {
               "value": "CSV_STANDARD",
@@ -158315,8 +158521,8 @@
         "payrollPeriod": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "पेरोल अवधि",
-          "description": "पेरोल का महीना, YYYY-MM फ़ॉर्मेट में।",
+          "label": "वेतन का महीना",
+          "description": "जिस महीने काम हुआ।",
           "placeholder": "2026-01",
           "schema": {
             "def": {
@@ -158334,7 +158540,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "भुगतान की तारीख",
-          "description": "जर्नल एंट्री पोस्ट होने की तारीख, YYYY-MM-DD फ़ॉर्मेट में।",
+          "description": "वेतन इसी दिन बुक होता है।",
           "placeholder": "2026-02-10",
           "schema": {
             "def": {
@@ -158350,9 +158556,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
-          "description": "3 अक्षर का ISO मुद्रा कोड। डिफ़ॉल्ट: कंपनी की मुद्रा।",
+          "description": "सिर्फ़ तब, जब यह कंपनी की मुद्रा न हो।",
           "placeholder": "EUR",
           "schema": {
             "def": {
@@ -158375,8 +158581,8 @@
         "sourceFileName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "स्रोत फ़ाइल का नाम",
-          "description": "एक्सपोर्ट की गई पेरोल फ़ाइल का वैकल्पिक नाम।",
+          "label": "फ़ाइल का नाम",
+          "description": "ताकि बाद में फ़ाइल मिल सके।",
           "placeholder": "payroll-2026-01.csv",
           "schema": {
             "def": {
@@ -158399,8 +158605,8 @@
         "rawPayload": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "पेरोल डेटा",
-          "description": "CSV या JSON टेक्स्ट, बिल्कुल वैसा जैसा पेरोल सॉफ़्टवेयर ने एक्सपोर्ट किया।",
+          "label": "या सामग्री यहाँ पेस्ट करें",
+          "description": "ठीक वैसे ही जैसे पेरोल सॉफ़्टवेयर ने लिखा।",
           "placeholder": "employeeRef,costCentreCode,gross,...",
           "schema": {
             "def": {
@@ -158636,7 +158842,7 @@
         },
         "totalGrossCents": {
           "type": "text",
-          "label": "सकल वेतन",
+          "label": "कुल",
           "schema": {
             "def": {
               "type": "number",
@@ -158832,7 +159038,7 @@
         },
         "totalNetPayableCents": {
           "type": "text",
-          "label": "देय शुद्ध वेतन",
+          "label": "शुद्ध",
           "schema": {
             "def": {
               "type": "number",
@@ -158999,9 +159205,9 @@
   },
   {
     "toolName": "finance-payroll-import-list",
-    "title": "बाहरी पेरोल इंपोर्ट",
-    "titleShort": "पेरोल इंपोर्ट",
-    "description": "अपने पेरोल सॉफ़्टवेयर से पेरोल जर्नल इंपोर्ट करें, पैसे-पैसे तक मिलान करें और जनरल लेजर में एक बराबर जर्नल एंट्री पोस्ट करें।",
+    "title": "वेतन",
+    "titleShort": "वेतन",
+    "description": "महीने का वेतन लाएँ और एक एंट्री में बुक करें।",
     "fields": {
       "usage": {
         "request": "data",
@@ -159814,7 +160020,7 @@
               },
               "totalGrossCents": {
                 "type": "text",
-                "label": "सकल वेतन",
+                "label": "कुल",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -160010,7 +160216,7 @@
               },
               "totalNetPayableCents": {
                 "type": "text",
-                "label": "देय शुद्ध वेतन",
+                "label": "शुद्ध",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -160461,9 +160667,9 @@
   },
   {
     "toolName": "finance-payroll-mapping-save",
-    "title": "पेरोल अकाउंट मैपिंग",
-    "titleShort": "पेरोल अकाउंट",
-    "description": "चुनें कि पेरोल बैच पोस्ट होने पर कौन से लेजर अकाउंट इस्तेमाल हों।",
+    "title": "वेतन के खाते",
+    "titleShort": "वेतन के खाते",
+    "description": "एक बार तय करें कि वेतन का हर हिस्सा किस खाते में जाए।",
     "fields": {
       "usage": {
         "request": "data",
@@ -160796,8 +161002,9 @@
         },
         "priceCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "कीमत की मुद्रा",
+          "placeholder": "कंपनी की मुद्रा",
           "description": "ख़ाली: कंपनी की मुद्रा।",
           "schema": {
             "def": {
@@ -163004,7 +163211,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "schema": {
             "def": {
@@ -164764,7 +164971,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "schema": {
             "def": {
@@ -169068,9 +169275,9 @@
   },
   {
     "toolName": "treasury-debt-post-instalment",
-    "title": "ऋण या लीज़ किस्त GL में पोस्ट करें",
-    "titleShort": "किस्त पोस्ट करें",
-    "description": "निर्धारित किस्त को जनरल लेजर में परमाणु रूप से पोस्ट करें (डेबिट देनदारी + डेबिट ब्याज व्यय / क्रेडिट बैंक या देय)।",
+    "title": "किस्त बुक करें",
+    "titleShort": "किस्त बुक करें",
+    "description": "मूलधन, ब्याज और बैंक से भुगतान एक ही बार में बुक करता है।",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -169181,7 +169388,7 @@
         "postingDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "पोस्टिंग तिथि",
+          "label": "भुगतान की तारीख",
           "placeholder": "2026-02-01",
           "schema": {
             "def": {
@@ -169204,7 +169411,7 @@
         "liabilityAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "मूलधन देनदारी खाता",
+          "label": "लोन खाता",
           "schema": {
             "def": {
               "type": "optional",
@@ -169229,7 +169436,7 @@
         "interestExpenseAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "ब्याज व्यय खाता",
+          "label": "ब्याज खाता",
           "schema": {
             "def": {
               "type": "optional",
@@ -169254,7 +169461,7 @@
         "cashAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "बैंक / देय खाता",
+          "label": "किससे चुकाया",
           "schema": {
             "def": {
               "type": "optional",
@@ -169279,7 +169486,7 @@
         "exchangeRate": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "विनिमय दर (कार्यात्मक मुद्रा में)",
+          "label": "विनिमय दर",
           "placeholder": "1.0000",
           "schema": {
             "def": {
@@ -169322,7 +169529,7 @@
         },
         "facilityNumber": {
           "type": "text",
-          "label": "सुविधा संख्या",
+          "label": "नंबर",
           "schema": {
             "def": {
               "type": "string"
@@ -169422,7 +169629,7 @@
         },
         "postingDateOut": {
           "type": "text",
-          "label": "पोस्टिंग तिथि",
+          "label": "भुगतान की तारीख",
           "schema": {
             "def": {
               "type": "string"
@@ -169478,7 +169685,7 @@
         },
         "totalPayment": {
           "type": "text",
-          "label": "कुल भुगतान",
+          "label": "आप चुकाते हैं",
           "schema": {
             "def": {
               "type": "string"
@@ -169578,9 +169785,9 @@
   },
   {
     "toolName": "treasury-debt-create",
-    "title": "ऋण या लीज़ अनुसूची बनाएँ",
-    "titleShort": "नया ऋण / लीज़",
-    "description": "वार्षिकी, रैखिक मूलधन या केवल-ब्याज अनुसूचियों में सटीक सेंट परिशोधन के साथ ऋण या लीज़ सुविधा कॉन्फ़िगर करें।",
+    "title": "नया लोन या लीज़",
+    "titleShort": "नया लोन या लीज़",
+    "description": "अनुबंध की शर्तें भरें। सहेजने से पहले हर किस्त दिखेगी।",
     "fields": {
       "usage": {
         "request": "data",
@@ -169610,7 +169817,7 @@
         "facilityType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "सुविधा प्रकार",
+          "label": "प्रकार",
           "options": [
             {
               "value": "BANK_LOAN",
@@ -169667,7 +169874,7 @@
         "amortizationMethod": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "परिशोधन विधि",
+          "label": "आप कैसे चुकाते हैं?",
           "options": [
             {
               "value": "ANNUITY",
@@ -169713,7 +169920,7 @@
         "dayCountBasis": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "दिन गणना आधार",
+          "label": "ब्याज के दिन",
           "options": [
             {
               "value": "30_360",
@@ -169759,7 +169966,7 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "सुविधा का नाम",
+          "label": "नाम",
           "placeholder": "उदा. कार्यशील पूँजी टर्म लोन 2026",
           "schema": {
             "def": {
@@ -169776,7 +169983,7 @@
         "lenderName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "ऋणदाता / पट्टादाता",
+          "label": "बैंक या लीज़िंग कंपनी",
           "placeholder": "उदा. स्टेट बैंक / एर्स्टे लीज़िंग",
           "schema": {
             "def": {
@@ -169792,7 +169999,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "placeholder": "EUR",
           "schema": {
@@ -169816,7 +170023,7 @@
         "principalAmount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "मूलधन राशि",
+          "label": "रकम",
           "schema": {
             "def": {
               "type": "number",
@@ -169834,7 +170041,7 @@
         "annualInterestRatePercent": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "वार्षिक ब्याज दर (%)",
+          "label": "सालाना ब्याज (%)",
           "schema": {
             "def": {
               "type": "default",
@@ -169875,7 +170082,7 @@
         "termMonths": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "अवधि (महीने)",
+          "label": "कितने महीने",
           "schema": {
             "def": {
               "type": "number",
@@ -169906,7 +170113,7 @@
         "residualValue": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "अवशिष्ट / अंतिम राशि",
+          "label": "अंत में आख़िरी भुगतान",
           "schema": {
             "def": {
               "type": "default",
@@ -169930,7 +170137,7 @@
         "liabilityAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "मूलधन देनदारी खाता",
+          "label": "लोन खाता",
           "schema": {
             "def": {
               "type": "optional",
@@ -169955,7 +170162,7 @@
         "interestExpenseAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "ब्याज व्यय खाता",
+          "label": "ब्याज खाता",
           "schema": {
             "def": {
               "type": "optional",
@@ -169980,7 +170187,7 @@
         "cashAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "बैंक / देय खाता",
+          "label": "किससे चुकाया",
           "schema": {
             "def": {
               "type": "optional",
@@ -170083,7 +170290,7 @@
         },
         "facilityNumber": {
           "type": "text",
-          "label": "सुविधा संख्या",
+          "label": "नंबर",
           "schema": {
             "def": {
               "type": "string"
@@ -170097,7 +170304,7 @@
         },
         "facilityTypeOut": {
           "type": "text",
-          "label": "सुविधा प्रकार",
+          "label": "प्रकार",
           "schema": {
             "def": {
               "type": "enum",
@@ -170129,7 +170336,7 @@
         },
         "amortizationMethodOut": {
           "type": "text",
-          "label": "परिशोधन विधि",
+          "label": "आप कैसे चुकाते हैं?",
           "schema": {
             "def": {
               "type": "enum",
@@ -170154,7 +170361,7 @@
         },
         "dayCountBasisOut": {
           "type": "text",
-          "label": "दिन गणना आधार",
+          "label": "ब्याज के दिन",
           "schema": {
             "def": {
               "type": "enum",
@@ -170179,7 +170386,7 @@
         },
         "nameOut": {
           "type": "text",
-          "label": "सुविधा का नाम",
+          "label": "नाम",
           "schema": {
             "def": {
               "type": "string"
@@ -170193,7 +170400,7 @@
         },
         "lenderNameOut": {
           "type": "text",
-          "label": "ऋणदाता / पट्टादाता",
+          "label": "बैंक या लीज़िंग कंपनी",
           "schema": {
             "def": {
               "type": "string"
@@ -170221,7 +170428,7 @@
         },
         "principalAmountOut": {
           "type": "text",
-          "label": "मूलधन राशि",
+          "label": "रकम",
           "schema": {
             "def": {
               "type": "string"
@@ -170235,7 +170442,7 @@
         },
         "annualInterestRatePercentOut": {
           "type": "text",
-          "label": "वार्षिक ब्याज दर (%)",
+          "label": "सालाना ब्याज (%)",
           "schema": {
             "def": {
               "type": "string"
@@ -170263,7 +170470,7 @@
         },
         "termMonthsOut": {
           "type": "text",
-          "label": "अवधि (महीने)",
+          "label": "कितने महीने",
           "schema": {
             "def": {
               "type": "number",
@@ -170292,7 +170499,7 @@
         },
         "residualValueOut": {
           "type": "text",
-          "label": "अवशिष्ट / अंतिम राशि",
+          "label": "अंत में आख़िरी भुगतान",
           "schema": {
             "def": {
               "type": "string"
@@ -170663,9 +170870,9 @@
   },
   {
     "toolName": "treasury-debt-list",
-    "title": "ऋण और लीज़ देनदारियाँ",
-    "titleShort": "ऋण और लीज़",
-    "description": "बैंक ऋण, शेयरधारक ऋण और वित्तीय व परिचालन लीज़ अनुसूचियों को शेष राशि और जनरल लेजर पोस्टिंग के साथ ट्रैक करें।",
+    "title": "लोन और लीज़",
+    "titleShort": "लोन और लीज़",
+    "description": "अभी कितना बकाया है, अगली किस्त कब है और क्या बुक हो चुका है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -170723,7 +170930,7 @@
         "facilityType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "सुविधा प्रकार",
+          "label": "प्रकार",
           "includeInCacheKey": true,
           "options": [
             {
@@ -171058,7 +171265,7 @@
         },
         "facilities": {
           "type": "text",
-          "label": "सुविधाएँ",
+          "label": "अनुबंध",
           "schema": {
             "def": {
               "type": "array",
@@ -185348,7 +185555,7 @@
     "toolName": "inventory-landed-cost-allocate",
     "title": "स्टॉक पर भाड़ा या ड्यूटी जोड़ें",
     "titleShort": "लैंडेड कॉस्ट जोड़ें",
-    "description": "भाड़े, कस्टम या हैंडलिंग का खर्च एक डिलीवरी के लॉट्स में बाँटता है। पहले प्रीव्यू चलाएँ, फिर प्रीव्यू बंद करके बुक करें।",
+    "description": "ढुलाई, सीमा शुल्क या हैंडलिंग से माल महँगा होता है। चुनें कि खर्च किस माल का है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -185430,7 +185637,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "किस हिसाब से बाँटें",
-          "description": "मूल्य: हर लॉट की खरीद कीमत के हिसाब से। मात्रा: प्रति यूनिट। वज़न: आपके डाले वज़न के हिसाब से।",
+          "description": "खरीद मूल्य, संख्या या आपके भरे वज़न के हिसाब से।",
           "options": [
             {
               "value": "enums.method.value",
@@ -185480,8 +185687,8 @@
         "receipt": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "रसीद रेफ़रेंस",
-          "description": "इस रेफ़रेंस पर आए सभी लॉट्स को हिस्सा मिलता है।",
+          "label": "या पूरी डिलीवरी",
+          "description": "माल रसीद पर लिखा नंबर। उसके सारे माल को हिस्सा मिलता है।",
           "schema": {
             "def": {
               "type": "optional",
@@ -185578,7 +185785,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "बुकिंग की तारीख",
-          "description": "YYYY-MM-DD. खाली का मतलब आज।",
+          "description": "खाली का मतलब आज।",
           "placeholder": "2026-12-31",
           "schema": {
             "def": {
@@ -186586,9 +186793,9 @@
   },
   {
     "toolName": "inventory-lots-consume-fifo",
-    "title": "स्टॉक खपत करें (FIFO)",
-    "titleShort": "FIFO खपत",
-    "description": "FIFO क्रम में सबसे पुरानी खुली लागत परतों की खपत करें और COGS आवंटन दर्ज करें।",
+    "title": "सबसे पुराना स्टॉक पहले निकालें",
+    "titleShort": "स्टॉक निकालें",
+    "description": "सबसे पुराने लॉट से माल निकालता है और उसकी लागत बुक करता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -186656,7 +186863,7 @@
         "movementReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "मूवमेंट संदर्भ",
+          "label": "संदर्भ",
           "placeholder": "जैसे SO-2026-0388",
           "schema": {
             "def": {
@@ -186712,7 +186919,7 @@
         "includeExpired": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "समाप्त लॉट शामिल करें",
+          "label": "एक्सपायर्ड लॉट भी इस्तेमाल करें",
           "schema": {
             "def": {
               "type": "default",
@@ -188299,9 +188506,9 @@
   },
   {
     "toolName": "inventory-lots-receive",
-    "title": "लॉट / सीरियल परत प्राप्त करें",
-    "titleShort": "लॉट प्राप्त करें",
-    "description": "वैकल्पिक बिन और समाप्ति तिथि के साथ आवक बैच लॉट या सीरियल आइटम लागत परत दर्ज करें।",
+    "title": "बैच या सीरियल नंबर स्टॉक में लें",
+    "titleShort": "बैच लें",
+    "description": "आए हुए बैच या नंबर वाली एक वस्तु को उसकी लागत और समाप्ति तिथि के साथ स्टॉक में जोड़ता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -188417,7 +188624,7 @@
         "lotNumber": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "लॉट नंबर",
+          "label": "बैच नंबर",
           "placeholder": "जैसे LOT-2026-001",
           "schema": {
             "def": {
@@ -188781,7 +188988,7 @@
         },
         "lotNumberOut": {
           "type": "text",
-          "label": "लॉट नंबर",
+          "label": "बैच नंबर",
           "schema": {
             "def": {
               "type": "string"
@@ -192434,9 +192641,9 @@
   },
   {
     "toolName": "inventory-stocktake-post",
-    "title": "स्टॉक गणना अंतर पोस्ट करें",
-    "titleShort": "गणना पोस्ट करें",
-    "description": "स्टॉक समायोजन मूवमेंट लिखें, लॉट परतें अपडेट करें और संतुलित GL अंतर जर्नल प्रविष्टि पोस्ट करें।",
+    "title": "स्टॉक और खाते ठीक करें",
+    "titleShort": "स्टॉक और खाते ठीक करें",
+    "description": "स्टॉक गिनी हुई मात्रा पर सेट होता है और अंतर खातों में दर्ज होता है।",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -192487,8 +192694,9 @@
         },
         "inventoryAssetAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "इन्वेंटरी संपत्ति खाता",
+          "fieldType": "entity_picker",
+          "label": "स्टॉक खाता",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -192505,6 +192713,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -192512,8 +192721,9 @@
         },
         "varianceAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "इन्वेंटरी अंतर खाता",
+          "fieldType": "entity_picker",
+          "label": "अंतर का खाता",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -192530,6 +192740,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -192574,7 +192785,7 @@
         },
         "sessionNumber": {
           "type": "text",
-          "label": "सत्र संख्या",
+          "label": "नंबर",
           "schema": {
             "def": {
               "type": "string"
@@ -192615,7 +192826,7 @@
         },
         "adjustedLineCount": {
           "type": "text",
-          "label": "समायोजित पंक्तियाँ",
+          "label": "ठीक किए गए प्रोडक्ट",
           "schema": {
             "def": {
               "type": "number",
@@ -192643,7 +192854,7 @@
         },
         "totalVarianceValueCents": {
           "type": "text",
-          "label": "शुद्ध अंतर",
+          "label": "अंतर की कीमत",
           "schema": {
             "def": {
               "type": "number",
@@ -192769,9 +192980,9 @@
   },
   {
     "toolName": "inventory-stocktake-create",
-    "title": "स्टॉक गणना सत्र बनाएँ",
-    "titleShort": "नई स्टॉक गणना",
-    "description": "तिथि तक के लाइव स्टॉक स्तर कैप्चर करें, भौतिक गणना दर्ज करें और अंतर देखें।",
+    "title": "नई गिनती",
+    "titleShort": "नई गिनती",
+    "description": "एक गोदाम गिनें। खाली छोड़े गए प्रोडक्ट वैसे ही रहेंगे।",
     "fields": {
       "usage": {
         "request": "data",
@@ -192821,7 +193032,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "तिथि तक",
+          "label": "तारीख",
           "placeholder": "YYYY-MM-DD",
           "schema": {
             "def": {
@@ -192839,17 +193050,30 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
+          "placeholder": "कंपनी की मुद्रा",
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
+                  "type": "enum",
+                  "entries": {
+                    "EUR": "EUR",
+                    "USD": "USD",
+                    "PLN": "PLN",
+                    "GBP": "GBP"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "EUR": "EUR",
+                  "USD": "USD",
+                  "PLN": "PLN",
+                  "GBP": "GBP"
+                },
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -192861,8 +193085,9 @@
         },
         "inventoryAssetAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "इन्वेंटरी संपत्ति खाता",
+          "fieldType": "entity_picker",
+          "label": "स्टॉक खाता",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -192879,6 +193104,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -192886,8 +193112,9 @@
         },
         "varianceAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "इन्वेंटरी अंतर खाता",
+          "fieldType": "entity_picker",
+          "label": "अंतर का खाता",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -192904,6 +193131,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -193016,7 +193244,7 @@
               "countedQty": {
                 "type": "form_field",
                 "fieldType": "number",
-                "label": "गिनी गई मात्रा",
+                "label": "गिना गया",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -193168,7 +193396,7 @@
         },
         "sessionNumber": {
           "type": "text",
-          "label": "सत्र संख्या",
+          "label": "नंबर",
           "schema": {
             "def": {
               "type": "string"
@@ -193182,7 +193410,7 @@
         },
         "asOfDateOut": {
           "type": "text",
-          "label": "तिथि तक",
+          "label": "तारीख",
           "schema": {
             "def": {
               "type": "string"
@@ -193237,7 +193465,7 @@
         },
         "netVarianceValueCents": {
           "type": "text",
-          "label": "शुद्ध अंतर",
+          "label": "अंतर की कीमत",
           "schema": {
             "def": {
               "type": "number",
@@ -193586,9 +193814,9 @@
   },
   {
     "toolName": "inventory-stocktake-list",
-    "title": "स्टॉक गणना सत्र",
-    "titleShort": "स्टॉक गणना",
-    "description": "भौतिक इन्वेंटरी गणना सत्र, सिस्टम बनाम गिने गए अंतर और GL अंतर पोस्टिंग प्रबंधित करें।",
+    "title": "स्टॉक की गिनती",
+    "titleShort": "स्टॉक की गिनती",
+    "description": "शेल्फ़ पर असल में जो है उसे गिनें, फिर स्टॉक और खाते ठीक करें।",
     "fields": {
       "usage": {
         "request": "data",
@@ -289488,9 +289716,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "करेंसी",
-          "description": "तीन अक्षर, जैसे INR। खाली छोड़ने पर कंपनी की करेंसी लगेगी।",
+          "description": "खाली छोड़ने पर कंपनी की करेंसी लगेगी।",
           "schema": {
             "def": {
               "type": "optional",
@@ -292758,9 +292986,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "करेंसी",
-          "description": "तीन अक्षर, जैसे INR। खाली छोड़ने पर कंपनी की करेंसी लगेगी।",
+          "description": "खाली छोड़ने पर कंपनी की करेंसी लगेगी।",
           "schema": {
             "def": {
               "type": "optional",
@@ -321910,7 +322138,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा कोड",
           "schema": {
             "def": {
@@ -327032,24 +327260,30 @@
           ],
           "schema": {
             "def": {
-              "type": "enum",
-              "entries": {
-                "enums.scheme.union": "enums.scheme.union",
-                "enums.scheme.nonUnion": "enums.scheme.nonUnion",
-                "enums.scheme.import": "enums.scheme.import"
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.scheme.union": "enums.scheme.union",
+                    "enums.scheme.nonUnion": "enums.scheme.nonUnion",
+                    "enums.scheme.import": "enums.scheme.import"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.scheme.union": "enums.scheme.union",
+                  "enums.scheme.nonUnion": "enums.scheme.nonUnion",
+                  "enums.scheme.import": "enums.scheme.import"
+                },
+                "options": [
+                  "enums.scheme.union",
+                  "enums.scheme.nonUnion",
+                  "enums.scheme.import"
+                ]
               }
             },
-            "type": "enum",
-            "enum": {
-              "enums.scheme.union": "enums.scheme.union",
-              "enums.scheme.nonUnion": "enums.scheme.nonUnion",
-              "enums.scheme.import": "enums.scheme.import"
-            },
-            "options": [
-              "enums.scheme.union",
-              "enums.scheme.nonUnion",
-              "enums.scheme.import"
-            ]
+            "type": "default"
           },
           "usage": {
             "request": "data"
@@ -328687,7 +328921,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "schema": {
             "def": {

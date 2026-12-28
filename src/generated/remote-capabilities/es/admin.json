@@ -45267,7 +45267,7 @@
         },
         "acquisitionCost": {
           "type": "text",
-          "label": "Coste de adquisición",
+          "label": "Precio de compra sin IVA",
           "schema": {
             "def": {
               "type": "string"
@@ -45281,7 +45281,7 @@
         },
         "currency": {
           "type": "text",
-          "label": "Código de moneda",
+          "label": "Moneda",
           "schema": {
             "def": {
               "type": "string"
@@ -45295,7 +45295,7 @@
         },
         "acquiredOn": {
           "type": "text",
-          "label": "Fecha de adquisición",
+          "label": "Comprado el",
           "schema": {
             "def": {
               "type": "string",
@@ -45981,7 +45981,7 @@
         "acquisitionCost": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Coste de adquisición",
+          "label": "Precio de compra sin IVA",
           "description": "Usa un punto y hasta cuatro decimales.",
           "schema": {
             "def": {
@@ -46013,9 +46013,8 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Código de moneda",
-          "description": "Escribe un código de tres letras, como EUR.",
+          "fieldType": "currency_select",
+          "label": "Moneda",
           "schema": {
             "def": {
               "type": "optional",
@@ -46048,7 +46047,7 @@
         "acquiredOn": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Fecha de adquisición",
+          "label": "Comprado el",
           "schema": {
             "def": {
               "type": "optional",
@@ -46266,9 +46265,9 @@
   },
   {
     "toolName": "assets-create",
-    "title": "Registrar adquisición",
-    "titleShort": "Registrar adquisición",
-    "description": "Registra el coste de adquisición y asigna un número de inventario de la empresa.",
+    "title": "Añadir un activo fijo",
+    "titleShort": "Añadir un activo fijo",
+    "description": "Registre lo que su empresa compró y usará durante años: precio, lugar, responsable y, más adelante, la amortización.",
     "fields": {
       "usage": {
         "request": "data",
@@ -46363,7 +46362,7 @@
         "acquisitionCost": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Coste de adquisición",
+          "label": "Precio de compra sin IVA",
           "description": "Usa un punto y hasta cuatro decimales.",
           "schema": {
             "def": {
@@ -46389,9 +46388,8 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Código de moneda",
-          "description": "Escribe un código de tres letras, como EUR.",
+          "fieldType": "currency_select",
+          "label": "Moneda",
           "schema": {
             "def": {
               "type": "string",
@@ -46418,7 +46416,7 @@
         "acquiredOn": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Fecha de adquisición",
+          "label": "Comprado el",
           "schema": {
             "def": {
               "type": "string",
@@ -46534,7 +46532,7 @@
         "eventType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Evento de ciclo de vida",
+          "label": "Qué ha pasado",
           "includeInCacheKey": true,
           "options": [
             {
@@ -47451,9 +47449,9 @@
   },
   {
     "toolName": "assets-lifecycle-post",
-    "title": "Registrar evento de ciclo de vida",
-    "titleShort": "Registrar evento",
-    "description": "Registra un asiento balanceado en el libro mayor por adquisición, mejora técnica, venta o desecho.",
+    "title": "Registrar la compra, venta o baja de un activo",
+    "titleShort": "Registrar activo",
+    "description": "Anota en su contabilidad la compra, mejora, venta o desecho de un activo fijo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -47503,7 +47501,7 @@
         "eventType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Evento de ciclo de vida",
+          "label": "Qué ha pasado",
           "options": [
             {
               "value": "ACQUISITION_POST",
@@ -47560,7 +47558,7 @@
         "eventDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Fecha del evento",
+          "label": "Fecha",
           "schema": {
             "def": {
               "type": "string",
@@ -47689,7 +47687,7 @@
         "assetAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Cuenta de activo fijo",
+          "label": "Cuenta del activo",
           "schema": {
             "def": {
               "type": "string",
@@ -47708,7 +47706,7 @@
         "clearingAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Cuenta de adquisición / puente",
+          "label": "Pagado desde",
           "schema": {
             "def": {
               "type": "optional",
@@ -47733,7 +47731,7 @@
         "accumulatedDepAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Cuenta de depreciación acumulada",
+          "label": "Cuenta de amortización acumulada",
           "schema": {
             "def": {
               "type": "optional",
@@ -47758,7 +47756,7 @@
         "receivableOrClearingAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Cuenta por cobrar / puente",
+          "label": "Dinero recibido en",
           "schema": {
             "def": {
               "type": "optional",
@@ -47783,7 +47781,7 @@
         "disposalGainAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Cuenta de ganancia en baja",
+          "label": "Cuenta para un beneficio",
           "schema": {
             "def": {
               "type": "optional",
@@ -47808,7 +47806,7 @@
         "disposalLossAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Cuenta de pérdida en baja",
+          "label": "Cuenta para una pérdida",
           "schema": {
             "def": {
               "type": "optional",
@@ -47954,7 +47952,7 @@
         },
         "eventTypeOut": {
           "type": "text",
-          "label": "Evento de ciclo de vida",
+          "label": "Qué ha pasado",
           "schema": {
             "def": {
               "type": "enum",
@@ -47989,7 +47987,7 @@
         },
         "eventDateOut": {
           "type": "text",
-          "label": "Fecha del evento",
+          "label": "Fecha",
           "schema": {
             "def": {
               "type": "string"
@@ -48749,7 +48747,7 @@
               },
               "acquisitionCost": {
                 "type": "text",
-                "label": "Coste de adquisición",
+                "label": "Precio de compra sin IVA",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -48763,7 +48761,7 @@
               },
               "currency": {
                 "type": "text",
-                "label": "Código de moneda",
+                "label": "Moneda",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -48777,7 +48775,7 @@
               },
               "acquiredOn": {
                 "type": "text",
-                "label": "Fecha de adquisición",
+                "label": "Comprado el",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -48910,7 +48908,7 @@
         },
         "costTotals": {
           "type": "text",
-          "label": "Coste de adquisición",
+          "label": "Precio de compra sin IVA",
           "hidden": true,
           "schema": {
             "def": {
@@ -52257,7 +52255,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "schema": {
             "def": {
@@ -238709,7 +238707,7 @@
         },
         "bookedCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Divisa de contabilización",
           "schema": {
             "def": {
@@ -238725,7 +238723,7 @@
         },
         "foreignCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Divisa de la factura para diferencias de cambio",
           "schema": {
             "def": {
@@ -239242,9 +239240,9 @@
   },
   {
     "toolName": "finance-budgets-manage",
-    "title": "Presupuestos anuales y mensuales",
+    "title": "Presupuestos",
     "titleShort": "Presupuestos",
-    "description": "Defina presupuestos anuales y mensuales por cuenta contable con alcance opcional de centro de coste.",
+    "description": "Lo que prevé ingresar y gastar cada año.",
     "fields": {
       "usage": {
         "request": "data",
@@ -239283,7 +239281,7 @@
           "type": "form_field",
           "fieldType": "number",
           "includeInCacheKey": true,
-          "label": "Ejercicio fiscal",
+          "label": "Año",
           "schema": {
             "def": {
               "type": "optional",
@@ -239391,6 +239389,45 @@
           },
           "schemaType": "primitive"
         },
+        "planYear": {
+          "type": "form_field",
+          "fieldType": "number",
+          "includeInCacheKey": true,
+          "label": "Planificar el año",
+          "description": "Incluye también las cuentas a planificar con lo contabilizado el año anterior.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "reportCompanyId": {
           "type": "text",
           "label": "Empresa",
@@ -239433,6 +239470,171 @@
               "type": "boolean"
             },
             "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "planCurrency": {
+          "type": "text",
+          "label": "Divisa",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "planAccounts": {
+          "type": "text",
+          "label": "Planificar el año",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "accountId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "code": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "name": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "accountType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "REVENUE": "REVENUE",
+                          "EXPENSE": "EXPENSE"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "REVENUE": "REVENUE",
+                        "EXPENSE": "EXPENSE"
+                      },
+                      "options": ["REVENUE", "EXPENSE"]
+                    },
+                    "lastYear": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "checks": [{}]
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "accountId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "code": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "name": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "accountType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "REVENUE": "REVENUE",
+                        "EXPENSE": "EXPENSE"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "REVENUE": "REVENUE",
+                      "EXPENSE": "EXPENSE"
+                    },
+                    "options": ["REVENUE", "EXPENSE"]
+                  },
+                  "lastYear": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "checks": [{}]
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                }
+              },
+              "type": "object"
+            }
           },
           "usage": {
             "response": true
@@ -240021,9 +240223,9 @@
   },
   {
     "toolName": "finance-budgets-save",
-    "title": "Guardar presupuesto",
-    "titleShort": "Guardar presupuesto",
-    "description": "Cree o actualice presupuestos, objetivos mensuales y estados del ciclo de vida.",
+    "title": "Presupuesto",
+    "titleShort": "Presupuesto",
+    "description": "Planifique ingresos y gastos por cuenta.",
     "fields": {
       "usage": {
         "request": "data",
@@ -240136,8 +240338,8 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nombre del presupuesto",
-          "placeholder": "p. ej. Presupuesto operativo 2026",
+          "label": "Nombre",
+          "placeholder": "p. ej. Presupuesto 2027",
           "schema": {
             "def": {
               "type": "optional",
@@ -240159,7 +240361,7 @@
         "fiscalYear": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Ejercicio fiscal",
+          "label": "Año",
           "schema": {
             "def": {
               "type": "optional",
@@ -240195,7 +240397,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Divisa",
           "placeholder": "EUR",
           "schema": {
@@ -240265,7 +240467,7 @@
         "dimensionId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Centro de coste / dimensión",
+          "label": "Se aplica a",
           "schema": {
             "def": {
               "type": "optional",
@@ -240892,9 +241094,9 @@
   },
   {
     "toolName": "finance-budget-variance",
-    "title": "Desviación presupuesto vs. real",
-    "titleShort": "Desviación presupuestaria",
-    "description": "Compare los importes presupuestados con la contabilidad real, destacando gastos excedidos e ingresos bajo objetivo.",
+    "title": "Presupuesto y cifras reales",
+    "titleShort": "Presupuesto y cifras reales",
+    "description": "Dónde está por encima o por debajo del plan.",
     "fields": {
       "usage": {
         "request": "data",
@@ -241104,7 +241306,7 @@
         },
         "budgetName": {
           "type": "text",
-          "label": "Nombre del presupuesto",
+          "label": "Nombre",
           "schema": {
             "def": {
               "type": "nullable",
@@ -241124,7 +241326,7 @@
         },
         "fiscalYear": {
           "type": "text",
-          "label": "Ejercicio fiscal",
+          "label": "Año",
           "schema": {
             "def": {
               "type": "nullable",
@@ -241188,7 +241390,7 @@
         },
         "dimensionId": {
           "type": "text",
-          "label": "Centro de coste / dimensión",
+          "label": "Se aplica a",
           "schema": {
             "def": {
               "type": "nullable",
@@ -241212,7 +241414,7 @@
         },
         "dimensionCode": {
           "type": "text",
-          "label": "Centro de coste / dimensión",
+          "label": "Se aplica a",
           "schema": {
             "def": {
               "type": "nullable",
@@ -241232,7 +241434,7 @@
         },
         "dimensionName": {
           "type": "text",
-          "label": "Centro de coste / dimensión",
+          "label": "Se aplica a",
           "schema": {
             "def": {
               "type": "nullable",
@@ -241388,7 +241590,7 @@
         },
         "revenueVariance": {
           "type": "text",
-          "label": "Desviación de ingresos",
+          "label": "Ingresos frente al plan",
           "schema": {
             "def": {
               "type": "number",
@@ -241458,7 +241660,7 @@
         },
         "expenseVariance": {
           "type": "text",
-          "label": "Desviación de gastos",
+          "label": "Gastos frente al plan",
           "schema": {
             "def": {
               "type": "number",
@@ -241528,7 +241730,7 @@
         },
         "netProfitVariance": {
           "type": "text",
-          "label": "Desviación del resultado",
+          "label": "Beneficio frente al plan",
           "schema": {
             "def": {
               "type": "number",
@@ -242234,7 +242436,7 @@
     "toolName": "cash-book",
     "title": "Libro de caja",
     "titleShort": "Libro de caja",
-    "description": "Consulta el efectivo disponible y los comprobantes numerados por caja y moneda.",
+    "description": "El efectivo en caja, con cada entrada y salida.",
     "fields": {
       "usage": {
         "request": "data",
@@ -242265,7 +242467,7 @@
         "deskId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Código de caja",
+          "label": "Nombre corto de la caja",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -242346,7 +242548,7 @@
         },
         "selectedDeskId": {
           "type": "text",
-          "label": "Código de caja",
+          "label": "Nombre corto de la caja",
           "schema": {
             "def": {
               "type": "nullable",
@@ -242379,7 +242581,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Código de caja",
+                "label": "Nombre corto de la caja",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -242397,7 +242599,7 @@
               },
               "code": {
                 "type": "text",
-                "label": "Código de caja",
+                "label": "Nombre corto de la caja",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242484,7 +242686,7 @@
               },
               "evidence": {
                 "type": "text",
-                "label": "Referencia del justificante",
+                "label": "Número de recibo",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242706,7 +242908,7 @@
               },
               "bookedOn": {
                 "type": "text",
-                "label": "Fecha del movimiento o de apertura",
+                "label": "Fecha",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -242771,7 +242973,7 @@
               },
               "reason": {
                 "type": "text",
-                "label": "Motivo del pago",
+                "label": "Concepto",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242785,7 +242987,7 @@
               },
               "counterparty": {
                 "type": "text",
-                "label": "Pagador o beneficiario",
+                "label": "De quién o a quién",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242799,7 +243001,7 @@
               },
               "counterAccountCode": {
                 "type": "text",
-                "label": "Contrapartida",
+                "label": "Contabilizar en",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242813,7 +243015,7 @@
               },
               "evidence": {
                 "type": "text",
-                "label": "Referencia del justificante",
+                "label": "Número de recibo",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242827,7 +243029,7 @@
               },
               "relationship": {
                 "type": "text",
-                "label": "Referencia del contrato u obligación",
+                "label": "Contrato o pedido",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -242861,7 +243063,7 @@
               },
               "relationshipTotalEur": {
                 "type": "text",
-                "label": "Total del contrato u obligación (EUR)",
+                "label": "Importe total acordado (EUR)",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -243204,7 +243406,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "description": "Moneda única de informe (nunca se mezclan monedas)",
           "placeholder": "Moneda de la empresa",
@@ -248899,8 +249101,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
+          "placeholder": "Moneda de la empresa",
           "description": "Déjalo vacío para usar la moneda de la empresa.",
           "schema": {
             "def": {
@@ -248922,7 +249125,7 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Centro de coste o proyecto",
           "description": "Solo los asientos asignados a esta dimensión, ponderados por su parte.",
           "schema": {
@@ -248941,6 +249144,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -249671,8 +249875,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
+          "placeholder": "Moneda de la empresa",
           "description": "Déjalo vacío para usar la moneda de la empresa.",
           "schema": {
             "def": {
@@ -249694,7 +249899,7 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Centro de coste o proyecto",
           "description": "Solo los asientos asignados a esta dimensión, ponderados por su parte.",
           "schema": {
@@ -249713,6 +249918,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -254765,9 +254971,9 @@
   },
   {
     "toolName": "finance-payroll-import-post",
-    "title": "Contabilizar nómina",
+    "title": "Contabilizar la nómina",
     "titleShort": "Contabilizar nómina",
-    "description": "Contabilice un lote de nómina conciliado como un único asiento cuadrado en el libro mayor, o anule un lote contabilizado.",
+    "description": "Un solo asiento para toda la nómina. Se puede anular.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -254799,7 +255005,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Acción",
+          "label": "¿Qué quiere hacer?",
           "description": "Contabilizar el lote en el libro mayor o anularlo.",
           "options": [
             {
@@ -254864,8 +255070,8 @@
         "reversalDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Fecha de anulación",
-          "description": "Por defecto, la fecha de pago. Debe ser igual o posterior y estar en un periodo abierto.",
+          "label": "Anular con fecha",
+          "description": "Vacío significa la fecha de pago.",
           "placeholder": "2026-02-10",
           "schema": {
             "def": {
@@ -254888,8 +255094,8 @@
         "reversalReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Motivo de la anulación",
-          "description": "Nota opcional guardada en la anulación.",
+          "label": "¿Por qué?",
+          "description": "Se guarda con el asiento.",
           "placeholder": "Nómina calculada mal",
           "schema": {
             "def": {
@@ -254984,7 +255190,7 @@
         },
         "totalGrossCents": {
           "type": "text",
-          "label": "Sueldos brutos",
+          "label": "Bruto",
           "schema": {
             "def": {
               "type": "number",
@@ -255012,7 +255218,7 @@
         },
         "totalNetPayableCents": {
           "type": "text",
-          "label": "Sueldos netos a pagar",
+          "label": "Neto",
           "schema": {
             "def": {
               "type": "number",
@@ -255316,9 +255522,9 @@
   },
   {
     "toolName": "finance-payroll-import",
-    "title": "Importar diario de nómina",
-    "titleShort": "Importar nómina",
-    "description": "Pegue o suba un diario de nómina. Los importes se convierten al céntimo exacto y cada línea y el total del lote se comprueban con la ecuación de nómina.",
+    "title": "Incorporar la nómina",
+    "titleShort": "Incorporar nómina",
+    "description": "Suba el archivo de su programa de nóminas o escriba los importes de los recibos. Aún no se contabiliza nada.",
     "fields": {
       "usage": {
         "request": "data",
@@ -255349,8 +255555,8 @@
         "sourceFormat": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Formato",
-          "description": "Formato de los datos de nómina.",
+          "label": "¿Cómo lo introduce?",
+          "description": "Suba o pegue un archivo, o escriba los importes a mano.",
           "options": [
             {
               "value": "CSV_STANDARD",
@@ -255396,8 +255602,8 @@
         "payrollPeriod": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Periodo de nómina",
-          "description": "Mes que cubre la nómina, con formato AAAA-MM.",
+          "label": "Mes de la nómina",
+          "description": "El mes trabajado.",
           "placeholder": "2026-01",
           "schema": {
             "def": {
@@ -255415,7 +255621,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Fecha de pago",
-          "description": "Fecha de contabilización del asiento, con formato AAAA-MM-DD.",
+          "description": "La nómina se contabiliza ese día.",
           "placeholder": "2026-02-10",
           "schema": {
             "def": {
@@ -255431,9 +255637,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
-          "description": "Código ISO de moneda de 3 letras. Por defecto, la moneda de la empresa.",
+          "description": "Solo si no es la moneda de la empresa.",
           "placeholder": "EUR",
           "schema": {
             "def": {
@@ -255456,8 +255662,8 @@
         "sourceFileName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nombre del archivo de origen",
-          "description": "Nombre opcional del archivo de nómina exportado.",
+          "label": "Nombre del archivo",
+          "description": "Para encontrar el archivo más adelante.",
           "placeholder": "nomina-2026-01.csv",
           "schema": {
             "def": {
@@ -255480,8 +255686,8 @@
         "rawPayload": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Datos de nómina",
-          "description": "Texto CSV o JSON tal como lo exporta el programa de nóminas.",
+          "label": "O pegue aquí el contenido",
+          "description": "Tal como lo genera su programa de nóminas.",
           "placeholder": "employeeRef,costCentreCode,gross,...",
           "schema": {
             "def": {
@@ -255717,7 +255923,7 @@
         },
         "totalGrossCents": {
           "type": "text",
-          "label": "Sueldos brutos",
+          "label": "Bruto",
           "schema": {
             "def": {
               "type": "number",
@@ -255913,7 +256119,7 @@
         },
         "totalNetPayableCents": {
           "type": "text",
-          "label": "Sueldos netos a pagar",
+          "label": "Neto",
           "schema": {
             "def": {
               "type": "number",
@@ -256080,9 +256286,9 @@
   },
   {
     "toolName": "finance-payroll-import-list",
-    "title": "Importación de nóminas externas",
-    "titleShort": "Importar nóminas",
-    "description": "Importe los diarios de nómina de su programa de nóminas, concílielos al céntimo y contabilice un único asiento cuadrado en el libro mayor.",
+    "title": "Nóminas",
+    "titleShort": "Nóminas",
+    "description": "Incorpore la nómina del mes y contabilícela en un solo asiento.",
     "fields": {
       "usage": {
         "request": "data",
@@ -256895,7 +257101,7 @@
               },
               "totalGrossCents": {
                 "type": "text",
-                "label": "Sueldos brutos",
+                "label": "Bruto",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -257091,7 +257297,7 @@
               },
               "totalNetPayableCents": {
                 "type": "text",
-                "label": "Sueldos netos a pagar",
+                "label": "Neto",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -257542,9 +257748,9 @@
   },
   {
     "toolName": "finance-payroll-mapping-save",
-    "title": "Asignación de cuentas de nómina",
+    "title": "Cuentas de nómina",
     "titleShort": "Cuentas de nómina",
-    "description": "Elija las cuentas del libro mayor que se usan al contabilizar un lote de nómina.",
+    "description": "Elija una vez a qué cuenta va cada parte de la nómina.",
     "fields": {
       "usage": {
         "request": "data",
@@ -259403,8 +259609,9 @@
         },
         "priceCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda del precio",
+          "placeholder": "Moneda de la empresa",
           "description": "Vacío: la moneda de la empresa.",
           "schema": {
             "def": {
@@ -262241,7 +262448,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Divisa (EUR, USD o PLN)",
           "schema": {
             "def": {
@@ -263821,7 +264028,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "schema": {
             "def": {
@@ -265586,7 +265793,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "schema": {
             "def": {
@@ -270334,9 +270541,9 @@
   },
   {
     "toolName": "treasury-debt-post-instalment",
-    "title": "Contabilizar cuota en el libro mayor",
+    "title": "Contabilizar una cuota",
     "titleShort": "Contabilizar cuota",
-    "description": "Contabiliza de forma atómica una cuota programada en el libro mayor (Debe Pasivo + Debe Intereses / Haber Banco o Acreedor).",
+    "description": "Registra amortización, intereses y el pago de su banco en un solo paso.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -270447,7 +270654,7 @@
         "postingDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Fecha contable",
+          "label": "Pagado el",
           "placeholder": "2026-02-01",
           "schema": {
             "def": {
@@ -270470,7 +270677,7 @@
         "liabilityAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Cuenta de pasivo principal",
+          "label": "Cuenta del préstamo",
           "schema": {
             "def": {
               "type": "optional",
@@ -270495,7 +270702,7 @@
         "interestExpenseAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Cuenta de gastos financieros",
+          "label": "Cuenta de intereses",
           "schema": {
             "def": {
               "type": "optional",
@@ -270520,7 +270727,7 @@
         "cashAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Cuenta de banco / acreedor",
+          "label": "Pagado desde",
           "schema": {
             "def": {
               "type": "optional",
@@ -270545,7 +270752,7 @@
         "exchangeRate": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Tipo de cambio (a divisa funcional)",
+          "label": "Tipo de cambio",
           "placeholder": "1.0000",
           "schema": {
             "def": {
@@ -270588,7 +270795,7 @@
         },
         "facilityNumber": {
           "type": "text",
-          "label": "Número de contrato",
+          "label": "Número",
           "schema": {
             "def": {
               "type": "string"
@@ -270688,7 +270895,7 @@
         },
         "postingDateOut": {
           "type": "text",
-          "label": "Fecha contable",
+          "label": "Pagado el",
           "schema": {
             "def": {
               "type": "string"
@@ -270716,7 +270923,7 @@
         },
         "principalPayment": {
           "type": "text",
-          "label": "Capital",
+          "label": "Amortización",
           "schema": {
             "def": {
               "type": "string"
@@ -270744,7 +270951,7 @@
         },
         "totalPayment": {
           "type": "text",
-          "label": "Cuota total",
+          "label": "Usted paga",
           "schema": {
             "def": {
               "type": "string"
@@ -270844,9 +271051,9 @@
   },
   {
     "toolName": "treasury-debt-create",
-    "title": "Crear calendario de préstamo o arrendamiento",
-    "titleShort": "Nuevo préstamo / leasing",
-    "description": "Configure un préstamo o arrendamiento con amortización exacta al céntimo en modalidad anualidad, lineal o solo intereses.",
+    "title": "Nuevo préstamo o leasing",
+    "titleShort": "Nuevo préstamo o leasing",
+    "description": "Indique las condiciones de su contrato. Verá cada cuota antes de guardar.",
     "fields": {
       "usage": {
         "request": "data",
@@ -270876,7 +271083,7 @@
         "facilityType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Tipo de contrato",
+          "label": "Tipo",
           "options": [
             {
               "value": "BANK_LOAN",
@@ -270933,7 +271140,7 @@
         "amortizationMethod": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Método de amortización",
+          "label": "¿Cómo lo devuelve?",
           "options": [
             {
               "value": "ANNUITY",
@@ -270979,7 +271186,7 @@
         "dayCountBasis": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Base de cálculo de días",
+          "label": "Días de interés",
           "options": [
             {
               "value": "30_360",
@@ -271025,7 +271232,7 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nombre del contrato",
+          "label": "Nombre",
           "placeholder": "p. ej. Préstamo de circulante 2026",
           "schema": {
             "def": {
@@ -271042,7 +271249,7 @@
         "lenderName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Prestamista / arrendador",
+          "label": "Banco o empresa de leasing",
           "placeholder": "p. ej. Banco Santander / Erste Leasing",
           "schema": {
             "def": {
@@ -271058,7 +271265,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Divisa",
           "placeholder": "EUR",
           "schema": {
@@ -271082,7 +271289,7 @@
         "principalAmount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Importe principal",
+          "label": "Importe",
           "schema": {
             "def": {
               "type": "number",
@@ -271100,7 +271307,7 @@
         "annualInterestRatePercent": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Tipo de interés anual (%)",
+          "label": "Interés anual (%)",
           "schema": {
             "def": {
               "type": "default",
@@ -271141,7 +271348,7 @@
         "termMonths": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Plazo (meses)",
+          "label": "Duración en meses",
           "schema": {
             "def": {
               "type": "number",
@@ -271172,7 +271379,7 @@
         "residualValue": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Valor residual / cuota final",
+          "label": "Pago final al terminar",
           "schema": {
             "def": {
               "type": "default",
@@ -271196,7 +271403,7 @@
         "liabilityAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Cuenta de pasivo principal",
+          "label": "Cuenta del préstamo",
           "schema": {
             "def": {
               "type": "optional",
@@ -271221,7 +271428,7 @@
         "interestExpenseAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Cuenta de gastos financieros",
+          "label": "Cuenta de intereses",
           "schema": {
             "def": {
               "type": "optional",
@@ -271246,7 +271453,7 @@
         "cashAccountId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Cuenta de banco / acreedor",
+          "label": "Pagado desde",
           "schema": {
             "def": {
               "type": "optional",
@@ -271349,7 +271556,7 @@
         },
         "facilityNumber": {
           "type": "text",
-          "label": "Número de contrato",
+          "label": "Número",
           "schema": {
             "def": {
               "type": "string"
@@ -271363,7 +271570,7 @@
         },
         "facilityTypeOut": {
           "type": "text",
-          "label": "Tipo de contrato",
+          "label": "Tipo",
           "schema": {
             "def": {
               "type": "enum",
@@ -271395,7 +271602,7 @@
         },
         "amortizationMethodOut": {
           "type": "text",
-          "label": "Método de amortización",
+          "label": "¿Cómo lo devuelve?",
           "schema": {
             "def": {
               "type": "enum",
@@ -271420,7 +271627,7 @@
         },
         "dayCountBasisOut": {
           "type": "text",
-          "label": "Base de cálculo de días",
+          "label": "Días de interés",
           "schema": {
             "def": {
               "type": "enum",
@@ -271445,7 +271652,7 @@
         },
         "nameOut": {
           "type": "text",
-          "label": "Nombre del contrato",
+          "label": "Nombre",
           "schema": {
             "def": {
               "type": "string"
@@ -271459,7 +271666,7 @@
         },
         "lenderNameOut": {
           "type": "text",
-          "label": "Prestamista / arrendador",
+          "label": "Banco o empresa de leasing",
           "schema": {
             "def": {
               "type": "string"
@@ -271487,7 +271694,7 @@
         },
         "principalAmountOut": {
           "type": "text",
-          "label": "Importe principal",
+          "label": "Importe",
           "schema": {
             "def": {
               "type": "string"
@@ -271501,7 +271708,7 @@
         },
         "annualInterestRatePercentOut": {
           "type": "text",
-          "label": "Tipo de interés anual (%)",
+          "label": "Interés anual (%)",
           "schema": {
             "def": {
               "type": "string"
@@ -271529,7 +271736,7 @@
         },
         "termMonthsOut": {
           "type": "text",
-          "label": "Plazo (meses)",
+          "label": "Duración en meses",
           "schema": {
             "def": {
               "type": "number",
@@ -271558,7 +271765,7 @@
         },
         "residualValueOut": {
           "type": "text",
-          "label": "Valor residual / cuota final",
+          "label": "Pago final al terminar",
           "schema": {
             "def": {
               "type": "string"
@@ -271929,9 +272136,9 @@
   },
   {
     "toolName": "treasury-debt-list",
-    "title": "Préstamos y pasivos por arrendamiento",
-    "titleShort": "Deuda y leasing",
-    "description": "Gestione préstamos bancarios, préstamos de socios y calendarios de arrendamiento financiero y operativo con contabilización en el libro mayor.",
+    "title": "Préstamos y leasing",
+    "titleShort": "Préstamos y leasing",
+    "description": "Lo que aún debe, cuándo vence la próxima cuota y qué está contabilizado.",
     "fields": {
       "usage": {
         "request": "data",
@@ -271989,7 +272196,7 @@
         "facilityType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Tipo de contrato",
+          "label": "Tipo",
           "includeInCacheKey": true,
           "options": [
             {
@@ -286614,7 +286821,7 @@
     "toolName": "inventory-landed-cost-allocate",
     "title": "Sumar flete o aranceles al stock",
     "titleShort": "Añadir gasto en destino",
-    "description": "Reparte un gasto de flete, aduana o manipulación entre los lotes de una entrega. Calcula primero la vista previa y después desactívala para contabilizar.",
+    "description": "El transporte, la aduana o la manipulación encarecen su mercancía. Elija a qué artículos corresponden.",
     "fields": {
       "usage": {
         "request": "data",
@@ -286696,7 +286903,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Repartir por",
-          "description": "Valor: según el valor de compra de cada lote. Cantidad: por unidad. Peso: según los pesos que indiques.",
+          "description": "Por valor de compra, por unidades o por el peso que indique.",
           "options": [
             {
               "value": "enums.method.value",
@@ -286746,8 +286953,8 @@
         "receipt": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Referencia de recepción",
-          "description": "Todos los lotes recibidos con esta referencia reciben su parte.",
+          "label": "O una entrega completa",
+          "description": "El número de la entrada de mercancía. Todos sus artículos reciben una parte.",
           "schema": {
             "def": {
               "type": "optional",
@@ -286844,7 +287051,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Fecha contable",
-          "description": "AAAA-MM-DD. Vacío significa hoy.",
+          "description": "Vacío significa hoy.",
           "placeholder": "2026-12-31",
           "schema": {
             "def": {
@@ -287852,9 +288059,9 @@
   },
   {
     "toolName": "inventory-lots-consume-fifo",
-    "title": "Consumir existencias (FIFO)",
-    "titleShort": "Consumir FIFO",
-    "description": "Consuma de forma determinista las capas abiertas más antiguas en orden FIFO y registre el COGS.",
+    "title": "Sacar primero las existencias más antiguas",
+    "titleShort": "Sacar existencias",
+    "description": "Retira mercancía de los lotes más antiguos y contabiliza su coste.",
     "fields": {
       "usage": {
         "request": "data",
@@ -287922,7 +288129,7 @@
         "movementReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Referencia de movimiento",
+          "label": "Referencia",
           "placeholder": "p. ej. SO-2026-0388",
           "schema": {
             "def": {
@@ -287978,7 +288185,7 @@
         "includeExpired": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Incluir lotes caducados",
+          "label": "Usar también lotes caducados",
           "schema": {
             "def": {
               "type": "default",
@@ -289565,9 +289772,9 @@
   },
   {
     "toolName": "inventory-lots-receive",
-    "title": "Recibir capa de lote / serie",
+    "title": "Recibir un lote o número de serie",
     "titleShort": "Recibir lote",
-    "description": "Registre una capa de coste entrante de lote o artículo serializado con ubicación y caducidad opcionales.",
+    "description": "Da entrada en el almacén a un lote o a una pieza con número propio, con su coste y caducidad.",
     "fields": {
       "usage": {
         "request": "data",
@@ -293700,9 +293907,9 @@
   },
   {
     "toolName": "inventory-stocktake-post",
-    "title": "Contabilizar diferencias de inventario",
-    "titleShort": "Contabilizar inventario",
-    "description": "Registre atómicamente los ajustes de stock, actualice las capas de lote y contabilice un asiento cuadrado.",
+    "title": "Corregir existencias y contabilidad",
+    "titleShort": "Corregir existencias y contabilidad",
+    "description": "Las existencias pasan a las cantidades contadas y la diferencia se contabiliza.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -293753,8 +293960,9 @@
         },
         "inventoryAssetAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Cuenta de activo de inventario",
+          "fieldType": "entity_picker",
+          "label": "Cuenta de existencias",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -293771,6 +293979,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -293778,8 +293987,9 @@
         },
         "varianceAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Cuenta de diferencias de inventario",
+          "fieldType": "entity_picker",
+          "label": "Cuenta para la diferencia",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -293796,6 +294006,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -293840,7 +294051,7 @@
         },
         "sessionNumber": {
           "type": "text",
-          "label": "Número de sesión",
+          "label": "Número",
           "schema": {
             "def": {
               "type": "string"
@@ -293881,7 +294092,7 @@
         },
         "adjustedLineCount": {
           "type": "text",
-          "label": "Líneas ajustadas",
+          "label": "Productos corregidos",
           "schema": {
             "def": {
               "type": "number",
@@ -293909,7 +294120,7 @@
         },
         "totalVarianceValueCents": {
           "type": "text",
-          "label": "Diferencia neta",
+          "label": "Valor de la diferencia",
           "schema": {
             "def": {
               "type": "number",
@@ -294035,9 +294246,9 @@
   },
   {
     "toolName": "inventory-stocktake-create",
-    "title": "Crear sesión de inventario",
+    "title": "Nuevo inventario",
     "titleShort": "Nuevo inventario",
-    "description": "Capture las existencias a fecha, registre el recuento físico y previsualice las variaciones.",
+    "description": "Cuente un almacén. Los productos que deje vacíos no cambian.",
     "fields": {
       "usage": {
         "request": "data",
@@ -294087,7 +294298,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "A fecha",
+          "label": "Fecha",
           "placeholder": "AAAA-MM-DD",
           "schema": {
             "def": {
@@ -294105,17 +294316,30 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
+          "placeholder": "Moneda de la empresa",
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
+                  "type": "enum",
+                  "entries": {
+                    "EUR": "EUR",
+                    "USD": "USD",
+                    "PLN": "PLN",
+                    "GBP": "GBP"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "EUR": "EUR",
+                  "USD": "USD",
+                  "PLN": "PLN",
+                  "GBP": "GBP"
+                },
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -294127,8 +294351,9 @@
         },
         "inventoryAssetAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Cuenta de activo de inventario",
+          "fieldType": "entity_picker",
+          "label": "Cuenta de existencias",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -294145,6 +294370,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -294152,8 +294378,9 @@
         },
         "varianceAccountId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Cuenta de diferencias de inventario",
+          "fieldType": "entity_picker",
+          "label": "Cuenta para la diferencia",
+          "emptyLabel": "create.defaultAccount",
           "schema": {
             "def": {
               "type": "optional",
@@ -294170,6 +294397,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -294282,7 +294510,7 @@
               "countedQty": {
                 "type": "form_field",
                 "fieldType": "number",
-                "label": "Cant. contada",
+                "label": "Contado",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -294434,7 +294662,7 @@
         },
         "sessionNumber": {
           "type": "text",
-          "label": "Número de sesión",
+          "label": "Número",
           "schema": {
             "def": {
               "type": "string"
@@ -294448,7 +294676,7 @@
         },
         "asOfDateOut": {
           "type": "text",
-          "label": "A fecha",
+          "label": "Fecha",
           "schema": {
             "def": {
               "type": "string"
@@ -294503,7 +294731,7 @@
         },
         "netVarianceValueCents": {
           "type": "text",
-          "label": "Diferencia neta",
+          "label": "Valor de la diferencia",
           "schema": {
             "def": {
               "type": "number",
@@ -294852,9 +295080,9 @@
   },
   {
     "toolName": "inventory-stocktake-list",
-    "title": "Sesiones de inventario físico",
-    "titleShort": "Inventario físico",
-    "description": "Gestione sesiones de recuento físico, diferencias entre sistema y conteo y asientos contables de variación.",
+    "title": "Inventarios",
+    "titleShort": "Inventarios",
+    "description": "Cuente lo que hay de verdad en el almacén y corrija las existencias y la contabilidad.",
     "fields": {
       "usage": {
         "request": "data",
@@ -569961,9 +570189,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
-          "description": "Tres letras, p. ej. EUR. Vacío usa la moneda de la empresa.",
+          "description": "Vacío usa la moneda de la empresa.",
           "schema": {
             "def": {
               "type": "optional",
@@ -573231,9 +573459,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
-          "description": "Tres letras, p. ej. EUR. Vacío usa la moneda de la empresa.",
+          "description": "Vacío usa la moneda de la empresa.",
           "schema": {
             "def": {
               "type": "optional",
@@ -635385,7 +635613,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Código de moneda",
           "schema": {
             "def": {
@@ -640507,24 +640735,30 @@
           ],
           "schema": {
             "def": {
-              "type": "enum",
-              "entries": {
-                "enums.scheme.union": "enums.scheme.union",
-                "enums.scheme.nonUnion": "enums.scheme.nonUnion",
-                "enums.scheme.import": "enums.scheme.import"
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.scheme.union": "enums.scheme.union",
+                    "enums.scheme.nonUnion": "enums.scheme.nonUnion",
+                    "enums.scheme.import": "enums.scheme.import"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.scheme.union": "enums.scheme.union",
+                  "enums.scheme.nonUnion": "enums.scheme.nonUnion",
+                  "enums.scheme.import": "enums.scheme.import"
+                },
+                "options": [
+                  "enums.scheme.union",
+                  "enums.scheme.nonUnion",
+                  "enums.scheme.import"
+                ]
               }
             },
-            "type": "enum",
-            "enum": {
-              "enums.scheme.union": "enums.scheme.union",
-              "enums.scheme.nonUnion": "enums.scheme.nonUnion",
-              "enums.scheme.import": "enums.scheme.import"
-            },
-            "options": [
-              "enums.scheme.union",
-              "enums.scheme.nonUnion",
-              "enums.scheme.import"
-            ]
+            "type": "default"
           },
           "usage": {
             "request": "data"
@@ -642162,7 +642396,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "schema": {
             "def": {
