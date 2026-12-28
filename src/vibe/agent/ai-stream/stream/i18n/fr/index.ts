@@ -73,6 +73,14 @@ export const translations: typeof enTranslations = {
           label: "Effort de réflexion",
           description:
             "Le temps que le modèle prend pour réfléchir avant d’agir. Plus d’effort prend plus de temps et consomme plus de votre abonnement.",
+          options: {
+            low: "Faible",
+            medium: "Moyen",
+            high: "Élevé",
+            xhigh: "Très élevé",
+            max: "Maximal",
+            ultra: "Ultra",
+          },
         },
         promptFile: {
           label: "Tâche dans un fichier",
@@ -111,7 +119,7 @@ export const translations: typeof enTranslations = {
         prompt: {
           label: "Prompt",
           description:
-            "L'instruction ou la question principale pour l'IA. Soyez précis : l'IA utilise les résultats des preCalls comme contexte s'ils sont fournis.",
+            "L'instruction ou la question principale pour l'IA. Soyez précis : l'IA utilise les résultats des preCalls comme contexte s'ils sont fournis. Mettez dans ce texte les liens vers les fichiers utiles.",
           placeholder: "Saisissez votre prompt...",
         },
         instructions: {

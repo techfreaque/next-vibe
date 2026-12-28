@@ -18,6 +18,9 @@ export const translations: typeof enTranslations = {
     preCallsTooltip: "Predbežné volania nástrojov",
     more: "Viac",
     moreTooltip: "Pokročilé možnosti",
+    ownPlan: "Vlastné predplatné",
+    ownPlanTooltip:
+      "Spustiť na vlastnom predplatnom Claude, ChatGPT alebo Gemini",
     emptyState: {
       title: "Vyber zručnosť alebo obľúbenú položku",
       description:

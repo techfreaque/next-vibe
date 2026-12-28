@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
     preCallsTooltip: "Chamadas de ferramentas que rodam antes do prompt",
     more: "Mais",
     moreTooltip: "Opções avançadas",
+    ownPlan: "Meu plano",
+    ownPlanTooltip: "Rodar no seu próprio plano do Claude, ChatGPT ou Gemini",
     emptyState: {
       title: "Escolha uma habilidade ou um favorito",
       description:

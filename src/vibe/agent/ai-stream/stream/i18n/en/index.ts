@@ -71,6 +71,14 @@ export const translations = {
           label: "Thinking effort",
           description:
             "How long the model thinks before it acts. Higher takes longer and uses more of your subscription.",
+          options: {
+            low: "Low",
+            medium: "Medium",
+            high: "High",
+            xhigh: "Very high",
+            max: "Maximum",
+            ultra: "Ultra",
+          },
         },
         promptFile: {
           label: "Task from a file",
@@ -109,7 +117,7 @@ export const translations = {
         prompt: {
           label: "Prompt",
           description:
-            "The main instruction or question for the AI. Be specific - the AI will use preCalls results as context if provided.",
+            "The main instruction or question for the AI. Be specific - the AI will use preCalls results as context if provided. Put links to files it needs in this text.",
           placeholder: "Enter your prompt...",
         },
         instructions: {

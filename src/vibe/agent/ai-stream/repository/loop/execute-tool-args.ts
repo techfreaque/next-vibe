@@ -1598,6 +1598,8 @@ const TOOL_FIELD_ALIASES: Readonly<
     ...ASPECT_RATIO_ALIASES,
   },
   [CHAT_THREADS_ALIAS]: { pageSize: "limit" },
+  // Background for the sub-agent next to its prompt.
+  [AI_RUN_ALIAS]: { context: "instructions" },
   [IMAGE_GEN_ALIAS]: ASPECT_RATIO_ALIASES,
   // glm-5.3 prefixed the corner like the size fields next to it (prod
   // 2026-12-24 TTOybQ_z: crop_image { cropX, cropY, cropWidth, cropHeight }).
@@ -1902,6 +1904,21 @@ export function renameToolFieldAliases(
     // Without a session name every run starts new, so fresh changes nothing
     // (kimi-k3, prod 2026-12-26 8RB0OdA0: { prompt, skill, fresh: true }).
     result = without(result, "fresh");
+  }
+  const runFile = result["fileUrl"];
+  const runPrompt = result["prompt"];
+  if (
+    [AI_RUN_ALIAS, "run-ai", "agent-run"].includes(toolName) &&
+    typeof runFile === "string" &&
+    typeof runPrompt === "string"
+  ) {
+    // A sub-agent has no file field: it opens the links its prompt names.
+    result = {
+      ...without(result, "fileUrl"),
+      ...(runFile.trim() && {
+        prompt: `${runPrompt.trimEnd()}\nFile: ${runFile.trim()}`,
+      }),
+    };
   }
   const negativePrompt = result["negativePrompt"];
   const imagePrompt = result["prompt"];

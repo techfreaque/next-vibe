@@ -73,6 +73,14 @@ export const translations: typeof enTranslations = {
           label: "Denkaufwand",
           description:
             "Wie lange das Modell nachdenkt, bevor es handelt. Mehr dauert länger und verbraucht mehr von deinem Abo.",
+          options: {
+            low: "Niedrig",
+            medium: "Mittel",
+            high: "Hoch",
+            xhigh: "Sehr hoch",
+            max: "Maximal",
+            ultra: "Ultra",
+          },
         },
         promptFile: {
           label: "Aufgabe aus einer Datei",
@@ -111,7 +119,7 @@ export const translations: typeof enTranslations = {
         prompt: {
           label: "Prompt",
           description:
-            "Die Hauptanweisung oder Frage an die KI. Sei spezifisch - die KI nutzt Vorausruf-Ergebnisse als Kontext falls vorhanden.",
+            "Die Hauptanweisung oder Frage an die KI. Sei spezifisch - die KI nutzt Vorausruf-Ergebnisse als Kontext falls vorhanden. Links zu Dateien, die sie braucht, gehören in diesen Text.",
           placeholder: "Prompt eingeben...",
         },
         instructions: {

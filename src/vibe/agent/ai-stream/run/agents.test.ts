@@ -23,6 +23,9 @@ import { Platform } from "next-vibe/platforms/platforms";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
+import { chatSettings } from "../../chat/settings/db";
+import { ModelSelectionType } from "../../skills/enum";
+import { chatFavorites } from "../../skills/favorites/db";
 import { ChatModelId } from "../models";
 import { scopedTranslation as streamTranslation } from "../stream/i18n";
 import endpoints from "./definition";
@@ -284,14 +287,25 @@ it("lets the favorite set the defaults, the chat remember and the run decide", a
   const threadId = await agent("options", {
     nativeOptions: { cwd, sandbox: "read-only", effort: "low" },
   });
-  const resolve = (runOptions?: { effort?: "high"; cwd?: string }) =>
+  const resolve = (
+    runOptions?: { effort?: "high"; cwd?: string },
+    chatId: string | undefined = threadId,
+  ) =>
     resolveTurnNativePolicy({
       model: ChatModelId.NATIVE_CODEX_SOL,
-      user: admin,
-      isIncognito: false,
+      slot: {
+        user: admin,
+        favoriteIdOverride: undefined,
+        clientFavorite: undefined,
+        threadId: chatId,
+        isIncognito: false,
+        hasHistory: false,
+        interactive: true,
+        skill: "vibe-coder",
+        model: ChatModelId.NATIVE_CODEX_SOL,
+        logger,
+      },
       isRelayed: false,
-      threadId,
-      favoriteId: undefined,
       runOptions,
       locale: defaultLocale,
     });
@@ -306,4 +320,30 @@ it("lets the favorite set the defaults, the chat remember and the run decide", a
   expect(await resolve({ cwd: join(process.env.HOME ?? "", ".ssh") })).toMatchObject(
     { success: false },
   );
+
+  // A new chat sends no favorite: the one picked in the account counts.
+  const saved = join(root, "saved");
+  mkdirSync(saved);
+  await db.insert(chatFavorites).values({
+    userId: admin.id,
+    slug: "chatgpt",
+    skillId: "vibe-coder",
+    position: 0,
+    modelSelection: {
+      selectionType: ModelSelectionType.MANUAL,
+      manualModelId: ChatModelId.NATIVE_CODEX_SOL,
+    },
+    nativeOptions: { cwd: saved, sandbox: "read-only" },
+  });
+  await db
+    .insert(chatSettings)
+    .values({ userId: admin.id, activeFavoriteId: "chatgpt" })
+    .onConflictDoUpdate({
+      target: chatSettings.userId,
+      set: { activeFavoriteId: "chatgpt" },
+    });
+  expect(await resolve(undefined, crypto.randomUUID())).toMatchObject({
+    success: true,
+    data: { policy: { sandbox: "read-only", repository: saved }, threadOptions: null },
+  });
 });

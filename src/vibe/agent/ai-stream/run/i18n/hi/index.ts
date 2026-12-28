@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
     preCallsTooltip: "प्री-कॉल टूल एक्ज़ीक्यूशन",
     more: "और",
     moreTooltip: "एडवांस्ड विकल्प",
+    ownPlan: "अपना प्लान",
+    ownPlanTooltip: "अपने Claude, ChatGPT या Gemini प्लान पर चलाएं",
     emptyState: {
       title: "शुरू करने के लिए कोई स्किल या फ़ेवरेट चुनें",
       description:

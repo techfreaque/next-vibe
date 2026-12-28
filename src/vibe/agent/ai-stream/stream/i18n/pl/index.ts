@@ -73,6 +73,14 @@ export const translations: typeof enTranslations = {
           label: "Wysiłek myślenia",
           description:
             "Jak długo model myśli, zanim zacznie działać. Więcej trwa dłużej i zużywa więcej z twojej subskrypcji.",
+          options: {
+            low: "Niski",
+            medium: "Średni",
+            high: "Wysoki",
+            xhigh: "Bardzo wysoki",
+            max: "Maksymalny",
+            ultra: "Ultra",
+          },
         },
         promptFile: {
           label: "Zadanie z pliku",
@@ -111,7 +119,7 @@ export const translations: typeof enTranslations = {
         prompt: {
           label: "Prompt",
           description:
-            "Główna instrukcja lub pytanie do AI. Bądź konkretny - AI użyje wyników wywołań wstępnych jako kontekstu jeśli podano.",
+            "Główna instrukcja lub pytanie do AI. Bądź konkretny - AI użyje wyników wywołań wstępnych jako kontekstu jeśli podano. Linki do potrzebnych plików wpisz w tym tekście.",
           placeholder: "Wpisz prompt...",
         },
         instructions: {

@@ -60,7 +60,7 @@ export function subscriptionModels(
  */
 export function subscriptionModel(
   subscription: SubscriptionValue,
-  name: string | undefined,
+  name?: string,
 ): SubscriptionModel | undefined {
   const wanted = name ?? defaultModels[subscription];
   return subscriptionModels(subscription).find(

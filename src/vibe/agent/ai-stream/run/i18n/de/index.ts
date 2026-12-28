@@ -18,6 +18,9 @@ export const translations: typeof enTranslations = {
     preCallsTooltip: "Tool-Aufrufe vor der Ausführung",
     more: "Mehr",
     moreTooltip: "Erweiterte Optionen",
+    ownPlan: "Eigenes Abo",
+    ownPlanTooltip:
+      "Über dein eigenes Claude-, ChatGPT- oder Gemini-Abo ausführen",
     emptyState: {
       title: "Skill oder Favorit auswählen",
       description:

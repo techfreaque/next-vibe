@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
     preCallsTooltip: "Esecuzioni degli strumenti pre-call",
     more: "Altro",
     moreTooltip: "Opzioni avanzate",
+    ownPlan: "Il mio abbonamento",
+    ownPlanTooltip: "Esegui sul tuo abbonamento Claude, ChatGPT o Gemini",
     emptyState: {
       title: "Scegli un'abilità o un favorito per iniziare",
       description:

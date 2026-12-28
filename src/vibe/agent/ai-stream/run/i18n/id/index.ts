@@ -18,6 +18,9 @@ export const translations: typeof enTranslations = {
     preCallsTooltip: "Pemanggilan alat sebelum prompt dikirim",
     more: "Lainnya",
     moreTooltip: "Opsi lanjutan",
+    ownPlan: "Paket sendiri",
+    ownPlanTooltip:
+      "Jalankan dengan paket Claude, ChatGPT, atau Gemini milikmu",
     emptyState: {
       title: "Pilih skill atau favorit untuk memulai",
       description:

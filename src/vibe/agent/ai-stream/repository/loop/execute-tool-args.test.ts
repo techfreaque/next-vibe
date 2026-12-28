@@ -2817,6 +2817,11 @@ describe("renameToolFieldAliases: one meaning under another name (prod 2026-12-2
   it.each([
     ["crop_image", { ...crop, cropX: 1, cropY: 2 }, { ...crop, x: 1, y: 2 }],
     ["contact-form", { name: "A", body: "Hi" }, { name: "A", message: "Hi" }],
+    [
+      "ai-run",
+      { prompt: "Go", context: "Why" },
+      { prompt: "Go", instructions: "Why" },
+    ],
     ["support-ticket", { id: "T-1" }, { ticketId: "T-1" }],
     [
       "describe_image",
@@ -2827,6 +2832,11 @@ describe("renameToolFieldAliases: one meaning under another name (prod 2026-12-2
       "describe_audio",
       { inputAudioUrl: "/uploads/a.mp3" },
       { fileUrl: "/uploads/a.mp3" },
+    ],
+    [
+      "ai-run",
+      { prompt: "Sum", skill: "thea", fileUrl: "/uploads/a.pdf" },
+      { prompt: "Sum\nFile: /uploads/a.pdf", skill: "thea" },
     ],
     [
       "ai-run",

@@ -71,6 +71,14 @@ export const translations: typeof enTranslations = {
           label: "सोचने की मेहनत",
           description:
             "काम शुरू करने से पहले मॉडल कितना सोचता है। ज़्यादा सोचने में ज़्यादा समय लगता है और सदस्यता ज़्यादा खर्च होती है।",
+          options: {
+            low: "कम",
+            medium: "मध्यम",
+            high: "ज़्यादा",
+            xhigh: "बहुत ज़्यादा",
+            max: "अधिकतम",
+            ultra: "अल्ट्रा",
+          },
         },
         promptFile: {
           label: "फ़ाइल से काम",
@@ -108,7 +116,7 @@ export const translations: typeof enTranslations = {
         prompt: {
           label: "प्रॉम्प्ट",
           description:
-            "AI के लिए मुख्य निर्देश या सवाल। सटीक रहें: preCalls के नतीजे दिए हों तो AI उन्हें कॉन्टेक्स्ट की तरह इस्तेमाल करेगा।",
+            "AI के लिए मुख्य निर्देश या सवाल। सटीक रहें: preCalls के नतीजे दिए हों तो AI उन्हें कॉन्टेक्स्ट की तरह इस्तेमाल करेगा। ज़रूरी फ़ाइलों के लिंक इसी टेक्स्ट में डालें।",
           placeholder: "अपना प्रॉम्प्ट लिखें...",
         },
         instructions: {

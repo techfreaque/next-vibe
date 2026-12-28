@@ -47,6 +47,7 @@ import {
   isChatModelId,
 } from "../models";
 import {
+  NATIVE_REASONING_EFFORTS,
   nativeCwdSchema,
   nativeReasoningEffortSchema,
   nativeSandboxModeSchema,
@@ -476,10 +477,14 @@ const { POST: runPost } = createEndpoint({
       }),
       effort: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.SELECT,
         label: "run.post.fields.effort.label",
         description: "run.post.fields.effort.description",
         columns: 6,
+        options: NATIVE_REASONING_EFFORTS.map((effort) => ({
+          value: effort,
+          label: `run.post.fields.effort.options.${effort}` as const,
+        })),
         visibleFor: [UserPermissionRole.ADMIN],
         schema: nativeReasoningEffortSchema.optional(),
       }),

@@ -73,6 +73,14 @@ export const translations: typeof enTranslations = {
           label: "Úsilie pri premýšľaní",
           description:
             "Ako dlho model premýšľa, kým začne konať. Viac trvá dlhšie a minie viac z tvojho predplatného.",
+          options: {
+            low: "Nízke",
+            medium: "Stredné",
+            high: "Vysoké",
+            xhigh: "Veľmi vysoké",
+            max: "Maximálne",
+            ultra: "Ultra",
+          },
         },
         promptFile: {
           label: "Úloha zo súboru",
@@ -111,7 +119,7 @@ export const translations: typeof enTranslations = {
         prompt: {
           label: "Zadanie",
           description:
-            "Hlavný pokyn alebo otázka pre AI. Formulujte ju konkrétne. Ak zadáte preCalls, AI použije výsledky týchto volaní ako kontext.",
+            "Hlavný pokyn alebo otázka pre AI. Formulujte ju konkrétne. Ak zadáte preCalls, AI použije výsledky týchto volaní ako kontext. Odkazy na potrebné súbory vložte do tohto textu.",
           placeholder: "Zadaj pokyn…",
         },
         instructions: {

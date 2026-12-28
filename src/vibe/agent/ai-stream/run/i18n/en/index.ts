@@ -17,6 +17,8 @@ export const translations = {
     preCallsTooltip: "Pre-call tool executions",
     more: "More",
     moreTooltip: "Advanced options",
+    ownPlan: "Own plan",
+    ownPlanTooltip: "Run on your own Claude, ChatGPT or Gemini plan",
     emptyState: {
       title: "Pick a skill or favorite to get started",
       description:

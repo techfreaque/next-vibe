@@ -73,6 +73,14 @@ export const translations: typeof enTranslations = {
           label: "Esforço de raciocínio",
           description:
             "Quanto o modelo pensa antes de agir. Mais esforço demora mais e gasta mais da sua assinatura.",
+          options: {
+            low: "Baixo",
+            medium: "Médio",
+            high: "Alto",
+            xhigh: "Muito alto",
+            max: "Máximo",
+            ultra: "Ultra",
+          },
         },
         promptFile: {
           label: "Tarefa de um arquivo",
@@ -111,7 +119,7 @@ export const translations: typeof enTranslations = {
         prompt: {
           label: "Prompt",
           description:
-            "Instrução ou pergunta principal para a IA. Seja específico. Se você informar preCalls, a IA usa os resultados como contexto.",
+            "Instrução ou pergunta principal para a IA. Seja específico. Se você informar preCalls, a IA usa os resultados como contexto. Coloque neste texto os links dos arquivos necessários.",
           placeholder: "Digite seu prompt...",
         },
         instructions: {

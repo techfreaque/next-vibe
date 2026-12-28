@@ -1399,11 +1399,19 @@ export class AiStreamRepository {
       data.executionContext.mode === "local"
         ? await resolveTurnNativePolicy({
             model: data.model,
-            user,
-            isIncognito: data.rootFolderId === DefaultFolderId.INCOGNITO,
+            slot: {
+              user,
+              favoriteIdOverride,
+              clientFavorite: data.favoriteConfig,
+              threadId: data.threadId,
+              isIncognito: data.rootFolderId === DefaultFolderId.INCOGNITO,
+              hasHistory: (data.messageHistory?.length ?? 0) > 0,
+              interactive: !awaitResult && !isRevival && subAgentDepth === 0,
+              skill: data.skill,
+              model: data.model,
+              logger,
+            },
             isRelayed: Boolean(relayReceiver),
-            threadId: data.threadId,
-            favoriteId: data.favoriteConfig?.id,
             runOptions: nativeOptions,
             locale,
           })

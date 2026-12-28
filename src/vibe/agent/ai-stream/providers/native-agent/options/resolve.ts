@@ -7,12 +7,16 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
-import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
 import { chatThreads } from "../../../../chat/db";
+import { isUuid } from "../../../../chat/slugify";
 import { agentEnv } from "../../../../env";
 import { ApiProvider } from "../../../../models/models";
 import { chatFavorites } from "../../../../skills/favorites/db";
+import {
+  resolveTurnSlot,
+  type TurnSlotParams,
+} from "../../../../skills/turn-slot";
 import { type ChatModelId, getChatModelById } from "../../../models";
 import { nativeWorkspaceRoot } from "../workspace";
 import { getSupportedEffortsForModel } from "./capabilities";
@@ -31,11 +35,9 @@ import {
  */
 export async function resolveTurnNativePolicy(params: {
   model: ChatModelId;
-  user: JwtPayloadType;
-  isIncognito: boolean;
+  /** The turn, as the shared rule needs it to find its favorite. */
+  slot: TurnSlotParams;
   isRelayed: boolean;
-  threadId: string | undefined;
-  favoriteId: string | undefined;
   runOptions: NativeRunOptions | undefined;
   locale: CountryLanguage;
 }): Promise<
@@ -45,7 +47,7 @@ export async function resolveTurnNativePolicy(params: {
     threadOptions: NativeRunOptions | null;
   } | null>
 > {
-  const { user, threadId, favoriteId } = params;
+  const { user, threadId, isIncognito } = params.slot;
   const option = getChatModelById(params.model);
   const separator = option.providerModel.indexOf(":");
   const cli = nativeOptionCliSchema.safeParse(
@@ -58,19 +60,20 @@ export async function resolveTurnNativePolicy(params: {
   ) {
     return success(null);
   }
+  const favorite = await resolveTurnSlot(params.slot);
   const [favorites, threads] = await Promise.all([
-    favoriteId
+    favorite && isUuid(favorite.id)
       ? db
           .select({ options: chatFavorites.nativeOptions })
           .from(chatFavorites)
           .where(
             and(
-              eq(chatFavorites.id, favoriteId),
+              eq(chatFavorites.id, favorite.id),
               eq(chatFavorites.userId, user.id),
             ),
           )
       : [],
-    threadId && !params.isIncognito
+    threadId && !isIncognito
       ? db
           .select({ options: chatThreads.nativeOptions })
           .from(chatThreads)
@@ -102,7 +105,7 @@ export async function resolveTurnNativePolicy(params: {
     modelDisplayName: option.name,
     auth: {
       user,
-      isIncognito: params.isIncognito,
+      isIncognito,
       relayReceiver: params.isRelayed,
     },
     workspaceRoot: nativeWorkspaceRoot(agentEnv.NATIVE_AGENT_WORKSPACE_ROOT),

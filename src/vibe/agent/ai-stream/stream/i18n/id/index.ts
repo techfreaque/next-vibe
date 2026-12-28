@@ -73,6 +73,14 @@ export const translations: typeof enTranslations = {
           label: "Upaya berpikir",
           description:
             "Berapa lama model berpikir sebelum bertindak. Lebih tinggi butuh lebih banyak waktu dan kuota langganan.",
+          options: {
+            low: "Rendah",
+            medium: "Sedang",
+            high: "Tinggi",
+            xhigh: "Sangat tinggi",
+            max: "Maksimum",
+            ultra: "Ultra",
+          },
         },
         promptFile: {
           label: "Tugas dari file",
@@ -111,7 +119,7 @@ export const translations: typeof enTranslations = {
         prompt: {
           label: "Prompt",
           description:
-            "Instruksi atau pertanyaan utama untuk AI. Tulis dengan jelas. AI memakai hasil preCalls sebagai konteks jika tersedia.",
+            "Instruksi atau pertanyaan utama untuk AI. Tulis dengan jelas. AI memakai hasil preCalls sebagai konteks jika tersedia. Taruh tautan file yang dibutuhkan di teks ini.",
           placeholder: "Masukkan prompt...",
         },
         instructions: {

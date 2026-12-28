@@ -15,6 +15,7 @@ import { platform } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { useToolList } from "next-vibe/help-tool/hooks";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { AutocompleteOption } from "next-vibe/ui/components/autocomplete-field";
 import { AutocompleteField } from "next-vibe/ui/components/autocomplete-field";
@@ -25,6 +26,7 @@ import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
+import { Terminal } from "next-vibe/ui/components/icons/Terminal";
 import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
 import { Zap } from "next-vibe/ui/components/icons/Zap";
 import {
@@ -550,6 +552,61 @@ function AiRunExtraButtons({
         </PopoverContent>
       </Popover>
 
+      {!user.isPublic && user.roles.includes(UserPermissionRole.ADMIN) && (
+        <Popover>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant={form.watch("provider") ? "outline" : "ghost"}
+                    size="sm"
+                    className="h-8 @sm:h-9 px-1.5 @sm:px-2 gap-1"
+                  >
+                    <Terminal className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <Span className="hidden @2xl:inline text-xs">
+                      {t("widget.ownPlan")}
+                    </Span>
+                  </Button>
+                </PopoverTrigger>
+              </TooltipTrigger>
+              <TooltipContent>{t("widget.ownPlanTooltip")}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          <PopoverContent
+            className="w-80 max-h-[70vh] overflow-y-auto p-3"
+            side="top"
+            align="start"
+            sideOffset={8}
+          >
+            <Div className="flex flex-col gap-3">
+              <SelectFieldWidget
+                fieldName="provider"
+                field={fieldChildren.provider}
+              />
+              <TextFieldWidget fieldName="cwd" field={fieldChildren.cwd} />
+              <SelectFieldWidget
+                fieldName="sandbox"
+                field={fieldChildren.sandbox}
+              />
+              <SelectFieldWidget
+                fieldName="effort"
+                field={fieldChildren.effort}
+              />
+              <BooleanFieldWidget
+                fieldName="interactiveMode"
+                field={fieldChildren.interactiveMode}
+              />
+              <TextFieldWidget
+                fieldName="promptFile"
+                field={fieldChildren.promptFile}
+              />
+            </Div>
+          </PopoverContent>
+        </Popover>
+      )}
+
       {/* More options popover (max turns, thread, folder) */}
       <Popover>
         <TooltipProvider>
@@ -707,6 +764,7 @@ function AiRunFormView({ field }: CustomWidgetProps): JSX.Element {
     skillValue ||
     favoriteIdValue ||
     modelValue ||
+    form.watch("provider") ||
     nameValue?.trim()
   );
   // A refused run that answered "not found" named a skill that does not
