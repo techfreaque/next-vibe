@@ -367,8 +367,8 @@ export default checkConfig.eslint?.buildFlatConfig?.(
       delete settings["typescript.experimental.useTsgo"];
       settings["js/ts.experimental.useTsgo"] = useTsgo;
       if (useTsgo) {
-        // The native-preview extension runs `<tsdk>/tsgo --lsp`; tsrs ships a
-        // drop-in there, so editors use the same checker as `vibe check`.
+        // The editor extension launches the Rust checker through its SDK;
+        // this keeps editor diagnostics aligned with `vibe check`.
         settings["typescript.native-preview.tsdk"] = "node_modules/tsrs/tsdk";
       }
     }

@@ -2029,7 +2029,7 @@ export class TypecheckRepository {
         // neither — fail the run explicitly, and name the files that actually
         // hold the errors so the next check can be aimed at them.
         //
-        // Keyed on the DIAGNOSTICS, not on the exit code: tsgo was observed
+        // Keyed on the DIAGNOSTICS, not on the exit code: the compiler was observed
         // emitting hundreds of errors and still exiting 0. Gating this on a
         // non-zero exit meant a compile full of errors, every one of them
         // outside the target, was filtered down to "0 issues" and printed as a

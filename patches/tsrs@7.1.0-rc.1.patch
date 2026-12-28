@@ -1,0 +1,11 @@
+diff --git a/lib/tsrs.js b/lib/tsrs.js
+--- a/lib/tsrs.js
++++ b/lib/tsrs.js
+@@ -19,3 +19,7 @@
+     process.exit(1);
+ }
+ const args = process.argv.slice(2);
++// Cursor starts the SDK with --lsp and implies stdio through its transport.
++if (args.includes("--lsp") && !args.includes("--stdio")) {
++    args.push("--stdio");
++}

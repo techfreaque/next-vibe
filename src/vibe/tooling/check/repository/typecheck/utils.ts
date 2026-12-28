@@ -153,7 +153,7 @@ export function createTypecheckConfig(
     mkdirSync(cachePath, { recursive: true });
   } else {
     // Sweep .tsbuildinfo left by older checker versions. The check no longer
-    // runs incremental — tsgo does not re-emit cached diagnostics for files a
+    // runs incremental — the compiler does not re-emit cached diagnostics for files a
     // buildinfo marks unchanged, so a stale one makes the FIRST run after an
     // upgrade under-report (observed: 40 issues → 5 on the same command).
     for (const entry of readdirSync(cachePath)) {
