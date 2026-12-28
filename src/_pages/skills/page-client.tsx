@@ -28,7 +28,7 @@ import { scopedTranslation } from "./i18n";
 // Lazy-load the skills content to avoid circular dependency TDZ in SSR.
 // skills/definition.ts has a heavy import tree that creates cycles when
 // imported at module top-level from a page component.
-const SkillsContent = lazy(() => import("./skills-content"));
+const SkillsContent = lazy(() => import("next-vibe/agent/skills/directory"));
 
 interface SkillsPageClientProps {
   locale: CountryLanguage;
