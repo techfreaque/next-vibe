@@ -2,26 +2,25 @@
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
-import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { Span } from "next-vibe/ui/components/span";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
 import {
+  useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { AdminReport } from "next-vibe/unified-ui/widgets/containers/admin-form/report";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { TravelOrderStatus } from "../../enum";
+import { TravelOrderStatus, TravelOrderStatusDB } from "../../enum";
+import { countryName, TravelOrderSummary } from "../../use-travel-order";
 import { money, wallClock } from "../../widget-parts";
 import type definition from "./definition";
 
@@ -29,11 +28,21 @@ type Order = NonNullable<
   typeof definition.GET.types.ResponseOutput
 >["orders"][number];
 
+const STATUS_LOOK = {
+  [TravelOrderStatus.REQUESTED]: "warning",
+  [TravelOrderStatus.APPROVED]: "info",
+  [TravelOrderStatus.REJECTED]: "muted",
+  [TravelOrderStatus.SETTLED]: "success",
+} as const;
+
 export function TravelOrdersListWidget({
   field,
 }: {
   field: (typeof definition.GET)["fields"];
 }): JSX.Element {
+  const interactive = useWidgetIsInteractive();
+  const form = useWidgetForm<typeof definition.GET>();
+  const [companyId, filter] = form.watch(["companyId", "status"]);
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
@@ -60,117 +69,168 @@ export function TravelOrdersListWidget({
     })();
   };
 
+  const openCreate = (): void => {
+    void (async (): Promise<void> => {
+      const def = await import("../create/definition");
+      push(def.default.POST, { data: { companyId } });
+    })();
+  };
+  const openLogbook = (): void => {
+    void (async (): Promise<void> => {
+      const def = await import("../../logbook/list/definition");
+      push(def.default.GET, { data: { companyId } });
+    })();
+  };
+
   const orders = data?.orders ?? [];
 
-  const renderDetails = (order: Order): JSX.Element => (
-    <Div className="flex flex-col gap-3">
-      <DetailGrid columns={2}>
-        <DetailField label={t("fields.purpose")} value={order.purpose} />
-        <DetailField
-          label={t("fields.returnAt")}
-          value={wallClock(order.returnAt)}
-        />
-        <DetailField label={t("fields.transport")} value={t(order.transport)} />
-        <DetailField
-          label={t("fields.perDiem")}
-          value={money(order.perDiemCents, order.currency, intlLocale)}
-        />
-        <DetailField
-          label={t("fields.mileage")}
-          value={money(order.mileageCents, order.currency, intlLocale)}
-        />
-        <DetailField
-          label={t("fields.advance")}
-          value={money(order.advanceCents, order.currency, intlLocale)}
-        />
-      </DetailGrid>
-      <Div className="flex flex-wrap gap-2">
-        {order.status === TravelOrderStatus.REQUESTED ? (
-          <Button size="sm" onClick={() => openDecide(order.id)}>
-            {t("decide.titleShort")}
-          </Button>
-        ) : null}
-        {order.status === TravelOrderStatus.APPROVED ? (
-          <Button size="sm" onClick={() => openSettle(order.id)}>
-            {t("settle.titleShort")}
-          </Button>
-        ) : null}
-        {order.expenseReportId ? (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              if (order.expenseReportId) {
-                openReport(order.expenseReportId);
-              }
-            }}
-          >
-            {t("settle.openReport")}
-          </Button>
-        ) : null}
-      </Div>
-    </Div>
+  const statusPill = (order: Order): JSX.Element => (
+    <StatusPill
+      status={order.status}
+      label={t(order.status)}
+      variant={STATUS_LOOK[order.status]}
+    />
+  );
+  const rowActions = (order: Order): JSX.Element | null => {
+    const reportId = order.expenseReportId;
+    if (!interactive) {
+      return null;
+    }
+    if (order.status === TravelOrderStatus.REQUESTED) {
+      return (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => openDecide(order.id)}
+        >
+          {t("list.decide")}
+        </Button>
+      );
+    }
+    if (order.status === TravelOrderStatus.APPROVED) {
+      return (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => openSettle(order.id)}
+        >
+          {t("settle.titleShort")}
+        </Button>
+      );
+    }
+    return reportId ? (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => openReport(reportId)}
+      >
+        {t("fields.expenseReport")}
+      </Button>
+    ) : null;
+  };
+
+  const summary = (order: (typeof orders)[number]): JSX.Element => (
+    <TravelOrderSummary order={order} />
   );
 
   return (
-    <AdminForm
+    <AdminReport
       title={t("list.title")}
       description={t("list.description")}
-      primaryAction={
-        <SubmitButtonWidget<typeof definition.GET>
-          field={{ text: "list.show" }}
-        />
+      runFor={companyId ? `${companyId}|${filter ?? ""}` : undefined}
+      submit={null}
+      actions={
+        interactive ? (
+          <>
+            <Button type="button" variant="outline" onClick={openLogbook}>
+              {t("logbook.titleShort")}
+            </Button>
+            <Button type="button" onClick={openCreate}>
+              {t("create.titleShort")}
+            </Button>
+          </>
+        ) : undefined
       }
-      result={
-        data ? (
-          <RecordTable
-            label={t("fields.orders")}
-            empty={{ title: t("list.empty"), message: t("list.description") }}
-            compact={
-              <DetailGrid columns={1}>
-                {orders.map((order) => (
-                  <DetailField
-                    key={order.id}
-                    label={`${order.orderNumber} ${order.employeeName}`}
-                    value={`${order.destination} · ${t(order.status)}`}
-                  />
-                ))}
-              </DetailGrid>
-            }
-            columns={[
-              { id: "number", label: t("fields.orderNumber") },
-              { id: "employee", label: t("fields.employeeId") },
-              { id: "destination", label: t("fields.destination") },
-              { id: "departAt", label: t("fields.departAt") },
-              { id: "status", label: t("fields.status") },
-              { id: "total", label: t("fields.total"), numeric: true },
-            ]}
-            rows={orders.map((order) => ({
-              id: order.id,
-              cells: {
-                number: order.orderNumber,
-                employee: order.employeeName,
-                destination: `${order.destination} (${order.destinationCountry})`,
-                departAt: wallClock(order.departAt),
-                status: t(order.status),
-                total: money(
-                  order.perDiemCents + order.mileageCents,
-                  order.currency,
-                  intlLocale,
-                ),
-              },
-              expanded: renderDetails(order),
-            }))}
-          />
-        ) : (
-          <ResultBanner variant="info" title={t("list.description")} />
-        )
+      filters={
+        <>
+          <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
+          {interactive ? (
+            <Div className="col-span-full flex flex-wrap items-center gap-1">
+              {[undefined, ...TravelOrderStatusDB].map((value) => (
+                <Button
+                  key={value ?? "all"}
+                  type="button"
+                  size="sm"
+                  aria-pressed={value === filter}
+                  variant={value === filter ? "secondary" : "ghost"}
+                  onClick={() =>
+                    form.setValue("status", value, { shouldDirty: true })
+                  }
+                >
+                  {value ? t(value) : t("list.all")}
+                </Button>
+              ))}
+            </Div>
+          ) : (
+            <SelectFieldWidget fieldName="status" field={c.status} />
+          )}
+        </>
       }
     >
-      <AdminFormSection title={t("list.titleShort")} columns={2}>
-        <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-        <SelectFieldWidget fieldName="status" field={c.status} />
-      </AdminFormSection>
-    </AdminForm>
+      {data ? (
+        <RecordTable
+          label={t("fields.orders")}
+          empty={{
+            title: t(filter ? "list.noMatch" : "list.empty"),
+            message: filter ? undefined : t("create.description"),
+          }}
+          compact={
+            <Div className="divide-y rounded-lg border">
+              {orders.map((order) => (
+                <Div key={order.id} className="flex flex-col gap-3 p-3">
+                  <Div className="flex flex-wrap items-center justify-between gap-2">
+                    <Span className="font-medium">
+                      {`${order.orderNumber}, ${order.employeeName}`}
+                    </Span>
+                    {statusPill(order)}
+                  </Div>
+                  {summary(order)}
+                  {rowActions(order)}
+                </Div>
+              ))}
+            </Div>
+          }
+          columns={[
+            { id: "number", label: t("fields.orderNumber") },
+            { id: "employee", label: t("fields.employeeId") },
+            { id: "destination", label: t("fields.destination") },
+            { id: "departAt", label: t("fields.departAt") },
+            { id: "status", label: t("fields.status") },
+            { id: "total", label: t("fields.total"), numeric: true },
+            ...(interactive ? [{ id: "actions", label: t("list.next") }] : []),
+          ]}
+          rows={orders.map((order) => ({
+            id: order.id,
+            cells: {
+              number: order.orderNumber,
+              employee: order.employeeName,
+              destination: `${order.destination}, ${countryName(order.destinationCountry, locale)}`,
+              departAt: wallClock(order.departAt, locale),
+              status: statusPill(order),
+              total: money(
+                order.perDiemCents + order.mileageCents,
+                order.currency,
+                intlLocale,
+              ),
+              actions: rowActions(order),
+            },
+            expanded: summary(order),
+          }))}
+        />
+      ) : null}
+    </AdminReport>
   );
 }

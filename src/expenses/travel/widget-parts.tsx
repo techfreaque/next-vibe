@@ -1,5 +1,7 @@
 "use client";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 
 /** Amount in cents as money in the viewer's locale. */
@@ -11,7 +13,11 @@ export function money(
   return formatMoney(cents / 100, currency, intlLocale);
 }
 
-/** "2026-03-10T07:00:00.000Z" -> "2026-03-10 07:00" (wall-clock time). */
-export function wallClock(iso: string): string {
-  return `${iso.slice(0, 10)} ${iso.slice(11, 16)}`;
+/** The time as it reads on the clock there: "Mar 10, 2026, 7:00 AM". */
+export function wallClock(iso: string, locale: CountryLanguage): string {
+  return new Intl.DateTimeFormat(toIntlLocale(locale), {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(new Date(iso));
 }

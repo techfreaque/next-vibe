@@ -130,6 +130,7 @@ export const translations: typeof enTranslations = {
     instalments: "Échéances d'acompte",
     number: "N°",
     savedAt: "Enregistré",
+    odometer: "Compteur",
   },
   frequency: {
     NONE: "Pas d'acompte",
@@ -144,6 +145,10 @@ export const translations: typeof enTranslations = {
     success: "Déplacements chargés",
     show: "Afficher les déplacements",
     empty: "Aucun déplacement pour l'instant.",
+    all: "Tous",
+    decide: "Approuver ou refuser",
+    noMatch: "Aucun déplacement avec ce statut.",
+    next: "Étape suivante",
   },
   create: {
     title: "Demander un ordre de mission",
@@ -152,6 +157,7 @@ export const translations: typeof enTranslations = {
       "Indiquez où et quand. Les indemnités journalières et kilométriques sont estimées selon les règles de votre pays.",
     success: "Demande envoyée",
     submit: "Demander la validation",
+    more: "Repas fournis et avance versée",
   },
   decide: {
     title: "Valider ou refuser un déplacement",
@@ -169,6 +175,8 @@ export const translations: typeof enTranslations = {
     success: "Déplacement soldé",
     submit: "Solder le déplacement",
     openReport: "Ouvrir la note de frais",
+    meals: "Repas que vous n’avez pas payés vous-même",
+    accounts: "Comptes pour la comptabilité",
   },
   vehicle: {
     title: "Enregistrer un véhicule de société",
@@ -187,6 +195,7 @@ export const translations: typeof enTranslations = {
     show: "Afficher le carnet de bord",
     empty: "Aucun trajet enregistré pour ce véhicule.",
     noFindings: "Les relevés du compteur se suivent sans écart.",
+    chooseCar: "Choisissez une voiture de société pour voir ses trajets.",
   },
   trip: {
     title: "Saisir un trajet",
@@ -197,6 +206,7 @@ export const translations: typeof enTranslations = {
     submit: "Enregistrer le trajet",
     finding:
       "Vérifiez le compteur : écart de {{km}} km avec le trajet précédent.",
+    fuel: "Carburant acheté pendant ce trajet",
   },
   motorTax: {
     title: "Taxe sur les véhicules",

@@ -129,6 +129,7 @@ export const translations: typeof enTranslations = {
     instalments: "Rate di acconto",
     number: "N.",
     savedAt: "Salvato",
+    odometer: "Contachilometri",
   },
   frequency: {
     NONE: "Nessun acconto",
@@ -143,6 +144,10 @@ export const translations: typeof enTranslations = {
     success: "Trasferte caricate",
     show: "Mostra trasferte",
     empty: "Ancora nessuna trasferta.",
+    all: "Tutti",
+    decide: "Approva o rifiuta",
+    noMatch: "Nessuna trasferta con questo stato.",
+    next: "Prossimo passo",
   },
   create: {
     title: "Richiedi una trasferta",
@@ -151,6 +156,7 @@ export const translations: typeof enTranslations = {
       "Indica dove e quando. Diaria e rimborso chilometrico vengono stimati secondo le regole del tuo paese.",
     success: "Trasferta richiesta",
     submit: "Chiedi l'approvazione",
+    more: "Pasti forniti e anticipo",
   },
   decide: {
     title: "Approva o respingi una trasferta",
@@ -168,6 +174,8 @@ export const translations: typeof enTranslations = {
     success: "Trasferta liquidata",
     submit: "Liquida la trasferta",
     openReport: "Apri la nota spese",
+    meals: "Pasti non pagati da lei",
+    accounts: "Conti per la contabilità",
   },
   vehicle: {
     title: "Registra un'auto aziendale",
@@ -186,6 +194,7 @@ export const translations: typeof enTranslations = {
     show: "Mostra libro di bordo",
     empty: "Nessun viaggio registrato per quest'auto.",
     noFindings: "Le letture del contachilometri tornano.",
+    chooseCar: "Scelga un’auto aziendale per vedere i suoi viaggi.",
   },
   trip: {
     title: "Registra un viaggio",
@@ -196,6 +205,7 @@ export const translations: typeof enTranslations = {
     submit: "Registra il viaggio",
     finding:
       "Controlla il contachilometri: {{km}} km non tornano con il viaggio precedente.",
+    fuel: "Carburante acquistato in questo viaggio",
   },
   motorTax: {
     title: "Tassa automobilistica",

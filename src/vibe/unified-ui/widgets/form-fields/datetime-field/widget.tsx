@@ -66,6 +66,35 @@ function applyTime(date: Date, time: string): Date | undefined {
   return next;
 }
 
+/** 08:00 UTC as 08:00 on the browser's clock, for the pickers. */
+export function localFromUtcWallClock(
+  date: Date | undefined,
+): Date | undefined {
+  return (
+    date &&
+    new Date(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate(),
+      date.getUTCHours(),
+      date.getUTCMinutes(),
+    )
+  );
+}
+
+/** 08:00 on the browser's clock as 08:00 UTC, for saving. */
+export function utcFromLocalWallClock(date: Date): Date {
+  return new Date(
+    Date.UTC(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      date.getHours(),
+      date.getMinutes(),
+    ),
+  );
+}
+
 /** The picked day, keeping the time already chosen (midnight when none). */
 function withTime(day: Date, current: Date | undefined): Date {
   const next = new Date(day);
@@ -88,11 +117,19 @@ export function DateTimeFieldWidget<
 >({
   field,
   fieldName,
+  utcWallClock = false,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
   DateTimeFieldWidgetConfig<TKey, TSchema, TUsage>
-> & { field: FieldValueSource }): JSX.Element {
+> & {
+  field: FieldValueSource;
+  /**
+   * The typed time is kept as it reads on the clock there ("08:00" is stored
+   * as 08:00 UTC), whatever time zone the browser is in: train times, trips.
+   */
+  utcWallClock?: boolean;
+}): JSX.Element {
   const { t: tField } = useWidgetContext();
   const locale = useWidgetLocale();
   const form = useWidgetForm();
@@ -131,6 +168,10 @@ export function DateTimeFieldWidget<
           isRequired,
         );
         const styleClassName = getFieldStyleClassName(validationState, theme);
+        const parsed = parseFormDate(formField.value);
+        const shown = utcWallClock ? localFromUtcWallClock(parsed) : parsed;
+        const save = (date: Date): void =>
+          formField.onChange(utcWallClock ? utcFromLocalWallClock(date) : date);
 
         return (
           <FieldFrame
@@ -157,14 +198,14 @@ export function DateTimeFieldWidget<
                   <DatePicker
                     {...accessibility}
                     className="min-w-0 flex-1"
-                    value={parseFormDate(formField.value)}
-                    onChange={(date) =>
-                      formField.onChange(
-                        date
-                          ? withTime(date, parseFormDate(formField.value))
-                          : null,
-                      )
-                    }
+                    value={shown}
+                    onChange={(date) => {
+                      if (date) {
+                        save(withTime(date, shown));
+                      } else {
+                        formField.onChange(null);
+                      }
+                    }}
                     ref={formField.ref}
                     onBlur={formField.onBlur}
                     locale={locale}
@@ -180,15 +221,14 @@ export function DateTimeFieldWidget<
                     id={`${accessibility.id}-secondary`}
                     type="time"
                     aria-label={widgetT("widgets.formFields.common.time")}
-                    value={toTimeValue(parseFormDate(formField.value))}
+                    value={toTimeValue(shown)}
                     onChange={(e) => {
-                      const current = parseFormDate(formField.value);
                       const next = applyTime(
-                        current ?? new Date(new Date().setHours(0, 0, 0, 0)),
+                        shown ?? new Date(new Date().setHours(0, 0, 0, 0)),
                         e.target.value,
                       );
                       if (next) {
-                        formField.onChange(next);
+                        save(next);
                       }
                     }}
                     onBlur={formField.onBlur}

@@ -129,6 +129,7 @@ export const translations: typeof enTranslations = {
     instalments: "Splátky preddavkov",
     number: "Č.",
     savedAt: "Uložené",
+    odometer: "Stav tachometra",
   },
   frequency: {
     NONE: "Bez preddavkov",
@@ -143,6 +144,10 @@ export const translations: typeof enTranslations = {
     success: "Cesty načítané",
     show: "Zobraziť cesty",
     empty: "Zatiaľ žiadne pracovné cesty.",
+    all: "Všetky",
+    decide: "Schváliť alebo zamietnuť",
+    noMatch: "Žiadne cesty s týmto stavom.",
+    next: "Ďalší krok",
   },
   create: {
     title: "Žiadosť o pracovnú cestu",
@@ -151,6 +156,7 @@ export const translations: typeof enTranslations = {
       "Zadajte kam a kedy. Stravné a náhrada za auto sa vopred vypočítajú podľa pravidiel vašej krajiny.",
     success: "Žiadosť odoslaná",
     submit: "Požiadať o schválenie",
+    more: "Poskytnuté jedlá a preddavok",
   },
   decide: {
     title: "Schválenie pracovnej cesty",
@@ -168,6 +174,8 @@ export const translations: typeof enTranslations = {
     success: "Cesta vyúčtovaná",
     submit: "Vyúčtovať cestu",
     openReport: "Otvoriť vyúčtovanie výdavkov",
+    meals: "Jedlá, ktoré ste neplatili sami",
+    accounts: "Účty pre účtovníctvo",
   },
   vehicle: {
     title: "Evidencia služobného auta",
@@ -186,6 +194,7 @@ export const translations: typeof enTranslations = {
     show: "Zobraziť knihu jázd",
     empty: "Pre toto auto zatiaľ nie sú zapísané žiadne jazdy.",
     noFindings: "Stavy tachometra na seba nadväzujú.",
+    chooseCar: "Vyberte firemné auto a uvidíte jeho jazdy.",
   },
   trip: {
     title: "Zapísať jazdu",
@@ -196,6 +205,7 @@ export const translations: typeof enTranslations = {
     submit: "Zapísať jazdu",
     finding:
       "Skontrolujte tachometer: rozdiel {{km}} km oproti predchádzajúcej jazde.",
+    fuel: "Palivo natankované na tejto jazde",
   },
   motorTax: {
     title: "Daň z motorových vozidiel",

@@ -129,6 +129,7 @@ export const translations: typeof enTranslations = {
     instalments: "Parcelas de antecipação",
     number: "Nº",
     savedAt: "Salvo",
+    odometer: "Conta-quilómetros",
   },
   frequency: {
     NONE: "Sem antecipações",
@@ -143,6 +144,10 @@ export const translations: typeof enTranslations = {
     success: "Viagens carregadas",
     show: "Ver viagens",
     empty: "Nenhuma viagem a trabalho ainda.",
+    all: "Todas",
+    decide: "Aprovar ou recusar",
+    noMatch: "Nenhuma viagem com este estado.",
+    next: "Próximo passo",
   },
   create: {
     title: "Solicitar viagem a trabalho",
@@ -151,6 +156,7 @@ export const translations: typeof enTranslations = {
       "Informe para onde e quando. Diárias e quilometragem são estimadas pelas regras do seu país.",
     success: "Viagem solicitada",
     submit: "Pedir aprovação",
+    more: "Refeições incluídas e adiantamento",
   },
   decide: {
     title: "Aprovar ou recusar uma viagem",
@@ -168,6 +174,8 @@ export const translations: typeof enTranslations = {
     success: "Viagem acertada",
     submit: "Acertar a viagem",
     openReport: "Abrir relatório de despesas",
+    meals: "Refeições que não pagou",
+    accounts: "Contas para a contabilidade",
   },
   vehicle: {
     title: "Cadastrar carro da empresa",
@@ -186,6 +194,7 @@ export const translations: typeof enTranslations = {
     show: "Ver diário de bordo",
     empty: "Nenhum trajeto registrado para este carro.",
     noFindings: "As leituras do hodômetro batem.",
+    chooseCar: "Escolha um carro da empresa para ver as viagens.",
   },
   trip: {
     title: "Registrar trajeto",
@@ -195,6 +204,7 @@ export const translations: typeof enTranslations = {
     success: "Trajeto registrado",
     submit: "Registrar trajeto",
     finding: "Confira o hodômetro: {{km}} km não batem com o trajeto anterior.",
+    fuel: "Combustível comprado nesta viagem",
   },
   motorTax: {
     title: "Imposto sobre veículos",

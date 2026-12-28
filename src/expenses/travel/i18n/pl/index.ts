@@ -129,6 +129,7 @@ export const translations: typeof enTranslations = {
     instalments: "Raty zaliczek",
     number: "Nr",
     savedAt: "Zapisano",
+    odometer: "Stan licznika",
   },
   frequency: {
     NONE: "Bez zaliczek",
@@ -143,6 +144,10 @@ export const translations: typeof enTranslations = {
     success: "Delegacje wczytane",
     show: "Pokaż delegacje",
     empty: "Brak delegacji.",
+    all: "Wszystkie",
+    decide: "Zatwierdź lub odrzuć",
+    noMatch: "Brak podróży o tym statusie.",
+    next: "Następny krok",
   },
   create: {
     title: "Zgłoś delegację",
@@ -151,6 +156,7 @@ export const translations: typeof enTranslations = {
       "Podaj dokąd i kiedy. Dieta i kilometrówka zostaną wstępnie wyliczone według zasad Twojego kraju.",
     success: "Delegacja zgłoszona",
     submit: "Wyślij do akceptacji",
+    more: "Zapewnione posiłki i zaliczka",
   },
   decide: {
     title: "Akceptacja delegacji",
@@ -168,6 +174,8 @@ export const translations: typeof enTranslations = {
     success: "Delegacja rozliczona",
     submit: "Rozlicz delegację",
     openReport: "Otwórz rozliczenie wydatków",
+    meals: "Posiłki, za które nie płaciłeś",
+    accounts: "Konta księgowe",
   },
   vehicle: {
     title: "Rejestracja samochodu służbowego",
@@ -186,6 +194,7 @@ export const translations: typeof enTranslations = {
     show: "Pokaż ewidencję",
     empty: "Brak przejazdów dla tego samochodu.",
     noFindings: "Stany licznika się zgadzają.",
+    chooseCar: "Wybierz samochód służbowy, aby zobaczyć jego przejazdy.",
   },
   trip: {
     title: "Dodaj przejazd",
@@ -196,6 +205,7 @@ export const translations: typeof enTranslations = {
     submit: "Dodaj przejazd",
     finding:
       "Sprawdź licznik: różnica {{km}} km względem poprzedniego przejazdu.",
+    fuel: "Paliwo kupione na tym przejeździe",
   },
   motorTax: {
     title: "Podatek od środków transportowych",

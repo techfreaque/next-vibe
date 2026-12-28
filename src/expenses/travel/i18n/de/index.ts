@@ -130,6 +130,7 @@ export const translations: typeof enTranslations = {
     instalments: "Vorauszahlungsraten",
     number: "Nr.",
     savedAt: "Gespeichert",
+    odometer: "Kilometerstand",
   },
   frequency: {
     NONE: "Keine Vorauszahlungen",
@@ -144,6 +145,10 @@ export const translations: typeof enTranslations = {
     success: "Reisen geladen",
     show: "Reisen anzeigen",
     empty: "Noch keine Dienstreisen.",
+    all: "Alle",
+    decide: "Entscheiden",
+    noMatch: "Keine Reisen mit diesem Status.",
+    next: "Nächster Schritt",
   },
   create: {
     title: "Dienstreise beantragen",
@@ -152,6 +157,7 @@ export const translations: typeof enTranslations = {
       "Wohin und wann? Verpflegungs- und Kilometerpauschale werden nach Ihren Länderregeln vorab berechnet.",
     success: "Reise beantragt",
     submit: "Genehmigung anfordern",
+    more: "Gestellte Mahlzeiten und Vorschuss",
   },
   decide: {
     title: "Reise genehmigen oder ablehnen",
@@ -169,6 +175,8 @@ export const translations: typeof enTranslations = {
     success: "Reise abgerechnet",
     submit: "Reise abrechnen",
     openReport: "Spesenabrechnung öffnen",
+    meals: "Mahlzeiten, die Sie nicht selbst bezahlt haben",
+    accounts: "Konten für die Buchhaltung",
   },
   vehicle: {
     title: "Firmenwagen erfassen",
@@ -187,6 +195,7 @@ export const translations: typeof enTranslations = {
     show: "Fahrtenbuch anzeigen",
     empty: "Für dieses Fahrzeug sind noch keine Fahrten erfasst.",
     noFindings: "Die Kilometerstände sind lückenlos.",
+    chooseCar: "Wählen Sie einen Firmenwagen, um seine Fahrten zu sehen.",
   },
   trip: {
     title: "Fahrt eintragen",
@@ -197,6 +206,7 @@ export const translations: typeof enTranslations = {
     submit: "Fahrt eintragen",
     finding:
       "Kilometerstand prüfen: {{km}} km passen nicht zur vorherigen Fahrt.",
+    fuel: "Auf dieser Fahrt getankt",
   },
   motorTax: {
     title: "Kfz-Steuer",

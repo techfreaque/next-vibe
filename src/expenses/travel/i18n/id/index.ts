@@ -129,6 +129,7 @@ export const translations: typeof enTranslations = {
     instalments: "Jadwal angsuran",
     number: "No.",
     savedAt: "Disimpan",
+    odometer: "Odometer",
   },
   frequency: {
     NONE: "Tanpa angsuran",
@@ -143,6 +144,10 @@ export const translations: typeof enTranslations = {
     success: "Perjalanan dimuat",
     show: "Tampilkan perjalanan",
     empty: "Belum ada perjalanan dinas.",
+    all: "Semua",
+    decide: "Setujui atau tolak",
+    noMatch: "Tidak ada perjalanan dengan status ini.",
+    next: "Langkah berikutnya",
   },
   create: {
     title: "Ajukan perjalanan dinas",
@@ -151,6 +156,7 @@ export const translations: typeof enTranslations = {
       "Isi tujuan dan tanggalnya. Uang harian dan penggantian kilometer diperkirakan dari aturan negara Anda.",
     success: "Perjalanan diajukan",
     submit: "Minta persetujuan",
+    more: "Makan yang disediakan dan uang muka",
   },
   decide: {
     title: "Setujui atau tolak perjalanan",
@@ -168,6 +174,8 @@ export const translations: typeof enTranslations = {
     success: "Perjalanan diselesaikan",
     submit: "Selesaikan perjalanan",
     openReport: "Buka laporan biaya",
+    meals: "Makan yang tidak Anda bayar sendiri",
+    accounts: "Akun untuk pembukuan",
   },
   vehicle: {
     title: "Daftarkan mobil dinas",
@@ -186,6 +194,7 @@ export const translations: typeof enTranslations = {
     show: "Tampilkan buku perjalanan",
     empty: "Belum ada perjalanan yang dicatat untuk mobil ini.",
     noFindings: "Angka odometer sudah sesuai.",
+    chooseCar: "Pilih mobil perusahaan untuk melihat perjalanannya.",
   },
   trip: {
     title: "Catat perjalanan",
@@ -196,6 +205,7 @@ export const translations: typeof enTranslations = {
     submit: "Catat perjalanan",
     finding:
       "Periksa odometer: selisih {{km}} km dengan perjalanan sebelumnya.",
+    fuel: "Bahan bakar yang dibeli di perjalanan ini",
   },
   motorTax: {
     title: "Pajak kendaraan bermotor",

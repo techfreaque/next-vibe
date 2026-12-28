@@ -127,6 +127,7 @@ export const translations = {
     instalments: "Advance instalments",
     number: "No.",
     savedAt: "Saved",
+    odometer: "Odometer",
   },
   frequency: {
     NONE: "No advances",
@@ -141,6 +142,10 @@ export const translations = {
     success: "Trips loaded",
     show: "Show trips",
     empty: "No business trips yet.",
+    all: "All",
+    decide: "Approve or reject",
+    noMatch: "No trips with this status.",
+    next: "Next step",
   },
   create: {
     title: "Request a business trip",
@@ -149,6 +154,7 @@ export const translations = {
       "Enter where and when. The daily allowance and mileage are estimated from your country rules.",
     success: "Trip requested",
     submit: "Request approval",
+    more: "Meals provided and advance paid",
   },
   decide: {
     title: "Approve or reject a trip",
@@ -166,6 +172,8 @@ export const translations = {
     success: "Trip settled",
     submit: "Settle the trip",
     openReport: "Open the expense report",
+    meals: "Meals you did not pay yourself",
+    accounts: "Accounts for the bookkeeping",
   },
   vehicle: {
     title: "Register a company car",
@@ -184,6 +192,7 @@ export const translations = {
     show: "Show logbook",
     empty: "No trips logged for this car yet.",
     noFindings: "Odometer readings line up.",
+    chooseCar: "Choose a company car to see its trips.",
   },
   trip: {
     title: "Log a trip",
@@ -193,6 +202,7 @@ export const translations = {
     success: "Trip logged",
     submit: "Log trip",
     finding: "Check the odometer: {{km}} km do not match the previous trip.",
+    fuel: "Fuel bought on this trip",
   },
   motorTax: {
     title: "Motor vehicle tax",

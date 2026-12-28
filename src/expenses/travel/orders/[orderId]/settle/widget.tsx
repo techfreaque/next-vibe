@@ -3,14 +3,17 @@
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import {
   AdminForm,
   AdminFormSection,
@@ -18,11 +21,12 @@ import {
 import { DateTimeFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/datetime-field/widget";
 import { IntFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/int-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 
 import { PerDiemDayTable } from "../../../day-table";
+import { TravelOrderSummary, useTravelOrder } from "../../../use-travel-order";
 import { money } from "../../../widget-parts";
 import type definition from "./definition";
 
@@ -37,6 +41,18 @@ export function TravelOrderSettleWidget({
   const intlLocale = toIntlLocale(locale);
   const { push } = useWidgetNavigation();
   const c = field.children;
+  const form = useWidgetForm<typeof definition.POST>();
+  const { order } = useTravelOrder(form.watch("orderId"));
+  // Start from what was planned: only what turned out different is changed.
+  const filledFor = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!order || filledFor.current === order.id) {
+      return;
+    }
+    filledFor.current = order.id;
+    form.setValue("returnAt", new Date(order.returnAt));
+    form.setValue("distanceKm", order.distanceKm);
+  }, [form, order]);
 
   const openReport = (reportId: string): void => {
     void (async (): Promise<void> => {
@@ -49,7 +65,7 @@ export function TravelOrderSettleWidget({
     <AdminForm
       title={t("settle.title")}
       description={t("settle.description")}
-      alert={
+      notice={
         <ResultBanner
           variant="warning"
           title={t("draft.title")}
@@ -61,12 +77,14 @@ export function TravelOrderSettleWidget({
           field={{ text: "settle.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <>
             <ResultBanner
               variant="success"
-              title={`${data.order.orderNumber}: ${data.reportNumber}`}
+              title={t("settle.success")}
+              message={`${data.order.orderNumber}: ${t("fields.expenseReport")} ${data.reportNumber}`}
             >
               <Button
                 size="sm"
@@ -122,24 +140,35 @@ export function TravelOrderSettleWidget({
         ) : undefined
       }
     >
-      <AdminFormSection title={t("settle.titleShort")} columns={2}>
-        <DateTimeFieldWidget fieldName="returnAt" field={c.returnAt} />
+      {order ? <TravelOrderSummary order={order} /> : null}
+      <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
+        <DateTimeFieldWidget
+          utcWallClock
+          fieldName="returnAt"
+          field={c.returnAt}
+        />
         <IntFieldWidget
           fieldName="distanceKm"
           field={withValue(c.distanceKm, undefined, null)}
         />
-        <IntFieldWidget
-          fieldName="breakfasts"
-          field={withValue(c.breakfasts, undefined, null)}
-        />
-        <IntFieldWidget
-          fieldName="lunches"
-          field={withValue(c.lunches, undefined, null)}
-        />
-        <IntFieldWidget
-          fieldName="dinners"
-          field={withValue(c.dinners, undefined, null)}
-        />
+      </Div>
+      <AdminFormSection title={t("settle.meals")}>
+        <Div className="grid min-w-0 gap-4 @lg:grid-cols-3">
+          <IntFieldWidget
+            fieldName="breakfasts"
+            field={withValue(c.breakfasts, undefined, null)}
+          />
+          <IntFieldWidget
+            fieldName="lunches"
+            field={withValue(c.lunches, undefined, null)}
+          />
+          <IntFieldWidget
+            fieldName="dinners"
+            field={withValue(c.dinners, undefined, null)}
+          />
+        </Div>
+      </AdminFormSection>
+      <AdminFormMore title={t("settle.accounts")}>
         <AccountFieldWidget
           fieldName="perDiemAccountId"
           field={c.perDiemAccountId}
@@ -150,7 +179,7 @@ export function TravelOrderSettleWidget({
           field={c.mileageAccountId}
           prefer={["EXPENSE"]}
         />
-      </AdminFormSection>
+      </AdminFormMore>
     </AdminForm>
   );
 }

@@ -2,17 +2,22 @@
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CountrySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/country-select-field/widget";
 import { DateTimeFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/datetime-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { IntFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/int-field/widget";
@@ -20,9 +25,12 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect } from "react";
+
+import companyDefinition from "@/companies/[companyId]/get/definition";
 
 import { PerDiemDayTable } from "../../day-table";
+import { TravelTransport } from "../../enum";
 import { money } from "../../widget-parts";
 import type definition from "./definition";
 
@@ -36,12 +44,38 @@ export function TravelOrderCreateWidget({
   const locale = useWidgetLocale();
   const intlLocale = toIntlLocale(locale);
   const c = field.children;
+  const interactive = useWidgetIsInteractive();
+  const form = useWidgetForm<typeof definition.POST>();
+  const [companyId, transport, destinationCountry] = form.watch([
+    "companyId",
+    "transport",
+    "destinationCountry",
+  ]);
+  const homeCountry = useApiQuery({
+    endpoint: companyDefinition.GET,
+    urlPathParams: { companyId: companyId ?? "" },
+    options: { enabled: interactive && Boolean(companyId) },
+    logger: useWidgetLogger(),
+    user: useWidgetUser(),
+  }).data?.country;
+  const abroad = Boolean(
+    homeCountry && destinationCountry && destinationCountry !== homeCountry,
+  );
+  const byCar =
+    transport === TravelTransport.COMPANY_VEHICLE ||
+    transport === TravelTransport.PRIVATE_CAR;
+  // Most trips stay in the company's own country.
+  useEffect(() => {
+    if (homeCountry && !form.getValues("destinationCountry")) {
+      form.setValue("destinationCountry", homeCountry);
+    }
+  }, [form, homeCountry]);
 
   return (
     <AdminForm
       title={t("create.title")}
       description={t("create.description")}
-      alert={
+      notice={
         <ResultBanner
           variant="warning"
           title={t("draft.title")}
@@ -53,6 +87,7 @@ export function TravelOrderCreateWidget({
           field={{ text: "create.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <>
@@ -99,26 +134,47 @@ export function TravelOrderCreateWidget({
         ) : undefined
       }
     >
-      <AdminFormSection title={t("create.titleShort")} columns={2}>
+      <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
         <EntityPickerFieldWidget fieldName="employeeId" field={c.employeeId} />
         <TextFieldWidget fieldName="purpose" field={c.purpose} />
         <TextFieldWidget fieldName="destination" field={c.destination} />
-        <TextFieldWidget
+        <CountrySelectFieldWidget
           fieldName="destinationCountry"
-          field={c.destinationCountry}
+          field={{ ...c.destinationCountry, description: undefined }}
+        />
+        <DateTimeFieldWidget
+          utcWallClock
+          fieldName="departAt"
+          field={c.departAt}
+        />
+        <DateTimeFieldWidget
+          utcWallClock
+          fieldName="returnAt"
+          field={c.returnAt}
         />
         <SelectFieldWidget fieldName="transport" field={c.transport} />
-        <DateTimeFieldWidget fieldName="departAt" field={c.departAt} />
-        <DateTimeFieldWidget fieldName="returnAt" field={c.returnAt} />
-        <EntityPickerFieldWidget
-          fieldName="vehicleAssetId"
-          field={c.vehicleAssetId}
-        />
-        <IntFieldWidget
-          fieldName="distanceKm"
-          field={withValue(c.distanceKm, undefined, null)}
-        />
+        {!interactive || transport === TravelTransport.COMPANY_VEHICLE ? (
+          <EntityPickerFieldWidget
+            fieldName="vehicleAssetId"
+            field={c.vehicleAssetId}
+          />
+        ) : null}
+        {!interactive || byCar ? (
+          <IntFieldWidget
+            fieldName="distanceKm"
+            field={withValue(c.distanceKm, undefined, null)}
+          />
+        ) : null}
+        {!interactive || abroad ? (
+          <NumberFieldWidget
+            fieldName="foreignDailyRate"
+            presentation="money"
+            field={withValue(c.foreignDailyRate, undefined, null)}
+          />
+        ) : null}
+      </Div>
+      <AdminFormMore title={t("create.more")}>
         <IntFieldWidget
           fieldName="breakfasts"
           field={withValue(c.breakfasts, undefined, null)}
@@ -132,14 +188,11 @@ export function TravelOrderCreateWidget({
           field={withValue(c.dinners, undefined, null)}
         />
         <NumberFieldWidget
-          fieldName="foreignDailyRate"
-          field={withValue(c.foreignDailyRate, undefined, null)}
-        />
-        <NumberFieldWidget
           fieldName="advance"
+          presentation="money"
           field={withValue(c.advance, undefined, null)}
         />
-      </AdminFormSection>
+      </AdminFormMore>
     </AdminForm>
   );
 }

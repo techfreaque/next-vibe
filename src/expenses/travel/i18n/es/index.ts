@@ -130,6 +130,7 @@ export const translations: typeof enTranslations = {
     instalments: "Plazos de pago a cuenta",
     number: "N.º",
     savedAt: "Guardado",
+    odometer: "Cuentakilómetros",
   },
   frequency: {
     NONE: "Sin pagos a cuenta",
@@ -144,6 +145,10 @@ export const translations: typeof enTranslations = {
     success: "Viajes cargados",
     show: "Ver viajes",
     empty: "Aún no hay viajes de trabajo.",
+    all: "Todos",
+    decide: "Aprobar o rechazar",
+    noMatch: "No hay viajes con este estado.",
+    next: "Siguiente paso",
   },
   create: {
     title: "Solicitar un viaje de trabajo",
@@ -152,6 +157,7 @@ export const translations: typeof enTranslations = {
       "Indique adónde y cuándo. Las dietas y el kilometraje se estiman según las normas de su país.",
     success: "Viaje solicitado",
     submit: "Solicitar aprobación",
+    more: "Comidas incluidas y anticipo",
   },
   decide: {
     title: "Aprobar o rechazar un viaje",
@@ -169,6 +175,8 @@ export const translations: typeof enTranslations = {
     success: "Viaje liquidado",
     submit: "Liquidar el viaje",
     openReport: "Abrir la nota de gastos",
+    meals: "Comidas que no pagó usted",
+    accounts: "Cuentas para la contabilidad",
   },
   vehicle: {
     title: "Registrar un coche de empresa",
@@ -187,6 +195,7 @@ export const translations: typeof enTranslations = {
     show: "Ver libro de ruta",
     empty: "Aún no hay trayectos para este coche.",
     noFindings: "Las lecturas del cuentakilómetros cuadran.",
+    chooseCar: "Elija un coche de empresa para ver sus viajes.",
   },
   trip: {
     title: "Registrar un trayecto",
@@ -197,6 +206,7 @@ export const translations: typeof enTranslations = {
     submit: "Registrar trayecto",
     finding:
       "Revise el cuentakilómetros: {{km}} km no cuadran con el trayecto anterior.",
+    fuel: "Combustible repostado en este viaje",
   },
   motorTax: {
     title: "Impuesto de circulación",

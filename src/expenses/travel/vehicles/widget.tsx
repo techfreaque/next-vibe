@@ -3,9 +3,15 @@
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetLogger,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import {
   AdminForm,
   AdminFormSection,
@@ -19,6 +25,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import logbookDefinition from "../logbook/list/definition";
 import type definition from "./definition";
 
 export function FleetVehicleWidget({
@@ -29,6 +36,21 @@ export function FleetVehicleWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const c = field.children;
+  const interactive = useWidgetIsInteractive();
+  const [companyId, assetId] = useWidgetForm<typeof definition.POST>().watch([
+    "companyId",
+    "assetId",
+  ]);
+  const book = useApiQuery({
+    endpoint: logbookDefinition.GET,
+    requestData: {
+      companyId: companyId ?? "",
+      vehicleAssetId: assetId ?? "",
+    },
+    options: { enabled: interactive && Boolean(companyId && assetId) },
+    logger: useWidgetLogger(),
+    user: useWidgetUser(),
+  }).data;
   return (
     <AdminForm
       title={t("vehicle.title")}
@@ -38,6 +60,7 @@ export function FleetVehicleWidget({
           field={{ text: "vehicle.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner
@@ -49,7 +72,12 @@ export function FleetVehicleWidget({
     >
       <AdminFormSection title={t("vehicle.titleShort")} columns={2}>
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-        <EntityPickerFieldWidget fieldName="assetId" field={c.assetId} />
+        <EntityPickerFieldWidget
+          fieldName="assetId"
+          field={c.assetId}
+          showPrefilled
+          selectedLabel={book?.vehicleName}
+        />
         <TextFieldWidget fieldName="plate" field={c.plate} />
         <SelectFieldWidget fieldName="fuel" field={c.fuel} />
         <IntFieldWidget
@@ -62,18 +90,27 @@ export function FleetVehicleWidget({
         />
         <DateFieldWidget
           fieldName="firstRegistration"
+          utcCalendarDay
           field={c.firstRegistration}
-        />
-        <NumberFieldWidget
-          fieldName="annualTaxBase"
-          field={withValue(c.annualTaxBase, undefined, null)}
         />
         <DateFieldWidget
           fieldName="businessUseFrom"
+          utcCalendarDay
           field={c.businessUseFrom}
         />
-        <DateFieldWidget fieldName="businessUseTo" field={c.businessUseTo} />
       </AdminFormSection>
+      <AdminFormMore title={t("motorTax.title")}>
+        <NumberFieldWidget
+          fieldName="annualTaxBase"
+          presentation="money"
+          field={withValue(c.annualTaxBase, undefined, null)}
+        />
+        <DateFieldWidget
+          utcCalendarDay
+          fieldName="businessUseTo"
+          field={c.businessUseTo}
+        />
+      </AdminFormMore>
     </AdminForm>
   );
 }

@@ -128,6 +128,7 @@ export const translations: typeof enTranslations = {
     instalments: "अग्रिम किस्तें",
     number: "क्रमांक",
     savedAt: "सेव किया",
+    odometer: "ओडोमीटर",
   },
   frequency: {
     NONE: "कोई अग्रिम किस्त नहीं",
@@ -142,6 +143,10 @@ export const translations: typeof enTranslations = {
     success: "यात्राएँ लोड हुईं",
     show: "यात्राएँ दिखाएँ",
     empty: "अभी कोई व्यावसायिक यात्रा नहीं।",
+    all: "सभी",
+    decide: "मंज़ूर या अस्वीकार करें",
+    noMatch: "इस स्थिति की कोई यात्रा नहीं।",
+    next: "अगला कदम",
   },
   create: {
     title: "व्यावसायिक यात्रा का अनुरोध",
@@ -150,6 +155,7 @@ export const translations: typeof enTranslations = {
       "कहाँ और कब, यह भरें। दैनिक भत्ता और माइलेज आपके देश के नियमों से अनुमानित होते हैं।",
     success: "अनुरोध भेजा गया",
     submit: "मंज़ूरी माँगें",
+    more: "दिया गया भोजन और अग्रिम",
   },
   decide: {
     title: "यात्रा मंज़ूर या नामंज़ूर करें",
@@ -167,6 +173,8 @@ export const translations: typeof enTranslations = {
     success: "यात्रा का निपटान हुआ",
     submit: "निपटान करें",
     openReport: "खर्च रिपोर्ट खोलें",
+    meals: "भोजन जिसका पैसा आपने नहीं दिया",
+    accounts: "लेखा के खाते",
   },
   vehicle: {
     title: "कंपनी की कार दर्ज करें",
@@ -185,6 +193,7 @@ export const translations: typeof enTranslations = {
     show: "लॉगबुक दिखाएँ",
     empty: "इस कार की अभी कोई ट्रिप दर्ज नहीं।",
     noFindings: "ओडोमीटर रीडिंग आपस में मेल खाती हैं।",
+    chooseCar: "यात्राएँ देखने के लिए कंपनी की कार चुनें।",
   },
   trip: {
     title: "ट्रिप दर्ज करें",
@@ -194,6 +203,7 @@ export const translations: typeof enTranslations = {
     success: "ट्रिप दर्ज हुई",
     submit: "ट्रिप दर्ज करें",
     finding: "ओडोमीटर जाँचें: पिछली ट्रिप से {{km}} km का अंतर है।",
+    fuel: "इस यात्रा में भरवाया ईंधन",
   },
   motorTax: {
     title: "मोटर वाहन टैक्स",
