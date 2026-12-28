@@ -22,8 +22,10 @@ import * as newsletterHooksModule from "@/newsletter/credit-bonus/hooks";
 import * as creditOffersModule from "@/subscription/create/credit-offers";
 import * as subscriptionHooksModule from "@/subscription/hooks";
 
+import { ApiProvider } from "../../../models/models";
+import { getChatModelById } from "../../models";
+import { ChatModelId } from "../../models-definitions";
 import type { AiStreamTranslationKey } from "../i18n";
-import { chatModelDefinitions, ChatModelId } from "../../models-definitions";
 
 const ALL: AgentEnvAvailability = {
   openRouter: true,
@@ -168,15 +170,21 @@ async function texts(): Promise<(key: AiStreamTranslationKey) => string> {
 describe("OutOfCreditsCard per refusal reason", () => {
   it("daily limit (caller): one card, why, kept credits, plan tiles, no wallet copy", async () => {
     const t = await texts();
+    const { findLighterModel } = await import("./daily-limit");
     const markup = await render({ scope: "caller", remaining: 0, resetsAt });
     expect(markup).toContain('data-testid="daily-limit-card"');
     expect(markup).toContain(t("outOfCredits.dailyLimit.title"));
     expect(markup).toContain(t("outOfCredits.dailyLimit.whyCaller"));
     expect(markup).toContain("37.02");
     expect(markup).toContain('data-testid="credit-offers"');
-    expect(markup).toContain('data-testid="daily-limit-lighter"');
-    expect(markup).toContain(
-      chatModelDefinitions[ChatModelId.GLM_5_4_UNCENSORED_PROMO].name,
+    const freeAlternative = findLighterModel({
+      remaining: 0,
+      currentModelId: ChatModelId.KIMI_K3,
+      user: member,
+      availability: ALL,
+    });
+    expect(markup.includes('data-testid="daily-limit-lighter"')).toBe(
+      freeAlternative !== null,
     );
     expect(markup).not.toContain(t("outOfCredits.member.shortTitle"));
   });
@@ -217,7 +225,6 @@ describe("OutOfCreditsCard per refusal reason", () => {
     expect(markup).toContain("0.17");
     expect(markup).toContain("/user/signup?callbackUrl=");
     expect(markup).not.toContain(t("outOfCredits.dailyLimit.whyPool"));
-    expect(markup).toContain('data-testid="daily-limit-lighter"');
   });
 
   it("tier limit: names the tier's daily cap, the 00:00 UTC reset, what raises it, and offers plans", async () => {
@@ -387,5 +394,37 @@ describe("daily limit helpers", () => {
     });
     expect(fit).not.toBeNull();
     expect(fit?.cost ?? Infinity).toBeLessThanOrEqual(5);
+  });
+
+  it("uses a free offer at zero, hides it after removal, and fits a paid route to the remaining credits", async () => {
+    const { findLighterModel } = await import("./daily-limit");
+    const paid = {
+      ...getChatModelById(ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED),
+      apiProvider: ApiProvider.NANO_GPT,
+      creditCost: 1,
+    };
+    const free = {
+      ...getChatModelById(ChatModelId.QWEN4_DEALIGNAI),
+      apiProvider: ApiProvider.NANO_GPT,
+      creditCost: 0,
+    };
+    const options = {
+      currentModelId: ChatModelId.KIMI_K3,
+      user: member,
+      availability: ALL,
+    };
+    expect(
+      findLighterModel({ ...options, remaining: 0, models: [paid, free] }),
+    ).toEqual({ model: free, cost: 0 });
+    expect(
+      findLighterModel({ ...options, remaining: 0, models: [paid] }),
+    ).toBeNull();
+    const nearLimit = findLighterModel({
+      ...options,
+      remaining: 5,
+      models: [paid],
+    });
+    expect(nearLimit?.model).toBe(paid);
+    expect(nearLimit?.cost ?? Infinity).toBeLessThanOrEqual(5);
   });
 });
