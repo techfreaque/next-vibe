@@ -28,6 +28,17 @@ hydrateStart()
       }),
     );
 
+    // A load that starts before this point (an edited file in dev, a refresh)
+    // makes hydrateStart give up without a word, and the router has no page or
+    // a pending one. React would accept that as an empty app, leave the
+    // server's page standing, dead, and add a second one below it.
+    if (
+      router.state.matches.length === 0 ||
+      router.state.status === "pending"
+    ) {
+      await router.load();
+    }
+
     // React 19's trackUsedThenable checks thenable.status first:
     //   "fulfilled" → returns thenable.value synchronously (no suspend)
     //   anything else → suspends, causing a blank flash during hydration
