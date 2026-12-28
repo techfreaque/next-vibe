@@ -6,7 +6,9 @@ import io
 import gzip
 import json
 import multiprocessing
+import os
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
 import tempfile
@@ -3024,7 +3026,7 @@ class Evidence(unittest.TestCase):
             self.assertIn("all as in the live release", receipts[0])
             self.assertEqual(
                 check(-10, {}, {}, states=ValueError("no names")),
-                [("error", {"failure": "ValueError"})],
+                [("error", {"certificates": "ValueError"})],
             )
             self.assertEqual(check(0, behind, {}), [("warn", behind)])
             self.assertEqual(check(60, behind, {}), [])
@@ -3044,8 +3046,53 @@ class Evidence(unittest.TestCase):
                 [("error", {"certificates": {"a": "20 days left"}})],
             )
             self.assertEqual(
-                check(200240, KeyError("files"), {}), [("error", {"failure": "KeyError"})]
+                check(200240, KeyError("files"), {}),
+                [("error", {"releaseFiles": "KeyError"})],
             )
+            # A release list that cannot be read hides no certificate.
+            broken = subprocess.CalledProcessError(1, ["docker", "compose", "-f", "-"])
+            self.assertEqual(
+                check(200300, broken, {"a": "3 days left"}),
+                [
+                    ("error", {"releaseFiles": "CalledProcessError: docker compose exit 1"}),
+                    ("error", {"certificates": {"a": "3 days left"}}),
+                ],
+            )
+            self.assertEqual(check(200360, broken, {"a": "3 days left"}), [])
+
+    @unittest.skipUnless(shutil.which("docker"), "needs the docker command")
+    def test_edge_labels_are_read_from_a_service_that_runs_in_the_root_folder(self):
+        text = (Path(__file__).resolve().parent / "docker-compose.s2-edge.yml").read_text()
+        cfg = {"node": "s2", "caddy": "edge", "domain": "example.com"}
+        run, here, read = subprocess.run, os.getcwd(), []
+
+        def config(args, **options):
+            read.append(run(args, **options))
+            return read[-1]
+
+        def command(*args):
+            if "Labels}}" not in args[-2]:
+                return b"c" * 40
+            labels = json.loads(read[-1].stdout)["services"]["unbottled-edge"]["labels"]
+            return json.dumps({k: v.replace("$$", "$") for k, v in labels.items()}).encode()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "scripts").mkdir()
+            (Path(tmp) / "scripts/ha-edge-release.json").write_text(json.dumps({
+                "commit": "c" * 40, "s1Site": "", "s2Edge": text, "files": {},
+            }))
+            env = {
+                "HA_APP_DIR": tmp, "HA_APP_CONTAINER": "app",
+                "HA_PEER_PUBLIC": "203.0.113.1", "HA_PEER_WG": "192.0.2.1",
+            }
+            os.chdir("/")
+            try:
+                with patch.object(host, "command", side_effect=command), patch.object(
+                    host.subprocess, "run", side_effect=config
+                ):
+                    self.assertEqual(host.release_difference(env, cfg), {})
+            finally:
+                os.chdir(here)
 
     def test_only_a_completed_inspection_changes_the_verified_drift_baseline(self):
         env, cfg = {}, {"node": "s1"}

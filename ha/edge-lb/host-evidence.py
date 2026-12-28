@@ -839,7 +839,9 @@ def release_difference(env, cfg):
     else:
         expected = json.loads(
             subprocess.run(
-                ["docker", "compose", "-f", "-", "config", "--format", "json"],
+                # The service runs in "/", which gives Compose no project name.
+                ["docker", "compose", "-p", "edge-release-check", "-f", "-",
+                 "config", "--format", "json"],
                 input=release["s2Edge"].encode(),
                 env={
                     **os.environ,
@@ -3091,10 +3093,24 @@ def collect_journald(db, private, env, cfg, start, end):
 RELEASE_LIST_GRACE = 6 * 3600
 
 
+def read_or_failure(read):
+    """What a check read, or why it could not: the failed command and its exit."""
+    try:
+        return read(), None
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as err:
+        reason = type(err).__name__
+        if isinstance(err, (subprocess.CalledProcessError, subprocess.TimeoutExpired)):
+            # The first words name the command; later ones can hold values.
+            reason += ": " + " ".join(map(str, err.cmd[:2]))
+        if isinstance(err, subprocess.CalledProcessError):
+            reason += f" exit {err.returncode}"
+        return None, reason
+
+
 def standing_checks(env, cfg, db, incident, now):
     """States that no log line announces, each reported once per day."""
-    try:
-        difference = release_difference(env, cfg)
+
+    def certificates():
         live = json.loads(
             command(
                 "docker", "exec", cfg["caddy"],
@@ -3102,28 +3118,47 @@ def standing_checks(env, cfg, db, incident, now):
             )
         )
         states = certificate_states(live, cfg)
-        overdue = overdue_certificates(states)
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as err:
-        failure = {"failure": type(err).__name__}
-        if newly_standing(db, "standing_check_failure", failure, now):
-            incident("HA edge release and certificate check failed", failure)
-        return
-    newly_standing(db, "standing_check_failure", None, now)
+        return states, overdue_certificates(states)
+
+    # Apart: a release list that cannot be read must not hide a certificate
+    # that was not renewed, nor the other way round.
+    difference, release_failure = read_or_failure(lambda: release_difference(env, cfg))
+    read, certificate_failure = read_or_failure(certificates)
+    states, overdue = read or ({}, None)
+    failure = {
+        name: reason
+        for name, reason in (
+            ("releaseFiles", release_failure), ("certificates", certificate_failure),
+        )
+        if reason
+    }
+    if newly_standing(db, "standing_check_failure", failure, now):
+        incident("HA edge release and certificate check failed", failure)
     # A check that found nothing and a check that never looked must not look
     # alike: keep what was read, and print it whenever it changes.
     receipt = {
         "certificates": {
             name: state if isinstance(state, str) else f"{state[0]} of {state[1]} days left"
             for name, state in states.items()
-        },
-        "releaseFiles": "no list from a release yet"
+        }
+        if certificate_failure is None
+        else f"not read ({certificate_failure})",
+        "releaseFiles": f"not read ({release_failure})"
+        if release_failure
+        else "no list from a release yet"
         if difference is None
         else difference or "all as in the live release",
     }
     if reporter.load_setting(db, "standing_check_receipt", None) != receipt:
         print("Edge check:", json.dumps(receipt), flush=True)
         reporter.save_setting(db, "standing_check_receipt", receipt)
-    difference = difference or {}
+    if release_failure is None:
+        report_release_difference(difference or {}, db, incident, now)
+    if certificate_failure is None:
+        report_overdue_certificates(overdue, db, incident, now)
+
+
+def report_release_difference(difference, db, incident, now):
     if "listOfAnotherRelease" in difference:
         since = reporter.load_setting(db, "release_list_since", None) or now
         reporter.save_setting(db, "release_list_since", since)
@@ -3133,6 +3168,9 @@ def standing_checks(env, cfg, db, incident, now):
         reporter.save_setting(db, "release_list_since", None)
     if difference is not None and newly_standing(db, "release_difference", difference, now):
         incident("HA edge files differ from the live release", difference, "warn")
+
+
+def report_overdue_certificates(overdue, db, incident, now):
     # One unreadable moment is Caddy restarting, two in a row are not.
     unread = sorted(name for name, state in overdue.items() if state == "unknown")
     unread_before = reporter.load_setting(db, "certificates_unread", None) or []
