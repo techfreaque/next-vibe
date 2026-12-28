@@ -23,11 +23,14 @@ import { scopedTranslation } from "./i18n";
 export function ToolsAppLauncher({
   locale,
   apps,
+  hrefOf,
   onOpen,
   attention,
 }: {
   locale: CountryLanguage;
   apps: readonly ToolsApp[];
+  /** Where a tile leads: a link, so a click before the script runs counts. */
+  hrefOf: (app: ToolsApp) => string;
   onOpen: (app: ToolsApp) => void;
   /** The "needs attention" panel shown above the tiles. */
   attention?: ReactNode;
@@ -59,7 +62,7 @@ export function ToolsAppLauncher({
                 <Div className="h-px flex-1 bg-border" />
               </Div>
             ) : null}
-            <AppGrid apps={groupApps} onOpen={onOpen} />
+            <AppGrid apps={groupApps} hrefOf={hrefOf} onOpen={onOpen} />
           </Div>
         ))}
       </Div>
@@ -69,9 +72,11 @@ export function ToolsAppLauncher({
 
 function AppGrid({
   apps,
+  hrefOf,
   onOpen,
 }: {
   apps: readonly ToolsApp[];
+  hrefOf: (app: ToolsApp) => string;
   onOpen: (app: ToolsApp) => void;
 }): JSX.Element {
   return (
@@ -80,6 +85,7 @@ function AppGrid({
         <LauncherAppTile
           key={app.key}
           app={app}
+          href={hrefOf(app)}
           route={app.defaultRoute}
           onOpen={() => onOpen(app)}
         />
@@ -88,12 +94,13 @@ function AppGrid({
   );
 }
 
-type LauncherAppTileProps = {
+interface LauncherAppTileProps {
   app: Pick<ToolsApp, "key" | "label" | "icon">;
-} & (
-  | { href: string; onOpen?: never; route?: never }
-  | { href?: never; onOpen: () => void; route: string }
-);
+  href: string;
+  /** Opens the app inside the page that shows the tile. */
+  onOpen?: () => void;
+  route?: string;
+}
 
 export function LauncherAppTile({
   app,
@@ -119,25 +126,19 @@ export function LauncherAppTile({
     </>
   );
 
-  if (href !== undefined) {
-    return (
-      <Button asChild variant="ghost" size="unset" className={className}>
-        <Link href={href}>{content}</Link>
-      </Button>
-    );
-  }
-
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="unset"
-      data-tools-app={app.key}
-      data-tools-route={route}
-      className={className}
-      onClick={onOpen}
-    >
-      {content}
+    <Button asChild variant="ghost" size="unset" className={className}>
+      <Link
+        href={href}
+        onNavigate={onOpen}
+        dataAttributes={
+          route === undefined
+            ? undefined
+            : { "data-tools-app": app.key, "data-tools-route": route }
+        }
+      >
+        {content}
+      </Link>
     </Button>
   );
 }

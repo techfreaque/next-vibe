@@ -19,7 +19,7 @@ import type { EndpointReturn } from "../../hooks/endpoint-types";
 import {
   navigationField,
   serializeNavigationData,
-} from "../../hooks/use-url-nav-stack";
+} from "../../hooks/navigation-data";
 import {
   readResourceField,
   readResourceRecord,

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import type { ResourceView } from "../../../core/definition/resource-view";
 import type { WidgetData } from "../../../core/utils/json";
-import { navigationField } from "../../hooks/use-url-nav-stack";
+import { navigationField } from "../../hooks/navigation-data";
 import { type ResourceRecord, writeResourceField } from "./projection";
 
 /** First rows per kanban column and the step of "Load more". */

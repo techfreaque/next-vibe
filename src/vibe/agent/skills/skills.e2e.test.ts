@@ -22,7 +22,9 @@ const { t: pageT } = pageTranslation.scopedT(E2E_LOCALE);
 
 function searchBox(page: Page): Locator {
   return page
-    .locator(`[data-hydrated] input[placeholder="${t("get.search.placeholder")}"]`)
+    .locator(
+      `[data-hydrated] input[placeholder="${t("get.search.placeholder")}"]`,
+    )
     .first();
 }
 
@@ -108,7 +110,7 @@ describe("E2E: /skills skill browser", () => {
     async ({ gotoReady, page }) => {
       await gotoReady(SKILLS_PAGE, searchReady(page));
       await page
-        .getByRole("button", { name: pageT("createCta") })
+        .getByRole("link", { name: pageT("createCta") })
         .first()
         .click();
       await page

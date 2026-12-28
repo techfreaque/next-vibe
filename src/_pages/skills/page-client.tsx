@@ -14,6 +14,7 @@ import { Link } from "next-vibe/ui/components/link";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { H1, P } from "next-vibe/ui/components/typography";
+import { assignUrl } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 import { lazy, Suspense, useRef } from "react";
@@ -34,6 +35,7 @@ interface SkillsPageClientProps {
   locale: CountryLanguage;
   user: JwtPayloadType;
   platform: Platform;
+  createHref: string;
   initialData: SkillListResponseOutput | undefined;
   breadcrumbs: readonly BreadcrumbTrailItem[];
   /** Server-rendered hub links, FAQ and guides below the list. */
@@ -64,6 +66,7 @@ export function SkillsPageClient({
   locale,
   user,
   platform,
+  createHref,
   initialData,
   breadcrumbs,
   after,
@@ -103,13 +106,24 @@ export function SkillsPageClient({
             </P>
           </Div>
           <Button
-            type="button"
+            asChild
             size="lg"
-            className="h-11 shrink-0 gap-2 self-start sm:self-auto"
-            onClick={() => createActionRef.current?.()}
+            className="h-11 shrink-0 gap-2 self-start leading-normal sm:self-auto"
           >
-            <Plus className="h-4 w-4" />
-            {t("createCta")}
+            <Link
+              href={createHref}
+              onNavigate={() => {
+                if (createActionRef.current) {
+                  createActionRef.current();
+                } else {
+                  // The list is still loading.
+                  assignUrl(createHref);
+                }
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              {t("createCta")}
+            </Link>
           </Button>
         </Div>
 

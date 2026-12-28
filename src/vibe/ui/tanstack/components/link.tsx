@@ -6,6 +6,9 @@ import { crawlLinkRel } from "../../crawl-link-rel";
 export interface LinkProps {
   children?: ReactNode;
   href: string;
+  ariaLabel?: string;
+  ariaCurrent?: "page";
+  dataAttributes?: Record<`data-${string}`, string>;
   target?: "_blank" | "_self" | "_parent" | "_top";
   rel?: string;
   onClick?: () => void;
@@ -21,6 +24,9 @@ export interface LinkProps {
  * TanStack Start implementation of Link - uses @tanstack/react-router Link.
  */
 export function Link({
+  ariaLabel,
+  ariaCurrent,
+  dataAttributes,
   className,
   children,
   href,
@@ -37,6 +43,9 @@ export function Link({
   if (href.startsWith("#") || onNavigate) {
     return (
       <a
+        {...dataAttributes}
+        aria-label={ariaLabel}
+        aria-current={ariaCurrent}
         href={href}
         className={className}
         target={target}
@@ -65,6 +74,9 @@ export function Link({
   }
   return (
     <TanstackLink
+      {...dataAttributes}
+      aria-label={ariaLabel}
+      {...(ariaCurrent ? { "aria-current": ariaCurrent } : {})}
       to={href}
       className={className}
       target={target}

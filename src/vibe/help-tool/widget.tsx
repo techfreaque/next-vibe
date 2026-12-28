@@ -163,6 +163,10 @@ import {
   useWidgetValue,
 } from "../unified-ui/_shared/use-widget-context";
 import {
+  deserializeNavigationData,
+  serializeNavigationData,
+} from "../unified-ui/hooks/navigation-data";
+import {
   resolveEndpoint,
   withRecordPrefill,
 } from "../unified-ui/hooks/resolve-endpoint";
@@ -3379,6 +3383,27 @@ export function HelpToolsWidget(): JSX.Element {
       scope === "company" && libraryCatalog?.companyId
         ? { companyId: libraryCatalog.companyId }
         : undefined;
+    // The address openShellTool writes. The page adds the current company.
+    const toolHref = (
+      route: string,
+      args: Readonly<Record<string, string>> = {},
+      app?: string,
+    ): string => {
+      const search = withEndpointSearchParams(
+        new URLSearchParams(routerSearch),
+        args,
+        true,
+      );
+      if (app) {
+        search.set("app", app);
+      }
+      const query = search.toString();
+      return `/${locale}/${ADMIN_ENDPOINTS_PATH}/${route}${query && `?${query}`}`;
+    };
+    const appHref = (app: ToolsApp): string =>
+      app.link
+        ? `/${locale}${app.link}`
+        : toolHref(app.defaultRoute, undefined, app.key);
     const openApp = (app: ToolsApp): void => {
       if (app.link) {
         router.push(`/${locale}${app.link}`);
@@ -3427,6 +3452,7 @@ export function HelpToolsWidget(): JSX.Element {
       key: currentApp.key,
       label: currentApp.label,
       icon: currentApp.icon,
+      href: appHref(currentApp),
       onOpen: (): void => openApp(currentApp),
       menus: currentApp.sections.map((section) => ({
         id: section.id,
@@ -3439,6 +3465,9 @@ export function HelpToolsWidget(): JSX.Element {
           label: entry.title,
           active: entry.href === undefined && entry.route === baseRoute,
           group: entry.group,
+          href: entry.href
+            ? `/${locale}${entry.href}`
+            : toolHref(entry.route, entry.args, currentApp.key),
           onSelect: (): void =>
             entry.href
               ? router.push(`/${locale}${entry.href}`)
@@ -3772,6 +3801,7 @@ export function HelpToolsWidget(): JSX.Element {
             <ToolsAppLauncher
               locale={locale}
               apps={apps}
+              hrefOf={appHref}
               onOpen={openApp}
               attention={
                 user.isPublic ? undefined : (
@@ -4014,6 +4044,7 @@ export function HelpToolsWidget(): JSX.Element {
       <ToolsShell
         locale={locale}
         home={onLauncher}
+        homeHref={`/${locale}/${ADMIN_ENDPOINTS_PATH}`}
         onHome={activeInstanceId ? undefined : goHome}
         app={shellApp}
         title={

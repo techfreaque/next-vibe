@@ -17,7 +17,7 @@ import { CircleUserRound } from "next-vibe/ui/components/icons/CircleUserRound";
 import { Grip } from "next-vibe/ui/components/icons/Grip";
 import { Menu } from "next-vibe/ui/components/icons/Menu";
 import { Search } from "next-vibe/ui/components/icons/Search";
-import { ExternalLink } from "next-vibe/ui/components/link";
+import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Main } from "next-vibe/ui/components/main";
 import { Nav } from "next-vibe/ui/components/nav";
 import { Span } from "next-vibe/ui/components/span";
@@ -38,6 +38,7 @@ export interface ToolsShellMenuItem {
   active: boolean;
   /** Heading of the item's group inside the dropdown, if the menu has groups. */
   group?: string;
+  href: string;
   onSelect: () => void;
 }
 
@@ -82,6 +83,7 @@ export interface ToolsShellApp {
   key: string;
   label: string;
   icon: IconKey;
+  href: string;
   onOpen: () => void;
   menus: readonly ToolsShellMenu[];
 }
@@ -90,6 +92,7 @@ interface ToolsShellProps {
   locale: CountryLanguage;
   /** The launcher grid is showing. */
   home: boolean;
+  homeHref: string;
   onHome?: () => void;
   /** The app that owns the open page: its name and menus fill the top bar. */
   app?: ToolsShellApp;
@@ -116,18 +119,22 @@ function MenuButton({ menu }: { menu: ToolsShellMenu }): JSX.Element {
   if (menu.items.length === 1 && only) {
     return (
       <Button
-        type="button"
+        asChild
         variant="ghost"
         size="unset"
-        aria-current={only.active ? "page" : undefined}
-        data-tools-route={only.id}
         className={cn(
-          "h-12 shrink-0 rounded-none px-3 text-sm font-normal text-foreground/80 hover:bg-muted hover:text-foreground",
+          "h-12 shrink-0 rounded-none px-3 text-sm leading-normal font-normal text-foreground/80 hover:bg-muted hover:text-foreground",
           only.active && "bg-muted text-foreground",
         )}
-        onClick={only.onSelect}
       >
-        {menu.label}
+        <Link
+          href={only.href}
+          onNavigate={only.onSelect}
+          ariaCurrent={only.active ? "page" : undefined}
+          dataAttributes={{ "data-tools-route": only.id }}
+        >
+          {menu.label}
+        </Link>
       </Button>
     );
   }
@@ -185,6 +192,7 @@ function MenuButton({ menu }: { menu: ToolsShellMenu }): JSX.Element {
 export function ToolsShell({
   locale,
   home,
+  homeHref,
   onHome,
   app,
   title,
@@ -219,6 +227,10 @@ export function ToolsShell({
     }
   }, [hydrated, navigationKey, searchOpen]);
 
+  const homeClass = cn(
+    "h-12 w-12 shrink-0 rounded-none p-0 text-foreground/70 hover:bg-muted hover:text-foreground [&_svg]:size-5",
+    home && "text-primary",
+  );
   const companyChip = company && (
     <>
       <Building
@@ -250,37 +262,45 @@ export function ToolsShell({
           aria-label={t("navigation")}
           className="flex h-12 min-w-0 flex-row items-center"
         >
-          <Button
-            type="button"
-            variant="ghost"
-            size="unset"
-            disabled={!hydrated || !onHome}
-            aria-label={t("apps")}
-            aria-current={home ? "page" : undefined}
-            className={cn(
-              "h-12 w-12 shrink-0 rounded-none p-0 text-foreground/70 hover:bg-muted hover:text-foreground [&_svg]:size-5",
-              home && "text-primary",
-            )}
-            onClick={onHome}
-          >
-            <Grip className="size-5" aria-hidden="true" />
-          </Button>
+          {onHome ? (
+            <Button asChild variant="ghost" size="unset" className={homeClass}>
+              <Link
+                href={homeHref}
+                onNavigate={onHome}
+                ariaLabel={t("apps")}
+                ariaCurrent={home ? "page" : undefined}
+              >
+                <Grip className="size-5" aria-hidden="true" />
+              </Link>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="unset"
+              disabled
+              aria-label={t("apps")}
+              aria-current={home ? "page" : undefined}
+              className={homeClass}
+            >
+              <Grip className="size-5" aria-hidden="true" />
+            </Button>
+          )}
           {app ? (
             <>
               <Button
-                type="button"
+                asChild
                 variant="ghost"
                 size="unset"
-                disabled={!hydrated}
-                title={app.label}
-                className="h-12 min-w-0 shrink gap-2 rounded-none px-1 text-base font-semibold hover:bg-muted sm:px-2 [&_svg]:size-5"
-                onClick={app.onOpen}
+                className="h-12 min-w-0 shrink gap-2 rounded-none px-1 text-base leading-normal font-semibold hover:bg-muted sm:px-2 [&_svg]:size-5"
               >
-                <Icon
-                  icon={app.icon}
-                  className={cn("size-5 shrink-0", appGlyphTone(app.key))}
-                />
-                <Span className="min-w-0 truncate">{app.label}</Span>
+                <Link href={app.href} onNavigate={app.onOpen} title={app.label}>
+                  <Icon
+                    icon={app.icon}
+                    className={cn("size-5 shrink-0", appGlyphTone(app.key))}
+                  />
+                  <Span className="min-w-0 truncate">{app.label}</Span>
+                </Link>
               </Button>
               {app.menus.length > 0 && (
                 <>

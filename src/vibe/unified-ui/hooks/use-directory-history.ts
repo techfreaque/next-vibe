@@ -13,7 +13,7 @@ import {
   withEndpointSearchParams,
 } from "@/_pages/tools/initial-state";
 
-import { serializeNavigationData } from "./use-url-nav-stack";
+import { serializeNavigationData } from "./navigation-data";
 
 type DirectoryFilters = Parameters<typeof serializeNavigationData>[0];
 

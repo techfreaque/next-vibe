@@ -247,7 +247,7 @@ describe("authorized admin category landings", () => {
             await loading.waitFor({ state: "hidden", timeout: 40_000 });
             const { t: shellT } = shellTranslation.scopedT(locale);
             await toolsShellNavigation(page, locale)
-              .getByRole("button", { name: shellT("apps"), exact: true })
+              .getByRole("link", { name: shellT("apps"), exact: true })
               .click();
             await page.waitForURL((url) => !url.searchParams.has("cat"), {
               timeout: 10_000,

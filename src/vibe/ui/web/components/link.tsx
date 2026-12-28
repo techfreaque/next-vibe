@@ -9,6 +9,9 @@ import { crawlLinkRel } from "../../crawl-link-rel";
 export interface LinkProps<RouteType extends string> {
   children?: React.ReactNode;
   href: Route<RouteType>;
+  ariaLabel?: string;
+  ariaCurrent?: "page";
+  dataAttributes?: Record<`data-${string}`, string>;
   target?: "_blank" | "_self" | "_parent" | "_top";
   rel?: string;
   onClick?: () => void;
@@ -32,6 +35,9 @@ export interface LinkProps<RouteType extends string> {
  * Supports asChild pattern for composition
  */
 export function Link<RouteType extends string>({
+  ariaLabel,
+  ariaCurrent,
+  dataAttributes,
   className,
   children,
   href,
@@ -45,6 +51,9 @@ export function Link<RouteType extends string>({
 }: LinkProps<RouteType>): React.JSX.Element {
   return (
     <NextLink
+      {...dataAttributes}
+      aria-label={ariaLabel}
+      aria-current={ariaCurrent}
       className={className}
       href={href}
       target={target}

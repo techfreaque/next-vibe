@@ -85,10 +85,11 @@ describe("Tools membership access", () => {
       await visit("/tools");
       await page
         .locator('#admin-tools-toolbar[data-admin-ready="true"]')
-        .getByRole("button", { name: toolsT("apps"), exact: true })
+        .getByRole("link", { name: toolsT("apps"), exact: true })
         .waitFor();
       const launcher = page.locator("[data-tools-launcher]");
-      const tile = (app: string) => launcher.locator(`[data-tools-app="${app}"]`);
+      const tile = (app: string) =>
+        launcher.locator(`[data-tools-app="${app}"]`);
       await launcher.locator("[data-tools-app]").first().waitFor();
       // The company's books open; platform operations never get a tile.
       await tile("accounting").waitFor();
@@ -97,7 +98,9 @@ describe("Tools membership access", () => {
         expect(await tile(app).count()).toBe(0);
       }
       expect(
-        await launcher.locator('[data-tools-route="payment-processor"]').count(),
+        await launcher
+          .locator('[data-tools-route="payment-processor"]')
+          .count(),
       ).toBe(0);
       // A retired Library link resolves to the same launcher.
       await visit("/tools?shell=library");

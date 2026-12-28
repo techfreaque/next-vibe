@@ -21,7 +21,7 @@ import {
   deserializeNavigationData,
   navigationField,
   serializeNavigationData,
-} from "./use-url-nav-stack";
+} from "./navigation-data";
 
 /** Search param carrying the active stacked endpoint. */
 export const NAV_VIEW_PARAM = "view";
