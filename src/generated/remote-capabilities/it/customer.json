@@ -217254,10 +217254,10 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "description": "Filtra per codice valuta ISO a 3 lettere",
-          "placeholder": "EUR",
+          "placeholder": "Tutte le valute",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -253253,10 +253253,10 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "description": "Filtro valuta ISO a 3 lettere opzionale.",
-          "placeholder": "EUR",
+          "placeholder": "Tutte le valute",
           "includeInCacheKey": true,
           "schema": {
             "def": {

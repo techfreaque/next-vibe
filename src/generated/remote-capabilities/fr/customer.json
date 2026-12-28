@@ -217254,10 +217254,10 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Devise",
           "description": "Filtrer par code devise ISO à 3 lettres",
-          "placeholder": "EUR",
+          "placeholder": "Toutes les devises",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -253253,10 +253253,10 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Devise",
           "description": "Filtre optionnel de devise ISO à 3 lettres.",
-          "placeholder": "EUR",
+          "placeholder": "Toutes les devises",
           "includeInCacheKey": true,
           "schema": {
             "def": {

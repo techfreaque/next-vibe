@@ -452692,7 +452692,91 @@
             },
             "type": "string"
           },
+          "includeInCacheKey": true,
           "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Cerca per riferimento del pagamento",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "salesOnly": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Solo vendite",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Pagina dei giustificativi",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "request": "data"
           },
@@ -452769,6 +452853,21 @@
                         "type": "string"
                       },
                       "type": "string"
+                    },
+                    "sourceDate": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "date",
+                            "check": "string_format",
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
                     },
                     "currency": {
                       "def": {
@@ -452884,6 +452983,21 @@
                     },
                     "type": "string"
                   },
+                  "sourceDate": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "date",
+                          "check": "string_format",
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "optional"
+                  },
                   "currency": {
                     "def": {
                       "type": "string"
@@ -452930,6 +453044,26 @@
               },
               "type": "object"
             }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "hasMore": {
+          "type": "text",
+          "label": "Pagina successiva",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -453033,6 +453167,7 @@
             },
             "type": "string"
           },
+          "includeInCacheKey": true,
           "labelField": "name",
           "usage": {
             "request": "data"
@@ -453716,6 +453851,7 @@
             },
             "type": "string"
           },
+          "includeInCacheKey": true,
           "labelField": "name",
           "usage": {
             "request": "data"
@@ -454094,6 +454230,7 @@
             },
             "type": "string"
           },
+          "includeInCacheKey": true,
           "labelField": "name",
           "usage": {
             "request": "data"
@@ -454102,8 +454239,8 @@
         },
         "evidenceId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "ID delle prove verificate",
+          "fieldType": "entity_picker",
+          "label": "Prove verificate",
           "schema": {
             "def": {
               "type": "string",
@@ -454114,6 +454251,7 @@
             },
             "type": "string"
           },
+          "labelField": "externalId",
           "usage": {
             "request": "data"
           },
@@ -470857,10 +470995,10 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "description": "Filtra per codice valuta ISO a 3 lettere",
-          "placeholder": "EUR",
+          "placeholder": "Tutte le valute",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -518697,10 +518835,10 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "description": "Filtro valuta ISO a 3 lettere opzionale.",
-          "placeholder": "EUR",
+          "placeholder": "Tutte le valute",
           "includeInCacheKey": true,
           "schema": {
             "def": {

@@ -217219,10 +217219,10 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "description": "3-अक्षर ISO मुद्रा कोड द्वारा फ़िल्टर करें",
-          "placeholder": "EUR",
+          "placeholder": "सभी मुद्राएँ",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -253213,10 +253213,10 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "description": "वैकल्पिक 3-अक्षर ISO मुद्रा फ़िल्टर।",
-          "placeholder": "EUR",
+          "placeholder": "सभी मुद्राएँ",
           "includeInCacheKey": true,
           "schema": {
             "def": {

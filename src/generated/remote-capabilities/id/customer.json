@@ -217236,10 +217236,10 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "description": "Filter menurut kode mata uang ISO 3 huruf",
-          "placeholder": "EUR",
+          "placeholder": "Semua mata uang",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -253230,10 +253230,10 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "description": "Filter mata uang ISO 3 huruf opsional.",
-          "placeholder": "EUR",
+          "placeholder": "Semua mata uang",
           "includeInCacheKey": true,
           "schema": {
             "def": {

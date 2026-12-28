@@ -217236,10 +217236,10 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "description": "Nach 3-stelligem ISO-Währungscode filtern",
-          "placeholder": "EUR",
+          "placeholder": "Alle Währungen",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -253230,10 +253230,10 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "description": "Optionaler dreistelliger ISO-Währungsfilter.",
-          "placeholder": "EUR",
+          "placeholder": "Alle Währungen",
           "includeInCacheKey": true,
           "schema": {
             "def": {
