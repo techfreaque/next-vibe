@@ -379,7 +379,7 @@ export const translations: typeof enTranslations = {
         title: "Guider un agent de code",
         titleShort: "Guider l'agent",
         description:
-          "Donnez une consigne à un agent actif. Codex et Antigravity la reçoivent pendant le tour. Claude Code la reprend au prochain lancement sous le même nom.",
+          "Envoyez une consigne à un agent en cours. Codex et Antigravity la reçoivent pendant le tour. Si aucun tour ne peut la prendre, et toujours avec Claude Code, elle attend le prochain lancement sous ce nom.",
         success: {
           title: "Message transmis",
           description: "Le message a été envoyé à l'agent en cours.",

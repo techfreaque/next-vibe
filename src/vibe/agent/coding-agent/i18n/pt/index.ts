@@ -373,7 +373,7 @@ export const translations: typeof enTranslations = {
         title: "Orientar agente de código",
         titleShort: "Orientar agente",
         description:
-          "Envie instruções a um agente em execução. Codex e Antigravity recebem as instruções durante o turno. O Claude Code guarda a mensagem para a próxima execução com o mesmo nome.",
+          "Envie orientações a um agente em execução. Codex e Antigravity as recebem durante o turno. Se nenhum turno puder recebê-las, e sempre no Claude Code, elas aguardam a próxima execução com esse nome.",
         success: {
           title: "Mensagem entregue",
           description: "O agente em execução recebeu a orientação.",

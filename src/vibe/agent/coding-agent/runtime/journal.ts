@@ -239,17 +239,19 @@ export function readJournal(
   }
 }
 
-export function queueClaudeMessage(
+/** Keeps a message for the agent's next turn. The same text waits only once. */
+export function queueAgentMessage(
   dir: string,
   name: string,
   message: string,
 ): void {
   const db = openJournal(dir);
   try {
-    write(db, "INSERT INTO claude_queue (name, message) VALUES (?, ?)", [
-      name,
-      message,
-    ]);
+    write(
+      db,
+      "INSERT INTO claude_queue (name, message) SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM claude_queue WHERE name = ?1 AND message = ?2)",
+      [name, message],
+    );
   } finally {
     db.close();
   }
@@ -259,7 +261,7 @@ const queueSchema = z.array(
   z.object({ id: z.number().int(), message: z.string() }),
 );
 
-export function readClaudeMessages(
+export function readAgentMessages(
   dir: string,
   name: string,
 ): z.infer<typeof queueSchema> {
@@ -277,7 +279,7 @@ export function readClaudeMessages(
   }
 }
 
-export function acknowledgeClaudeMessages(
+export function acknowledgeAgentMessages(
   dir: string,
   name: string,
   through: number,

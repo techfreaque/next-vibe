@@ -371,7 +371,7 @@ export const translations: typeof enTranslations = {
         title: "Arahkan agen coding",
         titleShort: "Arahkan agen",
         description:
-          "Kirim arahan ke agen yang sedang berjalan. Codex dan Antigravity menerimanya pada giliran saat ini. Claude Code mengantrekannya untuk sesi berikutnya dengan nama yang sama.",
+          "Kirim arahan ke agen yang sedang berjalan. Codex dan Antigravity menerimanya saat giliran berlangsung. Jika tidak ada giliran yang bisa menerimanya, dan selalu untuk Claude Code, arahan menunggu proses berikutnya dengan nama itu.",
         success: {
           title: "Pesan terkirim",
           description: "Arahan sudah dikirim ke agen yang sedang berjalan.",

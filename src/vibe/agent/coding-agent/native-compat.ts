@@ -47,6 +47,7 @@ import { scopedTranslation as streamTranslation } from "../ai-stream/stream/i18n
 import { chatMessages, chatThreads } from "../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../chat/enum";
 import { chatSettings } from "../chat/settings/db";
+import { stableImportUuid } from "../chat/threads/import/parser";
 import { agentEnv } from "../env";
 import { ApiProvider } from "../models/models";
 import { NO_SKILL_ID } from "../skills/constants";
@@ -56,9 +57,9 @@ import { AgentStatus, CodingAgentProvider, Sandbox } from "./enum";
 import { DEFAULT_ANTIGRAVITY_MODEL } from "./providers/antigravity/run";
 import { findRunning, serveControl } from "./runtime/control";
 import {
-  acknowledgeClaudeMessages,
-  queueClaudeMessage,
-  readClaudeMessages,
+  acknowledgeAgentMessages,
+  queueAgentMessage,
+  readAgentMessages,
 } from "./runtime/journal";
 import { type AgentMeta, readMeta, writeMeta } from "./runtime/meta";
 import { agentDir, stateDir, transcriptTail } from "./runtime/paths";
@@ -324,13 +325,17 @@ export async function usesVibeCoder(userId: string): Promise<boolean> {
   return settings?.codingAgent === "next-vibe-coder";
 }
 
+/**
+ * Hands a message to the running turn, or keeps it for the next one. It never
+ * starts a turn: that would run inside the sender and end with it.
+ */
 export async function steerNativeCodingAgent(params: {
   context: NativeCodingContext;
   claim: NativeClaimRow;
   message: string;
   dir: string;
   name: string;
-}): Promise<AgentError | undefined> {
+}): Promise<{ queued: boolean } | AgentError> {
   const { context, claim, message, dir, name } = params;
   if (message.length > 16_384) {
     return new AgentError(
@@ -344,7 +349,13 @@ export async function steerNativeCodingAgent(params: {
     logger: context.logger,
     textOnly: true,
     intent: {
-      requestId: crypto.randomUUID(),
+      // Repeating a message to the same turn finds the first one's receipt.
+      requestId: stableImportUuid(
+        "coding-agent-say",
+        claim.id,
+        claim.streamingRunId ?? "",
+        message,
+      ),
       text: message,
       parentId: null,
       authorName: null,
@@ -352,14 +363,16 @@ export async function steerNativeCodingAgent(params: {
   });
   if (outcome === "accepted") {
     appendTranscript(dir, name, "orchestrator (mid-turn)", message);
-    return undefined;
+    return { queued: false };
   }
-  return new AgentError(
-    outcome === "indeterminate" ? "unavailable" : "conflict",
-    outcome === "indeterminate"
-      ? "The native agent did not confirm delivery. Inspect its transcript before retrying."
-      : "The native agent is unable to accept a message during this turn.",
-  );
+  if (outcome === "indeterminate") {
+    return new AgentError(
+      "unavailable",
+      "The native agent did not confirm delivery yet. Send the same message again to read the outcome; it is delivered only once.",
+    );
+  }
+  queueAgentMessage(dir, name, message);
+  return { queued: true };
 }
 
 export async function interruptNativeCodingAgent(
@@ -446,33 +459,27 @@ export async function runNativeCodingAgent(params: {
         { name, cwd, threadId, provider, nativeOwnerId: user.id },
         {
           say: async (message) => {
-            if (!admitted || !active) {
-              return Promise.reject(
-                new AgentError(
-                  "conflict",
-                  `Agent "${name}" is not accepting input yet.`,
-                ),
-              );
-            }
-            if (provider === CodingAgentProvider.CLAUDE_CODE) {
-              queueClaudeMessage(dir, name, message);
+            const claim =
+              admitted &&
+              active &&
+              provider !== CodingAgentProvider.CLAUDE_CODE &&
+              threadId
+                ? await readNativeClaim(user.id, threadId)
+                : undefined;
+            if (!claim) {
+              queueAgentMessage(dir, name, message);
               return { queued: true };
             }
-            const claim =
-              threadId && (await readNativeClaim(user.id, threadId));
-            const error = claim
-              ? await steerNativeCodingAgent({
-                  context,
-                  claim,
-                  message,
-                  dir,
-                  name,
-                })
-              : new AgentError("conflict", `Agent "${name}" is starting.`);
-            if (error) {
-              return Promise.reject(error);
-            }
-            return undefined;
+            const outcome = await steerNativeCodingAgent({
+              context,
+              claim,
+              message,
+              dir,
+              name,
+            });
+            return outcome instanceof AgentError
+              ? Promise.reject(outcome)
+              : outcome;
           },
           interrupt: async () => {
             if (active && !signal.aborted) {
@@ -573,10 +580,7 @@ export async function runNativeCodingAgent(params: {
       writeMeta(dir, name, meta);
       appendTranscript(dir, name, "orchestrator", prompt);
     }
-    const queued =
-      name && provider === CodingAgentProvider.CLAUDE_CODE
-        ? readClaudeMessages(dir, name)
-        : [];
+    const queued = name ? readAgentMessages(dir, name) : [];
     const through = queued.at(-1)?.id;
     admitted = true;
 
@@ -643,7 +647,7 @@ export async function runNativeCodingAgent(params: {
         : { output: message, durationMs: Date.now() - started };
     }
     if (status === AgentStatus.COMPLETED && through !== undefined) {
-      acknowledgeClaudeMessages(dir, name, through);
+      acknowledgeAgentMessages(dir, name, through);
     }
     appendTranscript(dir, name, "agent", message);
     const finalMeta =

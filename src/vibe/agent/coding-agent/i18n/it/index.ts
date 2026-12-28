@@ -374,7 +374,7 @@ export const translations: typeof enTranslations = {
         title: "Guida agente di programmazione",
         titleShort: "Guida agente",
         description:
-          "Invia indicazioni a un agente attivo. Codex e Antigravity le ricevono durante il turno. Claude Code le legge al prossimo avvio con lo stesso nome.",
+          "Invia indicazioni a un agente in esecuzione. Codex e Antigravity le ricevono durante il turno. Se nessun turno può riceverle, e sempre con Claude Code, attendono il prossimo avvio con quel nome.",
         success: {
           title: "Messaggio consegnato",
           description: "Messaggio inviato all'agente in esecuzione.",

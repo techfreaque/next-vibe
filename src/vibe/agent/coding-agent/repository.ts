@@ -88,9 +88,9 @@ import {
   serveControl,
 } from "./runtime/control";
 import {
-  acknowledgeClaudeMessages,
-  queueClaudeMessage,
-  readClaudeMessages,
+  acknowledgeAgentMessages,
+  queueAgentMessage,
+  readAgentMessages,
   startJournalTurn,
 } from "./runtime/journal";
 import { type AgentMeta, readMeta, writeMeta } from "./runtime/meta";
@@ -788,7 +788,7 @@ async function runPersistentTurn(
     {
       say: async (message) => {
         if (selectedProvider === CodingAgentProvider.CLAUDE_CODE) {
-          queueClaudeMessage(dir, name, message);
+          queueAgentMessage(dir, name, message);
           return { queued: true };
         }
         await (run?.say(message) ??
@@ -916,7 +916,7 @@ async function runPersistentTurn(
             input,
           );
         } else if (claude) {
-          const queued = readClaudeMessages(dir, name);
+          const queued = readAgentMessages(dir, name);
           const through = queued.at(-1)?.id;
           const claudeInput = {
             ...input,
@@ -945,7 +945,7 @@ async function runPersistentTurn(
               onThread: (threadId): void => {
                 onThread(threadId);
                 if (through !== undefined) {
-                  acknowledgeClaudeMessages(dir, name, through);
+                  acknowledgeAgentMessages(dir, name, through);
                 }
               },
             },
@@ -1199,43 +1199,35 @@ export const CodingAgentRepository = {
           }
           const nativeDir = nativeCodingState(dir, nativeContext);
           const native = readMeta(nativeDir, data.name);
-          const model = nativeCodingModel(native?.provider, native?.model);
-          if (!native?.provider) {
+          if (!native) {
             return error;
           }
-          if (model instanceof AgentError) {
-            return model;
-          }
-          if (native.provider === CodingAgentProvider.CLAUDE_CODE) {
-            queueClaudeMessage(nativeDir, data.name, message);
+          const session =
+            native.provider === CodingAgentProvider.CLAUDE_CODE
+              ? undefined
+              : await nativeCodingThread(nativeContext, native);
+          if (
+            !session ||
+            session.claim.streamingState === ThreadStreamingState.IDLE
+          ) {
+            queueAgentMessage(nativeDir, data.name, message);
             return { delivered: false, queued: true };
           }
-          const session = await nativeCodingThread(nativeContext, native);
-          if (
-            session &&
-            session.claim.streamingState !== ThreadStreamingState.IDLE
-          ) {
-            const refused = await steerNativeCodingAgent({
-              context: nativeContext,
-              claim: session.claim,
-              message,
-              dir: nativeDir,
-              name: data.name,
-            });
-            return refused ?? { delivered: true };
-          }
-          const result = await runNativeCodingAgent({
+          const outcome = await steerNativeCodingAgent({
             context: nativeContext,
-            data: { interactiveMode: false },
+            claim: session.claim,
+            message,
+            dir: nativeDir,
             name: data.name,
-            prompt: message,
-            provider: native.provider,
-            model,
           });
-          return result instanceof AgentError ? result : { delivered: true };
+          return outcome instanceof AgentError
+            ? outcome
+            : outcome.queued
+              ? { delivered: false, queued: true }
+              : { delivered: true };
         }
         if (saved.provider === CodingAgentProvider.CLAUDE_CODE) {
-          queueClaudeMessage(dir, data.name, message);
+          queueAgentMessage(dir, data.name, message);
           return { delivered: false, queued: true };
         }
         const result = await runPersistentTurn(

@@ -369,7 +369,7 @@ export const translations = {
         title: "Steer Coding Agent",
         titleShort: "Steer Agent",
         description:
-          "Send guidance to a running agent. Codex and Antigravity receive it during the turn. Claude Code queues it for the next run of that name.",
+          "Send guidance to a running agent. Codex and Antigravity receive it during the turn. If no turn can take it, and always for Claude Code, it waits for the next run of that name.",
         success: {
           title: "Message Delivered",
           description: "Steering message delivered to the running agent.",

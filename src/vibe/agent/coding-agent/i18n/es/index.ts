@@ -378,7 +378,7 @@ export const translations: typeof enTranslations = {
         title: "Dirigir agente de programación",
         titleShort: "Dirigir agente",
         description:
-          "Envía instrucciones a un agente activo. Codex y Antigravity las reciben en el turno actual. Claude Code las recoge la próxima vez que inicies un turno con ese nombre.",
+          "Envía indicaciones a un agente en marcha. Codex y Antigravity las reciben durante el turno. Si ningún turno puede recibirlas, y siempre con Claude Code, esperan a la próxima ejecución con ese nombre.",
         success: {
           title: "Mensaje entregado",
           description: "Mensaje enviado al agente en ejecución.",

@@ -431,48 +431,37 @@ it("keeps a legacy launch in control of its name before it writes metadata", asy
   });
 });
 
-it("resumes idle Codex and queues idle Claude for the next turn", async () => {
-  const context = await nativeCompat.nativeCodingContext(actor());
-  const codex = { name: "codex-work", provider: CodingAgentProvider.CODEX };
-  const claude = {
-    name: "claude-work",
-    provider: CodingAgentProvider.CLAUDE_CODE,
-  };
-  const first = await submit({ ...codex, prompt: "First Codex turn" });
-  expect(first.success).toBe(true);
-  expect(
-    await CodingAgentRepository.say(
-      { name: codex.name, message: "Second Codex turn" },
-      t,
-      undefined,
-      context,
-    ),
-  ).toMatchObject({
-    success: true,
-    data: { delivered: true },
+for (const provider of [
+  CodingAgentProvider.CODEX,
+  CodingAgentProvider.CLAUDE_CODE,
+]) {
+  it(`keeps a message to an idle ${provider} agent for its next turn`, async () => {
+    const context = await nativeCompat.nativeCodingContext(actor());
+    const name = `${provider}-work`;
+    await submit({ name, provider, prompt: "First turn" });
+    // A sender that was cut off repeats the message: it must wait only once.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      expect(
+        await CodingAgentRepository.say(
+          { name, message: "Queued instruction" },
+          t,
+          undefined,
+          context,
+        ),
+      ).toMatchObject({
+        success: true,
+        data: { delivered: false, queued: true },
+      });
+    }
+    expect(runAi.mock.calls).toHaveLength(1);
+    await submit({ name, prompt: "Second turn" });
+    expect(
+      runAi.mock.calls[1]?.[0].data.prompt?.split("Queued instruction"),
+    ).toHaveLength(2);
+    await submit({ name, prompt: "Third turn" });
+    expect(runAi.mock.calls[2]?.[0].data.prompt).toBe("Third turn");
   });
-  expect(runAi.mock.calls[1]?.[0].data.name).toBe(
-    runAi.mock.calls[0]?.[0].data.name,
-  );
-
-  await submit({ ...claude, prompt: "First Claude turn" });
-  expect(
-    await CodingAgentRepository.say(
-      { name: claude.name, message: "Queued instruction" },
-      t,
-      undefined,
-      context,
-    ),
-  ).toMatchObject({
-    success: true,
-    data: { delivered: false, queued: true },
-  });
-  expect(runAi.mock.calls).toHaveLength(3);
-  await submit({ name: claude.name, prompt: "Second Claude turn" });
-  expect(runAi.mock.calls[3]?.[0].data.prompt).toContain("Queued instruction");
-  await submit({ name: claude.name, prompt: "Third Claude turn" });
-  expect(runAi.mock.calls[4]?.[0].data.prompt).toBe("Third Claude turn");
-});
+}
 
 it("propagates native interrupt to the ai-stream abort signal", async () => {
   const context = await nativeCompat.nativeCodingContext(actor());
