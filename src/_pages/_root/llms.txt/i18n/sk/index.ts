@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       "Potvrdenie 18+ a filtre: pri prvom modeli bez cenzúry sa {{appName}} raz opýta, či má používateľ aspoň 18 rokov a súhlasí s tým, že tieto modely môžu písať urážlivý alebo nepravdivý obsah. Odpoveď sa uloží do účtu (u hosťa do relácie, kým sa nezaregistruje) a platí pre chat, generovanie obrázkov aj API. Bežné a otvorené modely potvrdenie nepotrebujú. {{appName}} na modely bez cenzúry nedáva žiadnu vlastnú vrstvu odmietania ani filter obsahu.",
     uncensoredLineup:
       "Modely bez cenzúry dostupné práve teraz ({{count}}, od najlacnejšieho): {{models}}.",
-    lineupItem: "[{{name}}]({{url}}) ({{credits}} kreditov za správu)",
+    lineupItem: "[{{name}}]({{url}}) ({{replyPrice}})",
     selfHost:
       "Vlastná inštalácia: naklonuj repozitár, nainštaluj ho cez Bun a spusti. Nastavenie prebehne v prehliadači. Návod: {{url}}",
     openSource:
@@ -126,9 +126,8 @@ export const translations: typeof enTranslations = {
   full: {
     chatHeading: "Četové modely",
     chatIntro:
-      "Aktuálne četové modely. Cena za správu vychádza z bežnej výmeny správ ({{inputTokens}} vstupných a {{outputTokens}} výstupných tokenov) u najlacnejšieho poskytovateľa.",
-    chatLine:
-      "{{lab}}, {{tier}}. Kontext v tokenoch: {{context}}. Približná cena za správu v kreditoch: {{credits}}",
+      "Krátka odpoveď bez histórie četu u najlacnejšieho poskytovateľa zahŕňa {{inputTokens}} vstupných a {{outputTokens}} výstupných tokenov.",
+    chatLine: "{{lab}}, {{replyPrice}}",
     legacyHeading: "Staršie četové modely, ktoré sú stále k dispozícii",
     legacySuccessor: "nástupnícky model: {{successor}}",
     mediaHeading: "Katalóg multimédií a prednastavené hlasy",

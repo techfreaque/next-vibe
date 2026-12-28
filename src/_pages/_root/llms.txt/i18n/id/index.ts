@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       "Konfirmasi 18+ dan filter: saat model tanpa sensor pertama dipilih, {{appName}} bertanya sekali apakah pengguna berusia 18 tahun ke atas dan menerima bahwa model ini bisa menulis konten yang menyinggung atau keliru. Jawabannya tersimpan di akun (atau di sesi tamu sampai mendaftar) dan berlaku untuk chat, pembuatan gambar, dan API. Model mainstream dan terbuka tidak memerlukannya. {{appName}} tidak menambahkan lapisan penolakan atau filter konten sendiri di atas model tanpa sensor.",
     uncensoredLineup:
       "Model tanpa sensor yang aktif sekarang ({{count}}, termurah dulu): {{models}}.",
-    lineupItem: "[{{name}}]({{url}}) ({{credits}} kredit per pesan)",
+    lineupItem: "[{{name}}]({{url}}) ({{replyPrice}})",
     selfHost:
       "Host sendiri: clone repositori, instal dengan Bun, lalu jalankan. Penyiapan dilakukan di browser. Panduan: {{url}}",
     openSource:
@@ -124,9 +124,8 @@ export const translations: typeof enTranslations = {
   full: {
     chatHeading: "Model chat",
     chatIntro:
-      "Model chat saat ini. Harga per pesan berlaku untuk satu giliran chat biasa ({{inputTokens}} token input, {{outputTokens}} token output) di provider termurah.",
-    chatLine:
-      "{{lab}}, {{tier}}, context {{context}} token, sekitar {{credits}} kredit per pesan",
+      "Jawaban singkat tanpa riwayat dari penyedia termurah memakai {{inputTokens}} token masukan dan {{outputTokens}} token keluaran.",
+    chatLine: "{{lab}}, {{tier}}, context {{context}} token, {{replyPrice}}",
     legacyHeading: "Model chat lama, masih tersedia",
     legacySuccessor: "digantikan oleh {{successor}}",
     mediaHeading: "Katalog media dan preset suara",

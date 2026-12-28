@@ -21,7 +21,7 @@ export const translations = {
       "18+ confirmation and filters: the first time a person picks an uncensored model, {{appName}} asks once whether they are 18 or older and accept that these models can write offensive or false content. The answer is saved to the account (or the guest session until sign-up) and covers chat, image generation and the API. Mainstream and open models need no confirmation. {{appName}} adds no refusal layer or content filter of its own on top of uncensored models.",
     uncensoredLineup:
       "Uncensored models live right now ({{count}}, cheapest first): {{models}}.",
-    lineupItem: "[{{name}}]({{url}}) ({{credits}} credits per message)",
+    lineupItem: "[{{name}}]({{url}}) ({{replyPrice}})",
     selfHost:
       "Self-hosting: clone the repository, install with Bun and start it. Setup happens in the browser. Guide: {{url}}",
     openSource:
@@ -122,9 +122,8 @@ export const translations = {
   full: {
     chatHeading: "Chat models",
     chatIntro:
-      "Current chat models. Price per message is for a normal chat turn ({{inputTokens}} input tokens, {{outputTokens}} output tokens) on the cheapest provider.",
-    chatLine:
-      "{{lab}}, {{tier}}, {{context}} tokens context, about {{credits}} credits per message",
+      "The short reply without history uses {{inputTokens}} input tokens and {{outputTokens}} output tokens on the cheapest provider.",
+    chatLine: "{{lab}}, {{tier}}, {{context}} tokens context, {{replyPrice}}",
     legacyHeading: "Older chat models, still available",
     legacySuccessor: "replaced by {{successor}}",
     mediaHeading: "Media catalog and voice presets",

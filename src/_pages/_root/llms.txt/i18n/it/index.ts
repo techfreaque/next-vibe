@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       "Conferma 18+ e filtri: al primo modello senza censura, {{appName}} chiede una sola volta se la persona ha almeno 18 anni e accetta che questi modelli possano scrivere contenuti offensivi o falsi. La risposta resta salvata nell’account (o nella sessione ospite fino alla registrazione) e vale per chat, generazione di immagini e API. I modelli mainstream e aperti non la richiedono. {{appName}} non aggiunge livelli di rifiuto né filtri sui contenuti ai modelli senza censura.",
     uncensoredLineup:
       "Modelli senza censura disponibili ora ({{count}}, dal più economico): {{models}}.",
-    lineupItem: "[{{name}}]({{url}}) ({{credits}} crediti per messaggio)",
+    lineupItem: "[{{name}}]({{url}}) ({{replyPrice}})",
     selfHost:
       "Self-hosting: clona il repository, installa con Bun e avvialo. La configurazione avviene nel browser. Guida: {{url}}",
     openSource:
@@ -125,9 +125,9 @@ export const translations: typeof enTranslations = {
   full: {
     chatHeading: "Modelli di chat",
     chatIntro:
-      "Modelli di chat attuali. Il prezzo per messaggio si riferisce a un normale turno di chat ({{inputTokens}} token di input, {{outputTokens}} token di output) sul fornitore più economico.",
+      "La risposta breve senza cronologia usa {{inputTokens}} token in ingresso e {{outputTokens}} in uscita con il fornitore più economico.",
     chatLine:
-      "{{lab}}, {{tier}}, contesto di {{context}} token, circa {{credits}} crediti per messaggio",
+      "{{lab}}, {{tier}}, contesto di {{context}} token, {{replyPrice}}",
     legacyHeading: "Modelli di chat precedenti, ancora disponibili",
     legacySuccessor: "sostituito da {{successor}}",
     mediaHeading: "Catalogo multimediale e voci predefinite",

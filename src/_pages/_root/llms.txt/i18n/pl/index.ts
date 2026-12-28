@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       "Potwierdzenie 18+ i filtry: przy pierwszym modelu bez cenzury {{appName}} pyta raz, czy użytkownik ma ukończone 18 lat i akceptuje, że te modele mogą pisać treści obraźliwe lub nieprawdziwe. Odpowiedź trafia na konto (u gościa do sesji, dopóki nie założy konta) i obowiązuje w czacie, przy generowaniu obrazów i w API. Popularne i otwarte modele nie wymagają potwierdzenia. {{appName}} nie nakłada na modele bez cenzury własnej warstwy odmów ani filtra treści.",
     uncensoredLineup:
       "Modele bez cenzury dostępne teraz ({{count}}, od najtańszego): {{models}}.",
-    lineupItem: "[{{name}}]({{url}}) ({{credits}} kredytów za wiadomość)",
+    lineupItem: "[{{name}}]({{url}}) ({{replyPrice}})",
     selfHost:
       "Własny hosting: sklonuj repozytorium, zainstaluj przez Bun i uruchom. Konfiguracja odbywa się w przeglądarce. Poradnik: {{url}}",
     openSource:
@@ -125,9 +125,8 @@ export const translations: typeof enTranslations = {
   full: {
     chatHeading: "Modele czatu",
     chatIntro:
-      "Aktualne modele czatu. Cena za wiadomość dotyczy zwykłej tury czatu ({{inputTokens}} tokenów wejścia, {{outputTokens}} tokenów wyjścia) u najtańszego dostawcy.",
-    chatLine:
-      "{{lab}}, {{tier}}, kontekst {{context}} tokenów, około {{credits}} kredytów za wiadomość",
+      "Krótka odpowiedź bez historii rozmowy u najtańszego dostawcy obejmuje {{inputTokens}} tokenów wejściowych i {{outputTokens}} wyjściowych.",
+    chatLine: "{{lab}}, {{tier}}, kontekst {{context}} tokenów, {{replyPrice}}",
     legacyHeading: "Starsze modele czatu, nadal dostępne",
     legacySuccessor: "następca: {{successor}}",
     mediaHeading: "Katalog multimediów i gotowe głosy",

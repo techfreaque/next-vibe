@@ -15,10 +15,13 @@ import {
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
+import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
 import { scopedTranslation as studioTranslation } from "@/_pages/create/i18n";
 import { buildPublicApiBaseUrl } from "@/api-keys/coding-tools";
+import type { AnswerAverages } from "@/credits/answer-averages";
+import { readAnswerAverages } from "@/credits/answer-averages-repository";
 import { FOUNDED_YEAR, GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import {
@@ -41,6 +44,7 @@ import {
 } from "../../models/_shared/model-facts";
 import { formatNumber, tierName } from "../../models/_shared/model-format";
 import { listMediaFacts } from "../../models/_shared/model-media-facts";
+import { scopedTranslation as modelsTranslation } from "../../models/i18n";
 import {
   firstParagraph,
   PRIORITY_SKILL_IDS,
@@ -137,6 +141,7 @@ function link(label: string, url: string, description?: string): string {
 export async function buildLlmsTxt(
   locale: CountryLanguage,
   variant: LlmsTxtVariant,
+  averages: AnswerAverages | null = null,
 ): Promise<string> {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
@@ -164,6 +169,22 @@ export async function buildLlmsTxt(
     loadUncensoredFaqData(locale),
     loadKeyFacts(locale),
   ]);
+  const { t: modelsT } = modelsTranslation.scopedT(locale);
+  const replyPrice = (model: {
+    id: string;
+    creditsPerMessage: number;
+  }): string => {
+    const average = averages?.[model.id];
+    const short = `${modelsT("plans.shortReply")} (${modelsT(
+      "related.perMessage",
+      {
+        credits: formatNumber(model.creditsPerMessage, locale),
+      },
+    )})`;
+    return average === undefined
+      ? short
+      : `${short}. ${modelsT("plans.averagePrice", { credits: formatNumber(average, locale) })}`;
+  };
   const { t: keyFactsT } = keyFactsTranslation.scopedT(locale);
   const planTiers = getSubscriptionTiers(locale);
 
@@ -231,7 +252,7 @@ export async function buildLlmsTxt(
                 t("facts.lineupItem", {
                   name: model.name.trim(),
                   url: page(`/models/${model.slug}`),
-                  credits: formatNumber(model.creditsPerMessage, locale),
+                  replyPrice: replyPrice(model),
                 }),
               )
               .join(", "),
@@ -463,7 +484,7 @@ export async function buildLlmsTxt(
           lab: model.labName,
           tier: tierName(model.content, locale),
           context: formatContextWindow(model.contextWindow, locale),
-          credits: formatNumber(model.creditsPerMessage, locale),
+          replyPrice: replyPrice(model),
         }),
       );
     const allChat = listModelFacts(availability);
@@ -519,10 +540,13 @@ export async function llmsTxtResponse(
   const locale = resolveLlmsLocale(
     new URL(request.url).searchParams.get("locale"),
   );
-  return new Response(await buildLlmsTxt(locale, variant), {
+  const averages = await readAnswerAverages(
+    createEndpointLogger(false, locale),
+  );
+  return new Response(await buildLlmsTxt(locale, variant, averages), {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, s-maxage=3600",
+      "Cache-Control": "no-store",
     },
   });
 }
