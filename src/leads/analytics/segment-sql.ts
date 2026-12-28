@@ -109,6 +109,13 @@ const macChromeCrawler = (
   AND j.first_chat_at IS NULL AND ${noLeadChat}
 )`;
 
+/** Fewest leads of one address and day that can be a burst. */
+const BURST_MIN_IDENTITIES = 20;
+/** Fewest direct arrivals within one minute that can be a distributed burst. */
+const DISTRIBUTED_MIN_ARRIVALS = 100;
+/** Fewest page visits on the first day that can be parallel arrivals. */
+const PARALLEL_MIN_VISITS = 20;
+
 // A burst of fresh browser identities from one address and exact browser
 // string. A browser string, a hosting network or inactivity alone is
 // insufficient. Browser events can be scripted, so only returned visitor
@@ -123,11 +130,26 @@ function burstCandidates(alias: string): SQL {
     AND nullif(btrim(${lead}.metadata->>'referer'), '') IS NULL`;
 }
 
-const browserIdentityBursts = sql`browser_burst_keys AS MATERIALIZED (
-    SELECT DISTINCT l.ip_address, date_trunc('day', l.created_at) AS day,
-      a.ua
+// Both burst shapes below need 20 leads of one address on one day, and few
+// addresses have them. One pass finds those; the exact checks then run for
+// them only, not for every address of the report.
+const browserIdentityBursts = sql`fresh_agents AS MATERIALIZED (
+    SELECT l.id, l.ip_address, l.created_at, l.is_bot, l.last_engagement_at,
+      date_trunc('day', l.created_at) AS day, a.ua
     FROM lead_agents a JOIN leads l ON l.id = a.id
-    WHERE ${burstCandidates("l")} AND a.ua LIKE 'Mozilla/5.0 (%'
+    WHERE ${burstCandidates("l")}
+  ), fresh_days AS MATERIALIZED (
+    SELECT DISTINCT day FROM fresh_agents
+  ), busy_addresses AS MATERIALIZED (
+    SELECT peer.ip_address, fresh_days.day
+    FROM fresh_days JOIN leads peer ON peer.created_at >= fresh_days.day
+      AND peer.created_at < fresh_days.day + interval '1 day'
+    WHERE peer.ip_address IS NOT NULL
+    GROUP BY 1, 2 HAVING count(*) >= ${BURST_MIN_IDENTITIES}
+  ), browser_burst_keys AS MATERIALIZED (
+    SELECT DISTINCT a.ip_address, a.day, a.ua
+    FROM fresh_agents a JOIN busy_addresses USING (ip_address, day)
+    WHERE a.ua LIKE 'Mozilla/5.0 (%'
   ), browser_bursts AS MATERIALIZED (
     SELECT k.ip_address, k.day, k.ua
     FROM browser_burst_keys k
@@ -146,7 +168,7 @@ const browserIdentityBursts = sql`browser_burst_keys AS MATERIALIZED (
         ) seconds
         GROUP BY date_trunc('minute', second)
       ) minutes
-      HAVING (sum(identities) >= 20 AND max(peak) >= 10)
+      HAVING (sum(identities) >= ${BURST_MIN_IDENTITIES} AND max(peak) >= 10)
         OR (sum(identities) >= 500 AND max(identities) >= 20 AND NOT EXISTS (
           SELECT 1 FROM leads peer
           WHERE peer.ip_address = k.ip_address
@@ -173,6 +195,12 @@ function browserIdentityBurst(noLeadChat: SQL): SQL {
     AND j.first_referrer_host IS NULL AND ${noLeadChat})`;
 }
 
+/** Fresh leads with enough visits to look at one by one. */
+const busyVisitors = sql`busy_visitors AS MATERIALIZED (
+    SELECT v.lead_id FROM growth_visits v JOIN fresh_agents a ON a.id = v.lead_id
+    GROUP BY v.lead_id HAVING count(*) >= ${PARALLEL_MIN_VISITS}
+  )`;
+
 // Distinct pages registered as new direct arrivals in overlapping seconds
 // are stronger evidence than page volume alone. Count only the creation day
 // so normal navigation on a later visit cannot reclassify the person.
@@ -181,11 +209,12 @@ function parallelDirectArrivals(noLeadChat: SQL): SQL {
     AND l.last_engagement_at IS NULL
     AND j.user_id IS NULL AND j.signed_up_at IS NULL AND j.first_chat_at IS NULL
     AND j.first_referrer_host IS NULL
+    AND l.id IN (SELECT lead_id FROM busy_visitors)
     THEN EXISTS (
       SELECT 1 FROM growth_visits v
       WHERE v.lead_id = l.id AND v.visited_at >= l.created_at
         AND v.visited_at < date_trunc('day', l.created_at) + interval '1 day'
-      HAVING count(*) >= 20 AND count(DISTINCT v.landing_path) >= 8
+      HAVING count(*) >= ${PARALLEL_MIN_VISITS} AND count(DISTINCT v.landing_path) >= 8
         AND count(*) - count(DISTINCT date_trunc('second', v.visited_at)) >= 2
         AND bool_and(v.source IS NULL AND v.medium IS NULL AND v.campaign IS NULL
           AND v.referrer_host IS NULL AND v.ref_code IS NULL)
@@ -205,18 +234,27 @@ function directPublicArrival(alias: string): SQL {
     AND ${journey}.first_chat_at IS NULL`;
 }
 
+const arrivalOffsets = sql`(VALUES (interval '0 seconds'), (interval '30 seconds')) offsets(shift)`;
+
 // 2026-12-28: hundreds of direct catalog/editorial arrivals in one minute,
 // from distinct addresses and dozens of browser strings, with no evidence of
 // a returning browser or a first action. Sample overlapping minute buckets
 // so the clock's minute boundary cannot split a short wave. Read the full
 // indexed time range even if the caller is viewing only one lead.
 const distributedArrivalBursts = sql`
-  direct_public_minutes AS MATERIALIZED (
-    SELECT DISTINCT date_trunc('minute', l.created_at + offsets.shift) - offsets.shift AS start_at
-    FROM lead_agents ident JOIN leads l ON l.id = ident.id
+  arrival_minutes AS MATERIALIZED (
+    SELECT date_trunc('minute', peer.created_at + offsets.shift) - offsets.shift AS start_at
+    FROM fresh_days JOIN leads peer ON peer.created_at >= fresh_days.day - interval '1 minute'
+      AND peer.created_at < fresh_days.day + interval '1 day 1 minute'
+    CROSS JOIN ${arrivalOffsets}
+    GROUP BY fresh_days.day, 1 HAVING count(*) >= ${DISTRIBUTED_MIN_ARRIVALS}
+  ), direct_public_minutes AS MATERIALIZED (
+    SELECT DISTINCT busy.start_at
+    FROM fresh_agents l CROSS JOIN ${arrivalOffsets}
+    JOIN (SELECT DISTINCT start_at FROM arrival_minutes) busy
+      ON busy.start_at = date_trunc('minute', l.created_at + offsets.shift) - offsets.shift
     JOIN growth_journeys j ON j.lead_id = l.id
-    CROSS JOIN (VALUES (interval '0 seconds'), (interval '30 seconds')) offsets(shift)
-    WHERE ${burstCandidates("l")} AND ${directPublicArrival("j")}
+    WHERE ${directPublicArrival("j")}
       AND l.last_engagement_at IS NULL AND NOT l.is_bot
   ), distributed_arrival_bursts AS MATERIALIZED (
     SELECT minute.start_at
@@ -229,7 +267,7 @@ const distributedArrivalBursts = sql`
         AND NOT peer.is_bot AND peer.last_engagement_at IS NULL
         AND ${burstCandidates("peer")} AND ${directPublicArrival("journey")}
         AND NOT EXISTS (SELECT 1 FROM chat_threads ct WHERE ct.lead_id = peer.id)
-      HAVING count(*) >= 100
+      HAVING count(*) >= ${DISTRIBUTED_MIN_ARRIVALS}
         AND count(DISTINCT peer.ip_address) * 10 >= count(*) * 9
         AND count(DISTINCT ${leadUserAgentSql("peer")}) >= 8
         AND count(DISTINCT journey.first_landing_path) >= 16
@@ -282,7 +320,7 @@ export function leadTrafficSql(leadCondition: SQL): SQL {
     ), agent_families AS MATERIALIZED (
       SELECT ua, family, ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN} AS mac_chrome_agent
       FROM agent_shapes INNER JOIN shape_families USING (shape)
-    ), ${browserIdentityBursts}, ${distributedArrivalBursts}`;
+    ), ${browserIdentityBursts}, ${busyVisitors}, ${distributedArrivalBursts}`;
   const noLeadChat = sql`NOT EXISTS (SELECT 1 FROM chat_threads ct WHERE ct.lead_id = l.id)`;
   const automation = sql`(${chrome131Crawler(noLeadChat)} OR ${browserWithoutLanguage(noLeadChat)} OR ${macChromeCrawler(
     noLeadChat,
