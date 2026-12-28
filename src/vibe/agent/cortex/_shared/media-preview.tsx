@@ -14,15 +14,14 @@ import type { CortexReadResponseOutput } from "../read/definition";
 
 interface CortexMediaPreviewProps {
   media: NonNullable<CortexReadResponseOutput["mediaPreview"]>;
-  path: string;
+  name: string;
 }
 
 export function CortexMediaPreview({
   media,
-  path,
+  name,
 }: CortexMediaPreviewProps): JSX.Element {
   const [failed, setFailed] = useState(false);
-  const name = path.split("/").at(-1) || path;
   const onError = (): void => setFailed(true);
   const fileLink = (
     <ExternalLink
@@ -51,6 +50,8 @@ export function CortexMediaPreview({
           className="mx-auto h-auto max-h-[65dvh] w-auto max-w-full rounded-lg object-contain"
         />
       );
+    case "file":
+      return fileLink;
     case "audio":
       return (
         <StoredAudio

@@ -10,6 +10,8 @@ import type { JSX } from "react";
 import { DREAM_LOG, FROM_OTHERS } from "../dream/paths";
 import { scopedTranslation } from "../i18n";
 import { templateFileName } from "../seeds/templates";
+import { useFileOpener } from "./file-opener";
+import { readableName } from "./roots";
 import { useCortexViewerOrigin } from "./use-viewer-origin";
 import { cortexViewerHref } from "./viewer-link";
 
@@ -21,7 +23,10 @@ const LOG_FILE = new RegExp(
  * "/documents/moving-plan.md" as a person says it: "Moving plan". Our own
  * files have a name in the viewer's language.
  */
-function readableFileName(path: string, locale: CountryLanguage): string {
+export function readableFileName(
+  path: string,
+  locale: CountryLanguage,
+): string {
   const { t } = scopedTranslation.scopedT(locale);
   if (path === FROM_OTHERS) {
     return t("dream.others.title");
@@ -38,12 +43,12 @@ function readableFileName(path: string, locale: CountryLanguage): string {
     }).format(new Date(day));
     return t(week ? "dream.names.week" : "dream.names.night", { date });
   }
-  const name = (path.split("/").findLast((part) => part !== "") ?? path)
-    .replace(/\.md$/, "")
-    // The hyphens of a date stay.
-    .replaceAll(/(?<!\d)[-_]+|[-_]+(?!\d)/g, " ")
-    .trim();
-  return name === "" ? path : name.charAt(0).toUpperCase() + name.slice(1);
+  return readableName(
+    (path.split("/").findLast(Boolean) ?? path)
+      .replace(/\.md$/, "")
+      // Chats and made media carry their id behind the name.
+      .replace(/-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, ""),
+  );
 }
 
 /** A file by its name. The path shows on hover. */
@@ -55,13 +60,15 @@ export function FileNameLink({
   className?: string;
 }): JSX.Element {
   const locale = useWidgetLocale();
+  const opener = useFileOpener();
   return (
     <Link
       href={cortexViewerHref(locale, path, useCortexViewerOrigin())}
+      onNavigate={opener ? () => opener.open(path) : undefined}
       title={path}
       className={`underline underline-offset-2 [overflow-wrap:anywhere] ${className}`}
     >
-      {readableFileName(path, locale)}
+      {opener?.nameOf(path) ?? readableFileName(path, locale)}
     </Link>
   );
 }

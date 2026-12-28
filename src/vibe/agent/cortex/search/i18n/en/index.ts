@@ -40,6 +40,7 @@ export const translations = {
         nodeType: { text: "Type" },
         excerpt: { content: "Match" },
         score: { text: "Score" },
+        match: { text: "Match" },
         updatedAt: { content: "Updated" },
       },
       total: { text: "Found" },

@@ -1,4 +1,11 @@
 export const translations = {
+  upload: {
+    title: "Upload File",
+    description: "Put a file from your device into a folder.",
+    folder: "Folder",
+    file: "File",
+    tooLarge: "Larger than allowed",
+  },
   post: {
     title: "Write File",
     titleShort: "Write File",

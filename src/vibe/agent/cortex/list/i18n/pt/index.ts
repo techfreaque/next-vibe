@@ -1,6 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  overview: {
+    title: "Visão geral da memória",
+    description:
+      "O que se sabe sobre uma pessoa, por tema, e os últimos arquivos usados.",
+    topics: "Temas",
+    recent: "Documentos recentes",
+    guarded: "Protegido",
+    documents: "Documentos",
+    paths: "Todos os arquivos",
+  },
   get: {
     title: "Listar conteúdo da pasta",
     titleShort: "Listar arquivos",
@@ -28,25 +38,6 @@ export const translations: typeof enTranslations = {
       loadingText: "Carregando…",
     },
     emptyState: "Esta pasta está vazia",
-    folderNames: {
-      memories: "Memórias",
-      documents: "Documentos",
-      threads: "Conversas",
-      skills: "Habilidades",
-      tasks: "Tarefas",
-      uploads: "Arquivos enviados",
-      searches: "Buscas",
-      gens: "Mídia gerada",
-      favorites: "Favoritos",
-      inbox: "Caixa de entrada",
-      projects: "Projetos",
-      knowledge: "Conhecimento",
-      journal: "Diário",
-      templates: "Modelos",
-      identity: "Identidade",
-      expertise: "Áreas de especialidade",
-      context: "Contexto",
-    },
     response: {
       coverage: { content: "Lido nesta conversa" },
       path: { content: "Caminho" },
@@ -57,6 +48,7 @@ export const translations: typeof enTranslations = {
         size: { text: "Tamanho" },
         updatedAt: { content: "Atualizado em" },
         lastChange: { content: "Última alteração por" },
+        excerpt: { content: "Trecho" },
         pinned: { text: "Fixado" },
         pinFits: { text: "Cabe no prompt" },
       },

@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  upload: {
+    title: "फ़ाइल अपलोड करें",
+    description: "अपने डिवाइस की फ़ाइल किसी फ़ोल्डर में रखें।",
+    folder: "फ़ोल्डर",
+    file: "फ़ाइल",
+    tooLarge: "तय सीमा से बड़ी",
+  },
   post: {
     title: "फ़ाइल लिखें",
     titleShort: "फ़ाइल लिखें",

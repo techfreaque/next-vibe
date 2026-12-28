@@ -4,7 +4,13 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "next-vibe/ui/components/dropdown-menu";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
 import { Shield } from "next-vibe/ui/components/icons/Shield";
 import { ShieldPlus } from "next-vibe/ui/components/icons/ShieldPlus";
@@ -28,10 +34,22 @@ const NEXT_MODE: Record<CortexProtectionModeValue, CortexProtectionModeValue> =
     [CortexProtectionMode.BLOCK]: CortexProtectionMode.NONE,
   };
 
+const MODES = [
+  CortexProtectionMode.NONE,
+  CortexProtectionMode.CONFIRM,
+  CortexProtectionMode.BLOCK,
+] as const;
+
+const MODE_ICONS = {
+  [CortexProtectionMode.NONE]: Shield,
+  [CortexProtectionMode.CONFIRM]: ShieldPlus,
+  [CortexProtectionMode.BLOCK]: Lock,
+};
+
 interface CortexProtectionControlProps {
   path: string;
   initialMode?: CortexProtectionModeValue;
-  /** Compact single-button cycle (for list rows) vs full 3-mode selector (for file/folder header). */
+  /** Compact single-button cycle (for list rows) vs a menu of all three (for the file and folder view). */
   compact?: boolean;
   locale: CountryLanguage;
   user: JwtPayloadType;
@@ -120,11 +138,9 @@ export function CortexProtectionControl({
           void updateMode(NEXT_MODE[mode]);
         }}
         className={`h-7 px-2 gap-1 text-xs ${
-          isBlocked
-            ? "text-destructive hover:text-destructive bg-destructive/10"
-            : isConfirm
-              ? "text-amber-600 hover:text-amber-600 bg-amber-500/10"
-              : "text-muted-foreground hover:text-foreground"
+          isBlocked || isConfirm
+            ? "bg-muted text-foreground"
+            : "text-muted-foreground hover:text-foreground"
         }`}
       >
         {isBlocked ? (
@@ -141,51 +157,43 @@ export function CortexProtectionControl({
     );
   }
 
+  const Shown = MODE_ICONS[mode];
   return (
-    <Div
-      className="inline-flex items-center rounded-md border border-border/60 bg-muted/20 p-0.5 gap-0.5"
-      data-testid="cortex-protection-selector"
-      data-protection-mode={mode}
-    >
-      {(
-        [
-          CortexProtectionMode.NONE,
-          CortexProtectionMode.CONFIRM,
-          CortexProtectionMode.BLOCK,
-        ] as const
-      ).map((option) => {
-        const active = mode === option;
-        return (
-          <Button
-            key={option}
-            type="button"
-            variant={active ? "secondary" : "ghost"}
-            size="sm"
-            disabled={saving}
-            data-testid={`cortex-protection-option-${option}`}
-            onClick={() => {
-              void updateMode(option);
-            }}
-            className={`h-6 px-2 text-xs gap-1 ${
-              active && option === CortexProtectionMode.BLOCK
-                ? "bg-destructive/15 text-destructive hover:bg-destructive/20"
-                : active && option === CortexProtectionMode.CONFIRM
-                  ? "bg-amber-500/15 text-amber-600 hover:bg-amber-500/20"
-                  : ""
-            }`}
-          >
-            {option === CortexProtectionMode.BLOCK ? (
-              <Lock className="h-3 w-3" />
-            ) : option === CortexProtectionMode.CONFIRM ? (
-              <ShieldPlus className="h-3 w-3" />
-            ) : (
-              <Shield className="h-3 w-3" />
-            )}
-            <Span>{labelForMode(option)}</Span>
-          </Button>
-        );
-      })}
-    </Div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={saving}
+          title={t("protection.title")}
+          data-testid="cortex-protection-selector"
+          data-protection-mode={mode}
+          className="h-8 gap-1.5 px-2.5 text-xs font-normal"
+        >
+          <Shown className="h-3.5 w-3.5 text-muted-foreground" />
+          {labelForMode(mode)}
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {MODES.map((option) => {
+          const Icon = MODE_ICONS[option];
+          return (
+            <DropdownMenuCheckboxItem
+              key={option}
+              checked={mode === option}
+              data-testid={`cortex-protection-option-${option}`}
+              onCheckedChange={() => void updateMode(option)}
+              className="gap-2"
+            >
+              <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+              {labelForMode(option)}
+            </DropdownMenuCheckboxItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

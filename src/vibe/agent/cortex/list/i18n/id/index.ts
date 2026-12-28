@@ -1,6 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  overview: {
+    title: "Ringkasan memori",
+    description:
+      "Yang diketahui tentang seseorang, menurut topik, dan file yang terakhir dipakai.",
+    topics: "Topik",
+    recent: "Dokumen terbaru",
+    guarded: "Dilindungi",
+    documents: "Dokumen",
+    paths: "Semua file",
+  },
   get: {
     title: "Lihat isi folder",
     titleShort: "Lihat berkas",
@@ -28,25 +38,6 @@ export const translations: typeof enTranslations = {
       loadingText: "Memuat…",
     },
     emptyState: "Folder ini kosong",
-    folderNames: {
-      memories: "Memori",
-      documents: "Dokumen",
-      threads: "Percakapan",
-      skills: "Skill",
-      tasks: "Tugas",
-      uploads: "Unggahan",
-      searches: "Pencarian",
-      gens: "Media hasil generasi",
-      favorites: "Favorit",
-      inbox: "Kotak masuk",
-      projects: "Proyek",
-      knowledge: "Pengetahuan",
-      journal: "Jurnal",
-      templates: "Templat",
-      identity: "Identitas",
-      expertise: "Keahlian",
-      context: "Konteks",
-    },
     response: {
       coverage: { content: "Dibaca di percakapan ini" },
       path: { content: "Jalur" },
@@ -57,6 +48,7 @@ export const translations: typeof enTranslations = {
         size: { text: "Ukuran" },
         updatedAt: { content: "Diperbarui" },
         lastChange: { content: "Terakhir diubah oleh" },
+        excerpt: { content: "Cuplikan" },
         pinned: { text: "Disematkan" },
         pinFits: { text: "Muat di prompt" },
       },

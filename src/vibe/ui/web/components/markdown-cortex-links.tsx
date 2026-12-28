@@ -1,5 +1,6 @@
 "use client";
 
+import { useFileOpener } from "next-vibe/agent/cortex/_shared/file-opener";
 import { useCortexViewerOrigin } from "next-vibe/agent/cortex/_shared/use-viewer-origin";
 import { cortexViewerHref } from "next-vibe/agent/cortex/_shared/viewer-link";
 import definitions, {
@@ -11,7 +12,7 @@ import { useTranslation } from "next-vibe/core/i18n/core/client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { ExternalLink } from "next-vibe/ui/components/link";
+import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import {
   useOptionalWidgetLogger,
   useOptionalWidgetUser,
@@ -282,6 +283,7 @@ export function CortexMarkdownLink({
   const results = useContext(CortexResultsContext);
   const { locale } = useTranslation();
   const pathname = useCortexViewerOrigin();
+  const opener = useFileOpener();
   const { t } = scopedTranslation.scopedT(locale);
   const result = results?.get(path);
   const className = "break-all text-primary underline underline-offset-2";
@@ -301,9 +303,22 @@ export function CortexMarkdownLink({
   if (results === null) {
     return <span className={className}>{children}</span>;
   }
+  const target = result?.resolvedPath ?? path;
+  const href = cortexViewerHref(locale, target, pathname);
+  if (opener) {
+    return (
+      <Link
+        href={href}
+        onNavigate={() => opener.open(target)}
+        className={className}
+      >
+        {children}
+      </Link>
+    );
+  }
   return (
     <ExternalLink
-      href={cortexViewerHref(locale, result?.resolvedPath ?? path, pathname)}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className={className}

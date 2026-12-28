@@ -41,37 +41,3 @@ export const CORTEX_PREVIEWED_ALIASES: readonly string[] = [
 ];
 export const CORTEX_PIN_ALIAS = "cortex-pin";
 export const CORTEX_RULES_ALIAS = "cortex-rules";
-
-/**
- * Folder-type icon mapping for dynamicIcon on cortex endpoint definitions.
- * Maps mount path prefixes to their specific IconKey.
- */
-export const CORTEX_FOLDER_ICONS = {
-  memories: "brain",
-  documents: "file-text",
-  threads: "message-square",
-  skills: "zap",
-  tasks: "square-check",
-} as const;
-
-/**
- * Resolve the icon for a cortex path based on its mount prefix.
- * Used by dynamicIcon on cortex definitions.
- * Returns undefined for unknown paths (falls back to definition's static icon).
- */
-export function resolveCortexIcon(
-  path: string | undefined,
-): (typeof CORTEX_FOLDER_ICONS)[keyof typeof CORTEX_FOLDER_ICONS] | undefined {
-  if (!path) {
-    return undefined;
-  }
-  const segment = path.replace(/^\//, "").split("/")[0];
-  if (!segment) {
-    return undefined;
-  }
-  const icons: Record<
-    string,
-    (typeof CORTEX_FOLDER_ICONS)[keyof typeof CORTEX_FOLDER_ICONS] | undefined
-  > = CORTEX_FOLDER_ICONS;
-  return icons[segment];
-}

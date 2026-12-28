@@ -1,6 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  overview: {
+    title: "याददाश्त एक नज़र में",
+    description:
+      "किसी व्यक्ति के बारे में विषय के हिसाब से क्या पता है, और हाल में इस्तेमाल हुई फ़ाइलें।",
+    topics: "विषय",
+    recent: "हाल के डॉक्यूमेंट",
+    guarded: "सुरक्षित",
+    documents: "डॉक्यूमेंट",
+    paths: "सभी फ़ाइलें",
+  },
   get: {
     title: "फ़ोल्डर देखें",
     titleShort: "फ़ाइलें देखें",
@@ -28,25 +38,6 @@ export const translations: typeof enTranslations = {
       loadingText: "लोड हो रहा है...",
     },
     emptyState: "यह फ़ोल्डर खाली है",
-    folderNames: {
-      memories: "मेमोरी",
-      documents: "डॉक्यूमेंट",
-      threads: "थ्रेड",
-      skills: "स्किल",
-      tasks: "टास्क",
-      uploads: "अपलोड",
-      searches: "सर्च",
-      gens: "जनरेट किया मीडिया",
-      favorites: "पसंदीदा",
-      inbox: "इनबॉक्स",
-      projects: "प्रोजेक्ट",
-      knowledge: "नॉलेज",
-      journal: "जर्नल",
-      templates: "टेम्पलेट",
-      identity: "पहचान",
-      expertise: "विशेषज्ञता",
-      context: "संदर्भ",
-    },
     response: {
       coverage: { content: "इस बातचीत में पढ़ा गया" },
       path: { content: "पाथ" },
@@ -57,6 +48,7 @@ export const translations: typeof enTranslations = {
         size: { text: "साइज़" },
         updatedAt: { content: "अपडेट हुआ" },
         lastChange: { content: "आखिरी बदलाव किसने किया" },
+        excerpt: { content: "अंश" },
         pinned: { text: "पिन किया गया" },
         pinFits: { text: "प्रॉम्प्ट में पूरा आता है" },
       },
