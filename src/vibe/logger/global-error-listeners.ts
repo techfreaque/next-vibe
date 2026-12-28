@@ -112,6 +112,7 @@ import {
   isGoogleTranslateShortRejection,
   scriptProxyFromFrame,
   serverRenderErrorEvidence,
+  WEBKIT_USER_SCRIPT_SCHEME,
   X_IOS_CONFIG_INJECTOR,
 } from "./error-source";
 import {
@@ -631,7 +632,9 @@ function recordExtensionException(
   if (
     attributed.errorSource !== "browser-extension" ||
     !attributed.extensionOrigin ||
-    (filename && !filename.startsWith(`${attributed.extensionOrigin}/`)) ||
+    (filename &&
+      attributed.extensionScheme !== WEBKIT_USER_SCRIPT_SCHEME &&
+      !filename.startsWith(`${attributed.extensionOrigin}/`)) ||
     !isExtensionOnlyExceptionStack(stack)
   ) {
     return false;
