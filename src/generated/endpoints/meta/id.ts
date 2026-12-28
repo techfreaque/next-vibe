@@ -53761,7 +53761,7 @@ const chunk5: EndpointMeta[] = [
     title: "Arahkan agen coding",
     titleShort: "Arahkan agen",
     description:
-      "Kirim arahan ke agen yang sedang berjalan. Codex dan Antigravity menerimanya pada giliran saat ini. Claude Code mengantrekannya untuk sesi berikutnya dengan nama yang sama.",
+      "Kirim arahan ke agen yang sedang berjalan. Codex dan Antigravity menerimanya saat giliran berlangsung. Jika tidak ada giliran yang bisa menerimanya, dan selalu untuk Claude Code, arahan menunggu proses berikutnya dengan nama itu.",
     icon: "send",
     category: "ai",
     subCategory: "Tools",

@@ -53911,7 +53911,7 @@ const chunk5: EndpointMeta[] = [
     title: "Guider un agent de code",
     titleShort: "Guider l'agent",
     description:
-      "Donnez une consigne à un agent actif. Codex et Antigravity la reçoivent pendant le tour. Claude Code la reprend au prochain lancement sous le même nom.",
+      "Envoyez une consigne à un agent en cours. Codex et Antigravity la reçoivent pendant le tour. Si aucun tour ne peut la prendre, et toujours avec Claude Code, elle attend le prochain lancement sous ce nom.",
     icon: "send",
     category: "ai",
     subCategory: "Tools",

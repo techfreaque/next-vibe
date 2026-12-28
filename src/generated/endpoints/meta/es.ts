@@ -53845,7 +53845,7 @@ const chunk5: EndpointMeta[] = [
     title: "Dirigir agente de programación",
     titleShort: "Dirigir agente",
     description:
-      "Envía instrucciones a un agente activo. Codex y Antigravity las reciben en el turno actual. Claude Code las recoge la próxima vez que inicies un turno con ese nombre.",
+      "Envía indicaciones a un agente en marcha. Codex y Antigravity las reciben durante el turno. Si ningún turno puede recibirlas, y siempre con Claude Code, esperan a la próxima ejecución con ese nombre.",
     icon: "send",
     category: "ai",
     subCategory: "Tools",

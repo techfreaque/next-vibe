@@ -53814,7 +53814,7 @@ const chunk5: EndpointMeta[] = [
     title: "Coding-Agent steuern",
     titleShort: "Agent steuern",
     description:
-      "Gib einem laufenden Agenten neue Anweisungen. Codex und Antigravity erhalten sie sofort. Claude Code übernimmt sie beim nächsten Lauf unter demselben Namen.",
+      "Gib einem laufenden Agenten Anweisungen. Codex und Antigravity erhalten sie noch im laufenden Durchgang. Kann gerade kein Durchgang sie annehmen, und bei Claude Code immer, warten sie auf den nächsten Start unter diesem Namen.",
     icon: "send",
     category: "ai",
     subCategory: "Tools",

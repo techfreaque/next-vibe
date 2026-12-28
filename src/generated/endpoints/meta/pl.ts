@@ -53741,7 +53741,7 @@ const chunk5: EndpointMeta[] = [
     title: "Pokieruj agentem kodowania",
     titleShort: "Pokieruj agentem",
     description:
-      "Wyślij wskazówki do działającego agenta. Codex i Antigravity odbiorą je w trakcie tury. Claude Code odczyta je przy następnym uruchomieniu pod tą samą nazwą.",
+      "Przekaż wskazówki działającemu agentowi. Codex i Antigravity dostaną je w trakcie tury. Gdy żadna tura nie może ich przyjąć, a w Claude Code zawsze, poczekają na następne uruchomienie pod tą nazwą.",
     icon: "send",
     category: "ai",
     subCategory: "Tools",

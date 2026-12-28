@@ -53716,7 +53716,7 @@ const chunk5: EndpointMeta[] = [
     title: "Steer Coding Agent",
     titleShort: "Steer Agent",
     description:
-      "Send guidance to a running agent. Codex and Antigravity receive it during the turn. Claude Code queues it for the next run of that name.",
+      "Send guidance to a running agent. Codex and Antigravity receive it during the turn. If no turn can take it, and always for Claude Code, it waits for the next run of that name.",
     icon: "send",
     category: "ai",
     subCategory: "Tools",

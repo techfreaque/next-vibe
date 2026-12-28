@@ -53758,7 +53758,7 @@ const chunk5: EndpointMeta[] = [
     title: "Usmerniť programátorského agenta",
     titleShort: "Usmerniť agenta",
     description:
-      "Pošli pokyn bežiacemu agentovi. Codex a Antigravity ho dostanú počas kola. Claude Code ho prevezme pri ďalšom spustení pod rovnakým názvom.",
+      "Pošlite pokyny bežiacemu agentovi. Codex a Antigravity ich dostanú ešte počas behu. Ak ich práve žiadny beh nemôže prijať, a pri Claude Code vždy, počkajú na ďalšie spustenie s týmto menom.",
     icon: "send",
     category: "ai",
     subCategory: "Tools",
