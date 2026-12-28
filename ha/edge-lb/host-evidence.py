@@ -341,6 +341,8 @@ OPERATOR_QUERY_MISTAKES = {
     "22P02": "wrong type",
     "22007": "wrong type",
     "22023": "wrong type",
+    "2201B": "invalid regular expression",
+    "2203C": "JSON object required",
 }
 PG_DIAGNOSTIC_DETAILS = (
     ("canceling statement due to statement timeout", "statement-timeout"),

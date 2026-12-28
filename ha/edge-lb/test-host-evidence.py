@@ -679,6 +679,10 @@ class Evidence(unittest.TestCase):
             line(9, "psql", "42601", 'syntax error at or near "fro"'),
             line(10, "ops-query", "42725", "operator is not unique: unknown - unknown at character 8"),
             line(11, "ops-query", "42P10", "SELECT DISTINCT ON expressions must match initial ORDER BY expressions"),
+            line(12, "ops-query", "2201B", "invalid regular expression: parentheses not balanced"),
+            line(13, "ops-query", "2203C", "jsonpath item method .keyvalue() can only be applied to an object"),
+            line(14, "vibe-app", "2201B", "invalid regular expression: parentheses not balanced"),
+            line(15, "vibe-app", "2203C", "jsonpath item method .keyvalue() can only be applied to an object"),
         ))
         result = subprocess.CompletedProcess([], 0, "", log)
         with tempfile.TemporaryDirectory() as tmp:
@@ -694,13 +698,15 @@ class Evidence(unittest.TestCase):
                 sorted((r["postgresApplication"], r["postgresSqlstate"]) for r in receipts),
                 [
                     ("ops-query", "25006"), ("ops-query", "42501"), ("ops-query", "55P03"),
-                    ("ops-query", "57014"), ("psql", "42601"), ("vibe-app", "42703"),
+                    ("ops-query", "57014"), ("psql", "42601"), ("vibe-app", "2201B"),
+                    ("vibe-app", "2203C"), ("vibe-app", "42703"),
                 ],
             )
             with patch("sys.stdout", new_callable=io.StringIO) as out:
                 host.print_operator_queries(evidence)
             self.assertEqual(out.getvalue(), (
-                "2026-12-28 1 ambiguous function or operator\n2026-12-28 1 other mistake in the query\n"
+                "2026-12-28 1 JSON object required\n2026-12-28 1 ambiguous function or operator\n"
+                "2026-12-28 1 invalid regular expression\n2026-12-28 1 other mistake in the query\n"
                 "2026-12-28 1 syntax\n2026-12-28 2 unknown column\n"
             ))
 
