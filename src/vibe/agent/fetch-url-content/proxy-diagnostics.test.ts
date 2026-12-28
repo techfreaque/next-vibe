@@ -1,4 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, mock, setSystemTime, spyOn } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  setSystemTime,
+  spyOn,
+} from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { VibeMode } from "next-vibe/env/env-util";
@@ -24,7 +33,6 @@ import {
   shouldRetryScrapeMode,
 } from "./repository";
 import { takeFetchUrlTurnTiming } from "./turn-timing-evidence";
-
 
 const originalMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
 const originalPrimary = agentEnv.SCRAPPEY_API_KEY;
@@ -61,123 +69,164 @@ function proxyResponse(makeResponse: () => Response): typeof fetch {
 it.each([
   { mode: VibeMode.AGENT, reason: "instance-mode" },
   { mode: VibeMode.CLOUD, reason: "no-render-provider" },
-])("attributes a direct browser challenge in $mode mode", async ({ mode, reason }) => {
-  coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
-  if (mode === VibeMode.CLOUD) {
-    agentEnv.SCRAPPEY_API_KEY = undefined;
-  }
-  const service = FetchUrlContentRepository.getFetchUrlService();
-  const fetchUrl = service.fetchUrl.bind(service);
-  const fixture = Object.assign(
-    async (input: RequestInfo | URL) =>
-      String(input).endsWith("/robots.txt")
-        ? new Response(null, { status: 404 })
-        : new Response("<html><title>Just a moment...</title></html>", {
-            headers: { "content-type": "text/html" },
-          }),
-    { preconnect: fetch.preconnect },
-  );
-  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
-  const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
-    fetchUrl(url, fixture),
-  );
-  const logger = createEndpointLogger(false, "en-US");
-  const error = spyOn(logger, "error").mockImplementation(() => undefined);
-  const { t } = scopedTranslation.scopedT("en-US");
-  try {
-    const result = await FetchUrlContentRepository.fetchUrl(
-      `https://example.test/${crypto.randomUUID()}`,
-      undefined,
-      logger,
-      t,
-      rootlessToolExecutionContext(),
-    );
-    expect(result).toMatchObject({
-      success: true,
-      isErrorResponse: true,
-      data: { message: t("get.errors.target.browserVerification"), content: "" },
-    });
-    expect(error).toHaveBeenCalledWith(
-      "Fetch URL error",
-      expect.objectContaining({
-        provider: "direct",
-        directOnlyReason: reason,
-        attemptCount: 0,
-        failureStage: "direct-fetch",
-        failureKind: "bot-challenge",
-        targetStatusCode: 200,
-      }),
-    );
-  } finally {
-    scrape.mockRestore();
-    list.mockRestore();
-  }
-});
-
-it.each([true, false])("explains a verified target challenge after a browser timeout only with direct corroboration (%s)", async (directConfirmed) => {
-  const service = FetchUrlContentRepository.getFetchUrlService();
-  const scrape = spyOn(service, "fetchUrl").mockResolvedValue({
-    ok: false,
-    error: "The scraper returned a verification page",
-    failureStage: "proxy-result",
-    proxyBodyRead: "complete",
-    upstreamStatus: 200,
-    targetStatusCode: 200,
-    solutionVerified: true,
-    challengeMarker: "human-verification",
-    scraperAttempts: [
-      {
-        mode: "browser", ok: false, startedAt: "2026-12-01T22:00:00Z",
-        elapsedMs: 2000, deadlineMs: 2000, deadlineFired: true,
-        failureStage: "proxy-headers",
-      },
-      {
-        mode: "request", ok: false, startedAt: "2026-12-01T22:00:02Z",
-        elapsedMs: 50, deadlineMs: 2000, deadlineFired: false,
-        failureStage: "proxy-result", solutionVerified: true,
-        challengeMarker: "human-verification", upstreamStatus: 200,
-        targetStatusCode: 200,
-      },
-    ],
-    ...(directConfirmed && { directLane: {
-      outcome: "bot-challenge" as const,
-      challengeMarker: "human-verification" as const,
-      status: 200,
-      robotsStatus: 404,
-      phase: "target-body" as const,
-      elapsedMs: 20,
-      deadlineMs: 2000,
-    } }),
-  });
-  const logger = createEndpointLogger(false, "en-US");
-  const error = spyOn(logger, "error").mockImplementation(() => undefined);
-  const { t } = scopedTranslation.scopedT("en-US");
-  try {
-    const result = await FetchUrlContentRepository.fetchUrl(
-      "https://example.test/fixture-verification", undefined, logger, t,
-      rootlessToolExecutionContext(),
-    );
-    if (directConfirmed) {
-      expect(result).toMatchObject({
-        success: true, isErrorResponse: true,
-        data: { message: t("get.errors.target.browserVerification"), content: "" },
-      });
-      expect(error).toHaveBeenCalledWith("Fetch URL error", expect.objectContaining({
-        failureStage: "target-verification",
-        failureKind: "browser-verification",
-        phases: expect.arrayContaining([expect.objectContaining({ mode: "browser", deadlineFired: true })]),
-      }));
-    } else {
-      expect(result).toMatchObject({
-        success: true, isErrorResponse: true, data: { statusCode: 502 },
-      });
-      expect(error).toHaveBeenCalledWith("Fetch URL error", expect.objectContaining({ failureStage: "proxy-result" }));
+])(
+  "attributes a direct browser challenge in $mode mode",
+  async ({ mode, reason }) => {
+    coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
+    if (mode === VibeMode.CLOUD) {
+      agentEnv.SCRAPPEY_API_KEY = undefined;
     }
-  } finally {
-    scrape.mockRestore();
-    error.mockRestore();
-  }
-});
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const fixture = Object.assign(
+      async (input: RequestInfo | URL) =>
+        String(input).endsWith("/robots.txt")
+          ? new Response(null, { status: 404 })
+          : new Response("<html><title>Just a moment...</title></html>", {
+              headers: { "content-type": "text/html" },
+            }),
+      { preconnect: fetch.preconnect },
+    );
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
+      fetchUrl(url, fixture),
+    );
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        `https://example.test/${crypto.randomUUID()}`,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: {
+          message: t("get.errors.target.browserVerification"),
+          content: "",
+        },
+      });
+      expect(error).toHaveBeenCalledWith(
+        "Fetch URL error",
+        expect.objectContaining({
+          provider: "direct",
+          directOnlyReason: reason,
+          attemptCount: 0,
+          failureStage: "direct-fetch",
+          failureKind: "bot-challenge",
+          targetStatusCode: 200,
+        }),
+      );
+    } finally {
+      scrape.mockRestore();
+      list.mockRestore();
+    }
+  },
+);
+
+it.each([true, false])(
+  "explains a verified target challenge after a browser timeout only with direct corroboration (%s)",
+  async (directConfirmed) => {
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const scrape = spyOn(service, "fetchUrl").mockResolvedValue({
+      ok: false,
+      error: "The scraper returned a verification page",
+      failureStage: "proxy-result",
+      proxyBodyRead: "complete",
+      upstreamStatus: 200,
+      targetStatusCode: 200,
+      solutionVerified: true,
+      challengeMarker: "human-verification",
+      scraperAttempts: [
+        {
+          mode: "browser",
+          ok: false,
+          startedAt: "2026-12-01T22:00:00Z",
+          elapsedMs: 2000,
+          deadlineMs: 2000,
+          deadlineFired: true,
+          failureStage: "proxy-headers",
+        },
+        {
+          mode: "request",
+          ok: false,
+          startedAt: "2026-12-01T22:00:02Z",
+          elapsedMs: 50,
+          deadlineMs: 2000,
+          deadlineFired: false,
+          failureStage: "proxy-result",
+          solutionVerified: true,
+          challengeMarker: "human-verification",
+          upstreamStatus: 200,
+          targetStatusCode: 200,
+        },
+      ],
+      ...(directConfirmed && {
+        directLane: {
+          outcome: "bot-challenge" as const,
+          challengeMarker: "human-verification" as const,
+          status: 200,
+          robotsStatus: 404,
+          phase: "target-body" as const,
+          elapsedMs: 20,
+          deadlineMs: 2000,
+        },
+      }),
+    });
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        "https://example.test/fixture-verification",
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      if (directConfirmed) {
+        expect(result).toMatchObject({
+          success: true,
+          isErrorResponse: true,
+          data: {
+            message: t("get.errors.target.browserVerification"),
+            content: "",
+          },
+        });
+        expect(error).toHaveBeenCalledWith(
+          "Fetch URL error",
+          expect.objectContaining({
+            failureStage: "target-verification",
+            failureKind: "browser-verification",
+            phases: expect.arrayContaining([
+              expect.objectContaining({ mode: "browser", deadlineFired: true }),
+            ]),
+          }),
+        );
+      } else {
+        expect(result).toMatchObject({
+          success: true,
+          isErrorResponse: true,
+          data: { statusCode: 502 },
+        });
+        expect(error).toHaveBeenCalledWith(
+          "Fetch URL error",
+          expect.objectContaining({ failureStage: "proxy-result" }),
+        );
+      }
+    } finally {
+      scrape.mockRestore();
+      error.mockRestore();
+    }
+  },
+);
 
 it("reports an empty direct 200 as an origin response and retains the error", async () => {
   coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
@@ -190,7 +239,10 @@ it("reports an empty direct 200 as an origin response and retains the error", as
         : new Response(null, { headers: { "content-type": "text/html" } }),
     { preconnect: fetch.preconnect },
   );
-  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+  const list = spyOn(
+    getStorageAdapter(),
+    "listFilesByThread",
+  ).mockResolvedValue([]);
   const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
     fetchUrl(url, fixture),
   );
@@ -251,69 +303,105 @@ it.each([
   { mode: VibeMode.AGENT, host: "example.test", reset: false },
   { mode: VibeMode.CLOUD, host: "raw.githubusercontent.com", reset: false },
   { mode: VibeMode.AGENT, host: "example.test", reset: true },
-])("counts no supplier recovery when the direct lane was planned ($mode, reset $reset)", async ({ mode, host, reset }) => {
-  coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
-  const service = FetchUrlContentRepository.getFetchUrlService();
-  const fetchUrl = service.fetchUrl.bind(service);
-  const url = `https://${host}/fixture/${crypto.randomUUID()}`;
-  const calls: string[] = [];
-  const fixture = Object.assign(
-    async (input: RequestInfo | URL) => {
-      const target = String(input);
-      calls.push(target);
-      if (target === url && reset && calls.length === 2) {
-        return Promise.reject(Object.assign(new Error("Fixture reset"), { code: "ECONNRESET" }));
+])(
+  "counts no supplier recovery when the direct lane was planned ($mode, reset $reset)",
+  async ({ mode, host, reset }) => {
+    coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const url = `https://${host}/fixture/${crypto.randomUUID()}`;
+    const calls: string[] = [];
+    const fixture = Object.assign(
+      async (input: RequestInfo | URL) => {
+        const target = String(input);
+        calls.push(target);
+        if (target === url && reset && calls.length === 2) {
+          return Promise.reject(
+            Object.assign(new Error("Fixture reset"), { code: "ECONNRESET" }),
+          );
+        }
+        return target.endsWith("/robots.txt")
+          ? new Response(null, { status: 404 })
+          : new Response("Fixture page", {
+              headers: { "content-type": "text/plain" },
+            });
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
+      fetchUrl(target, fixture),
+    );
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const upload = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(
+      () => Promise.reject(new Error("Fixture cache disabled")),
+    );
+    const logger = createEndpointLogger(false, "en-US");
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      expect(
+        await FetchUrlContentRepository.fetchUrl(
+          url,
+          undefined,
+          logger,
+          t,
+          rootlessToolExecutionContext(),
+        ),
+      ).toMatchObject({
+        success: true,
+        data: { statusCode: 200, content: "Fixture page" },
+      });
+      expect(calls).toEqual([
+        `https://${host}/robots.txt`,
+        url,
+        ...(reset ? [url] : []),
+      ]);
+      if (reset) {
+        expect(error).toHaveBeenCalledWith(
+          "Fetch URL direct request reset before headers",
+          expect.objectContaining({
+            recovered: true,
+            transportCode: "ECONNRESET",
+          }),
+        );
+      } else {
+        expect(error).not.toHaveBeenCalled();
       }
-      return target.endsWith("/robots.txt")
-        ? new Response(null, { status: 404 })
-        : new Response("Fixture page", { headers: { "content-type": "text/plain" } });
-    },
-    { preconnect: fetch.preconnect },
-  );
-  const scrape = spyOn(service, "fetchUrl").mockImplementation((target) => fetchUrl(target, fixture));
-  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
-  const upload = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(() =>
-    Promise.reject(new Error("Fixture cache disabled")),
-  );
-  const logger = createEndpointLogger(false, "en-US");
-  const info = spyOn(logger, "info").mockImplementation(() => undefined);
-  const error = spyOn(logger, "error").mockImplementation(() => undefined);
-  const { t } = scopedTranslation.scopedT("en-US");
-  try {
-    expect(await FetchUrlContentRepository.fetchUrl(
-      url, undefined, logger, t, rootlessToolExecutionContext(),
-    )).toMatchObject({ success: true, data: { statusCode: 200, content: "Fixture page" } });
-    expect(calls).toEqual([`https://${host}/robots.txt`, url, ...(reset ? [url] : [])]);
-    if (reset) {
-      expect(error).toHaveBeenCalledWith(
-        "Fetch URL direct request reset before headers",
-        expect.objectContaining({ recovered: true, transportCode: "ECONNRESET" }),
+      expect(info).not.toHaveBeenCalledWith(
+        OperationalOutcome.FETCH_DIRECT,
+        expect.anything(),
       );
-    } else {
-      expect(error).not.toHaveBeenCalled();
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+      upload.mockRestore();
+      list.mockRestore();
+      scrape.mockRestore();
     }
-    expect(info).not.toHaveBeenCalledWith(OperationalOutcome.FETCH_DIRECT, expect.anything());
-  } finally {
-    info.mockRestore();
-    error.mockRestore();
-    upload.mockRestore();
-    list.mockRestore();
-    scrape.mockRestore();
-  }
-});
+  },
+);
 
 it.each([404, 410])(
   "takes a static file host's %s as the answer without a render provider",
   async (status) => {
     coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
     const service = FetchUrlContentRepository.getFetchUrlService();
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const url = `https://raw.githubusercontent.com/example/${crypto.randomUUID()}`;
     const calls: string[] = [];
     const fixture = Object.assign(
       async (input: RequestInfo | URL) => {
         calls.push(String(input));
-        return new Response(null, { status: String(input) === url ? status : 404 });
+        return new Response(null, {
+          status: String(input) === url ? status : 404,
+        });
       },
       { preconnect: fetch.preconnect },
     );
@@ -325,29 +413,44 @@ it.each([404, 410])(
         solutionVerified: true,
         directLane: { outcome: "http-status", status },
       });
-      expect(calls).toEqual(["https://raw.githubusercontent.com/robots.txt", url]);
+      expect(calls).toEqual([
+        "https://raw.githubusercontent.com/robots.txt",
+        url,
+      ]);
     } finally {
       list.mockRestore();
     }
   },
 );
 
-it.each(["robots-disallowed", "robots-unavailable", "deadline", "transport-error"] as const)(
+it.each([
+  "robots-disallowed",
+  "robots-unavailable",
+  "deadline",
+  "transport-error",
+] as const)(
   "keeps a direct-first robots %s out of the render providers",
   async (outcome) => {
     coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
     const service = FetchUrlContentRepository.getFetchUrlService();
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const url = `https://raw.githubusercontent.com/example/${crypto.randomUUID()}`;
     const calls: string[] = [];
     const fixture = Object.assign(
       async (input: RequestInfo | URL) => {
         calls.push(String(input));
         if (outcome === "deadline") {
-          return Promise.reject(new DOMException("Fixture deadline", "TimeoutError"));
+          return Promise.reject(
+            new DOMException("Fixture deadline", "TimeoutError"),
+          );
         }
         if (outcome === "transport-error") {
-          return Promise.reject(Object.assign(new Error("Fixture reset"), { code: "ECONNRESET" }));
+          return Promise.reject(
+            Object.assign(new Error("Fixture reset"), { code: "ECONNRESET" }),
+          );
         }
         if (outcome === "robots-unavailable") {
           return new Response(null, { status: 503 });
@@ -421,121 +524,132 @@ it.each([
     failureKind: "unsupported-content-type",
     messageKey: "get.errors.directUnsupportedContent" as const,
   },
-])("explains $failureKind from direct fetch in $mode mode", async ({
-  mode,
-  robotsStatus,
-  failureKind,
-  contentLength,
-  messageKey,
-}) => {
-  coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
-  const directFirst = mode === VibeMode.CLOUD && failureKind === "unsupported-content-type";
-  if (!directFirst) {
-    agentEnv.SCRAPPEY_API_KEY = undefined;
-  }
-  const service = FetchUrlContentRepository.getFetchUrlService();
-  const fetchUrl = service.fetchUrl.bind(service);
-  const calls: string[] = [];
-  const origin = directFirst ? "https://raw.githubusercontent.com" : "https://example.test";
-  const url = `${origin}/${crypto.randomUUID()}`;
-  const fixture = Object.assign(
-    async (input: RequestInfo | URL) => {
-      calls.push(String(input));
-      if (String(input).endsWith("/robots.txt")) {
-        if (robotsStatus === undefined) {
-          return Promise.reject(new DOMException("Fixture deadline", "TimeoutError"));
+])(
+  "explains $failureKind from direct fetch in $mode mode",
+  async ({ mode, robotsStatus, failureKind, contentLength, messageKey }) => {
+    coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
+    const directFirst =
+      mode === VibeMode.CLOUD && failureKind === "unsupported-content-type";
+    if (!directFirst) {
+      agentEnv.SCRAPPEY_API_KEY = undefined;
+    }
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const calls: string[] = [];
+    const origin = directFirst
+      ? "https://raw.githubusercontent.com"
+      : "https://example.test";
+    const url = `${origin}/${crypto.randomUUID()}`;
+    const fixture = Object.assign(
+      async (input: RequestInfo | URL) => {
+        calls.push(String(input));
+        if (String(input).endsWith("/robots.txt")) {
+          if (robotsStatus === undefined) {
+            return Promise.reject(
+              new DOMException("Fixture deadline", "TimeoutError"),
+            );
+          }
+          return new Response("User-agent: *\nDisallow: /", {
+            headers: { "content-type": "text/plain" },
+            status: robotsStatus,
+          });
         }
-        return new Response("User-agent: *\nDisallow: /", {
-          headers: { "content-type": "text/plain" },
-          status: robotsStatus,
+        return new Response(null, {
+          headers: {
+            "content-type": directFirst ? "image/png" : "application/zip",
+            ...(contentLength === undefined
+              ? {}
+              : { "content-length": String(contentLength) }),
+          },
         });
-      }
-      return new Response(null, {
-        headers: {
-          "content-type": directFirst ? "image/png" : "application/zip",
-          ...(contentLength === undefined
-            ? {}
-            : { "content-length": String(contentLength) }),
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
+      fetchUrl(url, fixture),
+    );
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: {
+          message:
+            messageKey === "get.errors.saveTo.tooLarge"
+              ? t(messageKey, { limit: 50 })
+              : t(messageKey),
+          content: "",
+          fetchedUrl: url,
         },
       });
-    },
-    { preconnect: fetch.preconnect },
-  );
-  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
-  const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
-    fetchUrl(url, fixture),
-  );
-  const logger = createEndpointLogger(false, "en-US");
-  const error = spyOn(logger, "error").mockImplementation(() => undefined);
-  const { t } = scopedTranslation.scopedT("en-US");
-  const info = spyOn(logger, "info").mockImplementation(() => undefined);
-  try {
-    const result = await FetchUrlContentRepository.fetchUrl(
-      url,
-      undefined,
-      logger,
-      t,
-      rootlessToolExecutionContext(),
-    );
-    expect(result).toMatchObject({
-      success: true,
-      isErrorResponse: true,
-      data: {
-        message:
-          messageKey === "get.errors.saveTo.tooLarge"
-            ? t(messageKey, { limit: 50 })
-            : t(messageKey),
-        content: "",
-        fetchedUrl: url,
-      },
-    });
-    expect(calls).toEqual(
-      robotsStatus !== 404
-        ? [`${origin}/robots.txt`]
-        : [`${origin}/robots.txt`, url],
-    );
-    const receipt = expect.objectContaining({
+      expect(calls).toEqual(
+        robotsStatus !== 404
+          ? [`${origin}/robots.txt`]
+          : [`${origin}/robots.txt`, url],
+      );
+      const receipt = expect.objectContaining({
         provider: "direct",
-        directOnlyReason:
-          directFirst
-            ? "unsupported-content-type"
-            : mode === VibeMode.AGENT
-              ? "instance-mode"
-              : "no-render-provider",
+        directOnlyReason: directFirst
+          ? "unsupported-content-type"
+          : mode === VibeMode.AGENT
+            ? "instance-mode"
+            : "no-render-provider",
         directLane: expect.objectContaining({
-          ...(robotsStatus === undefined ? { phase: "robots-request", robotsHeadersReceived: 0 } : { robotsStatus }),
-          ...(contentLength === undefined ? {} : { bodyDeclaredBytes: contentLength }),
+          ...(robotsStatus === undefined
+            ? { phase: "robots-request", robotsHeadersReceived: 0 }
+            : { robotsStatus }),
+          ...(contentLength === undefined
+            ? {}
+            : { bodyDeclaredBytes: contentLength }),
         }),
         failureKind,
         attemptCount: 0,
-    });
-    if (failureKind === "robots-disallowed") {
-      expect(error).not.toHaveBeenCalled();
-      expect(info).toHaveBeenCalledWith(OperationalOutcome.FETCH_ROBOTS_DISALLOWED, receipt);
-    } else if (failureKind === "robots-unavailable") {
-      // A robots.txt 5xx is a full disallow for every lane (RFC 9309).
-      expect(error).not.toHaveBeenCalled();
-      expect(info).toHaveBeenCalledWith(
-        "[Fetch URL] Site returned a refusal",
-        expect.objectContaining({
-          provider: "direct",
-          failureKind: "robots-server-error",
-          directLane: expect.objectContaining({
-            robotsStatus,
-            robotsUnavailableReason: "server-error",
+      });
+      if (failureKind === "robots-disallowed") {
+        expect(error).not.toHaveBeenCalled();
+        expect(info).toHaveBeenCalledWith(
+          OperationalOutcome.FETCH_ROBOTS_DISALLOWED,
+          receipt,
+        );
+      } else if (failureKind === "robots-unavailable") {
+        // A robots.txt 5xx is a full disallow for every lane (RFC 9309).
+        expect(error).not.toHaveBeenCalled();
+        expect(info).toHaveBeenCalledWith(
+          "[Fetch URL] Site returned a refusal",
+          expect.objectContaining({
+            provider: "direct",
+            failureKind: "robots-server-error",
+            directLane: expect.objectContaining({
+              robotsStatus,
+              robotsUnavailableReason: "server-error",
+            }),
           }),
-        }),
-      );
-    } else {
-      expect(error).toHaveBeenCalledWith("Fetch URL error", receipt);
+        );
+      } else {
+        expect(error).toHaveBeenCalledWith("Fetch URL error", receipt);
+      }
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+      scrape.mockRestore();
+      list.mockRestore();
     }
-  } finally {
-    info.mockRestore();
-    error.mockRestore();
-    scrape.mockRestore();
-    list.mockRestore();
-  }
-});
+  },
+);
 
 it.each([
   {
@@ -561,7 +675,10 @@ it.each([
     const toolCallId = `call-${crypto.randomUUID()}`;
     coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
     const service = FetchUrlContentRepository.getFetchUrlService();
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const attempt = {
       ok: false,
       startedAt: "2026-12-19T10:07:21.679Z",
@@ -636,59 +753,69 @@ it.each([
   { mode: VibeMode.AGENT, directOnlyReason: "instance-mode" as const },
   // Hosted: the DNS check before any paid lane (prod mW-EEw416SCSk-3U).
   { mode: VibeMode.CLOUD, directOnlyReason: undefined },
-])("answers an NXDOMAIN direct fetch host as the site's refusal, not a fetch error ($mode)", async ({ mode, directOnlyReason }) => {
-  coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
-  const service = FetchUrlContentRepository.getFetchUrlService();
-  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
-  const scrape = spyOn(service, "fetchUrl").mockResolvedValue({
-    ok: false,
-    error: "Direct fetch could not read the page",
-    failureStage: "direct-fetch",
-    directOnlyReason,
-    directLane: {
-      outcome: "ssrf-refused",
-      refusal: UNKNOWN_HOST_REFUSAL,
-      elapsedMs: 5,
-      deadlineMs: 25_000,
-    },
-  });
-  const logger = createEndpointLogger(false, "en-US");
-  const error = spyOn(logger, "error").mockImplementation(() => undefined);
-  const info = spyOn(logger, "info").mockImplementation(() => undefined);
-  const { t } = scopedTranslation.scopedT("en-US");
-  try {
-    const url = "https://missing.example/page";
-    const result = await FetchUrlContentRepository.fetchUrl(
-      url,
-      undefined,
-      logger,
-      t,
-      rootlessToolExecutionContext(),
-    );
-    expect(result).toMatchObject({
-      success: true,
-      isErrorResponse: true,
-      data: { message: t("get.errors.target.network.dns"), content: "", fetchedUrl: url },
+])(
+  "answers an NXDOMAIN direct fetch host as the site's refusal, not a fetch error ($mode)",
+  async ({ mode, directOnlyReason }) => {
+    coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const scrape = spyOn(service, "fetchUrl").mockResolvedValue({
+      ok: false,
+      error: "Direct fetch could not read the page",
+      failureStage: "direct-fetch",
+      directOnlyReason,
+      directLane: {
+        outcome: "ssrf-refused",
+        refusal: UNKNOWN_HOST_REFUSAL,
+        elapsedMs: 5,
+        deadlineMs: 25_000,
+      },
     });
-    // ENOTFOUND is the authoritative "no such name"; resolver faults
-    // (temporary, error) keep their own outcomes and the error row.
-    expect(error).not.toHaveBeenCalled();
-    expect(info).toHaveBeenCalledWith(
-      "[Fetch URL] Site returned a refusal",
-      expect.objectContaining({
-        provider: "direct",
-        failureStage: "target-network",
-        failureKind: "dns",
-        attemptCount: 0,
-      }),
-    );
-  } finally {
-    info.mockRestore();
-    error.mockRestore();
-    scrape.mockRestore();
-    list.mockRestore();
-  }
-});
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const url = "https://missing.example/page";
+      const result = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: {
+          message: t("get.errors.target.network.dns"),
+          content: "",
+          fetchedUrl: url,
+        },
+      });
+      // ENOTFOUND is the authoritative "no such name"; resolver faults
+      // (temporary, error) keep their own outcomes and the error row.
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "[Fetch URL] Site returned a refusal",
+        expect.objectContaining({
+          provider: "direct",
+          failureStage: "target-network",
+          failureKind: "dns",
+          attemptCount: 0,
+        }),
+      );
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+      scrape.mockRestore();
+      list.mockRestore();
+    }
+  },
+);
 
 it.each([
   {
@@ -718,7 +845,10 @@ it.each([
     const toolCallId = `call-${crypto.randomUUID()}`;
     coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
     const service = FetchUrlContentRepository.getFetchUrlService();
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const attempt = {
       ok: false,
       startedAt: "2026-12-19T12:36:07.228Z",
@@ -750,7 +880,11 @@ it.each([
         deadlineMs: 25_000,
         robotsRequestsStarted: 1,
         robotsHeadersReceived: 0,
-        robotsUrlChecks: { started: 1, completed: 1, lastDnsOutcome: "resolved" },
+        robotsUrlChecks: {
+          started: 1,
+          completed: 1,
+          lastDnsOutcome: "resolved",
+        },
         peerDirectHeadersDuringRobots: 0,
       },
     });
@@ -781,12 +915,18 @@ it.each([
         });
         if (reset) {
           expect(error).toHaveBeenCalledTimes(1);
-          expect(error).toHaveBeenCalledWith("Fetch URL error", expect.objectContaining({
-            failureStage: "direct-fetch",
-            failureKind: "robots-connection-reset",
-            directLane: expect.objectContaining({ robotsHeadersReceived: 0 }),
-          }));
-          expect(info).not.toHaveBeenCalledWith("[Fetch URL] Site returned a refusal", expect.anything());
+          expect(error).toHaveBeenCalledWith(
+            "Fetch URL error",
+            expect.objectContaining({
+              failureStage: "direct-fetch",
+              failureKind: "robots-connection-reset",
+              directLane: expect.objectContaining({ robotsHeadersReceived: 0 }),
+            }),
+          );
+          expect(info).not.toHaveBeenCalledWith(
+            "[Fetch URL] Site returned a refusal",
+            expect.anything(),
+          );
         } else {
           expect(error).not.toHaveBeenCalled();
           expect(info).toHaveBeenCalledWith(
@@ -804,7 +944,10 @@ it.each([
         });
       } else {
         // A supplier error is ours: the error row stays.
-        expect(error).toHaveBeenCalledWith("Fetch URL error", expect.anything());
+        expect(error).toHaveBeenCalledWith(
+          "Fetch URL error",
+          expect.anything(),
+        );
       }
     } finally {
       info.mockRestore();
@@ -823,7 +966,10 @@ it.each([
   async ({ peers, refusal }) => {
     coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
     const service = FetchUrlContentRepository.getFetchUrlService();
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const scrape = spyOn(service, "fetchUrl").mockResolvedValue({
       ok: false,
       error: "Direct fetch could not read the page",
@@ -837,7 +983,11 @@ it.each([
         deadlineMs: 25_000,
         robotsRequestsStarted: 1,
         robotsHeadersReceived: 0,
-        robotsUrlChecks: { started: 1, completed: 1, lastDnsOutcome: "resolved" },
+        robotsUrlChecks: {
+          started: 1,
+          completed: 1,
+          lastDnsOutcome: "resolved",
+        },
         peerDirectHeadersDuringRobots: peers,
       },
     });
@@ -858,7 +1008,11 @@ it.each([
         expect(result).toMatchObject({
           success: true,
           isErrorResponse: true,
-          data: { message: t("get.errors.target.network.timeout"), content: "", fetchedUrl: url },
+          data: {
+            message: t("get.errors.target.network.timeout"),
+            content: "",
+            fetchedUrl: url,
+          },
         });
         expect(error).not.toHaveBeenCalled();
         expect(info).toHaveBeenCalledWith(
@@ -916,7 +1070,10 @@ it("records the phases of a successful AI scrape with no persisted tool message"
       { headers: { "x-request-id": "fixture-supplier-request" } },
     ),
   );
-  const cache = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+  const cache = spyOn(
+    getStorageAdapter(),
+    "listFilesByThread",
+  ).mockResolvedValue([]);
   const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
     fetchUrl(url, fixture),
   );
@@ -926,8 +1083,18 @@ it("records the phases of a successful AI scrape with no persisted tool message"
   context.aiMessageId = crypto.randomUUID();
   const { t } = scopedTranslation.scopedT("en-US");
   try {
-    expect(await FetchUrlContentRepository.fetchUrl(target, undefined, logger, t, context))
-      .toMatchObject({ success: true, data: { statusCode: 200, content: "Fixture page" } });
+    expect(
+      await FetchUrlContentRepository.fetchUrl(
+        target,
+        undefined,
+        logger,
+        t,
+        context,
+      ),
+    ).toMatchObject({
+      success: true,
+      data: { statusCode: 200, content: "Fixture page" },
+    });
     expect(info).toHaveBeenCalledWith(
       "[Fetch URL] AI tool returned page content",
       expect.objectContaining({
@@ -951,7 +1118,9 @@ it("records the phases of a successful AI scrape with no persisted tool message"
       }),
     );
     expect(JSON.stringify(info.mock.calls)).not.toContain(target);
-    expect(JSON.stringify(info.mock.calls)).not.toContain("private-fixture-session");
+    expect(JSON.stringify(info.mock.calls)).not.toContain(
+      "private-fixture-session",
+    );
     expect(JSON.stringify(info.mock.calls)).not.toContain("Fixture page");
   } finally {
     info.mockRestore();
@@ -1021,57 +1190,68 @@ describe("Scrappey proxy failures", () => {
       contentTypeKind: "html",
     },
   ];
-  it.each(accessFixtures)("retains bounded access evidence from a Scrappey 403 $bodyKind response ($reportedReason)", async (fixture) => {
-    const service = FetchUrlContentRepository.getFetchUrlService();
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
-    let scrappeyAttempts = 0;
-    const upstream: typeof fetch = Object.assign(
-      async (input: RequestInfo | URL) => {
-        const target = String(input);
-        if (target.startsWith("https://publisher.scrappey.com/")) {
-          scrappeyAttempts += 1;
-          return new Response(fixture.body, {
-            status: 403,
-            headers: { ...fixture.headers, "x-request-id": "fixture-supplier-request" },
+  it.each(accessFixtures)(
+    "retains bounded access evidence from a Scrappey 403 $bodyKind response ($reportedReason)",
+    async (fixture) => {
+      const service = FetchUrlContentRepository.getFetchUrlService();
+      const list = spyOn(
+        getStorageAdapter(),
+        "listFilesByThread",
+      ).mockResolvedValue([]);
+      let scrappeyAttempts = 0;
+      const upstream: typeof fetch = Object.assign(
+        async (input: RequestInfo | URL) => {
+          const target = String(input);
+          if (target.startsWith("https://publisher.scrappey.com/")) {
+            scrappeyAttempts += 1;
+            return new Response(fixture.body, {
+              status: 403,
+              headers: {
+                ...fixture.headers,
+                "x-request-id": "fixture-supplier-request",
+              },
+            });
+          }
+          return new Response("User-agent: *\nDisallow: /\n", {
+            headers: { "content-type": "text/plain" },
           });
-        }
-        return new Response("User-agent: *\nDisallow: /\n", {
-          headers: { "content-type": "text/plain" },
-        });
-      },
-      { preconnect: fetch.preconnect },
-    );
-    try {
-      const result = await service.fetchUrl(
-        `https://example.test/${crypto.randomUUID()}`,
-        upstream,
+        },
+        { preconnect: fetch.preconnect },
       );
-      expect(result).toMatchObject({
-        ok: false,
-        failureStage: "proxy-status",
-        upstreamStatus: 403,
-        isCallerError: false,
-        directLane: expect.objectContaining({ outcome: "robots-disallowed" }),
-        scraperAttempts: [expect.objectContaining({
-          providerStepEvidence: expect.objectContaining({
-            supplierRequestId: "fixture-supplier-request",
-            supplierAccessRefusal: {
-              bodyKind: fixture.bodyKind,
-              reportedReason: fixture.reportedReason,
-              serverVendor: fixture.serverVendor,
-              hasCfRay: fixture.hasCfRay,
-              contentTypeKind: fixture.contentTypeKind,
-            },
-          }),
-        })],
-      });
-      expect(scrappeyAttempts).toBe(1);
-      expect(JSON.stringify(result)).not.toContain("private-fixture");
-    } finally {
-      service.clearScrappeyAccountHold();
-      list.mockRestore();
-    }
-  });
+      try {
+        const result = await service.fetchUrl(
+          `https://example.test/${crypto.randomUUID()}`,
+          upstream,
+        );
+        expect(result).toMatchObject({
+          ok: false,
+          failureStage: "proxy-status",
+          upstreamStatus: 403,
+          isCallerError: false,
+          directLane: expect.objectContaining({ outcome: "robots-disallowed" }),
+          scraperAttempts: [
+            expect.objectContaining({
+              providerStepEvidence: expect.objectContaining({
+                supplierRequestId: "fixture-supplier-request",
+                supplierAccessRefusal: {
+                  bodyKind: fixture.bodyKind,
+                  reportedReason: fixture.reportedReason,
+                  serverVendor: fixture.serverVendor,
+                  hasCfRay: fixture.hasCfRay,
+                  contentTypeKind: fixture.contentTypeKind,
+                },
+              }),
+            }),
+          ],
+        });
+        expect(scrappeyAttempts).toBe(1);
+        expect(JSON.stringify(result)).not.toContain("private-fixture");
+      } finally {
+        service.clearScrappeyAccountHold();
+        list.mockRestore();
+      }
+    },
+  );
 
   it("recovers via the direct lane when Scrappey returns a supplier HTTP 403 and holds Scrappey probes for the hold window", async () => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
@@ -1108,18 +1288,24 @@ describe("Scrappey proxy failures", () => {
           });
         }
         calls.push("direct");
-        return new Response("<main><p>Recovered directly after supplier 403</p></main>", {
-          headers: { "content-type": "text/html; charset=utf-8" },
-        });
+        return new Response(
+          "<main><p>Recovered directly after supplier 403</p></main>",
+          {
+            headers: { "content-type": "text/html; charset=utf-8" },
+          },
+        );
       },
       { preconnect: fetch.preconnect },
     );
     const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
       fetchUrl(target, fixture),
     );
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
-    const upload = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(() =>
-      Promise.reject(new Error("Fixture cache disabled")),
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const upload = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(
+      () => Promise.reject(new Error("Fixture cache disabled")),
     );
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -1187,7 +1373,13 @@ describe("Scrappey proxy failures", () => {
         fetchMs: expect.any(Number),
         directLaneMs: expect.any(Number),
       });
-      expect(calls).toEqual(["scrappey", "robots", "direct", "robots", "direct"]);
+      expect(calls).toEqual([
+        "scrappey",
+        "robots",
+        "direct",
+        "robots",
+        "direct",
+      ]);
       expect(error).toHaveBeenCalledTimes(1);
       expect(info).toHaveBeenCalledWith(
         OperationalOutcome.FETCH_DIRECT,
@@ -1240,64 +1432,64 @@ describe("Scrappey proxy failures", () => {
     { statusCode: 401, proxyStatus: 200, failureStage: "proxy-result" },
     { statusCode: 403, proxyStatus: 200, failureStage: "proxy-result" },
     { statusCode: 404, proxyStatus: 500, failureStage: "proxy-status" },
-  ])("reuses the verified exact-URL $statusCode lane after browser proxy authentication fails", async ({
-    statusCode,
-    proxyStatus,
-    failureStage,
-  }) => {
-    const service = FetchUrlContentRepository.getFetchUrlService();
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue(
-      [],
-    );
-    const url = `https://example.test/${crypto.randomUUID()}?view=full`;
-    let attempts = 0;
-    const fixture = proxyResponse(() => {
-      attempts++;
-      return attempts === 1
-        ? Response.json(
-            {
-              data: proxyStatus === 200 ? "success" : "error",
-              error: proxyStatus === 200 ? undefined : "CODE-0050",
+  ])(
+    "reuses the verified exact-URL $statusCode lane after browser proxy authentication fails",
+    async ({ statusCode, proxyStatus, failureStage }) => {
+      const service = FetchUrlContentRepository.getFetchUrlService();
+      const list = spyOn(
+        getStorageAdapter(),
+        "listFilesByThread",
+      ).mockResolvedValue([]);
+      const url = `https://example.test/${crypto.randomUUID()}?view=full`;
+      let attempts = 0;
+      const fixture = proxyResponse(() => {
+        attempts++;
+        return attempts === 1
+          ? Response.json(
+              {
+                data: proxyStatus === 200 ? "success" : "error",
+                error: proxyStatus === 200 ? undefined : "CODE-0050",
+                solution: {
+                  currentUrl: url,
+                  response: "<p>Proxy authentication required</p>",
+                  verified: proxyStatus === 200,
+                  statusCode: 407,
+                },
+              },
+              { status: proxyStatus },
+            )
+          : Response.json({
+              data: "success",
               solution: {
                 currentUrl: url,
-                response: "<p>Proxy authentication required</p>",
-                verified: proxyStatus === 200,
-                statusCode: 407,
+                response: "<p>The target refused the request</p>",
+                statusCode,
+                verified: true,
               },
-            },
-            { status: proxyStatus },
-          )
-        : Response.json({
-            data: "success",
-            solution: {
-              currentUrl: url,
-              response: "<p>The target refused the request</p>",
-              statusCode,
-              verified: true,
-            },
-          });
-    });
-    try {
-      expect(await service.fetchUrl(url, fixture)).toMatchObject({
-        ok: false,
-        targetStatusCode: statusCode,
-        requestModePreference: { prior: "absent", saved: true },
-        scraperAttempts: [
-          { mode: "browser", failureStage, targetStatusCode: 407 },
-          { mode: "request", targetStatusCode: statusCode },
-        ],
+            });
       });
-      expect(await service.fetchUrl(url, fixture)).toMatchObject({
-        ok: false,
-        targetStatusCode: statusCode,
-        requestModePreference: { prior: "active", saved: false },
-        scraperAttempts: [{ mode: "request", targetStatusCode: statusCode }],
-      });
-      expect(attempts).toBe(3);
-    } finally {
-      list.mockRestore();
-    }
-  });
+      try {
+        expect(await service.fetchUrl(url, fixture)).toMatchObject({
+          ok: false,
+          targetStatusCode: statusCode,
+          requestModePreference: { prior: "absent", saved: true },
+          scraperAttempts: [
+            { mode: "browser", failureStage, targetStatusCode: 407 },
+            { mode: "request", targetStatusCode: statusCode },
+          ],
+        });
+        expect(await service.fetchUrl(url, fixture)).toMatchObject({
+          ok: false,
+          targetStatusCode: statusCode,
+          requestModePreference: { prior: "active", saved: false },
+          scraperAttempts: [{ mode: "request", targetStatusCode: statusCode }],
+        });
+        expect(attempts).toBe(3);
+      } finally {
+        list.mockRestore();
+      }
+    },
+  );
 
   it.each([
     { statusCode: 401, destination: "same-url", save: true },
@@ -1557,46 +1749,49 @@ describe("Scrappey proxy failures", () => {
     }
   });
 
-  it.each(rawDownloadCases)("starts raw GitHub downloads in request mode after HTTP $primaryStatus", async ({
-    primaryStatus,
-    modes,
-  }) => {
-    const requests: ScrapeAttempt["mode"][] = [];
-    const fixture = Object.assign(
-      async (
-        ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
-      ): Promise<Response> => {
-        requests.push(
-          typeof init?.body === "string" && init.body.includes('"requestType"')
-            ? "request"
-            : "browser",
-        );
-        const status = requests.length === 1 ? primaryStatus : 200;
-        return Response.json(
-          status === 200
-            ? {
-                solution: {
-                  response: "<pre>Saved raw file</pre>",
-                  statusCode: 200,
-                  verified: true,
-                },
-              }
-            : { data: "error", solution: { verified: false } },
-          { status },
-        );
-      },
-      { preconnect: fetch.preconnect },
-    );
-
-    const result =
-      await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
-        "https://raw.githubusercontent.com/example/project/main/readme.md",
-        fixture,
+  it.each(rawDownloadCases)(
+    "starts raw GitHub downloads in request mode after HTTP $primaryStatus",
+    async ({ primaryStatus, modes }) => {
+      const requests: ScrapeAttempt["mode"][] = [];
+      const fixture = Object.assign(
+        async (
+          ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
+        ): Promise<Response> => {
+          requests.push(
+            typeof init?.body === "string" &&
+              init.body.includes('"requestType"')
+              ? "request"
+              : "browser",
+          );
+          const status = requests.length === 1 ? primaryStatus : 200;
+          return Response.json(
+            status === 200
+              ? {
+                  solution: {
+                    response: "<pre>Saved raw file</pre>",
+                    statusCode: 200,
+                    verified: true,
+                  },
+                }
+              : { data: "error", solution: { verified: false } },
+            { status },
+          );
+        },
+        { preconnect: fetch.preconnect },
       );
-    expect(requests).toEqual(modes);
-    expect(result.ok).toBe(primaryStatus !== 429);
-    expect(result.scraperAttempts?.map(({ mode }) => mode) ?? []).toEqual(modes);
-  });
+
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+          "https://raw.githubusercontent.com/example/project/main/readme.md",
+          fixture,
+        );
+      expect(requests).toEqual(modes);
+      expect(result.ok).toBe(primaryStatus !== 429);
+      expect(result.scraperAttempts?.map(({ mode }) => mode) ?? []).toEqual(
+        modes,
+      );
+    },
+  );
 
   it("decodes a large successful proxy envelope off the request thread", async () => {
     const html = "<p>Saved page</p>".repeat(8_000);
@@ -1641,160 +1836,165 @@ describe("Scrappey proxy failures", () => {
     { failure: "supplier CODE-0059", stage: "proxy-status" },
     { failure: "unverified CODE-0002", stage: "proxy-result" },
     { failure: "supplier CODE-0019", stage: "proxy-status" },
-  ])("tries request mode first for an exact URL after recovery from $failure", async ({
-    failure,
-    stage,
-  }) => {
-    const service = FetchUrlContentRepository.getFetchUrlService();
-    const storage = getStorageAdapter();
-    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
-    const write = spyOn(storage, "uploadFile").mockImplementation(() =>
-      Promise.reject(new Error("Fixture cache disabled")),
-    );
-    const deadline = new DOMException("Fixture deadline", "TimeoutError");
-    const bodyDeadline = new AbortController();
-    const timeout = spyOn(AbortSignal, "timeout");
-    if (failure === "header deadline") {
-      timeout.mockImplementationOnce(() => AbortSignal.abort(deadline));
-    } else if (failure === "body deadline") {
-      timeout.mockImplementationOnce(() => bodyDeadline.signal);
-    }
-    const expiresAfterMs = 5 * 60 * 1000 + 1;
-    let now = Date.now();
-    const clock = spyOn(Date, "now").mockImplementation(() => now);
-    const url = `https://example.test/${crypto.randomUUID()}?view=full`;
-    const modes: ScrapeAttempt["mode"][] = [];
-    const fixture = Object.assign(
-      async (
-        ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
-      ): Promise<Response> => {
-        modes.push(
-          typeof init?.body === "string" && init.body.includes('"requestType"')
-            ? "request"
-            : "browser",
-        );
-        if (init?.signal?.aborted) {
-          return Promise.reject(deadline);
-        }
-        if (modes.length === 1) {
-          if (failure === "body deadline") {
-            return new Response(
-              new ReadableStream({
-                pull(controller): void {
-                  bodyDeadline.abort(deadline);
-                  controller.error(deadline);
+  ])(
+    "tries request mode first for an exact URL after recovery from $failure",
+    async ({ failure, stage }) => {
+      const service = FetchUrlContentRepository.getFetchUrlService();
+      const storage = getStorageAdapter();
+      const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+      const write = spyOn(storage, "uploadFile").mockImplementation(() =>
+        Promise.reject(new Error("Fixture cache disabled")),
+      );
+      const deadline = new DOMException("Fixture deadline", "TimeoutError");
+      const bodyDeadline = new AbortController();
+      const timeout = spyOn(AbortSignal, "timeout");
+      if (failure === "header deadline") {
+        timeout.mockImplementationOnce(() => AbortSignal.abort(deadline));
+      } else if (failure === "body deadline") {
+        timeout.mockImplementationOnce(() => bodyDeadline.signal);
+      }
+      const expiresAfterMs = 5 * 60 * 1000 + 1;
+      let now = Date.now();
+      const clock = spyOn(Date, "now").mockImplementation(() => now);
+      const url = `https://example.test/${crypto.randomUUID()}?view=full`;
+      const modes: ScrapeAttempt["mode"][] = [];
+      const fixture = Object.assign(
+        async (
+          ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
+        ): Promise<Response> => {
+          modes.push(
+            typeof init?.body === "string" &&
+              init.body.includes('"requestType"')
+              ? "request"
+              : "browser",
+          );
+          if (init?.signal?.aborted) {
+            return Promise.reject(deadline);
+          }
+          if (modes.length === 1) {
+            if (failure === "body deadline") {
+              return new Response(
+                new ReadableStream({
+                  pull(controller): void {
+                    bodyDeadline.abort(deadline);
+                    controller.error(deadline);
+                  },
+                }),
+              );
+            }
+            if (failure === "supplier CODE-0059") {
+              return Response.json(
+                {
+                  data: "error",
+                  error: "CODE-0059",
+                  solution: { verified: false, statusCode: 407 },
                 },
-              }),
-            );
-          }
-          if (failure === "supplier CODE-0059") {
-            return Response.json(
-              {
+                { status: 500 },
+              );
+            }
+            if (failure === "unverified CODE-0002") {
+              return Response.json({
                 data: "error",
-                error: "CODE-0059",
-                solution: { verified: false, statusCode: 407 },
-              },
-              { status: 500 },
-            );
-          }
-          if (failure === "unverified CODE-0002") {
+                error: "CODE-0002",
+                solution: { verified: false },
+              });
+            }
+            if (failure === "supplier CODE-0019") {
+              return Response.json(
+                { data: "error", error: "CODE-0019" },
+                { status: 500 },
+              );
+            }
             return Response.json({
-              data: "error",
-              error: "CODE-0002",
-              solution: { verified: false },
+              data: "success",
+              solution: {
+                currentUrl: url,
+                response: "<p>Not a verified target page</p>",
+                statusCode:
+                  failure === "proxy authentication" ? 407 : undefined,
+                verified: true,
+              },
             });
           }
-          if (failure === "supplier CODE-0019") {
-            return Response.json(
-              { data: "error", error: "CODE-0019" },
-              { status: 500 },
-            );
+          if (modes.length === 4) {
+            return Response.json({ data: "error" }, { status: 500 });
           }
           return Response.json({
             data: "success",
             solution: {
               currentUrl: url,
-              response: "<p>Not a verified target page</p>",
-              statusCode: failure === "proxy authentication" ? 407 : undefined,
+              response: "<p>Recovered fixture page</p>",
+              statusCode: 200,
               verified: true,
             },
           });
-        }
-        if (modes.length === 4) {
-          return Response.json({ data: "error" }, { status: 500 });
-        }
-        return Response.json({
-          data: "success",
-          solution: {
-            currentUrl: url,
-            response: "<p>Recovered fixture page</p>",
-            statusCode: 200,
-            verified: true,
-          },
-        });
-      },
-      { preconnect: fetch.preconnect },
-    );
-    try {
-      expect(await service.fetchUrl(url, fixture)).toMatchObject({
-        ok: true,
-        requestModePreference: { prior: "absent", saved: true },
-        scraperAttempts: [
-          { mode: "browser", failureStage: stage },
-          { mode: "request", ok: true },
-        ],
-      });
-      const cacheReadsAfterRecovery = list.mock.calls.length;
-      expect(cacheReadsAfterRecovery).toBe(1);
-      const cachePrefix = list.mock.calls[0]?.[1]?.fileIdPrefix;
-      expect(cachePrefix).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-$/);
-      expect(write).toHaveBeenCalledWith(
-        expect.any(Buffer),
-        expect.objectContaining({ fileIdPrefix: cachePrefix }),
-      );
-      expect(await service.fetchUrl(url, fixture)).toMatchObject({
-        ok: true,
-        cacheLookup: { outcome: "hit", source: "memory" },
-        data: { content: "Recovered fixture page" },
-      });
-      expect(list).toHaveBeenCalledTimes(cacheReadsAfterRecovery);
-      expect(
-        await service.fetchUrl(url.replace("?view=full", "?view=summary"), fixture),
-      ).toMatchObject({ ok: true, scraperAttempts: [{ mode: "browser" }] });
-      now += expiresAfterMs;
-      expect(await service.fetchUrl(url, fixture)).toMatchObject({
-        ok: true,
-        requestModePreference: {
-          prior: "active",
-          saved: false,
-          remainingMsAtStart: expect.any(Number),
-          retiredBy: "preferred-request-failed",
         },
-        scraperAttempts: [
-          { mode: "request", upstreamStatus: 500 },
-          { mode: "browser", ok: true },
-        ],
-      });
-      now += expiresAfterMs;
-      expect(await service.fetchUrl(url, fixture)).toMatchObject({
-        ok: true,
-        scraperAttempts: [{ mode: "browser" }],
-      });
-      expect(modes).toEqual([
-        "browser",
-        "request",
-        "browser",
-        "request",
-        "browser",
-        "browser",
-      ]);
-    } finally {
-      clock.mockRestore();
-      timeout.mockRestore();
-      write.mockRestore();
-      list.mockRestore();
-    }
-  });
+        { preconnect: fetch.preconnect },
+      );
+      try {
+        expect(await service.fetchUrl(url, fixture)).toMatchObject({
+          ok: true,
+          requestModePreference: { prior: "absent", saved: true },
+          scraperAttempts: [
+            { mode: "browser", failureStage: stage },
+            { mode: "request", ok: true },
+          ],
+        });
+        const cacheReadsAfterRecovery = list.mock.calls.length;
+        expect(cacheReadsAfterRecovery).toBe(1);
+        const cachePrefix = list.mock.calls[0]?.[1]?.fileIdPrefix;
+        expect(cachePrefix).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-$/);
+        expect(write).toHaveBeenCalledWith(
+          expect.any(Buffer),
+          expect.objectContaining({ fileIdPrefix: cachePrefix }),
+        );
+        expect(await service.fetchUrl(url, fixture)).toMatchObject({
+          ok: true,
+          cacheLookup: { outcome: "hit", source: "memory" },
+          data: { content: "Recovered fixture page" },
+        });
+        expect(list).toHaveBeenCalledTimes(cacheReadsAfterRecovery);
+        expect(
+          await service.fetchUrl(
+            url.replace("?view=full", "?view=summary"),
+            fixture,
+          ),
+        ).toMatchObject({ ok: true, scraperAttempts: [{ mode: "browser" }] });
+        now += expiresAfterMs;
+        expect(await service.fetchUrl(url, fixture)).toMatchObject({
+          ok: true,
+          requestModePreference: {
+            prior: "active",
+            saved: false,
+            remainingMsAtStart: expect.any(Number),
+            retiredBy: "preferred-request-failed",
+          },
+          scraperAttempts: [
+            { mode: "request", upstreamStatus: 500 },
+            { mode: "browser", ok: true },
+          ],
+        });
+        now += expiresAfterMs;
+        expect(await service.fetchUrl(url, fixture)).toMatchObject({
+          ok: true,
+          scraperAttempts: [{ mode: "browser" }],
+        });
+        expect(modes).toEqual([
+          "browser",
+          "request",
+          "browser",
+          "request",
+          "browser",
+          "browser",
+        ]);
+      } finally {
+        clock.mockRestore();
+        timeout.mockRestore();
+        write.mockRestore();
+        list.mockRestore();
+      }
+    },
+  );
 
   it("preserves the fallback and diagnostics for malformed large JSON", async () => {
     let calls = 0;
@@ -1813,7 +2013,11 @@ describe("Scrappey proxy failures", () => {
       ok: true,
       data: { html: "<p>Recovered page</p>" },
       scraperAttempts: [
-        { mode: "browser", proxyBodyRead: "invalid-json", decodeMode: "worker" },
+        {
+          mode: "browser",
+          proxyBodyRead: "invalid-json",
+          decodeMode: "worker",
+        },
         { mode: "request", proxyBodyRead: "complete", decodeMode: "inline" },
       ],
     });
@@ -1850,7 +2054,11 @@ describe("Scrappey proxy failures", () => {
           invalidTargetStatusShape: "missing",
           solutionVerified: true,
         },
-        { mode: "request", ok: false, invalidTargetStatusShape: "numeric-string" },
+        {
+          mode: "request",
+          ok: false,
+          invalidTargetStatusShape: "numeric-string",
+        },
       ],
     });
     // The page never rides along in the attempt log rows.
@@ -2596,7 +2804,11 @@ describe("Scrappey proxy failures", () => {
     { statusCode: 565, detail: "Try another source or retry later" },
     { statusCode: 522, detail: "timed out" },
     { statusCode: 404, detail: "has no page at this address", proxyAuth: true },
-    { statusCode: 429, detail: "Try another source or retry later", proxyAuth: true },
+    {
+      statusCode: 429,
+      detail: "Try another source or retry later",
+      proxyAuth: true,
+    },
   ])(
     "returns a verified fallback $statusCode and still reports the browser failure",
     async ({ detail, statusCode, proxyAuth }) => {
@@ -2678,8 +2890,13 @@ describe("Scrappey proxy failures", () => {
         );
         expect(error).toHaveBeenCalledTimes(1);
         const lanes = takeFetchUrlTurnTiming(toolCallId);
-        expect(lanes).toMatchObject({ winningLane: "request", siteRefusalStatus: statusCode });
-        expect(lanes?.scrappeyDeadlineRecorded).toBe(proxyAuth ? undefined : true);
+        expect(lanes).toMatchObject({
+          winningLane: "request",
+          siteRefusalStatus: statusCode,
+        });
+        expect(lanes?.scrappeyDeadlineRecorded).toBe(
+          proxyAuth ? undefined : true,
+        );
         expect(error).toHaveBeenCalledWith(
           "Fetch URL error",
           expect.objectContaining({
@@ -2688,7 +2905,9 @@ describe("Scrappey proxy failures", () => {
             failureKind: proxyAuth ? "proxy-authentication" : "deadline",
             isTimeout: !proxyAuth,
             siteRefusal: { statusCode },
-            ...(proxyAuth ? { targetStatusCode: 407, upstreamStatus: 500 } : {}),
+            ...(proxyAuth
+              ? { targetStatusCode: 407, upstreamStatus: 500 }
+              : {}),
           }),
         );
       } finally {
@@ -2717,12 +2936,17 @@ describe("Scrappey proxy failures", () => {
         async () => {
           if (++attempts === 1) {
             return Response.json(
-              { data: "success", solution: { verified: true, statusCode: 503 } },
+              {
+                data: "success",
+                solution: { verified: true, statusCode: 503 },
+              },
               { headers: { "x-request-id": "browser-status-receipt" } },
             );
           }
           if (fallback === "timeout") {
-            return Promise.reject(new DOMException("Fixture deadline", "TimeoutError"));
+            return Promise.reject(
+              new DOMException("Fixture deadline", "TimeoutError"),
+            );
           }
           return Response.json(
             { data: "error", error: "CODE-0031" },
@@ -2734,7 +2958,9 @@ describe("Scrappey proxy failures", () => {
         },
         { preconnect: fetch.preconnect },
       );
-      const scrape = spyOn(service, "fetchUrl").mockImplementation((url) => fetchUrl(url, fixture));
+      const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
+        fetchUrl(url, fixture),
+      );
       const logger = createEndpointLogger(false, "en-US");
       const report = spyOn(logger, "error").mockImplementation(() => undefined);
       const { t } = scopedTranslation.scopedT("en-US");
@@ -2777,7 +3003,8 @@ describe("Scrappey proxy failures", () => {
               }),
               expect.objectContaining({
                 mode: "request",
-                failureStage: fallback === "timeout" ? "proxy-headers" : "proxy-status",
+                failureStage:
+                  fallback === "timeout" ? "proxy-headers" : "proxy-status",
               }),
             ],
           }),
@@ -2827,7 +3054,10 @@ describe("Scrappey proxy failures", () => {
         isTimeout: true,
         deadlineFired: true,
         failureStage: "proxy-headers",
-        scraperAttempts: [quietLane("browser", peers), quietLane("request", peers)],
+        scraperAttempts: [
+          quietLane("browser", peers),
+          quietLane("request", peers),
+        ],
       });
     const serviceSpy = spyOn(service, "fetchUrl")
       .mockImplementationOnce((url) => fetchUrl(url, refused))
@@ -2841,7 +3071,9 @@ describe("Scrappey proxy failures", () => {
       () => undefined,
     );
     const { t } = scopedTranslation.scopedT("en-US");
-    const fetchPage = (path: string): ReturnType<typeof FetchUrlContentRepository.fetchUrl> =>
+    const fetchPage = (
+      path: string,
+    ): ReturnType<typeof FetchUrlContentRepository.fetchUrl> =>
       FetchUrlContentRepository.fetchUrl(
         `https://${host}/${path}`,
         undefined,
@@ -2860,7 +3092,9 @@ describe("Scrappey proxy failures", () => {
         success: true,
         isErrorResponse: true,
         data: {
-          message: expect.stringContaining("The site denied access (HTTP 403). Repeating the request will not help."),
+          message: expect.stringContaining(
+            "The site denied access (HTTP 403). Repeating the request will not help.",
+          ),
           statusCode: 403,
         },
       });
@@ -2997,7 +3231,8 @@ describe("Scrappey proxy failures", () => {
     const fetchUrl = service.fetchUrl.bind(service);
     const origin = `https://direct-${crypto.randomUUID()}.test`;
     const url = `${origin}/article?id=1`;
-    const calls: { lane: string; headers: Headers; credentials?: string }[] = [];
+    const calls: { lane: string; headers: Headers; credentials?: string }[] =
+      [];
     const fixture: typeof fetch = Object.assign(
       async (
         ...[input, init]: [input: RequestInfo | URL, init?: RequestInit]
@@ -3010,12 +3245,20 @@ describe("Scrappey proxy failures", () => {
             : "browser";
           calls.push({ lane, headers });
           return Response.json(
-            { data: "error", error: "CODE-0031", solution: { verified: false } },
+            {
+              data: "error",
+              error: "CODE-0031",
+              solution: { verified: false },
+            },
             { status: 500 },
           );
         }
         if (new URL(target).pathname === "/robots.txt") {
-          calls.push({ lane: "robots", headers, credentials: init?.credentials });
+          calls.push({
+            lane: "robots",
+            headers,
+            credentials: init?.credentials,
+          });
           return new Response("User-agent: *\nDisallow: /private\n", {
             headers: { "content-type": "text/plain" },
           });
@@ -3030,9 +3273,12 @@ describe("Scrappey proxy failures", () => {
     const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
       fetchUrl(target, fixture),
     );
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
-    const upload = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(() =>
-      Promise.reject(new Error("Fixture cache disabled")),
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const upload = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(
+      () => Promise.reject(new Error("Fixture cache disabled")),
     );
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -3159,12 +3405,14 @@ describe("Scrappey proxy failures", () => {
     const fetchUrl = service.fetchUrl.bind(service);
     const url = `https://statusless-${crypto.randomUUID()}.test/page`;
     const fixture: typeof fetch = Object.assign(
-      async (
-        ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
-      ) =>
+      async (...[, init]: [input: RequestInfo | URL, init?: RequestInit]) =>
         String(init?.body).includes('"requestType":"request"')
           ? Response.json(
-              { data: "error", error: "CODE-0031", solution: { verified: false } },
+              {
+                data: "error",
+                error: "CODE-0031",
+                solution: { verified: false },
+              },
               { status: 500 },
             )
           : Response.json({
@@ -3180,9 +3428,12 @@ describe("Scrappey proxy failures", () => {
     const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
       fetchUrl(target, fixture),
     );
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
-    const upload = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(() =>
-      Promise.reject(new Error("Fixture cache disabled")),
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const upload = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(
+      () => Promise.reject(new Error("Fixture cache disabled")),
     );
     const logger = createEndpointLogger(false, "en-US");
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
@@ -3228,7 +3479,11 @@ describe("Scrappey proxy failures", () => {
         const target = String(input);
         if (target.startsWith("https://publisher.scrappey.com/")) {
           return Response.json(
-            { data: "error", error: "CODE-0002", solution: { verified: false } },
+            {
+              data: "error",
+              error: "CODE-0002",
+              solution: { verified: false },
+            },
             { status: 500 },
           );
         }
@@ -3239,7 +3494,10 @@ describe("Scrappey proxy failures", () => {
     const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
       fetchUrl(target, fixture),
     );
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
@@ -3256,13 +3514,18 @@ describe("Scrappey proxy failures", () => {
         success: true,
         data: {
           statusCode: 429,
-          message: expect.stringContaining(t("get.errors.target.httpStatus", { status: "429" })),
+          message: expect.stringContaining(
+            t("get.errors.target.httpStatus", { status: "429" }),
+          ),
         },
       });
       expect(error).toHaveBeenCalledWith(
         "Fetch URL error",
         expect.objectContaining({
-          directLane: expect.objectContaining({ outcome: "http-status", status: 429 }),
+          directLane: expect.objectContaining({
+            outcome: "http-status",
+            status: 429,
+          }),
         }),
       );
     } finally {
@@ -3309,7 +3572,11 @@ describe("Scrappey proxy failures", () => {
               },
             })
           : Response.json(
-              { data: "error", error: "CODE-0031", solution: { verified: false } },
+              {
+                data: "error",
+                error: "CODE-0031",
+                solution: { verified: false },
+              },
               { status: 500 },
             );
       },
@@ -3375,7 +3642,11 @@ describe("Scrappey proxy failures", () => {
               solution: { verified: true, statusCode: 404, currentUrl: url },
             })
           : Response.json(
-              { data: "error", error: "CODE-0031", solution: { verified: false } },
+              {
+                data: "error",
+                error: "CODE-0031",
+                solution: { verified: false },
+              },
               { status: 500 },
             );
       },
@@ -3413,7 +3684,11 @@ describe("Scrappey proxy failures", () => {
   });
 
   it.each([
-    ["Target host DNS lookup failed: net::ERR_NAME_NOT_RESOLVED", "dns", "No website was found"],
+    [
+      "Target host DNS lookup failed: net::ERR_NAME_NOT_RESOLVED",
+      "dns",
+      "No website was found",
+    ],
     ["Target server TLS handshake failed", "tls", "secure connection"],
     ["Target connection reset (ECONNRESET)", "reset", "was reset"],
     ["Target site timed out", "timeout", "timed out"],
@@ -3432,7 +3707,9 @@ describe("Scrappey proxy failures", () => {
           solution: { verified: false },
         }),
       );
-      const scrape = spyOn(service, "fetchUrl").mockImplementation((url) => fetchUrl(url, fixture));
+      const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
+        fetchUrl(url, fixture),
+      );
       const logger = createEndpointLogger(false, "en-US");
       const error = spyOn(logger, "error").mockImplementation(() => undefined);
       const info = spyOn(logger, "info").mockImplementation(() => undefined);
@@ -3591,10 +3868,16 @@ describe("Scrappey proxy failures", () => {
         ],
         [
           "Fetch URL recovered via scraper request mode",
-          expect.objectContaining({ requestedPathTag, failureKind: "deadline" }),
+          expect.objectContaining({
+            requestedPathTag,
+            failureKind: "deadline",
+          }),
         ],
       ]);
-      const evidence = JSON.stringify([...info.mock.calls, ...error.mock.calls]);
+      const evidence = JSON.stringify([
+        ...info.mock.calls,
+        ...error.mock.calls,
+      ]);
       expect(evidence).not.toContain("fixture-recovery");
       expect(evidence).not.toContain("first-fixture");
       expect(evidence).not.toContain("second-fixture");
@@ -3687,7 +3970,10 @@ describe("Scrappey proxy failures", () => {
     const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
       fetchUrl(url, fixture),
     );
-    const convert = spyOn(htmlConversion, "convertHtmlInWorker").mockResolvedValue({
+    const convert = spyOn(
+      htmlConversion,
+      "convertHtmlInWorker",
+    ).mockResolvedValue({
       ok: false,
       conversionStatus: "worker-failed",
       error: "Failed to convert fetched HTML to Markdown",
@@ -3701,7 +3987,10 @@ describe("Scrappey proxy failures", () => {
         undefined,
         logger,
         t,
-        { ...rootlessToolExecutionContext(), callerToolCallId: "conversion-fixture-call" },
+        {
+          ...rootlessToolExecutionContext(),
+          callerToolCallId: "conversion-fixture-call",
+        },
       );
       expect(result).toMatchObject({
         success: false,
@@ -3843,9 +4132,13 @@ describe("Scrappey proxy failures", () => {
               }),
               {
                 status: 502,
-                headers: ++attempts === 1
-                  ? { "content-length": "32768", "content-encoding": "GZip" }
-                  : { "content-length": "429e3", "content-encoding": "private-fixture" },
+                headers:
+                  ++attempts === 1
+                    ? { "content-length": "32768", "content-encoding": "GZip" }
+                    : {
+                        "content-length": "429e3",
+                        "content-encoding": "private-fixture",
+                      },
               },
             ),
         ),
@@ -3858,8 +4151,16 @@ describe("Scrappey proxy failures", () => {
       proxyBodyEncoding: "other",
       failureStage: "proxy-status",
       scraperAttempts: [
-        { mode: "browser", proxyBodyDeclaredBytes: 32_768, proxyBodyEncoding: "gzip" },
-        { mode: "request", proxyBodyDeclaredBytes: undefined, proxyBodyEncoding: "other" },
+        {
+          mode: "browser",
+          proxyBodyDeclaredBytes: 32_768,
+          proxyBodyEncoding: "gzip",
+        },
+        {
+          mode: "request",
+          proxyBodyDeclaredBytes: undefined,
+          proxyBodyEncoding: "other",
+        },
       ],
     });
     expect(JSON.stringify(result)).not.toContain("private-fixture");
@@ -3872,7 +4173,10 @@ describe("Scrappey proxy failures", () => {
         proxyResponse(
           () =>
             new Response("{", {
-              headers: { "x-request-id": "fixture-incomplete-json", "content-length": "1" },
+              headers: {
+                "x-request-id": "fixture-incomplete-json",
+                "content-length": "1",
+              },
             }),
         ),
       );
@@ -3965,7 +4269,11 @@ describe("Scrappey proxy failures", () => {
             ? browser()
             : Response.json({
                 data: "success",
-                solution: { verified: true, statusCode: verified, currentUrl: url },
+                solution: {
+                  verified: true,
+                  statusCode: verified,
+                  currentUrl: url,
+                },
               });
         },
         { preconnect: fetch.preconnect },
@@ -3973,7 +4281,10 @@ describe("Scrappey proxy failures", () => {
       const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
         fetchUrl(target, fixture),
       );
-      const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+      const list = spyOn(
+        getStorageAdapter(),
+        "listFilesByThread",
+      ).mockResolvedValue([]);
       const logger = createEndpointLogger(false, "en-US");
       const error = spyOn(logger, "error").mockImplementation(() => undefined);
       const info = spyOn(logger, "info").mockImplementation(() => undefined);
@@ -3999,11 +4310,16 @@ describe("Scrappey proxy failures", () => {
             failureKind: `http-${verified}`,
             phases: [
               expect.objectContaining({ mode: "browser", ok: false }),
-              expect.objectContaining({ mode: "request", targetStatusCode: verified }),
+              expect.objectContaining({
+                mode: "request",
+                targetStatusCode: verified,
+              }),
             ],
           }),
         );
-        expect(JSON.stringify(info.mock.calls)).not.toContain("Site error page");
+        expect(JSON.stringify(info.mock.calls)).not.toContain(
+          "Site error page",
+        );
       } finally {
         error.mockRestore();
         info.mockRestore();
@@ -4456,16 +4772,19 @@ describe("Quiet browser hedge", () => {
       );
     const solvedBrowser = async (): Promise<Response> => {
       await Bun.sleep(30);
-      return Response.json({
-        data: "success",
-        timeElapsed: 20,
-        solution: {
-          statusCode: 200,
-          verified: true,
-          response: "<main>Challenge-protected article</main>",
-          detectedAntibotProviders: { primaryProvider: "cloudflare" },
+      return Response.json(
+        {
+          data: "success",
+          timeElapsed: 20,
+          solution: {
+            statusCode: 200,
+            verified: true,
+            response: "<main>Challenge-protected article</main>",
+            detectedAntibotProviders: { primaryProvider: "cloudflare" },
+          },
         },
-      }, { headers: { "x-request-id": "browser-solver-receipt" } });
+        { headers: { "x-request-id": "browser-solver-receipt" } },
+      );
     };
     const service = FetchUrlContentRepository.getFetchUrlService();
     const fetchUrl = service.fetchUrl.bind(service);
@@ -4585,15 +4904,18 @@ describe("Quiet browser hedge", () => {
           service.fetchUrl(
             url,
             laneFetch(
-              () => Promise.resolve(Response.json({
-                data: "success",
-                solution: {
-                  currentUrl: url,
-                  statusCode: 200,
-                  verified: true,
-                  response: "<main>Verified request page</main>",
-                },
-              })),
+              () =>
+                Promise.resolve(
+                  Response.json({
+                    data: "success",
+                    solution: {
+                      currentUrl: url,
+                      statusCode: 200,
+                      verified: true,
+                      response: "<main>Verified request page</main>",
+                    },
+                  }),
+                ),
               hanging,
               seen,
             ),
@@ -4602,7 +4924,11 @@ describe("Quiet browser hedge", () => {
           ok: true,
           laneMemory: "browser-host",
           scraperAttempts: [
-            { mode: "browser", failureStage: "proxy-headers", deadlineFired: true },
+            {
+              mode: "browser",
+              failureStage: "proxy-headers",
+              deadlineFired: true,
+            },
             { mode: "request", ok: true },
           ],
         });
@@ -4623,7 +4949,10 @@ describe("Quiet browser hedge", () => {
   });
 
   it("tries direct first for the observed URL and replans from fresh lane results", async () => {
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const host = `challenge-wall-${crypto.randomUUID()}.test`;
     const seen: string[] = [];
     const service = FetchUrlContentRepository.getFetchUrlService();
@@ -4657,7 +4986,11 @@ describe("Quiet browser hedge", () => {
       expect(reprobe).toMatchObject({
         ok: true,
         requestModePreference: {
-          directFirst: { source: "challenge-wall", outcome: "http-status", status: 403 },
+          directFirst: {
+            source: "challenge-wall",
+            outcome: "http-status",
+            status: 403,
+          },
         },
       });
       expect(seen).toEqual(["/first", "render"]);
@@ -4702,7 +5035,10 @@ describe("Quiet browser hedge", () => {
     };
     const outage: ScrapeAttempt = {
       ...request,
-      providerStepEvidence: { command: "request.get", requestTypeField: "request" },
+      providerStepEvidence: {
+        command: "request.get",
+        requestTypeField: "request",
+      },
     };
     expect(challengeWallBeatScrapers(wall, [browser, request, request])).toBe(
       true,
@@ -4710,10 +5046,7 @@ describe("Quiet browser hedge", () => {
     expect(challengeWallBeatScrapers(wall, [browser, outage])).toBe(false);
     expect(challengeWallBeatScrapers(wall, [browser])).toBe(false);
     expect(
-      challengeWallBeatScrapers({ ...wall, status: 404 }, [
-        browser,
-        request,
-      ]),
+      challengeWallBeatScrapers({ ...wall, status: 404 }, [browser, request]),
     ).toBe(false);
   });
 
@@ -4797,7 +5130,11 @@ describe("Quiet browser hedge", () => {
       const otherRestore = withShortHedge();
       const other = await service.fetchRawHtml(
         `https://fast-other-${crypto.randomUUID()}.test/page`,
-        laneFetch(() => page("request lane"), () => page("browser"), seen),
+        laneFetch(
+          () => page("request lane"),
+          () => page("browser"),
+          seen,
+        ),
       );
       otherRestore();
       expect(other.ok && other.data.html).toContain("browser");
@@ -4914,6 +5251,66 @@ describe("Quiet browser hedge", () => {
     }
   });
 
+  it("ends a cancelled lane's answer at its deadline when the body stalls", async () => {
+    const restore = withShortHedge();
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const deadline = service.REQUEST_MODE_DEADLINE_MS;
+    const grace = service.BODY_READ_GRACE_MS;
+    const setLimits = (deadlineMs: number, graceMs: number): void => {
+      Object.defineProperty(service, "REQUEST_MODE_DEADLINE_MS", {
+        value: deadlineMs,
+        configurable: true,
+      });
+      Object.defineProperty(service, "BODY_READ_GRACE_MS", {
+        value: graceMs,
+        configurable: true,
+      });
+    };
+    setLimits(400, 400);
+    const ended = Promise.withResolvers<string>();
+    const fixture: typeof fetch = Object.assign(
+      (...[input, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+        if (new URL(String(input)).hostname !== "publisher.scrappey.com") {
+          return Promise.resolve(new Response("Forbidden", { status: 403 }));
+        }
+        if (!String(init?.body).includes('"requestType":"request"')) {
+          return browserAfterHedge("browser lane");
+        }
+        const signal = init?.signal;
+        return Promise.resolve(
+          new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller): void {
+                signal?.addEventListener("abort", () => {
+                  controller.error(signal.reason);
+                  ended.resolve("ended");
+                });
+              },
+            }),
+            { headers: { "content-type": "application/json" } },
+          ),
+        );
+      },
+      { preconnect: fetch.preconnect },
+    );
+    try {
+      const result = await service.fetchRawHtml(
+        `https://hedge-stall-${crypto.randomUUID()}.test/page`,
+        fixture,
+      );
+      expect(result.ok && result.data.html).toContain("browser lane");
+      expect(
+        await Promise.race([
+          ended.promise,
+          Bun.sleep(3000).then(() => "still open"),
+        ]),
+      ).toBe("ended");
+    } finally {
+      setLimits(deadline, grace);
+      restore();
+    }
+  });
+
   it("takes the request lane when the browser stays quiet and cancels the browser", async () => {
     const restore = withShortHedge();
     const seen: ScrapeAttempt["mode"][] = [];
@@ -4942,48 +5339,56 @@ describe("Quiet browser hedge", () => {
 
   it("lets our own fetch stand in for a hedged request lane that failed at the supplier, without waiting for the quiet browser (prod cWfOefSy 12:49)", async () => {
     const restore = withShortHedge();
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const seen: ScrapeAttempt["mode"][] = [];
     const directPaths: string[] = [];
     const browserAborted = Promise.withResolvers<void>();
     const url = `https://stand-in-${crypto.randomUUID()}.test/thread/1`;
     try {
-      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
-        url,
-        laneFetch(
-          () =>
-            Promise.resolve(
-              Response.json(
-                {
-                  data: "error",
-                  error:
-                    "Cloudflare was not solved on requestType request, cookies invalid, solve again: ",
-                  solution: { verified: false },
-                },
-                { status: 500 },
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+          url,
+          laneFetch(
+            () =>
+              Promise.resolve(
+                Response.json(
+                  {
+                    data: "error",
+                    error:
+                      "Cloudflare was not solved on requestType request, cookies invalid, solve again: ",
+                    solution: { verified: false },
+                  },
+                  { status: 500 },
+                ),
               ),
-            ),
-          (signal) => {
-            signal?.addEventListener("abort", () => browserAborted.resolve(), {
-              once: true,
-            });
-            return hanging(signal);
-          },
-          seen,
-          (target) => {
-            directPaths.push(target.pathname);
-            return Promise.resolve(
-              target.pathname === "/robots.txt"
-                ? new Response("User-agent: *\nAllow: /\n", {
-                    headers: { "content-type": "text/plain" },
-                  })
-                : new Response("<main><p>Forum thread body</p></main>", {
-                    headers: { "content-type": "text/html; charset=utf-8" },
-                  }),
-            );
-          },
-        ),
-      );
+            (signal) => {
+              signal?.addEventListener(
+                "abort",
+                () => browserAborted.resolve(),
+                {
+                  once: true,
+                },
+              );
+              return hanging(signal);
+            },
+            seen,
+            (target) => {
+              directPaths.push(target.pathname);
+              return Promise.resolve(
+                target.pathname === "/robots.txt"
+                  ? new Response("User-agent: *\nAllow: /\n", {
+                      headers: { "content-type": "text/plain" },
+                    })
+                  : new Response("<main><p>Forum thread body</p></main>", {
+                      headers: { "content-type": "text/html; charset=utf-8" },
+                    }),
+              );
+            },
+          ),
+        );
       expect(result).toMatchObject({
         ok: true,
         directLane: { outcome: "recovered", status: 200 },
@@ -5010,31 +5415,35 @@ describe("Quiet browser hedge", () => {
 
   it("answers with download guidance when our stand-in fetch finds a binary file, without waiting for the quiet browser (prod b-eDW_6IS9 14:17)", async () => {
     const restore = withShortHedge();
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const seen: ScrapeAttempt["mode"][] = [];
     try {
-      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
-        `https://stand-in-file-${crypto.randomUUID()}.test/report.pdf`,
-        laneFetch(
-          () =>
-            Promise.resolve(
-              Response.json(
-                { error: "Scrappey failure", code: "CODE-0004" },
-                { status: 500 },
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+          `https://stand-in-file-${crypto.randomUUID()}.test/report.pdf`,
+          laneFetch(
+            () =>
+              Promise.resolve(
+                Response.json(
+                  { error: "Scrappey failure", code: "CODE-0004" },
+                  { status: 500 },
+                ),
               ),
-            ),
-          hanging,
-          seen,
-          (target) =>
-            Promise.resolve(
-              target.pathname === "/robots.txt"
-                ? new Response("", { status: 404 })
-                : new Response(new Uint8Array([37, 80, 68, 70, 45]), {
-                    headers: { "content-type": "application/pdf" },
-                  }),
-            ),
-        ),
-      );
+            hanging,
+            seen,
+            (target) =>
+              Promise.resolve(
+                target.pathname === "/robots.txt"
+                  ? new Response("", { status: 404 })
+                  : new Response(new Uint8Array([37, 80, 68, 70, 45]), {
+                      headers: { "content-type": "application/pdf" },
+                    }),
+              ),
+          ),
+        );
       expect(result).toMatchObject({
         ok: false,
         directOnlyReason: "unsupported-content-type",
@@ -5053,42 +5462,53 @@ describe("Quiet browser hedge", () => {
 
   it("stops waiting for the quiet browser when our stand-in fetch reads a robots disallow (prod yM6fG744 20:43)", async () => {
     const restore = withShortHedge();
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const seen: ScrapeAttempt["mode"][] = [];
     const directPaths: string[] = [];
     const browserAborted = Promise.withResolvers<void>();
     try {
-      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
-        `https://stand-in-robots-${crypto.randomUUID()}.test/land/offer`,
-        laneFetch(
-          () =>
-            Promise.resolve(
-              Response.json(
-                { error: "Scrappey failure", code: "CODE-0004" },
-                { status: 500 },
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+          `https://stand-in-robots-${crypto.randomUUID()}.test/land/offer`,
+          laneFetch(
+            () =>
+              Promise.resolve(
+                Response.json(
+                  { error: "Scrappey failure", code: "CODE-0004" },
+                  { status: 500 },
+                ),
               ),
-            ),
-          (signal) => {
-            signal?.addEventListener("abort", () => browserAborted.resolve(), {
-              once: true,
-            });
-            return hanging(signal);
-          },
-          seen,
-          (target) => {
-            directPaths.push(target.pathname);
-            return Promise.resolve(
-              target.pathname === "/robots.txt"
-                ? new Response("User-agent: *\nAllow: /\nDisallow: /land/\n", {
-                    headers: { "content-type": "text/plain" },
-                  })
-                : new Response("<main>should not be read</main>", {
-                    headers: { "content-type": "text/html" },
-                  }),
-            );
-          },
-        ),
-      );
+            (signal) => {
+              signal?.addEventListener(
+                "abort",
+                () => browserAborted.resolve(),
+                {
+                  once: true,
+                },
+              );
+              return hanging(signal);
+            },
+            seen,
+            (target) => {
+              directPaths.push(target.pathname);
+              return Promise.resolve(
+                target.pathname === "/robots.txt"
+                  ? new Response(
+                      "User-agent: *\nAllow: /\nDisallow: /land/\n",
+                      {
+                        headers: { "content-type": "text/plain" },
+                      },
+                    )
+                  : new Response("<main>should not be read</main>", {
+                      headers: { "content-type": "text/html" },
+                    }),
+              );
+            },
+          ),
+        );
       expect(result).toMatchObject({
         ok: false,
         directLane: {
@@ -5111,34 +5531,44 @@ describe("Quiet browser hedge", () => {
 
   it("stops waiting for the quiet browser when robots.txt answers our stand-in fetch with a 5xx (prod yM6fG744 12-19)", async () => {
     const restore = withShortHedge();
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const seen: ScrapeAttempt["mode"][] = [];
     const directPaths: string[] = [];
     const browserAborted = Promise.withResolvers<void>();
     try {
-      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
-        `https://stand-in-522-${crypto.randomUUID()}.test/page`,
-        laneFetch(
-          () =>
-            Promise.resolve(
-              Response.json(
-                { error: "Scrappey failure", code: "CODE-0004" },
-                { status: 500 },
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+          `https://stand-in-522-${crypto.randomUUID()}.test/page`,
+          laneFetch(
+            () =>
+              Promise.resolve(
+                Response.json(
+                  { error: "Scrappey failure", code: "CODE-0004" },
+                  { status: 500 },
+                ),
               ),
-            ),
-          (signal) => {
-            signal?.addEventListener("abort", () => browserAborted.resolve(), {
-              once: true,
-            });
-            return hanging(signal);
-          },
-          seen,
-          (target) => {
-            directPaths.push(target.pathname);
-            return Promise.resolve(new Response("origin down", { status: 522 }));
-          },
-        ),
-      );
+            (signal) => {
+              signal?.addEventListener(
+                "abort",
+                () => browserAborted.resolve(),
+                {
+                  once: true,
+                },
+              );
+              return hanging(signal);
+            },
+            seen,
+            (target) => {
+              directPaths.push(target.pathname);
+              return Promise.resolve(
+                new Response("origin down", { status: 522 }),
+              );
+            },
+          ),
+        );
       expect(result).toMatchObject({
         ok: false,
         directLane: {
@@ -5161,32 +5591,36 @@ describe("Quiet browser hedge", () => {
 
   it("keeps waiting for the browser when the site answers our stand-in fetch with a refusal", async () => {
     const restore = withShortHedge();
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const seen: ScrapeAttempt["mode"][] = [];
     const directPaths: string[] = [];
     try {
-      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
-        `https://stand-in-refused-${crypto.randomUUID()}.test/page`,
-        laneFetch(
-          () =>
-            Promise.resolve(
-              Response.json(
-                { error: "Scrappey failure", code: "CODE-0004" },
-                { status: 500 },
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+          `https://stand-in-refused-${crypto.randomUUID()}.test/page`,
+          laneFetch(
+            () =>
+              Promise.resolve(
+                Response.json(
+                  { error: "Scrappey failure", code: "CODE-0004" },
+                  { status: 500 },
+                ),
               ),
-            ),
-          () => browserAfterHedge("rendered by browser"),
-          seen,
-          (target) => {
-            directPaths.push(target.pathname);
-            return Promise.resolve(
-              target.pathname === "/robots.txt"
-                ? new Response("", { status: 404 })
-                : new Response("Forbidden", { status: 403 }),
-            );
-          },
-        ),
-      );
+            () => browserAfterHedge("rendered by browser"),
+            seen,
+            (target) => {
+              directPaths.push(target.pathname);
+              return Promise.resolve(
+                target.pathname === "/robots.txt"
+                  ? new Response("", { status: 404 })
+                  : new Response("Forbidden", { status: 403 }),
+              );
+            },
+          ),
+        );
       expect(result.ok && result.data.content).toContain("rendered by browser");
       expect(result).toMatchObject({
         scraperAttempts: [
@@ -5210,7 +5644,11 @@ describe("Quiet browser hedge", () => {
       const result =
         await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
           `https://fast-${crypto.randomUUID()}.test/page`,
-          laneFetch(() => page("request lane"), () => page("browser"), seen),
+          laneFetch(
+            () => page("request lane"),
+            () => page("browser"),
+            seen,
+          ),
         );
       expect(result.ok && result.data.html).toContain("browser");
       expect(seen).toEqual(["browser"]);
@@ -5466,97 +5904,98 @@ describe("Quiet browser hedge", () => {
     { path: "/", redirect: true, status: 404, reuse: true },
     { path: "/v1", redirect: true, status: 404, reuse: false },
     { path: "/?id=fixture", redirect: true, status: 404, reuse: false },
-  ])("reuses request mode ($reuse) when a missing browser status is followed by a verified $status for $path, redirect=$redirect", async ({ path, redirect, status, reuse }) => {
-    const apiKey = agentEnv.SCRAPPEY_API_KEY;
-    agentEnv.SCRAPPEY_API_KEY = "test-scrappey-key";
-    const service = FetchUrlContentRepository.getFetchUrlService();
-    const fetchUrl = service.fetchUrl.bind(service);
-    const seen: ScrapeAttempt["mode"][] = [];
-    const logger = createEndpointLogger(false, "en-US");
-    const error = spyOn(logger, "error").mockImplementation(() => undefined);
-    const info = spyOn(logger, "info").mockImplementation(() => undefined);
-    const { t } = scopedTranslation.scopedT("en-US");
-    const url = `https://missing-status-${crypto.randomUUID()}.test${path}`;
-    const missingStatusBrowser = (): Promise<Response> =>
-      Promise.resolve(
-        Response.json(
-          {
-            solution: {
-              verified: true,
-              currentUrl: url,
-              response: "<html><body></body></html>",
+  ])(
+    "reuses request mode ($reuse) when a missing browser status is followed by a verified $status for $path, redirect=$redirect",
+    async ({ path, redirect, status, reuse }) => {
+      const apiKey = agentEnv.SCRAPPEY_API_KEY;
+      agentEnv.SCRAPPEY_API_KEY = "test-scrappey-key";
+      const service = FetchUrlContentRepository.getFetchUrlService();
+      const fetchUrl = service.fetchUrl.bind(service);
+      const seen: ScrapeAttempt["mode"][] = [];
+      const logger = createEndpointLogger(false, "en-US");
+      const error = spyOn(logger, "error").mockImplementation(() => undefined);
+      const info = spyOn(logger, "info").mockImplementation(() => undefined);
+      const { t } = scopedTranslation.scopedT("en-US");
+      const url = `https://missing-status-${crypto.randomUUID()}.test${path}`;
+      const missingStatusBrowser = (): Promise<Response> =>
+        Promise.resolve(
+          Response.json(
+            {
+              solution: {
+                verified: true,
+                currentUrl: url,
+                response: "<html><body></body></html>",
+              },
+              timeElapsed: 1200,
+              data: "success",
             },
-            timeElapsed: 1200,
-            data: "success",
-          },
-          { status: 200 },
-        ),
-      );
-    const verifiedRequest = (): Promise<Response> =>
-      Promise.resolve(
-        Response.json(
-          {
-            solution: {
-              verified: true,
-              statusCode: status,
-              currentUrl: redirect ? "https://destination.example.test/" : url,
-              response: "<html><body>Fixture refusal</body></html>",
+            { status: 200 },
+          ),
+        );
+      const verifiedRequest = (): Promise<Response> =>
+        Promise.resolve(
+          Response.json(
+            {
+              solution: {
+                verified: true,
+                statusCode: status,
+                currentUrl: redirect
+                  ? "https://destination.example.test/"
+                  : url,
+                response: "<html><body>Fixture refusal</body></html>",
+              },
+              timeElapsed: 400,
+              data: "success",
             },
-            timeElapsed: 400,
-            data: "success",
-          },
-          { status: 200 },
-        ),
+            { status: 200 },
+          ),
+        );
+      const fixture = laneFetch(verifiedRequest, missingStatusBrowser, seen);
+      const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
+        fetchUrl(target, fixture),
       );
-    const fixture = laneFetch(
-      verifiedRequest,
-      missingStatusBrowser,
-      seen,
-    );
-    const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
-      fetchUrl(target, fixture),
-    );
-    try {
-      const first = await FetchUrlContentRepository.fetchUrl(
-        url,
-        undefined,
-        logger,
-        t,
-        rootlessToolExecutionContext(),
-      );
-      expect(first).toMatchObject({
-        success: true,
-        isErrorResponse: true,
-        data: { fetchedUrl: url, statusCode: status, content: "" },
-      });
-      expect(seen).toEqual(["browser", "request"]);
-      // The statusless browser page was held aside; the verified status is
-      // the outcome (prod KJUjRJn0), logged as the site's refusal.
-      expect(error).not.toHaveBeenCalled();
+      try {
+        const first = await FetchUrlContentRepository.fetchUrl(
+          url,
+          undefined,
+          logger,
+          t,
+          rootlessToolExecutionContext(),
+        );
+        expect(first).toMatchObject({
+          success: true,
+          isErrorResponse: true,
+          data: { fetchedUrl: url, statusCode: status, content: "" },
+        });
+        expect(seen).toEqual(["browser", "request"]);
+        // The statusless browser page was held aside; the verified status is
+        // the outcome (prod KJUjRJn0), logged as the site's refusal.
+        expect(error).not.toHaveBeenCalled();
 
-      seen.length = 0;
+        seen.length = 0;
 
-      const second = await FetchUrlContentRepository.fetchUrl(
-        url,
-        undefined,
-        logger,
-        t,
-        rootlessToolExecutionContext(),
-      );
-      expect(second).toMatchObject({
-        success: true,
-        isErrorResponse: true,
-        data: { fetchedUrl: url, statusCode: status, content: "" },
-      });
-      expect(seen).toEqual(reuse ? ["request"] : ["browser", "request"]);
-      expect(error).not.toHaveBeenCalled();
-    } finally {
-      scrape.mockRestore();
-      error.mockRestore();
-      info.mockRestore();
-      agentEnv.SCRAPPEY_API_KEY = apiKey;
-    }
-  });
+        const second = await FetchUrlContentRepository.fetchUrl(
+          url,
+          undefined,
+          logger,
+          t,
+          rootlessToolExecutionContext(),
+        );
+        expect(second).toMatchObject({
+          success: true,
+          isErrorResponse: true,
+          data: { fetchedUrl: url, statusCode: status, content: "" },
+        });
+        expect(seen).toEqual(reuse ? ["request"] : ["browser", "request"]);
+        expect(error).not.toHaveBeenCalled();
+      } finally {
+        scrape.mockRestore();
+        error.mockRestore();
+        info.mockRestore();
+        agentEnv.SCRAPPEY_API_KEY = apiKey;
+      }
+    },
+  );
 
   it("finishes reading a response body whose HTTP 200 headers arrive right before the headers deadline", async () => {
     const service = FetchUrlContentRepository.getFetchUrlService();
@@ -5600,7 +6039,10 @@ describe("Quiet browser hedge", () => {
                 controller.error(
                   signal?.reason instanceof Error
                     ? signal.reason
-                    : new DOMException("The operation timed out.", "TimeoutError"),
+                    : new DOMException(
+                        "The operation timed out.",
+                        "TimeoutError",
+                      ),
                 );
               };
               signal?.addEventListener("abort", onAbort, { once: true });
@@ -5670,7 +6112,9 @@ describe("Quiet browser hedge", () => {
       async (
         ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
       ): Promise<Response> => {
-        await Bun.sleep(10);
+        // Headers at once: after a wait, a slow machine passes the deadline
+        // before the body listens for it, and the body never ends.
+        await Promise.resolve();
         const signal = init?.signal;
         return new Response(
           new ReadableStream<Uint8Array>({
@@ -5681,7 +6125,10 @@ describe("Quiet browser hedge", () => {
                   controller.error(
                     signal.reason instanceof Error
                       ? signal.reason
-                      : new DOMException("The operation timed out.", "TimeoutError"),
+                      : new DOMException(
+                          "The operation timed out.",
+                          "TimeoutError",
+                        ),
                   );
                 },
                 { once: true },
@@ -5808,16 +6255,19 @@ describe("Quiet browser hedge", () => {
     const fixture = laneFetch(
       async () => {
         await Bun.sleep(25);
-        return Response.json({
-          data: "success",
-          timeElapsed: 18,
-          solution: {
-            currentUrl,
-            response: "<main>Recovered page content</main>",
-            statusCode: 200,
-            verified: true,
+        return Response.json(
+          {
+            data: "success",
+            timeElapsed: 18,
+            solution: {
+              currentUrl,
+              response: "<main>Recovered page content</main>",
+              statusCode: 200,
+              verified: true,
+            },
           },
-        }, { headers: { "x-request-id": "fixture-success-request" } });
+          { headers: { "x-request-id": "fixture-success-request" } },
+        );
       },
       async () => {
         // Stay quiet past the 5 ms hedge mark, then fail with CODE-0053 407.
@@ -5932,7 +6382,9 @@ describe("Quiet browser hedge", () => {
     const host = `poll-${crypto.randomUUID()}.example.test`;
     const seen: string[] = [];
     const fixture: typeof fetch = Object.assign(
-      async (...[input, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+      async (
+        ...[input, init]: [input: RequestInfo | URL, init?: RequestInit]
+      ) => {
         const body = typeof init?.body === "string" ? init.body : "";
         const url = String(input);
         if (!url.includes("scrappey")) {
@@ -5973,133 +6425,136 @@ describe("Quiet browser hedge", () => {
     }
   });
 
-  it.each(["deadline", "CODE-0002"])("keeps the recovery receipt when the hedged request fails with %s", async (failure) => {
-    const restore = withShortHedge();
-    const apiKey = agentEnv.SCRAPPEY_API_KEY;
-    agentEnv.SCRAPPEY_API_KEY = "test-scrappey-key";
-    const service = FetchUrlContentRepository.getFetchUrlService();
-    const fetchUrl = service.fetchUrl.bind(service);
-    const originalRequestDeadline = service.REQUEST_MODE_DEADLINE_MS;
-    Object.defineProperty(service, "REQUEST_MODE_DEADLINE_MS", {
-      value: 20,
-      configurable: true,
-    });
-    const list = spyOn(
-      getStorageAdapter(),
-      "listFilesByThread",
-    ).mockResolvedValue([]);
-    const write = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(
-      () => Promise.reject(new Error("Fixture cache disabled")),
-    );
-    const host = `recovered-deadline-${crypto.randomUUID()}.test`;
-    const url = `https://${host}/repo`;
-    const logger = createEndpointLogger(false, "en-US");
-    const error = spyOn(logger, "error").mockImplementation(() => undefined);
-    const info = spyOn(logger, "info").mockImplementation(() => undefined);
-    const { t } = scopedTranslation.scopedT("en-US");
-    const fixture: typeof fetch = Object.assign(
-      async (...[, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
-        const isRequest =
-          typeof init?.body === "string" &&
-          init.body.includes('"requestType":"request"');
-        if (isRequest) {
-          if (failure === "deadline") {
-            return hanging(init?.signal);
-          }
-          return Response.json(
-            {
-              data: "error",
-              error: "CODE-0002",
-              solution: { verified: false, statusCode: 202 },
-            },
-            { status: 500 },
-          );
-        }
-        await Bun.sleep(45);
-        return Response.json({
-          data: "success",
-          timeElapsed: 40,
-          solution: {
-            currentUrl: url,
-            response: "<main>Browser recovered page</main>",
-            statusCode: 200,
-            verified: true,
-          },
-        });
-      },
-      { preconnect: fetch.preconnect },
-    );
-    const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
-      fetchUrl(target, fixture),
-    );
-    try {
-      const result = await FetchUrlContentRepository.fetchUrl(
-        url,
-        undefined,
-        logger,
-        t,
-        rootlessToolExecutionContext(),
-      );
-      expect(result.success).toBe(true);
-      expect(error).toHaveBeenCalledWith(
-        "Fetch URL error",
-        expect.objectContaining({
-          provider: "scrappey",
-          recovered: true,
-          recoveredBy: "browser",
-          scraperMode: "request",
-          startedAt: expect.any(String),
-          deadlineMs: 20,
-          ...(failure === "deadline"
-            ? {
-                deadlineFired: true,
-                failureStage: "proxy-headers",
-                failureKind: "deadline",
-                isTimeout: true,
-              }
-            : {
-                deadlineFired: false,
-                failureStage: "proxy-status",
-                failureKind: "http-500-CODE-0002",
-                proxyErrorCode: "CODE-0002",
-                targetStatusCode: 202,
-                isTimeout: false,
-              }),
-          otherAttemptsAtStart: expect.any(Number),
-          otherAttemptsAtFinish: expect.any(Number),
-          providerStepEvidence: expect.objectContaining({
-            command: "request.get",
-            requestTypeField: "request",
-            ...(failure === "deadline" && {
-              peerHeadersDuringAttempt: expect.objectContaining({
-                browser: expect.any(Number),
-                request: expect.any(Number),
-              }),
-            }),
-          }),
-          recoveryLane: expect.objectContaining({
-            mode: "browser",
-            solutionVerified: true,
-            targetStatusCode: 200,
-            targetUrlRelation: "same-url",
-          }),
-          targetHost: host,
-        }),
-      );
-    } finally {
+  it.each(["deadline", "CODE-0002"])(
+    "keeps the recovery receipt when the hedged request fails with %s",
+    async (failure) => {
+      const restore = withShortHedge();
+      const apiKey = agentEnv.SCRAPPEY_API_KEY;
+      agentEnv.SCRAPPEY_API_KEY = "test-scrappey-key";
+      const service = FetchUrlContentRepository.getFetchUrlService();
+      const fetchUrl = service.fetchUrl.bind(service);
+      const originalRequestDeadline = service.REQUEST_MODE_DEADLINE_MS;
       Object.defineProperty(service, "REQUEST_MODE_DEADLINE_MS", {
-        value: originalRequestDeadline,
+        value: 20,
         configurable: true,
       });
-      scrape.mockRestore();
-      error.mockRestore();
-      info.mockRestore();
-      list.mockRestore();
-      write.mockRestore();
-      agentEnv.SCRAPPEY_API_KEY = apiKey;
-      restore();
-    }
-  });
+      const list = spyOn(
+        getStorageAdapter(),
+        "listFilesByThread",
+      ).mockResolvedValue([]);
+      const write = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(
+        () => Promise.reject(new Error("Fixture cache disabled")),
+      );
+      const host = `recovered-deadline-${crypto.randomUUID()}.test`;
+      const url = `https://${host}/repo`;
+      const logger = createEndpointLogger(false, "en-US");
+      const error = spyOn(logger, "error").mockImplementation(() => undefined);
+      const info = spyOn(logger, "info").mockImplementation(() => undefined);
+      const { t } = scopedTranslation.scopedT("en-US");
+      const fixture: typeof fetch = Object.assign(
+        async (...[, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+          const isRequest =
+            typeof init?.body === "string" &&
+            init.body.includes('"requestType":"request"');
+          if (isRequest) {
+            if (failure === "deadline") {
+              return hanging(init?.signal);
+            }
+            return Response.json(
+              {
+                data: "error",
+                error: "CODE-0002",
+                solution: { verified: false, statusCode: 202 },
+              },
+              { status: 500 },
+            );
+          }
+          await Bun.sleep(45);
+          return Response.json({
+            data: "success",
+            timeElapsed: 40,
+            solution: {
+              currentUrl: url,
+              response: "<main>Browser recovered page</main>",
+              statusCode: 200,
+              verified: true,
+            },
+          });
+        },
+        { preconnect: fetch.preconnect },
+      );
+      const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
+        fetchUrl(target, fixture),
+      );
+      try {
+        const result = await FetchUrlContentRepository.fetchUrl(
+          url,
+          undefined,
+          logger,
+          t,
+          rootlessToolExecutionContext(),
+        );
+        expect(result.success).toBe(true);
+        expect(error).toHaveBeenCalledWith(
+          "Fetch URL error",
+          expect.objectContaining({
+            provider: "scrappey",
+            recovered: true,
+            recoveredBy: "browser",
+            scraperMode: "request",
+            startedAt: expect.any(String),
+            deadlineMs: 20,
+            ...(failure === "deadline"
+              ? {
+                  deadlineFired: true,
+                  failureStage: "proxy-headers",
+                  failureKind: "deadline",
+                  isTimeout: true,
+                }
+              : {
+                  deadlineFired: false,
+                  failureStage: "proxy-status",
+                  failureKind: "http-500-CODE-0002",
+                  proxyErrorCode: "CODE-0002",
+                  targetStatusCode: 202,
+                  isTimeout: false,
+                }),
+            otherAttemptsAtStart: expect.any(Number),
+            otherAttemptsAtFinish: expect.any(Number),
+            providerStepEvidence: expect.objectContaining({
+              command: "request.get",
+              requestTypeField: "request",
+              ...(failure === "deadline" && {
+                peerHeadersDuringAttempt: expect.objectContaining({
+                  browser: expect.any(Number),
+                  request: expect.any(Number),
+                }),
+              }),
+            }),
+            recoveryLane: expect.objectContaining({
+              mode: "browser",
+              solutionVerified: true,
+              targetStatusCode: 200,
+              targetUrlRelation: "same-url",
+            }),
+            targetHost: host,
+          }),
+        );
+      } finally {
+        Object.defineProperty(service, "REQUEST_MODE_DEADLINE_MS", {
+          value: originalRequestDeadline,
+          configurable: true,
+        });
+        scrape.mockRestore();
+        error.mockRestore();
+        info.mockRestore();
+        list.mockRestore();
+        write.mockRestore();
+        agentEnv.SCRAPPEY_API_KEY = apiKey;
+        restore();
+      }
+    },
+  );
 
   it("attributes concurrent browser wait after a non-terminal request refusal to Scrappey rather than ownMs", async () => {
     const restore = withShortHedge();
@@ -6193,7 +6648,10 @@ it("names a site's expired certificate as the answer when the scraper lanes fail
   const service = FetchUrlContentRepository.getFetchUrlService();
   const fetchUrl = service.fetchUrl.bind(service);
   service.clearScrappeyAccountHold();
-  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+  const list = spyOn(
+    getStorageAdapter(),
+    "listFilesByThread",
+  ).mockResolvedValue([]);
   const fixture: typeof fetch = Object.assign(
     async (input: RequestInfo | URL) => {
       const target = String(input);
@@ -6280,29 +6738,39 @@ describe("Early direct probe", () => {
 
   it("answers an ordinary page from our own fetch at once and cancels the quiet browser", async () => {
     enable(true);
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const seen: ScrapeAttempt["mode"][] = [];
     const browserAborted = Promise.withResolvers<void>();
     const text = "An ordinary article sentence about something. ".repeat(20);
     try {
-      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
-        `https://early-${crypto.randomUUID()}.test/article`,
-        laneFetch(
-          () => Promise.reject(new Error("request lane must not start")),
-          (signal) => {
-            signal?.addEventListener("abort", () => browserAborted.resolve(), {
-              once: true,
-            });
-            return hanging(signal);
-          },
-          seen,
-          directPage(`<main><p>${text}</p></main>`),
-        ),
-      );
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+          `https://early-${crypto.randomUUID()}.test/article`,
+          laneFetch(
+            () => Promise.reject(new Error("request lane must not start")),
+            (signal) => {
+              signal?.addEventListener(
+                "abort",
+                () => browserAborted.resolve(),
+                {
+                  once: true,
+                },
+              );
+              return hanging(signal);
+            },
+            seen,
+            directPage(`<main><p>${text}</p></main>`),
+          ),
+        );
       expect(result).toMatchObject({
         ok: true,
         directLane: { outcome: "recovered", status: 200 },
-        scraperAttempts: [{ mode: "browser", ok: false, cancelledByHedge: true }],
+        scraperAttempts: [
+          { mode: "browser", ok: false, cancelledByHedge: true },
+        ],
       });
       expect(seen).toEqual(["browser"]);
       await browserAborted.promise;
@@ -6314,20 +6782,30 @@ describe("Early direct probe", () => {
 
   it("leaves a script shell with almost no text to the browser lane", async () => {
     enable(true);
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const seen: ScrapeAttempt["mode"][] = [];
     try {
-      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
-        `https://early-shell-${crypto.randomUUID()}.test/app`,
-        laneFetch(
-          () => Promise.reject(new Error("request lane must not start")),
-          () => browserAfterHedge("Rendered by the browser"),
-          seen,
-          directPage('<html><body><div id="root"></div><script src="/app.js"></script></body></html>'),
-        ),
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+          `https://early-shell-${crypto.randomUUID()}.test/app`,
+          laneFetch(
+            () => Promise.reject(new Error("request lane must not start")),
+            () => browserAfterHedge("Rendered by the browser"),
+            seen,
+            directPage(
+              '<html><body><div id="root"></div><script src="/app.js"></script></body></html>',
+            ),
+          ),
+        );
+      expect(result.ok && result.data.content).toContain(
+        "Rendered by the browser",
       );
-      expect(result.ok && result.data.content).toContain("Rendered by the browser");
-      expect(result).not.toMatchObject({ directLane: { outcome: "recovered" } });
+      expect(result).not.toMatchObject({
+        directLane: { outcome: "recovered" },
+      });
       expect(seen).toEqual(["browser"]);
     } finally {
       enable(false);
@@ -6338,12 +6816,17 @@ describe("Early direct probe", () => {
   it("goes straight to the premium pool when our own fetch met a challenge, and remembers the host when only the browser passes it (prod 01WZYSiY_a6BbeGc civitai)", async () => {
     enable(true);
     const restore = withShortHedge();
-    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const host = `early-challenge-${crypto.randomUUID()}.test`;
     const lanes: string[] = [];
     let premiumPasses = false;
     const fixture: typeof fetch = Object.assign(
-      async (...[input, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+      async (
+        ...[input, init]: [input: RequestInfo | URL, init?: RequestInit]
+      ) => {
         const target = new URL(String(input));
         if (target.hostname !== "publisher.scrappey.com") {
           return new Response("<html>Just a moment...</html>", {
@@ -6358,7 +6841,9 @@ describe("Early direct probe", () => {
             ? hanging(init?.signal)
             : browserAfterHedge("Behind the challenge");
         }
-        lanes.push(body.includes('"premiumProxy":true') ? "premium" : "request");
+        lanes.push(
+          body.includes('"premiumProxy":true') ? "premium" : "request",
+        );
         return premiumPasses
           ? page("Premium page")
           : Response.json(
@@ -6375,9 +6860,13 @@ describe("Early direct probe", () => {
     );
     const service = FetchUrlContentRepository.getFetchUrlService();
     try {
-      expect(await service.fetchUrl(`https://${host}/one`, fixture)).toMatchObject({ ok: true });
+      expect(
+        await service.fetchUrl(`https://${host}/one`, fixture),
+      ).toMatchObject({ ok: true });
       expect(lanes).toEqual(["browser", "premium"]);
-      expect(await service.fetchUrl(`https://${host}/two`, fixture)).toMatchObject({
+      expect(
+        await service.fetchUrl(`https://${host}/two`, fixture),
+      ).toMatchObject({
         ok: true,
         laneMemory: "browser-host",
       });

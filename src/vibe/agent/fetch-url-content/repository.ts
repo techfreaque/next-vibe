@@ -2903,13 +2903,15 @@ class FetchUrlService {
     let headersIn = false;
     const onAbort = (): void => {
       if (!headersIn || bodySignal.aborted) {
-        transport.abort(signal.reason);
+        transport.abort(bodySignal.aborted ? bodySignal.reason : signal.reason);
       }
     };
     if (signal.aborted) {
       onAbort();
     } else {
       signal.addEventListener("abort", onAbort);
+      // After a hedge cancel `signal` is spent and never reports the deadline.
+      bodySignal.addEventListener("abort", onAbort);
     }
 
     try {
@@ -3265,6 +3267,7 @@ class FetchUrlService {
       };
     } finally {
       signal.removeEventListener("abort", onAbort);
+      bodySignal.removeEventListener("abort", onAbort);
     }
   }
 
