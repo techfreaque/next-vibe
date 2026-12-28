@@ -2,6 +2,11 @@ import { describe, expect, it, spyOn } from "bun:test";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { EXECUTE_TOOL_ALIAS } from "../../execute-tool/constants";
+import {
+  logToolCallFailure,
+  TOOL_CALL_FAILED,
+} from "../ai-stream/repository/core/tool-failure-log";
 import { ApiProvider } from "../models/models";
 import { scopedTranslation } from "./i18n";
 import { musicProviderFailure } from "./provider-failure";
@@ -33,6 +38,56 @@ describe("musicProviderFailure", () => {
       }
       expect(warn).not.toHaveBeenCalled();
       expect(error).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { call: "direct", toolName: "generate_music", targetToolName: undefined },
+    {
+      call: "wrapped",
+      toolName: EXECUTE_TOOL_ALIAS,
+      targetToolName: "generate_music",
+    },
+  ] as const)(
+    "a $call call whose provider attempt is already recorded still gets its own row",
+    ({ call, toolName, targetToolName }) => {
+      const logger = createEndpointLogger(false, "en-US");
+      const error = spyOn(logger, "error").mockImplementation(() => undefined);
+      const { t } = scopedTranslation.scopedT("en-US");
+      const result = musicProviderFailure(
+        {
+          message: "Request failed: HTTP 503",
+          errorKey: "x",
+          kind: "unknown",
+          providerLogged: true,
+        },
+        t,
+        logger,
+        evidence,
+        "",
+      );
+      expect(result.success).toBe(false);
+      if (result.success) {
+        return;
+      }
+      logToolCallFailure({
+        logger,
+        toolCallId: `fixture-music-${call}`,
+        toolName,
+        targetToolName,
+        error: result,
+        model: "fixture-model",
+      });
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        TOOL_CALL_FAILED,
+        expect.objectContaining({
+          toolName,
+          targetToolName: targetToolName ?? null,
+          model: "fixture-model",
+          failureClass: "provider",
+        }),
+      );
     },
   );
 
