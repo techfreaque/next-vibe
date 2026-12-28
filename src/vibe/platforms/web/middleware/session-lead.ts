@@ -1,5 +1,6 @@
 import "server-only";
 
+import { authPageHref } from "@/user/public/login/callback-url";
 import { type NextRequest, NextResponse } from "next-vibe/ui/lib/request";
 
 import {
@@ -7,7 +8,6 @@ import {
   LEAD_ID_COOKIE_NAME,
   SESSION_HINT_COOKIE_NAME,
 } from "@/env/constants";
-import { authPageHref } from "@/user/public/login/callback-url";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { parseError } from "../../../core/utils/parse-error";

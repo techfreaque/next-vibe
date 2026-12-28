@@ -115,6 +115,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    visitObjectionFailed:
+      "Námietku sa nepodarilo uložiť. Obnovte stránku a skúste to znova.",
     cannotLinkLeadToItself: "Kontakt nemožno prepojiť so sebou samým",
     linkFailed: "Kontakty sa nepodarilo prepojiť",
   },

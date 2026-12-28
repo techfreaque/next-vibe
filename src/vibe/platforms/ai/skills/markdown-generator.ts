@@ -999,19 +999,14 @@ async function getSkillSkillInfo(
 
   // Fall back to DB - only PUBLIC custom skills are accessible without auth
   const { db } = await import("../../../database");
-  const { customSkills } = await import("../../../agent/skills/db");
-  const { SkillOwnershipType } = await import("../../../agent/skills/enum");
+  const { customSkills, publicCustomSkillCondition } =
+    await import("../../../agent/skills/db");
   const { eq, and } = await import("drizzle-orm");
 
   const [row] = await db
     .select()
     .from(customSkills)
-    .where(
-      and(
-        eq(customSkills.id, skillId),
-        eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
-      ),
-    )
+    .where(and(eq(customSkills.id, skillId), publicCustomSkillCondition))
     .limit(1);
 
   if (!row) {

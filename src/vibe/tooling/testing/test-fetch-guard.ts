@@ -5,6 +5,7 @@ import {
 } from "./paid-calls";
 import {
   abortTest,
+  isExternalNightlyTarget,
   isProductionTarget,
   isSharedBrowserTarget,
 } from "./production-guard.mjs";
@@ -19,6 +20,9 @@ function assertRequestTarget(url: URL | null): void {
   }
   if (url && isProductionTarget(url)) {
     abortTest("HTTP request targets production.");
+  }
+  if (url && isExternalNightlyTarget(url)) {
+    abortTest("Nightly e2e external requests require a fixture.");
   }
 }
 

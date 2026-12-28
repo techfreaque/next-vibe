@@ -69,6 +69,11 @@ const { GET } = createEndpoint({
         usage: { response: true },
       }),
       instanceId: instanceIdField,
+      peerInstanceId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().optional(),
+      }),
       // ── Status ──────────────────────────────────────────────────────────
       isConnected: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -396,6 +401,21 @@ const { PATCH } = createEndpoint({
       updated: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         schema: z.boolean(),
+      }),
+      settings: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: z
+          .object({
+            instanceId: z.string(),
+            syncScope: SyncScopeSchema,
+            transportMode: TransportModeSchema,
+            remoteTransportMode: TransportModeSchema,
+            isInferenceProvider: z.boolean(),
+            forceSystemProvider: z.boolean(),
+            threadMirrorMode: z.enum(["both", "off"]),
+            loopLocation: z.enum(["target", "caller"]),
+          })
+          .optional(),
       }),
     },
   }),

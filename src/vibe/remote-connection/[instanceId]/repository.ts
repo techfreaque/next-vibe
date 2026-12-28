@@ -80,6 +80,7 @@ export class RemoteConnectionInstanceRepository {
         instanceId,
       });
       return success({
+        peerInstanceId: instanceId,
         isConnected: false,
         remoteUrl: null,
         isActive: null,
@@ -96,6 +97,7 @@ export class RemoteConnectionInstanceRepository {
     }
 
     return success({
+      peerInstanceId: row.instanceId,
       isConnected: row.isActive,
       remoteUrl: row.remoteUrl,
       isActive: row.isActive,
@@ -289,7 +291,7 @@ export class RemoteConnectionInstanceRepository {
     // Apply to the (potentially renamed) instanceId
     const targetInstanceId = newInstanceId ?? instanceId;
 
-    await db
+    const [settings] = await db
       .update(remoteConnections)
       .set(patch)
       .where(
@@ -297,7 +299,24 @@ export class RemoteConnectionInstanceRepository {
           eq(remoteConnections.userId, user.id),
           eq(remoteConnections.instanceId, targetInstanceId),
         ),
-      );
+      )
+      .returning({
+        instanceId: remoteConnections.instanceId,
+        syncScope: remoteConnections.syncScope,
+        transportMode: remoteConnections.transportMode,
+        remoteTransportMode: remoteConnections.remoteTransportMode,
+        isInferenceProvider: remoteConnections.isInferenceProvider,
+        forceSystemProvider: remoteConnections.forceSystemProvider,
+        threadMirrorMode: remoteConnections.threadMirrorMode,
+        loopLocation: remoteConnections.loopLocation,
+      });
+
+    if (!settings) {
+      return fail({
+        message: t("get.errors.notFound.title"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
 
     if (
       isInferenceProvider !== undefined ||
@@ -325,8 +344,12 @@ export class RemoteConnectionInstanceRepository {
     //     reaches me"; the peer stores it and (re)opens/closes its connector.
     //   • reconnectNow       — tell the peer to restart its outbound connector too
     //     (covers the case where the peer's socket was the one that dropped).
+    const scopeToMirror =
+      syncScope !== undefined || reconnectNow === true
+        ? settings.syncScope
+        : undefined;
     const shouldSignalPeer =
-      (syncScope !== undefined ||
+      (scopeToMirror !== undefined ||
         transportMode !== undefined ||
         remoteTransportMode !== undefined ||
         reconnectNow === true) &&
@@ -339,8 +362,8 @@ export class RemoteConnectionInstanceRepository {
     // holds its OLD scope and serves domains we just disabled (the observed leak:
     // an all-false PATCH still pulled memories/skills/favorites because the peer's
     // reverse entry was still all-true). Blocking here orders scope-consistency
-    // before the pull. Best-effort: a mirror failure must not fail the PATCH (the
-    // row is saved; the peer converges on its next reconnect), so it is caught.
+    // before the pull. A failed delivery leaves the local row saved, and an
+    // explicit reconnect sends its stored scope again.
     if (shouldSignalPeer) {
       try {
         const selfInstanceId =
@@ -353,7 +376,7 @@ export class RemoteConnectionInstanceRepository {
         const definition = reverseUpdateDef.default.PATCH;
         const input = {
           instanceId: selfInstanceId,
-          ...(syncScope !== undefined ? { syncScope } : {}),
+          ...(scopeToMirror !== undefined ? { syncScope: scopeToMirror } : {}),
           // Each side records the other side's outbound transport as inbound.
           ...(transportMode !== undefined
             ? { remoteTransportMode: transportMode }
@@ -411,13 +434,10 @@ export class RemoteConnectionInstanceRepository {
           });
         }
       } catch (err) {
-        logger.warn(
-          "[PATCH] Failed to mirror settings to peer — picked up on reconnect",
-          {
-            instanceId: targetInstanceId,
-            error: String(err),
-          },
-        );
+        logger.warn("[PATCH] Failed to mirror settings to peer", {
+          instanceId: targetInstanceId,
+          error: String(err),
+        });
       }
     }
 
@@ -462,7 +482,7 @@ export class RemoteConnectionInstanceRepository {
       }
     }
 
-    return success({ updated: true });
+    return success({ updated: true, settings });
   }
 
   // ─── DELETE ─────────────────────────────────────────────────────────────────

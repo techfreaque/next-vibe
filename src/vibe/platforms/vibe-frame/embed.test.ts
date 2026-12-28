@@ -1,3 +1,4 @@
+/// <reference path="../../unified-ui/hooks/jsdom.d.ts" />
 import { expect, it, spyOn } from "bun:test";
 import { JSDOM } from "jsdom";
 

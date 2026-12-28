@@ -59,6 +59,21 @@ jobs:
         with:
           bun-version-file: package.json
 
+      - name: Enforce tsrs-only tooling
+        if: matrix.shard == 1
+        run: |
+          status=0
+          git grep -nEI \
+            -e '(^|[^[:alnum:]_.-])[t]sgo([^[:alnum:]_-]|$)|[@]typescript/native-preview' \
+            --and --not -e '^[[:space:]]*\*[[:space:]]' \
+            --and --not -e 'Never start (\\)?`[t]sgo(\\)?`, (\\)?`tsc(\\)?` or (\\)?`eslint(\\)?`[[:space:]]+\|$' \
+            --and --not -e '^[[:space:]]*("  )?// The native-preview extension requires the ts[g]o filename supplied by tsrs\.(\\n\$&",)?$' \
+            -- . ':!src/generated' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo 'Use tsrs for type checking and editor diagnostics.'
+            exit 1
+          fi
+
       - name: Install dependencies and generate the indexes
         # Without CI the postinstall hook runs `vibe gen`, so tests see the
         # indexes of this commit and not the last committed ones.

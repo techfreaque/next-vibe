@@ -16,7 +16,6 @@ import type {
 import { AcquisitionSourceFilter } from "@/leads/growth/acquisition";
 import { AcquisitionRepository } from "@/leads/growth/acquisition-repository";
 import type { LeadListGetRequestTypeOutput } from "@/leads/list/definition";
-import { leadSearchFilter } from "@/leads/search/filter-sql";
 import type { LeadEngagementResponseOutput } from "@/leads/tracking/definition";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
@@ -86,6 +85,7 @@ import type { LeadsT } from "./i18n";
 import { scopedTranslation } from "./i18n";
 import { mayLinkByIp } from "./ip-link-eligibility";
 import { isServerSideIp } from "./middleware-ops";
+import { leadSearchFilter } from "./search-sql";
 import type {
   LeadDetailResponse,
   LeadListResponseType,

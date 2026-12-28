@@ -137,6 +137,7 @@ it("asks early during an answer, replaces early only on the hub's word, and an i
       channel,
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );

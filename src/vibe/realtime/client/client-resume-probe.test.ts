@@ -139,6 +139,7 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
       channel,
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );
@@ -146,6 +147,7 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     const unsubscribeSecondary = subscribeToChannel(
       secondary,
       "__event__",
+      () => undefined,
       () => undefined,
       "en-US",
       logger,
@@ -168,6 +170,7 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     const stopPrewarmed = subscribeToChannel(
       prewarmed,
       "__event__",
+      () => undefined,
       () => undefined,
       "en-US",
       logger,
@@ -269,12 +272,14 @@ it("defers identity-grace resubscribe while hidden so background tabs wait for v
       privateChannel,
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );
     const unsubShared = subscribeToChannel(
       sharedChannel,
       "__event__",
+      () => undefined,
       () => undefined,
       "en-US",
       logger,

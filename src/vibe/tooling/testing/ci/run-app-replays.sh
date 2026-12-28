@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
-# Run HTTP and browser sync replays on two disposable copies of the CI app.
+# Run HTTP and browser sync replays on the GitHub Actions runner.
 set -euo pipefail
+
+if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
+  echo "This entry point is for GitHub Actions. Use the shared Atlas and Hermes servers for local browser replays." >&2
+  exit 2
+fi
 
 root=$(git rev-parse --show-toplevel)
 cd "$root"

@@ -167,7 +167,7 @@ async function exportCommit(
       "-o",
       "pipefail",
       "-c",
-      'git archive --format=tar "$1" | tar -x -C "$2"',
+      'command -p git archive --format=tar "$1" | tar -x -C "$2"',
       "export-commit",
       sha,
       dir,
@@ -598,7 +598,7 @@ export async function commitGeneratedDrift(
       }
 
       // Own the export before any fallible setup or generator work starts.
-      exportDir = join(workDir, `${sha.slice(0, 12)}-${String(Date.now())}`);
+      exportDir = join(workDir, "context");
       const scan = await scanDrift(repoRoot, gitDir, sha, exportDir, logger);
       if (!scan.success) {
         return scan;

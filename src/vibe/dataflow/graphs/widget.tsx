@@ -12,6 +12,7 @@ import { Activity } from "next-vibe/ui/components/icons/Activity";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { Archive } from "next-vibe/ui/components/icons/Archive";
 import { GitBranch } from "next-vibe/ui/components/icons/GitBranch";
+import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { Search } from "next-vibe/ui/components/icons/Search";
@@ -39,6 +40,8 @@ import {
 } from "../../unified-ui/_shared/use-widget-context";
 import { useDirectoryHistory } from "../../unified-ui/hooks/use-directory-history";
 import { GraphOwnerType, GraphResolution } from "../enum";
+import { scopedTranslation as dataflowTranslation } from "../i18n";
+import { scopedTranslation as editorTranslation } from "./[id]/edit/i18n";
 import { VIBE_SENSE_GRAPHS_ALIAS } from "./constants";
 import type definition from "./definition";
 
@@ -85,6 +88,7 @@ function GraphCard({
   locale,
   t,
   onClick,
+  onEdit,
   onArchive,
   onDelete,
 }: {
@@ -92,11 +96,14 @@ function GraphCard({
   locale: ReturnType<typeof useWidgetLocale>;
   t: ReturnType<typeof useWidgetTranslation<(typeof definition)["GET"]>>;
   onClick: () => void;
+  onEdit: () => void;
   onArchive: () => void;
   onDelete: () => void;
 }): React.JSX.Element {
   const isSystem = graph.ownerType === GraphOwnerType.SYSTEM;
   const isAdmin = graph.ownerType === GraphOwnerType.ADMIN;
+  const { t: ownerT } = dataflowTranslation.scopedT(locale);
+  const { t: editorT } = editorTranslation.scopedT(locale);
 
   return (
     <Div className="text-start w-full">
@@ -171,7 +178,7 @@ function GraphCard({
               )}
 
               {/* Footer row */}
-              <Div className="flex items-center justify-between min-w-0">
+              <Div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
                 <Div className="flex items-center gap-1.5 text-muted-foreground">
                   {isSystem ? (
                     <Shield className="h-3 w-3 text-primary" />
@@ -179,14 +186,25 @@ function GraphCard({
                     <User className="h-3 w-3 text-orange-500" />
                   )}
                   <Span className="text-xs capitalize font-medium">
-                    {graph.ownerType === GraphOwnerType.SYSTEM
-                      ? "System"
+                    {isSystem
+                      ? ownerT(GraphOwnerType.SYSTEM)
                       : isAdmin
-                        ? "Admin"
-                        : "User"}
+                        ? ownerT(GraphOwnerType.ADMIN)
+                        : ownerT(GraphOwnerType.USER)}
                   </Span>
                 </Div>
                 <Div className="flex items-center gap-2 flex-shrink-0">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 text-muted-foreground"
+                    aria-label={editorT("put.titleShort")}
+                    title={editorT("put.titleShort")}
+                    onClick={onEdit}
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </Button>
                   {!isSystem && (
                     <Button
                       type="button"
@@ -265,9 +283,6 @@ function EmptyState({
       ) : (
         <>
           <Div className="text-center">
-            <P className="font-medium text-sm mb-1">
-              {t("widget.empty").split(".")[0]}
-            </P>
             <P className="text-xs text-muted-foreground max-w-[260px]">
               {t("widget.empty")}
             </P>
@@ -335,18 +350,21 @@ export function GraphListContainer(): React.JSX.Element {
     [navigation, saveDirectoryHistory],
   );
 
-  const handleCreate = useCallback((): void => {
-    void (async (): Promise<void> => {
-      const editDef = await import("./[id]/edit/definition");
-      saveDirectoryHistory();
-      navigation.push(editDef.default.PUT, {
-        urlPathParams: { id: "new" },
-        onSuccessCallback: () => {
-          void endpointMutations?.read?.refetch?.();
-        },
-      });
-    })();
-  }, [navigation, endpointMutations, saveDirectoryHistory]);
+  const openEditor = useCallback(
+    (id: string): void => {
+      void (async (): Promise<void> => {
+        const editDef = await import("./[id]/edit/definition");
+        saveDirectoryHistory();
+        navigation.push(editDef.default.PUT, {
+          urlPathParams: { id },
+          onSuccessCallback: () => {
+            void endpointMutations?.read?.refetch?.();
+          },
+        });
+      })();
+    },
+    [navigation, endpointMutations, saveDirectoryHistory],
+  );
 
   const handleArchive = useCallback(
     (graph: GraphSummary): void => {
@@ -466,7 +484,7 @@ export function GraphListContainer(): React.JSX.Element {
               type="button"
               variant="default"
               size="sm"
-              onClick={handleCreate}
+              onClick={() => openEditor("new")}
               className="gap-1.5"
             >
               <Plus className="h-4 w-4" />
@@ -551,6 +569,7 @@ export function GraphListContainer(): React.JSX.Element {
                 locale={locale}
                 t={t}
                 onClick={() => handleView(graph)}
+                onEdit={() => openEditor(graph.id)}
                 onArchive={() => handleArchive(graph)}
                 onDelete={() => handleDelete(graph)}
               />
@@ -561,7 +580,7 @@ export function GraphListContainer(): React.JSX.Element {
         <EmptyState
           hasSearch={search.trim().length > 0}
           onClear={() => form?.setValue("search", "")}
-          onCreate={handleCreate}
+          onCreate={() => openEditor("new")}
           t={t}
         />
       )}

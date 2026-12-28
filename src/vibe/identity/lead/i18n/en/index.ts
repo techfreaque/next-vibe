@@ -113,6 +113,8 @@ export const translations = {
     },
   },
   errors: {
+    visitObjectionFailed:
+      "We couldn’t save your objection. Reload the page and try again.",
     cannotLinkLeadToItself: "Cannot link lead to itself",
     linkFailed: "Failed to link leads",
   },

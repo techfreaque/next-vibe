@@ -12,13 +12,14 @@ import "server-only";
 import { spawn, spawnSync } from "node:child_process";
 import {
   accessSync,
+  closeSync,
   constants,
   createReadStream,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readFileSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -59,7 +60,11 @@ import type {
   ImagePushRequestOutput,
   ImagePushResponseOutput,
 } from "./definition";
-import { gateDirtyMarkerPath, runDeployGate } from "./deploy-gate";
+import {
+  checkedMarkerPath,
+  gateDirtyMarkerPath,
+  runDeployGate,
+} from "./deploy-gate";
 import { EDGE_MANIFEST, writeEdgeManifest } from "./edge-manifest";
 import { imagePushEnv } from "./env";
 import {
@@ -506,7 +511,7 @@ export class ImagePushRepository {
         "-o",
         "pipefail",
         "-c",
-        'rev=$1 dir=$2; shift 2; git archive --format=tar "$rev" -- "$@" | tar -x -C "$dir"',
+        'rev=$1 dir=$2; shift 2; command -p git archive --format=tar "$rev" -- "$@" | tar -x -C "$dir"',
         "release-export",
         revision,
         dir,
@@ -728,7 +733,61 @@ export class ImagePushRepository {
     if (!commitResult.success) {
       return commitResult;
     }
-    const { sha, shortSha } = commitResult.data;
+    const { buildRoot } = ImagePushRepository.buildPaths();
+    let lane: number | undefined;
+    try {
+      mkdirSync(buildRoot, { recursive: true });
+      lane = openSync(join(buildRoot, "context.lock"), "a");
+      const locked = spawnSync("flock", ["-n", "3"], {
+        stdio: ["ignore", "ignore", "inherit", lane],
+      });
+      if (locked.status !== 0) {
+        closeSync(lane);
+        return fail({
+          message: t("post.repository.messages.exportFailed", {
+            sha: commitResult.data.shortSha,
+            error: locked.error?.message ?? "The release export lane is busy",
+          }),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+    } catch (error) {
+      if (lane !== undefined) {
+        closeSync(lane);
+      }
+      return fail({
+        message: t("post.repository.messages.exportFailed", {
+          sha: commitResult.data.shortSha,
+          error: parseError(error).message,
+        }),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+    try {
+      return await ImagePushRepository.runWithExportLane(
+        data,
+        commitResult.data,
+        transferTarget,
+        startTime,
+        ha,
+        logger,
+        t,
+      );
+    } finally {
+      closeSync(lane);
+    }
+  }
+
+  private static async runWithExportLane(
+    data: ImagePushRequestOutput,
+    commit: { sha: string; shortSha: string },
+    transferTarget: string | undefined,
+    startTime: number,
+    ha: HaDeployConfig | undefined,
+    logger: EndpointLogger,
+    t: ImagePushT,
+  ): Promise<ResponseType<ImagePushResponseOutput>> {
+    const { sha, shortSha } = commit;
     // Every real rollout leaves a release record, so `ops-deploy --mode=resume`
     // can continue it after a stop without rebuilding.
     const journalPath =
@@ -827,7 +886,7 @@ export class ImagePushRepository {
     const image = data.image ?? imagePushEnv.DOCKER_IMAGE_NAME;
 
     // Build a COMMIT, never the working tree: resolve the ref, export that
-    // commit's tree with `git archive` into .tmp/image-build/<sha>/ and use it
+    // commit's tree with `git archive` into .tmp/image-build/context/ and use it
     // as the docker build context. The working tree is only read, never
     // touched (no stash/checkout/reset), and nothing uncommitted or ignored
     // (.env, data.db, .vibe.session, local WIP) can reach the image.
@@ -3509,13 +3568,7 @@ export class ImagePushRepository {
     return { repoRoot, buildRoot: join(repoRoot, ".tmp", "image-build") };
   }
 
-  /**
-   * Exports the commit's tree into `.tmp/image-build/<sha>/` via
-   * `git archive <sha> | tar -x`. A finished export is marked by a sibling
-   * `<sha>.done` file (outside the build context) and reused as-is; a partial
-   * one (dir without marker) is moved to `.tmp/todelete/` and re-exported.
-   * Returns the absolute context directory.
-   */
+  /** Refresh the fixed release context when its revision changes or a gate is interrupted. */
   private static exportCommit(
     sha: string,
     shortSha: string,
@@ -3523,16 +3576,9 @@ export class ImagePushRepository {
     t: ImagePushT,
   ): ResponseType<string> {
     const { buildRoot, repoRoot } = ImagePushRepository.buildPaths();
-    const dir = join(buildRoot, sha);
-    const doneMarker = join(buildRoot, `${sha}.done`);
+    const dir = join(buildRoot, "context");
+    const revisionPath = join(buildRoot, "context.revision");
     const dirtyMarker = gateDirtyMarkerPath(buildRoot, sha);
-
-    if (existsSync(dir) && existsSync(doneMarker) && !existsSync(dirtyMarker)) {
-      logger.info(
-        t("post.repository.messages.exportReused", { sha: shortSha, dir }),
-      );
-      return success(dir);
-    }
 
     const exportFail = (error: string): ResponseType<string> => {
       logger.error("Commit export failed", { sha, dir, error });
@@ -3546,38 +3592,22 @@ export class ImagePushRepository {
     };
 
     try {
-      const parkStamp = String(Date.now());
-      if (existsSync(dir)) {
-        // Leftover from an interrupted export or gate run - never rm, park it instead.
-        const parked = join(
-          repoRoot,
-          ".tmp",
-          "todelete",
-          `image-build-${sha}-${parkStamp}`,
+      if (
+        existsSync(dir) &&
+        existsSync(revisionPath) &&
+        readFileSync(revisionPath, "utf8").trim() === sha &&
+        !existsSync(dirtyMarker)
+      ) {
+        logger.info(
+          t("post.repository.messages.exportReused", { sha: shortSha, dir }),
         );
-        mkdirSync(join(parked, ".."), { recursive: true });
-        renameSync(dir, parked);
+        return success(dir);
       }
-      if (existsSync(doneMarker)) {
-        const parkedDone = join(
-          repoRoot,
-          ".tmp",
-          "todelete",
-          `image-build-${sha}-${parkStamp}.done`,
-        );
-        mkdirSync(join(parkedDone, ".."), { recursive: true });
-        renameSync(doneMarker, parkedDone);
-      }
-      if (existsSync(dirtyMarker)) {
-        const parkedDirty = join(
-          repoRoot,
-          ".tmp",
-          "todelete",
-          `image-build-${sha}-${parkStamp}.gate-dirty`,
-        );
-        mkdirSync(join(parkedDirty, ".."), { recursive: true });
-        renameSync(dirtyMarker, parkedDirty);
-      }
+
+      rmSync(revisionPath, { force: true });
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(checkedMarkerPath(buildRoot, sha), { force: true });
+      rmSync(dirtyMarker, { force: true });
       mkdirSync(dir, { recursive: true });
     } catch (error) {
       return exportFail(parseError(error).message);
@@ -3597,7 +3627,7 @@ export class ImagePushRepository {
         "-o",
         "pipefail",
         "-c",
-        'git archive --format=tar "$1" | tar -x -C "$2"',
+        'command -p git archive --format=tar "$1" | tar -x -C "$2"',
         "image-push-export",
         sha,
         dir,
@@ -3617,7 +3647,7 @@ export class ImagePushRepository {
     }
 
     try {
-      writeFileSync(doneMarker, `${new Date().toISOString()}\n`);
+      writeFileSync(revisionPath, `${sha}\n`);
     } catch (error) {
       return exportFail(parseError(error).message);
     }

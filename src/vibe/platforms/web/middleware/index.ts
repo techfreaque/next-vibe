@@ -770,10 +770,9 @@ export async function middleware(
         );
       }
     }
-    const { scopedTranslation } =
-      await import("@/_pages/story/privacy-policy/i18n");
+    const { scopedTranslation } = await import("../../../identity/lead/i18n");
     return new NextResponseClass(
-      scopedTranslation.scopedT(locale).t("sections.visitMeasurement.error"),
+      scopedTranslation.scopedT(locale).t("errors.visitObjectionFailed"),
       {
         status: 503,
         headers: {

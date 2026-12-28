@@ -138,6 +138,7 @@ it("refetches over HTTP on return from the background and resubscribes from a fr
       channel,
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );
@@ -170,6 +171,7 @@ it("refetches over HTTP on return from the background and resubscribes from a fr
       localChannel,
       "__event__",
       received,
+      () => undefined,
       "en-US",
       logger,
     );

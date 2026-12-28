@@ -17,10 +17,15 @@
 import "server-only";
 
 import { and, eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { success } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+
+import * as remoteExecution from "../../execute-tool/repository/run-endpoint-remote";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
+import { UserPermissionRole } from "../../identity/roles/enum";
+import * as connector from "../../realtime/server/connector";
 import { sendTestRequest } from "../../tooling/testing/testing-suite/send-test-request";
 import {
   createTestUser,
@@ -90,6 +95,101 @@ describe("Remote Connection [instanceId]", () => {
     expect(result.data.isConnected).toBe(false);
     expect(result.data.remoteUrl).toBeNull();
     expect(result.data.inferenceAccess).toBeNull();
+  });
+
+  it("reports an inactive saved peer and returns the persisted settings after PATCH", async () => {
+    const instanceId = `rc-settings-${crypto.randomUUID().slice(0, 8)}`;
+    const syncScope = SyncScopeSchema.parse({});
+    const mirror = vi
+      .spyOn(remoteExecution, "runEndpointRemote")
+      .mockResolvedValue(success({ updated: true }));
+    const restart = vi
+      .spyOn(connector, "restartConnection")
+      .mockResolvedValue(undefined);
+    await db.insert(remoteConnections).values({
+      userId: customerUser.id,
+      instanceId,
+      remoteUrl: "http://localhost:3000",
+      localUrl: "http://localhost:3000",
+      token: "unused",
+      leadId: "unused",
+      isActive: false,
+      isReverseEntry: true,
+      syncScope,
+    });
+    try {
+      const current = await sendTestRequest({
+        endpoint: definitions.GET,
+        urlPathParams: { instanceId },
+        user: customerUser,
+        toolExecutionContext: undefined,
+      });
+      expect(current).toMatchObject({
+        success: true,
+        data: {
+          peerInstanceId: instanceId,
+          isConnected: false,
+          isActive: false,
+          syncScope,
+        },
+      });
+      // Exercise the PATCH handler with the same account and admin permissions.
+      const savedScope = { ...syncScope, skills: false, threads: false };
+      const updated = await sendTestRequest({
+        endpoint: definitions.PATCH,
+        urlPathParams: { instanceId },
+        user: { ...customerUser, roles: [UserPermissionRole.ADMIN] },
+        data: { syncScope: savedScope },
+        toolExecutionContext: undefined,
+      });
+      expect(updated).toMatchObject({
+        success: true,
+        data: {
+          updated: true,
+          settings: { instanceId, syncScope: savedScope },
+        },
+      });
+      const [row] = await db
+        .select({ syncScope: remoteConnections.syncScope })
+        .from(remoteConnections)
+        .where(
+          and(
+            eq(remoteConnections.userId, customerUser.id),
+            eq(remoteConnections.instanceId, instanceId),
+          ),
+        );
+      expect(row?.syncScope).toEqual(savedScope);
+
+      mirror.mockClear();
+      const reconnected = await sendTestRequest({
+        endpoint: definitions.PATCH,
+        urlPathParams: { instanceId },
+        user: { ...customerUser, roles: [UserPermissionRole.ADMIN] },
+        data: { reconnectNow: true },
+        toolExecutionContext: undefined,
+      });
+      expect(reconnected.success).toBe(true);
+      expect(mirror).toHaveBeenCalledWith(
+        expect.objectContaining({
+          input: expect.objectContaining({
+            syncScope: savedScope,
+            reconnectNow: true,
+          }),
+        }),
+      );
+      expect(restart).toHaveBeenCalledWith(instanceId, customerUser.id);
+    } finally {
+      mirror.mockRestore();
+      restart.mockRestore();
+      await db
+        .delete(remoteConnections)
+        .where(
+          and(
+            eq(remoteConnections.userId, customerUser.id),
+            eq(remoteConnections.instanceId, instanceId),
+          ),
+        );
+    }
   });
 
   // ── RC-PAT1 ────────────────────────────────────────────────────────────────

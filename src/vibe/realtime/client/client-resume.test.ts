@@ -1,4 +1,4 @@
-import { expect, it } from "bun:test";
+import { expect, it, mock } from "bun:test";
 
 import type { EndpointLogger } from "../../logger/types";
 import type { WsWireMessage } from "../core/types";
@@ -93,6 +93,7 @@ it("resumes a reopened channel and requests a refetch when replay is dropped", a
     channel,
     "__event__",
     () => undefined,
+    () => undefined,
     "en-US",
     logger,
   );
@@ -121,6 +122,7 @@ it("resumes a reopened channel and requests a refetch when replay is dropped", a
     () => {
       receivedEvents++;
     },
+    () => undefined,
     "en-US",
     logger,
     undefined,
@@ -203,6 +205,7 @@ it("asks for a read instead of a long replay only when the data can be read over
       channel,
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
       undefined,
@@ -231,4 +234,34 @@ it("asks for a read instead of a long replay only when the data can be read over
     stopUnknown();
     stopFresh();
   }
+});
+
+it("asks for no replay on a channel it only joined (prod K9PwsKzxadTxwNmr)", async () => {
+  const { getChannelCursor, joinChannel } = await import("./client");
+  const channel = "user/u1/incognito-page/thread";
+  const errors = mock(() => undefined);
+  const leave = joinChannel(
+    channel,
+    "en-US",
+    { ...logger, error: errors },
+    false,
+  );
+  const socket = TestSocket.sockets.at(-1);
+  socket?.open();
+  await Promise.resolve();
+  socket?.receive(
+    JSON.stringify({ type: "subscribed", channel, cursor: 40, complete: true }),
+  );
+  expect(getChannelCursor(channel)).toBeNull();
+  // Later the hub has forgotten the time in between: nothing was missed here.
+  socket?.receive(
+    JSON.stringify({
+      type: "subscribed",
+      channel,
+      cursor: 90,
+      complete: false,
+    }),
+  );
+  expect(errors).not.toHaveBeenCalled();
+  leave();
 });

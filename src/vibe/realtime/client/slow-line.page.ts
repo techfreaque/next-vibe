@@ -65,12 +65,12 @@ function showAnswer(): void {
   }
 }
 
-/** Any answered HTTP call proves the edge is reachable, as call-api does. */
 function fetchJob(): Promise<Response> {
   // oxlint-disable-next-line restricted/no-raw-fetch -- standalone test page without endpoints
   return fetch("/job");
 }
 
+/** Any answered HTTP call proves the edge is reachable, as call-api does. */
 async function readJob(tailUnread = false): Promise<void> {
   // A read lost on the wire is repeated once, as call-api does.
   const response = await fetchJob()
@@ -121,6 +121,7 @@ subscribeToChannel(
       show("status", job.data.status);
     }
   },
+  () => undefined,
   defaultLocale,
   logger,
 );

@@ -13,6 +13,7 @@
 "use client";
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { scopedTranslation as toggleTranslation } from "next-vibe/core/installation-modules/i18n";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
 import {
   Card,
@@ -53,6 +54,7 @@ import { coreClientEnv } from "../../core/env-client";
 import { toIntlLocale } from "../../core/i18n/core/language-utils";
 import { VibeMode } from "../../env/env-util";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { SYNC_DOMAINS } from "../../realtime/core/sync-domain";
 import {
   useWidgetEndpoint,
   useWidgetEndpointMutations,
@@ -63,6 +65,7 @@ import {
   useWidgetOnSubmit,
   useWidgetPlatform,
   useWidgetResponse,
+  useWidgetResponseOnly,
   useWidgetUser,
   useWidgetValue,
 } from "../../unified-ui/_shared/use-widget-context";
@@ -270,41 +273,25 @@ function SyncScopeViewSection({
 }: {
   syncScope: SyncScope | null;
 }): JSX.Element | null {
-  const { t } = scopedTranslation.scopedT(useWidgetLocale());
-  const user = useWidgetUser();
-  const logger = useWidgetLogger();
-  const syncProvidersEndpoint = useEndpoint(
-    syncProvidersDefinitions,
-    undefined,
-    logger,
-    user,
-  );
-  const providers: SyncProviderInfo[] =
-    syncProvidersEndpoint.read?.data?.providers ?? [];
-
-  if (!syncScope || providers.length === 0) {
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const { t: toggleT } = toggleTranslation.scopedT(locale);
+  if (!syncScope) {
     return null;
   }
 
   return (
     <SectionGroup title={t("widget.syncSection")}>
       <DetailGrid columns={2}>
-        {providers.map((p) => (
+        {SYNC_DOMAINS.map((key) => (
           <DetailField
-            key={p.key}
-            label={p.label}
+            key={key}
+            label={t(`widget.syncScope.${key}`)}
             value={
               <StatusPill
-                status={
-                  (syncScope as Record<string, boolean | undefined>)[p.key]
-                    ? "on"
-                    : "off"
-                }
-                variant={
-                  (syncScope as Record<string, boolean | undefined>)[p.key]
-                    ? "success"
-                    : "default"
-                }
+                status={syncScope[key] ? "on" : "off"}
+                label={toggleT(syncScope[key] ? "enabled" : "disabled")}
+                variant={syncScope[key] ? "success" : "default"}
               />
             }
           />
@@ -431,6 +418,7 @@ function ViewWidget({
     (current?.params.urlPathParams as { instanceId?: string } | undefined)
       ?.instanceId ||
     form?.watch("instanceId") ||
+    status?.peerInstanceId ||
     instanceIdProp;
   const isAdmin =
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
@@ -475,26 +463,11 @@ function ViewWidget({
     );
   }
 
-  const isConnected = status.isConnected;
-
-  if (!isConnected) {
+  if (status.isActive === null) {
     return (
       <WidgetShell>
         <WidgetHeader
-          title={
-            status.isActive === false && instanceId
-              ? instanceId
-              : t("widget.notConnected.title")
-          }
-          titleAccessory={
-            status.isActive === false && instanceId ? (
-              <StatusPill
-                status="disconnected"
-                label={t("widget.notConnected.title")}
-                variant="danger"
-              />
-            ) : undefined
-          }
+          title={t("widget.notConnected.title")}
           backButton={
             canGoBack ? (
               <Button
@@ -522,30 +495,6 @@ function ViewWidget({
             </P>
             <P>✓ {t("widget.notConnected.benefit3")}</P>
           </Div>
-          {status.isActive === false && (
-            <DetailGrid columns={2} className="mb-4">
-              {status.remoteUrl && (
-                <DetailField
-                  label={t("widget.connected.connectedTo")}
-                  value={status.remoteUrl}
-                  mono
-                />
-              )}
-              <DetailField
-                label={t("widget.connected.lastSynced")}
-                value={
-                  status.lastSyncedAt
-                    ? new Date(status.lastSyncedAt).toLocaleString(
-                        stableIntlLocale(locale),
-                        {
-                          timeZoneName: "short",
-                        },
-                      )
-                    : t("widget.state.noSyncRecorded")
-                }
-              />
-            </DetailGrid>
-          )}
           {isAdmin &&
             coreClientEnv.NEXT_PUBLIC_VIBE_MODE !== VibeMode.CLOUD && (
               <EndpointsPage
@@ -585,13 +534,6 @@ function ViewWidget({
           user,
           {
             reconnectNow: true,
-            syncScope: status.syncScope ?? {
-              memories: true,
-              documents: true,
-              skills: true,
-              favorites: true,
-              threads: false,
-            },
           },
           { instanceId },
           locale,
@@ -725,11 +667,15 @@ function ViewWidget({
       {/* ── Connection details ─────────────────────────────────────────── */}
       <SectionGroup title={t("widget.statusSection")}>
         <DetailGrid columns={2}>
-          <DetailField
-            label={t("widget.connected.connectedTo")}
-            value={status.remoteUrl ?? "—"}
-            mono
-          />
+          {status.isActive &&
+            status.remoteUrl &&
+            status.transportMode !== "reverse-ws" && (
+              <DetailField
+                label={t("widget.connected.connectedTo")}
+                value={status.remoteUrl}
+                mono
+              />
+            )}
           {status.transportMode && (
             <DetailField
               label={t("widget.connected.transport")}
@@ -779,7 +725,9 @@ function ViewWidget({
         </DetailGrid>
       </SectionGroup>
 
-      <ProgrammaticAllowance access={status.inferenceAccess ?? null} />
+      {status.isActive && (
+        <ProgrammaticAllowance access={status.inferenceAccess ?? null} />
+      )}
 
       {/* ── Sync scope — per provider ──────────────────────────────────── */}
       {isAdmin && <SyncScopeViewSection syncScope={status.syncScope ?? null} />}
@@ -887,6 +835,75 @@ function EditWidget({ field }: RemoteConnectionByIdWidgetProps): JSX.Element {
   const isAdmin =
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
   const children = field.children;
+  const { t: toggleT } = toggleTranslation.scopedT(locale);
+  const responseOnly = useWidgetResponseOnly();
+  const result = useWidgetValue<typeof definitionsType.PATCH>();
+
+  if (responseOnly && result?.updated) {
+    const saved = result.settings;
+    return (
+      <WidgetShell>
+        <WidgetHeader title={t("patch.success.title")} />
+        {saved && (
+          <>
+            <SectionGroup title={saved.instanceId}>
+              <DetailGrid columns={2}>
+                <DetailField
+                  label={t("widget.connected.transport")}
+                  value={
+                    saved.transportMode === "reverse-ws"
+                      ? t("widget.connected.transportReverseWs")
+                      : t("widget.connected.transportDirectHttp")
+                  }
+                />
+                <DetailField
+                  label={t("widget.connected.remoteTransport")}
+                  value={
+                    saved.remoteTransportMode === "reverse-ws"
+                      ? t("widget.connected.transportReverseWs")
+                      : t("widget.connected.transportDirectHttp")
+                  }
+                />
+                <DetailField
+                  label={t("patch.isInferenceProvider.label")}
+                  value={
+                    <StatusPill
+                      status={saved.isInferenceProvider ? "on" : "off"}
+                      label={toggleT(
+                        saved.isInferenceProvider ? "enabled" : "disabled",
+                      )}
+                    />
+                  }
+                />
+                <DetailField
+                  label={t("patch.forceSystemProvider.label")}
+                  value={
+                    <StatusPill
+                      status={saved.forceSystemProvider ? "on" : "off"}
+                      label={toggleT(
+                        saved.forceSystemProvider ? "enabled" : "disabled",
+                      )}
+                    />
+                  }
+                />
+                <DetailField
+                  label={t("patch.threadMirrorMode.label")}
+                  value={t(
+                    `patch.threadMirrorMode.options.${saved.threadMirrorMode}`,
+                  )}
+                />
+                <DetailField
+                  label={t("patch.loopLocation.label")}
+                  value={t(`patch.loopLocation.options.${saved.loopLocation}`)}
+                />
+              </DetailGrid>
+            </SectionGroup>
+            <SyncScopeViewSection syncScope={saved.syncScope} />
+          </>
+        )}
+      </WidgetShell>
+    );
+  }
 
   return (
     <WidgetShell>

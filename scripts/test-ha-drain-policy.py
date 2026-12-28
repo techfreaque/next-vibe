@@ -313,7 +313,7 @@ case "$1" in
     [ "$1" = sh ] && shift 2
     request="$FIXTURE_ROOT/app-request"
     case "$*" in
-      *"rm -f "*/request*) [ "$SCENARIO" = stuck ] || rm -f "$request" ;;
+      *"rm -f "*/request*) [ "$SCENARIO" != stuck ] && rm -f "$request" ;;
       *"cat "*/request*) [ "$SCENARIO" != unreadable ] || exit 1; [ ! -e "$request" ] || cat "$request" ;;
       *status-next.json*) python3 "$FIXTURE_GEN" ;;
       *'test -f /app/src/vibe/platforms/web/drain.ts'*) exit 0 ;;
@@ -543,6 +543,15 @@ class SoftDrainShellTest(DrainShellFixture):
                 proc = self.edge_off_with_app_request(scenario, inspect)
                 self.assertEqual(proc.returncode, 1, proc.stdout)
                 self.assertIn("s2 stays as it is", proc.stdout)
+
+    def test_app_undrain_fails_when_the_app_would_stay_in_drain(self):
+        def requested(root):
+            (root / "app-request").write_text("2026-12-28T11:26:30Z\n")
+
+        proc = self.run_wait("stuck", verb="app-undrain", setup=requested)
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn("s2 stays as it is", proc.stdout)
+        self.assertNotIn("app: drain request removed", proc.stdout)
 
     def test_status_names_the_app_drain_in_one_line(self):
         def requested(root):

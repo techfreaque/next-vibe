@@ -276,6 +276,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         () => {
           JSON.parse("{");
         },
+        () => undefined,
         "en-US",
         logger,
       ),
@@ -285,8 +286,14 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         () => {
           replayedEvents++;
         },
+        () => undefined,
         "en-US",
         logger,
+        undefined,
+        false,
+        undefined,
+        // Its data cannot be read again: a reconnect asks for the replay.
+        () => false,
       ),
     );
     const infoBeforeReplay = info.length;
@@ -420,6 +427,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     subscribeToChannel(
       "during-pagehide",
       "__event__",
+      () => undefined,
       () => undefined,
       "en-US",
       logger,

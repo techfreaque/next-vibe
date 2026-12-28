@@ -166,6 +166,7 @@ async function openPage(
       channel,
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     ),

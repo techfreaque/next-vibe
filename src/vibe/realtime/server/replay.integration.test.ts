@@ -172,12 +172,12 @@ describe("WS reconnect catch-up (real client + real server)", () => {
       (data) => {
         received.push(tokenOf(data));
       },
+      () => {
+        resyncs.push(received.length);
+      },
       defaultLocale,
       logger,
     );
-    const unResync = client.onChannelResync(STREAM_CHANNEL, () => {
-      resyncs.push(received.length);
-    });
 
     try {
       // Socket open + subscribe acked (the ack creates the replay state).
@@ -245,7 +245,6 @@ describe("WS reconnect catch-up (real client + real server)", () => {
       // Every gap was inside the buffer: no refetch was needed.
       expect(resyncs).toEqual([]);
     } finally {
-      unResync();
       unsubscribe();
     }
   }, 30_000);
@@ -446,6 +445,7 @@ describe("WS reconnect catch-up (real client + real server)", () => {
         channel,
         "__event__",
         handle,
+        () => undefined,
         defaultLocale,
         logger,
         undefined,

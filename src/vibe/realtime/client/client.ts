@@ -172,6 +172,8 @@ interface ChannelState {
    * Used until resync handlers are registered (they decide afterwards).
    */
   canReadServerSnapshot?: () => boolean;
+  /** Only joined, nothing is read from it: a gap means nothing (joinChannel). */
+  isPresenceOnly: boolean;
 }
 
 /** RFC 6455 close code the server sends on a restart or deploy drain. */
@@ -724,24 +726,28 @@ function raceEventStream(proof: EdgeResponse, forcePoll = false): void {
     eventStreamRace = null;
     const closedAt = Date.now();
     const evidence = {
-        requestId,
-        upgradeRequestId: race.upgradeRequestId,
-        firstDropRequestId,
-        proofRequestId: proof.requestId,
-        edgeRequestId: proof.edgeRequestId,
-        code: event.code,
-        reason: event.reason.slice(0, 200),
-        elapsedMs: closedAt - startedAt,
-        primaryReadyState: primary.readyState,
-        primaryErrorObserved: race.primaryErrorObserved,
-        onlineAtClose: isOnline(),
-        visibleAtClose: isTabVisible(),
-        fetchTimingCandidate: resourceTiming(raceUrl, startedAtMonotonic),
+      requestId,
+      upgradeRequestId: race.upgradeRequestId,
+      firstDropRequestId,
+      proofRequestId: proof.requestId,
+      edgeRequestId: proof.edgeRequestId,
+      code: event.code,
+      reason: event.reason.slice(0, 200),
+      elapsedMs: closedAt - startedAt,
+      primaryReadyState: primary.readyState,
+      primaryErrorObserved: race.primaryErrorObserved,
+      onlineAtClose: isOnline(),
+      visibleAtClose: isTabVisible(),
+      fetchTimingCandidate: resourceTiming(raceUrl, startedAtMonotonic),
     };
     // Prod vklmd1_NcWJZdL0v 12-27: Firefox dropped upgrade and poll together
     // 131 ms after the visitor started to leave and 786 ms before pagehide.
     pageLifecycle().whenPageFateKnown(
-      { startedAt, failedAt: closedAt, navigationInterruptibleSince: startedAt },
+      {
+        startedAt,
+        failedAt: closedAt,
+        navigationInterruptibleSince: startedAt,
+      },
       (cause) => {
         const lifecycle = cause?.reason ?? null;
         if (lifecycle === "teardown") {
@@ -2934,6 +2940,48 @@ function scheduleBackgroundPark(): void {
   }
 }
 
+const readinessListeners = new Set<(channel: string) => void>();
+
+/** A prewarm may have opened the socket before the mounted widget can apply
+ * events. The first subscribe has no replay cursor, so a microphone upload
+ * must see both an admitted channel and its event handler before posting. */
+export function waitForChannelListener(
+  channel: string,
+  event: string,
+  signal: AbortSignal,
+  timeoutMs = 12_000,
+): Promise<boolean> {
+  const ready = (): boolean => {
+    const state = channels.get(channel);
+    return (
+      sharedWs?.readyState === WS_OPEN &&
+      !!state?.acked &&
+      !state.identityStale &&
+      !!state.listeners.get(event)?.size
+    );
+  };
+  if (signal.aborted || ready()) {
+    return Promise.resolve(!signal.aborted);
+  }
+  return new Promise<boolean>((resolve) => {
+    const settle = (result: boolean): void => {
+      clearTimeout(timer);
+      readinessListeners.delete(check);
+      signal.removeEventListener("abort", cancel);
+      resolve(result);
+    };
+    const check = (changed: string): void => {
+      if (changed === channel && ready()) {
+        settle(true);
+      }
+    };
+    const cancel = (): void => settle(false);
+    const timer = setTimeout(cancel, timeoutMs);
+    signal.addEventListener("abort", cancel, { once: true });
+    readinessListeners.add(check);
+  });
+}
+
 function handleSubscribed(
   frame: WsSubscribedFrame,
   logger: EndpointLogger,
@@ -2965,7 +3013,9 @@ function handleSubscribed(
   settleReconnectedSubscription(frame.channel, frame.complete);
   settleDeliveryChecks(frame.channel, "answered", frame.complete);
   settleResumeProbeChannel(frame.channel);
-  state.lastSeq = Math.max(state.lastSeq ?? 0, frame.cursor);
+  if (!state.isPresenceOnly) {
+    state.lastSeq = Math.max(state.lastSeq ?? 0, frame.cursor);
+  }
   if (resyncAfterAck.has(frame.channel)) {
     const reconciledOn = resyncAfterAck.get(frame.channel);
     resyncAfterAck.delete(frame.channel);
@@ -2976,6 +3026,9 @@ function handleSubscribed(
       runResyncHandlers(frame.channel, logger, "resume-reconcile-ack");
     }
     return;
+  }
+  for (const check of readinessListeners) {
+    check(frame.channel);
   }
   if (frame.complete || askedSinceRead) {
     if (beforeFirstAck || !frame.complete) {
@@ -4432,9 +4485,7 @@ async function replaceSilentSocket(
       return;
     }
     if (stillSilent()) {
-      await settleQueuedMessages(
-        Math.min(settleMs, remainingMs),
-      );
+      await settleQueuedMessages(Math.min(settleMs, remainingMs));
     }
     // Bytes meanwhile: slow, not dead.
     proven &&= !bytesArrived();
@@ -4768,6 +4819,7 @@ function getOrCreateChannel(
     firstAckDelayed: false,
     refreshGuestIdentity,
     canReadServerSnapshot,
+    isPresenceOnly: false,
   };
   channels.set(channel, state);
 
@@ -4788,6 +4840,9 @@ function addListener(
     state.listeners.set(event, handlers);
   }
   handlers.add(handler);
+  for (const check of readinessListeners) {
+    check(channel);
+  }
 
   return (): void => {
     handlers.delete(handler);
@@ -4817,6 +4872,12 @@ export function subscribeToChannel<T extends WireEvent = WsWireMessage["data"]>(
   channel: string,
   event: string,
   handler: EventHandler<T>,
+  /**
+   * The server could not replay everything that was missed: read the data
+   * again. Required, or the page goes on with a hole in it (prod
+   * K9PwsKzxadTxwNmr). A channel without data: joinChannel.
+   */
+  onGap: ChannelResyncHandler,
   locale: CountryLanguage,
   logger: EndpointLogger,
   descriptor?: WsChannelDescriptor,
@@ -4849,7 +4910,38 @@ export function subscribeToChannel<T extends WireEvent = WsWireMessage["data"]>(
     canReadServerSnapshot,
     dataReadTime,
   );
-  return addListener(state, event, handler, channel);
+  state.isPresenceOnly = false;
+  const stopResync = onChannelResync(channel, onGap, canReadServerSnapshot);
+  const removeListener = addListener(state, event, handler, channel);
+  return (): void => {
+    stopResync();
+    removeListener();
+  };
+}
+
+/**
+ * Be in a channel without reading from it: the server only looks whether this
+ * page is there. Nothing can be missed, so no replay is asked for.
+ */
+export function joinChannel(
+  channel: string,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+  refreshGuestIdentity: boolean,
+): () => void {
+  const isOpen = channels.has(channel);
+  const state = getOrCreateChannel(
+    channel,
+    locale,
+    logger,
+    "listener",
+    undefined,
+    refreshGuestIdentity,
+  );
+  if (!isOpen) {
+    state.isPresenceOnly = true;
+  }
+  return addListener(state, "__joined__", () => undefined, channel);
 }
 
 /**
