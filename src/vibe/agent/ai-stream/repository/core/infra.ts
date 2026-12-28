@@ -33,6 +33,10 @@ import type { NativeTurnSession } from "../../providers/native-agent/session";
 import { nativeWorkspaceRoot } from "../../providers/native-agent/workspace";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import {
+  applyPriceLimit,
+  withPriceLimitFallback,
+} from "../../providers/openrouter/price-limit";
+import {
   ATTEMPT_REPLACE_HEADER,
   fetchWithReplacement,
 } from "../../providers/openrouter/replacement-attempts";
@@ -78,6 +82,11 @@ import { sortObjectKeysPreservingStrings } from "../loop/helpers";
 import type { NativeRunMeterPort } from "./native-run-meter";
 import { withProviderRequestBudget } from "./provider-request-budget";
 import type { TurnTiming } from "./turn-timing";
+
+/** Body to wire text with a stable key order, so caches and fixtures match. */
+function serializeSorted(body: JsonRecord): string {
+  return JSON.stringify(sortObjectKeysPreservingStrings(body));
+}
 
 export class ProviderFactory {
   static getProviderForModel(
@@ -391,6 +400,9 @@ export class ProviderFactory {
                 applyClientCache(parsed, clientCache);
               }
               applyPriceRouting(parsed);
+              if ("inputTokenCost" in modelOption) {
+                applyPriceLimit(parsed, modelOption);
+              }
               logProviderRequest("openrouter", () =>
                 JSON.stringify(sortObjectKeysPreservingStrings(parsed)),
               );
@@ -401,10 +413,12 @@ export class ProviderFactory {
                 headers.get(ATTEMPT_REPLACE_HEADER) === "1";
               headers.delete(ATTEMPT_REPLACE_HEADER);
               const guardOptions = {
-                fetchImpl: requestFetch,
+                fetchImpl: withPriceLimitFallback(requestFetch, {
+                  logger,
+                  serialize: serializeSorted,
+                }),
                 logger,
-                serialize: (body: JsonRecord): string =>
-                  JSON.stringify(sortObjectKeysPreservingStrings(body)),
+                serialize: serializeSorted,
                 replaceAfterRelease,
               };
               const init: RequestInit = {
