@@ -662,7 +662,14 @@ it("counts same-origin status polls for unavailable pending signups while keepin
       }),
     );
 
-    for (const action of [{ resend: true }, { includeConfirmedStatus: true }]) {
+    for (const { input, pendingLookup } of [
+      { input: { pendingId, resend: true }, pendingLookup: "different-lead" },
+      {
+        input: { pendingId, includeConfirmedStatus: true },
+        pendingLookup: "different-lead",
+      },
+      { input: { includeConfirmedStatus: true }, pendingLookup: undefined },
+    ]) {
       info.mockClear();
       warn.mockClear();
       const scriptReq = new NextRequest(
@@ -679,7 +686,7 @@ it("counts same-origin status polls for unavailable pending signups while keepin
       );
       setHttpSecurityContext(logger, scriptReq.headers, undefined, scriptReq);
       const result = await SignupRepository.confirmation(
-        { pendingId, ...action },
+        input,
         otherUser,
         defaultLocale,
         logger,
@@ -708,8 +715,11 @@ it("counts same-origin status polls for unavailable pending signups while keepin
       expect(info).toHaveBeenCalledWith(
         OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
         expect.objectContaining({
-          pendingLookup: "different-lead",
-          reason: "signup-confirmation-no-pending-row",
+          endpoint: "user/public/signup",
+          ...(pendingLookup && {
+            pendingLookup,
+            reason: "signup-confirmation-no-pending-row",
+          }),
         }),
       );
       expect(warn).not.toHaveBeenCalled();

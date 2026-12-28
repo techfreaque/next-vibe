@@ -643,7 +643,7 @@ export class SignupRepository {
             ...evidence,
           });
         }
-        return withRouteFailureSource(
+        const response = withRouteFailureSource(
           fail({
             message: t("confirmation.expired"),
             errorType: ErrorResponseTypes.NOT_FOUND,
@@ -651,6 +651,10 @@ export class SignupRepository {
           "handler-result",
           "signup-confirmation-no-pending-id",
         );
+        if (scriptedOutcome !== null) {
+          markHttpRefusalReported(response);
+        }
+        return response;
       }
       const [row] = await db
         .select()
