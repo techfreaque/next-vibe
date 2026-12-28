@@ -27,8 +27,8 @@ import {
   ProductIds,
   productsRepository,
 } from "@/products/platform-products";
+import { scopedTranslation } from "@/seo/i18n";
 
-import { scopedTranslation } from "../layout-i18n";
 import { scopedTranslation as blogScopedTranslation } from "../story/blog/i18n";
 import { getBlogPostCard } from "../story/blog/posts-cards";
 import { BLOG_POST_DATES, type BlogPostSlug } from "../story/blog/posts-meta";

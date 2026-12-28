@@ -1,6 +1,6 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
-import { scopedTranslation } from "../layout-i18n";
+import { scopedTranslation } from "@/seo/i18n";
 
 export interface BreadcrumbEntry {
   name: string;
