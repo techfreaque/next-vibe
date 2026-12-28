@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternatives à NanoGPT : IA à l'usage et non censurée (2026)",
     description:
       "NanoGPT a plafonné PRO, haussé ses prix et admis des fuites fournisseurs. Comparez {{appName}}, OpenRouter, Venice, Featherless, Arli AI et Infermatic.",
-    category: "Comparatif",
     imageAlt:
       "Les alternatives à NanoGPT pour le paiement à l'usage et les modèles non censurés",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Comparatif",
     readTime: "9 min de lecture",
     title:
       "Alternatives à NanoGPT pour le paiement à l'usage et les modèles non censurés",

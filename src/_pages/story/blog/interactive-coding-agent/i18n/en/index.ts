@@ -3,14 +3,12 @@ export const translations = {
     title: "Your AI hands the job to Claude Code: {{appName}}",
     description:
       "The coding-agent tool lets your AI hand real code changes to Claude Code or OpenCode: headless, or live in a terminal that reports back. Now across instances.",
-    category: "Coding Agent",
     imageAlt: "Interactive coding agent: Claude Code in a terminal window",
     keywords:
       "coding agent, Claude Code, OpenCode, AI terminal, MCP complete-task, self-hosted AI, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Coding Agent",
     readTime: "5 min read",
     title: "Your AI opens a terminal and hands the job to Claude Code.",
     subtitle:

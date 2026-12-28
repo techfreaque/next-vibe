@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Seedance 2.5 alebo Wan 3.0: ktorý model? | {{appName}}",
     description:
       "Seedance 2.5, Seedance 2.5 Flash alebo Wan 3.0? Rovnaké úlohy nacenené vedľa seba, dĺžky, rozlíšenia, snímky, pravidlá poskytovateľov a výber pre váš záber.",
-    category: "Porovnanie modelov",
     imageAlt: "{{appName}}: porovnanie Seedance 2.5 a Wan 3.0",
     keywords:
       "Seedance vs Wan, Seedance 2.5 vs Wan 3.0, Seedance 2.5, Seedance 2.5 Flash, Wan 3.0, Seedance 2.5 necenzurovaný, Wan 3 uncensored, najlepší AI videomodel pre tvorcov, cena AI videa za sekundu, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie modelov",
     readTime: "8 min čítania",
     title: "Seedance 2.5 alebo Wan 3.0: ktorý na váš záber",
     subtitle:
@@ -125,8 +123,7 @@ export const translations: typeof enTranslations = {
       "OpenRouter (Seedance 2.5 cez ByteDance Seed, Wan 3.0 cez Alibabu): jeho podmienky vyžadujú dodržiavať podmienky modelu a poskytovateľa a dovoľujú mu kontrolovať vstupy.",
     venice:
       "Venice.ai (naša trasa pre Seedance 2.5 Flash): jeho verejný zoznam modelov označuje vlastné varianty Wan 3.0 ako necenzurované, varianty Seedance nie. Túto verziu Wan má {{appName}} samostatne ako {{wan30Uncensored}}.",
-    takeaway:
-      "{{videoTiers}}",
+    takeaway: "{{videoTiers}}",
     lustifyLink: "Sprievodca Lustify v8: necenzurované fotorealistické obrázky",
   },
   limits: {

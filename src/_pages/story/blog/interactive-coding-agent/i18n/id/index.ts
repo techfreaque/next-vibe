@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI Anda serahkan kerja ke Claude Code: {{appName}}",
     description:
       "Tool coding-agent membuat AI menyerahkan perubahan kode ke Claude Code atau OpenCode: headless atau live di terminal yang melapor balik. Kini lintas instance.",
-    category: "Agen coding",
     imageAlt: "Coding agent interaktif: Claude Code di jendela terminal",
     keywords:
       "coding agent, Claude Code, OpenCode, terminal AI, MCP complete-task, AI self-hosted, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Agen coding",
     readTime: "5 menit baca",
     title: "AI Anda membuka terminal dan menyerahkan tugasnya ke Claude Code.",
     subtitle:

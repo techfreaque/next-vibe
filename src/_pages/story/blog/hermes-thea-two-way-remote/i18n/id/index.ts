@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Hermes dan Thea: thread jarak jauh dua arah ({{appName}})",
     description:
       "AI lokal dan AI cloud Anda kini saling menjalankan thread, dua arah. Tak ada kunci API di sisi penjalan? Pemanggil mengambil alih loop dan menuntaskannya.",
-    category: "Hermes & Thea",
     imageAlt: "Hermes dan Thea: dua instance next-vibe yang terhubung",
     keywords:
       "Hermes, Thea, next-vibe, thread jarak jauh, remote threads, AI self-hosted, reverse websocket, fallback kunci API, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Hermes & Thea",
     readTime: "6 menit baca",
     title: "Dua AI. Satu percakapan. Dua arah.",
     subtitle:

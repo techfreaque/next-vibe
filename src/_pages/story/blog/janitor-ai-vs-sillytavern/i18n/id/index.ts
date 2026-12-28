@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Janitor AI vs SillyTavern: Biaya, Privasi, Setup (2026)",
     description:
       "Janitor AI adalah situs karakter yang di-hosting. SillyTavern adalah aplikasi gratis yang Anda jalankan sendiri dengan API model. Setup, biaya, ekspor, privasi.",
-    category: "Perbandingan",
     imageAlt:
       "Janitor AI vs SillyTavern: chat karakter yang di-hosting melawan frontend yang dijalankan sendiri",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Perbandingan",
     readTime: "8 menit baca",
     title: "Janitor AI vs SillyTavern: sewa kamar atau bangun rumah sendiri",
     subtitle:

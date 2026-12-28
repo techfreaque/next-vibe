@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Janitor AI vs SillyTavern: Einrichtung, Kosten, Datenschutz",
     description:
       "Janitor AI ist eine gehostete Charakter-Seite, SillyTavern eine Gratis-App für den eigenen Rechner plus Modell-API. Einrichtung, Kosten, Export im Vergleich.",
-    category: "Vergleich",
     imageAlt:
       "Janitor AI vs SillyTavern: gehosteter Charakter-Chat gegen selbst betriebenes Frontend",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Vergleich",
     readTime: "8 Min. Lesezeit",
     title: "Janitor AI vs. SillyTavern: mieten oder selbst bauen",
     subtitle:

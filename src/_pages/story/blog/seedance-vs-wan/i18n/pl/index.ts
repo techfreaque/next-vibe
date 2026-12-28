@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Seedance 2.5 czy Wan 3.0: który model? | {{appName}}",
     description:
       "Seedance 2.5, Seedance 2.5 Flash czy Wan 3.0? Te same zadania wycenione obok siebie, długości, rozdzielczości, klatki, zasady dostawców i wybór do ujęcia.",
-    category: "Porównanie modeli",
     imageAlt: "{{appName}}: porównanie Seedance 2.5 i Wan 3.0",
     keywords:
       "Seedance vs Wan, Seedance 2.5 vs Wan 3.0, Seedance 2.5, Seedance 2.5 Flash, Wan 3.0, Seedance 2.5 bez cenzury, Wan 3 uncensored, najlepszy model wideo AI dla twórców, cena wideo AI za sekundę, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Porównanie modeli",
     readTime: "8 min czytania",
     title: "Seedance 2.5 czy Wan 3.0: który do Twojego ujęcia",
     subtitle:
@@ -126,8 +124,7 @@ export const translations: typeof enTranslations = {
       "OpenRouter (Seedance 2.5 przez ByteDance Seed, Wan 3.0 przez Alibabę): regulamin wymaga przestrzegania warunków modelu i dostawcy i pozwala sprawdzać dane wejściowe.",
     venice:
       "Venice.ai (nasza ścieżka dla Seedance 2.5 Flash): publiczna lista modeli oznacza własne warianty Wan 3.0 jako bez cenzury, ale warianty Seedance już nie. Tę wersję Wan masz na {{appName}} osobno, jako {{wan30Uncensored}}.",
-    takeaway:
-      "{{videoTiers}}",
+    takeaway: "{{videoTiers}}",
     lustifyLink:
       "Przewodnik po Lustify v8: fotorealistyczne obrazy bez cenzury",
   },

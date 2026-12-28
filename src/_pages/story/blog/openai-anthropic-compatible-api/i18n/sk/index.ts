@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatíva k OpenRouter: OpenAI a Anthropic | {{appName}}",
     description:
       "Porovnaj {{appName}} s OpenRouter: jedno API pre OpenAI a Anthropic SDK na {{modelCount}} četových, {{mediaModelCount}} mediálnych a necenzurovaných modelov.",
-    category: "Pre vývojárov",
     imageAlt: "{{appName}}: rôzne modely cez jedno API",
     keywords:
       "{{appName}}, alternatíva k OpenRouter, jedno API pre GPT Claude a Gemini, API kompatibilné s OpenAI, viac modelov cez OpenAI API, koncový bod kompatibilný s Anthropic API, Anthropic Messages API, Responses API, Claude Code s inými modelmi, vlastný poskytovateľ pre Codex CLI, brána API pre jazykové modely, prístup k necenzurovaným modelom cez API, obrázkové API kompatibilné s OpenAI, API na prevod textu na reč, Whisper API, API na generovanie videa a hudby",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Pre vývojárov",
     readTime: "11 min čítania",
     title: "Jeden kľúč API. Modely: {{modelCount}}. Tri formáty.",
     subtitle:

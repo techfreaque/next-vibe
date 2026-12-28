@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "OpenRouter विकल्प | OpenAI और Anthropic API | {{appName}}",
     description:
       "{{appName}} बनाम OpenRouter: अपने OpenAI या Anthropic SDK से एक ही API पर {{modelCount}} चैट मॉडल, {{mediaModelCount}} मीडिया मॉडल और अनसेंसर्ड AI चलाएँ।",
-    category: "डेवलपर गाइड",
     imageAlt: "{{appName}}: हर मॉडल के लिए एक API एंडपॉइंट",
     keywords:
       "{{appName}}, OpenRouter विकल्प, OpenRouter alternative, GPT Claude Gemini के लिए एक API, OpenAI-संगत API, OpenAI compatible API, Anthropic Messages API, Responses API, अनसेंसर्ड मॉडल API, LLM API गेटवे, Claude Code के साथ अन्य मॉडल, Codex CLI कस्टम प्रोवाइडर, इमेज जनरेशन API, टेक्स्ट टू स्पीच API, Whisper API, वीडियो जनरेशन API, म्यूज़िक जनरेशन API",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "डेवलपर गाइड",
     readTime: "11 मिनट में पढ़ें",
     title: "एक API key। {{modelCount}} मॉडल। तीन वायर फ़ॉर्मेट।",
     subtitle:

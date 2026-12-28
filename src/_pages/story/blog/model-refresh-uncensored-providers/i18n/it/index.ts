@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Nuovi modelli IA senza censura e provider | {{appName}}",
     description:
       "Claude 5.5, GPT-6, Gemini 4, Grok e nuovi modelli senza censura via NanoGPT e Venice, più generazione di immagini senza censura su {{appName}}. Gratis.",
-    category: "Aggiornamento dei modelli",
     imageAlt: "Aggiornamento dei modelli di {{appName}} a novembre 2026",
     keywords:
       "{{appName}}, Claude Opus 5.5, GPT-6, Gemini 4 Argon, Grok 4.7, IA senza censura, Venice, NanoGPT, Lustify, Chroma",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Aggiornamento dei modelli",
     readTime: "5 min di lettura",
     title: "I nuovi modelli sono qui. La gamma senza censura si amplia.",
     subtitle:

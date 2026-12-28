@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "आपका AI काम Claude Code को सौंपता है: {{appName}}",
     description:
       "coding-agent से आपका AI असली कोड बदलाव Claude Code या OpenCode को सौंपता है: हेडलेस या लाइव टर्मिनल में जो रिपोर्ट लौटाता है। अब इंस्टेंस के बीच भी।",
-    category: "कोडिंग एजेंट",
     imageAlt: "इंटरैक्टिव कोडिंग एजेंट: टर्मिनल विंडो में Claude Code",
     keywords:
       "कोडिंग एजेंट, Claude Code, OpenCode, AI टर्मिनल, MCP complete-task, सेल्फ़-होस्टेड AI, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "कोडिंग एजेंट",
     readTime: "5 मिनट में पढ़ें",
     title: "आपका AI टर्मिनल खोलता है और काम Claude Code को सौंप देता है।",
     subtitle:

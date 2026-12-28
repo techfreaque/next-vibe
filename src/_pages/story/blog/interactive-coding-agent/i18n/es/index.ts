@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Tu IA delega el trabajo en Claude Code: {{appName}}",
     description:
       "Con coding-agent tu IA delega cambios reales de código a Claude Code u OpenCode: en segundo plano o en terminal en directo. Ahora entre instancias.",
-    category: "Agente de programación",
     imageAlt: "Agente de programación interactivo: Claude Code en un terminal",
     keywords:
       "agente de programación, Claude Code, OpenCode, terminal con IA, MCP complete-task, IA autoalojada, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Agente de programación",
     readTime: "5 min de lectura",
     title: "Tu IA abre una terminal y le pasa el trabajo a Claude Code.",
     subtitle:

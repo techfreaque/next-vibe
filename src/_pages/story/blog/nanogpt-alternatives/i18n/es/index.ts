@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternativas a NanoGPT: pago por uso sin censura (2026)",
     description:
       "NanoGPT limitó PRO, subió el precio y reveló fugas de datos en proveedores. Compara {{appName}}, OpenRouter, Venice, Featherless, Arli AI, Infermatic.",
-    category: "Comparativa",
     imageAlt: "Alternativas a NanoGPT con pago por uso y modelos sin censura",
     keywords:
       "alternativas a NanoGPT, alternativa a NanoGPT, alternativa a nano-gpt, webs como NanoGPT, NanoGPT vs OpenRouter, IA de pago por uso, API de IA sin censura, API de modelos abliterados, alternativa a Featherless, NanoGPT PRO, NanoGPT alternatives, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Comparativa",
     readTime: "9 min de lectura",
     title: "Alternativas a NanoGPT con pago por uso y modelos sin censura",
     subtitle:

@@ -4,7 +4,6 @@ export const translations = {
     "Compare 11 uncensored Janitor AI alternatives for long roleplay: memory, lorebooks and prices across SillyTavern, Chub, SpicyChat, Venice and more.",
   keywords:
     "Janitor AI alternatives, sites like Janitor AI, free AI roleplay, character cards, AI companions",
-  category: "Comparison",
   readTime: "5 min read",
   back: "Back to the blog",
   subtitle:

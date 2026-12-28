@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Janitor AI या SillyTavern: सेटअप, खर्च और प्राइवेसी",
     description:
       "Janitor AI एक होस्टेड कैरेक्टर साइट है। SillyTavern फ़्री ऐप है जिसे आप खुद चलाते हैं, साथ में मॉडल API। सेटअप, असली खर्च, एक्सपोर्ट और प्राइवेसी की तुलना।",
-    category: "तुलना",
     imageAlt:
       "Janitor AI या SillyTavern: होस्टेड कैरेक्टर चैट बनाम खुद चलाया जाने वाला फ्रंटएंड",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "8 मिनट का पढ़ना",
     title: "Janitor AI या SillyTavern: किराये का घर या अपना घर",
     subtitle:

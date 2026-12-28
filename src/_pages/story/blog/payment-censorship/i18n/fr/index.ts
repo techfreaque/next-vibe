@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Censure par le paiement : ils ont coupé, on n'a pas plié",
     description:
       "Notre processeur de cartes a classé une IA de libre expression en contenu adulte. On a refusé de brider nos modèles. Les cartes sont revenues en environ {{hours}} h.",
-    category: "Coulisses",
     imageAlt:
       "Censure par le paiement : comment {{appName}} a gardé ses modèles non censurés après la coupure de ses paiements par carte",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Coulisses",
     readTime: "5 min de lecture",
     title: "Pas besoin de loi. Ils ont juste coupé nos cartes.",
     subtitle:

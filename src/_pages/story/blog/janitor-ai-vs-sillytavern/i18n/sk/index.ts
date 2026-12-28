@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Janitor AI alebo SillyTavern: inštalácia, cena, súkromie",
     description:
       "Janitor AI je hotová stránka s postavami. SillyTavern je bezplatná appka, ktorú spúšťaš sám, plus API modelu. Inštalácia, náklady a export v porovnaní.",
-    category: "Porovnanie",
     imageAlt:
       "Janitor AI alebo SillyTavern: hostovaný chat s postavami proti vlastnému frontendu",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "8 min čítania",
     title: "Janitor AI alebo SillyTavern: v podnájme, alebo vo vlastnom",
     subtitle:

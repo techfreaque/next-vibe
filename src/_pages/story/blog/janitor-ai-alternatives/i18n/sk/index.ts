@@ -6,7 +6,6 @@ export const translations: typeof enTranslations = {
     "Porovnaj 11 alternatív bez cenzúry k Janitor AI na dlhý roleplay: pamäť, lorebooky a ceny v SillyTavern, Chub, SpicyChat, Venice a ďalších.",
   keywords:
     "alternatívy k Janitor AI, služby podobné Janitor AI, bezplatné hranie rolí s AI, karty postáv, virtuálni spoločníci",
-  category: "Porovnanie",
   readTime: "5 min čítania",
   back: "Späť na blog",
   subtitle:

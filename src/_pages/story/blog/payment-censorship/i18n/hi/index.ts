@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "पेमेंट सेंसरशिप: कार्ड काटे गए, हम नहीं झुके",
     description:
       "हमारे कार्ड प्रोसेसर ने अभिव्यक्ति की आज़ादी वाले AI को adult content बता दिया। हमने अपने मॉडल नहीं बदले। करीब {{hours}} घंटे में कार्ड फिर चालू।",
-    category: "पर्दे के पीछे",
     imageAlt:
       "पेमेंट सेंसरशिप: कार्ड पेमेंट कटने के बाद भी {{appName}} ने अपने अनसेंसर्ड मॉडल कैसे बचाए रखे",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "पर्दे के पीछे",
     readTime: "5 मिनट में पढ़ें",
     title: "कोई कानून नहीं चाहिए था। बस हमारे कार्ड बंद कर दिए।",
     subtitle:

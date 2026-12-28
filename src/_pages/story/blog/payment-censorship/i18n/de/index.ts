@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Zahlungszensur: Karten gesperrt, wir bleiben unzensiert",
     description:
       "Unser Zahlungsdienstleister stufte die KI als Erwachseneninhalt ein und sperrte Kartenzahlungen. Wir blieben unzensiert. Nach rund {{hours}} Stunden ging es weiter.",
-    category: "Hinter den Kulissen",
     imageAlt:
       "Zahlungszensur: wie {{appName}} seine unzensierten Modelle behielt, obwohl die Kartenzahlung gesperrt wurde",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Hinter den Kulissen",
     readTime: "5 Min. Lesezeit",
     title:
       "Ein Gesetz brauchen sie dafür nicht. Sie drehen einfach den Geldhahn zu.",

@@ -3,7 +3,6 @@ export const translations = {
     title: "One endpoint. Every surface. (next-vibe)",
     description:
       "Write one definition.ts per feature. It renders as a web form, CLI command, MCP tool, native screen, cron job simultaneously. No duplication. Types enforced.",
-    category: "Architecture",
     imageAlt:
       "next-vibe unified surface architecture: one endpoint, every platform",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Architecture",
     readTime: "5 min read",
     title: "One endpoint. Every surface.",
     subtitle:

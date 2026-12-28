@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Zwei Wege zum Verdienen. Du musst dich nicht entscheiden.",
     description:
       "Das {{appName}}-Empfehlungsprogramm verständlich erklärt. Link teilen, {{directPct}} verdienen. Skill bauen, {{skillBonusPct}} passiv kassieren, auch wenn andere ihn teilen.",
-    category: "Empfehlungsprogramm",
     imageAlt: "Eine Person teilt einen Link und verdient passiv Geld",
     keywords:
       "Empfehlungsprogramm, Affiliate-Marketing Einsteiger, passives Einkommen KI, Skill-Einkommen",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Für Einsteiger",
     readTime: "5 Min. Lesezeit",
     title: "Zwei Wege zum Verdienen. Du musst dich nicht entscheiden.",
     subtitle:

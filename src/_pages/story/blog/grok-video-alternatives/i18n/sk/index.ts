@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatívy ku Grok Imagine pre video | {{appName}}",
     description:
       "Grok Imagine verzus Wan 3.0, Seedance, Hailuo a Veo: kto prijme prvý a posledný záber, referencie, dlhé zábery či úpravu videa. Je Wan 3.0 bez cenzúry?",
-    category: "Sprievodca médiami",
     imageAlt: "Grok Imagine vedľa alternatív, porovnané podľa kontroly",
     keywords:
       "alternatíva ku Grok pre video, alternatíva Grok Imagine, Grok video alternatíva, Wan 3.0 bez cenzúry, Wan 3.0 uncensored, AI video prvý a posledný záber, AI video referenčný obrázok, Seedance vs Grok, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca médiami",
     readTime: "9 min čítania",
     title: "Alternatívy ku Grok Imagine pre video: ktorý model dá akú kontrolu",
     subtitle:
@@ -100,8 +98,7 @@ export const translations: typeof enTranslations = {
       "Wan 3.0 je dostupný iba cez API. Alibaba ho ponúka v Model Studio ako wan3.0-video a wan3.0-video-prime: 2 až 30 sekúnd, do 1080p, so zvukom.",
     open: "Váhy Wan 3.0 sa nedajú stiahnuť. Alibabin GitHub Wan-Video k {{date}} nemá repozitár Wan 3.0. Najnovší otvorený generačný model Wan je tam Wan 2.2 pod licenciou Apache 2.0.",
     here: "Wan 3.0 tu beží cez hostovanú trasu, do {{wanMax}} sekúnd, s prvým aj posledným záberom a zvukom.",
-    callout:
-      "{{videoTiers}} {{wanSpecs}}",
+    callout: "{{videoTiers}} {{wanSpecs}}",
   },
   limits: {
     title: "Obmedzenia na rovinu",

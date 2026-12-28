@@ -3,7 +3,6 @@ export const translations = {
     title: "Payment censorship: they cut our cards, we didn't fold",
     description:
       "Our card processor called a free-speech AI adult content and cut payments. We refused to neuter our models. Cards were back in about {{hours}} hours.",
-    category: "Behind the scenes",
     imageAlt:
       "Payment censorship: how {{appName}} kept its uncensored models after its card payments were cut",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Behind the scenes",
     readTime: "5 min read",
     title: "They didn't need a law. They just switched off our cards.",
     subtitle:

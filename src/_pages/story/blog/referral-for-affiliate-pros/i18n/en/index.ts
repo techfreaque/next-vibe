@@ -3,14 +3,12 @@ export const translations = {
     title: "Affiliate Marketing for AI Subscriptions: What Changes",
     description:
       "For experienced affiliate marketers: why AI subscription referrals have better long-term economics than most affiliate programs you've run before.",
-    category: "Affiliate Program",
     imageAlt: "A chart showing recurring revenue growth over time",
     keywords:
       "affiliate marketing AI, recurring commission, SaaS affiliate program, unbottled ai referral",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "For Affiliate Pros",
     readTime: "6 min read",
     title:
       "I'm an affiliate marketer. What's different about AI subscriptions?",

@@ -6,7 +6,6 @@ export const translations: typeof enTranslations = {
     "Confronta 11 alternative senza censura a Janitor AI per roleplay lunghi: memoria, lorebook e prezzi su SillyTavern, Chub, SpicyChat, Venice e altri.",
   keywords:
     "alternative a Janitor AI, gioco di ruolo con IA gratis, schede personaggio, compagni virtuali",
-  category: "Confronto",
   readTime: "5 minuti di lettura",
   back: "Torna al blog",
   subtitle:

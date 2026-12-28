@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Tvoja AI odovzdá úlohu Claude Code | {{appName}}",
     description:
       "Nástroj coding-agent odovzdá skutočné úpravy kódu Claude Code alebo OpenCode. Bez rozhrania aj naživo v termináli, teraz aj medzi inštanciami.",
-    category: "Programovací agent",
     imageAlt: "Interaktívny programovací agent Claude Code v okne terminálu",
     keywords:
       "programovací agent, Claude Code, OpenCode, terminál s AI, MCP complete-task, vlastný hosting AI, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Programovací agent",
     readTime: "5 min čítania",
     title: "Tvoja AI otvorí terminál a odovzdá úlohu Claude Code.",
     subtitle:

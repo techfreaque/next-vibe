@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Platobná cenzúra: vypli nám karty, neustúpili sme",
     description:
       "Náš kartový procesor označil AI pre slobodu slova za obsah pre dospelých a vypol platby. Modely sme neoklieštili. Karty fungovali približne po {{hours}} hodinách.",
-    category: "Zákulisie",
     imageAlt:
       "Platobná cenzúra: ako si {{appName}} udržal necenzurované modely, keď mu vypli platby kartou",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Zákulisie",
     readTime: "5 min čítania",
     title: "Nepotrebovali zákon. Jednoducho nám vypli karty.",
     subtitle:

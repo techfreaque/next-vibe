@@ -6,7 +6,6 @@ export const translations: typeof enTranslations = {
     "11 unzensierte Janitor-AI-Alternativen für lange Rollenspiele: Gedächtnis, Lorebooks und Preise bei SillyTavern, Chub, SpicyChat, Venice und mehr.",
   keywords:
     "Janitor AI Alternativen, KI-Rollenspiel kostenlos, Charakterkarten, KI-Begleiter",
-  category: "Vergleich",
   readTime: "5 Minuten Lesezeit",
   back: "Zurück zum Blog",
   subtitle:

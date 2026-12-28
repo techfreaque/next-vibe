@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Dwa sposoby na zarabianie. Nie musisz wybierać jednego.",
     description:
       "Program polecający {{appName}} w prostych słowach. Udostępnij link, zarabiaj {{directPct}}. Zbuduj skill i zarabiaj {{skillBonusPct}} pasywnie, nawet gdy inni go udostępniają.",
-    category: "Program polecający",
     imageAlt: "Osoba udostępniająca link i pasywnie zarabiająca pieniądze",
     keywords:
       "program polecający, marketing afiliacyjny dla początkujących, pasywny dochód AI, dochód ze skilla",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Dla początkujących",
     readTime: "5 min czytania",
     title: "Dwa sposoby na zarabianie. Nie musisz wybierać jednego.",
     subtitle:

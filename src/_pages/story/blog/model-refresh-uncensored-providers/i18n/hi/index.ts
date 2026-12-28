@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "नए अनसेंसर्ड AI मॉडल और प्रोवाइडर अपडेट | {{appName}}",
     description:
       "{{appName}} पर Claude 5.5, GPT-6, Gemini 4, Grok और NanoGPT व Venice के नए अनसेंसर्ड चैट व इमेज मॉडल। फ़्री क्रेडिट के साथ तुरंत आज़माएँ।",
-    category: "मॉडल अपडेट",
     imageAlt: "{{appName}} मॉडल रिफ़्रेश: नवंबर 2026",
     keywords:
       "{{appName}}, Claude Opus 5.5, GPT-6, Gemini 4 Argon, Grok 4.7, अनसेंसर्ड AI, Venice, NanoGPT, Lustify, Chroma",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल अपडेट",
     readTime: "5 मिनट में पढ़ें",
     title: "सबसे नए मॉडल आ गए। अनसेंसर्ड अब गंभीर हो गया।",
     subtitle:

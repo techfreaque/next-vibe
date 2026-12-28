@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "OpenRouter के विकल्प (2026): अनसेंसर्ड मॉडल API",
     description:
       "OpenRouter में 0 एब्लिटरेटेड मॉडल हैं। अनसेंसर्ड OpenRouter विकल्पों ({{appName}}, NanoGPT, Venice) की तुलना मॉडल सूची, OpenAI API और शुल्क पर करें।",
-    category: "डेवलपर गाइड",
     imageAlt: "OpenRouter अनसेंसर्ड मॉडल और abliterated API विकल्प",
     keywords:
       "OpenRouter अनसेंसर्ड मॉडल, अनसेंसर्ड OpenRouter विकल्प, OpenRouter विकल्प, OpenRouter जैसी साइट, abliterated मॉडल API, अनसेंसर्ड LLM API, OpenAI-संगत API, Anthropic-संगत API, uncensored OpenRouter alternative, OpenRouter alternative, OpenUncensored, Refuseless, NEAR AI Cloud, UncensoredLLM.ai, abliteration.ai, Featherless, OpenRouter vs NanoGPT, LLM API gateway, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "डेवलपर गाइड",
     readTime: "11 मिनट में पढ़ें",
     title: "अनसेंसर्ड और एब्लिटरेटेड मॉडल के लिए OpenRouter के विकल्प",
     subtitle:

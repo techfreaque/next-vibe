@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Grok-Alternative für Videos im Vergleich | {{appName}}",
     description:
       "Grok Imagine gegen Wan 3.0, Seedance, Hailuo und Veo: Wer kann Start- und Endbild, Referenzen, lange Takes oder Videobearbeitung? Und: Ist Wan 3.0 unzensiert?",
-    category: "Medien-Guide",
     imageAlt: "Grok Imagine neben den Alternativen, verglichen nach Kontrolle",
     keywords:
       "Grok Alternative für Videos, Grok Imagine Alternative, Grok Video Alternative, Wan 3.0 unzensiert, Wan 3.0 uncensored, KI-Video Start- und Endbild, KI-Video Referenzbild, Seedance vs Grok, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Medien-Guide",
     readTime: "9 Min. Lesezeit",
     title:
       "Grok-Alternativen für Videos: welches Modell welche Kontrolle bietet",
@@ -102,8 +100,7 @@ export const translations: typeof enTranslations = {
       "Wan 3.0 gibt es nur per API. Alibaba bietet es in Model Studio als wan3.0-video und wan3.0-video-prime an: 2 bis 30 Sekunden, bis 1080p, mit Ton.",
     open: "Wan-3.0-Gewichte zum Herunterladen gibt es nicht. Alibabas Wan-Video-GitHub hat am {{date}} kein Wan-3.0-Repository. Das neueste offene Wan-Generierungsmodell dort ist Wan 2.2 unter Apache 2.0.",
     here: "Wan 3.0 läuft hier über eine gehostete Route, bis {{wanMax}} Sekunden, mit Start- und Schlussbild und Ton.",
-    callout:
-      "{{videoTiers}} {{wanSpecs}}",
+    callout: "{{videoTiers}} {{wanSpecs}}",
   },
   limits: {
     title: "Die Grenzen, offen gesagt",

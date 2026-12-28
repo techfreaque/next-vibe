@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Dva spôsoby, ako získať odmenu. Môžeš použiť oba.",
     description:
       "Program odporúčaní {{appName}} jednoducho. Zdieľaj odkaz za {{directPct}} alebo zverejni zručnosť a získaj {{skillBonusPct}}, aj keď ju zdieľajú iní. Bez skúseností.",
-    category: "Partnerský program",
     imageAlt: "Používateľ zdieľa odkaz a získava províziu",
     keywords:
       "odporúčací program, affiliate marketing pre začiatočníkov, provízie z odporúčania AI, zárobok zo zručností",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Pre začiatočníkov",
     readTime: "5 min čítania",
     title: "Dva spôsoby, ako získať odmenu. Môžeš použiť oba.",
     subtitle:

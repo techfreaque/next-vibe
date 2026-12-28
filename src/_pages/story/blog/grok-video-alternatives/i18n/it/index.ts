@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternative a Grok Imagine per i video | {{appName}}",
     description:
       "Grok Imagine vs Wan 3.0, Seedance, Hailuo e Veo: primo e ultimo fotogramma, riferimenti, clip lunghe e montaggio. Wan 3.0 è davvero senza censura?",
-    category: "Guida ai media",
     imageAlt:
       "Grok Imagine accanto alle alternative, confrontate per controllo",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Guida ai media",
     readTime: "9 min di lettura",
     title:
       "Alternative a Grok Imagine per i video: quale modello, quale controllo",
@@ -104,8 +102,7 @@ export const translations: typeof enTranslations = {
       "Wan 3.0 è disponibile solo via API. Alibaba lo offre in Model Studio come wan3.0-video e wan3.0-video-prime: da 2 a 30 secondi, fino a 1080p, con audio.",
     open: "Non esistono pesi di Wan 3.0 da scaricare. Il GitHub Wan-Video di Alibaba non ha un repository di Wan 3.0 al {{date}}. Il modello di generazione Wan aperto più recente lì è Wan 2.2, con licenza Apache 2.0.",
     here: "Wan 3.0 gira qui su una rotta ospitata, fino a {{wanMax}} secondi, con primo e ultimo fotogramma e audio.",
-    callout:
-      "{{videoTiers}} {{wanSpecs}}",
+    callout: "{{videoTiers}} {{wanSpecs}}",
   },
   limits: {
     title: "I limiti, senza giri di parole",

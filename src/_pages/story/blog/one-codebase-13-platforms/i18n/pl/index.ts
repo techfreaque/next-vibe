@@ -3,7 +3,6 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   meta: {
     title: "Jedna baza kodu. 13 platform. Zero kompromisów.",
-    category: "Architektura",
     description:
       "Jak zasada Unified Surface zamienia trzy pliki w aplikację webową, polecenie CLI, narzędzie MCP, ekran natywny i zadanie cron automatycznie.",
     imageAlt: "Architektura Unified Surface next-vibe",
@@ -11,7 +10,6 @@ export const translations: typeof enTranslations = {
       "next-vibe, unified surface, wzorzec endpoint, MCP, CLI, TypeScript, framework SaaS, full-stack",
   },
   readingTime: "12 min czytania",
-  category: "Architektura",
   backToBlog: "Powrót do bloga",
 
   hero: {

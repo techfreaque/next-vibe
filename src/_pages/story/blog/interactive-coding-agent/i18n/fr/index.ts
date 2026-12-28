@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Votre IA confie le travail à Claude Code | {{appName}}",
     description:
       "Avec coding-agent, votre IA délègue du code à Claude Code ou OpenCode : en fond ou dans un terminal en direct qui rend compte, même à distance.",
-    category: "Agent de code",
     imageAlt:
       "Agent de code interactif : Claude Code dans une fenêtre de terminal",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Agent de code",
     readTime: "5 min de lecture",
     title: "Votre IA ouvre un terminal et confie le travail à Claude Code.",
     subtitle:

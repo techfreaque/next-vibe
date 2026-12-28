@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Deine KI übergibt den Job an Claude Code: {{appName}}",
     description:
       "Mit coding-agent übergibt deine KI Code-Änderungen an Claude Code oder OpenCode: headless oder live im Terminal mit Rückmeldung. Auch instanzübergreifend.",
-    category: "Coding-Agent",
     imageAlt: "Interaktiver Coding-Agent: Claude Code in einem Terminalfenster",
     keywords:
       "Coding-Agent, Claude Code, OpenCode, KI-Terminal, MCP complete-task, selbst gehostete KI, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Coding-Agent",
     readTime: "5 Min. Lesezeit",
     title: "Deine KI öffnet ein Terminal und übergibt an Claude Code.",
     subtitle:

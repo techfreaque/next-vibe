@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "API kompatibel OpenAI & Anthropic | {{appName}}",
     description:
       "{{appName}} vs OpenRouter. Arahkan SDK OpenAI atau Anthropic Anda ke satu API untuk {{modelCount}} model chat, {{mediaModelCount}} model media, dan AI tanpa sensor.",
-    category: "Panduan developer",
     imageAlt: "{{appName}}: satu endpoint API untuk semua model",
     keywords:
       "{{appName}}, alternatif OpenRouter, satu API untuk GPT Claude Gemini, API kompatibel OpenAI, API kompatibel OpenAI banyak model, endpoint kompatibel API Anthropic, Anthropic Messages API, Responses API, Claude Code dengan model lain, Codex CLI custom provider, gateway API LLM, API model tanpa sensor, API gambar kompatibel OpenAI, API text to speech, API Whisper, API pembuatan video, API pembuatan musik",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Panduan developer",
     readTime: "11 menit baca",
     title: "Satu kunci API. {{modelCount}} model. Tiga format.",
     subtitle:

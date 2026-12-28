@@ -3,7 +3,6 @@ export const translations = {
     title: "Janitor AI vs SillyTavern: Setup, Cost, Privacy (2026)",
     description:
       "Janitor AI is a hosted character site. SillyTavern is a free app you run yourself plus a model API. Setup, real costs, export and privacy compared.",
-    category: "Comparison",
     imageAlt:
       "Janitor AI vs SillyTavern: hosted character chat against a self-run frontend",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Comparison",
     readTime: "8 min read",
     title: "Janitor AI vs SillyTavern: rent the room or build the house",
     subtitle:

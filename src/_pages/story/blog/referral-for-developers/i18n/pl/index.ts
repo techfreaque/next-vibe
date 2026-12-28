@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Zbudowałeś coś z AI? Zarabiaj na poleceniach.",
     description:
       "Dla programistów: Twoje README, posty i poradniki już mają potencjał poleceń. Oto wyliczenia i bonus za skill, gdy inni udostępniają Twój skill.",
-    category: "Program polecający",
     imageAlt: "Terminal dewelopera ze statystykami zarobków obok kodu",
     keywords:
       "program polecający dla deweloperów, afiliacja AI, pasywny dochód deweloper, monetyzacja open source",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Dla deweloperów",
     readTime: "5 min czytania",
     title: "Zbudowałeś/aś coś z AI. Teraz zarabiaj na tym, że to udostępniasz.",
     subtitle:

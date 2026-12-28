@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Panduan Lustify v8: Kontrol, Harga, Batasan | {{appName}}",
     description:
       "Apa itu Lustify v8, kontrol mana yang berfungsi di {{appName}}, alur kerja potret, harga per gambar, dan kapan Chroma atau Qwen Edit Uncensored lebih cocok.",
-    category: "Panduan Model",
     imageAlt: "{{appName}}: panduan model gambar Lustify v8",
     keywords:
       "Lustify v8, Lustify, Lustify SDXL, Lustify v8 Venice, Lustify APEX, model gambar tanpa sensor, AI gambar tanpa sensor, uncensored image model, SDXL tanpa sensor, Lustify vs Chroma, prompt Lustify, setting Lustify, potret AI fotorealistis, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Model",
     readTime: "7 menit baca",
     title: "Lustify v8: apa itu dan cara memakainya dengan benar",
     subtitle:

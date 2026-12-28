@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternatywy dla NanoGPT: AI za użycie i bez cenzury (2026)",
     description:
       "NanoGPT ograniczył PRO, podniósł cenę i ujawnił wycieki danych u dostawców. Porównaj {{appName}}, OpenRouter, Venice, Featherless, Arli AI, Infermatic i inne.",
-    category: "Porównanie",
     imageAlt:
       "Alternatywy dla NanoGPT z płatnością za użycie i modelami bez cenzury",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Porównanie",
     readTime: "9 min czytania",
     title: "Alternatywy dla NanoGPT: płatność za użycie i modele bez cenzury",
     subtitle:

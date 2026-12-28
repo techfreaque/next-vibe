@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternative a OpenRouter (2026): API Senza Censura",
     description:
       "OpenRouter ha 0 modelli abliterati. Confronta le alternative senza censura a OpenRouter ({{appName}}, NanoGPT, Venice) su catalogo, formato OpenAI e costi.",
-    category: "Guida per sviluppatori",
     imageAlt:
       "Modelli senza censura su OpenRouter e alternative API abliterate",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Guida per sviluppatori",
     readTime: "11 min di lettura",
     title: "Alternative a OpenRouter per modelli senza censura e abliterati",
     subtitle:

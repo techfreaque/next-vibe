@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatywy dla Groka: czat bez cenzury i web | {{appName}}",
     description:
       "Alternatywy dla Groka z mniejszą liczbą odmów: modele bez cenzury na {{appName}} i Venice oraz Perplexity, Gemini i lokalne aplikacje do wyszukiwania i mediów.",
-    category: "Porównanie",
     imageAlt: "Grok obok alternatyw bez cenzury",
     keywords:
       "alternatywa dla Groka, alternatywy dla Groka, Grok bez cenzury, czy Grok jest bez cenzury, Grok bez konta X, Grok kontra AI bez cenzury, strony jak Grok, Grok Imagine, AI bez filtrów, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Porównanie",
     readTime: "7 min czytania",
     title: "Alternatywy dla Groka do wyszukiwania, multimediów i czatu",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatívy ku Groku: chat bez cenzúry a web | {{appName}}",
     description:
       "Alternatívy ku Groku na vyhľadávanie, médiá a chat s menej odmietnutiami: modely bez cenzúry na {{appName}} a Venice, plus Perplexity, Gemini a lokálne appky.",
-    category: "Porovnanie",
     imageAlt: "Grok v porovnaní s modelmi bez cenzúry",
     keywords:
       "alternatíva ku Grok, alternatívy ku Grok, Grok bez cenzúry, je Grok bez cenzúry, Grok bez účtu X, Grok a AI bez cenzúry, služby ako Grok, alternatíva ku Grok Unhinged, Grok Imagine, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "7 min čítania",
     title: "Alternatívy ku Groku na vyhľadávanie, médiá a čet",
     subtitle:

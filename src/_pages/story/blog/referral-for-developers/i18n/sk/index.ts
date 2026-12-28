@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Vytvoril si niečo s AI? Získaj odmenu za zdieľanie.",
     description:
       "README, články aj návody už môžu prinášať odporúčania. Takto sa počíta odmena aj bonus, keď tvoju zručnosť zdieľajú iní.",
-    category: "Partnerský program",
     imageAlt: "Terminál vývojára s kódom a prehľadom zárobkov",
     keywords:
       "odporúčací program pre vývojárov, affiliate program AI, príjem vývojárov, zarábanie na otvorenom kóde",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Pre vývojárov",
     readTime: "5 min čítania",
     title: "Vytvoril si niečo s AI? Získaj odmenu za zdieľanie.",
     subtitle:

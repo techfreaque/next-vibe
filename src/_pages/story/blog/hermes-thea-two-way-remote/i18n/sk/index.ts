@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Hermes a Thea: obojsmerné vlákna | {{appName}}",
     description:
       "Lokálna a cloudová AI si môžu navzájom spracovať vlákna. Ak vzdialenej inštancii chýba kľúč API, pôvodná spracovanie dokončí.",
-    category: "Hermes a Thea",
     imageAlt: "Hermes a Thea, dve prepojené inštancie next-vibe",
     keywords:
       "Hermes, Thea, next-vibe, vzdialené vlákna, AI na vlastnom serveri, reverzný WebSocket, náhradné spracovanie bez kľúča API, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Hermes a Thea",
     readTime: "6 min čítania",
     title: "Dve AI. Jeden rozhovor. Oba smery.",
     subtitle:

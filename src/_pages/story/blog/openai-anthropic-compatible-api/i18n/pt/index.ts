@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "API compatível com OpenAI e Anthropic | {{appName}}",
     description:
       "Compare o {{appName}} com o OpenRouter. Use seu SDK da OpenAI ou Anthropic numa só API: {{modelCount}} modelos de chat, {{mediaModelCount}} de mídia e IA sem censura.",
-    category: "Guia para desenvolvedores",
     imageAlt: "{{appName}}: um endpoint de API para todos os modelos",
     keywords:
       "{{appName}}, alternativa ao OpenRouter, uma API para GPT Claude Gemini, API compatível com OpenAI, API compatível com OpenAI vários modelos, endpoint compatível com a API da Anthropic, Anthropic Messages API, Responses API, usar Claude Code com outros modelos, Codex CLI provedor personalizado, gateway de API para LLM, API de modelos sem censura, API de imagem compatível com OpenAI, API de texto para fala, API Whisper, API de geração de vídeo, API de geração de música",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia para desenvolvedores",
     readTime: "11 min de leitura",
     title: "Uma chave de API. {{modelCount}} modelos. Três formatos.",
     subtitle:

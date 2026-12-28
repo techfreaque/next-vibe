@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Deux façons de gagner. Inutile de choisir.",
     description:
       "Le parrainage {{appName}} expliqué simplement. Partagez un lien, gagnez {{directPct}}. Créez un skill et touchez {{skillBonusPct}} même quand d'autres le partagent.",
-    category: "Programme d'affiliation",
     imageAlt: "Une personne qui partage un lien et gagne de l'argent en passif",
     keywords:
       "programme de parrainage, affiliation débutant, revenu passif IA, revenus de compétences IA",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Pour les débutants",
     readTime: "5 min de lecture",
     title: "Deux façons de gagner. Inutile de choisir.",
     subtitle:

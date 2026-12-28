@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Censura dei pagamenti: via le carte, ma non abbiamo ceduto",
     description:
       "Il nostro processore ha bollato un'IA per la libertà di parola come contenuto adulto. Non abbiamo censurato nulla. Carte attive in circa {{hours}} ore.",
-    category: "Dietro le quinte",
     imageAlt:
       "Censura dei pagamenti: come {{appName}} ha tenuto i suoi modelli senza censura dopo il blocco dei pagamenti con carta",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Dietro le quinte",
     readTime: "5 min di lettura",
     title: "Non serviva una legge. Gli è bastato spegnerci le carte.",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Due modi per guadagnare. Non devi sceglierne uno.",
     description:
       "Il referral di {{appName}} spiegato semplice. Condividi un link, guadagna il {{directPct}}. Crea una skill e guadagna il {{skillBonusPct}} anche se la condividono altri.",
-    category: "Programma di affiliazione",
     imageAlt: "Una persona che condivide un link e guadagna in modo passivo",
     keywords:
       "programma referral, affiliate marketing per principianti, reddito passivo con l'IA, guadagnare con le skill",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Per principianti",
     readTime: "5 min di lettura",
     title: "Due modi per guadagnare. Non devi sceglierne uno.",
     subtitle:

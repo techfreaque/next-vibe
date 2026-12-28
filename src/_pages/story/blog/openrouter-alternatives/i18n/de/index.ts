@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "OpenRouter-Alternativen (2026): Unzensierte LLM-APIs",
     description:
       "OpenRouter führt 0 abliterierte Modelle. Vergleiche unzensierte OpenRouter-Alternativen ({{appName}}, NanoGPT, Venice) nach Modellliste, OpenAI-API & Gebühren.",
-    category: "Entwickler-Guide",
     imageAlt:
       "Unzensierte Modelle auf OpenRouter und abliterierte API-Alternativen",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Entwickler-Guide",
     readTime: "11 Min. Lesezeit",
     title: "OpenRouter-Alternativen für unzensierte und abliterierte Modelle",
     subtitle:

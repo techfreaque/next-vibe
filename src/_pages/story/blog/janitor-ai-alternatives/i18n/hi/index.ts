@@ -6,7 +6,6 @@ export const translations: typeof enTranslations = {
     "लंबे रोलप्ले के लिए 11 अनसेंसर्ड Janitor AI विकल्पों की तुलना: SillyTavern, Chub, SpicyChat, Venice और दूसरों में मेमोरी, लोरबुक और कीमतें।",
   keywords:
     "Janitor AI alternatives, Janitor AI जैसी साइट, sites like Janitor AI, फ़्री AI रोलप्ले, बिना फ़िल्टर AI रोलप्ले, कैरेक्टर कार्ड, AI कंपैनियन",
-  category: "तुलना",
   readTime: "5 मिनट में पढ़ें",
   back: "ब्लॉग पर वापस",
   subtitle:

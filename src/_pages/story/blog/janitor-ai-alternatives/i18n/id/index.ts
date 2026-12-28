@@ -6,7 +6,6 @@ export const translations: typeof enTranslations = {
     "Bandingkan 11 alternatif Janitor AI tanpa sensor untuk roleplay panjang: memori, lorebook, dan harga di SillyTavern, Chub, SpicyChat, Venice, dan lainnya.",
   keywords:
     "alternatif Janitor AI, situs seperti Janitor AI, roleplay AI gratis, kartu karakter, AI companion",
-  category: "Perbandingan",
   readTime: "5 menit baca",
   back: "Kembali ke blog",
   subtitle:

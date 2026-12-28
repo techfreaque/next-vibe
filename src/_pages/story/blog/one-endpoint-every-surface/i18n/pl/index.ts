@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Jeden endpoint. Każdy interfejs. (next-vibe)",
     description:
       "Jeden plik definition.ts na funkcję. Działa jako formularz web, polecenie CLI, narzędzie MCP, ekran natywny i zadanie cron. Bez duplikacji. Typy pilnowane.",
-    category: "Architektura",
     imageAlt:
       "Architektura zunifikowanych powierzchni next-vibe: jeden endpoint, każda platforma",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Powrót do bloga",
-    category: "Architektura",
     readTime: "5 min czytania",
     title: "Jeden endpoint. Każdy interfejs.",
     subtitle:

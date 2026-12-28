@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Hermes und Thea: Remote-Threads in beide Richtungen",
     description:
       "Lokale KI und Cloud-KI führen jetzt Threads füreinander aus, in beide Richtungen. Kein API-Key auf der Instanz? Der Aufrufer holt die Schleife zurück.",
-    category: "Hermes & Thea",
     imageAlt: "Hermes und Thea: zwei verbundene next-vibe-Instanzen",
     keywords:
       "Hermes, Thea, next-vibe, Remote-Threads, selbst gehostete KI, Reverse-WebSocket, API-Key-Fallback, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Hermes & Thea",
     readTime: "6 Min. Lesezeit",
     title: "Zwei KIs. Ein Gespräch. Beide Richtungen.",
     subtitle:

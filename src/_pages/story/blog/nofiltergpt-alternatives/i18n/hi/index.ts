@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "NoFilterGPT के विकल्प (2026): बिना फ़िल्टर AI चैट",
     description:
       "NoFilterGPT के बिना फ़िल्टर वाले विकल्पों की तुलना करें: {{appName}}, Venice, Unrestricted.chat और Ollama। असली मॉडल, फ्री मासिक क्रेडिट, प्राइवेसी और API।",
-    category: "तुलना",
     imageAlt: "NoFilterGPT के विकल्प, आमने-सामने तुलना",
     keywords:
       "NoFilterGPT के विकल्प, NoFilterGPT alternative, NoFilterGPT जैसी साइट, NoFilterGPT vs Venice, अनसेंसर्ड AI चैट, बिना फ़िल्टर AI चैट, बिना फ़िल्टर ChatGPT, अनसेंसर्ड चैटबॉट, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "8 मिनट का पढ़ना",
     title: "NoFilterGPT के विकल्प: बिना फ़िल्टर और रोक-टोक के AI चैट",
     subtitle:

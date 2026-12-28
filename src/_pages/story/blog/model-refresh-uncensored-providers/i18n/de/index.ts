@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Neue unzensierte KI-Modelle & Anbieter | {{appName}}",
     description:
       "Claude 5.5, GPT-6, Gemini 4, Grok und neue unzensierte Modelle über NanoGPT und Venice plus unzensierte Bildgenerierung auf {{appName}}. Gratis testen.",
-    category: "Modell-Update",
     imageAlt: "{{appName}} Modell-Update: November 2026",
     keywords:
       "{{appName}}, Claude Opus 5.5, GPT-6, Gemini 4 Argon, Grok 4.7, unzensierte KI, Venice, NanoGPT, Lustify, Chroma",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modell-Update",
     readTime: "5 Min. Lesezeit",
     title: "Die neuesten Modelle sind da. Unzensiert wird ernst.",
     subtitle:

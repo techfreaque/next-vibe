@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "एक endpoint। हर सरफ़ेस। (next-vibe)",
     description:
       "हर फ़ीचर के लिए एक definition.ts लिखिए। वो एक साथ वेब फ़ॉर्म, CLI कमांड, MCP टूल, नेटिव स्क्रीन और cron जॉब बन जाता है। कोई दोहराव नहीं। टाइप्स लागू।",
-    category: "आर्किटेक्चर",
     imageAlt: "next-vibe का unified surface आर्किटेक्चर: एक endpoint, हर प्लेटफ़ॉर्म",
     keywords:
       "next-vibe, TypeScript, unified surface, MCP, CLI, definition.ts, ओपन सोर्स, SaaS फ़्रेमवर्क",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "आर्किटेक्चर",
     readTime: "5 मिनट में पढ़ें",
     title: "एक endpoint। हर सरफ़ेस।",
     subtitle:

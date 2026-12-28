@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Sudah membangun dengan AI? Kini dapat uang dari berbagi.",
     description:
       "Untuk developer: README, artikel blog, dan tutorial Anda sudah punya potensi referral. Ini hitungannya, plus bonus saat orang lain membagikan skill Anda.",
-    category: "Program Affiliate",
     imageAlt: "Terminal developer dengan statistik penghasilan di samping kode",
     keywords:
       "program referral developer, affiliate AI, penghasilan pasif developer, monetisasi open source",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Untuk developer",
     readTime: "5 menit baca",
     title:
       "Anda membangun sesuatu dengan AI. Kini dapatkan penghasilan dari membagikannya.",

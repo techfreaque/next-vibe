@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Ein Endpoint. Jede Oberfläche. (next-vibe)",
     description:
       "Eine definition.ts pro Feature. Daraus entstehen Webformular, CLI-Befehl, MCP-Tool, nativer Screen und Cron-Job zugleich. Keine Duplikate. Typsicher.",
-    category: "Architektur",
     imageAlt:
       "next-vibe Unified-Surface-Architektur: ein Endpoint, jede Plattform",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Architektur",
     readTime: "5 Min. Lesezeit",
     title: "Ein Endpoint. Jede Oberfläche.",
     subtitle:

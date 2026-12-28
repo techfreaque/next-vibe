@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Hermes e Thea: chat remote nei due sensi | {{appName}}",
     description:
       "La tua IA locale e quella cloud ora gestiscono chat a vicenda, nei due sensi. Manca la chiave API? Chi chiama riprende il ciclo e lo chiude.",
-    category: "Hermes & Thea",
     imageAlt: "Hermes e Thea: due istanze next-vibe collegate",
     keywords:
       "Hermes, Thea, next-vibe, thread remoti, IA self-hosted, websocket inverso, fallback chiave API, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Hermes & Thea",
     readTime: "6 min di lettura",
     title: "Due IA. Una conversazione. In entrambe le direzioni.",
     subtitle:

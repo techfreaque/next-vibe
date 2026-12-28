@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Afiliados de IA: qué cambia con las suscripciones",
     description:
       "Para afiliados con experiencia: por qué las suscripciones de IA rinden mejor a largo plazo que la mayoría de programas de afiliados que ya probaste.",
-    category: "Programa de afiliados",
     imageAlt:
       "Un gráfico que muestra el crecimiento recurrente de los ingresos con el tiempo",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Para afiliados con experiencia",
     readTime: "6 min de lectura",
     title: "Trabajo con afiliados. ¿Qué cambia con las suscripciones de IA?",
     subtitle:

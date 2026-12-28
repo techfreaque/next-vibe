@@ -3,14 +3,12 @@ export const translations = {
     title: "Two ways to earn. You don't need to pick one.",
     description:
       "The {{appName}} referral program in plain words. Share a link, earn {{directPct}}. Build a skill, earn {{skillBonusPct}} passively, even when others share it. No experience needed.",
-    category: "Affiliate Program",
     imageAlt: "A person sharing a link and earning money passively",
     keywords:
       "referral program, affiliate marketing beginners, passive income AI, skill income",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "For Beginners",
     readTime: "5 min read",
     title: "Two ways to earn. You don't need to pick one.",
     subtitle:

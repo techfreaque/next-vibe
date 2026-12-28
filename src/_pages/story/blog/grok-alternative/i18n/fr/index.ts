@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatives à Grok : chat sans censure, web | {{appName}}",
     description:
       "Alternatives à Grok avec moins de refus : modèles sans censure sur {{appName}} et Venice, plus Perplexity, Gemini et apps locales pour web et médias.",
-    category: "Comparatif",
     imageAlt: "Grok à côté d'alternatives non censurées",
     keywords:
       "alternative à Grok, alternatives à Grok, Grok non censuré, Grok est-il censuré, Grok sans compte X, Grok contre IA non censurée, sites comme Grok, Grok Imagine, IA sans filtre, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Comparatif",
     readTime: "7 min de lecture",
     title: "Alternatives à Grok pour la recherche, les médias et le chat",
     subtitle:
