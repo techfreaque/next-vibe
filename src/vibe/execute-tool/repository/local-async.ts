@@ -321,7 +321,7 @@ export class LocalExecutionAsync {
         });
       } catch (err) {
         errorMessage = err instanceof Error ? err.message : String(err);
-        finalResult = TaskCompletion.failedOutputFromMessage(errorMessage);
+        finalResult = LocalExecutionAsync.failedExecution(errorMessage);
         logger.error("[RouteExecute] Async task execution failed", {
           taskId,
           toolName,
@@ -590,7 +590,9 @@ export class LocalExecutionAsync {
           ? result.data !== undefined
             ? PendingCalls.toOutputObject(result.data)
             : null
-          : TaskCompletion.failedOutput(result);
+          : TaskCompletion.failedOutput(
+              withRouteFailureSource(result, "handler-result"),
+            );
         await LocalExecutionAsync.insertExecutionHistory({
           taskId,
           toolName,
@@ -602,7 +604,7 @@ export class LocalExecutionAsync {
         });
       } catch (err) {
         errorMessage = err instanceof Error ? err.message : String(err);
-        finalResult = TaskCompletion.failedOutputFromMessage(errorMessage);
+        finalResult = LocalExecutionAsync.failedExecution(errorMessage);
         logger.error("[RouteExecute] In-flight conversion execution failed", {
           taskId,
           toolName,
@@ -768,6 +770,16 @@ export class LocalExecutionAsync {
     });
   }
 
+  private static failedExecution(message: string): Record<string, WidgetData> {
+    return TaskCompletion.failedOutput(
+      withRouteFailureSource(
+        failInline({ message, errorType: ErrorResponseTypes.INTERNAL_ERROR }),
+        "handler-exception",
+        "async-task-execution-exception",
+      ),
+    );
+  }
+
   /**
    * Execute the tool inside a goroutine-local toolExecutionContext.
    * Returns the raw execution result for the caller to handle revival.
@@ -858,7 +870,9 @@ export class LocalExecutionAsync {
       !result.success && "message" in result ? result.message : null;
     const finalResult = result.success
       ? (result.data ?? null)
-      : TaskCompletion.failedOutput(result);
+      : TaskCompletion.failedOutput(
+          withRouteFailureSource(result, "handler-result"),
+        );
 
     await LocalExecutionAsync.insertExecutionHistory({
       taskId,

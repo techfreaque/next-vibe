@@ -345,103 +345,109 @@ it("refuses to wait for the task the caller itself runs in (prod 2026-12-24)", a
   }
 });
 
-it("reports a detached provider failure through await-task, including older task rows", async () => {
-  const { AwaitTaskRepository } = await import("../await-task/repository");
-  const { TaskCompletion } = await import("./completion");
-  const { LocalExecutionAsync } = await import("./local-async");
-  const { t } = scopedTranslation.scopedT("en-US");
-  const { t: awaitT } = awaitTaskTranslation.scopedT("en-US");
-  const logger: EndpointLogger = {
-    isDebugEnabled: false,
-    error: mock<EndpointLogger["error"]>(),
-    debug: () => undefined,
-    info: () => undefined,
-    warn: () => undefined,
-    vibe: () => undefined,
-  };
-  const context = makeHeadlessContext(undefined, undefined, "UTC");
-  const user: JwtPayloadType = {
-    isPublic: false,
-    id: crypto.randomUUID(),
-    leadId: crypto.randomUUID(),
-    roles: [UserPermissionRole.CUSTOMER],
-  };
-  const taskId = `local-bg-fixture-${crypto.randomUUID()}`;
-  context.remoteDispatchCallId = taskId;
-  const parked = spyOn(
-    TaskCompletion,
-    "enableAndFireParkedResumeTask",
-  ).mockResolvedValue(false);
-  const result = fail({
-    message: awaitT("post.errors.internal.title"),
-    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-  });
-  try {
-    const finished = PendingCalls.waitForTaskCompletion(taskId, 5_000);
-    const dispatched = await LocalExecutionAsync.convertInFlightToAsync({
-      ctx: {
-        toolName: "generate_video",
-        logger,
-        t,
-        locale: "en-US",
-        user,
-        toolExecutionContext: context,
-        platform: Platform.MCP,
-      },
-      input: {},
-      mode: CallbackMode.DETACH,
-      execPromise: Promise.resolve(result),
-      callId: undefined,
+it.each([CallbackMode.DETACH, CallbackMode.WAKE_UP])(
+  "reports an async provider failure through await-task in %s mode",
+  async (mode) => {
+    const { AwaitTaskRepository } = await import("../await-task/repository");
+    const { TaskCompletion } = await import("./completion");
+    const { LocalExecutionAsync } = await import("./local-async");
+    const { t } = scopedTranslation.scopedT("en-US");
+    const { t: awaitT } = awaitTaskTranslation.scopedT("en-US");
+    const logger: EndpointLogger = {
+      isDebugEnabled: false,
+      error: mock<EndpointLogger["error"]>(),
+      debug: () => undefined,
+      info: () => undefined,
+      warn: () => undefined,
+      vibe: () => undefined,
+    };
+    const context = makeHeadlessContext(undefined, undefined, "UTC");
+    const user: JwtPayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    const taskId = `local-bg-fixture-${crypto.randomUUID()}`;
+    context.remoteDispatchCallId = taskId;
+    const parked = spyOn(
+      TaskCompletion,
+      "enableAndFireParkedResumeTask",
+    ).mockResolvedValue(false);
+    const result = fail({
+      message: awaitT("post.errors.internal.title"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });
-    expect(dispatched.success).toBe(true);
-    await finished;
-    const [task] = await db
-      .select({ status: cronTasks.lastExecutionStatus })
-      .from(cronTasks)
-      .where(eq(cronTasks.id, taskId));
-    expect(task?.status).toBe(CronTaskStatus.FAILED);
-
-    await db
-      .update(cronTasks)
-      .set({ lastExecutionStatus: CronTaskStatus.COMPLETED })
-      .where(eq(cronTasks.id, taskId));
-    jest.useFakeTimers();
-    const awaited = await AwaitTaskRepository.awaitTask(
-      { taskId },
-      user,
-      logger,
-      awaitT,
-      context,
-      Platform.MCP,
-    );
-    expect(awaited).toMatchObject({
-      success: true,
-      data: {
-        status: CronTaskStatus.FAILED,
-        result: {
-          success: false,
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    try {
+      const finished = PendingCalls.waitForTaskCompletion(taskId, 5_000);
+      const dispatched = await LocalExecutionAsync.convertInFlightToAsync({
+        ctx: {
+          toolName: "generate_video",
+          logger,
+          t,
+          locale: "en-US",
+          user,
+          toolExecutionContext: context,
+          platform: Platform.MCP,
         },
-        waiting: false,
-      },
-    });
-    // The detached call failed after its turn moved on: one row for it, and
-    // none for the await-task call that only reported it.
-    expect(logger.error).toHaveBeenCalledTimes(1);
-    expect(logger.error).toHaveBeenCalledWith(
-      TOOL_CALL_FAILED,
-      expect.objectContaining({
-        toolName: "generate_video",
-        errorKey: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
-        callbackMode: CallbackMode.DETACH,
-      }),
-    );
-  } finally {
-    jest.clearAllTimers();
-    jest.useRealTimers();
-    parked.mockRestore();
-  }
-});
+        input: {},
+        mode,
+        execPromise: Promise.resolve(result),
+        callId: undefined,
+      });
+      expect(dispatched.success).toBe(true);
+      await finished;
+      const [task] = await db
+        .select({ status: cronTasks.lastExecutionStatus })
+        .from(cronTasks)
+        .where(eq(cronTasks.id, taskId));
+      expect(task?.status).toBe(CronTaskStatus.FAILED);
+
+      await db
+        .update(cronTasks)
+        .set({ lastExecutionStatus: CronTaskStatus.COMPLETED })
+        .where(eq(cronTasks.id, taskId));
+      jest.useFakeTimers();
+      const awaited = await AwaitTaskRepository.awaitTask(
+        { taskId },
+        user,
+        logger,
+        awaitT,
+        context,
+        Platform.MCP,
+      );
+      expect(awaited).toMatchObject({
+        success: true,
+        data: {
+          status: CronTaskStatus.FAILED,
+          result: {
+            success: false,
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          },
+          waiting: false,
+        },
+      });
+      // The detached call failed after its turn moved on: one row for it, and
+      // none for the await-task call that only reported it.
+      expect(logger.error).toHaveBeenCalledTimes(1);
+      expect(logger.error).toHaveBeenCalledWith(
+        TOOL_CALL_FAILED,
+        expect.objectContaining({
+          toolName: "generate_video",
+          errorKey: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
+          callbackMode: mode,
+          occurrenceEvidence: expect.objectContaining({
+            routeStage: "handler-result",
+          }),
+        }),
+      );
+    } finally {
+      jest.clearAllTimers();
+      jest.useRealTimers();
+      parked.mockRestore();
+    }
+  },
+);
 
 it.each([Platform.AI, Platform.NEXT_API, Platform.CLI])(
   "runs a detached task under the caller's own platform (%s)",
@@ -509,7 +515,11 @@ it.each([Platform.AI, Platform.NEXT_API, Platform.CLI])(
 
 it.each([
   { name: "a stop", message: "stop", remoteInbound: false },
-  { name: "a call the requesting instance logs", message: "failure", remoteInbound: true },
+  {
+    name: "a call the requesting instance logs",
+    message: "failure",
+    remoteInbound: true,
+  },
 ])("writes no failure row for $name", async ({ message, remoteInbound }) => {
   const { RouteExecutionExecutor } = await import("./core");
   const { TaskCompletion } = await import("./completion");
