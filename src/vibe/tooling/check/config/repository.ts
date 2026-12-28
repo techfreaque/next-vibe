@@ -43,14 +43,6 @@ import type {
   OxlintJsPlugin,
 } from "./types";
 
-/** The oxlint config that only sorts imports. */
-interface ImportSortConfig {
-  categories: { correctness: "off" };
-  jsPlugins: string[];
-  ignorePatterns: string[];
-  rules: NonNullable<(CheckConfig["oxlint"] & { enabled: true })["rules"]>;
-}
-
 /** The exports check.config.ts may provide. */
 interface CheckConfigModule {
   default?: CheckConfig | (() => CheckConfig);
@@ -872,7 +864,7 @@ export default checkConfig.eslint?.buildFlatConfig?.(
   // Private Methods
   // --------------------------------------------------------
 
-  static formatIgnorePatterns(config: CheckConfig): string[] {
+  private static formatIgnorePatterns(config: CheckConfig): string[] {
     return config.oxlint.enabled
       ? [
           ...(config.oxlint.ignorePatterns ?? []),
@@ -881,35 +873,11 @@ export default checkConfig.eslint?.buildFlatConfig?.(
       : [];
   }
 
-  static importSortConfig(config: CheckConfig): ImportSortConfig | undefined {
-    if (!config.oxlint.enabled) {
-      return undefined;
-    }
-    const rules = Object.fromEntries(
-      Object.entries(config.oxlint.rules ?? {}).filter(([rule]) =>
-        rule.startsWith("simple-import-sort/"),
-      ),
-    );
-    if (Object.keys(rules).length === 0) {
-      return undefined;
-    }
-    const jsPlugins = config.oxlint.jsPlugins?.filter((plugin) =>
-      (typeof plugin === "string" ? plugin : plugin.path).includes(
-        "eslint-plugin-simple-import-sort",
-      ),
-    );
-    return {
-      categories: { correctness: "off" },
-      jsPlugins: ConfigRepositoryImpl.resolveJsPlugins(jsPlugins),
-      ignorePatterns: ConfigRepositoryImpl.formatIgnorePatterns(config),
-      rules,
-    };
-  }
-
   static async loadCheckConfig(
-    logger: Pick<EndpointLogger, "debug">,
-    configPath = ConfigRepositoryImpl.getConfigFilePath(),
+    logger: EndpointLogger,
   ): Promise<ResponseType<{ config: CheckConfig; configMtimeMs: number }>> {
+    const configPath = ConfigRepositoryImpl.getConfigFilePath();
+
     if (!existsSync(configPath)) {
       logger.debug("check.config.ts not found", { path: configPath });
       return failInline({
