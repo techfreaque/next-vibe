@@ -45,17 +45,17 @@ import type {
 } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
+import { turnStoppedAt } from "../core/early-stop";
 import { scopedTranslation as nativeLifecycleTranslation } from "../core/native-chat-lifecycle/i18n";
 import {
   savedNativeSteer,
   steerNativeChat,
 } from "../core/native-chat-lifecycle/steer";
-import { turnStoppedAt } from "../core/early-stop";
 import { QueueRegistry } from "../core/stream";
 import { releaseThreadRun } from "../core/streaming-state";
 import { FileAttachmentHandler } from "../handlers/attachments";
 import type { StoredAttachment } from "./attachment-upload";
-import { type ReleaseReason, releaseQueuedRows } from "./queue-release";
+import { releaseQueuedRows, type ReleaseReason } from "./queue-release";
 import { refuseQueuedStart } from "./queued-start";
 import { resolveStoredAttachments } from "./stored-attachments";
 import { admitSend, takeNextQueued, type TurnLease } from "./turn-admission";

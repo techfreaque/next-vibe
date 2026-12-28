@@ -28,7 +28,6 @@ import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
 import { stopMessage, turnStoppedAt } from "../repository/core/early-stop";
-import { withdrawMessage } from "../stream/withdraw-message";
 import {
   type LocalCancelResult,
   LocalStreamRuns,
@@ -45,6 +44,7 @@ import {
   clearStreamingState,
   setStreamingStateAborting,
 } from "../repository/core/stream";
+import { withdrawMessage } from "../stream/withdraw-message";
 import {
   cancelRowlessStream,
   deliverStreamCancel,

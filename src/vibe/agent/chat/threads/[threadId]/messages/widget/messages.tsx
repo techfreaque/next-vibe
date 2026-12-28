@@ -1,11 +1,6 @@
 "use client";
 
 import { buildMessagePath } from "next-vibe/agent/chat/threads/[threadId]/messages/thread-builder";
-import { useInputHeight } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/input-height";
-import {
-  DOM_IDS,
-  LAYOUT,
-} from "next-vibe/agent/chat/threads/[threadId]/messages/widget/layout";
 import { platform } from "next-vibe/core/env-client";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
@@ -96,6 +91,8 @@ import {
   leaveGoneThread,
   shouldLeaveThread,
 } from "./gone-thread";
+import { useInputHeight } from "./input-height";
+import { DOM_IDS, LAYOUT } from "./layout";
 import { LinearMessageView } from "./linear-view/view";
 import { DebugLinearMessageView } from "./linear-view/view-debug";
 import { LoadingIndicator } from "./loading-indicator";
