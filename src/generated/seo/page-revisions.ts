@@ -71,7 +71,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/grok-alternative": "c8436913",
   "/story/blog/grok-video-alternatives": "c5263936",
   "/story/blog/hermes-thea-two-way-remote": "09535815",
-  "/story/blog/interactive-coding-agent": "52fd27b4",
+  "/story/blog/interactive-coding-agent": "a34695c7",
   "/story/blog/janitor-ai-alternatives": "87f80bae",
   "/story/blog/janitor-ai-vs-sillytavern": "0b192c11",
   "/story/blog/kimi-k3-uncensored-guide": "8b6de02f",
