@@ -1,0 +1,140 @@
+import "server-only";
+
+import { spawnSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+
+/** Shipped to both HA boxes; host-evidence.py compares the host with it. */
+export const EDGE_MANIFEST = "scripts/ha-edge-release.json";
+
+const EDGE = "ha/edge-lb";
+const LIB_FILES = [
+  `${EDGE}/drill-db-path.sh`,
+  `${EDGE}/edge-503-report.py`,
+  `${EDGE}/host-evidence.py`,
+  `${EDGE}/install-routing.sh`,
+  `${EDGE}/prewarm-s2.py`,
+  `${EDGE}/readiness.cjs`,
+  `${EDGE}/steal-shed.py`,
+  `${EDGE}/switchover-gate.py`,
+  "ha/failover/witness.py",
+];
+/** The patched edges carry this copy at the import path of the stock one. */
+const PATCHED_OPTIONS = `${EDGE}/caddy-http-only/cleartext-options.caddy`;
+
+interface EdgeFile {
+  /** Git blob id of the file in the release. */
+  blob: string;
+  /** Earlier versions: a host file found here is behind, not hand-edited. */
+  earlier: string[];
+}
+
+export interface EdgeManifest {
+  commit: string;
+  /** `routing/<name>` in the Caddy data folder, `lib/<name>` in HA_LIB_DIR. */
+  files: Record<string, EdgeFile>;
+  s1Site: string;
+  s2Edge: string;
+}
+
+function git(repoRoot: string, ...args: string[]): string | null {
+  const result = spawnSync("git", args, {
+    cwd: repoRoot,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return result.status === 0 ? result.stdout : null;
+}
+
+/** Where the host keeps a repository file, or null for files that stay here. */
+function installedAs(path: string): string | null {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  if (path === PATCHED_OPTIONS) {
+    return `routing/${name}`;
+  }
+  if (LIB_FILES.includes(path)) {
+    return `lib/${name}`;
+  }
+  return path.startsWith(`${EDGE}/routing/`) &&
+    name.endsWith(".caddy") &&
+    name !== "cleartext-options.caddy"
+    ? `routing/${name}`
+    : null;
+}
+
+/**
+ * The host-installed edge files of `revision`. A release replaces the app but
+ * not these files: on 2026-12-28 six routing files had been behind on both
+ * boxes for up to a day and nothing said so.
+ */
+export function readEdgeManifest(
+  repoRoot: string,
+  revision: string,
+): EdgeManifest | null {
+  const commit = git(repoRoot, "rev-parse", `${revision}^{commit}`)?.trim();
+  if (!commit) {
+    return null;
+  }
+  const paths = [EDGE, "ha/failover/witness.py"];
+  const tree = git(repoRoot, "ls-tree", "-r", commit, "--", ...paths);
+  const history = git(
+    repoRoot,
+    "log",
+    "--format=",
+    "--raw",
+    "--no-abbrev",
+    "--no-renames",
+    commit,
+    "--",
+    ...paths,
+  );
+  const s1Site = git(repoRoot, "show", `${commit}:${EDGE}/s1-site.caddy.tmpl`);
+  const s2Edge = git(
+    repoRoot,
+    "show",
+    `${commit}:${EDGE}/docker-compose.s2-edge.yml`,
+  );
+  if (tree === null || history === null || s1Site === null || s2Edge === null) {
+    return null;
+  }
+  const files: Record<string, EdgeFile> = {};
+  for (const line of tree.split("\n")) {
+    const [, blob, path] = /^\d+ blob ([0-9a-f]+)\t(.+)$/.exec(line) ?? [];
+    const target = path && installedAs(path);
+    if (blob && target) {
+      files[target] = { blob, earlier: [] };
+    }
+  }
+  for (const line of history.split("\n")) {
+    const [, blob, path] =
+      /^:\d+ \d+ ([0-9a-f]+) [0-9a-f]+ \w+\t(.+)$/.exec(line) ?? [];
+    const target = path && installedAs(path);
+    const file = target ? files[target] : undefined;
+    if (
+      blob &&
+      file &&
+      blob !== file.blob &&
+      !/^0+$/.test(blob) &&
+      !file.earlier.includes(blob)
+    ) {
+      file.earlier.push(blob);
+    }
+  }
+  return { commit, files, s1Site, s2Edge };
+}
+
+/** Writes the manifest of `revision` where syncHaFiles picks it up. */
+export function writeEdgeManifest(
+  repoRoot: string,
+  revision: string,
+  dir: string,
+): boolean {
+  const manifest = readEdgeManifest(repoRoot, revision);
+  if (!manifest) {
+    return false;
+  }
+  const path = join(dir, EDGE_MANIFEST);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(manifest));
+  return true;
+}

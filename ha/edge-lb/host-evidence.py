@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Archive failure lines per UTC day and enqueue container and edge drift incidents."""
+from collections import Counter
 from contextlib import closing, ExitStack
 import datetime
 import fcntl
@@ -688,21 +689,171 @@ def acme_failure_details(event, domain, env):
     return details
 
 
-def certificate_days_left(hostname):
-    """Whole days the certificate this box serves for the name stays valid."""
+def certificate_validity(hostname):
+    """(whole days left, days it was issued for) of the certificate this box
+    serves for the name, or a word when it cannot be read."""
     try:
         context = ssl.create_default_context()
         with (
             socket.create_connection(("127.0.0.1", 443), timeout=5) as raw,
             context.wrap_socket(raw, server_hostname=hostname) as tls,
         ):
-            ends = ssl.cert_time_to_seconds(tls.getpeercert()["notAfter"])
+            certificate = tls.getpeercert()
+            starts, ends = (
+                ssl.cert_time_to_seconds(certificate[key]) for key in ("notBefore", "notAfter")
+            )
     except ssl.SSLCertVerificationError as error:
         # X509_V_ERR_CERT_HAS_EXPIRED
         return "expired" if error.verify_code == 10 else "unverified"
     except (KeyError, TypeError, ValueError, OSError):
         return "unknown"
-    return str(int((ends - time.time()) // 86400))
+    return int((ends - time.time()) // 86400), round((ends - starts) / 86400)
+
+
+def certificate_days_left(hostname):
+    validity = certificate_validity(hostname)
+    return validity if isinstance(validity, str) else str(validity[0])
+
+
+def edge_certificate_names(live, cfg):
+    """Every name this box holds a certificate for. S2's Caddy also serves
+    another application: its names stay out."""
+    names = set()
+    for server in live["apps"]["http"]["servers"].values():
+        if not any(address.rsplit(":", 1)[-1] == "443" for address in server.get("listen", [])):
+            continue
+        for route in server.get("routes", []):
+            for match in route.get("match", []):
+                names.update(match.get("host", []))
+    domain = cfg["domain"]
+    return sorted(
+        name
+        for name in names
+        if "*" not in name
+        and (cfg["node"] == "s1" or name == domain or name.endswith("." + domain))
+    )
+
+
+def overdue_certificates(live, cfg):
+    """Names whose certificate should have been renewed by now. Caddy renews
+    when a third of the validity is left; two more days cover its retries. A
+    failed renewal shows here even when no log line says so."""
+    overdue = {}
+    for name in edge_certificate_names(live, cfg):
+        validity = certificate_validity(name)
+        if isinstance(validity, str):
+            overdue[name] = validity
+        elif validity[0] < validity[1] / 3 - 2:
+            overdue[name] = f"{validity[0]} days left"
+    return overdue
+
+
+def git_blob(data):
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def config_lines(text):
+    """Caddyfile lines without comments, blank lines and indentation."""
+    return Counter(
+        line.strip()
+        for line in text.splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    )
+
+
+def release_difference(env, cfg):
+    """How the edge files on this box differ from the live release. A release
+    replaces the app only; these files are installed by hand."""
+    path = Path(env["HA_APP_DIR"]) / "scripts/ha-edge-release.json"
+    if not path.is_file():
+        return {}
+    release = json.loads(path.read_text())
+    running = command(
+        "docker", "inspect", "-f",
+        '{{index .Config.Labels "org.opencontainers.image.revision"}}',
+        env["HA_APP_CONTAINER"],
+    ).decode().strip()
+    if running != release["commit"]:
+        # Normal while a release rolls; standing_checks reports it when it stays.
+        return {"listOfAnotherRelease": release["commit"][:10]}
+    caddy = cfg["caddy"]
+    behind, changed_here, site = [], [], None
+    for name, file in sorted(release["files"].items()):
+        folder, base = name.split("/", 1)
+        if folder == "lib":
+            installed = Path(env.get("HA_LIB_DIR", "/usr/local/lib/unbottled-ha")) / base
+            data = installed.read_bytes() if installed.is_file() else None
+        else:
+            read = subprocess.run(
+                ["docker", "exec", caddy, "cat", "/data/ha-routing/" + base],
+                capture_output=True, timeout=30,
+            )
+            data = read.stdout if read.returncode == 0 else None
+        blob = git_blob(data) if data is not None else None
+        if blob is None or blob in file["earlier"]:
+            behind.append(name)
+        elif blob != file["blob"]:
+            changed_here.append(name)
+    if cfg["node"] == "s1":
+        expected = release["s1Site"]
+        for marker, value in (
+            ("@@HA_DOMAIN@@", cfg["domain"]),
+            ("@@HA_S2_PUBLIC@@", env["HA_PEER_PUBLIC"]),
+            ("@@HA_S2_WG@@", env["HA_PEER_WG"]),
+        ):
+            expected = expected.replace(marker, value)
+        live = command("docker", "exec", caddy, "cat", "/etc/caddy/Caddyfile").decode()
+        # The file also holds other sites, so every line of ours must be there.
+        if config_lines(expected) - config_lines(live):
+            site = "Caddyfile"
+    else:
+        expected = json.loads(
+            subprocess.run(
+                ["docker", "compose", "-f", "-", "config", "--format", "json"],
+                input=release["s2Edge"].encode(),
+                env={
+                    **os.environ,
+                    "HA_DOMAIN": cfg["domain"],
+                    "HA_S1_PUBLIC": env["HA_PEER_PUBLIC"],
+                    "HA_S1_WG": env["HA_PEER_WG"],
+                    "HA_S2_APP": env["HA_APP_CONTAINER"],
+                    "HA_S2_WARM_APP": env.get("HA_WARM_APP_CONTAINER", ""),
+                },
+                capture_output=True, check=True, timeout=30,
+            ).stdout
+        )["services"]["unbottled-edge"]["labels"]
+        live = json.loads(
+            command(
+                "docker", "inspect", "-f", "{{json .Config.Labels}}",
+                env.get("HA_EDGE_LABEL_CONTAINER", "next-vibe-edge"),
+            )
+        )
+        if {k: v.replace("$$", "$") for k, v in expected.items()} != {
+            k: v for k, v in live.items() if k.startswith("caddy")
+        }:
+            site = "labels"
+    return {
+        key: ", ".join(names)
+        for key, names in (
+            ("behindRelease", behind),
+            ("notInRelease", changed_here),  # Newer than the release or edited here.
+            ("siteDiffers", [site] if site else []),
+        )
+        if names
+    }
+
+
+def newly_standing(db, key, problem, now):
+    """True when a standing problem changed or was last reported a day ago."""
+    before = reporter.load_setting(db, key, None)
+    if not problem:
+        if before:
+            reporter.save_setting(db, key, None)
+        return False
+    if before and before["problem"] == problem and now - before["at"] < 86400:
+        return False
+    reporter.save_setting(db, key, {"problem": problem, "at": now})
+    return True
 
 
 def acme_http_retry_details(event):
@@ -2881,13 +3032,56 @@ def collect_journald(db, private, env, cfg, start, end):
         )
 
 
+# A rolling release drains each node for up to two hours.
+RELEASE_LIST_GRACE = 6 * 3600
+
+
+def standing_checks(env, cfg, db, incident, now):
+    """States that no log line announces, each reported once per day."""
+    try:
+        difference = release_difference(env, cfg)
+        live = json.loads(
+            command(
+                "docker", "exec", cfg["caddy"],
+                "wget", "-qO-", "http://127.0.0.1:2019/config/",
+            )
+        )
+        overdue = overdue_certificates(live, cfg)
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as err:
+        failure = {"failure": type(err).__name__}
+        if newly_standing(db, "standing_check_failure", failure, now):
+            incident("HA edge release and certificate check failed", failure)
+        return
+    newly_standing(db, "standing_check_failure", None, now)
+    if "listOfAnotherRelease" in difference:
+        since = reporter.load_setting(db, "release_list_since", None) or now
+        reporter.save_setting(db, "release_list_since", since)
+        if now - since < RELEASE_LIST_GRACE:
+            difference = None
+    else:
+        reporter.save_setting(db, "release_list_since", None)
+    if difference is not None and newly_standing(db, "release_difference", difference, now):
+        incident("HA edge files differ from the live release", difference, "warn")
+    # One unreadable moment is Caddy restarting, two in a row are not.
+    unread = sorted(name for name, state in overdue.items() if state == "unknown")
+    unread_before = reporter.load_setting(db, "certificates_unread", None) or []
+    reporter.save_setting(db, "certificates_unread", unread)
+    standing = {
+        name: state
+        for name, state in overdue.items()
+        if name not in unread or name in unread_before
+    }
+    if newly_standing(db, "overdue_certificates", standing, now):
+        incident("HA edge certificate was not renewed in time", {"certificates": standing})
+
+
 def monitor(env, cfg, db, private, start, end, replacement):
-    def incident(message, data):
+    def incident(message, data, level="error"):
         reporter.store_reports(
             db,
             [
                 {
-                    "level": "error",
+                    "level": level,
                     "message": message,
                     "metadata": [{"reportedBy": cfg["node"], **data}],
                 }
@@ -3002,6 +3196,7 @@ def monitor(env, cfg, db, private, start, end, replacement):
             reporter.save_setting(db, "config_drift", problem)
             if reporter.load_setting(db, "config_inspection_failure", None):
                 reporter.save_setting(db, "config_inspection_failure", None)
+        standing_checks(env, cfg, db, incident, end)
     for role, name in present_for_logs:
         if role in ("edge", "wg-keepalive"):
             continue

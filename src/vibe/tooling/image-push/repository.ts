@@ -55,6 +55,7 @@ import { dockerBuildArgs, productionImageTags } from "./build-args";
 import { ImagePushCleanup } from "./cleanup";
 import type { RemoteNode } from "./cleanup-selection";
 import { IMAGE_BUILD_BUILDER } from "./constants";
+import { EDGE_MANIFEST, writeEdgeManifest } from "./edge-manifest";
 import type {
   ImagePushRequestOutput,
   ImagePushResponseOutput,
@@ -121,6 +122,11 @@ const HA_RELEASE_SCRIPTS = [
   DRAIN_SCRIPT,
   ROLLBACK_SCRIPT,
 ].map((path) => ({ from: path, to: path }));
+/** The scripts plus the generated list of the release's edge files. */
+const HA_RELEASE_FILES = [
+  ...HA_RELEASE_SCRIPTS,
+  { from: EDGE_MANIFEST, to: EDGE_MANIFEST },
+];
 
 const serverLabel = (node: HaNode): string =>
   node === "s1" ? "Server 1" : "Server 2";
@@ -554,12 +560,18 @@ export class ImagePushRepository {
       }
       return step.success;
     };
+    // The scripts are the checkout's, the edge list is the restored release's.
+    writeEdgeManifest(
+      ImagePushRepository.buildPaths().repoRoot,
+      revision,
+      scriptsDir,
+    );
     for (const box of [plan.s1, plan.s2]) {
       const synced = await ImagePushRepository.syncHaFiles(
         box.target,
         box.projectDir,
         scriptsDir,
-        HA_RELEASE_SCRIPTS,
+        HA_RELEASE_FILES,
         box.password,
         t,
       );
@@ -875,6 +887,7 @@ export class ImagePushRepository {
         for (const { from } of HA_RELEASE_SCRIPTS) {
           accessSync(join(contextDir, from), constants.R_OK);
         }
+        writeEdgeManifest(repoRoot, sha, contextDir);
       } catch {
         return fail({
           message: t("post.repository.messages.drainPreflightFailed", {
@@ -2287,7 +2300,7 @@ export class ImagePushRepository {
     if (!secondaryScript || !existsSync(join(contextDir, DRAIN_SCRIPT))) {
       return success(undefined);
     }
-    const drainFiles = HA_RELEASE_SCRIPTS;
+    const drainFiles = HA_RELEASE_FILES;
     const s2: DrainBox = {
       node: "s2",
       settings: ha?.s2,
@@ -2473,7 +2486,7 @@ export class ImagePushRepository {
         box.target,
         box.projectDir,
         contextDir,
-        HA_RELEASE_SCRIPTS,
+        HA_RELEASE_FILES,
         box.password,
         t,
       );
@@ -3106,7 +3119,7 @@ export class ImagePushRepository {
       sshTarget,
       ImagePushRepository.projectDirOf(script),
       contextDir,
-      HA_RELEASE_SCRIPTS,
+      HA_RELEASE_FILES,
       password,
       t,
     );

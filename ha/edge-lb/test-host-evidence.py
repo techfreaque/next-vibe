@@ -11,6 +11,7 @@ import sqlite3
 import subprocess
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -2752,7 +2753,9 @@ class Evidence(unittest.TestCase):
                     current if name == "app" else old
                 )), patch.object(host, "command", side_effect=event_command), patch.object(
                     host, "drift", return_value=""
-                ), patch.object(host, "collect_logs"), patch.object(
+                ), patch.object(host, "standing_checks"), patch.object(
+                    host, "collect_logs"
+                ), patch.object(
                     host.subprocess, "run",
                 ) as logs:
                     logs.return_value.stderr = b""
@@ -2863,6 +2866,127 @@ class Evidence(unittest.TestCase):
                 self.assertEqual(edge.load_setting(db, "monitor_since", None), cursor)
                 self.assertEqual(edge.load_setting(db, "container:edge", None), container)
 
+    def test_a_missed_renewal_is_noticed_without_any_log_line(self):
+        live = {"apps": {"http": {"servers": {
+            "tls": {"listen": [":443"], "routes": [
+                {"match": [{"host": ["example.com"]}]},
+                {"match": [{"host": ["www.example.com", "*.example.com"]}]},
+                {"match": [{"host": ["other-app.test"]}]},
+            ]},
+            "plain": {"listen": [":80"], "routes": [{"match": [{"host": ["plain.example.com"]}]}]},
+        }}}}
+        s1, s2 = ({"node": node, "domain": "example.com"} for node in ("s1", "s2"))
+        self.assertEqual(
+            host.edge_certificate_names(live, s1),
+            ["example.com", "other-app.test", "www.example.com"],
+        )
+        self.assertEqual(host.edge_certificate_names(live, s2), ["example.com", "www.example.com"])
+        for validity, expected in (
+            ((30, 90), {}),
+            ((28, 90), {}),
+            ((27, 90), "27 days left"),
+            ((1, 6), {}),
+            ("expired", "expired"),
+        ):
+            with self.subTest(validity=validity), patch.object(
+                host, "certificate_validity", return_value=validity
+            ):
+                overdue = host.overdue_certificates(live, s2)
+                self.assertEqual(
+                    overdue,
+                    expected and {"example.com": expected, "www.example.com": expected},
+                )
+
+    def test_edge_files_are_compared_with_the_live_release(self):
+        blob = host.git_blob
+        self.assertEqual(blob(b"hello\n"), "ce013625030ba8dba906f756967f9e9ca394464a")
+        site = "@@HA_DOMAIN@@ {\n\t# note\n\timport peer @@HA_S2_PUBLIC@@ @@HA_S2_WG@@\n}\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scripts").mkdir()
+            (root / "lib").mkdir()
+            (root / "lib/tool.py").write_bytes(b"new tool")
+            env = {
+                "HA_APP_DIR": tmp, "HA_LIB_DIR": str(root / "lib"), "HA_APP_CONTAINER": "app",
+                "HA_PEER_PUBLIC": "203.0.113.2", "HA_PEER_WG": "192.0.2.2",
+            }
+            cfg = {"node": "s1", "caddy": "edge", "domain": "example.com"}
+            self.assertEqual(host.release_difference(env, cfg), {})
+            (root / "scripts/ha-edge-release.json").write_text(json.dumps({
+                "commit": "c" * 40, "s1Site": site, "s2Edge": "",
+                "files": {
+                    "lib/tool.py": {"blob": blob(b"new tool"), "earlier": []},
+                    "routing/a.caddy": {"blob": blob(b"a2"), "earlier": [blob(b"a1")]},
+                    "routing/b.caddy": {"blob": blob(b"b2"), "earlier": [blob(b"b1")]},
+                },
+            }))
+            state = {"revision": "c" * 40, "a": b"a2", "b": b"b2", "site": (
+                "other.test {\n}\nexample.com {\n  import peer 203.0.113.2 192.0.2.2\n}\n"
+            )}
+
+            def command(*args):
+                return (state["site"] if args[1] == "exec" else state["revision"]).encode()
+
+            def run(args, **_):
+                data = state[Path(args[-1]).stem]
+                return SimpleNamespace(returncode=int(data is None), stdout=data or b"")
+
+            with patch.object(host, "command", side_effect=command), patch.object(
+                host.subprocess, "run", side_effect=run
+            ):
+                self.assertEqual(host.release_difference(env, cfg), {})
+                state.update(a=b"a1", b=b"edited by hand", site="other.test {\n}\n")
+                self.assertEqual(host.release_difference(env, cfg), {
+                    "behindRelease": "routing/a.caddy",
+                    "notInRelease": "routing/b.caddy",
+                    "siteDiffers": "Caddyfile",
+                })
+                state["a"] = None
+                self.assertIn("routing/a.caddy", host.release_difference(env, cfg)["behindRelease"])
+                state["revision"] = "d" * 40
+                self.assertEqual(
+                    host.release_difference(env, cfg), {"listOfAnotherRelease": "c" * 10}
+                )
+
+    def test_standing_edge_states_report_once_a_day_and_again_after_a_change(self):
+        reports = []
+        behind = {"behindRelease": "routing/a.caddy"}
+        other = {"listOfAnotherRelease": "c" * 10}
+        with closing(sqlite3.connect(":memory:")) as db:
+            edge.spool(db)
+
+            def check(now, difference, overdue):
+                reports.clear()
+                with patch.object(host, "command", return_value=b"{}"), patch.object(
+                    host, "release_difference", side_effect=[difference]
+                ), patch.object(host, "overdue_certificates", return_value=overdue):
+                    host.standing_checks(
+                        {}, {"caddy": "edge"}, db,
+                        lambda message, data, level="error": reports.append((level, data)), now,
+                    )
+                return list(reports)
+
+            self.assertEqual(check(0, behind, {}), [("warn", behind)])
+            self.assertEqual(check(60, behind, {}), [])
+            self.assertEqual(check(86400, behind, {}), [("warn", behind)])
+            self.assertEqual(check(86460, {}, {}), [])
+            self.assertEqual(check(86520, behind, {}), [("warn", behind)])
+            self.assertEqual(check(90000, other, {}), [])
+            self.assertEqual(check(90000 + 6 * 3600, other, {}), [("warn", other)])
+            self.assertEqual(check(200000, {}, {"a": "unknown"}), [])
+            self.assertEqual(
+                check(200060, {}, {"a": "unknown"}),
+                [("error", {"certificates": {"a": "unknown"}})],
+            )
+            self.assertEqual(check(200120, {}, {}), [])
+            self.assertEqual(
+                check(200180, {}, {"a": "20 days left"}),
+                [("error", {"certificates": {"a": "20 days left"}})],
+            )
+            self.assertEqual(
+                check(200240, KeyError("files"), {}), [("error", {"failure": "KeyError"})]
+            )
+
     def test_only_a_completed_inspection_changes_the_verified_drift_baseline(self):
         env, cfg = {}, {"node": "s1"}
         old_drift = "Caddyfile content differs from its bind source"
@@ -2872,7 +2996,9 @@ class Evidence(unittest.TestCase):
             host, "monitored_containers", return_value=[],
         ), patch.object(host, "routing_install_running", return_value=False), patch.object(
             host, "collect_journald",
-        ), patch.object(host, "drift", side_effect=[*failures, new_drift, failures[0]]):
+        ), patch.object(host, "standing_checks"), patch.object(
+            host, "drift", side_effect=[*failures, new_drift, failures[0]]
+        ):
             edge.spool(db)
             edge.save_setting(db, "config_drift", old_drift)
             for _ in failures:
@@ -2981,7 +3107,7 @@ class Evidence(unittest.TestCase):
                 side_effect=lambda name: ok if name in ("app", "db", "edge") else missing,
             ), patch.object(host, "command", return_value=b""), patch.object(
                 host, "drift", return_value=""
-            ), patch.object(host, "collect_logs"):
+            ), patch.object(host, "standing_checks"), patch.object(host, "collect_logs"):
                 host.monitor(
                     {"HA_APP_CONTAINER": "app", "HA_LOCAL_PG": "db"},
                     {"node": "s1", "caddy": "edge"},
