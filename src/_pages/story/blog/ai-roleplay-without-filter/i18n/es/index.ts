@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     no: "No",
     credits: "{{credits}} créditos",
     footnote:
-      "El precio por respuesta supone una escena larga: mucha historia de entrada, una respuesta completa de salida. Los intercambios cortos cuestan menos. Los precios incluyen nuestro margen y salen del proveedor más barato de cada modelo.",
+      "La tabla muestra el precio de una respuesta corta sin historial con el proveedor más barato. El promedio de los usuarios incluye el historial y el uso de herramientas.",
   },
   models: {
     uncensoredLm: "Oscuro y tabú, con visión del mundo propia",
@@ -141,9 +141,9 @@ export const translations: typeof enTranslations = {
     title: "Cuánto cuesta el rol sin censura",
     intro: "Créditos por respuesta. Un solo saldo para todos los modelos.",
     perReply:
-      "Cada respuesta cuesta créditos según el modelo y la longitud de la escena. La tabla muestra una escena larga. 1 crédito = {{creditValue}}.",
-    cheapest:
-      "Respuesta más barata: {{cheapestName}} a {{cheapestPrice}}, unas {{cheapestPerUnit}} respuestas por {{unit}}. La más barata sin censura: {{uncensoredName}} a {{uncensoredPrice}}, unas {{uncensoredPerUnit}} respuestas por {{unit}}.",
+      "El costo de cada respuesta depende del modelo y de la duración de la conversación. Un crédito vale {{creditValue}}.",
+    averagePerUnit:
+      "Con {{model}}, {{unit}} da para unas {{count}} respuestas según el promedio de los usuarios.",
     free: "Gratis: {{guestCredits}} créditos al mes sin cuenta, {{freeCredits}} con una cuenta gratuita, {{maxCredits}} con el boletín. Suficiente para una primera campaña larga con un modelo barato.",
     sub: "Planes mensuales: cuatro tamaños, desde {{subCredits}} créditos por {{subPrice}}.",
     pack: "Paquetes para recargar los créditos de tu suscripción. {{packCredits}} créditos por {{packPrice}}. Nunca vencen. Ahora mismo: {{payment}}.",
@@ -169,7 +169,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "¿Es gratis el rol con IA sin censura?",
-      a: "Puedes empezar gratis: {{guestCredits}} créditos al mes sin cuenta, {{freeCredits}} con una cuenta gratuita, {{maxCredits}} con el boletín. Una respuesta con {{uncensoredName}} cuesta unos {{uncensoredCredits}} créditos en una escena larga. Después: un plan, desde {{subPrice}} al mes.",
+      a: "Cada mes tienes {{guestCredits}} créditos como invitado, {{freeCredits}} con una cuenta gratuita o {{maxCredits}} con el boletín. Una respuesta corta sin historial con {{uncensoredName}} cuesta unos {{uncensoredCredits}} créditos. Los planes parten de {{subPrice}} al mes.",
     },
     nsfw: {
       q: "¿Puedo hacer rol NSFW?",

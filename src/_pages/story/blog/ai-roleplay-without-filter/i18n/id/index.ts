@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     no: "Tidak",
     credits: "{{credits}} kredit",
     footnote:
-      "Harga per balasan mengasumsikan adegan panjang: banyak cerita masuk, balasan penuh keluar. Percakapan singkat lebih murah. Harga sudah termasuk markup kami dan diambil dari penyedia termurah untuk tiap model.",
+      "Tabel menunjukkan harga jawaban singkat tanpa riwayat dari penyedia termurah. Rata-rata pengguna mencakup riwayat percakapan dan penggunaan alat.",
   },
   models: {
     uncensoredLm: "Gelap dan tabu, cara pandang sendiri",
@@ -141,9 +141,9 @@ export const translations: typeof enTranslations = {
     title: "Biaya roleplay tanpa sensor",
     intro: "Kredit per balasan. Satu saldo untuk semua model.",
     perReply:
-      "Setiap balasan memakai kredit sesuai model dan panjang adegan. Tabel menunjukkan adegan panjang. 1 kredit = {{creditValue}}.",
-    cheapest:
-      "Balasan termurah: {{cheapestName}} seharga {{cheapestPrice}}, sekitar {{cheapestPerUnit}} balasan per {{unit}}. Tanpa sensor termurah: {{uncensoredName}} seharga {{uncensoredPrice}}, sekitar {{uncensoredPerUnit}} balasan per {{unit}}.",
+      "Biaya jawaban bergantung pada model dan panjang percakapan. Satu kredit bernilai {{creditValue}}.",
+    averagePerUnit:
+      "Pada {{model}}, {{unit}} cukup untuk sekitar {{count}} jawaban berdasarkan rata-rata pengguna.",
     free: "Gratis: {{guestCredits}} kredit per bulan tanpa akun, {{freeCredits}} dengan akun gratis, {{maxCredits}} dengan newsletter. Cukup untuk kampanye pertama yang panjang di model murah.",
     sub: "Langganan bulanan: empat ukuran, mulai {{subCredits}} kredit seharga {{subPrice}}.",
     pack: "Paket kredit: isi ulang untuk pelanggan, {{packCredits}} kredit seharga {{packPrice}}. Tidak pernah kedaluwarsa. Pembayaran yang diterima saat ini: {{payment}}.",
@@ -169,7 +169,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Apakah roleplay AI tanpa sensor gratis?",
-      a: "Anda bisa mulai gratis: {{guestCredits}} kredit per bulan tanpa akun, {{freeCredits}} dengan akun gratis, {{maxCredits}} dengan newsletter. Satu balasan di {{uncensoredName}} memakai sekitar {{uncensoredCredits}} kredit dalam adegan panjang. Setelah itu: langganan, mulai {{subPrice}} per bulan.",
+      a: "Setiap bulan, tamu mendapat {{guestCredits}} kredit, akun gratis mendapat {{freeCredits}}, dan pelanggan buletin mendapat {{maxCredits}}. Jawaban singkat tanpa riwayat di {{uncensoredName}} menghabiskan sekitar {{uncensoredCredits}} kredit. Paket mulai dari {{subPrice}} per bulan.",
     },
     nsfw: {
       q: "Bisakah saya roleplay NSFW?",

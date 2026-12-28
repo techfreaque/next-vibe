@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     no: "Nie",
     credits: "{{credits}} kred.",
     footnote:
-      "Cena za odpoveď vychádza z dlhej scény: model dostane rozsiahlu časť príbehu a napíše celú odpoveď. Krátky dialóg vyjde lacnejšie. Uvedená cena počíta s najlacnejším poskytovateľom daného modelu a zahŕňa našu prirážku.",
+      "Tabuľka ukazuje cenu krátkej odpovede bez histórie četu u najlacnejšieho poskytovateľa. Priemer používateľov zahŕňa históriu četu aj používanie nástrojov.",
   },
   models: {
     uncensoredLm: "Temné a tabuizované témy, vlastný pohľad na svet",
@@ -142,9 +142,9 @@ export const translations: typeof enTranslations = {
     intro:
       "Platíš za jednotlivé odpovede. Všetky modely čerpajú z rovnakých kreditov.",
     perReply:
-      "Cena odpovede závisí od modelu a dĺžky scény. Tabuľka počíta s dlhou scénou. Jeden kredit má hodnotu {{creditValue}}.",
-    cheapest:
-      "Najlacnejšiu odpoveď ponúka {{cheapestName}} za {{cheapestPrice}}. Za {{unit}} dostaneš asi {{cheapestPerUnit}} odpovedí. Z necenzurovaných je najlacnejší {{uncensoredName}} za {{uncensoredPrice}}, teda približne {{uncensoredPerUnit}} odpovedí za {{unit}}.",
+      "Cena odpovede závisí od modelu a dĺžky četu. Jeden kredit má hodnotu {{creditValue}}.",
+    averagePerUnit:
+      "S modelom {{model}} vyjde {{unit}} asi na {{count}} odpovedí podľa priemeru používateľov.",
     free: "Zdarma každý mesiac: {{guestCredits}} kred. bez účtu alebo {{freeCredits}} s bezplatným účtom, {{maxCredits}} pri odbere noviniek. Pri lacnom modeli to stačí aj na dlhšiu prvú kampaň.",
     sub: "Na výber sú štyri mesačné predplatné. Najnižšie zahŕňa {{subCredits}} kred. za {{subPrice}}.",
     pack: "Balíky pre predplatiteľov: {{packCredits}} kred. za {{packPrice}}. Kredity nevypršia. Momentálne platíš {{payment}}.",
@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Dá sa hrať roly bez cenzúry aj zadarmo?",
-      a: "Začať môžeš zdarma. Mesačne dostaneš {{guestCredits}} kred. bez účtu a {{freeCredits}} s bezplatným účtom, {{maxCredits}} pri odbere noviniek. Pri dlhej scéne stojí odpoveď modelu {{uncensoredName}} približne {{uncensoredCredits}} kred. Ďalšie kredity ponúka predplatné od {{subPrice}} mesačne.",
+      a: "Mesačne dostaneš {{guestCredits}} kreditov ako hosť, {{freeCredits}} s bezplatným účtom alebo {{maxCredits}} s odberom noviniek. Krátka odpoveď bez histórie četu s modelom {{uncensoredName}} stojí asi {{uncensoredCredits}} kreditov. Ceny plánov začínajú od {{subPrice}} mesačne.",
     },
     nsfw: {
       q: "Môžem hrať aj scény pre dospelých?",

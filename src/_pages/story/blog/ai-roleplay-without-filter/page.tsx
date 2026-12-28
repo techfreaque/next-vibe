@@ -25,6 +25,7 @@ import {
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { EyeOff } from "next-vibe/ui/components/icons/EyeOff";
@@ -57,6 +58,8 @@ import {
   isIndexableComparison,
 } from "@/_pages/models/_shared/model-facts";
 import { formatNumber, tierName } from "@/_pages/models/_shared/model-format";
+import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
+import { averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
@@ -91,8 +94,7 @@ import {
 import { CompareInlineLinks } from "../../compare/_shared/compare-ui";
 import { scopedTranslation } from "./i18n";
 
-export const dynamic = "force-static";
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 const SLUG = "ai-roleplay-without-filter";
 const ROLEPLAY_SKILL_ID = roleplaySkillSkill.id;
@@ -170,7 +172,8 @@ export interface RoleplayModelRow {
   readsImages: boolean;
   creditsPerMessage: number;
   messagePrice: string;
-  /** Replies one unit of currency buys. Null when free. */
+  average: number | null;
+  /** Answers one unit of currency buys at the members’ average. */
   perUnit: number | null;
 }
 
@@ -211,12 +214,18 @@ export async function tanstackLoader({
   const products = productsRepository.getProducts(locale);
   const subscription = products[ProductIds.SUBSCRIPTION];
   const pack = products[ProductIds.CREDIT_PACK];
-  const availability = await getEnvAvailability();
+  const { readAnswerAverages } =
+    await import("@/credits/answer-averages-repository");
+  const [availability, averages] = await Promise.all([
+    getEnvAvailability(),
+    readAnswerAverages(createEndpointLogger(false, locale)),
+  ]);
   const rows = MODELS.flatMap(({ key, id }) => {
     const facts = getModelFacts(id, availability);
     if (facts === null || facts.isLegacy) {
       return [];
     }
+    const average = averages?.[id] ?? null;
     return [
       {
         key,
@@ -233,10 +242,9 @@ export async function tanstackLoader({
           currency,
           locale,
         ),
+        average,
         perUnit:
-          facts.creditsPerMessage > 0
-            ? Math.floor(1 / creditPrice / facts.creditsPerMessage)
-            : null,
+          average === null ? null : averageUses(1 / creditPrice, average),
       },
     ];
   });
@@ -344,6 +352,7 @@ export function TanstackPage({
 }: RoleplayPostPageData): JSX.Element {
   const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
+  const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
   const { t: skillPageT } = skillPageScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
@@ -374,15 +383,11 @@ export function TanstackPage({
     cheapestName: modelFact(cheapest, (m) => m.name),
     cheapestCredits: modelFact(cheapest, (m) => num(m.creditsPerMessage)),
     cheapestPrice: modelFact(cheapest, (m) => m.messagePrice),
-    cheapestPerUnit: modelFact(cheapest, (m) => num(m.perUnit ?? 0)),
     uncensoredName: modelFact(cheapestUncensored, (m) => m.name),
     uncensoredCredits: modelFact(cheapestUncensored, (m) =>
       num(m.creditsPerMessage),
     ),
     uncensoredPrice: modelFact(cheapestUncensored, (m) => m.messagePrice),
-    uncensoredPerUnit: modelFact(cheapestUncensored, (m) =>
-      num(m.perUnit ?? 0),
-    ),
     longestName: modelFact(longest, (m) => m.name),
     longestContext: modelFact(longest, (m) =>
       formatContextWindow(m.contextWindow, locale),
@@ -482,7 +487,6 @@ export function TanstackPage({
                         "colFilter",
                         "colMemory",
                         "colImages",
-                        "colPrice",
                       ] as const
                     ).map((col) => (
                       <TableHead
@@ -492,6 +496,9 @@ export function TanstackPage({
                         {t(`table.${col}`)}
                       </TableHead>
                     ))}
+                    <TableHead className="text-xs font-semibold uppercase tracking-wide">
+                      {modelsT("plans.shortReply")}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -525,6 +532,13 @@ export function TanstackPage({
                             credits: num(row.creditsPerMessage),
                           })}
                         </Span>
+                        {row.average !== null && (
+                          <Span className="block text-xs font-normal text-muted-foreground">
+                            {modelsT("plans.averagePrice", {
+                              credits: num(row.average),
+                            })}
+                          </Span>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -642,7 +656,22 @@ export function TanstackPage({
           <ArticleList
             items={[
               t("pricing.perReply", stats),
-              t("pricing.cheapest", stats),
+              ...[cheapest, cheapestUncensored]
+                .filter(
+                  (row, index, picks) =>
+                    row !== undefined && picks.indexOf(row) === index,
+                )
+                .flatMap((row) =>
+                  row?.perUnit && row.perUnit > 0
+                    ? [
+                        t("pricing.averagePerUnit", {
+                          model: row.name,
+                          count: num(row.perUnit),
+                          unit,
+                        }),
+                      ]
+                    : [],
+                ),
               t("pricing.free", stats),
               t("pricing.sub", stats),
               t("pricing.pack", stats),

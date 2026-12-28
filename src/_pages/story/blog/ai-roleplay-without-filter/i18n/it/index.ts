@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     no: "No",
     credits: "{{credits}} crediti",
     footnote:
-      "Il prezzo per risposta considera una scena lunga: un bel pezzo di storia in entrata, una risposta completa in uscita. Gli scambi brevi costano meno. I prezzi includono il nostro ricarico e si basano sul provider più economico per ogni modello.",
+      "La tabella indica il prezzo di una risposta breve senza cronologia con il fornitore più economico. La media degli utenti comprende la cronologia e l’uso degli strumenti.",
   },
   models: {
     uncensoredLm: "Cupo e tabù, con una visione del mondo propria",
@@ -141,9 +141,9 @@ export const translations: typeof enTranslations = {
     title: "Quanto costa il gioco di ruolo senza censura",
     intro: "Crediti per risposta. Un solo saldo per tutti i modelli.",
     perReply:
-      "Ogni risposta costa crediti in base al modello e alla lunghezza della scena. La tabella mostra una scena lunga. 1 credito = {{creditValue}}.",
-    cheapest:
-      "Risposta più economica: {{cheapestName}} a {{cheapestPrice}}, circa {{cheapestPerUnit}} risposte per {{unit}}. La più economica senza censura: {{uncensoredName}} a {{uncensoredPrice}}, circa {{uncensoredPerUnit}} risposte per {{unit}}.",
+      "Il costo di una risposta dipende dal modello e dalla lunghezza della conversazione. Un credito vale {{creditValue}}.",
+    averagePerUnit:
+      "Con {{model}}, {{unit}} basta per circa {{count}} risposte secondo la media degli utenti.",
     free: "Gratis: {{guestCredits}} crediti al mese senza account, {{freeCredits}} con un account gratuito, {{maxCredits}} con la newsletter. Abbastanza per una lunga prima campagna su un modello economico.",
     sub: "Piani mensili: quattro taglie, a partire da {{subCredits}} crediti per {{subPrice}}.",
     pack: "Pacchetti di crediti: una ricarica per gli abbonati, {{packCredits}} crediti per {{packPrice}}. Non scadono mai. Metodi accettati al momento: {{payment}}.",
@@ -169,7 +169,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Il gioco di ruolo IA senza censura è gratuito?",
-      a: "Puoi iniziare gratis: {{guestCredits}} crediti al mese senza account, {{freeCredits}} con un account gratuito, {{maxCredits}} con la newsletter. Una risposta su {{uncensoredName}} costa circa {{uncensoredCredits}} crediti in una scena lunga. Poi serve un piano, da {{subPrice}} al mese.",
+      a: "Ogni mese ottieni {{guestCredits}} crediti come ospite, {{freeCredits}} con un account gratuito o {{maxCredits}} con la newsletter. Una risposta breve senza cronologia con {{uncensoredName}} costa circa {{uncensoredCredits}} crediti. I piani partono da {{subPrice}} al mese.",
     },
     nsfw: {
       q: "Posso fare roleplay NSFW?",

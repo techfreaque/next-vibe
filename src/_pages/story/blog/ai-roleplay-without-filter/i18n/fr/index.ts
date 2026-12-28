@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     no: "Non",
     credits: "{{credits}} crédits",
     footnote:
-      "Le prix par réponse correspond à une longue scène : beaucoup d'histoire en entrée, une réponse complète en sortie. Les échanges courts coûtent moins. Prix avec notre marge, chez le fournisseur le moins cher de chaque modèle.",
+      "Le tableau indique le prix d’une réponse courte sans historique chez le fournisseur le moins cher. La moyenne des membres inclut l’historique et l’usage des outils.",
   },
   models: {
     uncensoredLm: "Sombre et tabou, sa propre vision du monde",
@@ -141,9 +141,9 @@ export const translations: typeof enTranslations = {
     title: "Ce que coûte le roleplay sans censure",
     intro: "Des crédits par réponse. Un seul solde pour tous les modèles.",
     perReply:
-      "Chaque réponse coûte des crédits selon le modèle et la longueur de la scène. Le tableau montre une longue scène. 1 crédit = {{creditValue}}.",
-    cheapest:
-      "Réponse la moins chère : {{cheapestName}} à {{cheapestPrice}}, environ {{cheapestPerUnit}} réponses pour {{unit}}. Non censuré le moins cher : {{uncensoredName}} à {{uncensoredPrice}}, environ {{uncensoredPerUnit}} réponses pour {{unit}}.",
+      "Le coût d’une réponse dépend du modèle et de la longueur de la conversation. Un crédit vaut {{creditValue}}.",
+    averagePerUnit:
+      "Avec {{model}}, {{unit}} permet d’obtenir environ {{count}} réponses selon la moyenne des membres.",
     free: "Gratuit : {{guestCredits}} crédits par mois sans compte, {{freeCredits}} avec un compte gratuit, {{maxCredits}} avec la newsletter. De quoi mener une longue première campagne sur un modèle bon marché.",
     sub: "Formules mensuelles : quatre tailles, dès {{subCredits}} crédits pour {{subPrice}}.",
     pack: "Packs de crédits : une recharge pour les abonnés, {{packCredits}} crédits pour {{packPrice}}. Ils n'expirent jamais. Actuellement : {{payment}}.",
@@ -169,7 +169,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Le jeu de rôle IA sans censure est-il gratuit ?",
-      a: "Vous pouvez commencer gratuitement : {{guestCredits}} crédits par mois sans compte, {{freeCredits}} avec un compte gratuit, {{maxCredits}} avec la newsletter. Une réponse sur {{uncensoredName}} coûte environ {{uncensoredCredits}} crédits dans une longue scène. Ensuite : une formule, dès {{subPrice}} par mois.",
+      a: "Vous recevez chaque mois {{guestCredits}} crédits en tant qu’invité, {{freeCredits}} avec un compte gratuit ou {{maxCredits}} avec la newsletter. Une réponse courte sans historique avec {{uncensoredName}} coûte environ {{uncensoredCredits}} crédits. Les offres commencent à {{subPrice}} par mois.",
     },
     nsfw: {
       q: "Le roleplay NSFW est-il possible ?",
