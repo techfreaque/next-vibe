@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 /**
  * Auto-Embed Hook
  * Fire-and-forget embedding after cortex write/edit operations.
@@ -23,6 +23,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { cortexNodes } from "../db";
 import type { CortexCreditFeatureValue } from "../enum";
 import { CORTEX_CREDIT_FEATURE, CortexCreditFeature } from "../enum";
+import { embedsPath } from "./chat-embedding";
 import {
   computeEmbeddingHash,
   embeddingAttribution,
@@ -312,6 +313,22 @@ async function embedNode(
     // Re-embedding on rename/move is now meaningful since path changes the text.
     const textToEmbed = `${path}\n\n${content}`;
     const newHash = computeEmbeddingHash(path, content);
+
+    if (!embedsPath(path)) {
+      // The vector of an earlier text goes, so that it is computed again once
+      // chats are embedded.
+      await db
+        .update(cortexNodes)
+        .set({ embedding: null, contentHash: null })
+        .where(
+          and(
+            eq(cortexNodes.id, nodeId),
+            isNotNull(cortexNodes.embedding),
+            sql`${cortexNodes.contentHash} IS DISTINCT FROM ${newHash}`,
+          ),
+        );
+      return;
+    }
 
     // Check if content hash matches - skip redundant API call
     const [existing] = await db

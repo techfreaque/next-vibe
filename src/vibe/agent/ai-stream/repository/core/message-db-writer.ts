@@ -52,7 +52,6 @@ import type { MessageVariant } from "./modality-resolver";
 import type { ProviderFailureDetail } from "./turn-timing-schema";
 
 export type { EmitThreadTitleFn } from "./db-writer/shared";
-export { buildThinThreadContent } from "./db-writer/shared";
 
 export class MessageDbWriter {
   /** Tracks the last assistant message ID written - used by headless callers */
@@ -104,7 +103,7 @@ export class MessageDbWriter {
   onBillingFailed: (() => void) | null = null;
   /** Stops the owning stream when the task guard trips (see DbWriterState). */
   onTaskGuardTripped: DbWriterState["onTaskGuardTripped"] = null;
-  /** Stream context of the owning stream (its threadId) - binds embedding-sync
+  /** Stream context of the owning stream (its threadId) - binds embedding
    *  API calls so they record/replay. Passed at construction. */
   toolExecutionContext: ToolExecutionContext;
 

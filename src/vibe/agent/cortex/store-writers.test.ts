@@ -10,7 +10,7 @@ const STORE = "src/vibe/agent/cortex/store.ts";
 /** Index rows of live mounts and the vector columns, never a file's text. */
 const SEARCH_INDEX = [
   "src/vibe/agent/cortex/embeddings/auto-embed.ts",
-  "src/vibe/agent/cortex/embeddings/backfill.ts",
+  "src/vibe/agent/cortex/embeddings/backfill/missing.ts",
   "src/vibe/agent/cortex/embeddings/clean-up/repository.ts",
   "src/vibe/agent/cortex/embeddings/sync-virtual.ts",
 ];

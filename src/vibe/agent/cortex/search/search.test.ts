@@ -37,7 +37,7 @@ import { studioGenerations } from "../../media-studio/db";
 import { customSkills } from "../../skills/db";
 import { SkillCategory, SkillOwnershipType } from "../../skills/enum";
 import { cortexNodes } from "../db";
-import { embedNodeNow } from "../embeddings/auto-embed";
+import { drainQueuedEmbeddings, embedNodeNow } from "../embeddings/auto-embed";
 import * as embeddingService from "../embeddings/service";
 import {
   syncListedSource,
@@ -46,6 +46,7 @@ import {
 } from "../embeddings/sync-listed";
 import { upsertVirtualNode } from "../embeddings/sync-virtual";
 import { CortexNodeType } from "../enum";
+import { cortexEnv } from "../env";
 import { indexLiveRoot } from "../workspace-index";
 import writeEndpoint from "../write/definition";
 import searchEndpoint from "./definition";
@@ -811,6 +812,88 @@ describe("Cortex Search E2E", () => {
         .set({ path: image.path.replace(/-png\.md$/, ".png.md") })
         .where(eq(cortexNodes.id, image.id));
       expect(await find()).toEqual(listed);
+    },
+    SEARCH_TIMEOUT,
+  );
+
+  it(
+    "finds chats and their files by words, without one embedding call, while chats are not embedded",
+    async () => {
+      const [chat] = await db
+        .insert(chatThreads)
+        .values({
+          userId: user.id,
+          title: "समुद्र Lighthouse",
+          description: "Paint for the harbour door",
+          rootFolderId: DefaultFolderId.PRIVATE,
+          status: ThreadStatus.ACTIVE,
+        })
+        .returning({ id: chatThreads.id });
+      if (!chat) {
+        expect.unreachable("no chat");
+      }
+      await db.insert(chatMessages).values({
+        threadId: chat.id,
+        role: ChatMessageRole.USER,
+        content: "",
+        metadata: {
+          attachments: [
+            {
+              id: crypto.randomUUID(),
+              url: "https://example.com/lantern.png",
+              filename: "Old lantern.png",
+              mimeType: "image/png",
+              size: 1,
+            },
+          ],
+        },
+      });
+      const find = async (query: string, path: string): Promise<string[]> => {
+        const res = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: searchEndpoint.GET,
+          data: { query, path, maxResults: 10 },
+          user,
+        });
+        return res.success
+          ? res.data.results.map((hit) => hit.resultPath)
+          : [res.message];
+      };
+      const ownRows = and(
+        eq(cortexNodes.userId, user.id),
+        like(cortexNodes.path, `%${chat.id}%`),
+      );
+      const provider = vi.spyOn(embeddingService, "generateEmbeddingWithCost");
+      provider.mockClear();
+      cortexEnv.CORTEX_EMBED_CHATS = false;
+      try {
+        await syncThreadRows(chat.id, {
+          toolExecutionContext: makeHeadlessContext(
+            undefined,
+            undefined,
+            "UTC",
+          ),
+          logger: createEndpointLogger(false, "en-US"),
+        });
+        await drainQueuedEmbeddings();
+        const rows = await db
+          .select({ embedding: cortexNodes.embedding })
+          .from(cortexNodes)
+          .where(ownRows);
+        expect(rows).toEqual([{ embedding: null }, { embedding: null }]);
+        for (const words of ["समुद्र", "painting harbour"]) {
+          expect(await find(words, "/threads")).toEqual([
+            expect.stringContaining(chat.id),
+          ]);
+        }
+        expect(await find("lantern", "/uploads")).toEqual([
+          expect.stringMatching(/old-lantern-png\.md$/),
+        ]);
+        expect(provider).not.toHaveBeenCalled();
+      } finally {
+        cortexEnv.CORTEX_EMBED_CHATS = true;
+        await db.delete(chatThreads).where(eq(chatThreads.id, chat.id));
+      }
     },
     SEARCH_TIMEOUT,
   );

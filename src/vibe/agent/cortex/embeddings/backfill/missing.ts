@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * What the backfill works on: listed files without a search row, rows without
- * a vector, rows that still hold copied text. ./backfill/repository.ts counts
+ * a vector, rows that still hold copied text. ./repository.ts counts
  * or fills them; at start-up only missing vectors are added.
  */
 import {
@@ -14,6 +14,7 @@ import {
   isNotNull,
   isNull,
   ne,
+  not,
   or,
   type SQL,
   sql,
@@ -31,9 +32,11 @@ import {
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { cortexNodes } from "../db";
-import { CortexNodeType } from "../enum";
-import { computeEmbeddingHash, generateEmbedding } from "./service";
+import { cortexNodes } from "../../db";
+import { CortexNodeType } from "../../enum";
+import { atOrUnderPath } from "../../workspace-index";
+import { CHAT_ROOTS, embedsChats } from "../chat-embedding";
+import { computeEmbeddingHash, generateEmbedding } from "../service";
 
 /** Process N nodes per batch, with a delay between batches */
 const BATCH_SIZE = 10;
@@ -59,7 +62,7 @@ async function resolveNodeContentForEmbedding(
   path: string,
   storedContent: string | null,
 ): Promise<string> {
-  const { isNativePath, getMountPrefix } = await import("../repository");
+  const { isNativePath, getMountPrefix } = await import("../../repository");
   const { defaultLocale } = await import("next-vibe/core/i18n/core/config");
   if (isNativePath(path, defaultLocale)) {
     return storedContent ?? "";
@@ -70,7 +73,7 @@ async function resolveNodeContentForEmbedding(
   if (mountPrefix === null) {
     return storedContent ?? "";
   }
-  const { resolveVirtualRead } = await import("../mounts/resolver");
+  const { resolveVirtualRead } = await import("../../mounts/resolver");
   // Backfill runs without a request admin context; /ssh is never materialized,
   // so isAdmin=false is safe here.
   const result = await resolveVirtualRead(
@@ -94,13 +97,13 @@ export async function getAllUserIds(): Promise<string[]> {
     .from(cortexNodes);
 
   // Users with chat threads (for thread/search/gen/upload mounts)
-  const { chatThreads } = await import("../../chat/db");
+  const { chatThreads } = await import("../../../chat/db");
   const threadUsers = await db
     .selectDistinct({ userId: chatThreads.userId })
     .from(chatThreads);
 
   // Users with custom skills
-  const { customSkills } = await import("../../skills/db");
+  const { customSkills } = await import("../../../skills/db");
   const skillUsers = await db
     .selectDistinct({ userId: customSkills.userId })
     .from(customSkills)
@@ -132,8 +135,8 @@ export type BackfillRoot =
 export async function* missingRows(
   userId: string,
 ): AsyncGenerator<{ root: BackfillRoot; path: string; content: string }> {
-  const { resolveVirtualRead } = await import("../mounts/resolver");
-  const { indexLiveRoot } = await import("../workspace-index");
+  const { resolveVirtualRead } = await import("../../mounts/resolver");
+  const { indexLiveRoot } = await import("../../workspace-index");
   const { defaultLocale } = await import("next-vibe/core/i18n/core/config");
   const present = new Set(
     (
@@ -145,10 +148,9 @@ export async function* missingRows(
   );
 
   // Chats: title, tags and preview only.
-  const { chatThreads } = await import("../../chat/db");
-  const { threadFileName } = await import("../mounts/threads");
-  const { buildThinThreadContent } =
-    await import("../../ai-stream/repository/core/message-db-writer");
+  const { chatThreads } = await import("../../../chat/db");
+  const { buildThinThreadContent, threadFileName } =
+    await import("../../mounts/threads");
   const threads = await db
     .select({
       id: chatThreads.id,
@@ -264,7 +266,10 @@ export async function removeCopiedText(
   await updateInBatches({ content: null, size: 0 }, HOLDS_COPIED_TEXT, onBatch);
 }
 
-/** Files that have a row but no vector, with the text to embed ("" = none). */
+/**
+ * Files that have a row but should have a vector and do not, with the text to
+ * embed ("" = none).
+ */
 export async function* rowsWithoutVector(): AsyncGenerator<{
   node: { id: string; path: string; content: string | null };
   text: string;
@@ -288,6 +293,11 @@ export async function* rowsWithoutVector(): AsyncGenerator<{
           eq(cortexNodes.nodeType, CortexNodeType.FILE),
           eq(cortexNodes.isDeleted, false),
           isNull(cortexNodes.embedding),
+          ...(embedsChats()
+            ? []
+            : CHAT_ROOTS.map((root) =>
+                not(atOrUnderPath(cortexNodes.path, root)),
+              )),
           lastId ? gt(cortexNodes.id, lastId) : undefined,
         ),
       )
@@ -404,8 +414,8 @@ export async function backfillEmbeddings(
 }
 
 /**
- * Backfill per-message embeddings for all existing chat messages.
- * One-time migration — after this, syncMessageEmbeddings at stream end keeps them current.
+ * Embed every chat message that has no vector, at start-up. New messages get
+ * theirs when they are written (../message-embed.ts).
  * Rate-limited: same BATCH_SIZE / BATCH_DELAY_MS as cortex node backfill.
  */
 export async function backfillMessageEmbeddings(
@@ -416,10 +426,10 @@ export async function backfillMessageEmbeddings(
   failed: number;
   skipped: number;
 }> {
-  const { chatMessages } = await import("../../chat/db");
-  const { ChatMessageRole } = await import("../../chat/enum");
-  const { buildMessageEmbedText } = await import("./message-embed");
-  const { createHash } = await import("node:crypto");
+  const { chatMessages } = await import("../../../chat/db");
+  const { ChatMessageRole } = await import("../../../chat/enum");
+  const { buildMessageEmbedText, computeMessageEmbedHash } =
+    await import("../message-embed");
 
   if (force) {
     await db
@@ -431,6 +441,9 @@ export async function backfillMessageEmbeddings(
   let processed = 0;
   let failed = 0;
   let skipped = 0;
+  if (!embedsChats()) {
+    return { processed, failed, skipped };
+  }
   let batchCount = 0;
   let lastId: string | undefined;
 
@@ -474,10 +487,7 @@ export async function backfillMessageEmbeddings(
         continue;
       }
 
-      const { EMBEDDING_MODEL } = await import("./service");
-      const hash = createHash("sha256")
-        .update(`${EMBEDDING_MODEL}:msg:${text}`)
-        .digest("hex");
+      const hash = computeMessageEmbedHash(text);
 
       if (msg.embeddingHash === hash) {
         skipped++;

@@ -70,7 +70,7 @@ export interface MountWriteContext {
   user: JwtPrivatePayloadType;
   locale: CountryLanguage;
   logger: EndpointLogger;
-  /** Fixture chain of the triggering execution — binds embedding-sync calls
+  /** Fixture chain of the triggering execution — binds embedding calls
    *  so they record/replay. Required explicit (undefined outside tests). */
   toolExecutionContext: ToolExecutionContext;
   /** Who makes the change (see CortexCaller): a skill's rules depend on it. */

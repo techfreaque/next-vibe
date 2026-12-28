@@ -3126,7 +3126,7 @@ describe("Mount hierarchy: /threads", () => {
     "T5: buildThinThreadContent produces title+preview without message dumps",
     async () => {
       const { buildThinThreadContent } =
-        await import("../ai-stream/repository/core/message-db-writer");
+        await import("./mounts/threads");
 
       const thin = buildThinThreadContent({
         title: "Test Thread",

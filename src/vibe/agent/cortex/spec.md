@@ -61,15 +61,17 @@ Total default budget: 4000 tokens. Per-skill override possible. When a section e
 
 ## Embeddings
 
-All real nodes get a 3072-dimensional embedding (qwen3-embedding-8b). Embeddings are stored centrally in `cortex_nodes.embedding`. Virtual mount data is embedded when materialised into cortex nodes — but since virtual mounts are never written to `cortex_nodes`, they are **not** embedded via cortex. Each virtual mount domain manages its own embedding strategy if needed.
+`embeddings/` turns text into vectors (`service.ts` holds the model). `cortex_nodes` has one search row per file; the rows of live mounts (`/threads`, `/uploads`, `/searches`, `/gens`, `/skills`, `/tasks`) hold no text, it is read from its source. Chat messages carry their own vector in `chat_messages.embedding`.
 
-**Triggers:** every `cortex-write` and `cortex-edit` queues an embedding update. Hash-gated: `contentHash` (SHA-256 of path + content) is checked first — no API call if already current.
+**Triggers:** a written file queues its vector (`auto-embed.ts`), a message gets one when it is written (`message-embed.ts`), a finished turn writes the rows of the chat, its uploads, searches and media (`sync-listed.ts`). `contentHash` is checked first: unchanged text is never embedded twice.
 
-**Backfill:** background batch process fills NULL embeddings (~100 nodes/min).
+**Backfill:** each start fills in missing vectors (~100 per minute). `cortex-embed-backfill` also adds missing rows, within a cost limit.
 
-**Search (hybrid):** vector similarity (60%) + full-text (40%). Path-type boost: memories 1.2×, skills 1.1×. Recency boost: linear decay over 30 days. Minimum score: 0.2.
+**Chats off:** `CORTEX_EMBED_CHATS=false` (`embeddings/chat-embedding.ts` is the one place that reads it) stops every embedding of messages and of the four chat mounts. The rows are still written, so chats are found by the words of their title and description, and uploads, searches and media by their name. Turns get no `[Relevant Context]`, because the message vectors are its query. Files, skills and tasks are embedded as before. Switched on again, the next start fills in what is missing.
 
-**Relevant context injection:** before each AI turn, the last 8 messages are embedded; top 8 matching cortex nodes are retrieved and injected as `[Relevant Context]` below memories. Costs 0.1 credits/turn. Silently omitted if no embeddings exist yet.
+**Search (hybrid):** vector similarity (60%) + full-text (40%).
+
+**Relevant context:** the vectors of the thread's last 4 messages are compared with all files in the database; no extra embedding call. Nothing is added while no vectors exist.
 
 ---
 

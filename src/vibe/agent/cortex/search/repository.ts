@@ -5,7 +5,7 @@ import "server-only";
  * Hybrid search: FTS (keyword) + vector (semantic) with score-based ranking.
  * Falls back to FTS-only when embeddings are unavailable.
  */
-import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import {
   DefaultFolderId,
   type ToolExecutionContext,
@@ -29,6 +29,7 @@ import { cortexCoverage } from "../_shared/read-ledger";
 import { stripFrontmatter, truncateContent } from "../_shared/text-utils";
 import { cosineSimilarity } from "../_shared/vector-utils";
 import { cortexNodes } from "../db";
+import { embedsPath } from "../embeddings/chat-embedding";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import { uploadKey } from "../mounts/uploads";
 import {
@@ -55,9 +56,10 @@ const VECTOR_WEIGHT = 0.6;
 
 /**
  * Cosine similarity from which a text is about the question. Measured on
- * questions with a known answer (0.55 and up) and without one (0.43 at most).
+ * questions with a known answer (0.47 and up, a short plan with dates and
+ * prices is the lowest) and without one (0.43 at most).
  */
-const MEANING_FROM = 0.5;
+const MEANING_FROM = 0.46;
 
 /** How a file begins. An empty chat has nothing but its header. */
 function excerptOf(content: string): string {
@@ -98,17 +100,20 @@ export class CortexSearchRepository {
 
     try {
       // Check if any embeddings exist for this user (determines hybrid vs keyword-only)
-      const hasEmbeddings = await checkEmbeddingsExist(userId);
+      const hasEmbeddings =
+        embedsPath(path) && (await checkEmbeddingsExist(userId));
 
       // Run all searches in parallel
       const [
         ftsResults,
+        nameResults,
         uploadResults,
         vectorResults,
         virtualResults,
         templateResults,
       ] = await Promise.all([
         runFtsSearch(userId, query, path, maxResults * 2),
+        runNameSearch(userId, query, path, maxResults * 2),
         searchUploadText(userId, query, path, maxResults * 2),
         hasEmbeddings
           ? runVectorSearch(
@@ -122,7 +127,7 @@ export class CortexSearchRepository {
               toolExecutionContext,
             )
           : Promise.resolve([]),
-        // Roots without index rows of their own (tasks, favorites)
+        // Roots searched in their own tables (chats, tasks, favorites)
         runVirtualSearch(userId, query, path, maxResults),
         // Template files (not in DB)
         shouldSearchTemplates(path)
@@ -139,7 +144,7 @@ export class CortexSearchRepository {
         locale,
         logger,
         mergeResults(
-          [...ftsResults, ...uploadResults],
+          [...nameResults, ...ftsResults, ...uploadResults],
           vectorResults,
           virtualResults,
           templateResults,
@@ -168,6 +173,7 @@ export class CortexSearchRepository {
         complete:
           found.length <= maxResults &&
           ftsResults.length < maxResults * 2 &&
+          nameResults.length < maxResults * 2 &&
           uploadResults.length < maxResults * 2,
         ...(coverage && { coverage }),
         searchMode,
@@ -250,6 +256,48 @@ async function runFtsSearch(
     excerpt: row.headline ?? "",
     score: row.rank / maxRank, // Normalized to 0-1
     updatedAt: row.updatedAt,
+    source: "fts" as const,
+  }));
+}
+
+/**
+ * Uploads, web searches, generated media and skills by the words of their
+ * name. Their rows hold no text, and the full-text index reads a path as one
+ * single word.
+ */
+async function runNameSearch(
+  userId: string,
+  query: string,
+  path: string,
+  limit: number,
+): ReturnType<typeof runFtsSearch> {
+  const words = sql`plainto_tsquery('english', ${query})`;
+  const name = sql`to_tsvector('english', regexp_replace(${cortexNodes.path}, '^/[^/]+/|[^[:alnum:]]+', ' ', 'g'))`;
+  const rows = await db
+    .select({ path: cortexNodes.path, updatedAt: cortexNodes.updatedAt })
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        eq(cortexNodes.nodeType, CortexNodeType.FILE),
+        eq(cortexNodes.isDeleted, false),
+        isNull(cortexNodes.content),
+        inArray(sql`split_part(${cortexNodes.path}, '/', 2)`, [
+          "uploads",
+          "searches",
+          "gens",
+          "skills",
+        ]),
+        path === "/" ? undefined : atOrUnderPath(cortexNodes.path, path),
+        sql`${name} @@ ${words}`,
+      ),
+    )
+    .orderBy(sql`${cortexNodes.updatedAt} DESC`)
+    .limit(limit);
+  return rows.map((row) => ({
+    ...row,
+    excerpt: "",
+    score: 1,
     source: "fts" as const,
   }));
 }
@@ -607,8 +655,8 @@ function shouldSearchTemplates(path: string): boolean {
 }
 
 /**
- * Tasks by title and description, favorites by name. Both are read from their
- * own tables; searches, uploads, gens, skills and threads have index rows.
+ * Chats and tasks by title and description, favorites by name, all read from
+ * their own tables.
  */
 async function runVirtualSearch(
   userId: string,
@@ -626,7 +674,12 @@ async function runVirtualSearch(
 > {
   const covers = (root: string): boolean =>
     path === "/" || path === root || path.startsWith(`${root}/`);
-  const [taskHits, favorites] = await Promise.all([
+  const [threadHits, taskHits, favorites] = await Promise.all([
+    covers("/threads")
+      ? import("../mounts/threads").then((m) =>
+          m.searchThreads(userId, query, path, limit),
+        )
+      : [],
     covers("/tasks")
       ? import("../mounts/tasks").then((m) =>
           m.searchTasks(userId, query, limit),
@@ -638,6 +691,7 @@ async function runVirtualSearch(
   ]);
   const needle = query.toLowerCase();
   return [
+    ...threadHits,
     ...taskHits,
     ...favorites
       .filter((entry) => entry.name.toLowerCase().includes(needle))

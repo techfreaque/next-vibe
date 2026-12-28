@@ -14,13 +14,14 @@ import "server-only";
  */
 import { createHash } from "node:crypto";
 
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 
 import type { MessageMetadata } from "../../chat/db";
 import { chatMessages } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
+import { embedsChats } from "./chat-embedding";
 import { EMBEDDING_MODEL, generateEmbedding } from "./service";
 
 /** Max chars to embed per message (keeps token cost bounded) */
@@ -59,7 +60,7 @@ export function buildMessageEmbedText(msg: {
   return null;
 }
 
-function computeMessageEmbedHash(text: string): string {
+export function computeMessageEmbedHash(text: string): string {
   return createHash("sha256")
     .update(`${EMBEDDING_MODEL}:msg:${text}`)
     .digest("hex");
@@ -71,7 +72,7 @@ function computeMessageEmbedHash(text: string): string {
  * user/assistant message row is never stored without its search vector — cortex
  * search reads stored vectors only, never re-embeds a query. Returns null when
  * the content carries no retrieval signal (tool/system/empty) or the embedding
- * API is unavailable; callers persist the message unchanged in that case
+ * API is unavailable or chats are not embedded here; callers persist the message unchanged in that case
  * (embedding is best-effort — a missing key must never block a message write).
  */
 export async function embedMessageContent(
@@ -82,7 +83,7 @@ export async function embedMessageContent(
   },
   toolExecutionContext: ToolExecutionContext,
 ): Promise<{ embedding: number[]; embeddingHash: string } | null> {
-  const text = buildMessageEmbedText(msg);
+  const text = embedsChats() ? buildMessageEmbedText(msg) : null;
   if (!text) {
     return null;
   }
@@ -127,6 +128,15 @@ export async function embedAssistantMessageRow(
     ),
   );
   try {
+    if (!embedsChats()) {
+      // The vector of an earlier text goes; the backfill fills it in once
+      // chats are embedded.
+      await db
+        .update(chatMessages)
+        .set({ embedding: null, embeddingHash: null })
+        .where(and(needsEmbedding, isNotNull(chatMessages.embedding)));
+      return;
+    }
     const [pending] = await db
       .select({ id: chatMessages.id })
       .from(chatMessages)

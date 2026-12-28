@@ -55,7 +55,7 @@ export class StreamStartHandler {
      * the chain. Wins over lastConfirmedTool.messageId when provided.
      */
     confirmationParentLeafId: string | undefined;
-    /** Fixture chain of the stream — bound onto the dbWriter for embedding-sync. */
+    /** Fixture chain of the stream — bound onto the dbWriter for its embedding calls. */
     toolExecutionContext: ToolExecutionContext;
     /** Force a specific sequenceId - used by wakeUp revival to share sequence with deferred tool pair */
     sequenceIdOverride?: string;

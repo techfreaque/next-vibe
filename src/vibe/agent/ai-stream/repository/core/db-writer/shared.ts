@@ -305,29 +305,6 @@ export function noteThreadGoneWrite(
 export const THROTTLE_MS =
   coreEnv.NODE_ENV === Environment.TEST ? 0 : LIVE_TEXT_WRITE_INTERVAL_MS;
 
-/**
- * Build thin thread content for cortex embedding.
- * Only title + tags + preview - no message content duplication.
- * Full thread content is resolved on-demand via the thread mount resolver.
- */
-export function buildThinThreadContent(thread: {
-  title: string | null;
-  rootFolderId: string;
-  tags: string[] | null;
-  description: string | null;
-}): string {
-  return [
-    `# ${thread.title ?? "Untitled"}`,
-    `Folder: ${thread.rootFolderId}`,
-    thread.tags?.length ? `Tags: ${thread.tags.join(", ")}` : "",
-    thread.description
-      ? `Description: ${thread.description.slice(0, 300)}`
-      : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
-
 export interface PendingWrite {
   messageId: string;
   content: string;

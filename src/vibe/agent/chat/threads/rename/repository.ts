@@ -280,13 +280,12 @@ export class ThreadRenameRepository {
 
       if (!user.isPublic) {
         trackBackgroundWork(
-          import("../../../ai-stream/repository/core/db-writer/embedding-sync")
-            .then(({ syncThreadEmbedding }) =>
-              syncThreadEmbedding(
-                updatedThread.id,
+          import("../../../cortex/embeddings/sync-listed")
+            .then(({ syncRenamedThread }) =>
+              syncRenamedThread(updatedThread.id, {
                 toolExecutionContext,
                 logger,
-              ),
+              }),
             )
             .catch((error: Error) => {
               logger.error(

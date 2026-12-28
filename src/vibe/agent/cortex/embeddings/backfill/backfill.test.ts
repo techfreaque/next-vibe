@@ -15,8 +15,8 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import backfillEndpoint from "./backfill/definition";
-import { CortexBackfillAction } from "./backfill/enum";
+import backfillEndpoint from "./definition";
+import { CortexBackfillAction } from "./enum";
 
 let user: JwtPrivatePayloadType;
 let publicUser: JwtPayloadType;

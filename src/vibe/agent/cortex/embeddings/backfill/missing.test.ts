@@ -5,8 +5,9 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createLogger } from "next-vibe/logger/create-logger";
 
-import { ChatMessageRole } from "../../chat/enum";
-import { CortexNodeType } from "../enum";
+import { ChatMessageRole } from "../../../chat/enum";
+import { CortexNodeType } from "../../enum";
+import { cortexEnv } from "../../env";
 
 const pg = new PGlite();
 const bindCounts: number[] = [];
@@ -24,7 +25,7 @@ mock.module("next-vibe/database", () => ({
   retryPgliteOperation: <T>(operation: () => PromiseLike<T>) => operation(),
 }));
 const generateEmbedding = mock(async () => [0.5]);
-mock.module("./service", () => ({
+mock.module("../service", () => ({
   EMBEDDING_MODEL: "saved-fixture",
   computeEmbeddingHash: () => "fixture-node-hash",
   generateEmbedding,
@@ -38,7 +39,7 @@ beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE cortex_nodes (
       id uuid PRIMARY KEY, user_id uuid, path text, content text,
-      node_type text, is_deleted boolean, embedding text
+      node_type text, is_deleted boolean, embedding text, content_hash text
     );
     CREATE TABLE chat_messages (
       id uuid PRIMARY KEY, role text, content text, metadata jsonb,
@@ -62,7 +63,7 @@ it("advances past skipped rows in both backfills with constant bind counts", asy
     [ChatMessageRole.USER],
   );
   const { backfillEmbeddings, backfillMessageEmbeddings } =
-    await import("./backfill");
+    await import("./missing");
   const expected = { processed: 0, failed: 0, skipped: 11 };
   expect(
     await Promise.all([
@@ -85,7 +86,7 @@ it("keeps an embedding committed while the backfill generated its saved vector",
     );
     return [0.5];
   });
-  const { backfillMessageEmbeddings } = await import("./backfill");
+  const { backfillMessageEmbeddings } = await import("./missing");
   expect(await backfillMessageEmbeddings(logger)).toEqual({
     processed: 0,
     failed: 0,
@@ -96,4 +97,45 @@ it("keeps an embedding committed while the backfill generated its saved vector",
     (await pg.query("SELECT embedding, embedding_hash FROM chat_messages"))
       .rows,
   ).toEqual([{ embedding: "[1]", embedding_hash: "newer" }]);
+});
+
+it("leaves chats out while they are switched off and fills them in afterwards", async () => {
+  await pg.exec("TRUNCATE chat_messages; TRUNCATE cortex_nodes");
+  await pg.query(
+    "INSERT INTO chat_messages (id, role, content) VALUES (md5('off')::uuid, $1, 'a message')",
+    [ChatMessageRole.USER],
+  );
+  await pg.query(
+    `INSERT INTO cortex_nodes (id, path, content, node_type, is_deleted)
+     SELECT md5(path)::uuid, path, NULL, $1, false
+     FROM unnest(ARRAY['/threads/private/a.md', '/uploads/images/a/b.md',
+       '/searches/2026-12/a.md', '/gens/image/2026-12/a.md', '/skills/a.md']) path`,
+    [CortexNodeType.FILE],
+  );
+  const { backfillMessageEmbeddings, rowsWithoutVector } =
+    await import("./missing");
+  const paths = async (): Promise<string[]> => {
+    const found: string[] = [];
+    for await (const { node } of rowsWithoutVector()) {
+      found.push(node.path);
+    }
+    return found.toSorted();
+  };
+  generateEmbedding.mockClear();
+  cortexEnv.CORTEX_EMBED_CHATS = false;
+  try {
+    expect(await paths()).toEqual(["/skills/a.md"]);
+    expect(await backfillMessageEmbeddings(logger)).toEqual({
+      processed: 0,
+      failed: 0,
+      skipped: 0,
+    });
+  } finally {
+    cortexEnv.CORTEX_EMBED_CHATS = true;
+  }
+  expect(generateEmbedding).not.toHaveBeenCalled();
+  expect(await paths()).toHaveLength(5);
+  expect(await backfillMessageEmbeddings(logger)).toMatchObject({
+    processed: 1,
+  });
 });
