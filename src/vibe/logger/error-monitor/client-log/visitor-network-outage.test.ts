@@ -614,6 +614,18 @@ describe("visitor network outage check", () => {
     });
   });
 
+  it("starts at the last wake when the device slept (prod AtUmUIinIZ14q4I0)", async () => {
+    const reportedAtMs = CLOSED_AT + 15 * 3_600_000;
+    const lastWakeAtMs = reportedAtMs - 130_000;
+    const slept = report({ reportedAtMs, lastWakeAtMs });
+    expect(
+      (await checkVisitorNetworkOutage(slept, gapAt(CLOSED_AT))).verdict,
+    ).toBe("visitor-network");
+    expect(
+      await checkVisitorNetworkOutage(slept, gapAt(lastWakeAtMs + 60_000)),
+    ).toMatchObject({ evidence: { reason: "edge-gap-minute" } });
+  });
+
   it("starts at the close when the tab was visible", async () => {
     const check = await checkVisitorNetworkOutage(
       report({

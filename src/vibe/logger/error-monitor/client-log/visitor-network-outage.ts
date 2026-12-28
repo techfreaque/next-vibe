@@ -145,12 +145,19 @@ function kept(reason: string, extra: MetaRecord = {}): VisitorNetworkCheck {
  * 20:31:13, six timed-out handshakes with S2 serving 100+ requests a minute).
  * A request that was in flight across the close is an attempt at the close
  * itself, so that window still starts there.
+ * A page that slept through part of the outage tried nothing meanwhile: only
+ * the stretch since its last wake is judged (prod AtUmUIinIZ14q4I0 12-22: a
+ * laptop asleep for 15 h, then five attempts lost in two minutes).
  */
 function attemptWindowStart(
   drop: MetaRecord,
   closedAt: number,
   reportedAt: number,
 ): number {
+  const wokeAt = num(drop["lastWakeAtMs"]);
+  if (wokeAt !== null && wokeAt > closedAt && wokeAt <= reportedAt) {
+    return wokeAt;
+  }
   if (drop["hiddenAtClose"] !== true || asRecord(drop["httpAcrossClose"])) {
     return closedAt;
   }

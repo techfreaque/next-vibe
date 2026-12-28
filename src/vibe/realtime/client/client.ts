@@ -1464,6 +1464,20 @@ function isHiddenRetryAwaitingWake(drop: DropInfo): boolean {
 }
 
 /**
+ * Our own policy stopped trying because the tab was hidden, and it never came
+ * back: the connection was put aside, whether the socket closed before or
+ * after the tab hid (prod uyAqpPPlq61nG10q: hidden for the last 9 h, seen
+ * without a connection for 3.2 s).
+ */
+function isPutAsideHidden(): boolean {
+  return (
+    reconnectHeldForVisibility &&
+    !isTabVisible() &&
+    currentNoticeableDownMs() < FIRST_WAKE_HANDSHAKE_MS
+  );
+}
+
+/**
  * The socket closed shortly before the tab hid (under a second of visible
  * downtime) and no reconnect attempt has started yet while the remaining
  * background stream window (if any) is shorter than the outage deadline
@@ -1613,6 +1627,7 @@ function dropEvidence(
     httpAcrossClose: httpAcrossCloseEvidence(reportedAt),
     httpAfterClose: httpAfterCloseEvidence(),
     offlineMs: reportedAt - droppedAt,
+    lastWakeAtMs: pageLifecycle().lastWakeAt(),
     // Compare the page clock with server receive time to align reconnect logs.
     reportedAtMs: reportedAt,
     noticeableDownMs: currentNoticeableDownMs(),
@@ -1892,12 +1907,13 @@ function reportDrop(
   if (
     dropReportTrigger === "pagehide" &&
     pendingDrop !== null &&
-    ((pendingDrop.hiddenAtClose &&
-      (pendingDrop.backgroundNetworkBlocked ||
-        pendingDrop.hiddenTimersStarved ||
-        reconnectHeldForVisibility)) ||
-      isHiddenRetryAwaitingWake(pendingDrop)) &&
-    currentNoticeableDownMs() < UNSEEN_OUTAGE_MAX_VISIBLE_MS
+    (isPutAsideHidden() ||
+      (((pendingDrop.hiddenAtClose &&
+        (pendingDrop.backgroundNetworkBlocked ||
+          pendingDrop.hiddenTimersStarved ||
+          reconnectHeldForVisibility)) ||
+        isHiddenRetryAwaitingWake(pendingDrop)) &&
+        currentNoticeableDownMs() < UNSEEN_OUTAGE_MAX_VISIBLE_MS))
   ) {
     // The socket closed in the background, the browser (or our own policy:
     // reconnect held until the tab is visible) held every retry, and the page
@@ -3988,6 +4004,7 @@ function openSocket(
           reportedAtMs: reportedAt,
           offlineMs:
             disconnectedAt === null ? null : reportedAt - disconnectedAt,
+          lastWakeAtMs: pageLifecycle().lastWakeAt(),
           noticeableDownMs: currentNoticeableDownMs(),
           firstDropCode: pendingDrop?.code ?? null,
           failedHandshakesDuringDrop,
