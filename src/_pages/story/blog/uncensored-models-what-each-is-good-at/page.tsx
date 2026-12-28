@@ -55,6 +55,7 @@ import { Callout, CardLink, Cta } from "../../_shared/marketing";
 import { LINK_CLASS } from "../../compare/_shared/compare-data";
 import { CompareInlineLinks } from "../../compare/_shared/compare-ui";
 import type { UsParams } from "../../compare/_shared/us-facts";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { UncensoredModelTable, type UncensoredRow } from "../uncensored-rows";
 import { loadUncensoredRows } from "../uncensored-rows-data";
 import { scopedTranslation } from "./i18n";
@@ -81,7 +82,10 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: "story/blog/uncensored-models-what-each-is-good-at",
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(
+      "uncensored-models-what-each-is-good-at",
+      locale,
+    ),
     description: t("meta.description", { appName, uncensoredCount }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
@@ -369,7 +373,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: "uncensored-models-what-each-is-good-at", locale }}
         title={t("hero.title")}

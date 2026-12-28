@@ -37,7 +37,7 @@ import {
 } from "next-vibe/core/i18n/core/seo-locales";
 
 import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
-import { BLOG_POST_DATES, blogPostSeoLocales } from "@/seo/blog-posts";
+import { BLOG_POSTS, blogPostSeoLocales } from "@/seo/blog-posts";
 import { UNCENSORED_AI_FAQ_PATH } from "@/_pages/story/blog/topics";
 import { listCompareEntries } from "@/_pages/story/compare/_shared/platforms";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/story/self-host/subscription-path";
@@ -122,7 +122,7 @@ export function collectSitemapEntries(
           : null,
   }));
 
-  for (const [slug, date] of Object.entries(BLOG_POST_DATES)) {
+  for (const [slug, { date }] of Object.entries(BLOG_POSTS)) {
     entries.push({
       path: `/story/blog/${slug}`,
       lastmod: date,

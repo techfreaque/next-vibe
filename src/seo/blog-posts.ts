@@ -1,5 +1,6 @@
 /**
- * Blog post registry - one place for slug, publication date and index order.
+ * Blog post registry - one place for slug, publication date,
+ * category and pin.
  * Dates are the day each post first shipped (first commit of its page).
  */
 
@@ -7,114 +8,452 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { SEO_LOCALES } from "next-vibe/core/i18n/core/seo-locales";
 
-export const BLOG_POST_DATES = {
-  "what-one-users-bug-reports-changed": "2026-12-26",
-  "my-uncensored-ai-alternatives": "2026-12-17",
-  "openuncensored-alternatives": "2026-12-17",
-  "uncensored-chat-alternatives": "2026-12-15",
-  "uncensored-ai-apps": "2026-12-15",
-  "private-uncensored-ai": "2026-12-15",
-  "best-unrestricted-ai": "2026-12-15",
-  "wan-3-0-uncensored": "2026-12-15",
-  "best-nsfw-llm": "2026-12-15",
-  "venice-vs-openrouter": "2026-12-14",
-  "kindroid-alternatives": "2026-12-14",
-  "novelai-alternatives": "2026-12-14",
-  "uncensored-ai-assistant": "2026-12-14",
-  "best-abliterated-models": "2026-12-14",
-  "uncensored-llm-leaderboard": "2026-12-13",
-  "seedream-5-5-uncensored": "2026-12-13",
-  "uncensored-ai-pricing-guide": "2026-12-13",
-  "unblocked-ai-chat": "2026-12-13",
-  "qwen-uncensored-model-guide": "2026-12-13",
-  "kimi-k3-uncensored-guide": "2026-12-13",
-  "uncensored-ai-video-generator": "2026-12-13",
-  "spicychat-alternatives": "2026-12-13",
-  "uncensored-models-for-claude-code": "2026-12-07",
-  "uncensored-ai-text-generator": "2026-12-07",
-  "venice-uncensored-roleplay": "2026-12-07",
-  "z-image-turbo-uncensored": "2026-12-07",
-  "seedance-2-5-uncensored": "2026-12-07",
-  "ai-with-no-restrictions": "2026-12-05",
-  "best-uncensored-ai": "2026-12-05",
-  "ask-uncensored-ai": "2026-12-04",
-  "glm-flash-vs-deepseek-flash": "2026-12-04",
-  "gemini-4-vs-gpt-6-2": "2026-12-04",
-  "seedream-uncensored-guide": "2026-12-04",
-  "deepseek-r1-guide": "2026-12-04",
-  "venice-uncensored-1-2-guide": "2026-12-03",
-  "glm-uncensored-model-guide": "2026-12-03",
-  "gemma-uncensored-model-guide": "2026-12-03",
-  "lustify-v8-image-guide": "2026-12-03",
-  "wan-video-model-guide": "2026-12-03",
-  "seedance-vs-wan": "2026-12-03",
-  "uncensored-models-in-ollama": "2026-12-03",
-  "abliterated-model-gguf-guide": "2026-12-03",
-  "glm-flash-heretic-guide": "2026-12-03",
-  "janitor-ai-vs-sillytavern": "2026-12-03",
-  "chub-ai-vs-character-ai": "2026-12-03",
-  "venice-vs-nanogpt": "2026-12-03",
-  "deepseek-uncensored-api-quickstart": "2026-12-03",
-  "ai-fanfiction-writing-workflow": "2026-12-03",
-  "grok-video-alternatives": "2026-12-03",
-  "payment-censorship": "2026-12-02",
-  "uncensored-ai-alternatives": "2026-12-01",
-  "azure-openai-alternatives": "2026-11-27",
-  "bedrock-alternatives": "2026-11-27",
-  "ai-agent-runs-a-startup": "2026-11-25",
-  "ai-ops-agent-tudo-sobre-ia": "2026-11-25",
-  "claude-alternatives": "2026-11-25",
-  "nanogpt-alternatives": "2026-11-25",
-  "sillytavern-alternatives": "2026-11-25",
-  "crushon-ai-alternatives": "2026-11-25",
-  "chub-ai-alternatives": "2026-11-25",
-  "poe-alternatives": "2026-11-24",
-  "typingmind-alternatives": "2026-11-24",
-  "janitor-ai-alternatives": "2026-11-24",
-  "free-uncensored-ai": "2026-11-24",
-  "freedomgpt-alternatives": "2026-11-24",
-  "gab-ai-alternatives": "2026-11-24",
-  "nofiltergpt-alternatives": "2026-11-23",
-  "deepseek-uncensored": "2026-11-22",
-  "grok-alternative": "2026-11-22",
-  "claude-without-filters": "2026-11-22",
-  "openrouter-alternatives": "2026-11-22",
-  "best-uncensored-llm": "2026-11-22",
-  "uncensored-ai-writer": "2026-11-22",
-  "unbiased-ai-chatbot": "2026-11-22",
-  "ai-chat-no-sign-up": "2026-11-22",
-  "uncensored-llm-without-gpu": "2026-11-21",
-  "uncensored-llm-api": "2026-11-27",
-  "chatgpt-jailbreak-alternative": "2026-11-21",
-  "venice-ai-alternatives": "2026-11-21",
-  "character-ai-alternatives": "2026-11-19",
-  "abliterated-vs-uncensored-models": "2026-11-19",
-  "uncensored-ai-image-generator": "2026-11-17",
-  "ai-roleplay-without-filter": "2026-11-17",
-  "ai-music-and-voice-generators": "2026-11-16",
-  "ai-video-generators-compared": "2026-11-15",
-  "openai-anthropic-compatible-api": "2026-11-15",
-  "chatgpt-alternative-without-filters": "2026-11-13",
-  "unbottled-api-in-coding-tools": "2026-11-12",
-  "uncensored-models-what-each-is-good-at": "2026-11-09",
-  "model-refresh-uncensored-providers": "2026-11-07",
-  "whats-new-november-2026": "2026-11-06",
-  "hermes-thea-two-way-remote": "2026-11-06",
-  "interactive-coding-agent": "2026-11-06",
-  "e2e-tests-found-real-bugs": "2026-11-06",
-  "whats-new-may-2026": "2026-05-04",
-  "whats-new-april-2026": "2026-04-06",
-  "one-endpoint-every-surface": "2026-04-03",
-  "skill-sharing-economy": "2026-03-30",
-  "referral-for-beginners": "2026-03-30",
-  "referral-for-developers": "2026-03-30",
-  "referral-for-affiliate-pros": "2026-03-30",
-  "one-codebase-13-platforms": "2026-03-28",
-  "type-checker-made-ai-stop-lying": "2026-03-28",
-  "dead-trading-bot-to-monitoring-engine": "2026-03-28",
-} as const;
+/** Categories of the blog, in the order of the filter on the blog index. */
+export const BLOG_CATEGORIES = [
+  "chat",
+  "models",
+  "alternatives",
+  "media",
+  "developers",
+  "company",
+  "earning",
+] as const;
 
-export type BlogPostSlug = keyof typeof BLOG_POST_DATES;
+export type BlogCategory = (typeof BLOG_CATEGORIES)[number];
+
+interface BlogPostFields {
+  /** Day the post first shipped, YYYY-MM-DD. */
+  date: string;
+  category: BlogCategory;
+  /** Stands above the newer posts on the blog index. */
+  pinned?: true;
+}
+
+export const BLOG_POSTS = {
+  "what-one-users-bug-reports-changed": {
+    date: "2026-12-26",
+    category: "company",
+  },
+  "my-uncensored-ai-alternatives": {
+    date: "2026-12-17",
+    category: "alternatives",
+  },
+  "openuncensored-alternatives": {
+    date: "2026-12-17",
+    category: "alternatives",
+  },
+  "uncensored-chat-alternatives": {
+    date: "2026-12-15",
+    category: "alternatives",
+  },
+  "uncensored-ai-apps": {
+    date: "2026-12-15",
+    category: "chat",
+  },
+  "private-uncensored-ai": {
+    date: "2026-12-15",
+    category: "chat",
+  },
+  "best-unrestricted-ai": {
+    date: "2026-12-15",
+    category: "chat",
+  },
+  "wan-3-0-uncensored": {
+    date: "2026-12-15",
+    category: "media",
+  },
+  "best-nsfw-llm": {
+    date: "2026-12-15",
+    category: "models",
+  },
+  "venice-vs-openrouter": {
+    date: "2026-12-14",
+    category: "alternatives",
+  },
+  "kindroid-alternatives": {
+    date: "2026-12-14",
+    category: "alternatives",
+  },
+  "novelai-alternatives": {
+    date: "2026-12-14",
+    category: "alternatives",
+  },
+  "uncensored-ai-assistant": {
+    date: "2026-12-14",
+    category: "chat",
+  },
+  "best-abliterated-models": {
+    date: "2026-12-14",
+    category: "models",
+  },
+  "uncensored-llm-leaderboard": {
+    date: "2026-12-13",
+    category: "models",
+  },
+  "seedream-5-5-uncensored": {
+    date: "2026-12-13",
+    category: "media",
+  },
+  "uncensored-ai-pricing-guide": {
+    date: "2026-12-13",
+    category: "chat",
+  },
+  "unblocked-ai-chat": {
+    date: "2026-12-13",
+    category: "chat",
+  },
+  "qwen-uncensored-model-guide": {
+    date: "2026-12-13",
+    category: "models",
+  },
+  "kimi-k3-uncensored-guide": {
+    date: "2026-12-13",
+    category: "models",
+  },
+  "uncensored-ai-video-generator": {
+    date: "2026-12-13",
+    category: "media",
+  },
+  "spicychat-alternatives": {
+    date: "2026-12-13",
+    category: "alternatives",
+  },
+  "uncensored-models-for-claude-code": {
+    date: "2026-12-07",
+    category: "developers",
+  },
+  "uncensored-ai-text-generator": {
+    date: "2026-12-07",
+    category: "chat",
+  },
+  "venice-uncensored-roleplay": {
+    date: "2026-12-07",
+    category: "chat",
+  },
+  "z-image-turbo-uncensored": {
+    date: "2026-12-07",
+    category: "media",
+  },
+  "seedance-2-5-uncensored": {
+    date: "2026-12-07",
+    category: "media",
+  },
+  "ai-with-no-restrictions": {
+    date: "2026-12-05",
+    category: "chat",
+  },
+  "best-uncensored-ai": {
+    date: "2026-12-05",
+    category: "chat",
+  },
+  "ask-uncensored-ai": {
+    date: "2026-12-04",
+    category: "chat",
+  },
+  "glm-flash-vs-deepseek-flash": {
+    date: "2026-12-04",
+    category: "models",
+  },
+  "gemini-4-vs-gpt-6-2": {
+    date: "2026-12-04",
+    category: "models",
+  },
+  "seedream-uncensored-guide": {
+    date: "2026-12-04",
+    category: "media",
+  },
+  "deepseek-r1-guide": {
+    date: "2026-12-04",
+    category: "models",
+  },
+  "venice-uncensored-1-2-guide": {
+    date: "2026-12-03",
+    category: "models",
+  },
+  "glm-uncensored-model-guide": {
+    date: "2026-12-03",
+    category: "models",
+  },
+  "gemma-uncensored-model-guide": {
+    date: "2026-12-03",
+    category: "models",
+  },
+  "lustify-v8-image-guide": {
+    date: "2026-12-03",
+    category: "media",
+  },
+  "wan-video-model-guide": {
+    date: "2026-12-03",
+    category: "media",
+  },
+  "seedance-vs-wan": {
+    date: "2026-12-03",
+    category: "media",
+  },
+  "uncensored-models-in-ollama": {
+    date: "2026-12-03",
+    category: "models",
+  },
+  "abliterated-model-gguf-guide": {
+    date: "2026-12-03",
+    category: "models",
+  },
+  "glm-flash-heretic-guide": {
+    date: "2026-12-03",
+    category: "models",
+  },
+  "janitor-ai-vs-sillytavern": {
+    date: "2026-12-03",
+    category: "alternatives",
+  },
+  "chub-ai-vs-character-ai": {
+    date: "2026-12-03",
+    category: "alternatives",
+  },
+  "venice-vs-nanogpt": {
+    date: "2026-12-03",
+    category: "alternatives",
+  },
+  "deepseek-uncensored-api-quickstart": {
+    date: "2026-12-03",
+    category: "developers",
+  },
+  "ai-fanfiction-writing-workflow": {
+    date: "2026-12-03",
+    category: "chat",
+  },
+  "grok-video-alternatives": {
+    date: "2026-12-03",
+    category: "media",
+  },
+  "payment-censorship": {
+    date: "2026-12-02",
+    category: "company",
+  },
+  "uncensored-ai-alternatives": {
+    date: "2026-12-01",
+    category: "alternatives",
+  },
+  "azure-openai-alternatives": {
+    date: "2026-11-27",
+    category: "alternatives",
+  },
+  "bedrock-alternatives": {
+    date: "2026-11-27",
+    category: "alternatives",
+  },
+  "ai-agent-runs-a-startup": {
+    date: "2026-11-25",
+    category: "company",
+  },
+  "ai-ops-agent-tudo-sobre-ia": {
+    date: "2026-11-25",
+    category: "company",
+  },
+  "claude-alternatives": {
+    date: "2026-11-25",
+    category: "alternatives",
+  },
+  "nanogpt-alternatives": {
+    date: "2026-11-25",
+    category: "alternatives",
+  },
+  "sillytavern-alternatives": {
+    date: "2026-11-25",
+    category: "alternatives",
+  },
+  "crushon-ai-alternatives": {
+    date: "2026-11-25",
+    category: "alternatives",
+  },
+  "chub-ai-alternatives": {
+    date: "2026-11-25",
+    category: "alternatives",
+  },
+  "poe-alternatives": {
+    date: "2026-11-24",
+    category: "alternatives",
+  },
+  "typingmind-alternatives": {
+    date: "2026-11-24",
+    category: "alternatives",
+  },
+  "janitor-ai-alternatives": {
+    date: "2026-11-24",
+    category: "alternatives",
+  },
+  "free-uncensored-ai": {
+    date: "2026-11-24",
+    category: "chat",
+    pinned: true,
+  },
+  "freedomgpt-alternatives": {
+    date: "2026-11-24",
+    category: "alternatives",
+  },
+  "gab-ai-alternatives": {
+    date: "2026-11-24",
+    category: "alternatives",
+  },
+  "nofiltergpt-alternatives": {
+    date: "2026-11-23",
+    category: "alternatives",
+  },
+  "deepseek-uncensored": {
+    date: "2026-11-22",
+    category: "models",
+  },
+  "grok-alternative": {
+    date: "2026-11-22",
+    category: "alternatives",
+  },
+  "claude-without-filters": {
+    date: "2026-11-22",
+    category: "chat",
+  },
+  "openrouter-alternatives": {
+    date: "2026-11-22",
+    category: "alternatives",
+  },
+  "best-uncensored-llm": {
+    date: "2026-11-22",
+    category: "models",
+    pinned: true,
+  },
+  "uncensored-ai-writer": {
+    date: "2026-11-22",
+    category: "chat",
+    pinned: true,
+  },
+  "unbiased-ai-chatbot": {
+    date: "2026-11-22",
+    category: "chat",
+  },
+  "ai-chat-no-sign-up": {
+    date: "2026-11-22",
+    category: "chat",
+    pinned: true,
+  },
+  "uncensored-llm-without-gpu": {
+    date: "2026-11-21",
+    category: "models",
+  },
+  "uncensored-llm-api": {
+    date: "2026-11-27",
+    category: "developers",
+  },
+  "chatgpt-jailbreak-alternative": {
+    date: "2026-11-21",
+    category: "chat",
+  },
+  "venice-ai-alternatives": {
+    date: "2026-11-21",
+    category: "alternatives",
+    pinned: true,
+  },
+  "character-ai-alternatives": {
+    date: "2026-11-19",
+    category: "alternatives",
+  },
+  "abliterated-vs-uncensored-models": {
+    date: "2026-11-19",
+    category: "models",
+  },
+  "uncensored-ai-image-generator": {
+    date: "2026-11-17",
+    category: "media",
+  },
+  "ai-roleplay-without-filter": {
+    date: "2026-11-17",
+    category: "chat",
+  },
+  "ai-music-and-voice-generators": {
+    date: "2026-11-16",
+    category: "media",
+  },
+  "ai-video-generators-compared": {
+    date: "2026-11-15",
+    category: "media",
+  },
+  "openai-anthropic-compatible-api": {
+    date: "2026-11-15",
+    category: "developers",
+  },
+  "chatgpt-alternative-without-filters": {
+    date: "2026-11-13",
+    category: "alternatives",
+  },
+  "unbottled-api-in-coding-tools": {
+    date: "2026-11-12",
+    category: "developers",
+  },
+  "uncensored-models-what-each-is-good-at": {
+    date: "2026-11-09",
+    category: "models",
+  },
+  "model-refresh-uncensored-providers": {
+    date: "2026-11-07",
+    category: "models",
+  },
+  "whats-new-november-2026": {
+    date: "2026-11-06",
+    category: "company",
+  },
+  "hermes-thea-two-way-remote": {
+    date: "2026-11-06",
+    category: "company",
+  },
+  "interactive-coding-agent": {
+    date: "2026-11-06",
+    category: "company",
+  },
+  "e2e-tests-found-real-bugs": {
+    date: "2026-11-06",
+    category: "company",
+  },
+  "whats-new-may-2026": {
+    date: "2026-05-04",
+    category: "company",
+  },
+  "whats-new-april-2026": {
+    date: "2026-04-06",
+    category: "company",
+  },
+  "one-endpoint-every-surface": {
+    date: "2026-04-03",
+    category: "company",
+  },
+  "skill-sharing-economy": {
+    date: "2026-03-30",
+    category: "earning",
+  },
+  "referral-for-beginners": {
+    date: "2026-03-30",
+    category: "earning",
+  },
+  "referral-for-developers": {
+    date: "2026-03-30",
+    category: "earning",
+  },
+  "referral-for-affiliate-pros": {
+    date: "2026-03-30",
+    category: "earning",
+  },
+  "one-codebase-13-platforms": {
+    date: "2026-03-28",
+    category: "company",
+  },
+  "type-checker-made-ai-stop-lying": {
+    date: "2026-03-28",
+    category: "company",
+  },
+  "dead-trading-bot-to-monitoring-engine": {
+    date: "2026-03-28",
+    category: "company",
+  },
+} as const satisfies Record<string, BlogPostFields>;
+
+export type BlogPostSlug = keyof typeof BLOG_POSTS;
 
 /**
  * Card keys of guides published without Portuguese and Indonesian editions
@@ -168,5 +507,10 @@ export function formatPostDate(
     });
     postDateFormatters.set(language, formatter);
   }
-  return formatter.format(new Date(`${BLOG_POST_DATES[slug]}T00:00:00Z`));
+  return formatter.format(new Date(`${BLOG_POSTS[slug].date}T00:00:00Z`));
+}
+
+/** The posts with a pin, and nothing else, stand above the newer ones. */
+export function isPinnedBlogPost(slug: BlogPostSlug): boolean {
+  return "pinned" in BLOG_POSTS[slug];
 }

@@ -15,7 +15,7 @@ import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 
 import { scopedTranslation as blogScopedTranslation } from "@/_pages/story/blog/i18n";
 import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
-import { BLOG_POST_DATES, type BlogPostSlug } from "@/seo/blog-posts";
+import { BLOG_POSTS, type BlogPostSlug } from "@/seo/blog-posts";
 import { FOUNDED_YEAR, GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import {
@@ -395,7 +395,7 @@ export function buildBlogPostStructuredData({
   }
   const url = pageUrl(locale, card.path);
   const author = organizationNode(locale);
-  const published = BLOG_POST_DATES[slug];
+  const published = BLOG_POSTS[slug].date;
   return {
     "@context": SCHEMA_CONTEXT,
     "@graph": [
@@ -404,7 +404,7 @@ export function buildBlogPostStructuredData({
         "@id": `${url}#article`,
         headline: card.title,
         description: card.excerpt,
-        articleSection: card.category,
+        articleSection: card.categoryTitle,
         datePublished: published,
         dateModified: published,
         inLanguage: getLanguageFromLocale(locale),

@@ -44,6 +44,7 @@ import {
 } from "../../compare/_shared/platforms";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { scopedTranslation as compareTranslation } from "../../compare/i18n";
+import { blogPostCategoryTitle } from "../posts-cards";
 import type { RelatedModelLink } from "../related-models-data";
 import { scopedTranslation } from "./i18n";
 
@@ -165,7 +166,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("title"),
     description: t("description"),
     imageAlt: t("title"),
-    category: t("category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     keywords: [t("keywords")],
   });
 }
@@ -284,7 +285,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("category")}
         readTime={t("readTime")}
         post={{ slug: SLUG, locale }}
         title={t("title")}

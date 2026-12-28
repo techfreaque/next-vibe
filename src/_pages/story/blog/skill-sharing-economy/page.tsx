@@ -43,6 +43,7 @@ import {
   Step,
   StepList,
 } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -65,7 +66,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: "story/blog/skill-sharing-economy",
     title: t("meta.title"),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle("skill-sharing-economy", locale),
     description: t("meta.description", { appName }),
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords", { appName })],
@@ -156,7 +157,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: "skill-sharing-economy", locale }}
         title={t("hero.title")}

@@ -26,6 +26,7 @@ import {
   ArticleSection,
 } from "../../_shared/article";
 import { Callout, Cta, FeatureCard } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -45,7 +46,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: "story/blog/whats-new-may-2026",
     title: t("meta.title"),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle("whats-new-may-2026", locale),
     description: t("meta.description", { credits: FEEDBACK_REWARD_CREDITS }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords")],
@@ -110,7 +111,6 @@ export function TanstackPage({ locale }: WhatsNewMay2026PageData): JSX.Element {
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: "whats-new-may-2026", locale }}
         title={t("hero.title")}

@@ -26,13 +26,18 @@ import {
   buildBlogPostStructuredData,
 } from "@/seo/page-structured-data";
 
+import { BlogCategoryBadge } from "../blog/category-badge";
 import {
   RelatedGuides,
   RelatedModels,
   RelatedSkills,
 } from "../blog/guide-links";
 import { getBlogPostCard } from "../blog/posts-cards";
-import { type BlogPostSlug, formatPostDate } from "@/seo/blog-posts";
+import {
+  BLOG_POSTS,
+  type BlogPostSlug,
+  formatPostDate,
+} from "@/seo/blog-posts";
 import type { RelatedModelLink } from "../blog/related-models-data";
 import { SITE_CONTAINER } from "../constants";
 import {
@@ -51,17 +56,28 @@ export const READING_COLUMN = cn(SITE_CONTAINER, "*:max-w-3xl");
 
 // ─── Header ─────────────────────────────────────────────────────────────────
 
-export interface ArticleHeaderProps {
+export type ArticleHeaderProps = ArticleHeaderContent &
+  (
+    | {
+        /**
+         * Blog post this header belongs to: shows its category and publication
+         * date and emits its BlogPosting + BreadcrumbList structured data.
+         */
+        post: { slug: BlogPostSlug; locale: CountryLanguage };
+        category?: never;
+        date?: never;
+      }
+    | {
+        post?: never;
+        category?: ReactNode;
+        /** Pre-formatted publication date. */
+        date?: ReactNode;
+      }
+  );
+
+interface ArticleHeaderContent {
   back: { href: string; label: string };
-  category?: ReactNode;
   readTime?: ReactNode;
-  /** Pre-formatted publication date (use `post` for blog posts). */
-  date?: ReactNode;
-  /**
-   * Blog post this header belongs to: shows its publication date and emits
-   * its BlogPosting + BreadcrumbList structured data.
-   */
-  post?: { slug: BlogPostSlug; locale: CountryLanguage };
   title: ReactNode;
   subtitle?: ReactNode;
   /** CTAs under the subtitle, so a reader can start without scrolling. */
@@ -100,6 +116,14 @@ export function ArticleHeader({
         )}
         <ArticleMeta
           category={category}
+          badge={
+            post === undefined ? undefined : (
+              <BlogCategoryBadge
+                category={BLOG_POSTS[post.slug].category}
+                locale={post.locale}
+              />
+            )
+          }
           readTime={readTime}
           date={
             post === undefined ? date : formatPostDate(post.slug, post.locale)
@@ -138,10 +162,13 @@ function postBreadcrumbs({
 
 export function ArticleMeta({
   category,
+  badge,
   readTime,
   date,
 }: {
   category?: ReactNode;
+  /** A badge of its own, in place of the plain category. */
+  badge?: ReactNode;
   readTime?: ReactNode;
   date?: ReactNode;
 }): JSX.Element {
@@ -152,6 +179,7 @@ export function ArticleMeta({
           {category}
         </Span>
       )}
+      {badge}
       {date !== undefined && (
         <Span className="inline-flex items-center gap-1.5">
           <Calendar className="h-3.5 w-3.5" />

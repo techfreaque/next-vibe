@@ -86,7 +86,7 @@ export function GuideCardGrid({
         <GuideCard
           key={card.slug}
           href={`/${locale}${card.path}`}
-          eyebrow={card.category}
+          eyebrow={card.categoryTitle}
           title={card.title}
           excerpt={card.excerpt}
         />
@@ -137,7 +137,7 @@ export function RelatedGuides({
           <GuideCard
             key={card.slug}
             href={`/${locale}${card.path}`}
-            eyebrow={card.category}
+            eyebrow={card.categoryTitle}
             title={card.title}
             excerpt={card.excerpt}
           />

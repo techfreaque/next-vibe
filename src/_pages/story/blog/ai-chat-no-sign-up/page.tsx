@@ -60,6 +60,7 @@ import {
 import { SearchTopicAnswer } from "../../_shared/search-topics/content";
 import { LINK_CLASS } from "../../compare/_shared/compare-data";
 import type { UsParams } from "../../compare/_shared/us-facts";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { UncensoredModelTable, type UncensoredRow } from "../uncensored-rows";
 import { loadCheapestRowsByTier } from "../uncensored-rows-data";
 import { scopedTranslation } from "./i18n";
@@ -149,7 +150,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", { appName }),
     keywords: [],
     imageAlt: t("meta.imageAlt", { appName }),
@@ -205,7 +206,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title", { appName })}

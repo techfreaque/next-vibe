@@ -1,13 +1,21 @@
 /**
- * Blog post cards - title, category, excerpt and read time per post, in index
- * order (newest first). One source for the blog index, the BlogPosting
+ * Blog post cards - title, category, excerpt and read time per post, newest
+ * first. One source for the blog index, the BlogPosting
  * structured data on each post and /llms.txt.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
 import { FEEDBACK_REWARD_CREDITS } from "@/credits/constants";
 import { getReferralRateParams } from "@/referral/config";
+import {
+  BLOG_POSTS,
+  type BlogCategory,
+  type BlogPostSlug,
+  formatPostDate,
+  hasBlogPostTranslation,
+} from "@/seo/blog-posts";
 
 import {
   USE_CASE_SLUGS,
@@ -17,13 +25,8 @@ import {
 import { getUseCaseSummary } from "./_use-cases/copy";
 import { scopedTranslation } from "./i18n";
 import { PAYMENT_CENSORSHIP_INCIDENT } from "./payment-censorship/incident";
-import {
-  type BlogPostSlug,
-  formatPostDate,
-  hasBlogPostTranslation,
-} from "@/seo/blog-posts";
 
-/** i18n key under `posts.*` for each post, in display order. */
+/** i18n key under `posts.*` for each post. */
 const POST_CARD_KEYS = [
   ["what-one-users-bug-reports-changed", "whatOneUsersBugReportsChanged"],
   ["ai-with-no-restrictions", "aiWithNoRestrictions"],
@@ -105,7 +108,7 @@ const POST_CARD_KEYS = [
   ["referral-for-affiliate-pros", "referralAffiliatePros"],
 ] as const satisfies readonly (readonly [BlogPostSlug, string])[];
 
-/** Every post slug, newest first. */
+/** Every post slug. */
 export const BLOG_POST_SLUGS: readonly BlogPostSlug[] = [
   ...USE_CASE_SUBJECTS.map((subject) => USE_CASE_SLUGS[subject]),
   ...POST_CARD_KEYS.map(([slug]) => slug),
@@ -124,7 +127,9 @@ export interface BlogPostCard {
   /** Locale-less path, e.g. "/story/blog/<slug>". */
   path: string;
   title: string;
-  category: string;
+  category: BlogCategory;
+  /** Name of the category in the locale of the card. */
+  categoryTitle: string;
   excerpt: string;
   readTime: string;
   /** Pre-formatted publication date. */
@@ -135,6 +140,25 @@ const postCardKeys = new Map<BlogPostSlug, (typeof POST_CARD_KEYS)[number][1]>(
   POST_CARD_KEYS,
 );
 
+/** Name of a post's category, for its badge, metadata and structured data. */
+export function blogPostCategoryTitle(
+  slug: BlogPostSlug,
+  locale: CountryLanguage,
+): TranslatedKeyType {
+  const { t } = scopedTranslation.scopedT(locale);
+  return t(`categories.${BLOG_POSTS[slug].category}.title`);
+}
+
+function categoryFields(
+  slug: BlogPostSlug,
+  locale: CountryLanguage,
+): Pick<BlogPostCard, "category" | "categoryTitle"> {
+  return {
+    category: BLOG_POSTS[slug].category,
+    categoryTitle: blogPostCategoryTitle(slug, locale),
+  };
+}
+
 function buildUseCaseCard(
   subject: UseCase,
   locale: CountryLanguage,
@@ -144,6 +168,7 @@ function buildUseCaseCard(
     ...getUseCaseSummary(subject, locale),
     slug,
     path: `/story/blog/${slug}`,
+    ...categoryFields(slug, locale),
     date: formatPostDate(slug, locale),
   };
 }
@@ -159,7 +184,7 @@ function postCard(
     slug,
     path: `/story/blog/${slug}`,
     title: t(`posts.${key}.title`, rates),
-    category: t(`posts.${key}.category`),
+    ...categoryFields(slug, locale),
     excerpt: t(`posts.${key}.excerpt`, {
       ...rates,
       credits: FEEDBACK_REWARD_CREDITS,
@@ -180,7 +205,9 @@ export function listBlogPostCards(locale: CountryLanguage): BlogPostCard[] {
     ...POST_CARD_KEYS.filter(([slug]) =>
       hasBlogPostTranslation(slug, locale),
     ).map(([slug, key]) => postCard(slug, key, locale, t)),
-  ];
+  ].toSorted((a, b) =>
+    BLOG_POSTS[b.slug].date.localeCompare(BLOG_POSTS[a.slug].date),
+  );
 }
 
 export function getBlogPostCard(

@@ -22,6 +22,7 @@ import {
   ArticleSection,
 } from "../../_shared/article";
 import { CardLink, Cta, Step, StepList } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import {
   CHAT_PICKS,
   subjectModelName,
@@ -137,12 +138,12 @@ export async function buildUseCaseMetadata(
   { params }: UseCaseProps,
 ): Promise<Metadata> {
   const { locale } = await params;
-  const { title, excerpt, category } = getUseCaseSummary(subject, locale);
+  const { title, excerpt } = getUseCaseSummary(subject, locale);
   return metadataGenerator(locale, {
     path: `story/blog/${USE_CASE_SLUGS[subject]}`,
     title,
     description: excerpt,
-    category,
+    category: blogPostCategoryTitle(USE_CASE_SLUGS[subject], locale),
     imageAlt: title,
     keywords: [],
   });
@@ -155,10 +156,7 @@ export function UseCaseArticle({
   promptModel,
 }: UseCasePageData & { subject: UseCase }): JSX.Element {
   const { t } = modelCopy(scopedTranslation.scopedT(locale));
-  const { title, excerpt, category, readTime } = getUseCaseSummary(
-    subject,
-    locale,
-  );
+  const { title, excerpt, readTime } = getUseCaseSummary(subject, locale);
   const post = { slug: USE_CASE_SLUGS[subject], locale };
   const back = { href: `/${locale}/story/blog`, label: t("common.back") };
   const primary = models[0];
@@ -181,7 +179,6 @@ export function UseCaseArticle({
         post={post}
         title={title}
         subtitle={excerpt}
-        category={category}
         readTime={readTime}
       />
       <ArticleBody>

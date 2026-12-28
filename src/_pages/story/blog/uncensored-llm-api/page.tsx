@@ -79,6 +79,7 @@ import {
   CLOUD_RULES,
 } from "../_cloud-alternatives/data";
 import type { OurTokenPrice } from "../_cloud-alternatives/prices";
+import { blogPostCategoryTitle } from "../posts-cards";
 import {
   findOwnWorldviewRow,
   UncensoredModelTable,
@@ -180,7 +181,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title,
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description,
     keywords: [],
     imageAlt: t("meta.imageAlt", { appName }),
@@ -251,7 +252,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={searchTopicCopy(PATH, locale).title}

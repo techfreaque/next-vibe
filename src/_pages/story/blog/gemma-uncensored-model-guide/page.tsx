@@ -70,6 +70,7 @@ import {
   weightGigabytes,
 } from "../uncensored-rows";
 import { loadComparePairs, loadModelRowsByIds } from "../uncensored-rows-data";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -212,7 +213,7 @@ export const generateMetadata = async ({
     path: `story/blog/${SLUG}`,
     seoLocales: blogPostSeoLocales(SLUG),
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", { appName }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
@@ -259,7 +260,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}

@@ -108,13 +108,12 @@ export function buildUseCaseParams(
 export function getUseCaseSummary(
   subject: UseCase,
   locale: CountryLanguage,
-): Record<"title" | "excerpt" | "category" | "readTime", TranslatedKeyType> {
+): Record<"title" | "excerpt" | "readTime", TranslatedKeyType> {
   const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const params = buildUseCaseParams(subject, locale);
   return {
     title: t(`posts.${subject}.title`, params),
     excerpt: t(`posts.${subject}.description`, params),
-    category: t("common.category"),
     readTime: t("common.readTime"),
   };
 }

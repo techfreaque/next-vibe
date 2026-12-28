@@ -4,6 +4,7 @@ import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { configScopedTranslation } from "@/env/i18n";
 
 import { loadUsFacts, usParams } from "../../compare/_shared/us-facts";
+import { blogPostCategoryTitle } from "../posts-cards";
 import type { MultiModelPageData } from "./article";
 import { scopedTranslation } from "./i18n";
 import { POST_SLUGS, type Subject } from "./platforms";
@@ -38,7 +39,7 @@ export async function multiModelMetadata(
     path: `story/blog/${POST_SLUGS[subject]}`,
     title: t(`posts.${subject}.metaTitle`),
     description: t(`posts.${subject}.description`, stats),
-    category: t("common.category"),
+    category: blogPostCategoryTitle(POST_SLUGS[subject], locale),
     imageAlt: t(`posts.${subject}.title`),
     keywords: [t(`posts.${subject}.keywords`, stats)],
   });

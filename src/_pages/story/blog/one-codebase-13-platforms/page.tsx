@@ -28,6 +28,7 @@ import {
 } from "../../_shared/article";
 import { ArticleCode } from "../../_shared/article-code";
 import { Callout, Cta } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 import { ROUTE_CODE } from "./snippets";
 
@@ -46,7 +47,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: "story/blog/one-codebase-13-platforms",
     title: t("meta.title"),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle("one-codebase-13-platforms", locale),
     description: t("meta.description"),
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords")],
@@ -249,7 +250,6 @@ export function TanstackPage({ locale }: OneCodebasePageData): JSX.Element {
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("category")}
         readTime={t("readingTime")}
         post={{ slug: "one-codebase-13-platforms", locale }}
         title={t("hero.title")}

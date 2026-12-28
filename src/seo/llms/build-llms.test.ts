@@ -48,7 +48,7 @@ import {
 } from "@/_pages/story/_shared/key-facts/key-facts";
 import { loadKeyFacts } from "@/_pages/story/_shared/key-facts/key-facts-loader";
 import { listBlogPostCards } from "@/_pages/story/blog/posts-cards";
-import { BLOG_POST_DATES, type BlogPostSlug } from "@/seo/blog-posts";
+import { BLOG_POSTS, type BlogPostSlug } from "@/seo/blog-posts";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/story/self-host/subscription-path";
 import { listFaqAnswers } from "@/_pages/story/uncensored-ai-faq/faq-data";
 import { loadUncensoredFaqData } from "@/_pages/story/uncensored-ai-faq/faq-loader";
@@ -61,9 +61,9 @@ import {
 
 const EM_DASH = "—";
 function isBlogPostSlug(value: string): value is BlogPostSlug {
-  return value in BLOG_POST_DATES;
+  return value in BLOG_POSTS;
 }
-const slugs = Object.keys(BLOG_POST_DATES).filter(isBlogPostSlug);
+const slugs = Object.keys(BLOG_POSTS).filter(isBlogPostSlug);
 
 describe("llms.txt", () => {
   it("uses one model count: current tiers plus legacy sum to the total, key facts and llms.txt agree", async () => {
@@ -376,7 +376,7 @@ describe("JSON-LD", () => {
       const json = JSON.stringify(data);
       expect(json).toContain('"@type":"BlogPosting"');
       expect(json).toContain('"@type":"BreadcrumbList"');
-      expect(json).toContain(`"datePublished":"${BLOG_POST_DATES[slug]}"`);
+      expect(json).toContain(`"datePublished":"${BLOG_POSTS[slug].date}"`);
       // Google Article fields: image with real size, author/publisher by name.
       expect(json).toContain('"image":{"@type":"ImageObject"');
       expect(json).toContain('"width":1200,"height":630');

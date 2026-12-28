@@ -9,7 +9,7 @@
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
-import { BLOG_POST_DATES } from "@/seo/blog-posts";
+import { BLOG_POSTS } from "@/seo/blog-posts";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "./self-host/subscription-path";
 
 const PHONE = { width: 390, height: 844 } as const;
@@ -37,7 +37,7 @@ const PAGES: readonly string[] = [
   "/story/security",
   "/story/newsletter",
   "/story/newsletter/unsubscribe",
-  ...Object.keys(BLOG_POST_DATES).map((slug) => `/story/blog/${slug}`),
+  ...Object.keys(BLOG_POSTS).map((slug) => `/story/blog/${slug}`),
 ];
 
 describe("E2E: story subpages", () => {

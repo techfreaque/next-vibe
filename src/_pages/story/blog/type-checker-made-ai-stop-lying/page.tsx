@@ -26,6 +26,7 @@ import {
 } from "../../_shared/article";
 import { ArticleCode } from "../../_shared/article-code";
 import { Callout, Cta } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -43,7 +44,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: "story/blog/type-checker-made-ai-stop-lying",
     title: t("meta.title"),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle("type-checker-made-ai-stop-lying", locale),
     description: t("meta.description"),
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords")],
@@ -192,7 +193,6 @@ export function TanstackPage({ locale }: TypeCheckerPageData): JSX.Element {
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.label")}
         readTime={t("hero.readTime")}
         post={{ slug: "type-checker-made-ai-stop-lying", locale }}
         title={t("hero.title")}

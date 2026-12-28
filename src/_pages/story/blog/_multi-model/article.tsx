@@ -144,7 +144,6 @@ export function MultiModelArticle({
       <ArticleHeader
         back={back}
         post={post}
-        category={t("common.category")}
         readTime={t("common.readTime")}
         title={t(`posts.${subject}.title`)}
         subtitle={t(`posts.${subject}.subtitle`, stats)}

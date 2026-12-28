@@ -17,7 +17,7 @@ import {
   suggestComparisons,
 } from "next-vibe/agent/models/public-catalog/model-facts";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
-import { BLOG_POST_DATES, GUIDES_PENDING_PT_ID } from "@/seo/blog-posts";
+import { BLOG_POSTS, GUIDES_PENDING_PT_ID } from "@/seo/blog-posts";
 import {
   buildSitemapIndexXml,
   buildSitemapXml,
@@ -131,7 +131,7 @@ describe("sitemap.xml", () => {
       GUIDES_PENDING_PT_ID.map(([slug]) => slug),
     );
     expect(blogUrls.size).toBe(
-      Object.keys(BLOG_POST_DATES).length * n - pendingGuides.size * 2,
+      Object.keys(BLOG_POSTS).length * n - pendingGuides.size * 2,
     );
 
     for (const locale of SEO_LOCALES) {
@@ -141,7 +141,7 @@ describe("sitemap.xml", () => {
       expect(urls).toContain(`${BASE}/${locale}/story/abliterated-ai-chat`);
       expect(urls).toContain(`${BASE}/${locale}/skill/community-skill`);
       expect(urls).toContain(`${BASE}/${locale}/models/changelog`);
-      for (const slug of Object.keys(BLOG_POST_DATES)) {
+      for (const slug of Object.keys(BLOG_POSTS)) {
         const pending =
           (locale === "pt-BR" || locale === "id-ID") && pendingGuides.has(slug);
         expect(blogUrls.has(`${BASE}/${locale}/story/blog/${slug}`)).toBe(
