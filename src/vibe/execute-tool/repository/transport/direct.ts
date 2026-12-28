@@ -19,6 +19,7 @@ import {
   success,
   translatedMessageSchema,
 } from "../../../core/route/response.schema";
+import { combineAbortSignals } from "../../../core/utils/combine-abort-signals";
 import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
 import { mintRequestId } from "../../../logger/with-log-context";
@@ -144,7 +145,7 @@ export async function callToolDirect(params: {
           callbackMode: params.callbackMode,
         }),
         signal: params.abortSignal
-          ? AbortSignal.any([
+          ? combineAbortSignals([
               params.abortSignal,
               AbortSignal.timeout(timeoutMs),
             ])

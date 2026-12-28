@@ -1860,41 +1860,6 @@ export class CreditRepository {
   }
 
   /**
-   * Free credits granted to these lead wallets in the period under the
-   * pre-2026-11 tiers (no tierVersion stamp; admin grants excluded).
-   */
-  private static async sumLegacyFreeGrantedThisPeriod(
-    leadWalletIds: string[],
-    periodId: string,
-  ): Promise<number> {
-    if (leadWalletIds.length === 0) {
-      return 0;
-    }
-    const grants = await db
-      .select({
-        amount: creditTransactions.amount,
-        metadata: creditTransactions.metadata,
-      })
-      .from(creditTransactions)
-      .where(
-        and(
-          inArray(creditTransactions.walletId, leadWalletIds),
-          eq(creditTransactions.freePeriodId, periodId),
-          eq(creditTransactions.type, CreditTransactionType.FREE_GRANT),
-        ),
-      );
-    return grants.reduce(
-      (sum, row) =>
-        "reason" in row.metadata &&
-        row.metadata.reason !== "admin_grant" &&
-        !("tierVersion" in row.metadata && row.metadata.tierVersion)
-          ? sum + row.amount
-          : sum,
-      0,
-    );
-  }
-
-  /**
    * Keep the pool's free credits current and return its monthly allowance.
    * 1. New calendar month -> reset the pool to the allowance.
    * 2. Allowance rose mid-month (signup, newsletter confirmed) -> top up the difference once.
@@ -1941,24 +1906,13 @@ export class CreditRepository {
       tier,
       logger,
     );
-    // Tier cut (2026-11): a pool already granted the old, higher cap this month
-    // keeps it until its next monthly refill. Only pools whose tier went down
-    // pay for the extra lookup.
-    let cap = allowance;
-    if (legacyAllowance > allowance) {
-      const now = new Date();
-      const periodId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-      cap = computeGrandfatheredFreeCap({
-        allowance,
-        legacyAllowance,
-        legacyGrantedThisPeriod:
-          await CreditRepository.sumLegacyFreeGrantedThisPeriod(
-            pool.leadWallets.map((w) => w.id),
-            periodId,
-          ),
-      });
-    }
-    await CreditRepository.topUpFreeAllowanceForPool(pool, cap, tier, logger);
+    const cap = await CreditRepository.topUpFreeAllowanceForPool(
+      pool,
+      allowance,
+      legacyAllowance,
+      tier,
+      logger,
+    );
     return {
       cap,
       access,
@@ -2009,22 +1963,25 @@ export class CreditRepository {
    */
   private static async topUpFreeAllowanceForPool(
     pool: CreditPool,
-    allowance: number,
+    currentAllowance: number,
+    legacyAllowance: number,
     tier: FreeTier,
     logger: EndpointLogger,
-  ): Promise<void> {
+  ): Promise<number> {
     const leadWalletIds = pool.leadWallets.map((w) => w.id);
     if (leadWalletIds.length === 0) {
-      return;
+      return currentAllowance;
     }
     const now = new Date();
     const periodId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const topUpKey = `free:${CreditRepository.poolGrantKey(pool)}:${periodId}:topup-${String(allowance)}`;
+    const poolGrantKey = CreditRepository.poolGrantKey(pool);
 
     const readTopUp = async (
       tx: Pick<Parameters<Parameters<typeof db.transaction>[0]>[0], "select">,
       lock: boolean,
     ): Promise<{
+      allowance: number;
+      topUpKey: string;
       topUp: number;
       grantAmount: number;
       target: CreditWallet | undefined;
@@ -2055,6 +2012,26 @@ export class CreditRepository {
       const [wallets, periodTxs] = lock
         ? [await walletsQuery.for("no key update"), await periodQuery]
         : await Promise.all([walletsQuery, periodQuery]);
+
+      const legacyGrantedThisPeriod =
+        legacyAllowance > currentAllowance
+          ? periodTxs.reduce(
+              (sum, { type, metadata, amount }) =>
+                type === CreditTransactionType.FREE_GRANT &&
+                "reason" in metadata &&
+                metadata.reason !== "admin_grant" &&
+                !("tierVersion" in metadata && metadata.tierVersion)
+                  ? sum + amount
+                  : sum,
+              0,
+            )
+          : 0;
+      const allowance = computeGrandfatheredFreeCap({
+        allowance: currentAllowance,
+        legacyAllowance,
+        legacyGrantedThisPeriod,
+      });
+      const topUpKey = `free:${poolGrantKey}:${periodId}:topup-${String(allowance)}`;
 
       let spentThisPeriod = 0;
       let grantedThisPeriod = 0;
@@ -2112,19 +2089,20 @@ export class CreditRepository {
       const target = wallets.toSorted(
         (a, b) => a.freePeriodStart.getTime() - b.freePeriodStart.getTime(),
       )[0];
-      return { topUp, grantAmount, target };
+      return { allowance, topUpKey, topUp, grantAmount, target };
     };
 
     // Cheap unlocked check first - the hot path almost always ends here
     const probe = await readTopUp(db, false);
     if (probe.grantAmount <= 0) {
-      return;
+      return probe.allowance;
     }
 
-    await withTransaction(logger, async (tx) => {
-      const { topUp, grantAmount, target } = await readTopUp(tx, true);
+    return await withTransaction(logger, async (tx) => {
+      const { allowance, topUpKey, topUp, grantAmount, target } =
+        await readTopUp(tx, true);
       if (grantAmount <= 0 || !target) {
-        return;
+        return allowance;
       }
       const freeAfter = target.freeCreditsRemaining + topUp;
       // The grant row goes first: its unique grantKey (pool + month + cap reached)
@@ -2150,7 +2128,7 @@ export class CreditRepository {
         .onConflictDoNothing()
         .returning({ id: creditTransactions.id });
       if (!grantRow || topUp <= 0) {
-        return;
+        return allowance;
       }
       // Compare-and-swap on the value we read: a concurrent top-up or deduction
       // makes this a no-op (retried on the next read) instead of a double grant.
@@ -2169,7 +2147,7 @@ export class CreditRepository {
         await tx
           .delete(creditTransactions)
           .where(eq(creditTransactions.id, grantRow.id));
-        return;
+        return allowance;
       }
       logger.debug("Topped up pool free allowance", {
         poolId: pool.poolId,
@@ -2177,6 +2155,7 @@ export class CreditRepository {
         topUp,
         allowance,
       });
+      return allowance;
     });
   }
 
