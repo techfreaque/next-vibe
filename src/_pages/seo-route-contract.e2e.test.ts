@@ -14,7 +14,7 @@ import {
 import { z } from "zod";
 
 import {
-  comparePairSitemapLocales,
+  comparisonDemandLocales,
   SITEMAP_STATIC_PATHS,
 } from "@/seo/sitemap/build-sitemap";
 import { blogPostSeoLocales } from "@/seo/blog-posts";
@@ -342,10 +342,11 @@ async function checkIndexablePage(
   expect(head.alternates, route).toEqual(
     seoLanguageAlternates(canonicalOrigin, path, editionLocales),
   );
-  // Model pages list only their editions with search demand in the sitemap
-  // (modelPageSitemapLocales); the other editions stay served and indexable.
+  // Model and comparison pages list only their editions with search demand in
+  // the sitemap; the other editions stay served and indexable.
   const isModelPage =
-    pathType(path) === "/models/:id" && path !== "/models/changelog";
+    ["/models/:id", "/models/compare/:id"].includes(pathType(path)) &&
+    path !== "/models/changelog";
   for (const alternate of Object.values(head.alternates)) {
     if (isModelPage && !sitemapUrls.has(alternate)) {
       const edition = await getPage(new URL(alternate).pathname);
@@ -375,13 +376,13 @@ async function checkIndexablePage(
   for (const { href, rel } of head.internalLinks) {
     expect(href, route).not.toMatch(/^\/[a-z]{2}-[A-Z]+\/tools(?:[/?#]|$)/);
     if (crawlLinkRel(href) === "nofollow") {
-      expect(rel?.split(/\s+/), `${route} -> ${href}`).toContain("nofollow");
+      expect(rel ?? "", `${route} -> ${href}`).toMatch(/\bnofollow\b/);
     }
     const comparison = /^\/[a-z]{2}-[A-Z]+(\/models\/compare\/[^/]+\/[^/?#]+)$/.exec(
       href,
     )?.[1];
     if (comparison) {
-      for (const listed of comparePairSitemapLocales(comparison)) {
+      for (const listed of comparisonDemandLocales(comparison)) {
         expect(
           sitemapUrls.has(`${canonicalOrigin}/${listed}${comparison}`),
           `${route} -> ${href}, listed for ${listed}`,

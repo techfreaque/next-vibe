@@ -263,6 +263,21 @@ export async function tanstackLoader({
     locale,
   );
 
+  const lastSegment = segments.at(-1);
+  if (
+    user.isPublic &&
+    initialRootFolderId === DefaultFolderId.PUBLIC &&
+    lastSegment &&
+    isUuid(lastSegment)
+  ) {
+    // Before the rules gate: the gate would answer 200 for a page that is gone.
+    const { isPublicLinkOpenToGuests } =
+      await import("next-vibe/agent/chat/permissions/permissions");
+    if (!(await isPublicLinkOpenToGuests(lastSegment))) {
+      notFound();
+    }
+  }
+
   const folderLink = initialSubFolderId ?? initialThreadId;
   if (
     rootAccess.success &&
