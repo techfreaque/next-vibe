@@ -2214,6 +2214,7 @@ describe("model tool arguments", () => {
       loadTools({ ...options, nativeToolAliases: ["ai-run"] }),
     ]).finally(() => readInferenceState.mockRestore());
     const nativeSchema = asSchema(native.tools?.["ai-run"]?.inputSchema);
+    expect((await nativeSchema.jsonSchema).required).toContain("prompt");
     expect((await nativeSchema.jsonSchema).anyOf).toEqual([
       { type: "object", required: ["skill"] },
       { type: "object", required: ["favoriteId"] },

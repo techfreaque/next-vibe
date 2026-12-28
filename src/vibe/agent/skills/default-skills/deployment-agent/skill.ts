@@ -9,7 +9,6 @@ import {
   AGENT_LIST_ALIAS,
   AGENT_SAY_ALIAS,
   AGENT_STOP_ALIAS,
-  AI_RUN_ALIAS,
 } from "../../../ai-stream/run/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
@@ -30,7 +29,7 @@ import {
   VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
-import { workspaceTools } from "../_shared/workspace-tools";
+import { delegationTools, workspaceTools } from "../_shared/workspace-tools";
 
 export const deploymentAgentSkill: Skill = {
   id: "deployment-agent",
@@ -45,7 +44,7 @@ export const deploymentAgentSkill: Skill = {
       ? [UserPermissionRole.ADMIN]
       : [],
   availableTools: [
-    tool(AI_RUN_ALIAS),
+    ...delegationTools(),
     tool(AGENT_SAY_ALIAS),
     tool(AGENT_STOP_ALIAS),
     tool(AGENT_LIST_ALIAS),

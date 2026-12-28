@@ -8,7 +8,6 @@ import {
   AGENT_LIST_ALIAS,
   AGENT_SAY_ALIAS,
   AGENT_STOP_ALIAS,
-  AI_RUN_ALIAS,
 } from "../../../ai-stream/run/constants";
 import { CORTEX_DELETE_ALIAS } from "../../../cortex/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
@@ -32,7 +31,7 @@ import {
   VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
-import { workspaceTools } from "../_shared/workspace-tools";
+import { delegationTools, workspaceTools } from "../_shared/workspace-tools";
 
 // PROJECT_INSTRUCTIONS, the source of AGENTS.md, is in skill.prompt.ts.
 export const vibeCoderSkill: Skill = {
@@ -45,7 +44,7 @@ export const vibeCoderSkill: Skill = {
   ownershipType: SkillOwnershipType.SYSTEM,
   userRole: [UserPermissionRole.ADMIN],
   availableTools: [
-    tool(AI_RUN_ALIAS),
+    ...delegationTools(),
     tool(AGENT_SAY_ALIAS),
     tool(AGENT_STOP_ALIAS),
     tool(AGENT_LIST_ALIAS),

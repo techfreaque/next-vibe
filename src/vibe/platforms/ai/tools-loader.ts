@@ -1000,6 +1000,9 @@ export function createToolFromEndpoint(
     toolName === AI_RUN_ALIAS
       ? {
           ...jsonSchemaObject,
+          required: [
+            ...new Set([...(jsonSchemaObject.required ?? []), "prompt"]),
+          ],
           anyOf: [
             { type: "object", required: ["skill"] },
             { type: "object", required: ["favoriteId"] },
@@ -2620,13 +2623,16 @@ function buildToolCatalog(
         ? ` ${AI_RUN_MODEL_SOURCE_HINT} ${AI_RUN_SKILL_REFERENCE_HINT} ${AI_RUN_SESSION_NAME_HINT} ${AI_RUN_FRESH_SESSION_HINT}`
         : "";
     // Optional on their own, but one of the two is needed: glm-5.3 read the
-    // question marks and sent neither (prod 8RB0OdA0).
+    // question marks and sent neither (prod 8RB0OdA0). The prompt is optional
+    // only for the CLI, which can read it from a file.
     const fields =
       e.preferredName === AI_RUN_ALIAS
-        ? e.schemaSummary.replace(
-            "favoriteId?: string, skill?: string",
-            "skill: string (or favoriteId: string in its place)",
-          )
+        ? e.schemaSummary
+            .replace(
+              "favoriteId?: string, skill?: string",
+              "skill: string (or favoriteId: string in its place)",
+            )
+            .replace("prompt?: string", "prompt: string")
         : e.schemaSummary;
     lines.push(
       `${e.preferredName}${native}${confirm} — ${withoutRepeatedNotes(e.description, statedNotes)}${sourceHint} | input: ${fields}${credits}`,

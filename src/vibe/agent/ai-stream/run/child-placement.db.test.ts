@@ -5,9 +5,12 @@ import { drizzle } from "drizzle-orm/pglite";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { cronTasks } from "next-vibe/tasks/cron/db";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
-import { chatFolders } from "../../chat/db";
+import { chatFolders, chatThreads } from "../../chat/db";
 import { ChatModelId } from "../models";
+import { aiRunNames } from "./names/db";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -29,32 +32,12 @@ const migration = Bun.file(
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE chat_folders (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, lead_id uuid,
-      root_folder_id text NOT NULL, name text NOT NULL, icon text, color text,
-      instructions text, parent_id uuid REFERENCES chat_folders(id) ON DELETE CASCADE,
-      expanded boolean NOT NULL DEFAULT true, sort_order integer NOT NULL DEFAULT 0,
-      pinned boolean NOT NULL DEFAULT false, roles_view jsonb, roles_manage jsonb,
-      roles_create_thread jsonb, roles_post jsonb, roles_moderate jsonb, roles_admin jsonb,
-      created_at timestamp NOT NULL DEFAULT now(), updated_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE chat_threads (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, lead_id uuid,
-      default_model text, default_tone text, default_favorite_id text, system_prompt text,
-      folder_id uuid REFERENCES chat_folders(id) ON DELETE SET NULL, root_folder_id text NOT NULL,
-      title text NOT NULL, title_set_by_user boolean NOT NULL DEFAULT false,
-      parent_thread_id uuid, origin_instance_id text, sort_order integer NOT NULL DEFAULT 0,
-      status text, pinned boolean, archived boolean, tags jsonb, description text,
-      roles_view jsonb, roles_edit jsonb, roles_post jsonb, roles_moderate jsonb, roles_admin jsonb,
-      published boolean, moderation_status text, report_count integer,
-      streaming_state text, streaming_run_id uuid, streaming_heartbeat_at timestamp,
-      loop_instance_id text, sync_eligible boolean, search_vector tsvector,
-      created_at timestamp NOT NULL DEFAULT now(), updated_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE ai_run_names (
-      owner_id uuid, name text, thread_id uuid UNIQUE, PRIMARY KEY (owner_id, name)
-    );
-    CREATE TABLE cron_tasks (user_id uuid, route_id text, display_name text, task_input jsonb);
+    ${looseTable(chatFolders)}
+    ${looseTable(chatThreads)}
+    ${looseTable(aiRunNames)}
+    ${looseTable(cronTasks)}
+    ALTER TABLE ai_run_names ADD PRIMARY KEY (owner_id, name);
+    ALTER TABLE ai_run_names ADD UNIQUE (thread_id);
   `);
   await pg.exec(await migration.text());
 });
@@ -238,8 +221,8 @@ describe("standard background folders", () => {
         SELECT gen_random_uuid(), 'Mama', 'heart', 'cron', true
         RETURNING id, user_id, icon
       )
-      INSERT INTO cron_tasks (user_id, route_id, display_name, task_input)
-      SELECT CASE WHEN icon <> 'heart' THEN user_id END, 'ai-run', 'Mama Heartbeat',
+      INSERT INTO cron_tasks (id, user_id, route_id, display_name, task_input)
+      SELECT gen_random_uuid()::text, CASE WHEN icon <> 'heart' THEN user_id END, 'ai-run', 'Mama Heartbeat',
         jsonb_build_object('subFolderId', id, 'skill', CASE icon
           WHEN 'moon' THEN 'thea-dreamer' WHEN 'zap' THEN 'hermes-autopilot' ELSE 'thea-mama' END)
       FROM pulse
