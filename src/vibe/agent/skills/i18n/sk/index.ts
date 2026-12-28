@@ -2012,6 +2012,19 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    firstSteps: {
+      name: "Prvé kroky",
+      tagline: "Zoznám sa s chatom s AI",
+      description:
+        "Opýtaj sa na chat s AI, obrázky, ceny alebo súkromie. Dostaneš zrozumiteľnú odpoveď a tip, ako pokračovať.",
+      suggestedPrompts: {
+        0: "Koľko to stojí?",
+        1: "Ktorý model mám použiť na obrázky?",
+        2: "Zapamätá si ma chat?",
+        3: "Ako získam kľúč API?",
+        4: "Ako vymažem svoje údaje?",
+      },
+    },
     supportAgent: {
       name: "Pracovník podpory",
       description:

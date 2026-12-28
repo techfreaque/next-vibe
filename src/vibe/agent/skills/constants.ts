@@ -1,3 +1,5 @@
+export const FIRST_STEPS_SKILL_ID = "first-steps" as const;
+
 export const SKILLS_LIST_ALIAS = "skills" as const;
 export const SKILLS_COLLECTION = "skills";
 export const SKILL_CREATE_ALIAS = "skill-create" as const;

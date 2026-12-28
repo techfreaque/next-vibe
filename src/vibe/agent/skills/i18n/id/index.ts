@@ -2047,6 +2047,19 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    firstSteps: {
+      name: "Langkah Pertama",
+      tagline: "Kenali cara memakai chat AI",
+      description:
+        "Tanyakan tentang chat AI, gambar, biaya, atau privasi. Dapatkan jawaban yang mudah dipahami dan langkah selanjutnya.",
+      suggestedPrompts: {
+        0: "Berapa biayanya?",
+        1: "Model apa yang cocok untuk gambar?",
+        2: "Apakah chat akan mengingat saya?",
+        3: "Bagaimana cara mendapatkan kunci API?",
+        4: "Bagaimana cara menghapus data saya?",
+      },
+    },
     supportAgent: {
       name: "Agen bantuan",
       description:

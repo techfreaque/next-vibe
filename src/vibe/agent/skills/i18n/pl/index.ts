@@ -1964,6 +1964,19 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    firstSteps: {
+      name: "Pierwsze kroki",
+      tagline: "Poznaj rozmowy z AI",
+      description:
+        "Zapytaj o rozmowy z AI, obrazy, koszty lub prywatność. Otrzymasz zrozumiałą odpowiedź i podpowiedź, co zrobić dalej.",
+      suggestedPrompts: {
+        0: "Ile to kosztuje?",
+        1: "Który model wybrać do obrazów?",
+        2: "Czy czat mnie zapamięta?",
+        3: "Jak uzyskać klucz API?",
+        4: "Jak usunąć moje dane?",
+      },
+    },
     supportAgent: {
       name: "Agent Wsparcia",
       description:

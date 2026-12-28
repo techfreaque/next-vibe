@@ -2011,6 +2011,19 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    firstSteps: {
+      name: "Premiers pas",
+      tagline: "Découvre la discussion avec l’IA",
+      description:
+        "Pose tes questions sur les discussions avec l’IA, les images, les tarifs ou la confidentialité. Tu trouveras une réponse claire et une idée pour avancer.",
+      suggestedPrompts: {
+        0: "Combien ça coûte ?",
+        1: "Quel modèle choisir pour les images ?",
+        2: "Le chat se souviendra-t-il de moi ?",
+        3: "Comment obtenir une clé API ?",
+        4: "Comment supprimer mes données ?",
+      },
+    },
     supportAgent: {
       name: "Agent de support",
       description:

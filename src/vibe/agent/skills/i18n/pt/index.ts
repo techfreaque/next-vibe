@@ -2045,6 +2045,19 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    firstSteps: {
+      name: "Primeiros passos",
+      tagline: "Aprenda a usar o chat com IA",
+      description:
+        "Pergunte sobre conversas com IA, imagens, preços ou privacidade. Receba uma resposta clara e saiba como continuar.",
+      suggestedPrompts: {
+        0: "Quanto custa?",
+        1: "Qual modelo devo usar para imagens?",
+        2: "O chat vai se lembrar de mim?",
+        3: "Como consigo uma chave de API?",
+        4: "Como excluo meus dados?",
+      },
+    },
     supportAgent: {
       name: "Agente de suporte",
       description: "Suporte técnico com IA que sabe quando chamar uma pessoa.",

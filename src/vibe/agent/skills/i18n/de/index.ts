@@ -1984,6 +1984,19 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    firstSteps: {
+      name: "Erste Schritte",
+      tagline: "Lerne den KI-Chat kennen",
+      description:
+        "Frag nach KI-Chats, Bildern, Kosten oder Datenschutz. Du bekommst eine verständliche Antwort und einen konkreten nächsten Schritt.",
+      suggestedPrompts: {
+        0: "Was kostet das?",
+        1: "Welches Modell eignet sich für Bilder?",
+        2: "Erinnert sich der Chat an mich?",
+        3: "Wie bekomme ich einen API-Schlüssel?",
+        4: "Wie lösche ich meine Daten?",
+      },
+    },
     supportAgent: {
       name: "Support-Agent",
       description:

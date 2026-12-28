@@ -2010,6 +2010,19 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    firstSteps: {
+      name: "Primi passi",
+      tagline: "Prendi confidenza con la chat IA",
+      description:
+        "Fai domande sulla chat IA, sulle immagini, sui costi o sulla privacy. Ricevi una risposta chiara e scopri come proseguire.",
+      suggestedPrompts: {
+        0: "Quanto costa?",
+        1: "Quale modello dovrei usare per le immagini?",
+        2: "La chat si ricorderà di me?",
+        3: "Come ottengo una chiave API?",
+        4: "Come cancello i miei dati?",
+      },
+    },
     supportAgent: {
       name: "Agente di assistenza",
       description:

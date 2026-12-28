@@ -1967,6 +1967,19 @@ export const translations = {
         },
       },
     },
+    firstSteps: {
+      name: "First Steps",
+      tagline: "Get comfortable with AI chat",
+      description:
+        "Ask everyday questions about AI chat, images, costs, and privacy. Get an answer and a simple next step.",
+      suggestedPrompts: {
+        0: "What does this cost?",
+        1: "Which model should I use for pictures?",
+        2: "Will it remember me?",
+        3: "How do I get an API key?",
+        4: "How do I delete my data?",
+      },
+    },
     supportAgent: {
       name: "Support Agent",
       description:
