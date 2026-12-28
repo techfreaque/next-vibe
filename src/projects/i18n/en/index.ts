@@ -135,7 +135,7 @@ export const translations = {
     currency: {
       label: "Currency",
       description: "Currency of the rate and the invoices.",
-      placeholder: "EUR",
+      placeholder: "Company currency",
     },
     fixedPrice: {
       label: "Fixed price",

@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "करेंसी",
       description: "रेट और इनवॉइस की करेंसी।",
-      placeholder: "EUR",
+      placeholder: "कंपनी की मुद्रा",
     },
     fixedPrice: {
       label: "तय कीमत",

@@ -1,24 +1,22 @@
 "use client";
 
+import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import {
   useWidgetForm,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
-import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
-import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
-import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { UuidFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/uuid-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useMemo, useRef } from "react";
 
-import { CrmFields, CrmFormPage } from "../../../shared/form-page";
+import { CrmFormPage } from "../../../shared/form-page";
+import { OpportunityFormFields } from "../../opportunity-form-fields";
+import getDefinition from "../get/definition";
 import type definition from "./definition";
 
 export function CrmOpportunityUpdateWidget({
@@ -29,8 +27,52 @@ export function CrmOpportunityUpdateWidget({
   const data = useWidgetValue<typeof definition.PATCH>();
   const t = useWidgetTranslation<typeof definition.PATCH>();
   const navigation = useWidgetNavigation();
-  const opportunityId =
-    useWidgetForm<typeof definition.PATCH>()?.watch("opportunityId") ?? "";
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const form = useWidgetForm<typeof definition.PATCH>();
+  const opportunityId = form.watch("opportunityId") ?? "";
+
+  // Open the form with the saved deal, however it was opened.
+  const getOptions = useMemo(
+    () => ({
+      read: {
+        urlPathParams: { opportunityId },
+        queryOptions: { enabled: opportunityId !== "" },
+      },
+    }),
+    [opportunityId],
+  );
+  const saved = useEndpoint(getDefinition, getOptions, logger, user).read?.data;
+  const filledFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!saved?.id || filledFor.current === saved.id) {
+      return;
+    }
+    filledFor.current = saved.id;
+    const opts = { shouldDirty: false } as const;
+    form.setValue("title", saved.title, opts);
+    form.setValue("partnerId", saved.partnerId, opts);
+    form.setValue("companyName", saved.companyName ?? undefined, opts);
+    form.setValue("contactName", saved.contactName ?? undefined, opts);
+    form.setValue("email", saved.email ?? undefined, opts);
+    form.setValue("phone", saved.phone ?? undefined, opts);
+    form.setValue("ownerUserId", saved.ownerUserId, opts);
+    form.setValue("expectedRevenue", saved.expectedRevenue, opts);
+    form.setValue(
+      "currency",
+      CurrenciesArr.find((code) => code === saved.currency),
+      opts,
+    );
+    form.setValue("probability", saved.probability, opts);
+    form.setValue(
+      "expectedCloseDate",
+      saved.expectedCloseDate ? new Date(saved.expectedCloseDate) : undefined,
+      opts,
+    );
+    form.setValue("source", saved.source ?? undefined, opts);
+    form.setValue("tags", saved.tags, opts);
+    form.setValue("description", saved.description ?? undefined, opts);
+  }, [saved, form]);
   const openOpportunity = (): void => {
     void import("../get/definition").then((def) =>
       navigation.push(def.default.GET, { urlPathParams: { opportunityId } }),
@@ -38,7 +80,9 @@ export function CrmOpportunityUpdateWidget({
   };
   return (
     <CrmFormPage
-      title={data?.opportunity.title ?? t("opportunityUpdate.title")}
+      title={
+        data?.opportunity.title ?? saved?.title ?? t("opportunityUpdate.title")
+      }
       description={t("opportunityUpdate.description")}
       labels={{ back: t("widget.back"), cancel: t("widget.cancel") }}
       submit={
@@ -55,47 +99,10 @@ export function CrmOpportunityUpdateWidget({
       }}
     >
       <TextFieldWidget fieldName="title" field={field.children.title} />
-      <CrmFields>
-        <NumberFieldWidget
-          fieldName="expectedRevenue"
-          field={field.children.expectedRevenue}
-        />
-        <CurrencySelectFieldWidget
-          fieldName="currency"
-          field={field.children.currency}
-        />
-        <NumberFieldWidget
-          fieldName="probability"
-          field={field.children.probability}
-        />
-        <DateFieldWidget
-          fieldName="expectedCloseDate"
-          field={field.children.expectedCloseDate}
-        />
-        <UuidFieldWidget
-          fieldName="ownerUserId"
-          field={field.children.ownerUserId}
-        />
-        <TextFieldWidget fieldName="source" field={field.children.source} />
-        <EntityPickerFieldWidget
-          fieldName="partnerId"
-          field={field.children.partnerId}
-        />
-        <TextFieldWidget
-          fieldName="companyName"
-          field={field.children.companyName}
-        />
-        <TextFieldWidget
-          fieldName="contactName"
-          field={field.children.contactName}
-        />
-        <EmailFieldWidget fieldName="email" field={field.children.email} />
-        <TextFieldWidget fieldName="phone" field={field.children.phone} />
-      </CrmFields>
-      <TagsFieldWidget fieldName="tags" field={field.children.tags} />
-      <TextareaFieldWidget
-        fieldName="description"
-        field={field.children.description}
+      <OpportunityFormFields
+        fields={field.children}
+        companyId={saved?.companyId}
+        saved={saved}
       />
     </CrmFormPage>
   );

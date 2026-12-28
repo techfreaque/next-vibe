@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Mata uang",
       description: "Mata uang tarif dan faktur.",
-      placeholder: "EUR",
+      placeholder: "Mata uang perusahaan",
     },
     fixedPrice: {
       label: "Harga tetap",

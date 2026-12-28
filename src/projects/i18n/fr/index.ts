@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Devise",
       description: "Devise du taux horaire et des factures.",
-      placeholder: "EUR",
+      placeholder: "Devise de l'entreprise",
     },
     fixedPrice: {
       label: "Montant du forfait",

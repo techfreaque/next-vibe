@@ -18,6 +18,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import opportunityDefinition from "../../opportunity/[opportunityId]/get/definition";
+import { CrmActivityKind } from "../../enum";
 import { CrmFields, CrmFormPage } from "../../shared/form-page";
 import { ActivityAssigneePicker } from "../assignee-picker";
 import type definition from "./definition";
@@ -52,6 +53,13 @@ export function CrmActivityCreateWidget({
       form.setValue("assignedUserId", undefined, { shouldValidate: true });
     }
   }, [selectedOpportunityId, form]);
+  // Most next steps are a call; the type stays one click away.
+  const kind = form.watch("kind");
+  useEffect(() => {
+    if (kind === undefined) {
+      form.setValue("kind", CrmActivityKind.CALL);
+    }
+  }, [kind, form]);
   const opportunityId = data?.activity.opportunityId;
   const openOpportunity = (): void => {
     if (!opportunityId) {

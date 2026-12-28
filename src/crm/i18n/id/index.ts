@@ -107,6 +107,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Cari peluang",
     },
     stageId: {
+      first: "Tahap pertama",
       label: "Tahap",
       description: "Tahap di pipeline.",
       placeholder: "Pilih tahap",
@@ -121,6 +122,8 @@ export const translations: typeof enTranslations = {
       description: "Hanya yang ditugaskan kepada Anda.",
     },
     ownerUserId: {
+      self: "Saya sendiri",
+      unassigned: "Tidak ada",
       label: "Tenaga penjual",
       description: "Siapa yang memegang peluang ini. Harus anggota perusahaan.",
       placeholder: "Pilih tenaga penjual",
@@ -177,7 +180,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Mata uang",
       description: "Mata uang perkiraan pendapatan.",
-      placeholder: "IDR",
+      placeholder: "Mata uang perusahaan",
     },
     probability: {
       label: "Probabilitas (%)",
@@ -421,10 +424,6 @@ export const translations: typeof enTranslations = {
       title: "Peluang dibuat",
       description: "Peluang ini sekarang tampil di pipeline Anda.",
     },
-    widget: {
-      sectionDeal: "Deal",
-      sectionCustomer: "Pelanggan",
-    },
   },
   opportunityList: {
     title: "Pipeline",
@@ -619,6 +618,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    sectionMore: "Detail lainnya",
     back: "Kembali",
     cancel: "Batal",
     save: "Simpan",

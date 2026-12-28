@@ -106,6 +106,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Buscar oportunidades",
     },
     stageId: {
+      first: "Primeira etapa",
       label: "Etapa",
       description: "Etapa do funil.",
       placeholder: "Escolha uma etapa",
@@ -120,6 +121,8 @@ export const translations: typeof enTranslations = {
       description: "Só o que está atribuído a você.",
     },
     ownerUserId: {
+      self: "Eu",
+      unassigned: "Ninguém",
       label: "Vendedor",
       description:
         "Quem cuida desta oportunidade. Precisa ser membro da empresa.",
@@ -177,7 +180,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Moeda",
       description: "Moeda da receita esperada.",
-      placeholder: "BRL",
+      placeholder: "Moeda da empresa",
     },
     probability: {
       label: "Probabilidade (%)",
@@ -420,10 +423,6 @@ export const translations: typeof enTranslations = {
       title: "Oportunidade criada",
       description: "Ela já aparece no seu funil.",
     },
-    widget: {
-      sectionDeal: "Negócio",
-      sectionCustomer: "Cliente",
-    },
   },
   opportunityList: {
     title: "Funil de vendas",
@@ -618,6 +617,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    sectionMore: "Mais detalhes",
     back: "Voltar",
     cancel: "Cancelar",
     save: "Salvar",

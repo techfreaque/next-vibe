@@ -62,12 +62,24 @@ export class CrmOpportunityUpdateRepository {
             errorType: ErrorResponseTypes.BAD_REQUEST,
           });
         }
-        // A won or lost deal keeps its forecast; reopen it to change it.
+        const expectedRevenue =
+          typeof data.expectedRevenue === "number"
+            ? data.expectedRevenue.toFixed(2)
+            : data.expectedRevenue;
+        const expectedCloseDate = data.expectedCloseDate
+          ? crmDay(data.expectedCloseDate)
+          : data.expectedCloseDate;
+        // A won or lost deal keeps its forecast; reopen it to change it. The
+        // edit form sends the saved forecast along, which changes nothing.
         if (
           opportunity.status !== OpportunityStatus.OPEN &&
-          (data.probability !== undefined ||
-            data.expectedRevenue !== undefined ||
-            data.expectedCloseDate !== undefined)
+          ((data.probability !== undefined &&
+            data.probability !== opportunity.probability) ||
+            (expectedRevenue !== undefined &&
+              Number(expectedRevenue ?? 0) !==
+                Number(opportunity.expectedRevenue ?? 0)) ||
+            (expectedCloseDate !== undefined &&
+              expectedCloseDate !== opportunity.expectedCloseDate))
         ) {
           return fail({
             message: t("errors.notOpen"),
@@ -121,11 +133,8 @@ export class CrmOpportunityUpdateRepository {
         if (description !== undefined) {
           values.description = description;
         }
-        if (data.expectedRevenue !== undefined) {
-          values.expectedRevenue =
-            data.expectedRevenue === null
-              ? null
-              : data.expectedRevenue.toFixed(2);
+        if (expectedRevenue !== undefined) {
+          values.expectedRevenue = expectedRevenue;
         }
         if (data.currency !== undefined) {
           values.currency = data.currency;
@@ -133,8 +142,8 @@ export class CrmOpportunityUpdateRepository {
         if (data.probability !== undefined) {
           values.probability = data.probability;
         }
-        if (data.expectedCloseDate !== undefined) {
-          values.expectedCloseDate = crmDay(data.expectedCloseDate);
+        if (expectedCloseDate !== undefined) {
+          values.expectedCloseDate = expectedCloseDate;
         }
         if (data.tags !== undefined) {
           values.tags = data.tags;

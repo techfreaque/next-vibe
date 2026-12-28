@@ -105,6 +105,7 @@ export const translations = {
       placeholder: "Search opportunities",
     },
     stageId: {
+      first: "First stage",
       label: "Stage",
       description: "Pipeline stage.",
       placeholder: "Choose a stage",
@@ -119,6 +120,8 @@ export const translations = {
       description: "Only what is assigned to you.",
     },
     ownerUserId: {
+      self: "Me",
+      unassigned: "Nobody",
       label: "Salesperson",
       description: "Who owns this opportunity. Must be a company member.",
       placeholder: "Choose a salesperson",
@@ -174,7 +177,7 @@ export const translations = {
     currency: {
       label: "Currency",
       description: "Currency of the expected revenue.",
-      placeholder: "EUR",
+      placeholder: "Company currency",
     },
     probability: {
       label: "Probability (%)",
@@ -417,10 +420,6 @@ export const translations = {
       title: "Opportunity created",
       description: "It now shows in your pipeline.",
     },
-    widget: {
-      sectionDeal: "Deal",
-      sectionCustomer: "Customer",
-    },
   },
   opportunityList: {
     title: "Pipeline",
@@ -615,6 +614,7 @@ export const translations = {
     },
   },
   widget: {
+    sectionMore: "More details",
     back: "Back",
     cancel: "Cancel",
     save: "Save",

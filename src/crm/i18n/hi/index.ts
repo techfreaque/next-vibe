@@ -103,6 +103,7 @@ export const translations: typeof enTranslations = {
       placeholder: "डील खोजें",
     },
     stageId: {
+      first: "पहला स्टेज",
       label: "स्टेज",
       description: "पाइपलाइन की स्टेज।",
       placeholder: "स्टेज चुनें",
@@ -117,6 +118,8 @@ export const translations: typeof enTranslations = {
       description: "सिर्फ़ वही जो आपको सौंपा गया है।",
     },
     ownerUserId: {
+      self: "मैं खुद",
+      unassigned: "कोई नहीं",
       label: "सेल्सपर्सन",
       description: "यह डील किसके पास है। कंपनी का मेंबर होना ज़रूरी है।",
       placeholder: "सेल्सपर्सन चुनें",
@@ -172,7 +175,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "करेंसी",
       description: "अनुमानित रेवेन्यू की करेंसी।",
-      placeholder: "INR",
+      placeholder: "कंपनी की मुद्रा",
     },
     probability: {
       label: "संभावना (%)",
@@ -411,10 +414,6 @@ export const translations: typeof enTranslations = {
       title: "डील बन गई",
       description: "यह अब आपकी पाइपलाइन में दिख रही है।",
     },
-    widget: {
-      sectionDeal: "डील",
-      sectionCustomer: "ग्राहक",
-    },
   },
   opportunityList: {
     title: "पाइपलाइन",
@@ -605,6 +604,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    sectionMore: "और जानकारी",
     back: "वापस",
     cancel: "रद्द करें",
     save: "सेव करें",

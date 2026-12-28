@@ -30,18 +30,34 @@ export function ActivityAssigneePicker({
   value,
   savedName,
   create,
+  owner = false,
   onChange,
 }: {
   companyId: string | undefined;
   value: string | null | undefined;
   savedName?: string | null;
   create?: boolean;
+  /** Picks who owns a deal instead of who does an activity. */
+  owner?: boolean;
   onChange: (value: string | null | undefined) => void;
 }): JSX.Element {
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const id = useId();
+  const text = owner
+    ? {
+        label: t("fields.ownerUserId.label"),
+        placeholder: t("fields.ownerUserId.placeholder"),
+        self: t("fields.ownerUserId.self"),
+        unassigned: t("fields.ownerUserId.unassigned"),
+      }
+    : {
+        label: t("fields.assignedUserId.label"),
+        placeholder: t("fields.assignedUserId.placeholder"),
+        self: t("fields.assignedUserId.self"),
+        unassigned: t("fields.assignedUserId.unassigned"),
+      };
   const options = useMemo(
     () => ({
       read: {
@@ -60,7 +76,7 @@ export function ActivityAssigneePicker({
 
   return (
     <Div className="min-w-0 space-y-2">
-      <Label htmlFor={id}>{t("fields.assignedUserId.label")}</Label>
+      <Label htmlFor={id} className="flex min-h-5 items-center">{text.label}</Label>
       <Select
         value={selection}
         disabled={!companyId || !read?.data}
@@ -70,32 +86,32 @@ export function ActivityAssigneePicker({
           )
         }
       >
-        <SelectTrigger id={id} className="w-full">
-          <SelectValue placeholder={t("fields.assignedUserId.placeholder")}>
+        <SelectTrigger id={id} className="h-10 w-full">
+          <SelectValue placeholder={text.placeholder}>
             {selection === SELF
-              ? t("fields.assignedUserId.self")
+              ? text.self
               : selection === UNASSIGNED
-                ? t("fields.assignedUserId.unassigned")
-                : (displayName ?? t("fields.assignedUserId.placeholder"))}
+                ? text.unassigned
+                : (displayName ?? text.placeholder)}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {create && (
-            <SelectItem value={SELF} label={t("fields.assignedUserId.self")}>
-              {t("fields.assignedUserId.self")}
+            <SelectItem value={SELF} label={text.self}>
+              {text.self}
             </SelectItem>
           )}
           <SelectItem
             value={UNASSIGNED}
-            label={t("fields.assignedUserId.unassigned")}
+            label={text.unassigned}
           >
-            {t("fields.assignedUserId.unassigned")}
+            {text.unassigned}
           </SelectItem>
           {members.map((member) => {
             const name =
               member.name ??
               member.email ??
-              t("fields.assignedUserId.placeholder");
+              text.placeholder;
             return (
               <SelectItem
                 key={member.userId}

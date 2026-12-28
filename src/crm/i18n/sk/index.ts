@@ -105,6 +105,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Hľadať príležitosti",
     },
     stageId: {
+      first: "Prvá fáza",
       label: "Fáza",
       description: "Fáza v lieviku predaja.",
       placeholder: "Vyberte fázu",
@@ -119,6 +120,8 @@ export const translations: typeof enTranslations = {
       description: "Iba to, čo je pridelené vám.",
     },
     ownerUserId: {
+      self: "Ja",
+      unassigned: "Nikto",
       label: "Obchodník",
       description: "Kto má príležitosť na starosti. Musí byť členom firmy.",
       placeholder: "Vyberte obchodníka",
@@ -174,7 +177,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Mena",
       description: "Mena očakávaného výnosu.",
-      placeholder: "EUR",
+      placeholder: "Mena firmy",
     },
     probability: {
       label: "Pravdepodobnosť (%)",
@@ -416,10 +419,6 @@ export const translations: typeof enTranslations = {
       title: "Príležitosť vytvorená",
       description: "Už ju vidíte vo svojom lieviku.",
     },
-    widget: {
-      sectionDeal: "Obchod",
-      sectionCustomer: "Zákazník",
-    },
   },
   opportunityList: {
     title: "Lievik predaja",
@@ -616,6 +615,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    sectionMore: "Ďalšie údaje",
     back: "Späť",
     cancel: "Zrušiť",
     save: "Uložiť",

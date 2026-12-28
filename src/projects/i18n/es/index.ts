@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Moneda",
       description: "Moneda de la tarifa y de las facturas.",
-      placeholder: "EUR",
+      placeholder: "Moneda de la empresa",
     },
     fixedPrice: {
       label: "Precio cerrado",

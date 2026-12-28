@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Waluta",
       description: "Waluta stawki i faktur.",
-      placeholder: "EUR",
+      placeholder: "Waluta firmy",
     },
     fixedPrice: {
       label: "Cena ryczałtowa",

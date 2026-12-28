@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Mena",
       description: "Mena sadzby a faktúr.",
-      placeholder: "EUR",
+      placeholder: "Mena firmy",
     },
     fixedPrice: {
       label: "Pevná cena",

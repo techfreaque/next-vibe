@@ -20,6 +20,7 @@ import {
   type AdminRecordContext,
   isOnDemandRead,
 } from "../../_shared/admin-record-context";
+import { formPageTitle } from "../../_shared/form-page-title";
 import { usePickerCallback } from "../../_shared/picker-context";
 import {
   type ToolPageWidth,
@@ -151,7 +152,10 @@ export function ToolEndpointTemplate({
     ) : (
       <ToolPageFrame
         locale={locale}
-        title={endpointTranslator.t(endpoint.titleShort ?? endpoint.title)}
+        title={
+          formPageTitle(endpoint, locale) ??
+          endpointTranslator.t(endpoint.titleShort ?? endpoint.title)
+        }
         width={pageWidths[ui.canvas === "workspace" ? "collection" : ui.kind]}
         record={ui.kind === "record"}
       >

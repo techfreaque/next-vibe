@@ -148,6 +148,7 @@ import { Platform } from "../platforms/platforms";
 import { VibeFrameHost } from "../platforms/vibe-frame/VibeFrameHost";
 import remoteConnectionListDefinition from "../remote-connection/list/definition";
 import { cn } from "../unified-ui/_shared/cn";
+import { formPageTitle } from "../unified-ui/_shared/form-page-title";
 import {
   useWidgetDisabled,
   useWidgetEndpointMutations,
@@ -3454,7 +3455,8 @@ export function HelpToolsWidget(): JSX.Element {
     // Breadcrumb ancestors: the list a record was opened from pops back to it.
     const baseTitle =
       selectedAdminEndpoint &&
-      (libraryCatalog?.entries.find(({ route }) => route === baseRoute)
+      (formPageTitle(selectedAdminEndpoint, locale) ??
+        libraryCatalog?.entries.find(({ route }) => route === baseRoute)
         ?.title ??
         selectedAdminEndpoint.scopedTranslation
           .scopedT(locale)

@@ -117,22 +117,6 @@ export function CrmOpportunityGetWidget({
     void import("../update/definition").then((def) =>
       navigation.push(def.default.PATCH, {
         urlPathParams: { opportunityId },
-        data: {
-          title: data.title,
-          partnerId: data.partnerId,
-          companyName: data.companyName ?? undefined,
-          contactName: data.contactName ?? undefined,
-          email: data.email ?? undefined,
-          phone: data.phone ?? undefined,
-          expectedRevenue: data.expectedRevenue,
-          probability: data.probability,
-          expectedCloseDate: data.expectedCloseDate
-            ? new Date(data.expectedCloseDate)
-            : undefined,
-          source: data.source ?? undefined,
-          tags: data.tags,
-          description: data.description ?? undefined,
-        },
         popNavigationOnSuccess: 1,
       }),
     );

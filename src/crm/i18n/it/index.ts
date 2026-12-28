@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Cerchi un'opportunità",
     },
     stageId: {
+      first: "Prima fase",
       label: "Fase",
       description: "Fase della pipeline.",
       placeholder: "Scelga una fase",
@@ -122,6 +123,8 @@ export const translations: typeof enTranslations = {
       description: "Solo ciò che è assegnato a Lei.",
     },
     ownerUserId: {
+      self: "Io",
+      unassigned: "Nessuno",
       label: "Commerciale",
       description:
         "Chi segue questa opportunità. Deve essere un membro dell'azienda.",
@@ -179,7 +182,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Valuta",
       description: "Valuta del ricavo previsto.",
-      placeholder: "EUR",
+      placeholder: "Valuta dell'azienda",
     },
     probability: {
       label: "Probabilità (%)",
@@ -422,10 +425,6 @@ export const translations: typeof enTranslations = {
       title: "Opportunità creata",
       description: "Ora compare nella pipeline.",
     },
-    widget: {
-      sectionDeal: "Trattativa",
-      sectionCustomer: "Cliente",
-    },
   },
   opportunityList: {
     title: "Pipeline",
@@ -621,6 +620,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    sectionMore: "Altri dati",
     back: "Indietro",
     cancel: "Annulla",
     save: "Salva",

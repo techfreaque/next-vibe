@@ -134,7 +134,7 @@ export const opportunityEditableFields = {
     description: "fields.expectedCloseDate.description" as const,
     placeholder: "fields.expectedCloseDate.placeholder" as const,
     columns: 6,
-    schema: crmDateSchema.optional(),
+    schema: crmDateSchema.nullable().optional(),
   }),
   source: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,

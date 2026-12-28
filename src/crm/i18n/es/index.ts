@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Buscar oportunidades",
     },
     stageId: {
+      first: "Primera etapa",
       label: "Etapa",
       description: "Etapa del embudo.",
       placeholder: "Elija una etapa",
@@ -122,6 +123,8 @@ export const translations: typeof enTranslations = {
       description: "Solo lo que tiene asignado.",
     },
     ownerUserId: {
+      self: "Yo",
+      unassigned: "Nadie",
       label: "Comercial",
       description:
         "Responsable de esta oportunidad. Debe ser miembro de la empresa.",
@@ -179,7 +182,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Moneda",
       description: "Moneda del ingreso previsto.",
-      placeholder: "EUR",
+      placeholder: "Moneda de la empresa",
     },
     probability: {
       label: "Probabilidad (%)",
@@ -425,10 +428,6 @@ export const translations: typeof enTranslations = {
       title: "Oportunidad creada",
       description: "Ya aparece en su embudo.",
     },
-    widget: {
-      sectionDeal: "Operación",
-      sectionCustomer: "Cliente",
-    },
   },
   opportunityList: {
     title: "Embudo de ventas",
@@ -623,6 +622,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    sectionMore: "Más datos",
     back: "Volver",
     cancel: "Cancelar",
     save: "Guardar",

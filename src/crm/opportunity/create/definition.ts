@@ -92,6 +92,7 @@ const { POST } = createEndpoint({
         label: "fields.stageId.label" as const,
         description: "fields.stageId.description" as const,
         placeholder: "fields.stageId.placeholder" as const,
+        emptyLabel: "fields.stageId.first" as const,
         columns: 6,
         schema: z.uuid().optional(),
         listEndpoint: async (): Promise<CreateApiEndpointAny> =>

@@ -107,6 +107,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Szukaj szans sprzedaży",
     },
     stageId: {
+      first: "Pierwszy etap",
       label: "Etap",
       description: "Etap w lejku sprzedaży.",
       placeholder: "Wybierz etap",
@@ -121,6 +122,8 @@ export const translations: typeof enTranslations = {
       description: "Tylko to, co jest przypisane do Ciebie.",
     },
     ownerUserId: {
+      self: "Ja",
+      unassigned: "Nikt",
       label: "Handlowiec",
       description:
         "Kto prowadzi tę szansę sprzedaży. Musi być członkiem firmy.",
@@ -178,7 +181,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Waluta",
       description: "Waluta spodziewanego przychodu.",
-      placeholder: "PLN",
+      placeholder: "Waluta firmy",
     },
     probability: {
       label: "Prawdopodobieństwo (%)",
@@ -425,10 +428,6 @@ export const translations: typeof enTranslations = {
       title: "Szansa sprzedaży dodana",
       description: "Jest już widoczna w Twoim lejku.",
     },
-    widget: {
-      sectionDeal: "Transakcja",
-      sectionCustomer: "Klient",
-    },
   },
   opportunityList: {
     title: "Lejek sprzedaży",
@@ -626,6 +625,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    sectionMore: "Więcej danych",
     back: "Wstecz",
     cancel: "Anuluj",
     save: "Zapisz",
