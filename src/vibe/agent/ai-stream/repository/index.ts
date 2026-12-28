@@ -3972,6 +3972,31 @@ export class AiStreamRepository {
           return preparedRequest.refusal;
         }
 
+        // A scheduled stream can finish settling and still have been
+        // stopped by the task budget. Return the same credit refusal as
+        // pre-dispatch admission so the scheduler records a skip without
+        // retrying work that may already have saved changes.
+        const abort =
+          streamAbortController.signal.reason instanceof Error
+            ? streamAbortController.signal.reason
+            : null;
+        if (
+          cronTaskId &&
+          abort &&
+          isStreamAbort(abort) &&
+          abort.reason === AbortReason.BUDGET_EXCEEDED
+        ) {
+          return withRouteFailureSource(
+            fail({
+              message: aiStreamT("info.budgetExceeded"),
+              errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+            }),
+            "handler-result",
+            "task-budget-exceeded",
+            { threadId: threadResultThreadId },
+          );
+        }
+
         logger.debug("[AI Stream] Headless execution complete", {
           threadId: threadResultThreadId,
           lastAiMessageId: capturedLastAiMessageId,
