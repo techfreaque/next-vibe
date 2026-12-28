@@ -1,5 +1,6 @@
 import { expect, it, jest, spyOn } from "bun:test";
 
+import { REPLAY_READ_INSTEAD_ABOVE_EVENTS } from "../core/types";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { collectPageSocket } from "./page-socket.test-helpers";
@@ -52,6 +53,7 @@ const SUBSCRIBE_FRAME = JSON.stringify({
   locale: "en-US",
   replay: true,
   since: 7,
+  replayLimit: REPLAY_READ_INSTEAD_ABOVE_EVENTS,
   browserSubscribeSource: "listener",
 });
 
