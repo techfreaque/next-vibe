@@ -1513,10 +1513,11 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
   const recipient = "queue-expiry@example.com";
   const mailbox = "sender@example.com";
   const messageId = "delivery-queue-expiry@example.com";
+  const relayQueueId = "4dG6q76kLJz1234";
   const receivedAt = new Date("2026-11-18T22:25:00Z");
   const { rows } = await pg.query<{ id: string }>(
     `INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at, status, metadata)
-     VALUES ($1, $2, $3, $4, $5, $6, '{"campaignType":"system"}') RETURNING id`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
     [
       recipient,
       mailbox,
@@ -1524,6 +1525,7 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
       MessageChannel.EMAIL,
       new Date("2026-11-18T10:24:00Z"),
       MessageStatus.SENT,
+      { campaignType: "system", smtpRelayQueueId: relayQueueId },
     ],
   );
   const logger = createEndpointLogger(false, defaultLocale);
@@ -1544,7 +1546,6 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
           "Content-Type: message/delivery-status",
           "",
           "Reporting-MTA: dns; example.com",
-          "X-Postfix-Queue-ID: 4dG6q76kLJz1234",
           `Original-Envelope-Id: ${messageId}`,
           "",
           `Final-Recipient: rfc822; ${recipient}`,
@@ -1594,7 +1595,11 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
       status: MessageStatus.SENT,
       delivered_at: null,
       bounced_at: null,
-      metadata: { campaignType: "system", smtpDeliveryDelayed: true },
+      metadata: {
+        campaignType: "system",
+        smtpDeliveryDelayed: true,
+        smtpRelayQueueId: relayQueueId,
+      },
     },
   ]);
   expect(await apply("failed")).toBe(1);
@@ -1605,7 +1610,7 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
       status: MessageStatus.FAILED,
       delivered_at: null,
       bounced_at: null,
-      metadata: { campaignType: "system" },
+      metadata: { campaignType: "system", smtpRelayQueueId: relayQueueId },
     },
   ]);
   expect(errors).toHaveBeenCalledTimes(1);
@@ -1617,7 +1622,7 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
       occurrenceEvidence: {
         dispatchId: rows[0]?.id,
         reportingMta: "example.com",
-        relayQueueId: "4dG6q76kLJz1234",
+        relayQueueId,
         remoteMta: "mx.example.net",
         relayConnectFailure: "timeout",
         dispatchAgeMs: 43_260_000,

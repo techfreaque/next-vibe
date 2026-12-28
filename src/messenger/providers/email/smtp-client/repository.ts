@@ -70,6 +70,7 @@ import { awaitSendSlot } from "./send-pace";
 import {
   classifySmtpSubmissionError,
   observeSmtpAcceptance,
+  relayQueueIdFromAcceptance,
   type SmtpSubmission,
 } from "./submission";
 
@@ -1459,7 +1460,12 @@ export class SmtpRepository {
 
       if (!params.campaignId || onceId) {
         await this.recordEmailInDatabase(
-          { ...record, id: onceId, messageId: result.messageId },
+          {
+            ...record,
+            id: onceId,
+            messageId: result.messageId,
+            relayQueueId: relayQueueIdFromAcceptance(result.response),
+          },
           logger,
         );
       }
@@ -1688,12 +1694,23 @@ export class SmtpRepository {
    * Record email in database for tracking and rate limiting
    */
   private static async recordEmailInDatabase(
-    emailData: SubmittedEmail & { id: string | undefined; messageId: string },
+    emailData: SubmittedEmail & {
+      id: string | undefined;
+      messageId: string;
+      relayQueueId: string | undefined;
+    },
     logger: EndpointLogger,
   ): Promise<void> {
     try {
+      const email = SmtpRepository.emailRow(emailData);
       const sent = {
-        ...SmtpRepository.emailRow(emailData),
+        ...email,
+        ...(emailData.relayQueueId && {
+          metadata: {
+            ...email.metadata,
+            smtpRelayQueueId: emailData.relayQueueId,
+          },
+        }),
         messageId: emailData.messageId,
         status: MessageStatus.SENT,
         sentAt: new Date(),

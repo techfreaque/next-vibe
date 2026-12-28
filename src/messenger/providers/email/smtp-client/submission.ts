@@ -13,8 +13,19 @@ export type SmtpSubmission =
   | { kind: "unknown"; phase: "smtp"; command?: string };
 
 function finalReplyCode(response: string): string | undefined {
-  const finalLine = response.trimEnd().split(/\r?\n/u).at(-1) ?? "";
-  return /^(\d{3})(?: |$)/u.exec(finalLine)?.[1];
+  return /^(\d{3})(?: |$)/u.exec(finalReplyLine(response))?.[1];
+}
+
+function finalReplyLine(response: string): string {
+  return response.trimEnd().split(/\r?\n/u).at(-1) ?? "";
+}
+
+export function relayQueueIdFromAcceptance(
+  response: string,
+): string | undefined {
+  return /^250 (?:2\.0\.0 )?ok: queued as ([a-z0-9]{5,32})$/iu.exec(
+    finalReplyLine(response),
+  )?.[1];
 }
 
 export function classifySmtpSubmissionError(error: Error): SmtpSubmission {

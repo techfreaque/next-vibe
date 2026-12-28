@@ -543,6 +543,9 @@ export async function recordOutgoingDeliveryFailures(
         id: emails.id,
         sentAt: emails.sentAt,
         templateId: emails.templateId,
+        relayQueueId: sql<
+          string | null
+        >`${emails.metadata}->>'smtpRelayQueueId'`,
       })
       .from(emails)
       .where(and(match, identity))
@@ -703,7 +706,7 @@ export async function recordOutgoingDeliveryFailures(
         occurrenceEvidence: {
           dispatchId: outbound.id,
           reportingMta: report.reportingMta ?? null,
-          relayQueueId: report.relayQueueId ?? null,
+          relayQueueId: report.relayQueueId ?? outbound.relayQueueId,
           remoteMta: failure.remoteMta ?? null,
           relayConnectFailure: failure.relayConnectFailure ?? null,
           dispatchAgeMs:

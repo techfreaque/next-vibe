@@ -39,7 +39,7 @@ const transport = createTransport<SMTPTransport.SentMessageInfo>({
       accepted: [recipient],
       rejected: [],
       pending: [],
-      response: "250 OK",
+      response: "250 2.0.0 Ok: queued as 4dG6q76kLJz1234",
       envelopeTime: 0,
       messageTime: 0,
       messageSize: 0,
@@ -78,9 +78,9 @@ function send(
   );
 }
 
-const rows = (): Promise<{ id: string; status: string }[]> =>
+const rows = () =>
   db
-    .select({ id: emails.id, status: emails.status })
+    .select({ id: emails.id, status: emails.status, metadata: emails.metadata })
     .from(emails)
     .where(eq(emails.recipientEmail, recipient));
 
@@ -117,7 +117,12 @@ it("submits a mail once when two processes send it together, and never again", a
 
   expect((await send("a")).success).toBe(true);
   expect(submitted).toBe(1);
-  expect(await rows()).toMatchObject([{ status: MessageStatus.SENT }]);
+  expect(await rows()).toMatchObject([
+    {
+      status: MessageStatus.SENT,
+      metadata: { smtpRelayQueueId: "4dG6q76kLJz1234" },
+    },
+  ]);
 });
 
 it("sends again after the server refused the mail", async () => {
