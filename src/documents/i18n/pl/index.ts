@@ -114,7 +114,8 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Szukaj",
-      description: "Nazwa pliku lub notatka.",
+      description:
+        "Znajdź plik według nazwy, notatki albo nazwy lub numeru powiązanego rekordu.",
       placeholder: "Szukaj plików",
     },
     includeDeleted: {
@@ -228,7 +229,8 @@ export const translations: typeof enTranslations = {
       back: "Wstecz",
       openPdf: "Otwórz PDF",
       details: "Informacje o pliku",
-      previewExcerpt: "Podgląd pokazuje początek. Pobierz plik, aby przeczytać resztę.",
+      previewExcerpt:
+        "Podgląd pokazuje początek. Pobierz plik, aby przeczytać resztę.",
       previewAlt: "Podgląd pliku {{filename}}",
     },
   },

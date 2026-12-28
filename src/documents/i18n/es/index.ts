@@ -117,7 +117,8 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Buscar",
-      description: "Nombre del archivo o nota.",
+      description:
+        "Busca un archivo por su nombre, su nota o el nombre o número del registro vinculado.",
       placeholder: "Buscar archivos",
     },
     includeDeleted: {
@@ -235,7 +236,8 @@ export const translations: typeof enTranslations = {
       back: "Volver",
       openPdf: "Abrir PDF",
       details: "Detalles del archivo",
-      previewExcerpt: "La vista previa muestra el inicio. Descarga el archivo para leer el resto.",
+      previewExcerpt:
+        "La vista previa muestra el inicio. Descarga el archivo para leer el resto.",
       previewAlt: "Vista previa de {{filename}}",
     },
   },

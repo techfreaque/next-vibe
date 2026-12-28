@@ -12,6 +12,7 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -46,10 +47,14 @@ export function AttachmentUploadWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const result = useWidgetValue<typeof definition.POST>();
   const locale = useWidgetLocale();
+  const navigation = useWidgetNavigation();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const inputId = useId();
   const [fileInputVersion, setFileInputVersion] = useState(0);
+  const [dismissedUploadId, setDismissedUploadId] = useState<string>();
+  const saved =
+    result?.id && result.id !== dismissedUploadId ? result : undefined;
   const reader = useRef<FileReader | null>(null);
   const [pending, setPending] = useState(false);
   const [fileError, setFileError] = useState<"tooLarge" | "unreadable" | null>(
@@ -131,13 +136,46 @@ export function AttachmentUploadWidget({
         })}
       </P>
       <FormAlertWidget field={{}} />
-      {result?.id ? (
-        <P>{t("upload.widget.attached", { filename: result.savedFilename })}</P>
-      ) : null}
+
       {interactive && !supportsTextFileDownload ? (
         <P className="text-muted-foreground">{t("download.widget.webOnly")}</P>
       ) : null}
-      {interactive && supportsTextFileDownload && (
+      {interactive && saved ? (
+        <Div className="flex flex-col gap-3">
+          <P>
+            {t("upload.widget.attached", { filename: saved.savedFilename })}
+          </P>
+          <Div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              onClick={() => {
+                void import("../[attachmentId]/download/definition").then(
+                  ({ default: download }) =>
+                    navigation.push(download.GET, {
+                      urlPathParams: { attachmentId: saved.id },
+                    }),
+                );
+              }}
+            >
+              {saved.savedFilename}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setDismissedUploadId(saved.id);
+                pick(undefined);
+                setFileInputVersion((version) => version + 1);
+                form?.setValue("note", undefined, { shouldDirty: true });
+                form?.setValue("tags", undefined, { shouldDirty: true });
+              }}
+            >
+              {t("upload.widget.another")}
+            </Button>
+          </Div>
+        </Div>
+      ) : null}
+      {interactive && supportsTextFileDownload && !saved && (
         <Div className="flex flex-col gap-3">
           {!companyGiven && (
             <EntityPickerFieldWidget
@@ -207,20 +245,6 @@ export function AttachmentUploadWidget({
           <TextareaFieldWidget fieldName="note" field={field.children.note} />
           <TagsFieldWidget fieldName="tags" field={field.children.tags} />
           <Div className="flex justify-end gap-2">
-            {result?.id && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  pick(undefined);
-                  setFileInputVersion((version) => version + 1);
-                  form?.setValue("note", undefined, { shouldDirty: true });
-                  form?.setValue("tags", undefined, { shouldDirty: true });
-                }}
-              >
-                {t("upload.widget.another")}
-              </Button>
-            )}
             {!pending && filename && (
               <SubmitButtonWidget<typeof definition.POST>
                 field={{

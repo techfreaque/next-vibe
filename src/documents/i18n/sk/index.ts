@@ -113,7 +113,8 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Hľadať",
-      description: "Názov súboru alebo poznámka.",
+      description:
+        "Vyhľadajte súbor podľa názvu, poznámky, názvu alebo čísla prepojeného záznamu.",
       placeholder: "Hľadať súbory",
     },
     includeDeleted: {
@@ -229,7 +230,8 @@ export const translations: typeof enTranslations = {
       back: "Späť",
       openPdf: "Otvoriť PDF",
       details: "Podrobnosti súboru",
-      previewExcerpt: "Náhľad zobrazuje začiatok. Stiahnite si súbor, ak chcete čítať ďalej.",
+      previewExcerpt:
+        "Náhľad zobrazuje začiatok. Stiahnite si súbor, ak chcete čítať ďalej.",
       previewAlt: "Náhľad súboru {{filename}}",
     },
   },

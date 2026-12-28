@@ -110,7 +110,8 @@ export const translations = {
     },
     search: {
       label: "Search",
-      description: "File name or note.",
+      description:
+        "Find a file by its name, note, or the linked record’s name or number.",
       placeholder: "Search files",
     },
     includeDeleted: {
@@ -225,7 +226,8 @@ export const translations = {
       back: "Back",
       openPdf: "Open PDF",
       details: "File details",
-      previewExcerpt: "This preview shows the beginning. Download the file to read the rest.",
+      previewExcerpt:
+        "This preview shows the beginning. Download the file to read the rest.",
       previewAlt: "Preview of {{filename}}",
     },
   },

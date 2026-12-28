@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "खोजें",
-      description: "फ़ाइल का नाम या नोट।",
+      description: "फ़ाइल का नाम, नोट या उससे जुड़े रिकॉर्ड का नाम या नंबर डालकर खोजें।",
       placeholder: "फ़ाइलें खोजें",
     },
     includeDeleted: {
@@ -224,7 +224,8 @@ export const translations: typeof enTranslations = {
       back: "वापस",
       openPdf: "PDF खोलें",
       details: "फ़ाइल का विवरण",
-      previewExcerpt: "यहाँ फ़ाइल का शुरुआती हिस्सा दिख रहा है। बाकी पढ़ने के लिए फ़ाइल डाउनलोड करें।",
+      previewExcerpt:
+        "यहाँ फ़ाइल का शुरुआती हिस्सा दिख रहा है। बाकी पढ़ने के लिए फ़ाइल डाउनलोड करें।",
       previewAlt: "{{filename}} का प्रीव्यू",
     },
   },

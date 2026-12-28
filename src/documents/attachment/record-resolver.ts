@@ -6,7 +6,16 @@
 
 import "server-only";
 
-import { and, eq, inArray, ne, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  ilike,
+  inArray,
+  ne,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { db } from "next-vibe/database";
 
@@ -25,6 +34,7 @@ import { catalogProducts } from "@/products/db";
 import { purchaseOrders } from "@/purchasing/db";
 import { salesOrders } from "@/sales/db";
 
+import { recordAttachments } from "../db";
 import { AttachmentRecordType, type AttachmentRecordTypeDB } from "../enum";
 
 export type AttachmentRecordTypeKey = (typeof AttachmentRecordTypeDB)[number];
@@ -39,6 +49,12 @@ export interface RecordSummary {
 }
 
 export interface RecordResolver {
+  matchesLabel: (
+    client: Client,
+    company: string,
+    type: AttachmentRecordTypeKey,
+    pattern: string,
+  ) => SQL | undefined;
   /** True when the record exists and belongs to the company. */
   exists: (
     client: Client,
@@ -77,6 +93,22 @@ function resolver({
       ? sql<boolean>`${sql.raw(evidence ? "true" : "false")}`
       : sql<boolean>`coalesce((${evidence}), false)`;
   return {
+    matchesLabel: (client, company, type, pattern) =>
+      and(
+        eq(recordAttachments.recordType, type),
+        exists(
+          client
+            .select({ found: sql<number>`1` })
+            .from(table)
+            .where(
+              and(
+                eq(companyId, company),
+                eq(id, recordAttachments.recordId),
+                ilike(label, pattern),
+              ),
+            ),
+        ),
+      ),
     exists: async (client, company, recordId) => {
       const [row] = await client
         .select({ found: sql<number>`1` })

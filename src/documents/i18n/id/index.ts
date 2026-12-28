@@ -116,7 +116,8 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Cari",
-      description: "Nama file atau catatan.",
+      description:
+        "Cari berkas berdasarkan nama, catatan, atau nama maupun nomor catatan yang ditautkan.",
       placeholder: "Cari file",
     },
     includeDeleted: {
@@ -231,7 +232,8 @@ export const translations: typeof enTranslations = {
       back: "Kembali",
       openPdf: "Buka PDF",
       details: "Detail file",
-      previewExcerpt: "Pratinjau ini menampilkan bagian awal. Unduh file untuk membaca sisanya.",
+      previewExcerpt:
+        "Pratinjau ini menampilkan bagian awal. Unduh file untuk membaca sisanya.",
       previewAlt: "Pratinjau {{filename}}",
     },
   },

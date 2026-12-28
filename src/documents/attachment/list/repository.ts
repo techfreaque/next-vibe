@@ -32,8 +32,10 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies, companyMembers } from "@/companies/db";
+import { documentSearchPattern } from "@/finance/document-list";
 
 import { recordAttachments } from "../../db";
+import { AttachmentRecordTypeDB } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
   ATTACHMENT_MANAGE_ROLES,
@@ -53,10 +55,6 @@ import type {
   AttachmentListRequestOutput,
   AttachmentListResponseOutput,
 } from "./definition";
-
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (match) => `\\${match}`);
-}
 
 export class AttachmentListRepository {
   static async list(
@@ -122,13 +120,17 @@ export class AttachmentListRepository {
           ? sql`${recordAttachments.tags} @> ${JSON.stringify([data.tag])}::jsonb`
           : undefined,
       ];
+      const company = companyId;
       const search = data.search?.trim();
       if (search) {
-        const pattern = `%${escapeLike(search)}%`;
+        const pattern = documentSearchPattern(search);
         base.push(
           or(
             ilike(recordAttachments.filename, pattern),
             ilike(recordAttachments.note, pattern),
+            ...AttachmentRecordTypeDB.map((type) =>
+              recordResolvers[type].matchesLabel(db, company, type, pattern),
+            ),
           ),
         );
       }

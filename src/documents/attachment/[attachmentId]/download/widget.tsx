@@ -37,6 +37,7 @@ import {
   PREVIEWABLE_IMAGE_TYPES,
   PREVIEWABLE_PDF_TYPE,
 } from "../../limits";
+import { AttachmentRecordLink } from "../../record-link";
 import type definition from "./definition";
 
 const TEXT_PREVIEW_BYTES = 48 * 1024;
@@ -101,9 +102,12 @@ export function AttachmentDownloadWidget(): JSX.Element {
   const isPdf = file.mimeType === PREVIEWABLE_PDF_TYPE;
   const textPreview =
     content && PREVIEWABLE_TEXT_TYPES.has(file.mimeType)
-      ? new TextDecoder().decode(decode(content.slice(0, TEXT_PREVIEW_BYTES / 3 * 4)), {
-          stream: file.length > TEXT_PREVIEW_BYTES,
-        })
+      ? new TextDecoder().decode(
+          decode(content.slice(0, (TEXT_PREVIEW_BYTES / 3) * 4)),
+          {
+            stream: file.length > TEXT_PREVIEW_BYTES,
+          },
+        )
       : null;
 
   return (
@@ -111,7 +115,7 @@ export function AttachmentDownloadWidget(): JSX.Element {
       <WidgetHeader
         size="page"
         title={file.filename}
-        subtitle={`${file.recordLabel || t(file.recordType)} · ${size} · ${formatDocDate(file.createdAt, locale)}`}
+        subtitle={`${size} · ${formatDocDate(file.createdAt, locale)}`}
         backButton={
           navigation.canGoBack && (
             <Button
@@ -156,6 +160,16 @@ export function AttachmentDownloadWidget(): JSX.Element {
           )
         }
       />
+      {file.recordLabel && (
+        <Div className="flex flex-wrap items-baseline gap-2 text-sm">
+          <Span className="text-muted-foreground">{t(file.recordType)}</Span>
+          <AttachmentRecordLink
+            recordId={file.recordId}
+            recordType={file.recordType}
+            label={file.recordLabel}
+          />
+        </Div>
+      )}
       {(file.isEvidence || file.deletedAt || file.tags.length > 0) && (
         <Div className="flex flex-wrap gap-1">
           {file.isEvidence && (
