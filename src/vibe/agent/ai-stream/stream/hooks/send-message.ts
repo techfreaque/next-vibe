@@ -107,6 +107,11 @@ function isSelfReportedStop(failure: StreamFailure | undefined): boolean {
   );
 }
 
+/** The server's own row can be in the list first: one chat is one row. */
+function hasRow(rows: readonly { id: string }[], id: string): boolean {
+  return rows.some((row) => row.id === id);
+}
+
 export async function sendMessage(
   params: SendMessageParams,
   deps: SendMessageDeps,
@@ -307,7 +312,7 @@ export async function sendMessage(
         threadsDefinition.GET,
         logger,
         (oldData) => {
-          if (!oldData?.success) {
+          if (!oldData?.success || hasRow(oldData.data.threads, newThreadId)) {
             return oldData;
           }
           type ThreadItem = (typeof oldData.data.threads)[number];
@@ -394,7 +399,7 @@ export async function sendMessage(
         folderContentsDefinition.GET,
         logger,
         (old) => {
-          if (!old?.success) {
+          if (!old?.success || hasRow(old.data.items, newThreadId)) {
             return old;
           }
           return success({

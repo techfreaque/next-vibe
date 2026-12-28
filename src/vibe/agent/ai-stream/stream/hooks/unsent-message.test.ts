@@ -166,6 +166,46 @@ describe("a message the page was closed on", () => {
     expect(withdrawn).not.toHaveBeenCalled();
   });
 
+  it("opens its chat when it arrives after all", async () => {
+    const lost = await closedWhileSending("hello there");
+    let arrived = false;
+    const opened = mock();
+    await restoreUnsentMessages(
+      draftKey,
+      caller,
+      async () => arrived,
+      ({ threadId }) => opened(threadId),
+      [5, 5, 5],
+    );
+    expect(useChatInputStore.getState().input).toBe("hello there");
+    arrived = true;
+    await Bun.sleep(30);
+    expect(useChatInputStore.getState().input).toBe("");
+    expect(opened.mock.calls).toEqual([[lost.threadId]]);
+    expect(withdrawn).not.toHaveBeenCalled();
+  });
+
+  it("leaves a changed text alone when it arrives, as a message of its own", async () => {
+    const lost = await closedWhileSending("hello there");
+    let arrived = false;
+    const opened = mock();
+    await restoreUnsentMessages(
+      draftKey,
+      caller,
+      async () => arrived,
+      opened,
+      [5, 5, 5],
+    );
+    useChatInputStore.getState().setInput("hello you");
+    arrived = true;
+    await Bun.sleep(30);
+    expect(useChatInputStore.getState().input).toBe("hello you");
+    expect(opened).not.toHaveBeenCalled();
+    const next = identityForSend(draftKey, "hello you", [], true);
+    expect(next.newThreadId).not.toBe(lost.threadId);
+    expect(next.replacesMessageIds).toBeUndefined();
+  });
+
   it("is replaced when it went into one text with another", async () => {
     const first = await closedWhileSending("first");
     saved.set(draftKey, "second");

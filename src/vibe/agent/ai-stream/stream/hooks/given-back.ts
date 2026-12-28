@@ -28,7 +28,7 @@ export interface SendIdentity {
   replacesMessageIds?: string[];
 }
 
-interface Restored extends SendIdentity {
+export interface Restored extends SendIdentity {
   input: string;
   files: readonly File[];
   threadId: string;
@@ -183,20 +183,30 @@ export function keepIdentity(
   });
 }
 
-/** It arrived after all. A text the person has changed since is theirs. */
+/** Whether the composer still holds this text for a message without a fate. */
+export function holdsIdentity(draftKey: string, given: Restored): boolean {
+  return restored.get(draftKey) === given;
+}
+
+/**
+ * It arrived after all: what the composer sends next is a message of its own.
+ * True if its text went away too; one the person has changed since is theirs.
+ */
 export function dropArrivedDraft(
   draftKey: string,
   input: string,
   files: readonly File[],
-): void {
+): boolean {
+  restored.delete(draftKey);
   const now = useChatInputStore.getState();
   if (
-    now.draftKey === draftKey &&
-    isUnchanged({ input, files }, { input: now.input, files: now.attachments })
+    now.draftKey !== draftKey ||
+    !isUnchanged({ input, files }, { input: now.input, files: now.attachments })
   ) {
-    restored.delete(draftKey);
-    now.consumeDraft(draftKey, true);
+    return false;
   }
+  now.consumeDraft(draftKey, true);
+  return true;
 }
 
 type SentMessage = Pick<
