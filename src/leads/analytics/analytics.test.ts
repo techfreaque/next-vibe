@@ -818,6 +818,59 @@ test("sustained fresh identities count as automation only without observed activ
   ]);
 });
 
+test("reports identify a distributed public-page burst across a minute boundary", async () => {
+  const day = "2026-12-31";
+  await pg.query(
+    `INSERT INTO leads (id, created_at, ip_address,
+        user_agent, accept_language, accept_languages, metadata)
+     SELECT ('00000000-0000-4000-8000-' || lpad((24000 + n)::text, 12, '0'))::uuid,
+       $1::date + CASE WHEN n <= 63 THEN interval '59 seconds'
+         WHEN n = 127 THEN interval '10 minutes' ELSE interval '1 minute 2 seconds' END,
+       '2001:db8:' || to_hex(n) || '::1',
+       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/' || (140 + n % 16)
+         || '.0 Safari/537.36', 'en', 'en', '{"browserSession":true}'
+     FROM generate_series(1, 127) n`,
+    [day],
+  );
+  await pg.query(
+    `INSERT INTO growth_journeys (lead_id, first_landing_path, first_touch_at)
+     SELECT id, '/en-GLOBAL/models/fixture-' || (row_number() OVER (ORDER BY id) % 20), created_at
+     FROM leads WHERE created_at::date = $1::date`,
+    [day],
+  );
+  await pg.query(
+    "UPDATE leads SET pass_seen_at = created_at WHERE id = $1",
+    [id(24123)],
+  );
+  await pg.query(
+    "UPDATE growth_journeys SET first_referrer_host = 'search.example' WHERE lead_id = $1",
+    [id(24124)],
+  );
+  await pg.query(
+    "INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)",
+    [id(24125), day],
+  );
+  await pg.query(
+    "UPDATE leads SET last_engagement_at = created_at WHERE id = $1",
+    [id(24126)],
+  );
+
+  const { db } = await import("next-vibe/database");
+  const { sql } = await import("drizzle-orm");
+  const { leadTrafficSql } = await import("./segment-sql");
+  const { rows } = await db.execute<{ id: string; bot_family: string }>(
+    leadTrafficSql(sql`l.id IN (${id(24001)}, ${id(24122)}, ${id(24123)},
+      ${id(24124)}, ${id(24125)}, ${id(24126)}, ${id(24127)})`),
+  );
+  const families = new Map(rows.map((row) => [row.id, row.bot_family]));
+  for (const n of [24001, 24122]) {
+    expect(families.get(id(n))).toBe(BotFamily.AUTOMATION);
+  }
+  for (const n of [24123, 24124, 24125, 24126, 24127]) {
+    expect(families.get(id(n))).toBe(BotFamily.HUMAN);
+  }
+});
+
 test("the shape of a user agent has the family of the agent", async () => {
   const { db } = await import("next-vibe/database");
   const { sql } = await import("drizzle-orm");

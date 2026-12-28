@@ -193,6 +193,59 @@ function parallelDirectArrivals(noLeadChat: SQL): SQL {
     ELSE false END)`;
 }
 
+function directPublicArrival(alias: string): SQL {
+  const journey = sql.raw(alias);
+  return sql`
+    ${journey}.first_landing_path ~ '^/[a-z]{2}-[A-Z]+/(models|story|skill|docs)(/|$)'
+    AND ${journey}.first_referrer_host IS NULL AND ${journey}.first_source IS NULL
+    AND ${journey}.first_medium IS NULL AND ${journey}.first_campaign IS NULL
+    AND ${journey}.first_content IS NULL AND ${journey}.first_term IS NULL
+    AND ${journey}.first_ref_code IS NULL AND ${journey}.first_link_id IS NULL
+    AND ${journey}.user_id IS NULL AND ${journey}.signed_up_at IS NULL
+    AND ${journey}.first_chat_at IS NULL`;
+}
+
+// 2026-12-28: hundreds of direct catalog/editorial arrivals in one minute,
+// from distinct addresses and dozens of browser strings, with no evidence of
+// a returning browser or a first action. Sample overlapping minute buckets
+// so the clock's minute boundary cannot split a short wave. Read the full
+// indexed time range even if the caller is viewing only one lead.
+const distributedArrivalBursts = sql`
+  direct_public_minutes AS MATERIALIZED (
+    SELECT DISTINCT date_trunc('minute', l.created_at + offsets.shift) - offsets.shift AS start_at
+    FROM lead_agents ident JOIN leads l ON l.id = ident.id
+    JOIN growth_journeys j ON j.lead_id = l.id
+    CROSS JOIN (VALUES (interval '0 seconds'), (interval '30 seconds')) offsets(shift)
+    WHERE ${burstCandidates("l")} AND ${directPublicArrival("j")}
+      AND l.last_engagement_at IS NULL AND NOT l.is_bot
+  ), distributed_arrival_bursts AS MATERIALIZED (
+    SELECT minute.start_at
+    FROM direct_public_minutes minute
+    WHERE EXISTS (
+      SELECT 1
+      FROM leads peer JOIN growth_journeys journey ON journey.lead_id = peer.id
+      WHERE peer.created_at >= minute.start_at
+        AND peer.created_at < minute.start_at + interval '1 minute'
+        AND NOT peer.is_bot AND peer.last_engagement_at IS NULL
+        AND ${burstCandidates("peer")} AND ${directPublicArrival("journey")}
+        AND NOT EXISTS (SELECT 1 FROM chat_threads ct WHERE ct.lead_id = peer.id)
+      HAVING count(*) >= 100
+        AND count(DISTINCT peer.ip_address) * 10 >= count(*) * 9
+        AND count(DISTINCT ${leadUserAgentSql("peer")}) >= 8
+        AND count(DISTINCT journey.first_landing_path) >= 16
+    )
+  )`;
+
+function distributedDirectArrivals(noLeadChat: SQL): SQL {
+  return sql`(CASE WHEN ${burstCandidates("l")} AND ${directPublicArrival("j")}
+    AND l.last_engagement_at IS NULL AND ${noLeadChat}
+    THEN EXISTS (
+      SELECT 1 FROM distributed_arrival_bursts burst
+      WHERE l.created_at >= burst.start_at
+        AND l.created_at < burst.start_at + interval '1 minute'
+    ) ELSE false END)`;
+}
+
 /**
  * True when segment filters explicitly request bot/crawler traffic.
  * Reports that hide flagged `leads.is_bot` rows by default honor this opt-in.
@@ -229,12 +282,13 @@ export function leadTrafficSql(leadCondition: SQL): SQL {
     ), agent_families AS MATERIALIZED (
       SELECT ua, family, ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN} AS mac_chrome_agent
       FROM agent_shapes INNER JOIN shape_families USING (shape)
-    ), ${browserIdentityBursts}`;
+    ), ${browserIdentityBursts}, ${distributedArrivalBursts}`;
   const noLeadChat = sql`NOT EXISTS (SELECT 1 FROM chat_threads ct WHERE ct.lead_id = l.id)`;
   const automation = sql`(${chrome131Crawler(noLeadChat)} OR ${browserWithoutLanguage(noLeadChat)} OR ${macChromeCrawler(
     noLeadChat,
     sql`agent_families.mac_chrome_agent IS TRUE`,
-  )} OR ${browserIdentityBurst(noLeadChat)} OR ${parallelDirectArrivals(noLeadChat)})`;
+  )} OR ${browserIdentityBurst(noLeadChat)} OR ${parallelDirectArrivals(noLeadChat)}
+    OR ${distributedDirectArrivals(noLeadChat)})`;
   const family = sql`(CASE
         WHEN l.is_bot AND agent_families.family IS NULL THEN ${BotFamily.OTHER_BOT}
         WHEN agent_families.family <> ${BotFamily.HUMAN} THEN agent_families.family
