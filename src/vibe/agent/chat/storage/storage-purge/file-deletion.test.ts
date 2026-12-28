@@ -19,6 +19,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { drainBackgroundWork } from "next-vibe/core/utils/background-work";
+import { migrationStatements } from "next-vibe/database/migrate/ddl";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -85,7 +86,14 @@ beforeAll(async () => {
     // PGlite has no vector type here; nothing reads the embeddings.
     await pg.exec(looseTable(table).replaceAll(/vector\(\d+\)/g, "text"));
   }
-  await pg.exec(await Bun.file("drizzle/20261228061005_yummy_sentry.sql").text());
+  // One statement per call, as the migration runner does: a concurrent index
+  // build is refused inside the transaction that a whole file runs in.
+  const migration = await Bun.file(
+    "drizzle/20261228061005_yummy_sentry.sql",
+  ).text();
+  for (const statement of migrationStatements(migration)) {
+    await pg.exec(statement);
+  }
   await pg.exec(`
     CREATE TABLE storage_purge_jobs (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -104,7 +112,7 @@ beforeAll(async () => {
     );
   `);
   await addChat(chat, owner);
-});
+}, 60_000);
 
 afterAll(async () => {
   await pg.close();
