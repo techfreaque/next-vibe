@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
         notWritable:
           "Zapisuj pliki w /documents/, na przykład /documents/data/ lub /documents/data/shops.csv.",
         tooLarge:
-          "Plik ma więcej niż {{limit}} MB. Użyj mniejszego wycinka albo linku do przefiltrowanych danych.",
+          "Plik ma więcej niż {{limit}} MB, a większych nie da się tu zapisać. Ten sam adres znów się nie uda: użyj mniejszego wycinka albo linku do przefiltrowanych danych lub pobierz plik samodzielnie z jego adresu.",
         notPublic: "Pobierać można tylko z publicznych adresów http(s).",
         robots:
           "Plik robots.txt tej witryny blokuje automatyczne pobieranie tego pliku. Wybierz publiczne źródło, które zezwala na automatyczny dostęp, albo załącz kopię, którą możesz udostępnić.",

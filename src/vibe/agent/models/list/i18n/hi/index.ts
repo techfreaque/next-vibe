@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     title: "मॉडल",
     titleShort: "AI मॉडल",
     description:
-      "सारे AI मॉडल ब्राउज़ करें। टाइप (टेक्स्ट/इमेज/वीडियो/ऑडियो), कंटेंट लेवल और इंटेलिजेंस से फ़िल्टर करें। वीडियो मॉडल के लिए: supportedDurations में क्लिप की मान्य लंबाई (सेकंड में) होती है, supportedAspectRatios में मान्य रेशियो, supportedFrameImages में मंज़ूर फ़्रेम इनपुट (first_frame = इमेज-टू-वीडियो, last_frame = आख़िरी इमेज की तरफ़ एनिमेट करना), allowedPassthroughParameters में वे अतिरिक्त विकल्प जो मॉडल लेता है (जैसे negative_prompt, cfg_scale), और generateAudio बताता है कि मॉडल वीडियो में ऑडियो बनाता है या नहीं। generate_video कॉल करते समय मॉडल id को model पैरामीटर में दें।",
+      "सारे AI मॉडल ब्राउज़ करें। टाइप (टेक्स्ट/इमेज/वीडियो/ऑडियो), कंटेंट लेवल और इंटेलिजेंस से फ़िल्टर करें। वीडियो मॉडल के लिए: supportedDurations में क्लिप की मान्य लंबाई (सेकंड में) होती है, supportedAspectRatios में मान्य रेशियो, supportedFrameImages में मंज़ूर फ़्रेम इनपुट (first_frame = इमेज-टू-वीडियो, last_frame = आख़िरी इमेज की तरफ़ एनिमेट करना), allowedPassthroughParameters में वे अतिरिक्त विकल्प जो मॉडल लेता है (जैसे negative_prompt, cfg_scale), और generateAudio बताता है कि मॉडल वीडियो में ऑडियो बनाता है या नहीं। generate_video कॉल करते समय मॉडल id को model पैरामीटर में दें। सारे नतीजे एक ही जवाब में आते हैं, अगला पेज नहीं होता।",
     dynamicTitle: "{{count}} मॉडल",
 
     fields: {

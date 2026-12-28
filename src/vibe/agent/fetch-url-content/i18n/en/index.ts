@@ -88,7 +88,7 @@ export const translations = {
         notWritable:
           "Save files under /documents/, for example /documents/data/ or /documents/data/shops.csv.",
         tooLarge:
-          "The file is larger than {{limit}} MB. Use a smaller extract or a filtered download link.",
+          "The file is larger than {{limit}} MB, the most that can be saved here. The same address will fail again: use a smaller extract or a filtered download link, or download the file yourself from its address.",
         notPublic: "Only public http(s) addresses can be downloaded.",
         robots:
           "The site's robots.txt blocks automated downloads of this file. Use a public source that allows automated access, or attach a copy you’re allowed to share.",

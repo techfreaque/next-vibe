@@ -58,6 +58,8 @@ type FieldSchema = NonNullable<JSONSchema7["additionalProperties"]>;
 interface SchemaSummaryOptions {
   compactEnums?: boolean;
   showTextBounds?: boolean;
+  /** Types alone: no number ranges, and a list of over 12 values by its type. */
+  brief?: boolean;
 }
 
 function summarizeObject(
@@ -80,7 +82,7 @@ function summarizeField(
   if (typeof field === "boolean") {
     return field ? "any" : "never";
   }
-  if (field.enum) {
+  if (field.enum && !(options.brief && field.enum.length > 12)) {
     const enumValues = field.enum.map((v) =>
       typeof v === "string" ? v : JSON.stringify(v),
     );
@@ -112,7 +114,7 @@ function summarizeField(
       return `Array<${summarizeField(field.items, depth - 1, options)}>`;
     }
   }
-  if (field.type === "integer" || field.type === "number") {
+  if (!options.brief && (field.type === "integer" || field.type === "number")) {
     // z.int() always carries the safe-integer range; it tells the model nothing.
     const bounds = [
       field.minimum === undefined || field.minimum === Number.MIN_SAFE_INTEGER

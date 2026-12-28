@@ -3,11 +3,8 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { toolsNamedInPrompt } from "next-vibe/platforms/ai/prompt-named-tools";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { loadTools } from "next-vibe/platforms/ai/tools-loader";
-
-import { SUPPORT_TICKETS_ALIAS } from "@/contact/tickets/constants";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
@@ -26,14 +23,11 @@ import {
 } from "../../../cortex/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "../../../describe-image/constants";
 import { FETCH_URL_ALIAS } from "../../../fetch-url-content/constants";
-import { IMAGE_CONCAT_ALIAS } from "../../../image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../../image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { MEDIA_HISTORY_ALIAS } from "../../../media-studio/history/constants";
-import { MODEL_LIST_ALIAS } from "../../../models/list/constants";
 import { ApiProvider } from "../../../models/models";
 import { RUN_CODE_ALIAS } from "../../../run-code/constants";
-import { FAVORITES_LIST_ALIAS } from "../../../skills/favorites/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import { ChatModelId, type ChatModelOption } from "../../models";
 
@@ -48,13 +42,8 @@ interface ToolConfigItem {
 /** Everyday tools the prompt names, for a route that needs flat schemas. */
 const FLAT_SCHEMA_NAMED_TOOLS: readonly string[] = [
   DESCRIBE_IMAGE_ALIAS,
-  FAVORITES_LIST_ALIAS,
   FETCH_URL_ALIAS,
-  IMAGE_CONCAT_ALIAS,
-  IMAGE_CROP_ALIAS,
   IMAGE_GEN_ALIAS,
-  MODEL_LIST_ALIAS,
-  SUPPORT_TICKETS_ALIAS,
 ];
 
 function resolveToolIdToPreferredName(toolId: string): string {
@@ -224,25 +213,6 @@ export class ToolsSetupHandler {
     const needsFlatSchemas =
       modelConfig.apiProvider === ApiProvider.OPENROUTER &&
       modelConfig.id === ChatModelId.MINIMAX_M3_1_FLASH;
-    if (needsFlatSchemas) {
-      // A tool the prompt only names would be left to execute-tool, whose
-      // nested arguments this route loses (see below).
-      const named = toolsNamedInPrompt(
-        `${params.systemPrompt}\n${params.trailingPrompt ?? ""}`,
-      );
-      const visible = new Set(visibleToolIds.map(resolveToolIdToPreferredName));
-      for (const alias of FLAT_SCHEMA_NAMED_TOOLS) {
-        const name = resolveToolIdToPreferredName(alias);
-        if (
-          named.has(name) &&
-          !visible.has(name) &&
-          (activeToolNames === null || activeToolNames.has(name))
-        ) {
-          visibleToolIds.push(alias);
-        }
-      }
-    }
-
     let nativeCandidates: readonly string[] = [];
     if (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED) {
       switch (modelConfig.providerModel) {
@@ -339,6 +309,9 @@ export class ToolsSetupHandler {
       systemPrompt: params.systemPrompt,
       trailingPrompt: params.trailingPrompt,
       nativeToolAliases,
+      nativeNamedTools: needsFlatSchemas
+        ? FLAT_SCHEMA_NAMED_TOOLS.map(resolveToolIdToPreferredName)
+        : [],
       mayCallNamedTool: (name) =>
         !params.deniedToolIds?.has(name) &&
         (activeToolNames === null || activeToolNames.has(name)) &&

@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     title: "Model",
     titleShort: "Model AI",
     description:
-      "Jelajahi semua model AI. Filter berdasarkan jenis (teks/gambar/video/audio), tingkat konten, dan kecerdasan. Untuk model video: supportedDurations mencantumkan durasi klip valid dalam detik, supportedAspectRatios mencantumkan rasio valid, supportedFrameImages menunjukkan input bingkai yang diterima (first_frame = gambar ke video, last_frame = animasi menuju gambar akhir), allowedPassthroughParameters mencantumkan opsi tambahan yang diterima model (mis. negative_prompt, cfg_scale), generateAudio menandakan model menghasilkan audio dalam video. Kirim model id sebagai parameter model saat memanggil generate_video.",
+      "Jelajahi semua model AI. Filter berdasarkan jenis (teks/gambar/video/audio), tingkat konten, dan kecerdasan. Untuk model video: supportedDurations mencantumkan durasi klip valid dalam detik, supportedAspectRatios mencantumkan rasio valid, supportedFrameImages menunjukkan input bingkai yang diterima (first_frame = gambar ke video, last_frame = animasi menuju gambar akhir), allowedPassthroughParameters mencantumkan opsi tambahan yang diterima model (mis. negative_prompt, cfg_scale), generateAudio menandakan model menghasilkan audio dalam video. Kirim model id sebagai parameter model saat memanggil generate_video. Semua hasil ada dalam satu jawaban, tanpa halaman berikutnya.",
     dynamicTitle: "{{count}} model",
 
     fields: {

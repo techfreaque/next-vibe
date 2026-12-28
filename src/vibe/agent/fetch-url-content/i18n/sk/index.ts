@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
         notWritable:
           "Ukladaj súbory do /documents/, napríklad /documents/data/ alebo /documents/data/shops.csv.",
         tooLarge:
-          "Súbor má viac ako {{limit}} MB. Použi menší výrez alebo filtrovaný odkaz na stiahnutie.",
+          "Súbor má viac ako {{limit}} MB, väčší sa sem uložiť nedá. Rovnaká adresa zlyhá znova: použi menší výrez alebo filtrovaný odkaz na stiahnutie, prípadne si súbor stiahni priamo z jeho adresy.",
         notPublic: "Sťahovať sa dá len z verejných adries http(s).",
         robots:
           "Súbor robots.txt tejto stránky blokuje automatické sťahovanie tohto súboru. Použi verejný zdroj, ktorý povoľuje automatický prístup, alebo prilož kópiu, ktorú smieš zdieľať.",

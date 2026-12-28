@@ -198,6 +198,45 @@ it("preserves the robots refusal as a separate saveTo failure class", async () =
   }
 });
 
+it("names a file over the size limit as such and says that a repeat fails", async () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const callId = `call_${crypto.randomUUID()}`;
+  const bytes = 60 * 1024 * 1024;
+  const result = await FetchUrlSaveRepository.saveToFile({
+    url: "https://example.org/data/all.csv",
+    saveTo: "/documents/",
+    user: createCliBypassUser(),
+    locale: defaultLocale,
+    logger: createEndpointLogger(false, defaultLocale),
+    t,
+    platform: Platform.NEXT_API,
+    toolExecutionContext: incognitoCall(callId),
+    fetchImpl: Object.assign(
+      async (input: Parameters<typeof fetch>[0]) =>
+        String(input instanceof Request ? input.url : input).endsWith(
+          "/robots.txt",
+        )
+          ? new Response("User-agent: *\nAllow: /")
+          : new Response("a", {
+              headers: {
+                "content-type": "text/csv",
+                "content-length": String(bytes),
+              },
+            }),
+      { preconnect: globalThis.fetch.preconnect },
+    ),
+  });
+  takeFetchUrlTurnTiming(callId);
+  expect(result.success).toBe(false);
+  if (!result.success) {
+    expect(result.message).toContain("50 MB");
+    expect(httpFailureSource(result)).toMatchObject({
+      denialCode: "fetch-file-too-large",
+      evidence: { bytes },
+    });
+  }
+});
+
 it("keeps a robots reset distinct from a policy denial and never starts a download", async () => {
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const callId = `call_${crypto.randomUUID()}`;

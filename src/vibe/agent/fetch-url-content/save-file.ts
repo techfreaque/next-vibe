@@ -186,7 +186,10 @@ function safeName(name: string): string {
  * another part of Cortex ("/threads/x") or of a computer ("~/x", "C:/x")
  * stays and is refused.
  */
-export function underDocuments(saveTo: string, locale: CountryLanguage): string {
+export function underDocuments(
+  saveTo: string,
+  locale: CountryLanguage,
+): string {
   const target = saveTo.trim();
   const path = normalizeToCanonicalPath(normalizePath(target), locale);
   const root = `/${path.split("/")[1] ?? ""}`;
@@ -338,7 +341,9 @@ export class FetchUrlSaveRepository {
       toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO;
 
     // Validate the destination before downloading anything.
-    const saveTo = incognito ? askedSaveTo : underDocuments(askedSaveTo, locale);
+    const saveTo = incognito
+      ? askedSaveTo
+      : underDocuments(askedSaveTo, locale);
     if (!incognito) {
       const canonical = normalizeToCanonicalPath(
         normalizePath(saveTo.trim()),
@@ -461,12 +466,18 @@ export class FetchUrlSaveRepository {
       return policyRefusal();
     } else if (direct.evidence.outcome === "too-large") {
       recordLanes();
-      return fail({
-        message: t("get.errors.saveTo.tooLarge", {
-          limit: Math.round(DIRECT_FILE_MAX_BYTES / (1024 * 1024)),
+      // Its own cause in the log: the arguments were fine (prod qTlIwd6k).
+      return withRouteFailureSource(
+        fail({
+          message: t("get.errors.saveTo.tooLarge", {
+            limit: Math.round(DIRECT_FILE_MAX_BYTES / (1024 * 1024)),
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
         }),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+        "handler-result",
+        "fetch-file-too-large",
+        { bytes: direct.evidence.bodyBytes ?? null },
+      );
     } else if (direct.evidence.outcome === "ssrf-refused") {
       recordLanes();
       return fail({

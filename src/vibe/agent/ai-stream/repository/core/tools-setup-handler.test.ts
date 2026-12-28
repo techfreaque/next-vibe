@@ -190,33 +190,53 @@ it("shows the fields of the tools the prompt names and this turn may call", asyn
     ).systemPrompt.slice(systemPrompt.length);
 
   const full = await catalog({});
-  expect(full).toContain("\nfetch-url { url: string, query?: string");
-  expect(full).toContain("\nconcat_image { imageUrls: Array<string>");
-  expect(full).toContain("\ngenerate_image { prompt: string");
-  // A long form stays with tool-help.
-  expect(full).not.toContain("\nskill-create {");
+  expect(full).toContain("\nfetch-url(url: string, query?: string");
+  expect(full).toContain("\nconcat_image(imageUrls: Array<string>");
+  expect(full).toContain("\ngenerate_image(prompt: string");
+  // Only tools models kept calling wrongly are worth the text.
+  expect(full).not.toContain("\nskill-create(");
   // Not a tool, and a tool this account cannot use.
-  expect(full).not.toContain("\ntitle {");
+  expect(full).not.toContain("\ntitle(");
   expect(full).not.toContain("ops-deploy");
 
   expect(
     await catalog({ deniedToolIds: new Set(["generate_image"]) }),
-  ).not.toContain("\ngenerate_image {");
+  ).not.toContain("\ngenerate_image(");
+  // A guest reads no line of a tool that needs an account.
+  const saving = "Save it with `cortex-save-media`.";
+  expect(await catalog({ systemPrompt: saving })).toContain(
+    "\ncortex-save-media(source: string",
+  );
+  expect(
+    await catalog({
+      systemPrompt: saving,
+      rootFolderId: DefaultFolderId.INCOGNITO,
+      user: {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserRole.PUBLIC],
+      },
+    }),
+  ).not.toContain("cortex-save-media");
   const limited = await catalog({
     availableTools: [{ toolId: "fetch-url" }],
   });
-  expect(limited).toContain("\nfetch-url {");
-  expect(limited).not.toContain("\nconcat_image {");
+  expect(limited).toContain("\nfetch-url(");
+  expect(limited).not.toContain("\nconcat_image(");
 });
 
-it("answers an empty call to a tool only the prompt names with its fields", async () => {
-  const call = async (systemPrompt: string): Promise<boolean | undefined> => {
+it("answers an empty call with the fields of any tool this turn may run", async () => {
+  const call = async (
+    systemPrompt: string,
+    change: Partial<Setup> = {},
+  ): Promise<boolean | undefined> => {
     const { tools } = await ToolsSetupHandler.setupStreamingTools({
       ...setup,
       modelConfig: getChatModelById(ChatModelId.QWEN_3_7_FLASH),
       pinnedTools: [{ toolId: "tool-help" }],
       systemPrompt,
       toolExecutionContext: rootlessToolExecutionContext(),
+      ...change,
     });
     const checked = await asSchema(
       tools?.["execute-tool"]?.inputSchema,
@@ -224,7 +244,10 @@ it("answers an empty call to a tool only the prompt names with its fields", asyn
     return checked?.success;
   };
   expect(await call("Pictures: `generate_image`.")).toBe(true);
-  expect(await call("Fixture")).toBe(false);
+  expect(await call("Fixture")).toBe(true);
+  expect(
+    await call("Fixture", { deniedToolIds: new Set(["generate_image"]) }),
+  ).toBe(false);
 });
 
 it("recognises a tool the changing part of the prompt names, without listing it", async () => {
@@ -260,4 +283,29 @@ it("gives MiniMax the everyday tools its prompt names with their own schemas", a
       deniedToolIds: new Set(["generate_image"]),
     }),
   ).not.toContain("generate_image");
+});
+
+it("adds no second schema of a named tool for a model that reads its line", async () => {
+  const { tools, systemPrompt } = await ToolsSetupHandler.setupStreamingTools({
+    ...setup,
+    modelConfig: {
+      ...setup.modelConfig,
+      apiProvider: ApiProvider.NANO_GPT,
+      id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+    },
+    systemPrompt: "Use `generate_image`.",
+  });
+  expect(Object.keys(tools ?? {})).toEqual(["execute-tool"]);
+  expect(systemPrompt).toContain("\ngenerate_image(prompt: string");
+});
+
+it("shows that ai-run needs a skill or a favorite", async () => {
+  const { systemPrompt } = await ToolsSetupHandler.setupStreamingTools({
+    ...setup,
+    modelConfig: getChatModelById(ChatModelId.QWEN_3_7_FLASH),
+    pinnedTools: [{ toolId: "ai-run" }],
+  });
+  expect(systemPrompt).toContain(
+    "input: { skill: string (or favoriteId: string in its place), prompt: string",
+  );
 });

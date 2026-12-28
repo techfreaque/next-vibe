@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
         notWritable:
           "Enregistrez les fichiers sous /documents/, par exemple /documents/data/ ou /documents/data/shops.csv.",
         tooLarge:
-          "Le fichier dépasse {{limit}} Mo. Prenez un extrait plus petit ou un lien de téléchargement filtré.",
+          "Le fichier dépasse {{limit}} Mo, le maximum enregistrable ici. La même adresse échouera encore : prenez un extrait plus petit ou un lien de téléchargement filtré, ou téléchargez vous-même le fichier depuis son adresse.",
         notPublic:
           "Seules les adresses http(s) publiques peuvent être téléchargées.",
         robots:

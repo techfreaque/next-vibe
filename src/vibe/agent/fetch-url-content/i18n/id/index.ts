@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
         notWritable:
           "Simpan file di /documents/, misalnya /documents/data/ atau /documents/data/shops.csv.",
         tooLarge:
-          "File lebih besar dari {{limit}} MB. Gunakan potongan yang lebih kecil atau tautan unduhan yang sudah difilter.",
+          "File lebih besar dari {{limit}} MB, batas yang bisa disimpan di sini. Alamat yang sama akan gagal lagi: gunakan potongan yang lebih kecil atau tautan unduhan yang sudah difilter, atau unduh sendiri file itu dari alamatnya.",
         notPublic: "Hanya alamat http(s) publik yang bisa diunduh.",
         robots:
           "File robots.txt situs ini memblokir pengunduhan otomatis untuk file ini. Gunakan sumber publik yang mengizinkan akses otomatis, atau lampirkan salinan yang boleh Anda bagikan.",

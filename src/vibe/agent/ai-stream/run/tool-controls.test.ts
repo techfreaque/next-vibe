@@ -424,6 +424,8 @@ describe("ai-run tool loading and execution enforcement", () => {
         expect(restricted.data.systemPrompt).toMatch(/^fetch-url-content\s/m);
         expect(restricted.data.systemPrompt).not.toMatch(/^web-search\s/m);
         expect(restricted.data.systemPrompt).not.toMatch(/^ai-run\s/m);
+        // No short field line, `name(field: type)`, for a tool it may not call.
+        expect(restricted.data.systemPrompt).not.toMatch(/^[\w-]+\(/m);
         expect(restricted.data.activeToolNames).toEqual(
           new Set([
             "web-search",

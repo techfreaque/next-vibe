@@ -161,10 +161,7 @@ import {
   withoutAbsentFiles,
   withoutEmptyUnknownFields,
 } from "./chat-arguments";
-import {
-  NAMED_TOOL_FIELDS_MAX_CHARS,
-  toolsNamedInPrompt,
-} from "./prompt-named-tools";
+import { namedToolLine, toolsNamedInPrompt } from "./prompt-named-tools";
 import {
   cortexEditInputExample,
   cortexWriteInputExample,
@@ -344,7 +341,9 @@ function targetInNameField(
   input: Record<string, WidgetData>,
   user: JwtPayloadType,
 ): { toolName: string; input: Record<string, WidgetData> } | undefined {
-  const key = ["name", "tool"].find((field) => typeof input[field] === "string");
+  const key = ["name", "tool"].find(
+    (field) => typeof input[field] === "string",
+  );
   const name = key === undefined ? undefined : input[key];
   if (key === undefined || typeof name !== "string") {
     return undefined;
@@ -420,20 +419,22 @@ const LOOKUPS_PER_TARGET = 2;
  * asks what the tool takes: glm-5.3 opens a job with such calls to several
  * tools within milliseconds (prod lx3yVHS6 and 66Xrw0M_, 330 calls to
  * 2026-12-27). It is answered with the tool's schema instead of a refusal the
- * next call had to guess from. Nothing of the named tool runs.
+ * next call had to guess from. Nothing of the named tool runs. It holds for
+ * every tool the caller may use: thread-messages and newsletter-subscribe were
+ * called this way without standing in the prompt.
  */
 function asSchemaLookup(
-  target: string,
+  target: CreateApiEndpointAny,
   offered: readonly CreateApiEndpointAny[],
   context: ToolExecutionContext,
+  mayCall: (preferredName: string) => boolean,
 ): Record<string, WidgetData> | undefined {
-  const name = getPreferredName(target.trim());
-  const names = new Set(offered.map(getPreferredToolName));
+  const name = getPreferredToolName(target);
   if (
     name === TOOL_HELP_ALIAS ||
     name === EXECUTE_TOOL_ALIAS ||
-    !names.has(name) ||
-    !names.has(TOOL_HELP_ALIAS)
+    !mayCall(name) ||
+    !offered.some((item) => getPreferredToolName(item) === TOOL_HELP_ALIAS)
   ) {
     return undefined;
   }
@@ -475,6 +476,8 @@ export function createToolFromEndpoint(
      * to generate_image is a question about its fields either way.
      */
     offeredTargets?: readonly CreateApiEndpointAny[];
+    /** Whether this turn may run a tool; offered targets alone if left out. */
+    mayCallTool?: (preferredName: string) => boolean;
   },
 ): CoreTool {
   const translation = endpoint.scopedTranslation.scopedT(context.locale);
@@ -644,6 +647,10 @@ export function createToolFromEndpoint(
     toolName === EXECUTE_TOOL_ALIAS && !context.routeModelArgs
       ? (context.offeredTargets ?? [])
       : [];
+  const mayCallTool =
+    context.mayCallTool ??
+    ((name: string): boolean =>
+      offeredTargets.some((item) => getPreferredToolName(item) === name));
   /** The local tool a call reaches, with its fields; null when relayed. */
   const localCall = async (
     args: Record<string, WidgetData>,
@@ -719,12 +726,21 @@ export function createToolFromEndpoint(
         toolName === EXECUTE_TOOL_ALIAS && normalized["toolName"] === undefined
           ? nestedTargetName(normalized)
           : undefined;
-      const lookup =
+      const probed =
         nested !== undefined &&
+        offeredTargets.length > 0 &&
         normalized["input"] &&
         Object.keys(normalized["input"]).length === 1
-          ? asSchemaLookup(nested, offeredTargets, context.toolExecutionContext)
-          : undefined;
+          ? await getAccessibleModelTarget(nested.trim(), context.user)
+          : null;
+      const lookup = probed
+        ? asSchemaLookup(
+            probed,
+            offeredTargets,
+            context.toolExecutionContext,
+            mayCallTool,
+          )
+        : undefined;
       if (lookup) {
         return lookup;
       }
@@ -747,9 +763,10 @@ export function createToolFromEndpoint(
         .required?.length ?? 0) > 0
     ) {
       const lookup = asSchemaLookup(
-        getPreferredToolName(call.target),
+        call.target,
         offeredTargets,
         context.toolExecutionContext,
+        mayCallTool,
       );
       if (lookup) {
         return lookup;
@@ -2413,17 +2430,13 @@ function buildSchemaSummary(
   endpoint: CreateApiEndpointAny,
   userRoles: ReturnType<typeof filterUserPermissionRoles>,
   unavailableModelIds: ReadonlySet<string>,
-  compactEnums = false,
 ): string {
   try {
     const zodSchema = generateInputSchema(endpoint, userRoles);
     const jsonSchemaObj = toolInputToJsonSchema(zodSchema);
     // Model / voice ids no configured provider can serve are not offered.
     dropEnumValues(jsonSchemaObj, unavailableModelIds);
-    return toolSchemaSummary(jsonSchemaObj, {
-      showTextBounds: true,
-      compactEnums,
-    });
+    return toolSchemaSummary(jsonSchemaObj, { showTextBounds: true });
   } catch {
     return "{}";
   }
@@ -2496,14 +2509,6 @@ function withoutRepeatedNotes(
     .join(" ");
 }
 
-/** A tool the prompt names that is not in the catalog. */
-interface NamedToolEntry {
-  preferredName: string;
-  /** As the prompt writes it. */
-  name: string;
-  schemaSummary: string;
-}
-
 /**
  * Build a tool catalog string for injection into the system prompt.
  * The AI uses this to know which tools are available and what inputs they expect.
@@ -2528,7 +2533,7 @@ function buildToolCatalog(
     description: string;
     credits: number;
   }>,
-  namedEntries: readonly NamedToolEntry[],
+  namedToolLines: readonly string[],
   callbackModes: readonly CallbackModeValue[],
   selectedVideoModel: VideoGenModelOption | undefined,
   selectedImageModelId: ImageGenModelId | undefined,
@@ -2540,7 +2545,7 @@ function buildToolCatalog(
       ? callbackModes
       : callbackModes.filter((mode) => mode !== CallbackMode.WAIT);
   const supportsCallbacks = catalogCallbackModes.length > 0;
-  const canDiscoverImageTool = [...localEntries, ...namedEntries].some(
+  const canDiscoverImageTool = localEntries.some(
     ({ preferredName }) =>
       preferredName === IMAGE_GEN_ALIAS || preferredName === TOOL_HELP_ALIAS,
   );
@@ -2561,7 +2566,7 @@ function buildToolCatalog(
       : []),
     `${hasNativeTools ? "Call the remaining tools" : "Call tools in the catalog"} with execute-tool. Set toolName to the catalog entry and put values for its declared fields inside input.`,
     "Send tool arguments as one complete JSON object with quoted field names.",
-    ...([...localEntries, ...namedEntries].some(
+    ...(localEntries.some(
       ({ preferredName }) =>
         chatMediaFields(preferredName).length > 0 ||
         preferredName === CORTEX_SAVE_MEDIA_ALIAS,
@@ -2596,8 +2601,17 @@ function buildToolCatalog(
       e.preferredName === AI_RUN_ALIAS
         ? ` ${AI_RUN_MODEL_SOURCE_HINT} ${AI_RUN_SKILL_REFERENCE_HINT} ${AI_RUN_SESSION_NAME_HINT} ${AI_RUN_FRESH_SESSION_HINT}`
         : "";
+    // Optional on their own, but one of the two is needed: glm-5.3 read the
+    // question marks and sent neither (prod 8RB0OdA0).
+    const fields =
+      e.preferredName === AI_RUN_ALIAS
+        ? e.schemaSummary.replace(
+            "favoriteId?: string, skill?: string",
+            "skill: string (or favoriteId: string in its place)",
+          )
+        : e.schemaSummary;
     lines.push(
-      `${e.preferredName}${native}${confirm} — ${withoutRepeatedNotes(e.description, statedNotes)}${sourceHint} | input: ${e.schemaSummary}${credits}`,
+      `${e.preferredName}${native}${confirm} — ${withoutRepeatedNotes(e.description, statedNotes)}${sourceHint} | input: ${fields}${credits}`,
     );
     if (e.preferredName === TOOL_HELP_ALIAS) {
       lines.push(
@@ -2879,13 +2893,11 @@ function buildToolCatalog(
       }
     }
   }
-  if (namedEntries.length > 0) {
+  if (namedToolLines.length > 0) {
     lines.push(
       "",
-      "These tools are named above and can be called with execute-tool right away. Their fields go directly inside input. A field with ? is optional: leave it out unless you need it.",
-      ...namedEntries.map(
-        ({ name, schemaSummary }) => `${name} ${schemaSummary}`,
-      ),
+      "Also callable now, fields inside input (? = optional, leave out if not needed):",
+      ...namedToolLines,
     );
   }
   if (remoteEntries.length > 0) {
@@ -2910,6 +2922,8 @@ function buildToolCatalog(
 export async function loadTools(params: {
   requestedTools: string[] | null | undefined;
   nativeToolAliases?: readonly string[];
+  /** Tools offered with their own schema when the prompt names them. */
+  nativeNamedTools?: readonly string[];
   /**
    * Lists the fields of the tools the system prompt names and this turn may
    * call. Left out: the catalog holds the requested tools only.
@@ -3125,7 +3139,7 @@ export async function loadTools(params: {
 
     // ── Tools the prompt names — their fields only ────────────────────────────
     stage = "named-tool-fields";
-    const namedToolEntries: NamedToolEntry[] = [];
+    const namedToolLines: string[] = [];
     const namedEndpoints: CreateApiEndpointAny[] = [];
     if (params.mayCallNamedTool) {
       let sliceStartedAt = performance.now();
@@ -3157,14 +3171,36 @@ export async function loadTools(params: {
         if (!listed.has(preferredName)) {
           continue;
         }
-        const schemaSummary = buildSchemaSummary(
-          endpoint,
-          permissionRoles,
-          unavailableModelIds,
-          true,
+        if (params.nativeNamedTools?.includes(preferredName)) {
+          // Its own schema says everything: no line in the catalog.
+          const requiresConfirmation =
+            params.toolConfirmationConfig?.get(preferredName) ??
+            params.toolConfirmationConfig?.get(endpointToToolName(endpoint)) ??
+            endpoint.requiresConfirmation ??
+            false;
+          toolsMeta.set(preferredName, {
+            requiresConfirmation,
+            credits: endpoint.credits ?? 0,
+            label: endpoint.scopedTranslation
+              .scopedT(params.locale)
+              .t(endpoint.title),
+          });
+          nativeTools[preferredName] = createToolFromEndpoint(endpoint, {
+            user: params.user,
+            locale: params.locale,
+            logger: params.logger,
+            toolExecutionContext: params.toolExecutionContext,
+            requiresConfirmation,
+          });
+          continue;
+        }
+        const line = namedToolLine(
+          preferredName,
+          name,
+          toolInputToJsonSchema(generateInputSchema(endpoint, permissionRoles)),
         );
-        if (schemaSummary.length <= NAMED_TOOL_FIELDS_MAX_CHARS) {
-          namedToolEntries.push({ preferredName, name, schemaSummary });
+        if (line) {
+          namedToolLines.push(line);
         }
       }
     }
@@ -3291,6 +3327,7 @@ export async function loadTools(params: {
       requiresConfirmation: false,
       routeModelArgs: params.routeModelArgs,
       offeredTargets: [...enabledEndpoints, ...namedEndpoints],
+      mayCallTool: params.mayCallNamedTool,
     });
 
     const tools: ToolSet = {
@@ -3324,7 +3361,7 @@ export async function loadTools(params: {
     const catalogText = buildToolCatalog(
       localCatalogEntries,
       remoteCatalogEntries,
-      namedToolEntries,
+      namedToolLines,
       toolCallbackModes(executeToolSchema),
       selectedVideoModel,
       selectedImageModel ??

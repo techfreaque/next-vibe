@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
         notWritable:
           "Salva i file sotto /documents/, per esempio /documents/data/ o /documents/data/shops.csv.",
         tooLarge:
-          "Il file supera {{limit}} MB. Usa un estratto più piccolo o un link di download filtrato.",
+          "Il file supera {{limit}} MB, il massimo che si può salvare qui. Lo stesso indirizzo fallirà di nuovo: usa un estratto più piccolo o un link di download filtrato, oppure scarica tu il file dal suo indirizzo.",
         notPublic: "Si possono scaricare solo indirizzi http(s) pubblici.",
         robots:
           "Il file robots.txt del sito blocca il download automatico di questo file. Usa una fonte pubblica che consenta l’accesso automatizzato oppure allega una copia che puoi condividere.",
