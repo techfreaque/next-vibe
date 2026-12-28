@@ -118,6 +118,8 @@ export const translations: typeof enTranslations = {
       delete: "हटाएँ",
       noChatsFound: "कोई थ्रेड नहीं मिला",
       noResults: "कोई मिलता-जुलता थ्रेड नहीं",
+      searchThreads: "चैट खोजें",
+      closeSearch: "खोज बंद करें",
       searchPlaceholder: "सर्च करें...",
       privateChats: "प्राइवेट थ्रेड",
       sharedChats: "शेयर्ड थ्रेड",

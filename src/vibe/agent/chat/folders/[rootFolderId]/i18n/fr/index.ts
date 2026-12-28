@@ -120,6 +120,8 @@ export const translations: typeof enTranslations = {
       delete: "Supprimer",
       noChatsFound: "Aucun fil trouvé",
       noResults: "Aucun fil correspondant",
+      searchThreads: "Rechercher des conversations",
+      closeSearch: "Fermer la recherche",
       searchPlaceholder: "Rechercher...",
       privateChats: "Fils privés",
       sharedChats: "Fils partagés",

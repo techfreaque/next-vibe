@@ -48,17 +48,26 @@ export class FolderContentsRepositoryClient {
     try {
       const rootFolderId = urlPathParams.rootFolderId;
       const subFolderId = data.subFolderId ?? null;
+      const matchingIds = data.threadIds?.length
+        ? new Set(data.threadIds)
+        : null;
 
       // Fetch folders at this level
-      const allFolders = await getFoldersForRoot(rootFolderId, logger);
+      const allFolders = matchingIds
+        ? []
+        : await getFoldersForRoot(rootFolderId, logger);
       const levelFolders = includeNested
         ? allFolders
         : allFolders.filter((f) => (f.parentId ?? null) === subFolderId);
 
       // Fetch threads at this level
-      const threads = includeNested
-        ? await getThreadsForRoot(rootFolderId, logger)
-        : await getThreadsForFolder(rootFolderId, subFolderId, logger);
+      const allThreads =
+        includeNested || matchingIds
+          ? await getThreadsForRoot(rootFolderId, logger)
+          : await getThreadsForFolder(rootFolderId, subFolderId, logger);
+      const threads = matchingIds
+        ? allThreads.filter((thread) => matchingIds.has(thread.id))
+        : allThreads;
 
       logger.debug("Client: incognito folder contents", {
         folders: levelFolders.length,

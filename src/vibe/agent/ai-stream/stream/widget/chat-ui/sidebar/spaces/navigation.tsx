@@ -10,7 +10,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
-import { type JSX, useState } from "react";
+import { createContext, type JSX, useState } from "react";
 
 import { DEFAULT_FOLDER_CONFIGS } from "../../../../../../chat/config";
 import { NEW_MESSAGE_ID } from "../../../../../../chat/enum";
@@ -19,7 +19,7 @@ import { FolderAccessModal } from "../../../../../../chat/folders/[rootFolderId]
 import { useChatNavigationStore } from "../../../../../../chat/hooks/use-chat-navigation-store";
 import { getFolderTourAttr, TOUR_DATA_ATTRS } from "../../data-attrs";
 import { scopedTranslation } from "./i18n";
-import { spaceTone } from "./palette";
+import { SIDEBAR_CONTROL_GAP, SIDEBAR_TILE, spaceTone } from "./palette";
 import { spaceEntries, type SpaceEntry } from "./roots";
 
 /** One-line hint under a switcher when a guest sees locked spaces. */
@@ -102,6 +102,8 @@ function useSpaces(locale: CountryLanguage, user: JwtPayloadType): SpacesState {
   };
 }
 
+export const SidebarSpacesContext = createContext(false);
+
 export function SegmentSpaces({
   locale,
   user,
@@ -126,7 +128,7 @@ export function SegmentSpaces({
       aria-label={scopedTranslation.scopedT(locale).t("locations")}
       data-tour={TOUR_DATA_ATTRS.ROOT_FOLDERS}
     >
-      <Span className="grid grid-cols-6 gap-1">
+      <Span className={cn("grid grid-cols-6", SIDEBAR_CONTROL_GAP)}>
         {spaces.entries.map((entry) => {
           const selected = entry.id === spaces.active;
           const entryTone = spaceTone(entry.id);
@@ -143,10 +145,11 @@ export function SegmentSpaces({
               onClick={() => spaces.select(entry)}
               className={cn(
                 span,
-                "relative min-w-0 flex-col gap-0.5 rounded-lg border px-1 py-1.5 text-[11px] font-medium leading-tight",
+                "relative min-w-0 flex-col gap-0.5 px-1 py-1.5 text-[11px] font-medium leading-tight",
+                SIDEBAR_TILE,
                 selected
                   ? cn(entryTone.tint, "border-transparent")
-                  : "border-border/60 text-muted-foreground hover:bg-accent",
+                  : "text-muted-foreground hover:bg-accent",
                 entry.locked && !selected && "border-dashed opacity-70",
               )}
             >

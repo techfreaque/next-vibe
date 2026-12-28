@@ -441,6 +441,7 @@ const oxlint: CheckConfig["oxlint"] = {
             "error",
             restrictedSyntaxOptions,
           ],
+          "oxlint-plugin-restricted/no-tooltip-title": "error",
           "oxlint-plugin-restricted/no-raw-fetch": [
             "error",
             restrictedSyntaxOptions,

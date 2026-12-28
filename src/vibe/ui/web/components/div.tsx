@@ -147,6 +147,7 @@ export type DivProps = {
   dangerouslySetInnerHTML?: { __html: string };
   tabIndex?: number;
   onKeyDown?: (e: DivKeyboardEvent) => void;
+  onFocusLeave?: () => void;
   "data-tour"?: string;
 } & StyleType;
 
@@ -175,6 +176,7 @@ export const Div = React.forwardRef<DivRefObject, DivProps>(
       dangerouslySetInnerHTML,
       tabIndex,
       onKeyDown,
+      onFocusLeave,
       ...rest
     },
     ref,
@@ -216,6 +218,14 @@ export const Div = React.forwardRef<DivRefObject, DivProps>(
         dangerouslySetInnerHTML={dangerouslySetInnerHTML}
         tabIndex={tabIndex}
         onKeyDown={onKeyDown}
+        onBlur={
+          onFocusLeave &&
+          ((event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              onFocusLeave();
+            }
+          })
+        }
         {...rest}
       >
         {children}

@@ -20,6 +20,7 @@ export const TOUR_DATA_ATTRS = {
   SHARED_FOLDER: "shared-folder",
   BACKGROUND_FOLDER: "background-folder",
   REMOTE_FOLDER: "remote-folder",
+  SIDEBAR_ACTIONS: "sidebar-actions",
   NEW_CHAT_BUTTON: "new-chat-button",
   SIDEBAR_LOGIN: "sidebar-login",
   SUBSCRIPTION_BUTTON: "subscription-button",

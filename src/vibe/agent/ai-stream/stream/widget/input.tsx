@@ -655,7 +655,6 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     s.pendingSubmissions.has(draftKey),
   );
 
-
   // Background tasks for this thread (wakeUp tasks still pending/running)
   // Only these two fields: the input must not render for every piece of a
   // streaming answer. The messages view reads the thread itself.
@@ -842,20 +841,22 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
       {/* Send refused for lack of credits (402): the way forward, not an error */}
       {!retiredModel &&
         (creditRefusal || (outOfCredits && !creditCardInChat)) && (
-        <OutOfCreditsCard
-          locale={locale}
-          isGuest={user.isPublic}
-          reason={typeof creditRefusal === "string" ? creditRefusal : undefined}
-          variant="composer"
-          allowance={creditRefusal ? creditRefusalAllowance : undefined}
-          balance={messageOps.creditsTotal}
-          currentModelId={selectedModel ?? undefined}
-          onDismiss={
-            outOfCredits ? undefined : (): void => setCreditRefusal(false)
-          }
-          className="mb-2 @sm:mb-3"
-        />
-      )}
+          <OutOfCreditsCard
+            locale={locale}
+            isGuest={user.isPublic}
+            reason={
+              typeof creditRefusal === "string" ? creditRefusal : undefined
+            }
+            variant="composer"
+            allowance={creditRefusal ? creditRefusalAllowance : undefined}
+            balance={messageOps.creditsTotal}
+            currentModelId={selectedModel ?? undefined}
+            onDismiss={
+              outOfCredits ? undefined : (): void => setCreditRefusal(false)
+            }
+            className="mb-2 @sm:mb-3"
+          />
+        )}
 
       {guestNeedsAccount && (
         <SignInToPostCard locale={locale} className="mb-2 @sm:mb-3" />
@@ -1223,7 +1224,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                         "bg-success hover:bg-success/90",
                       voiceUnconfigured && "opacity-50 cursor-not-allowed",
                     )}
-                    title={t("voiceMode.callMode")}
+                    aria-label={t("voiceMode.callMode")}
                     data-tour={TOUR_DATA_ATTRS.CALL_MODE_BUTTON}
                   >
                     <Phone className="h-4 w-4" />
@@ -1267,7 +1268,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                       "h-8 w-8 @sm:h-9 @sm:w-9",
                       voiceUnconfigured && "opacity-50 cursor-not-allowed",
                     )}
-                    title={t("voiceMode.tapToRecord")}
+                    aria-label={t("voiceMode.tapToRecord")}
                     data-tour={TOUR_DATA_ATTRS.SPEECH_INPUT}
                   >
                     <Mic className="h-4 w-4" />
@@ -1309,7 +1310,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                     onClick={isAborting ? undefined : stopGeneration}
                     disabled={isAborting}
                     className="h-8 w-8 @sm:h-9 @sm:w-9"
-                    title={
+                    aria-label={
                       isAborting
                         ? t("actions.cancellingGeneration")
                         : t("actions.stopGeneration")
@@ -1348,7 +1349,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                   }
                   onClick={handleSmartSend}
                   className="h-8 w-8 @sm:h-9 @sm:w-9"
-                  title={t("actions.sendMessage")}
+                  aria-label={t("actions.sendMessage")}
                 >
                   <Send className="h-4 w-4" />
                 </Button>

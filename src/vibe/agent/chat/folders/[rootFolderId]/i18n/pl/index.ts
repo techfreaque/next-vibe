@@ -120,6 +120,8 @@ export const translations: typeof enTranslations = {
       delete: "Usuń",
       noChatsFound: "Nie znaleziono wątków",
       noResults: "Brak pasujących wątków",
+      searchThreads: "Szukaj rozmów",
+      closeSearch: "Zamknij wyszukiwanie",
       searchPlaceholder: "Szukaj...",
       privateChats: "Prywatne czaty",
       sharedChats: "Udostępnione czaty",

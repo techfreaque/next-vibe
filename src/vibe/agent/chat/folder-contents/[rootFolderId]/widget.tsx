@@ -1833,7 +1833,7 @@ function ItemSection({
           {label}
         </Span>
       )}
-      <Div className="flex flex-col gap-0.5 pl-2">
+      <Div className="flex flex-col gap-0.5">
         {visible.map((item) => {
           if (item.type === "folder") {
             return (

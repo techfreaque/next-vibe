@@ -120,6 +120,8 @@ export const translations: typeof enTranslations = {
       delete: "Elimina",
       noChatsFound: "Nessun thread trovato",
       noResults: "Nessun thread corrispondente",
+      searchThreads: "Cerca conversazioni",
+      closeSearch: "Chiudi la ricerca",
       searchPlaceholder: "Cerca...",
       privateChats: "Thread privati",
       sharedChats: "Thread condivisi",

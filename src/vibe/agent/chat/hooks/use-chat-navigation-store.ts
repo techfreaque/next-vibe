@@ -36,6 +36,7 @@ export interface ChatNavigationState {
   followsBrowserHistory: boolean;
   /** Sidebar search query - persisted across sidebar mount/unmount cycles */
   sidebarSearchQuery: string;
+  sidebarSearchRootId: DefaultFolderId | null;
   // --- Actions ---
   /** Set active thread ID */
   setActiveThreadId: (threadId: string | null) => void;
@@ -104,13 +105,18 @@ export function createChatNavigationStore(opts?: {
     isEmbedded: opts?.isEmbedded ?? false,
     followsBrowserHistory: opts?.writeLeafToUrl !== undefined,
     sidebarSearchQuery: "",
+    sidebarSearchRootId: null,
 
     setActiveThreadId: (threadId): void => set({ activeThreadId: threadId }),
     setCurrentRootFolderId: (rootFolderId): void =>
       set({ currentRootFolderId: rootFolderId }),
     setCurrentSubFolderId: (subFolderId): void =>
       set({ currentSubFolderId: subFolderId }),
-    setSidebarSearchQuery: (query): void => set({ sidebarSearchQuery: query }),
+    setSidebarSearchQuery: (query): void =>
+      set({
+        sidebarSearchQuery: query,
+        sidebarSearchRootId: get().currentRootFolderId,
+      }),
     setLeafMessageId: (leafMessageId): void => {
       set({ leafMessageId });
       if (!opts?.isEmbedded) {

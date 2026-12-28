@@ -120,6 +120,8 @@ export const translations: typeof enTranslations = {
       delete: "Eliminar",
       noChatsFound: "No se encontraron hilos",
       noResults: "No hay hilos que coincidan",
+      searchThreads: "Buscar conversaciones",
+      closeSearch: "Cerrar la búsqueda",
       searchPlaceholder: "Buscar...",
       privateChats: "Hilos privados",
       sharedChats: "Hilos compartidos",

@@ -117,6 +117,8 @@ export const translations = {
       delete: "Delete",
       noChatsFound: "No threads found",
       noResults: "No matching threads",
+      searchThreads: "Search threads",
+      closeSearch: "Close search",
       searchPlaceholder: "Search...",
       privateChats: "Private Threads",
       sharedChats: "Shared Threads",
