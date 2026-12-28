@@ -22,7 +22,7 @@ mkdir -p /data/chat /data/files /data/uploads
 touch /data/settings.env
 # The runtime patches public env in place. Restore its inputs on each pod boot.
 tar -xozf /app/.next-runtime-env.tar.gz -C /app/.next-prod
-bun scripts/pikapods/bootstrap.ts
+bun src/vibe/platforms/web/start/pikapods-bootstrap.ts
 # The pod is its own supervisor: the container restart policy restarts it, and
 # vibe start still restarts a crashed renderer. Skipping the in-process
 # supervisor keeps a second ~120 MB Bun process out of the 1 GiB budget.
