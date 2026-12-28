@@ -91,17 +91,18 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
+    page: "Seite",
     title: "Lieferantenbelege zur Prüfung",
     titleShort: "Zu prüfen",
     anyStatus: "Jeder Status",
     anyChannel: "Jede Quelle",
-    searchPlaceholder: "Lieferant, Nummer oder Datei",
+    searchPlaceholder: "Lieferant, Nummer, Datei oder Betrag",
     description:
       "Rechnungen und Quittungen von Lieferanten, die kurz geprüft werden, bevor daraus eine Eingangsrechnung wird.",
     intakeAction: "Beleg hinzufügen",
     reviewAction: "Prüfen",
     openBill: "Entwurfsrechnung öffnen",
-    refresh: "Aktualisieren",
+    refresh: "Filter anwenden",
     selectCompany:
       "Wählen Sie ein Unternehmen, um seine offenen Belege zu sehen.",
     emptyTitle: "Nichts zu prüfen",

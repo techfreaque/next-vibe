@@ -90,17 +90,18 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
+    page: "Página",
     title: "Documentos de proveedores por revisar",
     titleShort: "Por revisar",
     anyStatus: "Cualquier estado",
     anyChannel: "Cualquier origen",
-    searchPlaceholder: "Proveedor, número o archivo",
+    searchPlaceholder: "Proveedor, número, archivo o importe",
     description:
       "Facturas y tickets de proveedores que necesitan un vistazo antes de convertirse en factura.",
     intakeAction: "Añadir documento",
     reviewAction: "Revisar",
     openBill: "Abrir borrador de factura",
-    refresh: "Actualizar",
+    refresh: "Aplicar filtros",
     selectCompany: "Elija una empresa para ver sus documentos por revisar.",
     emptyTitle: "Nada por revisar",
     emptyDescription:

@@ -90,17 +90,18 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
+    page: "Page",
     title: "Documents fournisseurs à vérifier",
     titleShort: "À vérifier",
     anyStatus: "Tous les statuts",
     anyChannel: "Toutes les sources",
-    searchPlaceholder: "Fournisseur, numéro ou fichier",
+    searchPlaceholder: "Fournisseur, numéro, fichier ou montant",
     description:
       "Factures et tickets de vos fournisseurs à contrôler rapidement avant d'en faire une facture d'achat.",
     intakeAction: "Ajouter un document",
     reviewAction: "Vérifier",
     openBill: "Ouvrir le brouillon",
-    refresh: "Actualiser",
+    refresh: "Appliquer les filtres",
     selectCompany: "Choisissez une société pour voir ses documents à vérifier.",
     emptyTitle: "Rien à vérifier",
     emptyDescription:

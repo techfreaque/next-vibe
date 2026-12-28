@@ -90,17 +90,18 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
+    page: "Strana",
     title: "Doklady od dodávateľov na kontrolu",
     titleShort: "Na kontrolu",
     anyStatus: "Akýkoľvek stav",
     anyChannel: "Akýkoľvek zdroj",
-    searchPlaceholder: "Dodávateľ, číslo alebo súbor",
+    searchPlaceholder: "Dodávateľ, číslo, súbor alebo suma",
     description:
       "Faktúry a bločky od dodávateľov, ktoré treba rýchlo skontrolovať, kým z nich bude prijatá faktúra.",
     intakeAction: "Pridať doklad",
     reviewAction: "Skontrolovať",
     openBill: "Otvoriť koncept faktúry",
-    refresh: "Obnoviť",
+    refresh: "Použiť filtre",
     selectCompany: "Vyberte firmu, aby ste videli jej doklady na kontrolu.",
     emptyTitle: "Nič na kontrolu",
     emptyDescription:

@@ -16,20 +16,23 @@ import {
   formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetDisabled,
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetIsSubmitting,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetOnSubmit,
   useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { ControlPanelPager } from "next-vibe/unified-ui/templates/control-panel";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
@@ -102,6 +105,17 @@ export function ReviewInboxListWidget({
   const isInteractive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const interactive = isInteractive && !responseOnly;
+  const onSubmit = useWidgetOnSubmit();
+  const isSubmitting = useWidgetIsSubmitting();
+  const disabled = useWidgetDisabled() || isSubmitting;
+  const pagination = data?.pagination;
+  const offset = pagination
+    ? (pagination.currentPage - 1) * pagination.pageSizeApplied
+    : 0;
+  const goToPage = (page: number): void => {
+    form.setValue("page", page, { shouldDirty: true });
+    onSubmit?.();
+  };
 
   const openIntake = (): void => {
     if (!companyId) {
@@ -163,13 +177,14 @@ export function ReviewInboxListWidget({
             field={field.children.sourceChannel}
           />
           <TextFieldWidget fieldName="search" field={field.children.search} />
-          <SubmitButtonWidget<typeof definition.GET>
-            field={{
-              text: "list.refresh",
-              loadingText: "list.loading",
-              variant: "outline",
-            }}
-          />
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!companyId || disabled}
+            onClick={() => goToPage(1)}
+          >
+            {t(isSubmitting ? "list.loading" : "list.refresh")}
+          </Button>
         </Div>
       )}
 
@@ -338,6 +353,25 @@ export function ReviewInboxListWidget({
               })
             )}
           </SectionGroup>
+          {interactive && pagination && (
+            <ControlPanelPager
+              locale={locale}
+              from={offset + 1}
+              to={offset + data.items.length}
+              total={pagination.totalCount}
+              disabled={disabled}
+              onPrevious={
+                pagination.currentPage > 1
+                  ? () => goToPage(pagination.currentPage - 1)
+                  : undefined
+              }
+              onNext={
+                pagination.currentPage < pagination.pageCount
+                  ? () => goToPage(pagination.currentPage + 1)
+                  : undefined
+              }
+            />
+          )}
         </>
       )}
     </WidgetShell>

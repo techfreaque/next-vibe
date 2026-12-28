@@ -90,17 +90,18 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
+    page: "Pagina",
     title: "Documenti dei fornitori da controllare",
     titleShort: "Da controllare",
     anyStatus: "Qualsiasi stato",
     anyChannel: "Qualsiasi origine",
-    searchPlaceholder: "Fornitore, numero o file",
+    searchPlaceholder: "Fornitore, numero, file o importo",
     description:
       "Fatture e scontrini dei fornitori da guardare un attimo prima che diventino una fattura passiva.",
     intakeAction: "Aggiungi documento",
     reviewAction: "Controlla",
     openBill: "Apri fattura bozza",
-    refresh: "Aggiorna",
+    refresh: "Applica filtri",
     selectCompany: "Scegli un'azienda per vedere i documenti da controllare.",
     emptyTitle: "Niente da controllare",
     emptyDescription:

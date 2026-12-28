@@ -90,17 +90,18 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
+    page: "Halaman",
     title: "Dokumen pemasok yang perlu dicek",
     titleShort: "Perlu dicek",
     anyStatus: "Semua status",
     anyChannel: "Semua sumber",
-    searchPlaceholder: "Pemasok, nomor, atau file",
+    searchPlaceholder: "Pemasok, nomor, berkas, atau nominal",
     description:
       "Faktur dan struk pemasok yang perlu dicek sebentar sebelum menjadi tagihan.",
     intakeAction: "Tambah dokumen",
     reviewAction: "Cek",
     openBill: "Buka draf tagihan",
-    refresh: "Muat ulang",
+    refresh: "Terapkan filter",
     selectCompany: "Pilih perusahaan untuk melihat dokumen yang perlu dicek.",
     emptyTitle: "Tidak ada yang perlu dicek",
     emptyDescription:

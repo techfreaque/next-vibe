@@ -89,6 +89,12 @@ const { GET } = createEndpoint({
         placeholder: "list.searchPlaceholder",
         schema: z.string().trim().max(120).optional(),
       }),
+      page: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "list.page",
+        schema: z.coerce.number().int().min(1).optional(),
+      }),
       limit: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
@@ -99,6 +105,18 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "list.title",
         schema: z.array(reviewItemDtoSchema),
+      }),
+      pagination: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "list.page",
+        schema: z
+          .object({
+            currentPage: z.number(),
+            pageCount: z.number(),
+            pageSizeApplied: z.number(),
+            totalCount: z.number(),
+          })
+          .optional(),
       }),
       counts: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

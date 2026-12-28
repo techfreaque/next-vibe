@@ -90,17 +90,18 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
+    page: "Strona",
     title: "Dokumenty od dostawców do sprawdzenia",
     titleShort: "Do sprawdzenia",
     anyStatus: "Każdy status",
     anyChannel: "Każde źródło",
-    searchPlaceholder: "Dostawca, numer lub plik",
+    searchPlaceholder: "Dostawca, numer, plik lub kwota",
     description:
       "Faktury i paragony od dostawców, które trzeba szybko przejrzeć, zanim staną się fakturą kosztową.",
     intakeAction: "Dodaj dokument",
     reviewAction: "Sprawdź",
     openBill: "Otwórz szkic faktury",
-    refresh: "Odśwież",
+    refresh: "Zastosuj filtry",
     selectCompany: "Wybierz firmę, aby zobaczyć jej dokumenty do sprawdzenia.",
     emptyTitle: "Nic do sprawdzenia",
     emptyDescription:

@@ -89,17 +89,18 @@ export const translations = {
   },
 
   list: {
+    page: "Page",
     title: "Supplier documents to check",
     titleShort: "To check",
     anyStatus: "Any status",
     anyChannel: "Any source",
-    searchPlaceholder: "Supplier, number or file",
+    searchPlaceholder: "Supplier, number, file or amount",
     description:
       "Bills and receipts from suppliers that need a quick look before they become a bill.",
     intakeAction: "Add document",
     reviewAction: "Check",
     openBill: "Open draft bill",
-    refresh: "Refresh",
+    refresh: "Apply filters",
     selectCompany: "Pick a company to see its documents to check.",
     emptyTitle: "Nothing to check",
     emptyDescription:
