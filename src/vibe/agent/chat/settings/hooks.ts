@@ -24,6 +24,7 @@ import {
 import type { ChatModelId } from "../../ai-stream/models";
 import { getAudioQueue } from "../../ai-stream/stream/hooks/audio-queue";
 import type { ViewModeValue } from "../enum";
+import { useModelSelectorState } from "../model-selector-state";
 import type {
   ChatSettingsGetResponseOutput,
   ChatSettingsUpdateRequestOutput,
@@ -164,6 +165,9 @@ export function useChatSettings(
           };
         },
       );
+      if (updates.selectedModel) {
+        useModelSelectorState.getState().notePick();
+      }
 
       // Send ONLY the changed fields, straight to the endpoint. Submitting
       // the shared create form sent every field it held, so a stale value
