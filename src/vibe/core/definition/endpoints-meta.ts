@@ -26,6 +26,7 @@ import type {
 } from "../../identity/roles/enum";
 import type { IconKey } from "../../unified-ui/widgets/form-fields/icon-field/icons";
 import type { WidgetData } from "../utils/json";
+import type { EndpointHttpOptions } from "./http-address";
 import type { EndpointUiHints, EndpointUiMeta } from "./ui-metadata";
 
 export type { EndpointUiMeta, UiJobId, UiKind, UiScope } from "./ui-metadata";
@@ -65,7 +66,7 @@ export type EndpointMeta = {
   uiHints?: EndpointUiHints;
   /** Original path segments array from the definition */
   path: string[];
-  http?: import("./http-address").EndpointHttpOptions;
+  http?: EndpointHttpOptions;
   /**
    * Roles and platform markers from the definition, verbatim.
    * Pass straight to permissionsRegistry.checkPlatformAccess / checkRolePermission.

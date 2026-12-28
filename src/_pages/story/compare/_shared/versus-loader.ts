@@ -8,16 +8,15 @@
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
-
 import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
-
 import {
   canonicalComparisonPath,
   getModelFacts,
   OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
 } from "next-vibe/agent/models/public-catalog/model-facts";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+
 import { scopedTranslation } from "../i18n";
 import { type VersusKey, versusPath } from "./platforms";
 import { loadUsFacts, usParams } from "./us-facts";

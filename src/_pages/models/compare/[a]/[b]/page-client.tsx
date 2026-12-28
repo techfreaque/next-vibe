@@ -1,5 +1,20 @@
 "use client";
 
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import type { CompareLink } from "next-vibe/agent/models/public-catalog/model-compare";
+import {
+  type ModelFacts,
+  orderPickerModels,
+  type PickerModel,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  buildFactRows,
+  chatHref,
+  compareHref,
+  isApiCallable,
+  modelHref,
+  priceFootnote,
+} from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -21,27 +36,12 @@ import {
   PageHero,
   PageSection,
 } from "../../../../story/_shared/marketing";
-import type { CompareLink } from "next-vibe/agent/models/public-catalog/model-compare";
-import {
-  type ModelFacts,
-  orderPickerModels,
-  type PickerModel,
-} from "next-vibe/agent/models/public-catalog/model-facts";
-import {
-  buildFactRows,
-  chatHref,
-  compareHref,
-  isApiCallable,
-  modelHref,
-  priceFootnote,
-} from "next-vibe/agent/models/public-catalog/model-format";
 import { ModelPicker } from "../../../_shared/model-picker";
 import {
   ModelApiDocsLink,
   ModelPricingLink,
 } from "../../../_shared/model-research-links";
 import { ModelIcon, TierBadge } from "../../../_shared/model-ui";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import type { ComparePageData } from "./page";
 
 type ModelsT = ReturnType<typeof scopedTranslation.scopedT>["t"];

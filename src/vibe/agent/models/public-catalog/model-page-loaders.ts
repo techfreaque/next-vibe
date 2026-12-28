@@ -9,12 +9,19 @@
  */
 
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 import { permanentRedirect } from "next-vibe/ui/lib/redirect";
 
+import type {
+  BlogLink,
+  ModelSeoContent,
+} from "@/_pages/models/_shared/model-seo-sections";
+import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
+import type { BlogPostSlug } from "@/_pages/story/blog/posts-meta";
 import type { AnswerAverages } from "@/credits/answer-averages";
 import {
   resolveV1ImageModel,
@@ -24,9 +31,6 @@ import {
   resolveV1VideoModel,
 } from "@/v1/shared/media-models";
 
-import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
-import type { BlogPostSlug } from "@/_pages/story/blog/posts-meta";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   buildModelHistoryView,
   type ModelHistoryView,
@@ -71,7 +75,6 @@ import {
   type ModelLandingKey,
   nearestRows,
 } from "./model-seo";
-import type { BlogLink, ModelSeoContent } from "@/_pages/models/_shared/model-seo-sections";
 import {
   buildChatModelStructuredData,
   buildCompareStructuredData,

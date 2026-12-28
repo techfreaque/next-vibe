@@ -8,6 +8,22 @@
 
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import { ModelUtility } from "next-vibe/agent/models/enum";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  listModelFacts,
+  type ModelFacts,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  chatHref,
+  formatNumber,
+  mediaUnitText,
+  modelHref,
+  priceText,
+} from "next-vibe/agent/models/public-catalog/model-format";
+import {
+  listMediaFacts,
+  type MediaModelFacts,
+} from "next-vibe/agent/models/public-catalog/model-media-facts";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -21,20 +37,6 @@ import {
   createHref,
   IMAGE_MODE_PARAM,
 } from "@/_pages/create/_shared/create-kinds";
-
-import { listModelFacts, type ModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
-import {
-  chatHref,
-  formatNumber,
-  mediaUnitText,
-  modelHref,
-  priceText,
-} from "next-vibe/agent/models/public-catalog/model-format";
-import {
-  listMediaFacts,
-  type MediaModelFacts,
-} from "next-vibe/agent/models/public-catalog/model-media-facts";
-import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 
 export const MODEL_GUIDE_PATH = "/models/guide";
 

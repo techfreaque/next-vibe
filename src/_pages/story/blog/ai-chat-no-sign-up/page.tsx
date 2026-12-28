@@ -10,6 +10,9 @@
  */
 
 import type { Metadata } from "next";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -31,9 +34,6 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
-import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { type AnswerAverages, averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";

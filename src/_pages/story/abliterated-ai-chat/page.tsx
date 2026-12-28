@@ -1,6 +1,20 @@
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import { CHAT_MESSAGE_PRICE_REFERENCE } from "next-vibe/agent/models/models";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  canonicalComparisonPath,
+  findAbliteratedBase,
+  listModelFacts,
+  type ModelRef,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  chatHref,
+  formatMoney,
+  formatNumber,
+  modelHref,
+  type UncensoredKind,
+} from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -22,20 +36,6 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
-import {
-  canonicalComparisonPath,
-  findAbliteratedBase,
-  listModelFacts,
-  type ModelRef,
-} from "next-vibe/agent/models/public-catalog/model-facts";
-import {
-  chatHref,
-  formatMoney,
-  formatNumber,
-  modelHref,
-  type UncensoredKind,
-} from "next-vibe/agent/models/public-catalog/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { API_DOCS_PATH } from "@/api-keys/constants";
 import { configScopedTranslation } from "@/env/i18n";

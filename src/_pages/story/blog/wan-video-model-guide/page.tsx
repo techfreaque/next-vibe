@@ -12,6 +12,9 @@
 
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/video-generation/constants";
 import {
   videoGenModelDefinitions,
@@ -41,9 +44,6 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { createHref } from "@/_pages/create/_shared/create-kinds";
-import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
-import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
-import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import {
   createVideoLabel,
   liveVideoIds,
@@ -401,7 +401,11 @@ export function TanstackPage({
           <ArticleP>{t("policy.uncensoredHere", stats)}</ArticleP>
           {uncensoredWan !== undefined && (
             <CardLink
-              href={createHref(locale, "video", VideoGenModelId.WAN_3_0_UNCENSORED)}
+              href={createHref(
+                locale,
+                "video",
+                VideoGenModelId.WAN_3_0_UNCENSORED,
+              )}
               label={createVideoLabel(uncensoredWan.name, locale)}
             />
           )}

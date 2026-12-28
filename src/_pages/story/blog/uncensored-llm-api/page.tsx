@@ -10,6 +10,11 @@
  */
 
 import type { Metadata } from "next";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -32,8 +37,6 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
-import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   API_KEY_PLACEHOLDER,

@@ -19,6 +19,30 @@ import {
 } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { scopedTranslation as agentScopedTranslation } from "next-vibe/agent/i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import type { ModelHistoryView } from "next-vibe/agent/models/public-catalog/model-changelog";
+import {
+  buildPickerModels,
+  type ModelFacts,
+  type PickerModel,
+  toModelSlug,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  modelHref,
+  tierName,
+} from "next-vibe/agent/models/public-catalog/model-format";
+import type { MediaModelFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
+import {
+  buildChatModelPageSeo,
+  buildMediaModelPageSeo,
+  isMediaApiCallable,
+  resolveMediaModelFacts,
+  resolveModelFacts,
+} from "next-vibe/agent/models/public-catalog/model-page-loaders";
+import {
+  chatModelMeta,
+  mediaModelMeta,
+} from "next-vibe/agent/models/public-catalog/model-seo";
 import type { ModelStatsResponseOutput } from "next-vibe/agent/refusal-index/model/[modelId]/definition";
 import { RefusalPublicRepository } from "next-vibe/agent/refusal-index/repository";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -35,30 +59,12 @@ import { searchTopicCopy } from "@/_pages/story/_shared/search-topics/copy";
 import { isSearchTopicPath } from "@/_pages/story/_shared/search-topics/paths";
 import { configScopedTranslation } from "@/env/i18n";
 
-import type { ModelHistoryView } from "next-vibe/agent/models/public-catalog/model-changelog";
 import { ModelHistorySection } from "../_shared/model-changelog-ui";
 import { ModelCompareLinks } from "../_shared/model-compare-links";
-import {
-  buildPickerModels,
-  type ModelFacts,
-  type PickerModel,
-  toModelSlug,
-} from "next-vibe/agent/models/public-catalog/model-facts";
-import { modelHref, tierName } from "next-vibe/agent/models/public-catalog/model-format";
-import type { MediaModelFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
-import {
-  buildChatModelPageSeo,
-  buildMediaModelPageSeo,
-  isMediaApiCallable,
-  resolveMediaModelFacts,
-  resolveModelFacts,
-} from "next-vibe/agent/models/public-catalog/model-page-loaders";
-import { chatModelMeta, mediaModelMeta } from "next-vibe/agent/models/public-catalog/model-seo";
 import {
   type ModelSeoContent,
   ModelSeoSections,
 } from "../_shared/model-seo-sections";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { ModelPageClient } from "./page-client";
 
 export const dynamic = "force-dynamic";
@@ -169,8 +175,8 @@ function freeOfferArchive(
     ? modelId
     : Object.values(ChatModelId).find(
         (candidate) =>
-          chatModelDefinitions[candidate].retirement?.reason === "freeOfferEnded" &&
-          toModelSlug(candidate) === modelId,
+          chatModelDefinitions[candidate].retirement?.reason ===
+            "freeOfferEnded" && toModelSlug(candidate) === modelId,
       );
   if (!id) {
     return null;

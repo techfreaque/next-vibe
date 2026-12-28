@@ -8,6 +8,22 @@
 
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import type {
+  CompareLink,
+  CompareVerdict,
+} from "next-vibe/agent/models/public-catalog/model-compare";
+import {
+  buildComparePickers,
+  canonicalComparisonPath,
+  isIndexableComparison,
+  type ModelFacts,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  buildComparePageSeo,
+  resolveComparePair,
+} from "next-vibe/agent/models/public-catalog/model-page-loaders";
+import { compareMeta } from "next-vibe/agent/models/public-catalog/model-seo";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   metadataGenerator,
@@ -24,26 +40,10 @@ import { isSearchTopicPath } from "@/_pages/story/_shared/search-topics/paths";
 import type { AnswerAverages } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 
-import type {
-  CompareLink,
-  CompareVerdict,
-} from "next-vibe/agent/models/public-catalog/model-compare";
-import {
-  buildComparePickers,
-  canonicalComparisonPath,
-  isIndexableComparison,
-  type ModelFacts,
-} from "next-vibe/agent/models/public-catalog/model-facts";
-import {
-  buildComparePageSeo,
-  resolveComparePair,
-} from "next-vibe/agent/models/public-catalog/model-page-loaders";
-import { compareMeta } from "next-vibe/agent/models/public-catalog/model-seo";
 import {
   type ModelSeoContent,
   ModelSeoSections,
 } from "../../../_shared/model-seo-sections";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { ComparePageClient } from "./page-client";
 
 export const dynamic = "force-dynamic";

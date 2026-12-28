@@ -23,6 +23,11 @@ import {
   getAvailableChatModelCount,
   getAvailableChatProviderCount,
 } from "next-vibe/agent/models/all-models";
+import { COMPATIBLE_API_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
+import { isAvailableComparison } from "next-vibe/agent/models/public-catalog/model-facts";
+import { compareHref } from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -40,11 +45,6 @@ import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { COMPATIBLE_API_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
-import { toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
-import { isAvailableComparison } from "next-vibe/agent/models/public-catalog/model-facts";
-import { compareHref } from "next-vibe/agent/models/public-catalog/model-format";
-import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   buildCodingToolSnippets,

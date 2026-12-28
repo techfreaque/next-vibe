@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
 import { Image } from "next-vibe/ui/components/icons/Image";
@@ -9,8 +11,6 @@ import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
-import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 
 import {
   ArticleBody,

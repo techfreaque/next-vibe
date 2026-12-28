@@ -10,6 +10,7 @@ import {
   listedTokenRateToCredits,
 } from "next-vibe/agent/models/models";
 import { formatChatPriceLabel } from "next-vibe/agent/models/price-label";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -20,7 +21,6 @@ import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import { getCreditUnitPrice } from "@/products/credit-money";
 
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   canonicalComparisonPath,
   type ModelFacts,

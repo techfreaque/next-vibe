@@ -324,7 +324,9 @@ export const generator: GeneratorDefinition = {
     return [
       join(root, "src/seo/indexnow/generator.ts"),
       ...collectAllSourceFiles(join(root, PAGES_REL_DIR)),
-      ...collectAllSourceFiles(join(root, "src/vibe/agent/models/public-catalog")),
+      ...collectAllSourceFiles(
+        join(root, "src/vibe/agent/models/public-catalog"),
+      ),
     ];
   },
   async generate(): Promise<GeneratorResult> {

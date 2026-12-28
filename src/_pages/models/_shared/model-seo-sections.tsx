@@ -6,6 +6,18 @@
  * computed in the page loader (model-seo.ts) and passed in as data.
  */
 
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  formatNumber,
+  mediaUnitText,
+  modelHref,
+} from "next-vibe/agent/models/public-catalog/model-format";
+import type {
+  BestForContent,
+  NearestRow,
+  PlanPricing,
+  RelatedModel,
+} from "next-vibe/agent/models/public-catalog/model-seo";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
@@ -33,16 +45,8 @@ import {
 } from "@/_pages/_components/faq-structured-data";
 
 import { PageSection } from "../../story/_shared/marketing";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
-import { formatNumber, mediaUnitText, modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 import { ModelPlanChatCta } from "./model-plan-chat-cta";
 import { ModelPricingLink } from "./model-research-links";
-import type {
-  BestForContent,
-  NearestRow,
-  PlanPricing,
-  RelatedModel,
-} from "next-vibe/agent/models/public-catalog/model-seo";
 
 export interface BlogLink {
   /** Locale-less path, e.g. "/story/blog/<slug>". */

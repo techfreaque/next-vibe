@@ -20,6 +20,15 @@ import {
   chargeForRouteCredits,
   routeRetailCredits,
 } from "next-vibe/agent/models/models";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
+import {
+  listMediaFacts,
+  type MediaType,
+} from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "next-vibe/agent/music-generation/constants";
 import { MUSIC_DURATION_SECONDS } from "next-vibe/agent/music-generation/enum";
 import {
@@ -75,12 +84,6 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { createHref } from "@/_pages/create/_shared/create-kinds";
-import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
-import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
-import {
-  listMediaFacts,
-  type MediaType,
-} from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,

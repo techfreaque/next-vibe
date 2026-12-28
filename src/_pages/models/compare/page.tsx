@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  canonicalComparisonPath,
+  FEATURED_COMPARISON_PAIRS,
+  getModelFacts,
+  isIndexableComparison,
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -12,17 +19,10 @@ import { buildBreadcrumbTrail } from "../../story/_shared/breadcrumbs";
 import { CardLink, PageHero } from "../../story/_shared/marketing";
 import { SITE_CONTAINER } from "../../story/constants";
 import {
-  canonicalComparisonPath,
-  FEATURED_COMPARISON_PAIRS,
-  getModelFacts,
-  isIndexableComparison,
-} from "next-vibe/agent/models/public-catalog/model-facts";
-import {
   ModelApiDocsLink,
   ModelPricingLink,
   ModelTaskGuideLink,
 } from "../_shared/model-research-links";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 
 export const dynamic = "force-static";
 export const revalidate = 3600;

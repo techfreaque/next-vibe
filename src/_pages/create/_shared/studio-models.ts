@@ -27,6 +27,7 @@ import {
   type ModelOptionBase,
   modelProviders,
 } from "next-vibe/agent/models/models";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import type { ModelRequest } from "next-vibe/agent/models/requested-model";
 import { requiresModelConsent } from "next-vibe/agent/models/uncensored-consent/constants";
 import {
@@ -63,7 +64,6 @@ import {
 import { LanguagesArr } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
-import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { MODEL_CHANGELOG_EVENTS } from "@/generated/model-changelog";
 import {
   listUserMediaModels,

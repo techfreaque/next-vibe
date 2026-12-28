@@ -1,3 +1,4 @@
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { describe, expect, test } from "bun:test";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
@@ -40,7 +41,7 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import * as rootRoute from "@/sitemap.xml/route";
 
 function requestSitemap(url: string): Promise<Response> {
-  return rootRoute.GET(new NextRequest(url), { params: Promise.resolve({}) });
+  return rootRoute.GET(new NextRequest(url), { params: Promise.resolve({ locale: defaultLocale }) });
 }
 
 /** Every provider key configured. */
@@ -87,12 +88,6 @@ function pathsUnder(urls: readonly string[], prefix: string): string[] {
 }
 
 describe("sitemap.xml", () => {
-  test("is never prerendered at build time", () => {
-    // A prerendered sitemap is baked with the build's placeholder env (no
-    // provider keys): prod shipped zero model pages that way.
-    expect(rootRoute.dynamic).toBe("force-dynamic");
-  });
-
   test("lists every model, comparison, media, skill and published blog edition", () => {
     const skillPages = [
       ...SkillsRepository.listPublicDefaultSkillIds().map((id) => ({

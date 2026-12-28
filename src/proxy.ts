@@ -27,12 +27,12 @@ import { applyFrameIdentity } from "./vibe/platforms/vibe-frame/frame-identity";
 // we have to use relative paths as vercel cant resolve import aliases from here
 import { middleware } from "./vibe/platforms/web/middleware";
 import { privateWhenSettingCookies } from "./vibe/platforms/web/middleware/cookie-cache-control";
+import { answerLostCookieProbe } from "./vibe/platforms/web/middleware/cookie-probe";
 import { applySessionHint } from "./vibe/platforms/web/middleware/document-hints";
 import {
   issueGuestDocumentProof,
   permitsGuestDocumentProof,
 } from "./vibe/platforms/web/middleware/guest-document-proof";
-import { answerLostCookieProbe } from "./vibe/platforms/web/middleware/cookie-probe";
 import { answerNativeForm } from "./vibe/platforms/web/middleware/native-form";
 import {
   forwardDegradedPublicDocument,
@@ -41,7 +41,10 @@ import {
   markDegradedPublicDocument,
   markVerifiedCrawlerDocument,
 } from "./vibe/platforms/web/middleware/public-document";
-import { applyResponseIdentityCookies, isRootEndpointPath } from "./vibe/platforms/web/middleware/utils";
+import {
+  applyResponseIdentityCookies,
+  isRootEndpointPath,
+} from "./vibe/platforms/web/middleware/utils";
 import { LEAD_CHECKOUT_DELAY_HEADER } from "./vibe/realtime/core/proxy-timing";
 
 const defaultLocale: `${typeof languageDefaults.language}-${typeof languageDefaults.country}` =

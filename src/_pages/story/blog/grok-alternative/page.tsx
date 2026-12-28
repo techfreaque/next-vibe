@@ -14,6 +14,15 @@
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { GROK_ALTERNATIVE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import {
+  createPageHref,
+  listMediaFacts,
+} from "next-vibe/agent/models/public-catalog/model-media-facts";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -24,12 +33,6 @@ import { JsonLd } from "next-vibe/ui/components/json-ld";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { GROK_ALTERNATIVE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
-import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
-import {
-  createPageHref,
-  listMediaFacts,
-} from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

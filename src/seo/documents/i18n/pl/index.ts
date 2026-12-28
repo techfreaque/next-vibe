@@ -1,6 +1,6 @@
 import type { translations as enTranslations } from "../en";
 
-export const translations = {
+export const translations: typeof enTranslations = {
   sitemap: "Mapa witryny",
   llms: "Przewodnik po witrynie dla modeli językowych",
   llmsFull: "Pełny przewodnik po witrynie dla modeli językowych",
@@ -11,4 +11,4 @@ export const translations = {
   body: "Dokument",
   error: "Nie udało się odczytać dokumentu.",
   notFound: "Nie znaleziono",
-} satisfies typeof enTranslations;
+};

@@ -17,6 +17,8 @@ import type {
   ModelChangelogPriceChange,
 } from "next-vibe/agent/models/model-changelog/types";
 import type { ModelRetirement } from "next-vibe/agent/models/models";
+import { scopedTranslation as changelogTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
+import { scopedTranslation as modelsTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { withoutRouteHolds } from "next-vibe/agent/route-availability";
 import {
   ContentLevel,
@@ -30,8 +32,6 @@ import {
   MODEL_CHANGELOG_TRACKING_START,
 } from "@/generated/model-changelog";
 
-import { scopedTranslation as changelogTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
-import { scopedTranslation as modelsTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { listAllCatalogEntries } from "./model-catalog-entries";
 import { toModelSlug } from "./model-facts";
 import { modelHref, tierName } from "./model-format";

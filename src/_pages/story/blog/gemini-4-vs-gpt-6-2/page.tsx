@@ -18,6 +18,15 @@ import {
 } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import { getModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  chatHref,
+  formatMoney,
+} from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -38,9 +47,6 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
-import { getModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
-import { chatHref, formatMoney } from "next-vibe/agent/models/public-catalog/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

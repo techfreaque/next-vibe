@@ -17,9 +17,9 @@ import { db } from "next-vibe/database";
 import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { SitemapUrl } from "@/seo/sitemap/build-sitemap";
 import { configScopedTranslation } from "@/env/i18n";
 import { PAGE_CONTENT_REVISIONS } from "@/generated/seo/page-revisions";
+import type { SitemapUrl } from "@/seo/sitemap/build-sitemap";
 
 import {
   INDEXNOW_ENDPOINT,

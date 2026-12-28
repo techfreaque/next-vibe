@@ -6,6 +6,19 @@ import {
   commercialUseText,
 } from "next-vibe/agent/models/commercial-use/widget/commercial-use-label";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  formatMoney,
+  formatNumber,
+  mediaUnitText,
+  modalityList,
+  tierLine,
+  tierName,
+} from "next-vibe/agent/models/public-catalog/model-format";
+import {
+  createPageHref,
+  type MediaModelFacts,
+} from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { MediaRefusalWarning } from "next-vibe/agent/models/widget/media-refusal-warning";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/labels/i18n";
@@ -23,23 +36,10 @@ import {
   PageSection,
 } from "../../story/_shared/marketing";
 import {
-  formatMoney,
-  formatNumber,
-  mediaUnitText,
-  modalityList,
-  tierLine,
-  tierName,
-} from "next-vibe/agent/models/public-catalog/model-format";
-import {
-  createPageHref,
-  type MediaModelFacts,
-} from "next-vibe/agent/models/public-catalog/model-media-facts";
-import {
   ModelApiDocsLink,
   ModelPricingLink,
 } from "../_shared/model-research-links";
 import { ModelIcon, TierBadge } from "../_shared/model-ui";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 
 interface MediaFactRow {
   key: string;

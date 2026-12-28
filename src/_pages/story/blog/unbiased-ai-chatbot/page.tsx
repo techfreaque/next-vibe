@@ -11,6 +11,9 @@
 
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { UNBIASED_CHATBOT_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import { OWN_WORLDVIEW_UNCENSORED_MODEL_ID } from "next-vibe/agent/models/public-catalog/model-facts";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -21,9 +24,6 @@ import { ExternalLink } from "next-vibe/ui/components/link";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { UNBIASED_CHATBOT_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
-import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
-import { OWN_WORLDVIEW_UNCENSORED_MODEL_ID } from "next-vibe/agent/models/public-catalog/model-facts";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

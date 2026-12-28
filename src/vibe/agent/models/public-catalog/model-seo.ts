@@ -14,6 +14,7 @@ import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import { ModelUtility } from "next-vibe/agent/models/enum";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   ContentLevel,
   IntelligenceLevel,
@@ -23,6 +24,8 @@ import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/sk
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
+import type { FaqItem } from "@/_pages/_components/faq-structured-data";
+import type { BlogPostSlug } from "@/_pages/story/blog/posts-meta";
 import { averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 import {
@@ -32,9 +35,6 @@ import {
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import { getSubscriptionTiers } from "@/products/repository-client";
 
-import type { FaqItem } from "@/_pages/_components/faq-structured-data";
-import type { BlogPostSlug } from "@/_pages/story/blog/posts-meta";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   isUncensoredVariantOf,
   listModelFacts,

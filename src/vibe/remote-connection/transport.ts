@@ -131,9 +131,11 @@ export class RemoteTransport {
       try {
         const jsonResult = z
           .record(z.string(), WidgetDataSchema)
-          .safeParse(textResponse && response.ok
-            ? { success: true, data: { body: await response.text() } }
-            : await response.json());
+          .safeParse(
+            textResponse && response.ok
+              ? { success: true, data: { body: await response.text() } }
+              : await response.json(),
+          );
         parsed = jsonResult.success ? jsonResult.data : null;
       } catch {
         parsed = null;
@@ -227,10 +229,10 @@ export class RemoteTransport {
       ? parsedPathParamsResult.data
       : undefined;
     const path = endpointHttpPath(definition, locale, (segment) =>
-        parsedPathParams && segment.startsWith("[") && segment.endsWith("]")
-          ? (parsedPathParams[segment.slice(1, -1)] ?? segment)
-          : segment,
-      );
+      parsedPathParams && segment.startsWith("[") && segment.endsWith("]")
+        ? (parsedPathParams[segment.slice(1, -1)] ?? segment)
+        : segment,
+    );
     const raw = await RemoteTransport.callRaw({
       remoteUrl: connection.remoteUrl,
       path,
@@ -246,7 +248,7 @@ export class RemoteTransport {
       const { t } = scopedTranslation.scopedT(locale);
       return {
         response: fail({
-          message: t("error.message"),
+          message: t("errorTypes.external_service_error"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         }),
         status: 0,
@@ -273,7 +275,7 @@ export class RemoteTransport {
     const { t } = scopedTranslation.scopedT(locale);
     return {
       response: fail({
-        message: t("error.message"),
+        message: t("errorTypes.external_service_error"),
         errorType:
           raw.status === 401
             ? ErrorResponseTypes.UNAUTHORIZED

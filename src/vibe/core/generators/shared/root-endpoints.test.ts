@@ -30,8 +30,10 @@ test("both generators serve the definition's root address with literal dots", as
     const tanstackResult = await tanstack.generate({ ...ctx, isWatcherRun: true });
     expect(nextResult.failed).toBeUndefined();
     expect(tanstackResult.failed).toBeUndefined();
-    expect(readFileSync(join(project, "src/app/llms.txt/route.ts"), "utf8"))
-      .toContain('export * from "../../llms.txt/route"');
+    const nextRoute = readFileSync(join(project, "src/app/llms.txt/route.ts"), "utf8");
+    expect(nextRoute).toContain('export * from "../../llms.txt/route"');
+    // Build-time placeholder credentials would otherwise produce empty catalogs.
+    expect(nextRoute).toContain('export const dynamic = "force-dynamic";');
     const tanstackRoute = readFileSync(
       join(project, "src/generated/app-tanstack/routes/llms[.]txt.ts"),
       "utf8",

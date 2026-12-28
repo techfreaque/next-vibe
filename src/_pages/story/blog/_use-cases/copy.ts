@@ -3,11 +3,11 @@ import {
   ChatModelId,
 } from "next-vibe/agent/ai-stream/models";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
-import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import { videoCopyParams } from "@/_pages/models/_shared/uncensored-video/copy";
 import { getPricingParams } from "@/products/repository-client";
 

@@ -1,4 +1,4 @@
-import type { translations as enTranslations } from "next-vibe/agent/models/public-catalog/changelog/i18n/en";
+import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {

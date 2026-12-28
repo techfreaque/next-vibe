@@ -5,6 +5,7 @@
  * (sourced, dated), our side from live params passed in by the page loader.
  */
 
+import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
@@ -19,8 +20,6 @@ import {
   TableRow,
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
-
-import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 
 import {
   ArticleH3,

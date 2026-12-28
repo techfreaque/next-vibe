@@ -12,6 +12,12 @@
 
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import {
+  formatNumber,
+  tierName,
+} from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/video-generation/constants";
 import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -39,9 +45,6 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { createHref } from "@/_pages/create/_shared/create-kinds";
-import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
-import { formatNumber, tierName } from "next-vibe/agent/models/public-catalog/model-format";
-import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import {
   liveVideoIds,
   videoCopyParams,

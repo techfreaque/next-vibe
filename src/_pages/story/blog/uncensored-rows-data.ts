@@ -8,9 +8,7 @@
 import type { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   canonicalComparisonPath,
   CONTENT_TIER_ORDER,
@@ -26,7 +24,8 @@ import {
   tierName,
   uncensoredKind,
 } from "next-vibe/agent/models/public-catalog/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import type { ComparePair, UncensoredRow } from "./uncensored-rows";
 

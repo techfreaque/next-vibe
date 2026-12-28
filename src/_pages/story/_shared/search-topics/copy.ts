@@ -12,6 +12,8 @@ import {
   isModelOptionImageBased,
   modelProviders,
 } from "next-vibe/agent/models/models";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import {
   getVideoGenModelById,
   resolveVideoClipSeconds,
@@ -20,8 +22,6 @@ import {
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
-import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
-import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import { videoCopyParams } from "@/_pages/models/_shared/uncensored-video/copy";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";

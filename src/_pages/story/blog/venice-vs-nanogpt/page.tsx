@@ -11,6 +11,7 @@
 
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -31,7 +32,6 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
 import { API_DOCS_PATH } from "@/api-keys/constants";
 import { configScopedTranslation } from "@/env/i18n";
 

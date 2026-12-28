@@ -5,7 +5,6 @@
  */
 
 import { coreEnv } from "next-vibe/core/env";
-import { endpointHttpLocale } from "../definition/http-address";
 import {
   DefaultFolderId,
   FIXTURE_SCOPE_HEADER,
@@ -63,6 +62,7 @@ import {
 } from "../../realtime/server/request-receipts";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import { Methods } from "../definition/enums";
+import { endpointHttpLocale } from "../definition/http-address";
 import {
   isReadInBody,
   TAKES_READ_IN_BODY_HEADER,
@@ -166,7 +166,9 @@ export type NextHandlerReturnType<TResponseOutput, TUrlVariablesInput> = (
 
 const routeParamsSchema = z
   .object({
-    locale: z.custom<CountryLanguage>((val) => typeof val === "string").optional(),
+    locale: z
+      .custom<CountryLanguage>((val) => typeof val === "string")
+      .optional(),
   })
   .catchall(WidgetDataSchema);
 
@@ -835,16 +837,22 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       }
 
       if (endpoint.http?.text) {
-        const document = z.object({ body: z.string() }).safeParse(result.data);
-        if (!document.success) {
+        const textResult = z
+          .object({ body: z.string() })
+          .safeParse(result.data);
+        if (!textResult.success) {
           const { t } = sharedScopedTranslation.scopedT(locale);
-          return respondWithError(fail({
-            message: t("errors.internalDetail", { error: "Missing HTTP response body" }),
-            errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          }));
+          return respondWithError(
+            fail({
+              message: t("errors.internalDetail", {
+                error: "Missing HTTP response body",
+              }),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            }),
+          );
         }
         responseStatus = 200;
-        return new Response(document.data.body, {
+        return new Response(textResult.data.body, {
           headers: {
             "Content-Type": endpoint.http.text.contentType,
             "Cache-Control": endpoint.http.text.cacheControl,

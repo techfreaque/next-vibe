@@ -16,6 +16,22 @@ import {
 } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { ROLEPLAY_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  modelCopy,
+  modelFact,
+  modelListFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import {
+  canonicalComparisonPath,
+  getModelFacts,
+  isIndexableComparison,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  formatNumber,
+  tierName,
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { roleplaySkillSkill } from "next-vibe/agent/skills/default-skills/roleplay-character/skill";
 import {
   ContentLevel,
@@ -46,19 +62,6 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { ROLEPLAY_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
-import {
-  modelCopy,
-  modelFact,
-  modelListFact,
-} from "next-vibe/agent/models/public-catalog/model-copy";
-import {
-  canonicalComparisonPath,
-  getModelFacts,
-  isIndexableComparison,
-} from "next-vibe/agent/models/public-catalog/model-facts";
-import { formatNumber, tierName } from "next-vibe/agent/models/public-catalog/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 import {

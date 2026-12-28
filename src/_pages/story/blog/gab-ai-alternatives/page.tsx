@@ -13,6 +13,11 @@
 
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import {
+  OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
+  toModelSlug,
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -26,11 +31,6 @@ import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
-import {
-  OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
-  toModelSlug,
-} from "next-vibe/agent/models/public-catalog/model-facts";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

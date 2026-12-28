@@ -28,8 +28,11 @@ import {
   getPublicApiRoutePath,
 } from "../../../../core/generators/shared/api-route-path";
 import { hasCustomDirective } from "../../../../core/generators/shared/custom-directive";
+import {
+  collectRootEndpoints,
+  ROOT_ENDPOINTS_INPUT,
+} from "../../../../core/generators/shared/root-endpoints";
 import { findFilesByName } from "../../../../core/generators/shared/scanner";
-import { collectRootEndpoints, ROOT_ENDPOINTS_INPUT } from "../../../../core/generators/shared/root-endpoints";
 import type { GeneratorDefinition } from "../../../../core/generators/shared/shared-inputs";
 import {
   getRelativeImportPath,
@@ -829,9 +832,10 @@ function emitApiFile(
   const built = buildPaths(dir, sourceDir, "api");
   const { importPath } = built;
   const routePath = rootPath ?? built.routePath;
-  const flatName = rootPath === undefined
-    ? built.flatName
-    : rootPath.slice(1).replaceAll(".", "[.]").replaceAll("/", ".");
+  const flatName =
+    rootPath === undefined
+      ? built.flatName
+      : rootPath.slice(1).replaceAll(".", "[.]").replaceAll("/", ".");
   const outPath = join(routesDir(), `${flatName}.ts`);
   const srcRelative = relative(projectRoot(), srcFile).replaceAll("\\", "/");
   const content = [
@@ -959,7 +963,9 @@ export const generator: GeneratorDefinition = {
     }
     return [
       API_ROUTE_PATH_INPUT,
-      ...findFiles(getApiDir(), "definition.ts").map((file) => join(getApiDir(), file)),
+      ...findFiles(getApiDir(), "definition.ts").map((file) =>
+        join(getApiDir(), file),
+      ),
       ...findFilesByName(getApiDir(), "route.ts").map(
         (r: { fullPath: string }) => r.fullPath,
       ),
@@ -982,7 +988,10 @@ export const generator: GeneratorDefinition = {
   async generate(ctx) {
     const root = collectRootEndpoints(ctx.computed.definitionModules);
     if (root.errors.length) {
-      return { summary: "Invalid root endpoints", failed: root.errors.join("\n") };
+      return {
+        summary: "Invalid root endpoints",
+        failed: root.errors.join("\n"),
+      };
     }
     const result: GenerationResult = { created: [], skipped: [], errors: [] };
     const ui = uiDir();
@@ -1048,7 +1057,13 @@ export const generator: GeneratorDefinition = {
           continue;
         }
         try {
-          emitApiFile(dir, srcFile, api, result, root.routes.get(toPosixPath(srcFile)));
+          emitApiFile(
+            dir,
+            srcFile,
+            api,
+            result,
+            root.routes.get(toPosixPath(srcFile)),
+          );
         } catch (error) {
           result.errors.push({
             file: relPath,

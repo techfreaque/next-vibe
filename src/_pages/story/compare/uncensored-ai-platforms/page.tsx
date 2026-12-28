@@ -9,6 +9,7 @@
  */
 
 import type { Metadata } from "next";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -27,7 +28,6 @@ import {
   buildBreadcrumbList,
   pageUrl,
 } from "@/_pages/_components/structured-data";
-import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 
 import {
   ArticleBody,
@@ -172,7 +172,9 @@ export function TanstackPage({
     href: `/${locale}/story/blog`,
     label: t("common.backToBlog"),
   };
-  const sidehopSummary = t("hub.sidehop.summary", { name: SIDEHOP_COMPARISON.name });
+  const sidehopSummary = t("hub.sidehop.summary", {
+    name: SIDEHOP_COMPARISON.name,
+  });
   const faqAnswer = (key: (typeof FAQ_KEYS)[number]): string => {
     const answer = t(`hub.faq.${key}.a`, stats);
     return key === "openRouter" ? `${answer} ${sidehopSummary}` : answer;
@@ -473,7 +475,10 @@ export function TanstackPage({
             />
             <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {t("hub.platforms.sources", {
-                date: formatCompareDate(DEMONROUTE_COMPARISON.checkedDate, locale),
+                date: formatCompareDate(
+                  DEMONROUTE_COMPARISON.checkedDate,
+                  locale,
+                ),
               })}
             </Span>
             <SourceList
@@ -491,13 +496,19 @@ export function TanstackPage({
               items={[
                 sidehopSummary,
                 t("hub.sidehop.access", {
-                  minimum: formatUsd(SIDEHOP_COMPARISON.minimumTopUpUsd, locale),
+                  minimum: formatUsd(
+                    SIDEHOP_COMPARISON.minimumTopUpUsd,
+                    locale,
+                  ),
                 }),
                 t("hub.sidehop.catalog", {
                   count: numberFormat.format(SIDEHOP_COMPARISON.listedModels),
                   model: SIDEHOP_COMPARISON.example.model,
                   input: formatUsd(SIDEHOP_COMPARISON.example.inputUsd, locale),
-                  output: formatUsd(SIDEHOP_COMPARISON.example.outputUsd, locale),
+                  output: formatUsd(
+                    SIDEHOP_COMPARISON.example.outputUsd,
+                    locale,
+                  ),
                 }),
                 t("hub.sidehop.privacy"),
               ]}

@@ -24,6 +24,7 @@ import {
 } from "next-vibe/agent/chat/slugify";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { ownerSubscriptionName } from "next-vibe/agent/models/models";
+import { toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
 import { DEFAULT_SKILLS } from "next-vibe/agent/skills/config";
 import {
@@ -60,7 +61,6 @@ import {
 } from "@/_pages/_components/structured-data";
 import { configScopedTranslation } from "@/env/i18n";
 
-import { toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   type SiteLayoutData,
   tanstackLoader as siteLayoutLoader,

@@ -11,6 +11,7 @@
  */
 
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { ModelCreditDisplay } from "next-vibe/agent/models/widget/model-credit-display";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -24,7 +25,6 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import type { JSX, ReactNode } from "react";
 import { useState } from "react";
 
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import type { CatalogEntry, CatalogType } from "./model-catalog-entries";
 import { CATALOG_TYPE_ORDER } from "./model-catalog-entries";
 import { CONTENT_TIER_ORDER } from "./model-facts";

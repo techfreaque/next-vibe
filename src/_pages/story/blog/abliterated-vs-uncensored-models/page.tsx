@@ -16,6 +16,19 @@ import { chatModelDefinitions } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import type { UncensoredModelMethod } from "next-vibe/agent/models/models";
+import { ABLITERATED_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  getModelFacts,
+  listModelFacts,
+  OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  compareHref,
+  formatMoney,
+  priceFootnote,
+  tierName,
+} from "next-vibe/agent/models/public-catalog/model-format";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -43,19 +56,6 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { ABLITERATED_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
-import {
-  getModelFacts,
-  listModelFacts,
-  OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
-} from "next-vibe/agent/models/public-catalog/model-facts";
-import {
-  compareHref,
-  formatMoney,
-  priceFootnote,
-  tierName,
-} from "next-vibe/agent/models/public-catalog/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,

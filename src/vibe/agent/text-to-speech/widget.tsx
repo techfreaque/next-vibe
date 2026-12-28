@@ -1,5 +1,7 @@
 "use client";
 
+import { CONTENT_TIER_ORDER } from "next-vibe/agent/models/public-catalog/model-facts";
+import { tierName } from "next-vibe/agent/models/public-catalog/model-format";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -32,9 +34,6 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-
-import { CONTENT_TIER_ORDER } from "next-vibe/agent/models/public-catalog/model-facts";
-import { tierName } from "next-vibe/agent/models/public-catalog/model-format";
 
 import { audioPlaybackHref } from "../chat/storage/audio-playback-url";
 import { fileExtension } from "../chat/storage/download-name";

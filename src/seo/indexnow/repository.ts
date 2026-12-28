@@ -7,6 +7,7 @@ import "server-only";
  * ahead of bulk compare pages). Idempotent; submits on production only.
  */
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { warmModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   ErrorResponseTypes,
   fail,
@@ -17,10 +18,9 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 
+import { configScopedTranslation } from "@/env/i18n";
 import { listSitemapUrls } from "@/seo/sitemap/build-sitemap";
 import { loadSitemapInputs } from "@/seo/sitemap/sitemap-source";
-import { warmModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
-import { configScopedTranslation } from "@/env/i18n";
 
 import {
   INDEXNOW_MAX_URLS_PER_REQUEST,

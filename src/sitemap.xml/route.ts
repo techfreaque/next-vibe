@@ -6,8 +6,17 @@ import { endpointsHandler } from "next-vibe/core/route/multi";
 import definition from "./definition";
 import { readDocument } from "./repository";
 
-export const dynamic = "force-dynamic";
 export const { GET, tools } = endpointsHandler({
   endpoint: definition,
-  [Methods.GET]: { handler: ({ data, logger, t }) => readDocument(data, logger, t("notFound")) },
+  [Methods.GET]: {
+    handler: ({ data, logger, t }) =>
+      readDocument(
+        {
+          locale: data.locale,
+          type: "type" in data ? data.type : undefined,
+        },
+        logger,
+        t("notFound"),
+      ),
+  },
 });

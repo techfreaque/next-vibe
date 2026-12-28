@@ -20,6 +20,11 @@ import {
   type ModelProviderConfig,
   type ModelProviderConfigVideoBased,
 } from "next-vibe/agent/models/models";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/video-generation/constants";
 import {
   getVideoGenModelById,
@@ -51,8 +56,6 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { createHref } from "@/_pages/create/_shared/create-kinds";
-import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
-import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import {
   liveVideoIds,
   videoCopyParams,

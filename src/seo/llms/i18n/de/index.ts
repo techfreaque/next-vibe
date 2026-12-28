@@ -1,4 +1,4 @@
-import type { translations as enTranslations } from "@/seo/llms/i18n/en";
+import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   summary:

@@ -15,10 +15,10 @@
  * - Clean architecture: Uses env-client.native.ts for configuration
  */
 
-import { endpointHttpPath } from "../../core/definition/http-address";
 import { z } from "zod";
 
 import { type CreateApiEndpointAny } from "../../core/definition/endpoint-base";
+import { endpointHttpPath } from "../../core/definition/http-address";
 import { coreClientEnv as envClient } from "../../core/env-client";
 import { type CountryLanguage } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -126,7 +126,10 @@ function constructUrl<TEndpoint extends CreateApiEndpointAny>(
       }
     }
 
-    return { success: true, data: baseUrl + endpointHttpPath({ ...endpoint, path: segments }, locale) };
+    return {
+      success: true,
+      data: baseUrl + endpointHttpPath({ ...endpoint, path: segments }, locale),
+    };
   } catch (error) {
     return fail({
       message: reactNativeScopedTranslation

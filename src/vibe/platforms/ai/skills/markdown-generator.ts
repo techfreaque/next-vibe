@@ -12,7 +12,6 @@
  * by default; add UserRole.SKILL_OFF to exclude an endpoint from skill files.
  */
 
-import { endpointHttpPath, type EndpointHttpOptions } from "../../../core/definition/http-address";
 import "server-only";
 
 import { z } from "zod";
@@ -21,6 +20,10 @@ import { pathSegmentsToToolName } from "../../../core/core-utils/path";
 import { zodSchemaToJsonSchema } from "../../../core/definition/endpoint-to-metadata";
 import type { EndpointMeta } from "../../../core/definition/endpoints-meta";
 import { FieldUsage } from "../../../core/definition/enums";
+import {
+  type EndpointHttpOptions,
+  endpointHttpPath,
+} from "../../../core/definition/http-address";
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { getLanguageFromLocale } from "../../../core/i18n/core/language-utils";

@@ -9,18 +9,6 @@
 
 import { resolveIdAlias } from "next-vibe/agent/chat/slugify";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import { withoutRouteHolds } from "next-vibe/agent/route-availability";
-import { NO_SKILL_ID } from "next-vibe/agent/skills/constants";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import {
-  SEO_DEFAULT_LOCALE,
-  SEO_LOCALES,
-  seoLanguageAlternates,
-} from "next-vibe/core/i18n/core/seo-locales";
-
-import { configScopedTranslation } from "@/env/i18n";
-
-import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
 import {
   CLAUDE_COMPARISON_ANCHORS,
   CLAUDE_COMPARISON_PARTNERS,
@@ -39,6 +27,16 @@ import {
   suggestComparisons,
 } from "next-vibe/agent/models/public-catalog/model-facts";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
+import { withoutRouteHolds } from "next-vibe/agent/route-availability";
+import { NO_SKILL_ID } from "next-vibe/agent/skills/constants";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  SEO_DEFAULT_LOCALE,
+  SEO_LOCALES,
+  seoLanguageAlternates,
+} from "next-vibe/core/i18n/core/seo-locales";
+
+import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
 import {
   BLOG_POST_DATES,
   blogPostSeoLocales,
@@ -47,6 +45,8 @@ import { UNCENSORED_AI_FAQ_PATH } from "@/_pages/story/blog/topics";
 import { listCompareEntries } from "@/_pages/story/compare/_shared/platforms";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/story/self-host/subscription-path";
 import { FAQ_UPDATED_DATE } from "@/_pages/story/uncensored-ai-faq/faq-data";
+import { configScopedTranslation } from "@/env/i18n";
+
 import { COMPARE_PAIR_DEMAND } from "./compare-demand";
 import { MODEL_PAGE_DEMAND } from "./model-demand";
 
@@ -400,7 +400,10 @@ export function sitemapPartUrl(base: string, part: SitemapPart): string {
 }
 
 /** Parse `?type=&locale=`; null when either is missing or unknown. */
-export function parseSitemapPart(params: { type?: string | null; locale?: string | null }): SitemapPart | null {
+export function parseSitemapPart(params: {
+  type?: string | null;
+  locale?: string | null;
+}): SitemapPart | null {
   const type = SITEMAP_TYPES.find((value) => value === params.type);
   const locale = sitemapLocales().find((value) => value === params.locale);
   return type && locale ? { type, locale } : null;

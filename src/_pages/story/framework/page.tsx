@@ -11,6 +11,12 @@ import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
+import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  isApiCallable,
+  modelHref,
+  uncensoredKind,
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import {
   type CountryLanguage,
@@ -59,12 +65,6 @@ import type { IconComponent } from "next-vibe/ui/lib/helper";
 import type { JSX, ReactNode } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
-import {
-  isApiCallable,
-  modelHref,
-  uncensoredKind,
-} from "next-vibe/agent/models/public-catalog/model-format";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   buildCodingToolSnippets,

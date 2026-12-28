@@ -16,6 +16,14 @@ import {
   isLegacyModel,
   routeRetailCredits,
 } from "next-vibe/agent/models/models";
+import {
+  modelFact,
+  modelListFact,
+  modelSentences,
+  UNAVAILABLE_MODEL,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatMoney } from "next-vibe/agent/models/public-catalog/model-format";
+import type { MediaModelFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/video-generation/constants";
 import {
@@ -29,14 +37,6 @@ import {
 } from "next-vibe/agent/video-generation/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
-import {
-  modelFact,
-  modelListFact,
-  modelSentences,
-  UNAVAILABLE_MODEL,
-} from "next-vibe/agent/models/public-catalog/model-copy";
-import { formatMoney } from "next-vibe/agent/models/public-catalog/model-format";
-import type { MediaModelFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { scopedTranslation } from "./i18n";
 
 /** The two Wan builds without the mainstream filter, named by the Wan pages. */
@@ -106,7 +106,9 @@ export function videoCopyParams(
 ): Record<string, string | number> {
   const { t } = scopedTranslation.scopedT(locale);
   const option = (id: VideoGenModelId): VideoGenModelOption | undefined =>
-    live === undefined || live.includes(id) ? getVideoGenModelById(id) : undefined;
+    live === undefined || live.includes(id)
+      ? getVideoGenModelById(id)
+      : undefined;
   const list = (ids: readonly VideoGenModelId[]): string =>
     modelListFact(ids.map(option), locale);
 

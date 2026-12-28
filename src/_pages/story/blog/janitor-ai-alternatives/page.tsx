@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import { roleplaySkillSkill } from "next-vibe/agent/skills/default-skills/roleplay-character/skill";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -18,7 +19,6 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 
 import {
   ArticleBody,

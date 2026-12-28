@@ -6,6 +6,9 @@
  * works for guests and without client routing.
  */
 
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import type { PickerModel } from "next-vibe/agent/models/public-catalog/model-facts";
+import { tierName } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -22,10 +25,6 @@ import type { IconComponent } from "next-vibe/ui/lib/helper";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 import { useState } from "react";
-
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
-import type { PickerModel } from "next-vibe/agent/models/public-catalog/model-facts";
-import { tierName } from "next-vibe/agent/models/public-catalog/model-format";
 
 interface ModelPickerProps {
   locale: CountryLanguage;

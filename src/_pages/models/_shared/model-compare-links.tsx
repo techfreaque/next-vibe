@@ -6,6 +6,8 @@
  */
 
 import { apiProviderDisplayNames } from "next-vibe/agent/models/models";
+import type { ModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
+import { uncensoredKind } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import type { JSX } from "react";
@@ -24,8 +26,6 @@ import {
   versusPath,
 } from "../../story/compare/_shared/platforms";
 import { scopedTranslation as compareScopedTranslation } from "../../story/compare/i18n";
-import type { ModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
-import { uncensoredKind } from "next-vibe/agent/models/public-catalog/model-format";
 
 /** Guide shown when no compared platform serves the model. */
 const FALLBACK_GUIDES: readonly BlogPostSlug[] = [

@@ -26,7 +26,10 @@ import {
   getPublicApiRoutePath,
 } from "../../../../core/generators/shared/api-route-path";
 import { hasCustomDirective } from "../../../../core/generators/shared/custom-directive";
-import { collectRootEndpoints, ROOT_ENDPOINTS_INPUT } from "../../../../core/generators/shared/root-endpoints";
+import {
+  collectRootEndpoints,
+  ROOT_ENDPOINTS_INPUT,
+} from "../../../../core/generators/shared/root-endpoints";
 import type { GeneratorDefinition } from "../../../../core/generators/shared/shared-inputs";
 import {
   toPosixPath,
@@ -260,6 +263,7 @@ function shell(
   outPath: string,
   kind: ShellKind,
   fileName?: string,
+  rootMounted = false,
 ): string {
   const srcRel = relative(PROJECT_ROOT, srcAbs).replaceAll("\\", "/");
   const alias = sourceAlias(srcAbs, outPath);
@@ -268,6 +272,7 @@ function shell(
     return [
       header,
       `export * from "${alias}";`,
+      ...(rootMounted ? ['export const dynamic = "force-dynamic";'] : []),
       ...(readsWithoutPost(srcAbs, exportedHttpMethods(srcAbs))
         ? [`export { GET as POST } from "${alias}";`]
         : []),
@@ -317,7 +322,12 @@ function emit(
       kind === "route" ? getPublicApiRoutePath(sourcePath) : sourcePath,
     );
     try {
-      if (writeIfNotCustom(outPath, shell(srcFile, outPath, kind, fileName))) {
+      if (
+        writeIfNotCustom(
+          outPath,
+          shell(srcFile, outPath, kind, fileName, outRoot === OUT_ROOT),
+        )
+      ) {
         created.push(relative(PROJECT_ROOT, outPath));
       } else {
         skipped.push(relative(PROJECT_ROOT, outPath));
@@ -517,7 +527,10 @@ export const generator: GeneratorDefinition = {
   async generate(ctx) {
     const root = collectRootEndpoints(ctx.computed.definitionModules);
     if (root.errors.length) {
-      return { summary: "Invalid root endpoints", failed: root.errors.join("\n") };
+      return {
+        summary: "Invalid root endpoints",
+        failed: root.errors.join("\n"),
+      };
     }
     const created: string[] = [];
     const skipped: string[] = [];
@@ -571,10 +584,22 @@ export const generator: GeneratorDefinition = {
         failed: `Web-enabled endpoints whose route.ts does not export the HTTP handler. Export the method (e.g. \`export const { GET, tools } = endpointsHandler(...)\`) or add UserRole.WEB_OFF to the definition: ${exportDrift.join("; ")}`,
       };
     }
-    const localizedRoutes = apiRouteFiles.filter((file) => !root.routes.has(toPosixPath(file)));
+    const localizedRoutes = apiRouteFiles.filter(
+      (file) => !root.routes.has(toPosixPath(file)),
+    );
     const isWebRoute = (file: string): boolean =>
-      hasHttpExports(file) && !isWebExcluded(file, ctx.computed.definitionModules);
-    emit(localizedRoutes, API_DIR, OUT_API, "route", created, skipped, errors, isWebRoute);
+      hasHttpExports(file) &&
+      !isWebExcluded(file, ctx.computed.definitionModules);
+    emit(
+      localizedRoutes,
+      API_DIR,
+      OUT_API,
+      "route",
+      created,
+      skipped,
+      errors,
+      isWebRoute,
+    );
     emit(
       apiRouteFiles.filter((file) => root.routes.has(toPosixPath(file))),
       API_DIR,
@@ -616,20 +641,33 @@ export const generator: GeneratorDefinition = {
     }
 
     // — API route index for the middleware's unregistered-route answer —
-    emitApiRouteIndex(localizedRoutes, [...root.routes.values()].toSorted(), created, skipped);
+    emitApiRouteIndex(
+      localizedRoutes,
+      [...root.routes.values()].toSorted(),
+      created,
+      skipped,
+    );
 
     // — proxy.ts at app root —
     emitProxyShell(created, skipped, errors);
 
     const rootShells = new Set(
-      [...root.routes].filter(([file]) => isWebRoute(file)).map(([, address]) =>
-        join(OUT_ROOT, address, "route.ts"),
-      ),
+      [...root.routes]
+        .filter(([file]) => isWebRoute(file))
+        .map(([, address]) => join(OUT_ROOT, address, "route.ts")),
     );
-    for (const entry of existsSync(OUT_ROOT) ? readdirSync(OUT_ROOT, { withFileTypes: true }) : []) {
-      if (entry.isDirectory() && entry.name !== "api" && entry.name !== "[locale]") {
-        cleanupStaleShells(join(OUT_ROOT, entry.name), removed, (file) =>
-          file.endsWith("/route.ts") && !rootShells.has(file),
+    for (const entry of existsSync(OUT_ROOT)
+      ? readdirSync(OUT_ROOT, { withFileTypes: true })
+      : []) {
+      if (
+        entry.isDirectory() &&
+        entry.name !== "api" &&
+        entry.name !== "[locale]"
+      ) {
+        cleanupStaleShells(
+          join(OUT_ROOT, entry.name),
+          removed,
+          (file) => file.endsWith("/route.ts") && !rootShells.has(file),
         );
       }
     }

@@ -6,6 +6,10 @@
  * Server-rendered: every fact is in the initial HTML.
  */
 
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { Info } from "next-vibe/ui/components/icons/Info";
@@ -26,7 +30,6 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
-import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
 
 import {
   ArticleBody,

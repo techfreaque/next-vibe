@@ -1,7 +1,6 @@
 /**
  * Direct HTTP POST to the peer's execute-tool endpoint.
  */
-import { endpointHttpPath } from "../../../core/definition/http-address";
 import "server-only";
 
 import { z } from "zod";
@@ -11,6 +10,7 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 
+import { endpointHttpPath } from "../../../core/definition/http-address";
 import type { ToolExecutionContext } from "../../../core/execution-context";
 import { errorResponseSchema } from "../../../core/route/error-response.schema";
 import type { ResponseType } from "../../../core/route/response.schema";

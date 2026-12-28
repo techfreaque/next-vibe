@@ -9,11 +9,12 @@ import type { JSX } from "react";
 import type { createPublicDocument } from "./definition-options";
 
 export function PublicDocumentWidget(): JSX.Element {
-  const document = useWidgetValue<ReturnType<typeof createPublicDocument>["GET"]>();
+  const result =
+    useWidgetValue<ReturnType<typeof createPublicDocument>["GET"]>();
   return (
     <WidgetShell>
       <FormAlertWidget field={{}} />
-      {document && <Pre className="whitespace-pre-wrap">{document.body}</Pre>}
+      {result && <Pre className="whitespace-pre-wrap">{result.body}</Pre>}
     </WidgetShell>
   );
 }

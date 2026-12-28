@@ -2,20 +2,11 @@ import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import { CHAT_MESSAGE_PRICE_REFERENCE } from "next-vibe/agent/models/models";
-import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
-import { createEndpointLogger } from "next-vibe/logger/server";
-import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
-import { JsonLd } from "next-vibe/ui/components/json-ld";
-import { ExternalLink, Link } from "next-vibe/ui/components/link";
-import { H3, P } from "next-vibe/ui/components/typography";
-import type { JSX } from "react";
-
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
-import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   canonicalComparisonPath,
   FEATURED_COMPARISON_PAIRS,
@@ -30,7 +21,19 @@ import {
   type UncensoredKind,
   uncensoredKind,
 } from "next-vibe/agent/models/public-catalog/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
+import { JsonLd } from "next-vibe/ui/components/json-ld";
+import { ExternalLink, Link } from "next-vibe/ui/components/link";
+import { H3, P } from "next-vibe/ui/components/typography";
+import type { JSX } from "react";
+
+import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { type AnswerAverages, averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";

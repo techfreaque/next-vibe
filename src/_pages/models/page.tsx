@@ -7,6 +7,21 @@ import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  buildModelDirectory,
+  CATALOG_DEFINITIONS,
+  type CatalogMediaModelCounts,
+  type CatalogType,
+  type DirectoryGroup,
+  getCatalogMediaModelCounts,
+  listCatalogEntries,
+} from "next-vibe/agent/models/public-catalog/model-catalog-entries";
+import {
+  formatNumber,
+  modelHref,
+} from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -41,24 +56,12 @@ import { CONTAINER } from "../story/_shared/marketing";
 import type { UncensoredRow } from "../story/blog/uncensored-rows";
 import { loadUncensoredRows } from "../story/blog/uncensored-rows-data";
 import { CompareSection } from "../story/compare/_shared/compare-ui";
-import {
-  buildModelDirectory,
-  CATALOG_DEFINITIONS,
-  type CatalogMediaModelCounts,
-  type CatalogType,
-  type DirectoryGroup,
-  getCatalogMediaModelCounts,
-  listCatalogEntries,
-} from "next-vibe/agent/models/public-catalog/model-catalog-entries";
 import { ModelDirectory } from "./_shared/model-directory";
-import { formatNumber, modelHref } from "next-vibe/agent/models/public-catalog/model-format";
-import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import {
   ModelApiDocsLink,
   ModelPricingLink,
   ModelTaskGuideLink,
 } from "./_shared/model-research-links";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { ModelsIndexClient } from "./page-client";
 
 export const dynamic = "force-static";

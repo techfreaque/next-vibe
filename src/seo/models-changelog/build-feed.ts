@@ -6,18 +6,17 @@
 
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
-
-import { configScopedTranslation } from "@/env/i18n";
-
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
 import {
   buildChangelogPageView,
   type ChangelogEntryView,
   MODEL_CHANGELOG_FEED_PATH,
   MODEL_CHANGELOG_PATH,
 } from "next-vibe/agent/models/public-catalog/model-changelog";
-import { scopedTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
+
+import { configScopedTranslation } from "@/env/i18n";
 
 /** Items per feed; readers only need the recent tail. */
 export const MODEL_CHANGELOG_FEED_LIMIT = 100;

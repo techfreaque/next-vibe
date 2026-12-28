@@ -12,6 +12,7 @@ import {
   apiProviderDisplayNames,
   routeRetailCredits,
 } from "next-vibe/agent/models/models";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import type { ContentLevelValue } from "next-vibe/agent/skills/enum";
 import {
   getVideoGenModelById,
@@ -23,7 +24,6 @@ import {
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 
-import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { getCreditUnitPrice } from "@/products/credit-money";
 
 /** Charged rate per second at one resolution (markup included). */

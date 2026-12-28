@@ -18,6 +18,14 @@ import {
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { UNCENSORED_USE_CASE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import {
+  isAvailableComparison,
+  toModelSlug,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import { compareHref } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -32,14 +40,6 @@ import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { UNCENSORED_USE_CASE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
-import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
-import {
-  isAvailableComparison,
-  toModelSlug,
-} from "next-vibe/agent/models/public-catalog/model-facts";
-import { compareHref } from "next-vibe/agent/models/public-catalog/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

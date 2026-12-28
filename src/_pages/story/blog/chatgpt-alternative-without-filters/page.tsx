@@ -14,6 +14,13 @@ import {
   countOfferedChatModels,
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
+import { CHATGPT_ALTERNATIVE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import {
+  canonicalComparisonPath,
+  listModelFacts,
+  type ModelRef,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -37,13 +44,6 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { CHATGPT_ALTERNATIVE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
-import {
-  canonicalComparisonPath,
-  listModelFacts,
-  type ModelRef,
-} from "next-vibe/agent/models/public-catalog/model-facts";
-import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
