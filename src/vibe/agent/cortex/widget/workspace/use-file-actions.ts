@@ -28,7 +28,7 @@ import { downloadFromUrl } from "next-vibe/ui/lib/download";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { createElement, useCallback, useMemo, useRef, useState } from "react";
 
-import { entryName } from "./entry-name";
+import { entryName } from "./entry/entry-name";
 import { type CortexEntry, folderOf, isDirEntry } from "./workspace-types";
 
 export interface Move {

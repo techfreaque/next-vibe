@@ -24,8 +24,8 @@ import { getElementById } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { type JSX, type ReactNode, useId, useState } from "react";
 
-import { EntryIcon } from "./entry-icon";
-import { entryName } from "./entry-name";
+import { EntryIcon } from "./entry/entry-icon";
+import { entryName } from "./entry/entry-name";
 import { VirtualRows } from "./virtual-rows";
 import {
   type CortexEntry,

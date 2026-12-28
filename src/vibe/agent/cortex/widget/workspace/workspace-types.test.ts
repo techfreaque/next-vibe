@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { typedFileName, typedFolderName } from "./entry-name";
-import { canEditFormatted, splitHeader } from "./file-content";
-import { realHref } from "./real-href";
+import { typedFileName, typedFolderName } from "./entry/entry-name";
+import { canEditFormatted, splitHeader } from "./file/file-content";
+import { realHref } from "./entry/real-href";
 import {
   type CortexEntry,
   type Place,

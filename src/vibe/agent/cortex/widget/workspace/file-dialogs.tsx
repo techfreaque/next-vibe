@@ -29,8 +29,8 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { type JSX, useMemo, useState } from "react";
 
 import { Breadcrumbs } from "./breadcrumbs";
-import { EntryIcon } from "./entry-icon";
-import { entryName } from "./entry-name";
+import { EntryIcon } from "./entry/entry-icon";
+import { entryName } from "./entry/entry-name";
 import { folderOf, isDirEntry, isInside, ROOT_PATH } from "./workspace-types";
 
 /** One line of text for a new file, a new folder or a new name. */

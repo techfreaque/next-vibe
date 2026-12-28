@@ -76,25 +76,25 @@ import {
 } from "react";
 
 import { useCortexFilesStore } from "../store";
-import { ChangesView } from "./changes-view";
-import type { EntryAction } from "./entry-menu";
+import type { EntryAction } from "./entry/entry-menu";
 import {
   editableName,
   entryName,
   folderLabel,
   typedFileName,
   typedFolderName,
-} from "./entry-name";
+} from "./entry/entry-name";
+import { correctId } from "./entry/file-row";
+import { realHref } from "./entry/real-href";
+import { FileView } from "./file/file-view";
 import { MoveDialog, NameDialog } from "./file-dialogs";
-import { correctId } from "./file-row";
-import { FileView } from "./file-view";
-import { FolderView } from "./folder-view";
+import { FolderView } from "./folder/folder-view";
+import { ChangesView } from "./history/changes-view";
+import { OVERVIEW, OverviewView } from "./overview/overview-view";
 import { PlaceTitle } from "./place-title";
-import { realHref } from "./real-href";
-import { SearchBox } from "./search-box";
-import { SearchView } from "./search-view";
+import { SearchBox } from "./search/search-box";
+import { SearchView } from "./search/search-view";
 import { Sidebar } from "./sidebar";
-import { OVERVIEW, StartView } from "./start-view";
 import { useFileActions } from "./use-file-actions";
 import {
   type CortexEntry,
@@ -825,7 +825,7 @@ function Workspace({
     switch (place.view) {
       case "start":
         return (
-          <StartView
+          <OverviewView
             locale={locale}
             user={user}
             logger={logger}
