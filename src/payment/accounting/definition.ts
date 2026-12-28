@@ -18,6 +18,8 @@ import { accountingSourceKinds } from "./constants";
 import { accountingCompany, accountingErrors } from "./fields";
 import { scopedTranslation } from "./i18n";
 
+export const maxEvidenceSelection = 25;
+
 const list = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AccountingListWidget })),
 );
@@ -59,11 +61,36 @@ const { GET } = createEndpoint({
   tags: ["title"],
   allowedRoles: [UserRole.ADMIN],
   icon: "receipt",
+  options: {
+    autoFetchRequires: ["companyId"],
+    formOptions: { autoSubmit: false, persistForm: false },
+  },
   fields: customWidgetObject({
     render: list,
     usage: { request: "data", response: true },
     children: {
       companyId: accountingCompany,
+      search: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "searchReference",
+        includeInCacheKey: true,
+        schema: z.string().trim().max(250).optional(),
+      }),
+      salesOnly: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "salesOnly",
+        includeInCacheKey: true,
+        schema: z.boolean().optional(),
+      }),
+      page: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "evidencePage",
+        includeInCacheKey: true,
+        schema: z.coerce.number().int().min(1).max(100_000).optional(),
+      }),
       rows: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "sources",
@@ -74,12 +101,18 @@ const { GET } = createEndpoint({
             merchantId: z.string(),
             sourceKind: z.enum(accountingSourceKinds),
             externalId: z.string(),
+            sourceDate: z.iso.date().optional(),
             currency: z.string(),
             grossMinor: z.number(),
             taxMinor: z.number().nullable(),
             feeMinor: z.number().nullable(),
           }),
         ),
+      }),
+      hasMore: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "moreEvidence",
+        schema: z.boolean().optional(),
       }),
       stripeTestMerchant: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -138,7 +171,7 @@ const { POST } = createEndpoint({
               z
                 .array(z.uuid())
                 .min(1)
-                .max(25)
+                .max(maxEvidenceSelection)
                 .safeParse(value.split(",").map((part) => part.trim())).success,
           ),
       }),

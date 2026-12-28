@@ -648,11 +648,17 @@ export class SalesAccountingRepository {
 
   static async list(
     userId: string,
-    companyId: string,
+    {
+      companyId,
+      search,
+      salesOnly,
+      page = 1,
+    }: (typeof definition.GET)["types"]["RequestOutput"],
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<
-    { status: "forbidden" } | { status: "listed"; evidence: Evidence[] }
+    | { status: "forbidden" }
+    | { status: "listed"; evidence: Evidence[]; hasMore: boolean }
   > {
     const access = await CompanyAuthRepository.requireMember(
       userId,
@@ -668,11 +674,21 @@ export class SalesAccountingRepository {
     const mappings = paymentAccountingOffers;
     const postings = paymentAccountingPostings;
     const transactions = paymentTransactions;
+    const pageSize = 50;
     const evidence = await db
       .select()
       .from(source)
       .where(
-        sql`
+        and(
+          salesOnly ? eq(source.sourceKind, "sale") : undefined,
+          search
+            ? sql`(
+            strpos(lower(${source.externalId}), lower(${search})) > 0
+            or strpos(lower(${source.invoiceReference}), lower(${search})) > 0
+            or strpos(lower(${source.paymentIntentId}), lower(${search})) > 0
+          )`
+            : undefined,
+          sql`(
       ( ${source.sourceKind} = 'sale' and exists (
         select 1 from ${mappings}
         where ${mappings.companyId} = ${companyId}
@@ -691,12 +707,18 @@ export class SalesAccountingRepository {
           and (${postings.currency} = ${source.currency}
             or (${source.sourceKind} = 'fee' and ${source.provider} = ${PaymentProvider.STRIPE}))
           and ${transactions.providerPaymentIntentId} = ${source.paymentIntentId}
-      ))
+      )))
     `,
+        ),
       )
       .orderBy(desc(source.sourceDate), desc(source.id))
-      .limit(50);
-    return { status: "listed", evidence };
+      .offset((page - 1) * pageSize)
+      .limit(pageSize + 1);
+    return {
+      status: "listed",
+      evidence: evidence.slice(0, pageSize),
+      hasMore: evidence.length > pageSize,
+    };
   }
 
   static async reconcile(
@@ -1920,7 +1942,7 @@ export class SalesAccountingRepository {
 }
 
 export async function listProcessorEvidence(
-  companyId: string,
+  input: (typeof definition.GET)["types"]["RequestOutput"],
   userId: string,
   logger: EndpointLogger,
   locale: CountryLanguage,
@@ -1928,7 +1950,7 @@ export async function listProcessorEvidence(
 ): Promise<ResponseType<(typeof definition.GET)["types"]["ResponseOutput"]>> {
   const listed = await SalesAccountingRepository.list(
     userId,
-    companyId,
+    input,
     logger,
     locale,
   );
@@ -1942,7 +1964,11 @@ export async function listProcessorEvidence(
     ? merchantCredentialId(paymentEnv.STRIPE_WEBHOOK_SECRET)
     : undefined;
   return success({
-    rows: listed.evidence,
+    rows: listed.evidence.map((row) => ({
+      ...row,
+      sourceDate: row.sourceDate.toISOString().slice(0, 10),
+    })),
+    hasMore: listed.hasMore,
     stripeTestMerchant: stripe ? `test:${stripe}` : undefined,
     stripeLiveMerchant: stripe ? `live:${stripe}` : undefined,
     nowMerchant: paymentEnv.NOWPAYMENTS_IPN_SECRET

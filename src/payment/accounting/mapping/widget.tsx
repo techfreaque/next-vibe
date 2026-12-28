@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Label } from "next-vibe/ui/components/label";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -13,7 +14,10 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLogger,
+  useWidgetNavigation,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
@@ -113,6 +117,9 @@ export function AccountMappingWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
+  const navigation = useWidgetNavigation();
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = useWidgetIsInteractive() && !responseOnly;
   const companyId = form.watch("companyId");
   const toolCompanyId = useToolCompanyId();
   const scopeReady = z.uuid().safeParse(companyId).success;
@@ -229,7 +236,21 @@ export function AccountMappingWidget({
         description={t("intro")}
         primaryAction={null}
       >
-        <ResultBanner title={t("saved")} variant="success" />
+        <ResultBanner title={t("saved")} variant="success">
+          {interactive && companyId && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                void import("../definition").then(({ default: accounting }) =>
+                  navigation.push(accounting.GET, { data: { companyId } }),
+                );
+              }}
+            >
+              {t("openEvidence")}
+            </Button>
+          )}
+        </ResultBanner>
       </AdminForm>
     );
   }

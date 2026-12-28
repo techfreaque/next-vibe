@@ -57,9 +57,11 @@ const { POST } = createEndpoint({
       companyId: accountingCompany,
       evidenceId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "ids",
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "sources",
         schema: z.uuid(),
+        listEndpoint: async () => (await import("../definition")).default.GET,
+        labelField: "externalId",
       }),
       effectiveFrom: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

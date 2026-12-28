@@ -1,5 +1,7 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
@@ -7,7 +9,11 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetNavigation,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -30,7 +36,17 @@ export function RevenueRecognitionWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const data = useWidgetValue<typeof definition.POST>();
   const locale = useWidgetLocale();
+  const form = useWidgetForm<typeof definition.POST>();
+  const companyId = form.watch("companyId");
+  const navigation = useWidgetNavigation();
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = useWidgetIsInteractive() && !responseOnly;
   const result = data?.result;
+  const openEvidence = (): void => {
+    void import("../definition").then(({ default: accounting }) =>
+      navigation.push(accounting.GET, { data: { companyId, salesOnly: true } }),
+    );
+  };
   return (
     <WidgetShell layout="page">
       <WidgetHeader
@@ -38,33 +54,53 @@ export function RevenueRecognitionWidget({
         title={t("recognitionTitle")}
         subtitle={t("recognitionDescription")}
       />
-      <Div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
-        <EntityPickerFieldWidget
-          fieldName="companyId"
-          field={children.companyId}
-        />
-        <TextFieldWidget fieldName="evidenceId" field={children.evidenceId} />
-        <TextFieldWidget
-          fieldName="effectiveFrom"
-          field={children.effectiveFrom}
-        />
-        <AccountFieldWidget
-          fieldName="revenueAccountId"
-          field={children.revenueAccountId}
-          prefer={["REVENUE"]}
-        />
-      </Div>
-      <BooleanFieldWidget
-        fieldName="recognizeExpiry"
-        field={children.recognizeExpiry}
-      />
-      <BooleanFieldWidget
-        fieldName="recognizeServicePeriods"
-        field={children.recognizeServicePeriods}
-      />
-      <BooleanFieldWidget fieldName="dryRun" field={children.dryRun} />
-      <FormAlertWidget field={{}} />
-      <SubmitButtonWidget field={{ text: "submit", className: "self-end" }} />
+      {interactive && (
+        <>
+          <Div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+            <EntityPickerFieldWidget
+              fieldName="companyId"
+              field={children.companyId}
+              showPrefilled
+              onValueChange={() => {
+                form.setValue("evidenceId", "", { shouldDirty: true });
+                form.setValue("revenueAccountId", undefined, {
+                  shouldDirty: true,
+                });
+              }}
+            />
+            {companyId && (
+              <EntityPickerFieldWidget
+                fieldName="evidenceId"
+                field={children.evidenceId}
+                listData={{ companyId, salesOnly: true }}
+                showPrefilled
+              />
+            )}
+            <TextFieldWidget
+              fieldName="effectiveFrom"
+              field={children.effectiveFrom}
+            />
+            <AccountFieldWidget
+              fieldName="revenueAccountId"
+              field={children.revenueAccountId}
+              prefer={["REVENUE"]}
+            />
+          </Div>
+          <BooleanFieldWidget
+            fieldName="recognizeExpiry"
+            field={children.recognizeExpiry}
+          />
+          <BooleanFieldWidget
+            fieldName="recognizeServicePeriods"
+            field={children.recognizeServicePeriods}
+          />
+          <BooleanFieldWidget fieldName="dryRun" field={children.dryRun} />
+          <FormAlertWidget field={{}} />
+          <SubmitButtonWidget
+            field={{ text: "submit", className: "self-end" }}
+          />
+        </>
+      )}
       {result && (
         <Div className="flex flex-col gap-2 rounded-lg border p-3">
           <Span className="font-medium">{t(result.status)}</Span>
@@ -79,7 +115,9 @@ export function RevenueRecognitionWidget({
               <DetailGrid columns={2}>
                 <DetailField
                   label={t("recognitionEntries")}
-                  value={String(result.entries)}
+                  value={new Intl.NumberFormat(stableIntlLocale(locale)).format(
+                    result.entries,
+                  )}
                 />
                 <DetailField
                   label={t("recognitionTitle")}
@@ -91,6 +129,16 @@ export function RevenueRecognitionWidget({
                 />
               </DetailGrid>
             )}
+          {interactive && companyId && (
+            <Button
+              type="button"
+              className="self-start"
+              variant="outline"
+              onClick={openEvidence}
+            >
+              {t("openEvidence")}
+            </Button>
+          )}
         </Div>
       )}
     </WidgetShell>

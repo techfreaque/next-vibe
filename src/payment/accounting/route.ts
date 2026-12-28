@@ -14,7 +14,7 @@ export const { GET, POST, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: ({ data, user, logger, locale, t }) =>
-      listProcessorEvidence(data.companyId, user.id, logger, locale, t),
+      listProcessorEvidence(data, user.id, logger, locale, t),
   },
   [Methods.POST]: {
     email: undefined,

@@ -26,6 +26,7 @@ export const accountingCompany = requestField(scopedTranslation, {
   fieldType: FieldDataType.ENTITY_PICKER,
   label: "company",
   schema: z.uuid(),
+  includeInCacheKey: true,
   listEndpoint: async () =>
     (await import("@/companies/list/definition")).default.GET,
   labelField: "name",

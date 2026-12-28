@@ -1,11 +1,15 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetIsInteractive,
+  useWidgetLocale,
+  useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -17,6 +21,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { scopedTranslation as evidenceTranslation } from "../i18n";
 import type definitions from "./definition";
 
 export function CaptureRetryWidget({
@@ -28,6 +33,9 @@ export function CaptureRetryWidget({
   const data = useWidgetValue<typeof definitions.POST>();
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
+  const locale = useWidgetLocale();
+  const navigation = useWidgetNavigation();
+  const numbers = new Intl.NumberFormat(stableIntlLocale(locale));
   return (
     <WidgetShell layout="page">
       <WidgetHeader
@@ -50,28 +58,44 @@ export function CaptureRetryWidget({
       )}
       <FormAlertWidget field={{}} />
       {data && (
-        <DetailGrid columns={2}>
-          <DetailField
-            label={t("post.response.dueCount")}
-            value={data.dueCount}
-          />
-          <DetailField
-            label={t("post.response.postedCount")}
-            value={data.postedCount}
-          />
-          <DetailField
-            label={t("post.response.pendingCount")}
-            value={data.pendingCount}
-          />
-          <DetailField
-            label={t("post.response.abandonedCount")}
-            value={data.abandonedCount}
-          />
-          <DetailField
-            label={t("post.response.dryRun")}
-            value={data.dryRunApplied ? t("post.yes") : t("post.no")}
-          />
-        </DetailGrid>
+        <>
+          <DetailGrid columns={2}>
+            <DetailField
+              label={t("post.response.dueCount")}
+              value={numbers.format(data.dueCount)}
+            />
+            <DetailField
+              label={t("post.response.postedCount")}
+              value={numbers.format(data.postedCount)}
+            />
+            <DetailField
+              label={t("post.response.pendingCount")}
+              value={numbers.format(data.pendingCount)}
+            />
+            <DetailField
+              label={t("post.response.abandonedCount")}
+              value={numbers.format(data.abandonedCount)}
+            />
+            <DetailField
+              label={t("post.response.dryRun")}
+              value={data.dryRunApplied ? t("post.yes") : t("post.no")}
+            />
+          </DetailGrid>
+          {interactive && !responseOnly && (
+            <Button
+              type="button"
+              variant="outline"
+              className="self-start"
+              onClick={() => {
+                void import("../definition").then(({ default: accounting }) =>
+                  navigation.push(accounting.GET),
+                );
+              }}
+            >
+              {evidenceTranslation.scopedT(locale).t("openEvidence")}
+            </Button>
+          )}
+        </>
       )}
     </WidgetShell>
   );
