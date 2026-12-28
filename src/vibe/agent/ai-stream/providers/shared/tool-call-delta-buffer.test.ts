@@ -1277,7 +1277,42 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
-  it("ends the turn on uncertain billing when the model has no other route", async () => {
+  it("asks a route that stayed silent once more when the model has no other", async () => {
+    // Prod 2026-12-27 BmIPJUnh: cut after 60 s without output; the person's
+    // own second try on the same route was answered.
+    const error = mock<typeof logger.error>(() => undefined);
+    const resend = mock(async () => sse([text("The answer."), finish("stop")]));
+    const recovered = await withBufferedToolCalls(sse([uncertainBilling]), {
+      provider: "NanoGPT",
+      logger: { ...logger, error },
+      retry: { resend, replaceVisible: true },
+    }).text();
+    expect(recovered).toContain("The answer.");
+    expect(recovered).not.toContain("Billing status is uncertain");
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream ended the stream with an error finish",
+      expect.objectContaining({
+        upstreamReason: "errors.providerBillingUncertain",
+        retrying: true,
+        recovered: true,
+      }),
+    );
+
+    error.mockClear();
+    const silentAgain = mock(async () => sse([uncertainBilling]));
+    const failed = await withBufferedToolCalls(sse([uncertainBilling]), {
+      provider: "NanoGPT",
+      logger: { ...logger, error },
+      retry: { resend: silentAgain, replaceVisible: true },
+    }).text();
+    expect(failed).toContain("Billing status is uncertain");
+    expect(silentAgain).toHaveBeenCalledTimes(1);
+    // Both tries are in the log.
+    expect(error).toHaveBeenCalledTimes(2);
+  });
+
+  it("ends the turn on uncertain billing after a long thought when the model has no other route", async () => {
     const error = mock<typeof logger.error>(() => undefined);
     const resend = mock(async () => sse([text("Unexpected retry.")]));
     const reasoningChars = 261_658;

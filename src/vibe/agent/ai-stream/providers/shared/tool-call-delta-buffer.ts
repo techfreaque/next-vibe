@@ -2360,9 +2360,8 @@ async function* transformEvents(
           opts.provider === "NanoGPT" && (codedMalformedToolCall || busy);
         // NanoGPT closed the request without settling it, usually after 60 s
         // without output (prod 2026-12-21 00:45-02:15: eight turns of one
-        // thread on its DealignAI DeepSeek route, 62-67 s each). The route is
-        // never asked again, it may still bill the request; the model's next
-        // route answers instead and an unsettled cost is absorbed there.
+        // thread on its DealignAI DeepSeek route, 62-67 s each). The model's
+        // next route answers instead and an unsettled cost is absorbed there.
         const billingUncertain =
           opts.provider === "NanoGPT" &&
           errorKey === "errors.providerBillingUncertain";
@@ -2409,9 +2408,24 @@ async function* transformEvents(
           );
         }
         const retryBlockedBy = noRetryReason();
+        // Without another route the same one is asked once more, but only when
+        // it had produced nothing: then at most the prompt is billed twice,
+        // never a long thought. Prod 2026-12-27 23:32 and 23:49 (GLM 5.3
+        // Abliterated, one route): cut after 60.3 s of silence, and the same
+        // question asked again by the person was answered.
+        const askSilentRouteAgain =
+          billingUncertain &&
+          failoverBlockedBy(true) !== null &&
+          readProgress.answerChars === 0 &&
+          readProgress.reasoningChars === 0 &&
+          readProgress.toolInputEvents === 0;
         const canRetry =
           !terminalErrorFinish &&
-          (malformed || busy || hostOverflow || interrupted) &&
+          (malformed ||
+            busy ||
+            hostOverflow ||
+            interrupted ||
+            askSilentRouteAgain) &&
           retryBlockedBy === null;
         // The supplier timed out after the stream opened. If another route
         // can take over, let it answer instead of repeating the stalled route.
@@ -2518,7 +2532,14 @@ async function* transformEvents(
           (!visibleForwarded || retry?.replaceVisible === true)
             ? retry?.resendWithBrokenCallNote
             : undefined;
-        if (failedFinish || malformed || busy || interrupted || hostOverflow) {
+        if (
+          failedFinish ||
+          malformed ||
+          busy ||
+          interrupted ||
+          hostOverflow ||
+          (askSilentRouteAgain && canRetry)
+        ) {
           reportWirePrelude(activeBody, "terminal-error");
           const upstreamStatus =
             explicitUpstreamHttpStatus(errorMessage) ??
@@ -2530,7 +2551,9 @@ async function* transformEvents(
               : undefined);
           // Recovery eligibility does not change the provider failure kind.
           const genericErrorFinish =
-            failedFinish && !nanoGptRetryableCause && !interrupted;
+            (failedFinish || billingUncertain) &&
+            !nanoGptRetryableCause &&
+            !interrupted;
           const upstreamFailureKind = genericErrorFinish
             ? "error-finish"
             : malformed
@@ -2652,7 +2675,9 @@ async function* transformEvents(
                 ? "busy"
                 : interrupted
                   ? "upstream-interruption"
-                  : "context-overflow",
+                  : billingUncertain
+                    ? "billing-uncertain"
+                    : "context-overflow",
             host: responseHost ?? host,
             elapsedMs: Math.round(performance.now() - openedAt),
             providerRequestId,
