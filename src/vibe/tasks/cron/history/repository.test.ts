@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
 import { defaultLocale } from "../../../core/i18n/core/config";
+import type { WidgetData } from "../../../core/utils/json";
 import type { JwtPrivatePayloadType } from "../../../identity/auth/types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import { createEndpointLogger } from "../../../logger/server";
@@ -205,4 +206,43 @@ it("localizes an older run and its selected task in each viewer's locale", async
       taskDisplayName: displayName,
     });
   }
+});
+
+it("gives an admin the numbers of another person's run, not its content", async () => {
+  const run = {
+    changeId: crypto.randomUUID(),
+    messages: 12,
+    files: 1,
+    changed: ["/memories/health.md", "/documents/plan.md"],
+    more: false,
+  };
+  const result = { text: "Private", creditCost: 3.5, memoryRun: run };
+  await pg.query(
+    `INSERT INTO cron_tasks (id, user_id, display_name, route_id, priority)
+     VALUES ('dream-private', $1, 'Dreaming', 'ai-run', $2)`,
+    [ownerId, CronTaskPriority.LOW],
+  );
+  await pg.query(
+    `INSERT INTO cron_task_executions
+     (task_id, task_name, execution_id, started_at, status, priority, config, result)
+     VALUES ('dream-private', 'ai-run', 'dream-private-run', $1, $2, $3, '{}', $4)`,
+    [runTime, CronTaskStatus.COMPLETED, CronTaskPriority.LOW, result],
+  );
+  const seenBy = async (
+    id: string,
+  ): Promise<Record<string, WidgetData> | null | undefined> => {
+    const history = await CronHistoryRepository.getTaskHistory(
+      GET.requestSchema.parse({ taskId: "dream-private" }),
+      { ...owner, id, roles: [UserPermissionRole.ADMIN] },
+      t,
+      logger,
+      defaultLocale,
+    );
+    return history.success ? history.data.executions[0]?.result : undefined;
+  };
+  expect(await seenBy(ownerId)).toEqual(result);
+  expect(await seenBy(otherOwnerId)).toEqual({
+    creditCost: 3.5,
+    memoryRun: { ...run, changeId: null, changed: [], changedCount: 2 },
+  });
 });

@@ -137,7 +137,7 @@ export function UndoChangeButton({
         size="xs"
         disabled={pending}
         onClick={() => setAsking(true)}
-        className="gap-1.5 self-start"
+        className="h-auto max-w-full gap-1.5 self-start whitespace-normal py-1.5 text-left"
       >
         <RotateCcw className="h-3.5 w-3.5" />
         {pending ? t("undo.submitButton.loadingText") : label}

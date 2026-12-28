@@ -46,6 +46,7 @@ import type {
 } from "./definition";
 import { TaskHistoryScope } from "./enum";
 import type { CronHistoryT } from "./i18n";
+import { withoutPrivateContent } from "./private-result";
 
 /**
  * Repository implementation
@@ -296,7 +297,10 @@ export class CronHistoryRepository {
                     exec.error?.errorType ?? ErrorResponseTypes.INTERNAL_ERROR,
                 })
               : null,
-            result: exec.result ?? null,
+            result:
+              exec.result && exec.taskUserId && exec.taskUserId !== userId
+                ? withoutPrivateContent(exec.result)
+                : (exec.result ?? null),
             environment: exec.environment,
             createdAt: exec.createdAt.toISOString(),
           };

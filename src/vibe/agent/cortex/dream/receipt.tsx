@@ -43,6 +43,9 @@ export function MemoryRunReceipt({
     ...(typeof credits === "number"
       ? [`${t("dream.receipt.credits")}: ${number.format(credits)}`]
       : []),
+    ...(run.changedCount === undefined
+      ? []
+      : [`${t("dream.receipt.changed")}: ${number.format(run.changedCount)}`]),
   ];
   return (
     <Div className="flex min-w-0 flex-col gap-3 rounded-lg border p-3">
@@ -59,11 +62,13 @@ export function MemoryRunReceipt({
           </Span>
         </Div>
       )}
-      <Span className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
-        {typeof text === "string" && run.changed.length > 0
-          ? text
-          : t("dream.receipt.unchanged")}
-      </Span>
+      {run.changedCount === undefined && (
+        <Span className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
+          {typeof text === "string" && run.changed.length > 0
+            ? text
+            : t("dream.receipt.unchanged")}
+        </Span>
+      )}
       <Div className="flex flex-wrap gap-x-4 gap-y-1">
         {facts.map((fact) => (
           <Span key={fact} className="text-xs text-muted-foreground">

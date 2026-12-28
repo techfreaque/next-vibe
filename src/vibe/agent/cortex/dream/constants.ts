@@ -8,6 +8,8 @@ export const memoryRunSchema = z.object({
   messages: z.number(),
   files: z.number(),
   changed: z.array(z.string()),
+  /** Set instead of the names for anybody but the owner. */
+  changedCount: z.number().optional(),
   /** Something new is left for the next run. */
   more: z.boolean(),
 });
