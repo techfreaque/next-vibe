@@ -97,7 +97,7 @@ const { POST } = createEndpoint({
         label: "fields.changeId.label" as const,
         description: "fields.changeId.description" as const,
         columns: 12,
-        schema: z.uuid(),
+        schema: z.uuid().optional(),
       }),
 
       // === RESPONSE ===
@@ -184,7 +184,10 @@ const { POST } = createEndpoint({
   },
 
   examples: {
-    requests: { default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" } },
+    requests: {
+      lastOfThisChat: {},
+      default: { changeId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c" },
+    },
     responses: {
       default: {
         undone: ["/documents/lisbon/plan.md", "/documents/lisbon/old-plan.md"],

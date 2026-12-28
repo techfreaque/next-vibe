@@ -32,7 +32,8 @@ export const translations: typeof enTranslations = {
     },
     changeId: {
       label: "Cambio",
-      description: "changeId de cortex-changes",
+      description:
+        "Déjalo vacío para deshacer lo último que cambió este chat. Para lo demás, el changeId de cortex-changes",
     },
     limit: {
       label: "Cantidad",
@@ -201,7 +202,7 @@ export const translations: typeof enTranslations = {
     title: "Deshacer una petición",
     titleShort: "Deshacer",
     description:
-      "Revierte todo lo que una petición cambió en los archivos del usuario: los editados recuperan su texto, los eliminados vuelven, los movidos regresan a su sitio y los nuevos van a la papelera. Si un archivo volvió a cambiar después, se queda como está y se indica el motivo. La protección no cambia. Con el undoId devuelto también se puede deshacer esto. El changeId está en cortex-changes.",
+      "Revierte todo lo que una petición cambió en los archivos del usuario: los editados recuperan su texto, los eliminados vuelven, los movidos regresan a su sitio y los nuevos van a la papelera. Si un archivo volvió a cambiar después, se queda como está y se indica el motivo. La protección no cambia. Con el undoId devuelto también se puede deshacer esto. Sin changeId se deshace lo último que cambió este chat; para lo demás, el changeId está en cortex-changes.",
     status: { loading: "Deshaciendo...", done: "Deshecho" },
     submitButton: { label: "Deshacer", loadingText: "Deshaciendo..." },
     success: {

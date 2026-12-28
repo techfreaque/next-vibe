@@ -32,7 +32,8 @@ export const translations: typeof enTranslations = {
     },
     changeId: {
       label: "Zmena",
-      description: "changeId z cortex-changes",
+      description:
+        "Nechaj prázdne, ak chceš vrátiť poslednú zmenu z tohto četu. Pri ostatných zadaj changeId z cortex-changes",
     },
     limit: {
       label: "Koľko",
@@ -196,7 +197,7 @@ export const translations: typeof enTranslations = {
     title: "Vrátiť späť celú požiadavku",
     titleShort: "Vrátiť späť",
     description:
-      "Vráti späť všetko, čo jedna požiadavka zmenila v súboroch používateľa: upravené súbory dostanú pôvodný text, odstránené sa vrátia, presunuté idú na svoje miesto a nové do koša. Súbor, ktorý sa odvtedy znova zmenil, ostane, ako je, a uvedie sa s dôvodom. Ochrana sa nemení. Aj toto vrátenie sa dá zrušiť pomocou vráteného undoId. changeId nájdeš v cortex-changes.",
+      "Vráti späť všetko, čo jedna požiadavka zmenila v súboroch používateľa: upravené súbory dostanú pôvodný text, odstránené sa vrátia, presunuté idú na svoje miesto a nové do koša. Súbor, ktorý sa odvtedy znova zmenil, ostane, ako je, a uvedie sa s dôvodom. Ochrana sa nemení. Aj toto vrátenie sa dá zrušiť pomocou vráteného undoId. Bez changeId vráti poslednú zmenu z tohto četu, changeId ostatných nájdeš v cortex-changes.",
     status: { loading: "Vraciam späť...", done: "Vrátené späť" },
     submitButton: {
       label: "Vrátiť zmeny späť",

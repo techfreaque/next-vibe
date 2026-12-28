@@ -32,7 +32,8 @@ export const translations: typeof enTranslations = {
     },
     changeId: {
       label: "Zmiana",
-      description: "changeId z cortex-changes",
+      description:
+        "Zostaw puste, aby cofnąć ostatnią zmianę z tego czatu. Do innych podaj changeId z cortex-changes",
     },
     limit: {
       label: "Ile",
@@ -200,7 +201,7 @@ export const translations: typeof enTranslations = {
     title: "Cofnij całą prośbę",
     titleShort: "Cofnij",
     description:
-      "Cofa wszystko, co jedna prośba zmieniła w plikach użytkownika: zmienione pliki odzyskują dawny tekst, usunięte wracają, przeniesione trafiają na swoje miejsce, a nowe do kosza. Plik zmieniony później ponownie zostaje bez zmian i jest wymieniony z powodem. Ochrona się nie zmienia. To cofnięcie też można cofnąć zwróconym undoId. changeId znajdziesz w cortex-changes.",
+      "Cofa wszystko, co jedna prośba zmieniła w plikach użytkownika: zmienione pliki odzyskują dawny tekst, usunięte wracają, przeniesione trafiają na swoje miejsce, a nowe do kosza. Plik zmieniony później ponownie zostaje bez zmian i jest wymieniony z powodem. Ochrona się nie zmienia. To cofnięcie też można cofnąć zwróconym undoId. Bez changeId cofa ostatnią zmianę z tego czatu, a changeId pozostałych znajdziesz w cortex-changes.",
     status: { loading: "Cofam...", done: "Cofnięte" },
     submitButton: { label: "Cofnij zmiany", loadingText: "Cofam..." },
     success: {

@@ -108,6 +108,36 @@ describe("effectiveTools", () => {
     );
   });
 
+  it("lets whoever may change files take it back, whatever the list says", () => {
+    const { callable } = effectiveTools({
+      value: { availableTools: list("cortex-write"), pinnedTools: [] },
+      skill: inherit,
+      catalog: [
+        ...catalog,
+        ...[
+          "cortex-write",
+          "cortex-changes",
+          "cortex-undo",
+          "cortex-trash",
+          "cortex-restore",
+          "cortex-exec",
+        ].map((id) => ({ id, requiresConfirmation: false })),
+      ],
+      defaultPinnedIds: [],
+      blockedIds: [],
+    });
+    expect(ids(callable)).toEqual(
+      [
+        ...ALWAYS,
+        "cortex-changes",
+        "cortex-restore",
+        "cortex-trash",
+        "cortex-undo",
+        "cortex-write",
+      ].toSorted(),
+    );
+  });
+
   it("does not count a blocked tool, however it is listed", () => {
     const { callable, configured } = resolve(
       { availableTools: list("web-search", "ai-run") },

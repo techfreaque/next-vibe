@@ -61,3 +61,27 @@ export async function requestVersions(
     )
     .orderBy(asc(cortexNodeRevisions.createdAt), asc(cortexNodeRevisions.id));
 }
+
+/** The last message of this chat that changed files. Null when none did. */
+export async function lastRequestOfChat(
+  userId: string,
+  context: ToolExecutionContext,
+): Promise<string | null> {
+  const threadId = cortexChangeScope(context)?.threadId ?? context.threadId;
+  if (!threadId) {
+    return null;
+  }
+  const [last] = await db
+    .select({ id: cortexNodeRevisions.requestId })
+    .from(cortexNodeRevisions)
+    .innerJoin(chatMessages, eq(chatMessages.id, cortexNodeRevisions.requestId))
+    .where(
+      and(
+        eq(cortexNodeRevisions.userId, userId),
+        eq(chatMessages.threadId, threadId),
+      ),
+    )
+    .orderBy(desc(cortexNodeRevisions.createdAt), desc(cortexNodeRevisions.id))
+    .limit(1);
+  return last?.id ?? null;
+}

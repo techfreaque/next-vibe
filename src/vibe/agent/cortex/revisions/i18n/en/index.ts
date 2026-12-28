@@ -30,7 +30,8 @@ export const translations = {
     },
     changeId: {
       label: "Change",
-      description: "changeId from cortex-changes",
+      description:
+        "Leave it empty to take back what the last message of this chat changed. For anything else, the changeId from cortex-changes",
     },
     limit: {
       label: "How many",
@@ -194,7 +195,7 @@ export const translations = {
     title: "Undo a Request",
     titleShort: "Undo",
     description:
-      "Take back everything one request changed in the user's files: edited files get their old text, deleted files come back, moved files go home, new files go to the trash. A file that changed again since then stays as it is and is named with the reason. Protection stays as it is. The undo can be undone with the returned undoId. Get the changeId from cortex-changes.",
+      "Take back everything one request changed in the user's files: edited files get their old text, deleted files come back, moved files go home, new files go to the trash. A file that changed again since then stays as it is and is named with the reason. Protection stays as it is. The undo can be undone with the returned undoId. Without a changeId it takes back the last change of this chat; cortex-changes has the changeId of any other.",
     status: { loading: "Undoing...", done: "Undone" },
     submitButton: { label: "Undo", loadingText: "Undoing..." },
     success: {

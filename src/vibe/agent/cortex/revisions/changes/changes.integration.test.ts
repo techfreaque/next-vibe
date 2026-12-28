@@ -115,7 +115,7 @@ describe("undo and trash", () => {
         t: moveT.scopedT(locale).t,
       }),
     );
-  const undo = async (changeId: string) =>
+  const undo = async (changeId?: string) =>
     data(await CortexUndoRepository.undo({ ...call(run()), changeId, t }));
   /** File name -> text, live files only. */
   const now = async (): Promise<Record<string, string | null>> => {
@@ -191,6 +191,16 @@ describe("undo and trash", () => {
 
     expect((await undo(undone.undoId ?? "")).left).toEqual([]);
     expect(await now()).toEqual(after);
+  }, 60_000);
+
+  it("takes back the last changes of the chat when none is named", async () => {
+    await say("rewrite my note");
+    await write(run(), "note.md", "one\n\ntwo");
+    await say("make it nicer");
+    await write(run(), "note.md", "something else");
+    await say("I do not like it, undo that");
+    expect((await undo()).undone).toEqual([`${ROOT}/note.md`]);
+    expect(await now()).toMatchObject({ "note.md": "one\n\ntwo" });
   }, 60_000);
 
   it("leaves a file that was changed since, and names it", async () => {

@@ -32,7 +32,8 @@ export const translations: typeof enTranslations = {
     },
     changeId: {
       label: "Änderung",
-      description: "changeId aus cortex-changes",
+      description:
+        "Leer lassen, um die letzte Änderung aus diesem Chat zurückzunehmen. Für alles andere die changeId aus cortex-changes",
     },
     limit: {
       label: "Anzahl",
@@ -200,7 +201,7 @@ export const translations: typeof enTranslations = {
     title: "Anfrage rückgängig machen",
     titleShort: "Rückgängig",
     description:
-      "Nimmt alles zurück, was eine Anfrage in den Dateien des Nutzers geändert hat: Bearbeitete Dateien bekommen ihren alten Text, gelöschte kommen zurück, verschobene liegen wieder am alten Platz, neue wandern in den Papierkorb. Wurde eine Datei seitdem erneut geändert, bleibt sie, wie sie ist, und wird mit Grund genannt. Der Schutz bleibt unverändert. Mit der zurückgegebenen undoId lässt sich auch das rückgängig machen. Die changeId steht in cortex-changes.",
+      "Nimmt alles zurück, was eine Anfrage in den Dateien des Nutzers geändert hat: Bearbeitete Dateien bekommen ihren alten Text, gelöschte kommen zurück, verschobene liegen wieder am alten Platz, neue wandern in den Papierkorb. Wurde eine Datei seitdem erneut geändert, bleibt sie, wie sie ist, und wird mit Grund genannt. Der Schutz bleibt unverändert. Mit der zurückgegebenen undoId lässt sich auch das rückgängig machen. Ohne changeId geht es um die letzte Änderung aus diesem Chat; für jede andere steht die changeId in cortex-changes.",
     status: {
       loading: "Wird rückgängig gemacht...",
       done: "Rückgängig gemacht",

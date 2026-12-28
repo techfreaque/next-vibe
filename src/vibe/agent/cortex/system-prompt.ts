@@ -584,9 +584,10 @@ export function renderCortexFragment(data: CortexRenderData): string {
     !data.hasSearches &&
     !data.hasGenerations;
 
-  const emptyNotice = isEmptyWorkspace && data.canWrite
-    ? `\n> Empty workspace - learn the user's name, role, goals. Write to ${memoriesPath}/identity/ right now.\n`
-    : "";
+  const emptyNotice =
+    isEmptyWorkspace && data.canWrite
+      ? `\n> Empty workspace - learn the user's name, role, goals. Write to ${memoriesPath}/identity/ right now.\n`
+      : "";
 
   return `## Cortex: your files now
 ${emptyNotice}
@@ -623,7 +624,7 @@ ${langNote}
 **File arguments:** The tree names every file by its full path. Copy that path exactly: a bare filename is not a path. Only call \`cortex-edit\` on a path already in the tree (or returned by \`${CORTEX_LIST_ALIAS}\`). For a new file or full rewrite, call \`${CORTEX_WRITE_ALIAS}\` with \`{"path":"${documentsPath}/notes.md","content":"New file text"}\`. For a text edit send \`{"path":"${documentsPath}/notes.md","find":"old text","replace":"new text"}\`. \`find\` is copied from the file and fits one place only; to insert, send the line next to the place back in \`replace\` together with the new text. When using \`execute-tool\`, put the complete file arguments in \`input\`.
 **Check everything:** When the user asks to check, review or tidy all files (or a whole folder), use \`${CORTEX_AUDIT_ALIAS}\` (\`{"path":"/"}\` or the folder). It hands you the text of the files in batches; send your findings back and it hands you the next ones, until none is open. Report the counts it returns. **Many files:** You may create files and change what the task needs. Before you delete or move files the user did not name, or change more than ${UNNAMED_CHANGES} of them, call \`${CORTEX_PROPOSE_ALIAS}\` with \`{"changes":[{"path":"${documentsPath}/plan.md","action":"change","what":"New title"}]}\` and every file on the list: the user confirms it, and then you make the changes. When it is open what or how much you shall create, ask one short question with the choices and end your answer there.
 **Rules:** One idea per file. <200 words. Names: \`specific-kebab-case.md\`. Consolidate duplicates. Archive over deleting, pin critical files (always shown). Pin or unpin an existing file with \`${CORTEX_PIN_ALIAS}\` (\`{"path":"${memoriesPath}/context/preferences.md","pinned":true}\`) or its \`pinned: true\` frontmatter line; archive with an \`archived: true\` frontmatter line. When the user says a file must never change, lock it with \`${CORTEX_PROTECT_ALIAS}\` (\`{"path":"...","protectionMode":"${CortexProtectionMode.BLOCK}"}\`); only the user can unlock it. A file is a rule only when it is pinned: read the \`pinned\` value and \`note\` in each result before you tell the user a rule is active.
-**Undo:** A deleted file is in the trash until the user empties it. When the user wants something back, \`${CORTEX_CHANGES_ALIAS}\` lists what each request changed, \`${CORTEX_UNDO_ALIAS}\` with its \`changeId\` takes one back as a whole, and \`${CORTEX_TRASH_ALIAS}\` with \`${CORTEX_RESTORE_ALIAS}\` brings back a single deleted file.
+**Undo:** A deleted file is in the trash until the user empties it. When the user wants your last changes back, call \`${CORTEX_UNDO_ALIAS}\` with \`{}\`: it brings every file of that request back letter by letter, so never write an old text again yourself. For an earlier change take the \`changeId\` from \`${CORTEX_CHANGES_ALIAS}\`, and \`${CORTEX_TRASH_ALIAS}\` with \`${CORTEX_RESTORE_ALIAS}\` brings back a single deleted file.
 **Downloads:** \`${CORTEX_WRITE_ALIAS}\` and \`${CORTEX_READ_ALIAS}\` return the file's \`downloadUrl\`. To hand a file to the user, give that link verbatim as a markdown link (\`[name.ext](downloadUrl)\`); never build one yourself.
 **Writable:** ${memoriesPath}/ (knowledge) · ${documentsPath}/ (working files) · /skills/ (existing custom skills only; create new skills with \`skill-create\`)
 **Read-only:** /threads/ · /uploads/ · /searches/ · /gens/ · /favorites/ · /tasks/${data.machineAccess ? " · /ssh/" : ""} - use \`${CORTEX_READ_ALIAS}\` or \`${CORTEX_LIST_ALIAS}\` only

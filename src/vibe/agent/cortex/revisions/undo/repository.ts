@@ -6,7 +6,6 @@ import "server-only";
  */
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import {
   ErrorResponseTypes,
   fail,
@@ -15,10 +14,14 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { asksForApproval } from "next-vibe/execute-tool/needs-approval";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
-import { requestVersions } from "../../_shared/change-request";
+import {
+  lastRequestOfChat,
+  requestVersions,
+} from "../../_shared/change-request";
 import { undoneFiles } from "../../_shared/change-targets";
 import type { CortexNodeRevision } from "../../db";
 import { scopedTranslation as moveScopedTranslation } from "../../move/i18n";
@@ -35,7 +38,7 @@ export class CortexUndoRepository {
   static async undo({
     user,
     locale,
-    changeId,
+    changeId: named,
     logger,
     t,
     toolExecutionContext,
@@ -43,14 +46,18 @@ export class CortexUndoRepository {
   }: {
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
-    changeId: string;
+    /** Without one: what the last message of this chat changed. */
+    changeId?: string;
     logger: EndpointLogger;
     t: CortexRevisionsT;
     toolExecutionContext: ToolExecutionContext;
     platform: Platform;
   }): Promise<ResponseType<CortexUndoResponseOutput>> {
-    const versions = await requestVersions(user.id, changeId);
-    if (versions.length === 0) {
+    const changeId =
+      named ?? (await lastRequestOfChat(user.id, toolExecutionContext));
+    const versions =
+      changeId === null ? [] : await requestVersions(user.id, changeId);
+    if (changeId === null || versions.length === 0) {
       return withRouteFailureSource(
         fail({
           message: t("errors.changeNotFound"),

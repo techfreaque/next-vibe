@@ -32,7 +32,8 @@ export const translations: typeof enTranslations = {
     },
     changeId: {
       label: "Modifica",
-      description: "changeId preso da cortex-changes",
+      description:
+        "Lascia vuoto per annullare l'ultima modifica di questa chat. Per le altre, il changeId preso da cortex-changes",
     },
     limit: {
       label: "Quante",
@@ -197,7 +198,7 @@ export const translations: typeof enTranslations = {
     title: "Annulla una richiesta",
     titleShort: "Annulla",
     description:
-      "Annulla tutto ciò che una richiesta ha cambiato nei file dell'utente: i file modificati riprendono il testo di prima, quelli eliminati tornano, quelli spostati tornano al loro posto, quelli nuovi vanno nel cestino. Un file cambiato di nuovo nel frattempo resta com'è e viene indicato con il motivo. La protezione non cambia. Con l'undoId restituito si può annullare anche questo. Il changeId è in cortex-changes.",
+      "Annulla tutto ciò che una richiesta ha cambiato nei file dell'utente: i file modificati riprendono il testo di prima, quelli eliminati tornano, quelli spostati tornano al loro posto, quelli nuovi vanno nel cestino. Un file cambiato di nuovo nel frattempo resta com'è e viene indicato con il motivo. La protezione non cambia. Con l'undoId restituito si può annullare anche questo. Senza changeId annulla l'ultima modifica di questa chat; per le altre, il changeId è in cortex-changes.",
     status: { loading: "Annullo...", done: "Annullato" },
     submitButton: { label: "Annulla le modifiche", loadingText: "Annullo..." },
     success: { title: "Annullato", description: "I file sono come prima" },

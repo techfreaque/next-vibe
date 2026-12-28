@@ -3,15 +3,19 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 
 import { CONTACT_FORM_ALIAS } from "@/contact/constants";
 
+import type { ToolConfigItem } from "../chat/settings/definition";
+import { THREAD_RENAME_ALIAS } from "../chat/threads/rename/constants";
 import {
+  CORTEX_CHANGES_ALIAS,
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
   CORTEX_MOVE_ALIAS,
   CORTEX_PROPOSE_ALIAS,
+  CORTEX_RESTORE_ALIAS,
+  CORTEX_TRASH_ALIAS,
+  CORTEX_UNDO_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../cortex/constants";
-import type { ToolConfigItem } from "../chat/settings/definition";
-import { THREAD_RENAME_ALIAS } from "../chat/threads/rename/constants";
 import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
 import { MODEL_LIST_ALIAS } from "../models/list/constants";
 import { MUSIC_GEN_ALIAS } from "../music-generation/constants";
@@ -69,6 +73,17 @@ const FILE_CHANGE_TOOL_IDS: readonly string[] = [
 ];
 
 /**
+ * Whoever may change files can also take it back. The instructions for files
+ * name these tools, whatever the list of a skill says.
+ */
+const FILE_UNDO_TOOL_IDS: readonly string[] = [
+  CORTEX_CHANGES_ALIAS,
+  CORTEX_UNDO_ALIAS,
+  CORTEX_TRASH_ALIAS,
+  CORTEX_RESTORE_ALIAS,
+];
+
+/**
  * What a non-empty tool list can call on top of its own entries. The run and
  * the tool editor both ask here, so the editor's count is the run's count.
  */
@@ -92,7 +107,13 @@ export function platformTools(params: {
     ...(lookup ? [{ id: MODEL_LIST_ALIAS, requiresConfirmation: false }] : []),
     // Its own definition asks for the confirmation.
     ...(changesFiles
-      ? [{ id: CORTEX_PROPOSE_ALIAS, requiresConfirmation: true }]
+      ? [
+          { id: CORTEX_PROPOSE_ALIAS, requiresConfirmation: true },
+          ...FILE_UNDO_TOOL_IDS.map((id) => ({
+            id,
+            requiresConfirmation: false,
+          })),
+        ]
       : []),
     ...(withConfirmed
       ? CONFIRMED_EVERYWHERE_TOOL_IDS.map((id) => ({

@@ -32,7 +32,8 @@ export const translations: typeof enTranslations = {
     },
     changeId: {
       label: "Perubahan",
-      description: "changeId dari cortex-changes",
+      description:
+        "Kosongkan untuk membatalkan perubahan terakhir dari chat ini. Untuk yang lain, pakai changeId dari cortex-changes",
     },
     limit: {
       label: "Jumlah",
@@ -195,7 +196,7 @@ export const translations: typeof enTranslations = {
     title: "Batalkan satu permintaan",
     titleShort: "Batalkan",
     description:
-      "Membatalkan semua yang diubah satu permintaan di file pengguna: file yang diedit kembali ke teks lamanya, file yang dihapus muncul lagi, file yang dipindahkan kembali ke tempatnya, file baru masuk ke sampah. File yang berubah lagi setelah itu dibiarkan dan disebutkan alasannya. Perlindungan tidak berubah. Pembatalan ini bisa dibatalkan dengan undoId yang diberikan. Ambil changeId dari cortex-changes.",
+      "Membatalkan semua yang diubah satu permintaan di file pengguna: file yang diedit kembali ke teks lamanya, file yang dihapus muncul lagi, file yang dipindahkan kembali ke tempatnya, file baru masuk ke sampah. File yang berubah lagi setelah itu dibiarkan dan disebutkan alasannya. Perlindungan tidak berubah. Pembatalan ini bisa dibatalkan dengan undoId yang diberikan. Tanpa changeId, yang dibatalkan adalah perubahan terakhir dari chat ini; untuk yang lain, ambil changeId dari cortex-changes.",
     status: { loading: "Membatalkan...", done: "Dibatalkan" },
     submitButton: {
       label: "Batalkan perubahan",

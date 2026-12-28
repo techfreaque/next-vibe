@@ -32,7 +32,8 @@ export const translations: typeof enTranslations = {
     },
     changeId: {
       label: "Modification",
-      description: "changeId fourni par cortex-changes",
+      description:
+        "À laisser vide pour annuler la dernière modification de cette discussion. Pour les autres, le changeId fourni par cortex-changes",
     },
     limit: {
       label: "Nombre",
@@ -206,7 +207,7 @@ export const translations: typeof enTranslations = {
     title: "Annuler une demande",
     titleShort: "Annuler",
     description:
-      "Annule tout ce qu'une demande a changé dans les fichiers de l'utilisateur : les fichiers modifiés retrouvent leur texte, les fichiers supprimés reviennent, les fichiers déplacés reprennent leur place, les nouveaux vont à la corbeille. Un fichier modifié depuis reste tel quel et est cité avec la raison. La protection ne change pas. L'undoId renvoyé permet d'annuler l'annulation. Le changeId vient de cortex-changes.",
+      "Annule tout ce qu'une demande a changé dans les fichiers de l'utilisateur : les fichiers modifiés retrouvent leur texte, les fichiers supprimés reviennent, les fichiers déplacés reprennent leur place, les nouveaux vont à la corbeille. Un fichier modifié depuis reste tel quel et est cité avec la raison. La protection ne change pas. L'undoId renvoyé permet d'annuler l'annulation. Sans changeId, c'est la dernière modification de cette discussion ; pour les autres, le changeId vient de cortex-changes.",
     status: { loading: "Annulation...", done: "Annulé" },
     submitButton: { label: "Annuler la demande", loadingText: "Annulation..." },
     success: { title: "Annulé", description: "Les fichiers sont comme avant" },

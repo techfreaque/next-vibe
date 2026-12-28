@@ -32,7 +32,8 @@ export const translations: typeof enTranslations = {
     },
     changeId: {
       label: "Alteração",
-      description: "changeId que vem de cortex-changes",
+      description:
+        "Deixe vazio para desfazer a última alteração desta conversa. Para as outras, o changeId que vem de cortex-changes",
     },
     limit: {
       label: "Quantas",
@@ -201,7 +202,7 @@ export const translations: typeof enTranslations = {
     title: "Desfazer um pedido",
     titleShort: "Desfazer",
     description:
-      "Desfaz tudo o que um pedido mudou nos arquivos do usuário: os editados voltam ao texto antigo, os excluídos reaparecem, os movidos voltam ao lugar e os novos vão para a lixeira. Um arquivo que mudou de novo depois fica como está e é citado com o motivo. A proteção não muda. Com o undoId devolvido, isto também pode ser desfeito. O changeId está em cortex-changes.",
+      "Desfaz tudo o que um pedido mudou nos arquivos do usuário: os editados voltam ao texto antigo, os excluídos reaparecem, os movidos voltam ao lugar e os novos vão para a lixeira. Um arquivo que mudou de novo depois fica como está e é citado com o motivo. A proteção não muda. Com o undoId devolvido, isto também pode ser desfeito. Sem changeId, desfaz a última alteração desta conversa; para as outras, o changeId está em cortex-changes.",
     status: { loading: "Desfazendo...", done: "Desfeito" },
     submitButton: {
       label: "Desfazer alterações",
