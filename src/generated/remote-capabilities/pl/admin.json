@@ -291169,9 +291169,9 @@
   },
   {
     "toolName": "inventory-replenishment",
-    "title": "Uzupełnianie zapasów",
-    "titleShort": "Uzupełnianie zapasów",
-    "description": "Produkty, których prognoza spadła poniżej minimum, z ilością do zamówienia, dostawcą i przewidywaną datą dostawy.",
+    "title": "Do zamówienia",
+    "titleShort": "Do zamówienia",
+    "description": "Produkty poniżej minimum, ile zamówić i u kogo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -291799,9 +291799,9 @@
   },
   {
     "toolName": "inventory-replenishment-order",
-    "title": "Zamów uzupełnienie",
+    "title": "Zamów te produkty",
     "titleShort": "Zamów",
-    "description": "Tworzy szkice zamówień zakupu na proponowane ilości: osobno dla każdego dostawcy, magazynu i waluty, po cenie dostawcy.",
+    "description": "Powstanie jeden szkic zamówienia na dostawcę i magazyn.",
     "fields": {
       "usage": {
         "request": "data",
@@ -292008,7 +292008,7 @@
               "lineCount": {
                 "type": "text",
                 "fieldType": "number",
-                "label": "Pozycje",
+                "label": "produkty",
                 "schema": {
                   "def": {
                     "type": "number",

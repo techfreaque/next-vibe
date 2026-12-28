@@ -291161,9 +291161,9 @@
   },
   {
     "toolName": "inventory-replenishment",
-    "title": "Pengisian ulang stok",
-    "titleShort": "Isi ulang stok",
-    "description": "Produk yang stok proyeksinya di bawah minimum, lengkap dengan jumlah yang perlu dipesan, pemasok, dan perkiraan tiba.",
+    "title": "Yang perlu dipesan ulang",
+    "titleShort": "Yang perlu dipesan ulang",
+    "description": "Produk di bawah minimum, berapa yang dipesan, dan dari siapa.",
     "fields": {
       "usage": {
         "request": "data",
@@ -291791,9 +291791,9 @@
   },
   {
     "toolName": "inventory-replenishment-order",
-    "title": "Pesan pengisian ulang",
+    "title": "Pesan produk ini",
     "titleShort": "Pesan",
-    "description": "Membuat draf pesanan pembelian untuk jumlah yang disarankan: satu per pemasok, gudang, dan mata uang, dengan harga pemasok.",
+    "description": "Anda mendapat satu draf pesanan per pemasok dan gudang.",
     "fields": {
       "usage": {
         "request": "data",
@@ -292000,7 +292000,7 @@
               "lineCount": {
                 "type": "text",
                 "fieldType": "number",
-                "label": "Baris",
+                "label": "produk",
                 "schema": {
                   "def": {
                     "type": "number",

@@ -291169,9 +291169,9 @@
   },
   {
     "toolName": "inventory-replenishment",
-    "title": "Riapprovvigionamento",
-    "titleShort": "Riapprovvigionamento",
-    "description": "I prodotti con giacenza prevista sotto la scorta minima, con quantità da ordinare, fornitore e arrivo previsto.",
+    "title": "Da riordinare",
+    "titleShort": "Da riordinare",
+    "description": "Prodotti sotto la scorta minima, quanto ordinare e da chi.",
     "fields": {
       "usage": {
         "request": "data",
@@ -291799,9 +291799,9 @@
   },
   {
     "toolName": "inventory-replenishment-order",
-    "title": "Ordina il riapprovvigionamento",
+    "title": "Ordina questi prodotti",
     "titleShort": "Ordina",
-    "description": "Crea bozze di ordini d'acquisto per le quantità suggerite: una per fornitore, magazzino e valuta, al prezzo del fornitore.",
+    "description": "Ottiene una bozza d'ordine per fornitore e magazzino.",
     "fields": {
       "usage": {
         "request": "data",
@@ -292008,7 +292008,7 @@
               "lineCount": {
                 "type": "text",
                 "fieldType": "number",
-                "label": "Righe",
+                "label": "prodotti",
                 "schema": {
                   "def": {
                     "type": "number",

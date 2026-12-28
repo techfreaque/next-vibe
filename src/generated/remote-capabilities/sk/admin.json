@@ -291161,9 +291161,9 @@
   },
   {
     "toolName": "inventory-replenishment",
-    "title": "Doplnenie zásob",
-    "titleShort": "Doplnenie zásob",
-    "description": "Produkty, ktorých predpokladaná zásoba je pod minimom, s množstvom na objednanie, dodávateľom a očakávaným dodaním.",
+    "title": "Čo doobjednať",
+    "titleShort": "Čo doobjednať",
+    "description": "Produkty pod minimom, koľko objednať a od koho.",
     "fields": {
       "usage": {
         "request": "data",
@@ -291791,9 +291791,9 @@
   },
   {
     "toolName": "inventory-replenishment-order",
-    "title": "Objednať doplnenie zásob",
+    "title": "Objednať tieto produkty",
     "titleShort": "Objednať",
-    "description": "Vytvorí koncepty nákupných objednávok na navrhnuté množstvá: jeden na dodávateľa, sklad a menu, za cenu dodávateľa.",
+    "description": "Vznikne jeden koncept na dodávateľa a sklad.",
     "fields": {
       "usage": {
         "request": "data",
@@ -292000,7 +292000,7 @@
               "lineCount": {
                 "type": "text",
                 "fieldType": "number",
-                "label": "Riadky",
+                "label": "produkty",
                 "schema": {
                   "def": {
                     "type": "number",

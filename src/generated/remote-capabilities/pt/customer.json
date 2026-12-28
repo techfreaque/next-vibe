@@ -189931,9 +189931,9 @@
   },
   {
     "toolName": "inventory-replenishment",
-    "title": "Reposição",
-    "titleShort": "Reposição",
-    "description": "Produtos com previsão abaixo do mínimo, com a quantidade a pedir, o fornecedor e a chegada prevista.",
+    "title": "O que repor",
+    "titleShort": "O que repor",
+    "description": "Produtos abaixo do mínimo, quanto pedir e de quem.",
     "fields": {
       "usage": {
         "request": "data",
@@ -190561,9 +190561,9 @@
   },
   {
     "toolName": "inventory-replenishment-order",
-    "title": "Pedir reposição",
+    "title": "Pedir estes produtos",
     "titleShort": "Pedir",
-    "description": "Cria rascunhos de pedido de compra com as quantidades sugeridas: um por fornecedor, depósito e moeda, pelo preço do fornecedor.",
+    "description": "Você recebe um rascunho de pedido por fornecedor e depósito.",
     "fields": {
       "usage": {
         "request": "data",
@@ -190770,7 +190770,7 @@
               "lineCount": {
                 "type": "text",
                 "fieldType": "number",
-                "label": "Linhas",
+                "label": "produtos",
                 "schema": {
                   "def": {
                     "type": "number",

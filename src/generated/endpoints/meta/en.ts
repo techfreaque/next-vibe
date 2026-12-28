@@ -19625,6 +19625,9 @@ const chunk1: EndpointMeta[] = [
             bind: {
               data: { stockLevelId: "id", companyId: { request: "companyId" } },
             },
+            placement: "button",
+            openForm: true,
+            when: { field: "noVendor", in: [false] },
           },
         ],
       },
@@ -19633,10 +19636,10 @@ const chunk1: EndpointMeta[] = [
       scope: "company",
     },
     uiHints: { companyInput: true },
-    title: "Replenishment",
-    titleShort: "Replenishment",
+    title: "What to reorder",
+    titleShort: "What to reorder",
     description:
-      "Products whose forecast is below the minimum, with the quantity to order, the vendor and the expected arrival.",
+      "Products running below their minimum, how much to order and from whom.",
     icon: "shopping-cart",
     category: "inventory",
     subCategory: "Inventory: Stock",
@@ -19696,10 +19699,9 @@ const chunk1: EndpointMeta[] = [
       scope: "company",
     },
     uiHints: { companyInput: true },
-    title: "Order replenishment",
+    title: "Order these products",
     titleShort: "Order",
-    description:
-      "Create draft purchase orders for the suggested quantities: one per vendor, warehouse and currency, at the vendor price.",
+    description: "You get one draft order per supplier and warehouse.",
     icon: "shopping-cart",
     category: "inventory",
     subCategory: "Inventory: Stock",
@@ -39259,13 +39261,13 @@ const chunk3: EndpointMeta[] = [
       recordOf: "vendor-price",
       scope: "company",
     },
-    title: "Archive vendor price",
+    title: "Archive supplier price",
     titleShort: "Archive",
     description: "Stop using this price for new orders.",
     icon: "archive",
     category: "purchasing",
     subCategory: "Purchasing: Vendors",
-    tags: ["purchasing", "vendor price"],
+    tags: ["purchasing", "supplier price"],
     examples: {
       inputs: { default: { priceId: "423e4567-e89b-12d3-a456-426614174200" } },
       responses: {
@@ -39305,13 +39307,13 @@ const chunk3: EndpointMeta[] = [
       recordOf: "vendor-price",
       scope: "company",
     },
-    title: "Edit vendor price",
+    title: "Edit supplier price",
     titleShort: "Edit price",
     description: "Change the price, quantity, lead time or validity.",
     icon: "pencil",
     category: "purchasing",
     subCategory: "Purchasing: Vendors",
-    tags: ["purchasing", "vendor price"],
+    tags: ["purchasing", "supplier price"],
     examples: {
       inputs: {
         default: {
@@ -39358,14 +39360,14 @@ const chunk3: EndpointMeta[] = [
       scope: "company",
     },
     uiHints: { companyInput: true },
-    title: "Add vendor price",
-    titleShort: "New vendor price",
+    title: "Add supplier price",
+    titleShort: "New supplier price",
     description:
-      "Record what a vendor charges for a product. Purchase order lines and replenishment use it.",
+      "Record what a supplier charges for a product. Purchase order lines and replenishment use it.",
     icon: "plus",
     category: "purchasing",
     subCategory: "Purchasing: Vendors",
-    tags: ["purchasing", "vendor price"],
+    tags: ["purchasing", "supplier price"],
     examples: {
       inputs: {
         default: {
@@ -39449,14 +39451,14 @@ const chunk3: EndpointMeta[] = [
       scope: "company",
     },
     uiHints: { companyInput: true },
-    title: "Vendor prices",
-    titleShort: "Vendor prices",
+    title: "Supplier prices",
+    titleShort: "Supplier prices",
     description:
-      "What each vendor charges per product, from which quantity and how fast they deliver.",
+      "What each supplier charges per product, from which quantity and how fast they deliver.",
     icon: "tag",
     category: "purchasing",
     subCategory: "Purchasing: Vendors",
-    tags: ["purchasing", "vendor price"],
+    tags: ["purchasing", "supplier price"],
     examples: {
       inputs: {
         default: { companyId: "123e4567-e89b-12d3-a456-426614174200" },
@@ -39500,14 +39502,14 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Deactivate vendor",
+    title: "Deactivate supplier",
     titleShort: "Deactivate",
     description:
-      "Mark a vendor as inactive. Existing purchase orders are not affected.",
+      "Mark a supplier as inactive. Existing purchase orders are not affected.",
     icon: "file",
     category: "purchasing",
     subCategory: "Purchasing: Vendors",
-    tags: ["Purchasing", "Vendor", "Deactivate"],
+    tags: ["Purchasing", "Supplier", "Deactivate"],
     examples: {
       inputs: { default: { vendorId: "456e7890-e89b-12d3-a456-426614174000" } },
       responses: {
@@ -39531,13 +39533,13 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Get vendor",
-    titleShort: "Vendor details",
+    title: "Get supplier",
+    titleShort: "Supplier details",
     description: "Retrieve full details for a vendor.",
     icon: "file",
     category: "purchasing",
     subCategory: "Purchasing: Vendors",
-    tags: ["Purchasing", "Vendor", "Get"],
+    tags: ["Purchasing", "Supplier", "Get"],
     examples: {
       inputs: { default: { vendorId: "456e7890-e89b-12d3-a456-426614174000" } },
       responses: {
@@ -39810,13 +39812,13 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Update vendor",
-    titleShort: "Update vendor",
-    description: "Update vendor details.",
+    title: "Update supplier",
+    titleShort: "Update supplier",
+    description: "Update supplier details.",
     icon: "file",
     category: "purchasing",
     subCategory: "Purchasing: Vendors",
-    tags: ["Purchasing", "Vendor", "Update"],
+    tags: ["Purchasing", "Supplier", "Update"],
     examples: {
       inputs: {
         default: {
@@ -39848,13 +39850,13 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Create vendor",
-    titleShort: "Create vendor",
+    title: "Create supplier",
+    titleShort: "Create supplier",
     description: "Register a new supplier for your company.",
     icon: "file",
     category: "purchasing",
     subCategory: "Purchasing: Vendors",
-    tags: ["Purchasing", "Vendor", "Create"],
+    tags: ["Purchasing", "Supplier", "Create"],
     examples: {
       inputs: {
         default: {
@@ -39900,13 +39902,13 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Vendors",
-    titleShort: "Vendors",
-    description: "List all vendors for a company.",
+    title: "Suppliers",
+    titleShort: "Suppliers",
+    description: "List all suppliers for a company.",
     icon: "file",
     category: "purchasing",
     subCategory: "Purchasing: Vendors",
-    tags: ["Purchasing", "Vendor", "List"],
+    tags: ["Purchasing", "Supplier", "List"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
       inputs: { default: { companyId: undefined, year: undefined } },

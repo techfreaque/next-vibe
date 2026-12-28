@@ -163109,7 +163109,7 @@
         "matchedVendorId": {
           "type": "form_field",
           "fieldType": "uuid",
-          "label": "Matched vendor",
+          "label": "Matched supplier",
           "hidden": true,
           "schema": {
             "def": {
@@ -189928,9 +189928,9 @@
   },
   {
     "toolName": "inventory-replenishment",
-    "title": "Replenishment",
-    "titleShort": "Replenishment",
-    "description": "Products whose forecast is below the minimum, with the quantity to order, the vendor and the expected arrival.",
+    "title": "What to reorder",
+    "titleShort": "What to reorder",
+    "description": "Products running below their minimum, how much to order and from whom.",
     "fields": {
       "usage": {
         "request": "data",
@@ -189999,9 +189999,9 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "name",
-          "label": "Vendor",
+          "label": "Supplier",
           "description": "Show only products ordered from this vendor.",
-          "placeholder": "Select a vendor",
+          "placeholder": "Select a supplier",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -190027,8 +190027,8 @@
         "noVendor": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "No vendor",
-          "description": "Show only products without a usable vendor price.",
+          "label": "No supplier",
+          "description": "Show only products without a usable supplier price.",
           "schema": {
             "def": {
               "type": "optional",
@@ -190354,7 +190354,7 @@
               },
               "vendorId": {
                 "type": "text",
-                "label": "Vendor",
+                "label": "Supplier",
                 "hidden": true,
                 "schema": {
                   "def": {
@@ -190379,7 +190379,7 @@
               },
               "vendorName": {
                 "type": "text",
-                "label": "Vendor",
+                "label": "Supplier",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -190399,7 +190399,7 @@
               },
               "vendorPriceId": {
                 "type": "text",
-                "label": "Vendor",
+                "label": "Supplier",
                 "hidden": true,
                 "schema": {
                   "def": {
@@ -190524,7 +190524,7 @@
               },
               "noVendor": {
                 "type": "text",
-                "label": "No vendor",
+                "label": "No supplier",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -190558,9 +190558,9 @@
   },
   {
     "toolName": "inventory-replenishment-order",
-    "title": "Order replenishment",
+    "title": "Order these products",
     "titleShort": "Order",
-    "description": "Create draft purchase orders for the suggested quantities: one per vendor, warehouse and currency, at the vendor price.",
+    "description": "You get one draft order per supplier and warehouse.",
     "fields": {
       "usage": {
         "request": "data",
@@ -190738,7 +190738,7 @@
               },
               "vendorName": {
                 "type": "text",
-                "label": "Vendor",
+                "label": "Supplier",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -190767,7 +190767,7 @@
               "lineCount": {
                 "type": "text",
                 "fieldType": "number",
-                "label": "Lines",
+                "label": "products",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -209408,7 +209408,7 @@
               },
               "expectedVendorTierUnitPrice": {
                 "type": "text",
-                "label": "Current vendor tier unit price",
+                "label": "Current supplier tier unit price",
                 "schema": {
                   "def": {
                     "type": "optional",
@@ -256917,7 +256917,7 @@
         },
         "vendorId": {
           "type": "text",
-          "label": "Vendor",
+          "label": "Supplier",
           "hidden": true,
           "schema": {
             "def": {
@@ -260425,9 +260425,9 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "name",
-          "label": "Vendor",
+          "label": "Supplier",
           "description": "The supplier who issued the credit note.",
-          "placeholder": "Pick a vendor",
+          "placeholder": "Pick a supplier",
           "columns": 6,
           "schema": {
             "def": {
@@ -261258,9 +261258,9 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "name",
-          "label": "Vendor",
+          "label": "Supplier",
           "description": "The supplier who issued the credit note.",
-          "placeholder": "Pick a vendor",
+          "placeholder": "Pick a supplier",
           "schema": {
             "def": {
               "type": "optional",
@@ -284470,7 +284470,7 @@
         },
         "activeVendorCount": {
           "type": "text",
-          "label": "Active vendors",
+          "label": "Active suppliers",
           "schema": {
             "def": {
               "type": "number",
@@ -285041,7 +285041,7 @@
             },
             "vendorName": {
               "type": "text",
-              "label": "Vendor:",
+              "label": "Supplier:",
               "schema": {
                 "def": {
                   "type": "optional",
@@ -285067,7 +285067,7 @@
             },
             "vendorId": {
               "type": "text",
-              "label": "Vendor ID",
+              "label": "Supplier ID",
               "hidden": true,
               "schema": {
                 "def": {
@@ -286441,9 +286441,9 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "name",
-          "label": "Vendor",
-          "description": "Change vendor (optional)",
-          "placeholder": "Vendor UUID",
+          "label": "Supplier",
+          "description": "Change supplier (optional)",
+          "placeholder": "Supplier UUID",
           "schema": {
             "def": {
               "type": "optional",
@@ -287116,9 +287116,9 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "name",
-          "label": "Vendor",
+          "label": "Supplier",
           "description": "Supplier receiving this purchase order",
-          "placeholder": "Vendor UUID",
+          "placeholder": "Supplier UUID",
           "schema": {
             "def": {
               "type": "string",
@@ -287823,7 +287823,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Unit price",
-          "description": "Price per unit. Leave empty to use the vendor price for this product.",
+          "description": "Price per unit. Leave empty to use the supplier price for this product.",
           "placeholder": "99.00",
           "schema": {
             "def": {
@@ -288211,7 +288211,7 @@
         "vendorId": {
           "type": "form_field",
           "fieldType": "uuid",
-          "label": "Vendor",
+          "label": "Supplier",
           "hidden": true,
           "schema": {
             "def": {
@@ -288523,7 +288523,7 @@
               },
               "vendorId": {
                 "type": "text",
-                "label": "Vendor",
+                "label": "Supplier",
                 "hidden": true,
                 "schema": {
                   "def": {
@@ -288542,7 +288542,7 @@
               },
               "vendorName": {
                 "type": "text",
-                "label": "Vendor",
+                "label": "Supplier",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -295034,7 +295034,7 @@
   },
   {
     "toolName": "purchasing-vendor-price-archive",
-    "title": "Archive vendor price",
+    "title": "Archive supplier price",
     "titleShort": "Archive",
     "description": "Stop using this price for new orders.",
     "fields": {
@@ -295046,8 +295046,8 @@
         "priceId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Vendor price",
-          "description": "The vendor price to change.",
+          "label": "Supplier price",
+          "description": "The supplier price to change.",
           "hidden": true,
           "schema": {
             "def": {
@@ -295112,7 +295112,7 @@
             },
             "vendorId": {
               "type": "text",
-              "label": "Vendor",
+              "label": "Supplier",
               "hidden": true,
               "schema": {
                 "def": {
@@ -295226,7 +295226,7 @@
             },
             "isPreferred": {
               "type": "text",
-              "label": "Preferred vendor",
+              "label": "Preferred supplier",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -295307,13 +295307,13 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "purchasing",
-    "tags": ["purchasing", "vendor price"],
+    "tags": ["purchasing", "supplier price"],
     "aliases": ["purchasing-vendor-price-archive"],
     "credits": 0
   },
   {
     "toolName": "purchasing-vendor-price-update",
-    "title": "Edit vendor price",
+    "title": "Edit supplier price",
     "titleShort": "Edit price",
     "description": "Change the price, quantity, lead time or validity.",
     "fields": {
@@ -295325,8 +295325,8 @@
         "priceId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Vendor price",
-          "description": "The vendor price to change.",
+          "label": "Supplier price",
+          "description": "The supplier price to change.",
           "hidden": true,
           "schema": {
             "def": {
@@ -295347,8 +295347,8 @@
         "vendorProductCode": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Vendor product code",
-          "description": "The vendor's own article number, printed on the order.",
+          "label": "Supplier product code",
+          "description": "The supplier's own article number, printed on the order.",
           "placeholder": "e.g. ACM-4711",
           "columns": 6,
           "schema": {
@@ -295378,8 +295378,8 @@
         "vendorProductName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Vendor product name",
-          "description": "The name the vendor uses for this product.",
+          "label": "Supplier product name",
+          "description": "The name the supplier uses for this product.",
           "placeholder": "e.g. Office chair, black",
           "columns": 6,
           "schema": {
@@ -295410,7 +295410,7 @@
           "type": "form_field",
           "fieldType": "currency_select",
           "label": "Currency",
-          "description": "Currency of the price. Defaults to the vendor's currency.",
+          "description": "Currency of the price. Defaults to the supplier's currency.",
           "placeholder": "EUR",
           "columns": 4,
           "schema": {
@@ -295553,8 +295553,8 @@
         "isPreferred": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Preferred vendor",
-          "description": "Replenishment orders from this vendor first. Only one vendor per product can be preferred.",
+          "label": "Preferred supplier",
+          "description": "Replenishment orders from this supplier first. Only one supplier per product can be preferred.",
           "columns": 4,
           "schema": {
             "def": {
@@ -295898,7 +295898,7 @@
             },
             "vendorId": {
               "type": "text",
-              "label": "Vendor",
+              "label": "Supplier",
               "hidden": true,
               "schema": {
                 "def": {
@@ -296012,7 +296012,7 @@
             },
             "isPreferred": {
               "type": "text",
-              "label": "Preferred vendor",
+              "label": "Preferred supplier",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -296093,15 +296093,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "purchasing",
-    "tags": ["purchasing", "vendor price"],
+    "tags": ["purchasing", "supplier price"],
     "aliases": ["purchasing-vendor-price-update"],
     "credits": 0
   },
   {
     "toolName": "purchasing-vendor-price-create",
-    "title": "Add vendor price",
-    "titleShort": "New vendor price",
-    "description": "Record what a vendor charges for a product. Purchase order lines and replenishment use it.",
+    "title": "Add supplier price",
+    "titleShort": "New supplier price",
+    "description": "Record what a supplier charges for a product. Purchase order lines and replenishment use it.",
     "fields": {
       "usage": {
         "request": "data",
@@ -296113,7 +296113,7 @@
           "fieldType": "entity_picker",
           "labelField": "name",
           "label": "Company",
-          "description": "The company whose vendor prices you manage.",
+          "description": "The company whose supplier prices you manage.",
           "placeholder": "Select a company",
           "columns": 12,
           "schema": {
@@ -296141,9 +296141,9 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "name",
-          "label": "Vendor",
+          "label": "Supplier",
           "description": "The supplier who sells this product.",
-          "placeholder": "Select a vendor",
+          "placeholder": "Select a supplier",
           "columns": 6,
           "schema": {
             "def": {
@@ -296186,8 +296186,8 @@
         "vendorProductCode": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Vendor product code",
-          "description": "The vendor's own article number, printed on the order.",
+          "label": "Supplier product code",
+          "description": "The supplier's own article number, printed on the order.",
           "placeholder": "e.g. ACM-4711",
           "columns": 6,
           "schema": {
@@ -296217,8 +296217,8 @@
         "vendorProductName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Vendor product name",
-          "description": "The name the vendor uses for this product.",
+          "label": "Supplier product name",
+          "description": "The name the supplier uses for this product.",
           "placeholder": "e.g. Office chair, black",
           "columns": 6,
           "schema": {
@@ -296249,7 +296249,7 @@
           "type": "form_field",
           "fieldType": "currency_select",
           "label": "Currency",
-          "description": "Currency of the price. Defaults to the vendor's currency.",
+          "description": "Currency of the price. Defaults to the supplier's currency.",
           "placeholder": "EUR",
           "columns": 4,
           "schema": {
@@ -296386,8 +296386,8 @@
         "isPreferred": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Preferred vendor",
-          "description": "Replenishment orders from this vendor first. Only one vendor per product can be preferred.",
+          "label": "Preferred supplier",
+          "description": "Replenishment orders from this supplier first. Only one supplier per product can be preferred.",
           "columns": 4,
           "schema": {
             "def": {
@@ -296731,7 +296731,7 @@
             },
             "vendorId": {
               "type": "text",
-              "label": "Vendor",
+              "label": "Supplier",
               "hidden": true,
               "schema": {
                 "def": {
@@ -296845,7 +296845,7 @@
             },
             "isPreferred": {
               "type": "text",
-              "label": "Preferred vendor",
+              "label": "Preferred supplier",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -296926,15 +296926,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "purchasing",
-    "tags": ["purchasing", "vendor price"],
+    "tags": ["purchasing", "supplier price"],
     "aliases": ["purchasing-vendor-price-create"],
     "credits": 0
   },
   {
     "toolName": "purchasing-vendor-prices",
-    "title": "Vendor prices",
-    "titleShort": "Vendor prices",
-    "description": "What each vendor charges per product, from which quantity and how fast they deliver.",
+    "title": "Supplier prices",
+    "titleShort": "Supplier prices",
+    "description": "What each supplier charges per product, from which quantity and how fast they deliver.",
     "fields": {
       "usage": {
         "request": "data",
@@ -296946,7 +296946,7 @@
           "fieldType": "entity_picker",
           "labelField": "name",
           "label": "Company",
-          "description": "The company whose vendor prices you manage.",
+          "description": "The company whose supplier prices you manage.",
           "placeholder": "Select a company",
           "includeInCacheKey": true,
           "schema": {
@@ -297003,9 +297003,9 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "name",
-          "label": "Vendor",
+          "label": "Supplier",
           "description": "The supplier who sells this product.",
-          "placeholder": "Select a vendor",
+          "placeholder": "Select a supplier",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -297032,7 +297032,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Search",
-          "description": "Vendor, product or vendor product code.",
+          "description": "Supplier, product or supplier product code.",
           "placeholder": "Search prices",
           "schema": {
             "def": {
@@ -297144,7 +297144,7 @@
               },
               "vendorId": {
                 "type": "text",
-                "label": "Vendor",
+                "label": "Supplier",
                 "hidden": true,
                 "schema": {
                   "def": {
@@ -297163,7 +297163,7 @@
               },
               "vendorName": {
                 "type": "text",
-                "label": "Vendor",
+                "label": "Supplier",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -297210,7 +297210,7 @@
               },
               "vendorProductCode": {
                 "type": "text",
-                "label": "Vendor product code",
+                "label": "Supplier product code",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -297230,7 +297230,7 @@
               },
               "vendorProductName": {
                 "type": "text",
-                "label": "Vendor product name",
+                "label": "Supplier product name",
                 "hidden": true,
                 "schema": {
                   "def": {
@@ -297327,7 +297327,7 @@
               },
               "isPreferred": {
                 "type": "text",
-                "label": "Preferred vendor",
+                "label": "Preferred supplier",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -297428,15 +297428,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "purchasing",
-    "tags": ["purchasing", "vendor price"],
+    "tags": ["purchasing", "supplier price"],
     "aliases": ["purchasing-vendor-prices"],
     "credits": 0
   },
   {
     "toolName": "purchasing_vendor_vendorId_deactivate_POST",
-    "title": "Deactivate vendor",
+    "title": "Deactivate supplier",
     "titleShort": "Deactivate",
-    "description": "Mark a vendor as inactive. Existing purchase orders are not affected.",
+    "description": "Mark a supplier as inactive. Existing purchase orders are not affected.",
     "fields": {
       "usage": {
         "request": "urlPathParams",
@@ -297474,7 +297474,7 @@
           "children": {
             "id": {
               "type": "text",
-              "label": "Vendor ID",
+              "label": "Supplier ID",
               "hidden": true,
               "schema": {
                 "def": {
@@ -297516,13 +297516,13 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "purchasing",
-    "tags": ["Purchasing", "Vendor", "Deactivate"],
+    "tags": ["Purchasing", "Supplier", "Deactivate"],
     "credits": 0
   },
   {
     "toolName": "purchasing-vendor-get",
-    "title": "Get vendor",
-    "titleShort": "Vendor details",
+    "title": "Get supplier",
+    "titleShort": "Supplier details",
     "description": "Retrieve full details for a vendor.",
     "fields": {
       "usage": {
@@ -297560,7 +297560,7 @@
           "children": {
             "id": {
               "type": "text",
-              "label": "Vendor ID",
+              "label": "Supplier ID",
               "hidden": true,
               "schema": {
                 "def": {
@@ -298645,7 +298645,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "purchasing",
-    "tags": ["Purchasing", "Vendor", "Get"],
+    "tags": ["Purchasing", "Supplier", "Get"],
     "aliases": ["purchasing-vendor-get"],
     "credits": 0
   },
@@ -300404,9 +300404,9 @@
   },
   {
     "toolName": "purchasing_vendor_vendorId_update_PATCH",
-    "title": "Update vendor",
-    "titleShort": "Update vendor",
-    "description": "Update vendor details.",
+    "title": "Update supplier",
+    "titleShort": "Update supplier",
+    "description": "Update supplier details.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -300438,7 +300438,7 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Vendor name",
+          "label": "Supplier name",
           "description": "Legal name of the supplier",
           "placeholder": "Acme GmbH",
           "columns": 8,
@@ -300489,7 +300489,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Email",
-          "description": "Vendor contact email",
+          "description": "Supplier contact email",
           "placeholder": "orders@acme.com",
           "columns": 6,
           "schema": {
@@ -300517,7 +300517,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Phone",
-          "description": "Vendor contact phone",
+          "description": "Supplier contact phone",
           "placeholder": "+49 30 12345678",
           "columns": 6,
           "schema": {
@@ -300542,7 +300542,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Website",
-          "description": "Vendor website",
+          "description": "Supplier website",
           "placeholder": "https://acme.com",
           "columns": 6,
           "schema": {
@@ -300577,7 +300577,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "VAT number",
-          "description": "Vendor VAT registration number",
+          "description": "Supplier VAT registration number",
           "placeholder": "DE123456789",
           "columns": 6,
           "schema": {
@@ -300777,7 +300777,7 @@
           "type": "form_field",
           "fieldType": "currency_select",
           "label": "Default currency",
-          "description": "Currency for purchase orders to this vendor",
+          "description": "Currency for purchase orders to this supplier",
           "placeholder": "EUR",
           "columns": 4,
           "schema": {
@@ -300841,7 +300841,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Notes",
-          "description": "Internal notes about this vendor",
+          "description": "Internal notes about this supplier",
           "placeholder": "Preferred supplier",
           "columns": 12,
           "schema": {
@@ -300961,7 +300961,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Active",
-          "description": "Active vendors can be picked on new purchase orders.",
+          "description": "Active suppliers can be picked on new purchase orders.",
           "columns": 12,
           "schema": {
             "def": {
@@ -300989,7 +300989,7 @@
           "children": {
             "id": {
               "type": "text",
-              "label": "Vendor ID",
+              "label": "Supplier ID",
               "hidden": true,
               "schema": {
                 "def": {
@@ -301061,13 +301061,13 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "purchasing",
-    "tags": ["Purchasing", "Vendor", "Update"],
+    "tags": ["Purchasing", "Supplier", "Update"],
     "credits": 0
   },
   {
     "toolName": "purchasing_vendor_create_POST",
-    "title": "Create vendor",
-    "titleShort": "Create vendor",
+    "title": "Create supplier",
+    "titleShort": "Create supplier",
     "description": "Register a new supplier for your company.",
     "fields": {
       "usage": {
@@ -301080,7 +301080,7 @@
           "fieldType": "entity_picker",
           "labelField": "name",
           "label": "Company",
-          "description": "Company this vendor belongs to",
+          "description": "Company this supplier belongs to",
           "placeholder": "Company UUID",
           "columns": 12,
           "schema": {
@@ -301137,7 +301137,7 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Vendor name",
+          "label": "Supplier name",
           "description": "Legal name of the supplier",
           "placeholder": "Acme GmbH",
           "columns": 8,
@@ -301188,7 +301188,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Email",
-          "description": "Vendor contact email",
+          "description": "Supplier contact email",
           "placeholder": "orders@acme.com",
           "columns": 6,
           "schema": {
@@ -301216,7 +301216,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Phone",
-          "description": "Vendor contact phone",
+          "description": "Supplier contact phone",
           "placeholder": "+49 30 12345678",
           "columns": 6,
           "schema": {
@@ -301241,7 +301241,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Website",
-          "description": "Vendor website",
+          "description": "Supplier website",
           "placeholder": "https://acme.com",
           "columns": 6,
           "schema": {
@@ -301276,7 +301276,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "VAT number",
-          "description": "Vendor VAT registration number",
+          "description": "Supplier VAT registration number",
           "placeholder": "DE123456789",
           "columns": 6,
           "schema": {
@@ -301301,7 +301301,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Tax ID",
-          "description": "Vendor tax identification number",
+          "description": "Supplier tax identification number",
           "placeholder": "12345678",
           "columns": 6,
           "schema": {
@@ -301476,7 +301476,7 @@
           "type": "form_field",
           "fieldType": "currency_select",
           "label": "Default currency",
-          "description": "Currency for purchase orders to this vendor",
+          "description": "Currency for purchase orders to this supplier",
           "placeholder": "EUR",
           "columns": 4,
           "schema": {
@@ -301609,7 +301609,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Notes",
-          "description": "Internal notes about this vendor",
+          "description": "Internal notes about this supplier",
           "placeholder": "Preferred supplier for electronics",
           "columns": 12,
           "schema": {
@@ -301631,7 +301631,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Vendor ID",
+          "label": "Supplier ID",
           "schema": {
             "def": {
               "type": "string",
@@ -301762,14 +301762,14 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "purchasing",
-    "tags": ["Purchasing", "Vendor", "Create"],
+    "tags": ["Purchasing", "Supplier", "Create"],
     "credits": 0
   },
   {
     "toolName": "purchasing-vendors",
-    "title": "Vendors",
-    "titleShort": "Vendors",
-    "description": "List all vendors for a company.",
+    "title": "Suppliers",
+    "titleShort": "Suppliers",
+    "description": "List all suppliers for a company.",
     "fields": {
       "usage": {
         "request": "data",
@@ -301894,7 +301894,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Vendor ID",
+                "label": "Supplier ID",
                 "hidden": true,
                 "schema": {
                   "def": {
@@ -302289,7 +302289,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "purchasing",
-    "tags": ["Purchasing", "Vendor", "List"],
+    "tags": ["Purchasing", "Supplier", "List"],
     "aliases": ["purchasing-vendors"],
     "credits": 0
   },

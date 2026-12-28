@@ -291161,9 +291161,9 @@
   },
   {
     "toolName": "inventory-replenishment",
-    "title": "Disposition",
-    "titleShort": "Disposition",
-    "description": "Produkte, deren Prognosebestand unter dem Mindestbestand liegt, mit Bestellmenge, Lieferant und voraussichtlichem Eingang.",
+    "title": "Nachbestellen",
+    "titleShort": "Nachbestellen",
+    "description": "Artikel unter dem Mindestbestand, wie viel zu bestellen ist und bei wem.",
     "fields": {
       "usage": {
         "request": "data",
@@ -291791,9 +291791,9 @@
   },
   {
     "toolName": "inventory-replenishment-order",
-    "title": "Nachschub bestellen",
+    "title": "Diese Artikel bestellen",
     "titleShort": "Bestellen",
-    "description": "Legt Bestellentwürfe für die vorgeschlagenen Mengen an: je Lieferant, Lager und Währung einen, zum Lieferantenpreis.",
+    "description": "Sie erhalten einen Bestellentwurf je Lieferant und Lager.",
     "fields": {
       "usage": {
         "request": "data",
@@ -292000,7 +292000,7 @@
               "lineCount": {
                 "type": "text",
                 "fieldType": "number",
-                "label": "Positionen",
+                "label": "Artikel",
                 "schema": {
                   "def": {
                     "type": "number",

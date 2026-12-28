@@ -189956,9 +189956,9 @@
   },
   {
     "toolName": "inventory-replenishment",
-    "title": "Reaprovisionamiento",
-    "titleShort": "Reaprovisionamiento",
-    "description": "Productos cuya previsión está por debajo del mínimo, con la cantidad a pedir, el proveedor y la llegada prevista.",
+    "title": "Qué reponer",
+    "titleShort": "Qué reponer",
+    "description": "Productos por debajo del mínimo, cuánto pedir y a quién.",
     "fields": {
       "usage": {
         "request": "data",
@@ -190586,9 +190586,9 @@
   },
   {
     "toolName": "inventory-replenishment-order",
-    "title": "Pedir reaprovisionamiento",
+    "title": "Pedir estos productos",
     "titleShort": "Pedir",
-    "description": "Crea borradores de pedido de compra con las cantidades sugeridas: uno por proveedor, almacén y moneda, al precio del proveedor.",
+    "description": "Obtendrá un borrador de pedido por proveedor y almacén.",
     "fields": {
       "usage": {
         "request": "data",
@@ -190795,7 +190795,7 @@
               "lineCount": {
                 "type": "text",
                 "fieldType": "number",
-                "label": "Líneas",
+                "label": "productos",
                 "schema": {
                   "def": {
                     "type": "number",

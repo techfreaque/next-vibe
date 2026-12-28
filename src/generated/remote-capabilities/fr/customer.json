@@ -189936,9 +189936,9 @@
   },
   {
     "toolName": "inventory-replenishment",
-    "title": "Réapprovisionnement",
-    "titleShort": "Réappro",
-    "description": "Les produits dont le stock prévisionnel est sous le minimum, avec la quantité à commander, le fournisseur et la date d'arrivée prévue.",
+    "title": "À réapprovisionner",
+    "titleShort": "À réapprovisionner",
+    "description": "Produits sous leur minimum, combien commander et à qui.",
     "fields": {
       "usage": {
         "request": "data",
@@ -190566,9 +190566,9 @@
   },
   {
     "toolName": "inventory-replenishment-order",
-    "title": "Lancer le réapprovisionnement",
+    "title": "Commander ces produits",
     "titleShort": "Commander",
-    "description": "Crée des brouillons de commande d'achat pour les quantités proposées : un par fournisseur, entrepôt et devise, au tarif fournisseur.",
+    "description": "Vous obtenez un brouillon de commande par fournisseur et entrepôt.",
     "fields": {
       "usage": {
         "request": "data",
@@ -190775,7 +190775,7 @@
               "lineCount": {
                 "type": "text",
                 "fieldType": "number",
-                "label": "Lignes",
+                "label": "produits",
                 "schema": {
                   "def": {
                     "type": "number",

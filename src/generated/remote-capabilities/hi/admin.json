@@ -291156,9 +291156,9 @@
   },
   {
     "toolName": "inventory-replenishment",
-    "title": "रीप्लेनिशमेंट",
-    "titleShort": "रीप्लेनिशमेंट",
-    "description": "वे प्रोडक्ट जिनका अनुमानित स्टॉक मिनिमम से नीचे है, साथ में ऑर्डर क्वांटिटी, वेंडर और अनुमानित डिलीवरी।",
+    "title": "क्या मँगाना है",
+    "titleShort": "क्या मँगाना है",
+    "description": "न्यूनतम से कम हो चुके उत्पाद, कितना और किससे मँगाना है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -291786,9 +291786,9 @@
   },
   {
     "toolName": "inventory-replenishment-order",
-    "title": "रीप्लेनिशमेंट ऑर्डर करें",
-    "titleShort": "ऑर्डर करें",
-    "description": "सुझाई गई क्वांटिटी के लिए ड्राफ़्ट परचेज़ ऑर्डर बनाता है: हर वेंडर, वेयरहाउस और करेंसी के लिए एक, वेंडर प्राइस पर।",
+    "title": "ये उत्पाद मँगाएँ",
+    "titleShort": "मँगाएँ",
+    "description": "हर आपूर्तिकर्ता और गोदाम के लिए एक मसौदा ऑर्डर बनेगा।",
     "fields": {
       "usage": {
         "request": "data",
@@ -291995,7 +291995,7 @@
               "lineCount": {
                 "type": "text",
                 "fieldType": "number",
-                "label": "लाइन",
+                "label": "उत्पाद",
                 "schema": {
                   "def": {
                     "type": "number",
