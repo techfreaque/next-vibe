@@ -333,7 +333,8 @@ export class ProviderCostsRepository {
         new Date(startTime),
         leaseUntil,
       );
-      const ledgeredIds = await ProviderCostsRepository.findLedgeredIds(rows);
+      const { ledgeredIds, estimatedNanoGptIds } =
+        await ProviderCostsRepository.findLedgeredIds(rows);
       const billedEstimates =
         await ProviderCostsRepository.findBilledEstimateMessages(rows);
 
@@ -365,8 +366,7 @@ export class ProviderCostsRepository {
             ? row.messageId !== null &&
               billedEstimates.get(row.apiProvider)?.has(row.messageId) === true
             : row.generationId !== null &&
-              ledgeredIds.get(row.apiProvider)?.has(row.generationId) ===
-                true);
+              ledgeredIds.get(row.apiProvider)?.has(row.generationId) === true);
         let update: RowUpdate;
         let finalLookupReceipt: NanoGptLookupReceipt | undefined;
         if (isEstimate) {
@@ -376,8 +376,13 @@ export class ProviderCostsRepository {
             lookupState: row.generationId === null ? "no-id" : "settled",
             settledAt: new Date(deps.now()),
           };
-        } else if (isNanoGpt && isLedgered) {
-          // A customer debit already carries the receipt id and its cost.
+        } else if (
+          isNanoGpt &&
+          isLedgered &&
+          !estimatedNanoGptIds.has(row.generationId)
+        ) {
+          // A token-priced debit can name the right request without carrying
+          // its supplier cost. Keep those requests in the receipt queue.
           update = { lookupState: "settled", settledAt: new Date(deps.now()) };
         } else if (!isNanoGpt && isUnbilledHttpRejection(row)) {
           // A 4xx answer produced no generation: nothing to look up and
@@ -1066,10 +1071,15 @@ export class ProviderCostsRepository {
     return found;
   }
 
-  /** Generation ids of `rows` that a usage ledger row carries. */
+  /** Match customer debits separately from their supplier cost evidence. */
   private static async findLedgeredIds(
     rows: readonly ProviderGenerationAttemptRow[],
-  ): Promise<Map<string, Set<string>>> {
+  ): Promise<{
+    ledgeredIds: Map<string, Set<string>>;
+    estimatedNanoGptIds: Set<string>;
+  }> {
+    const ledgeredIds = new Map<string, Set<string>>();
+    const estimatedNanoGptIds = new Set<string>();
     const ids = [
       ...new Set(
         rows
@@ -1078,7 +1088,7 @@ export class ProviderCostsRepository {
       ),
     ];
     if (ids.length === 0) {
-      return new Map();
+      return { ledgeredIds, estimatedNanoGptIds };
     }
     const earliest = Math.min(...rows.map((row) => row.startedAt.getTime()));
     const idArray = sql`array[${sql.join(
@@ -1091,6 +1101,9 @@ export class ProviderCostsRepository {
           string | null
         >`${creditTransactions.metadata}->>'apiProvider'`,
         providerJobId: creditTransactions.providerJobId,
+        billingBasis: sql<
+          string | null
+        >`${creditTransactions.metadata}->>'billingBasis'`,
         providerJobIds: sql<
           string[] | null
         >`${creditTransactions.metadata}->'providerJobIds'`,
@@ -1111,17 +1124,22 @@ export class ProviderCostsRepository {
         ),
       );
     const wanted = new Set(ids);
-    const found = new Map<string, Set<string>>();
     for (const match of matches) {
       // Older OpenRouter rows can predate the apiProvider stamp.
       const apiProvider = match.apiProvider ?? ApiProvider.OPENROUTER;
-      const providerIds = found.get(apiProvider) ?? new Set<string>();
+      const providerIds = ledgeredIds.get(apiProvider) ?? new Set<string>();
       for (const id of [match.providerJobId, ...(match.providerJobIds ?? [])]) {
         if (id && wanted.has(id)) {
           providerIds.add(id);
+          if (
+            apiProvider === NANO_GPT_PROVIDER_ID &&
+            match.billingBasis === "token_price"
+          ) {
+            estimatedNanoGptIds.add(id);
+          }
         }
       }
-      found.set(apiProvider, providerIds);
+      ledgeredIds.set(apiProvider, providerIds);
     }
     // Owner-metered runs carry the receipt ids in the meter entry instead.
     const metered = await db
@@ -1145,14 +1163,14 @@ export class ProviderCostsRepository {
       );
     for (const row of metered) {
       const apiProvider = row.provider ?? ApiProvider.OPENROUTER;
-      const providerIds = found.get(apiProvider) ?? new Set<string>();
+      const providerIds = ledgeredIds.get(apiProvider) ?? new Set<string>();
       for (const id of row.ids ?? []) {
         if (wanted.has(id)) {
           providerIds.add(id);
         }
       }
-      found.set(apiProvider, providerIds);
+      ledgeredIds.set(apiProvider, providerIds);
     }
-    return found;
+    return { ledgeredIds, estimatedNanoGptIds };
   }
 }

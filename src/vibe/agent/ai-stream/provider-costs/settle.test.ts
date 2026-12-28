@@ -274,12 +274,24 @@ describe("ProviderCostsRepository.settle", () => {
         logger,
         creditsT,
         defaultLocale,
-        undefined,
+        {
+          upstreamCostUsd: 0,
+          fallbackCostUsd: 0.003,
+          upstreamProvider: null,
+          billingBasis: "token_price",
+          cutOffCarriedUsd: 0.002,
+        },
         ApiProvider.NANO_GPT,
         undefined,
         { providerJobId: ids.nanoLedgered },
       );
       expect(nanoCharge.success).toBe(true);
+      const nanoLedgerBefore = await db.select().from(creditTransactions)
+        .where(eq(creditTransactions.providerJobId, ids.nanoLedgered));
+      expect(nanoLedgerBefore[0]?.metadata).toMatchObject({
+        billingBasis: "token_price",
+        fallbackCostUsd: 0.003,
+      });
       const [ledgerBefore] = await db
         .select()
         .from(creditTransactions)
@@ -350,7 +362,7 @@ describe("ProviderCostsRepository.settle", () => {
       expect(result.data).toMatchObject({
         claimed: 7,
         settled: 6,
-        lookedUp: 4,
+        lookedUp: 5,
         retrying: 1,
         notFound: 0,
         failed: 0,
@@ -358,13 +370,13 @@ describe("ProviderCostsRepository.settle", () => {
       });
       // content_filter 0.086 + cancelled 0.029: OpenRouter billed, we absorb.
       expect(result.data.absorbedCostUsd).toBeCloseTo(0.155, 6);
-      expect(nanoLookups).toEqual([ids.ledgeredStep]);
+      expect(nanoLookups).toEqual([ids.nanoLedgered, ids.ledgeredStep]);
       expect(lookups).toEqual([
         ids.ledgeredStep,
         ids.absorbedLookup,
         ids.pending404,
       ]);
-      expect(sleeps).toHaveLength(2);
+      expect(sleeps).toHaveLength(3);
 
       const rows = new Map(
         (
@@ -405,7 +417,8 @@ describe("ProviderCostsRepository.settle", () => {
       expect(rows.get(nanoPaid)).toMatchObject({
         lookupState: "settled",
         ledgered: true,
-        providerCostUsd: null,
+        providerCostUsd: 0.04,
+        costSource: "generation-lookup",
       });
       expect(rows.get(nanoAbsorbed)).toMatchObject({
         lookupState: "settled",
@@ -420,6 +433,9 @@ describe("ProviderCostsRepository.settle", () => {
         .from(creditTransactions)
         .where(eq(creditTransactions.providerJobId, ids.ledgeredHead));
       expect(ledgerAfter).toEqual(ledgerBefore);
+      const nanoLedgerAfter = await db.select().from(creditTransactions)
+        .where(eq(creditTransactions.providerJobId, ids.nanoLedgered));
+      expect(nanoLedgerAfter).toEqual(nanoLedgerBefore);
     } finally {
       await deleteTestUser(user.id);
     }
