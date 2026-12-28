@@ -5,6 +5,8 @@ import {
   type ToastActionProps,
 } from "next-vibe/ui/components/toast";
 import { toast } from "next-vibe/ui/hooks/use-toast";
+import { addWindowListener } from "next-vibe/ui/lib/dom";
+import { isOnline } from "next-vibe/ui/lib/media";
 import { type ReactElement, useEffect } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
@@ -70,15 +72,22 @@ export function OpenFailureNotice({
     if (!failure) {
       return undefined;
     }
+    // The page loads the current build as soon as it is online: that is the
+    // retry, and the wanted view has to be in the URL first. Listens before the
+    // report, whose own listener starts the reload.
+    const stopListening = addWindowListener("online", () => {
+      if (isChunkReloadPending()) {
+        failure.keepInUrl();
+      }
+    });
     if (claimErrorReport(failure.error)) {
       reportOpenFailure(failure, logger);
-      if (isChunkReloadPending()) {
-        // The page loads the current build now: that is the retry.
+      if (isChunkReloadPending() && isOnline()) {
         failure.keepInUrl();
       }
     }
-    if (isChunkReloadPending()) {
-      return undefined;
+    if (isChunkReloadPending() && isOnline()) {
+      return stopListening;
     }
     const { t } = scopedTranslation.scopedT(locale);
     const notice = toast({
@@ -87,7 +96,10 @@ export function OpenFailureNotice({
       duration: Number.POSITIVE_INFINITY,
       action: retryAction(t("retry"), failure.retry),
     });
-    return (): void => notice.dismiss();
+    return (): void => {
+      stopListening();
+      notice.dismiss();
+    };
   }, [failure, locale, logger]);
 
   return null;

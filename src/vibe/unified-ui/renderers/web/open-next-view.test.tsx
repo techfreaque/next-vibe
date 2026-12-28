@@ -292,6 +292,38 @@ describe("opening the next view", () => {
     }
   });
 
+  it("says so at once without a connection, though the page reloads later", async () => {
+    const { resetChunkReloadForTests } =
+      await import("next-vibe/logger/chunk-reload");
+    const online = Object.getOwnPropertyDescriptor(navigator, "onLine");
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: false,
+    });
+    const page = await openPage();
+    try {
+      await page.click("Open");
+      await page.settle(() =>
+        page.next[0]?.reject(
+          new TypeError(
+            "Failed to fetch dynamically imported module: http://localhost/next.js",
+          ),
+        ),
+      );
+      expect(page.text()).toContain(t("failed"));
+      expect(page.text()).toContain(t("retry"));
+      expect(dom.window.location.search).toBe("");
+    } finally {
+      await page.close();
+      resetChunkReloadForTests();
+      if (online) {
+        Object.defineProperty(navigator, "onLine", online);
+      } else {
+        Reflect.deleteProperty(navigator, "onLine");
+      }
+    }
+  });
+
   it("offers a linked view again when it did not load", async () => {
     const page = await openPage("?view=next");
     try {
