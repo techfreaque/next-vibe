@@ -25,6 +25,29 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "Questo file è fissato, ma tutti i file fissati insieme arrivano al massimo a {{totalLimit}} caratteri, prima i più recenti. Le righe {{from}}-{{to}} non arrivano nelle conversazioni. Accorcia o sblocca altri file fissati.",
   },
+  dream: {
+    receipt: {
+      lastRun: "Ultima esecuzione",
+      messages: "Nuovi messaggi letti",
+      files: "File cambiati letti",
+      changed: "File aggiornati",
+      credits: "Crediti",
+      more: "C'è altro da leggere. La prossima esecuzione riparte da qui.",
+      undo: "Annulla tutte le modifiche di questa esecuzione",
+    },
+    noRoom:
+      "I crediti non bastano per il riordino della memoria: la prossima parte ne richiede fino a {{credits}}. Nessun addebito e niente va perso, il prossimo riordino riparte da qui.",
+    unreadable:
+      "La risposta del modello non era un elenco di modifiche.",
+    stopped:
+      "Il riordino della memoria è stato fermato. Quello che era finito resta, il resto aspetta il prossimo.",
+    chatTitle:
+      "Riordino della memoria {{day}}",
+    conflict:
+      "{{path}} è stato modificato dopo che il riordino della memoria lo aveva letto. Resta il testo più recente e di questa parte non è stato salvato nulla.",
+    notStored:
+      "Non è stato possibile salvare questa parte del riordino della memoria. Nessun file è cambiato. Il prossimo riordino la riprenderà.",
+  },
   refused: {
     needsProposal:
       'L\'utente non ha nominato {{path}}. Eliminare o spostare un file così, o modificarne più di {{limit}}, richiede il suo OK. Non è stato modificato nulla. Chiama {{tool}} con {"changes":[{"path":"...","action":"change","what":"..."}]} ed elenca ogni file che vuoi modificare, spostare o eliminare: l\'utente vede l\'elenco e lo conferma. I file nuovi non ne hanno bisogno.',

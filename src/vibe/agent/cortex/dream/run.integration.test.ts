@@ -1,0 +1,274 @@
+import "server-only";
+
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  spyOn,
+} from "bun:test";
+import { and, eq } from "drizzle-orm";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { TaskGuard } from "next-vibe/tasks/watchdog/guard";
+import {
+  createTestUser,
+  deleteTestUser,
+  type TestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
+
+import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
+import { CreditRepository } from "@/credits/repository";
+
+import { AiStreamRepository } from "../../ai-stream/repository";
+import type { AiStreamRunPostResponseOutput } from "../../ai-stream/run/definition";
+import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
+import { chatMessages, chatThreads } from "../../chat/db";
+import { ChatMessageRole } from "../../chat/enum";
+import { DREAM_DEFAULT_PROMPT } from "../../chat/settings/pulse/constants";
+import { cortexNodeRevisions, cortexNodes } from "../db";
+import * as autoEmbed from "../embeddings/auto-embed";
+import { cortexDreamPieces } from "./db";
+import { runDream } from "./run";
+
+const logger = createEndpointLogger(false, defaultLocale);
+const NOTE = "/documents/garden.md";
+const taskId = `dream-run-${crypto.randomUUID()}`;
+let account: TestUser;
+let threadId = "";
+/** What the model was asked, and what it answers next. */
+const asked: string[] = [];
+let answers: string[] = [];
+let room = 1_000;
+
+const answer = (changes: string[], summary = "Noted."): string =>
+  [...changes, `<summary>\n${summary}\n</summary>`].join("\n");
+
+const model = spyOn(AiStreamRepository, "runAndWait").mockImplementation(
+  ({ data }) => {
+    asked.push(data.prompt);
+    return Promise.resolve(
+      success({
+        text: answers.shift() ?? answer([]),
+        promptTokens: 10,
+        completionTokens: 5,
+        creditCost: 2,
+        threadId: null,
+        lastAiMessageId: null,
+        threadTitle: null,
+        threadCreatedAt: null,
+        preCallResults: [],
+      }),
+    );
+  },
+);
+const embed = spyOn(autoEmbed, "queueEmbedding").mockImplementation(() => {
+  // The search entry is a paid call of its own.
+});
+const { t: creditsT } = creditsTranslation.scopedT(defaultLocale);
+const left = spyOn(TaskGuard, "creditsLeft").mockImplementation(() =>
+  Promise.resolve(room),
+);
+
+async function said(content: string): Promise<void> {
+  await db
+    .insert(chatMessages)
+    .values({ threadId, role: ChatMessageRole.USER, content });
+}
+
+function run(): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
+  return runDream({
+    data: {
+      skill: "thea-dreamer",
+      prompt: DREAM_DEFAULT_PROMPT,
+      maxTurns: 10,
+      rootFolderId: DefaultFolderId.BACKGROUND,
+      favoriteId: undefined,
+      appendThreadId: undefined,
+      subFolderId: undefined,
+      excludeMemories: false,
+    },
+    user: account.user,
+    locale: defaultLocale,
+    logger,
+    t: aiStreamTranslation.scopedT(defaultLocale).t,
+    toolExecutionContext: {
+      ...makeHeadlessContext(new AbortController().signal, undefined, "UTC"),
+      cronTaskId: taskId,
+    },
+    taskId,
+  });
+}
+
+async function note(path = NOTE): Promise<string | null | undefined> {
+  const [row] = await db
+    .select({ text: cortexNodes.content })
+    .from(cortexNodes)
+    .where(
+      and(eq(cortexNodes.userId, account.user.id), eq(cortexNodes.path, path)),
+    );
+  return row?.text;
+}
+
+const pieces = (): Promise<(typeof cortexDreamPieces.$inferSelect)[]> =>
+  db
+    .select()
+    .from(cortexDreamPieces)
+    .where(eq(cortexDreamPieces.userId, account.user.id))
+    .orderBy(cortexDreamPieces.createdAt);
+
+beforeAll(async () => {
+  const created = await createTestUser(
+    `dream-run-${crypto.randomUUID()}@example.com`,
+  );
+  if (!created.success) {
+    expect.unreachable(created.message);
+  }
+  account = created.data;
+  const paid = await CreditRepository.addUserCredits(
+    account.user.id,
+    1_000,
+    "permanent",
+    logger,
+    creditsT,
+  );
+  expect(paid.success).toBe(true);
+  const [chat] = await db
+    .insert(chatThreads)
+    .values({
+      userId: account.user.id,
+      title: "Garden",
+      rootFolderId: DefaultFolderId.PRIVATE,
+    })
+    .returning({ id: chatThreads.id });
+  threadId = chat?.id ?? "";
+}, 90_000);
+
+afterAll(async () => {
+  model.mockRestore();
+  left.mockRestore();
+  embed.mockRestore();
+  if (account) {
+    await deleteTestUser(account.user.id);
+  }
+}, 90_000);
+
+beforeEach(() => {
+  asked.length = 0;
+  answers = [];
+  room = 1_000;
+});
+
+describe("a nightly memory run", () => {
+  it("asks nobody when nothing is new", async () => {
+    const result = await run();
+    expect(result.success && result.data.memoryRun).toEqual({
+      changeId: null,
+      messages: 0,
+      files: 0,
+      changed: [],
+      more: false,
+    });
+    expect(asked).toEqual([]);
+  }, 60_000);
+
+  it("stores changes, log and receipt, and reads nothing twice", async () => {
+    await said("I planted three roses.");
+    answers = [
+      answer([`<write path="${NOTE}">\nThree roses.\n</write>`], "Roses."),
+    ];
+    const result = await run();
+    if (!result.success) {
+      expect.unreachable(result.message);
+    }
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("I planted three roses.");
+    expect(await note()).toBe("Three roses.");
+    const [piece] = await pieces();
+    expect(piece).toMatchObject({ messages: 1, credits: 2, summary: "Roses." });
+    const log = `/documents/dream-log/${new Date().toISOString().slice(0, 10)}.md`;
+    expect(await note(log)).toContain("Roses.");
+    expect(result.data.memoryRun).toEqual({
+      changeId: piece?.runId ?? "",
+      messages: 1,
+      files: 0,
+      changed: [NOTE, log],
+      more: false,
+    });
+    // One request, so one undo takes the whole night back.
+    const versions = await db
+      .selectDistinct({ request: cortexNodeRevisions.requestId })
+      .from(cortexNodeRevisions)
+      .where(eq(cortexNodeRevisions.userId, account.user.id));
+    expect(versions).toEqual([{ request: piece?.runId ?? "" }]);
+
+    await run();
+    expect(asked).toHaveLength(1);
+  }, 60_000);
+
+  it("asks once more when the answer cannot be used, then gives up", async () => {
+    await said("One rose died.");
+    const edit = `<edit path="${NOTE}">\n<find>Three</find>\n<replace>Two</replace>\n</edit>`;
+    answers = ["I would rather not.", answer([edit])];
+    expect((await run()).success).toBe(true);
+    expect(asked).toHaveLength(2);
+    // The second try starts like the first: the provider's cache pays for it.
+    expect(asked[1]?.startsWith(asked[0] ?? "-")).toBe(true);
+    expect(await note()).toBe("Two roses.");
+
+    await said("Another one died.");
+    const before = (await pieces()).length;
+    answers = [answer([edit]), answer([edit])];
+    expect((await run()).success).toBe(false);
+    expect(await note()).toBe("Two roses.");
+    expect(await pieces()).toHaveLength(before);
+    // Nothing is lost: the next run reads it again.
+    answers = [answer([])];
+    expect((await run()).success).toBe(true);
+    expect(asked.at(-1)).toContain("Another one died.");
+  }, 60_000);
+
+  it("sends nothing it cannot pay, and leaves the rest for the next night", async () => {
+    await said("Bought tulips.");
+    room = 0;
+    const refused = await run();
+    expect(!refused.success && refused.errorType).toBe(
+      ErrorResponseTypes.PAYMENT_REQUIRED,
+    );
+    expect(asked).toEqual([]);
+
+    room = 1_000;
+    await said(`${"tulip ".repeat(900)}end`);
+    for (let count = 0; count < 45; count++) {
+      await said(`${count} ${"tulip ".repeat(950)}end`);
+    }
+    // After the first part the money is gone.
+    left.mockImplementationOnce(() => Promise.resolve(1_000));
+    room = 0;
+    const partly = await run();
+    if (!partly.success) {
+      expect.unreachable(partly.message);
+    }
+    expect(asked).toHaveLength(1);
+    expect(partly.data.memoryRun?.more).toBe(true);
+    const read = partly.data.memoryRun?.messages ?? 0;
+    room = 1_000;
+    const rest = await run();
+    expect(rest.success && rest.data.memoryRun).toMatchObject({
+      messages: 47 - read,
+      more: false,
+    });
+  }, 60_000);
+});

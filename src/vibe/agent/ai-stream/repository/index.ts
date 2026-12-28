@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, DrizzleQueryError, eq, sql } from "drizzle-orm";
+import { and, DrizzleQueryError, eq } from "drizzle-orm";
 import type {
   CountryLanguage,
   Languages,
@@ -73,7 +73,6 @@ import {
   DEFAULT_TURN_STEP_LIMIT,
 } from "../../chat/settings/constants";
 import { chatSettings } from "../../chat/settings/db";
-import { isSkillVariantId, isUuid, parseSkillId } from "../../chat/slugify";
 import { chatMediaNames } from "../../chat/storage/chat-media-names";
 import {
   createMessagesEmitter,
@@ -92,11 +91,6 @@ import type { ImageGenModelSelection } from "../../image-generation/models";
 import { ApiProvider } from "../../models/models";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import type { MusicGenModelSelection } from "../../music-generation/models";
-import {
-  chatFavorites,
-  FAVORITE_CONFIG_COLUMNS,
-  type FavoriteConfig,
-} from "../../skills/favorites/db";
 import { SkillsRepository } from "../../skills/repository";
 import { settledBudgetCredits } from "../../usage-meter/budget";
 import { isDirectOwnerInteractive } from "../../usage-policy/classification";
@@ -114,6 +108,7 @@ import type {
   AiStreamRunPostResponseOutput,
 } from "../run/definition";
 import { openNamedThread, readNamedThread } from "../run/names/repository";
+import { resolveRunFavorite } from "../run/run-favorite";
 import type {
   AiStreamPostRequestOutput,
   AiStreamPostResponseOutput,
@@ -851,51 +846,12 @@ export class AiStreamRepository {
       // (favoriteIdOverride) may carry a subAgentFavoriteId. If so, the
       // sub-agent inherits THAT favorite's full config instead of the parent's.
       // null = task isolation (default); set = power-user override.
-      let effectiveFavoriteId = favoriteIdOverride;
-      let overrideFavoriteConfig: FavoriteConfig | null = null;
-      const userId = user.isPublic ? undefined : user.id;
-      if (favoriteIdOverride && userId) {
-        const favoriteIdCondition = isUuid(favoriteIdOverride)
-          ? eq(chatFavorites.id, favoriteIdOverride)
-          : isSkillVariantId(favoriteIdOverride)
-            ? ((): ReturnType<typeof and> => {
-                const { skillId, variantId } = parseSkillId(favoriteIdOverride);
-                return and(
-                  eq(chatFavorites.skillId, skillId),
-                  variantId !== null
-                    ? eq(chatFavorites.variantId, variantId)
-                    : sql`${chatFavorites.variantId} IS NULL`,
-                );
-              })()
-            : eq(chatFavorites.slug, favoriteIdOverride);
-        const [invokingFavorite] = await db
-          .select({ subAgentFavoriteId: chatFavorites.subAgentFavoriteId })
-          .from(chatFavorites)
-          .where(and(favoriteIdCondition, eq(chatFavorites.userId, userId)))
-          .limit(1);
-
-        if (!invokingFavorite && data.skill === favoriteIdOverride) {
-          // Legacy pulse rows stored the same skill slug in both fields.
-          // Prefer an owned favorite when one exists, otherwise use the skill.
-          effectiveFavoriteId = undefined;
-        }
-        if (invokingFavorite?.subAgentFavoriteId) {
-          effectiveFavoriteId = invokingFavorite.subAgentFavoriteId;
-          const [overrideFav] = await db
-            .select(FAVORITE_CONFIG_COLUMNS)
-            .from(chatFavorites)
-            .where(
-              and(
-                eq(chatFavorites.id, invokingFavorite.subAgentFavoriteId),
-                eq(chatFavorites.userId, userId),
-              ),
-            )
-            .limit(1);
-          if (overrideFav) {
-            overrideFavoriteConfig = overrideFav;
-          }
-        }
-      }
+      const { favoriteId: effectiveFavoriteId, config: overrideFavoriteConfig } =
+        await resolveRunFavorite({
+          favoriteId: favoriteIdOverride,
+          skill: data.skill,
+          userId: user.isPublic ? undefined : user.id,
+        });
 
       // ── Companion soul injection ─────────────────────────────────────────
       // When the calling companion (toolExecutionContext.skillId) has a companionPrompt

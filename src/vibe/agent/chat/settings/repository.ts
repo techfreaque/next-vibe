@@ -37,6 +37,7 @@ import {
   defaultDreamerScheduleForUser,
   PULSE_MIN_INTERVAL_MINUTES,
 } from "./pulse/constants";
+import { lastMemoryRun } from "./pulse/last-memory-run";
 import {
   ensureAutopilotTask,
   ensureDreamTask,
@@ -135,6 +136,7 @@ export class ChatSettingsRepository {
         dreamerCountRow,
         autopilotCountRow,
         dreamerSessionCost,
+        dreamerLastRun,
         autopilotSessionCost,
       ] = await Promise.all([
         dreamerSubFolderId
@@ -160,6 +162,7 @@ export class ChatSettingsRepository {
               )
           : Promise.resolve([{ n: 0 }]),
         pulseSessionCost(dreamerTaskId),
+        lastMemoryRun(dreamerTaskId),
         pulseSessionCost(autopilotTaskId),
       ]);
 
@@ -188,6 +191,7 @@ export class ChatSettingsRepository {
           dreamerTaskId,
           autopilotTaskId,
           dreamerSessionCost,
+          dreamerLastRun,
           autopilotSessionCost,
         });
       }
@@ -249,6 +253,7 @@ export class ChatSettingsRepository {
         dreamerTaskId,
         autopilotTaskId,
         dreamerSessionCost,
+        dreamerLastRun,
         autopilotSessionCost,
       };
 

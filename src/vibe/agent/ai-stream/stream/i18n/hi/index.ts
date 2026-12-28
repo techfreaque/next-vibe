@@ -157,6 +157,7 @@ export const translations: typeof enTranslations = {
       response: {
         text: "AI का जवाब (think-टैग हटाकर)। मॉडल ने कुछ न लिखा हो तो Null।",
         promptTokens: "खर्च हुए प्रॉम्प्ट टोकन (इनपुट लागत)",
+        memoryRun: "मेमोरी रन",
         completionTokens: "बने कंप्लीशन टोकन (आउटपुट लागत)",
         creditCost: "इस रन के लिए लगे क्रेडिट। इनकॉग्निटो रन के लिए Null।",
         threadId:

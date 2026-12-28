@@ -161,6 +161,7 @@ export const translations: typeof enTranslations = {
       response: {
         text: "Tekst odpowiedzi AI (tagi think usunięte). Null jeśli model nie wygenerował wyjścia.",
         promptTokens: "Zużyte tokeny promptu (koszt wejścia)",
+        memoryRun: "Przebieg pamięci",
         completionTokens: "Wygenerowane tokeny odpowiedzi (koszt wyjścia)",
         creditCost:
           "Naliczone kredyty za to uruchomienie. Null dla trybów incognito.",

@@ -342,6 +342,24 @@ export function evaluateBudget(
   return { ok: true };
 }
 
+/** The room under the tightest cap. */
+export function creditsLeft(
+  caps: readonly BudgetCap[],
+  spend: BudgetSpend,
+): number {
+  const spent = {
+    [BudgetScopeEnum.TASK]: spend.task,
+    [BudgetScopeEnum.GOAL]: spend.goal,
+    [BudgetScopeEnum.DAY]: spend.day,
+  };
+  return Math.max(
+    0,
+    Math.min(
+      ...caps.map(({ scope, maxCredits }) => maxCredits - (spent[scope] ?? 0)),
+    ),
+  );
+}
+
 const SCOPE_WORD: Record<typeof BudgetScopeValue, string> = {
   [BudgetScopeEnum.TASK]: "task",
   [BudgetScopeEnum.DAY]: "day",

@@ -162,6 +162,7 @@ export const translations: typeof enTranslations = {
       response: {
         text: "Text odpovede AI bez značiek uvažovania. Ak model nič nevytvoril, hodnota je null.",
         promptTokens: "Spotrebované vstupné tokeny (vstupné náklady)",
+        memoryRun: "Beh pamäte",
         completionTokens: "Vygenerované výstupné tokeny (výstupné náklady)",
         creditCost:
           "Kredity odpočítané za toto spustenie. V režime inkognito je hodnota null.",

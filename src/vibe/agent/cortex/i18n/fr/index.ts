@@ -25,6 +25,29 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "Ce fichier est épinglé, mais l’ensemble des fichiers épinglés est limité à {{totalLimit}} caractères, les plus récents d’abord. Les lignes {{from}}-{{to}} n’arrivent pas dans les conversations. Raccourcis ou désépingle d’autres fichiers.",
   },
+  dream: {
+    receipt: {
+      lastRun: "Dernière exécution",
+      messages: "Nouveaux messages lus",
+      files: "Fichiers modifiés lus",
+      changed: "Fichiers mis à jour",
+      credits: "Crédits",
+      more: "Il reste des choses à lire. La prochaine exécution reprendra ici.",
+      undo: "Annuler toutes les modifications de cette exécution",
+    },
+    noRoom:
+      "Il ne reste pas assez de crédits pour le passage de mémoire : la partie suivante en demande jusqu'à {{credits}}. Rien n'a été débité et rien n'est perdu, le prochain passage reprendra là.",
+    unreadable:
+      "La réponse du modèle n'était pas une liste de modifications.",
+    stopped:
+      "Le passage de mémoire a été arrêté. Ce qui était terminé reste, la suite attend le prochain passage.",
+    chatTitle:
+      "Passage de mémoire {{day}}",
+    conflict:
+      "{{path}} a été modifié après sa lecture par le passage de mémoire. Le texte le plus récent est conservé et rien de cette partie n'a été enregistré.",
+    notStored:
+      "Cette partie du passage de mémoire n'a pas pu être enregistrée. Aucun fichier n'a changé. Le prochain passage la reprendra.",
+  },
   refused: {
     needsProposal:
       'L\'utilisateur n\'a pas nommé {{path}}. Supprimer ou déplacer un tel fichier, ou en modifier plus de {{limit}}, demande son accord. Rien n\'a été modifié. Appelez {{tool}} avec {"changes":[{"path":"...","action":"change","what":"..."}]} et indiquez chaque fichier que vous voulez modifier, déplacer ou supprimer : l\'utilisateur voit la liste et la confirme. Les nouveaux fichiers n\'en ont pas besoin.',

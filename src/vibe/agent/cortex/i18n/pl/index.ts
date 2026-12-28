@@ -23,6 +23,29 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "Ten plik jest przypięty, ale wszystkie przypięte pliki razem mogą mieć najwyżej {{totalLimit}} znaków, a nowsze mają pierwszeństwo. Wiersze {{from}}-{{to}} nie trafiają do rozmów. Skróć lub odepnij inne pliki.",
   },
+  dream: {
+    receipt: {
+      lastRun: "Ostatnie uruchomienie",
+      messages: "Przeczytane nowe wiadomości",
+      files: "Przeczytane zmienione pliki",
+      changed: "Zaktualizowane pliki",
+      credits: "Kredyty",
+      more: "Zostało jeszcze coś do przeczytania. Następne uruchomienie zacznie od tego miejsca.",
+      undo: "Cofnij wszystkie zmiany z tego uruchomienia",
+    },
+    noRoom:
+      "Za mało kredytów na przebieg pamięci: następna część może kosztować do {{credits}}. Nic nie pobrano i nic nie przepada, kolejny przebieg zacznie w tym miejscu.",
+    unreadable:
+      "Odpowiedź modelu nie była listą zmian.",
+    stopped:
+      "Przebieg pamięci został zatrzymany. To, co gotowe, zostaje, reszta czeka na następny przebieg.",
+    chatTitle:
+      "Przebieg pamięci {{day}}",
+    conflict:
+      "Plik {{path}} zmienił się po tym, jak odczytał go przebieg pamięci. Zostaje nowszy tekst, a z tej części nic nie zapisano.",
+    notStored:
+      "Nie udało się zapisać tej części przebiegu pamięci. Żaden plik się nie zmienił. Następny przebieg do niej wróci.",
+  },
   refused: {
     needsProposal:
       'Użytkownik nie wymienił {{path}}. Usunięcie lub przeniesienie takiego pliku albo zmiana więcej niż {{limit}} takich plików wymaga jego zgody. Nic nie zostało zmienione. Wywołaj {{tool}} z {"changes":[{"path":"...","action":"change","what":"..."}]} i podaj każdy plik, który chcesz zmienić, przenieść lub usunąć: użytkownik zobaczy listę i ją zatwierdzi. Nowe pliki nie wymagają zgody.',

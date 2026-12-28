@@ -25,6 +25,29 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "Este archivo está fijado, pero entre todos los archivos fijados se cargan hasta {{totalLimit}} caracteres, primero los más recientes. Las líneas {{from}}-{{to}} no llegan a las conversaciones. Acorta o desfija otros archivos.",
   },
+  dream: {
+    receipt: {
+      lastRun: "Última ejecución",
+      messages: "Mensajes nuevos leídos",
+      files: "Archivos cambiados leídos",
+      changed: "Archivos actualizados",
+      credits: "Créditos",
+      more: "Queda más por leer. La próxima ejecución sigue desde aquí.",
+      undo: "Deshacer todos los cambios de esta ejecución",
+    },
+    noRoom:
+      "No quedan créditos suficientes para la revisión de memoria: la siguiente parte necesita hasta {{credits}}. No se ha cobrado nada ni se pierde nada, la próxima revisión sigue desde ahí.",
+    unreadable:
+      "La respuesta del modelo no era una lista de cambios.",
+    stopped:
+      "La revisión de memoria se detuvo. Lo terminado se queda y el resto espera a la próxima.",
+    chatTitle:
+      "Revisión de memoria {{day}}",
+    conflict:
+      "{{path}} cambió después de que la revisión de memoria leyera el archivo. Se conserva el texto más reciente y no se guardó nada de esta parte.",
+    notStored:
+      "No se pudo guardar esta parte de la revisión de memoria. Ningún archivo ha cambiado. La próxima revisión la retomará.",
+  },
   refused: {
     needsProposal:
       'El usuario no ha nombrado {{path}}. Borrar o mover un archivo así, o cambiar más de {{limit}}, necesita su visto bueno. No se ha cambiado nada. Llama a {{tool}} con {"changes":[{"path":"...","action":"change","what":"..."}]} y pon todos los archivos que quieres cambiar, mover o borrar: el usuario ve la lista y la confirma. Los archivos nuevos no lo necesitan.',

@@ -3,6 +3,7 @@
  * Defines endpoints for managing user chat settings
  */
 
+import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
@@ -21,6 +22,7 @@ import {
 import { z } from "zod";
 
 import { ChatModelId, ChatModelIdOptions } from "../../ai-stream/models";
+import { memoryRunSchema } from "../../cortex/dream/constants";
 import {
   sttLanguageSchema,
   ttsLanguageSchema,
@@ -54,6 +56,14 @@ const pulseSessionCostSchema = z.object({
   average: z.number(),
   sessions: z.number().int(),
 });
+/** The last memory run that had something to read. */
+const lastMemoryRunSchema = z.object({
+  at: dateSchema,
+  text: z.string().nullable(),
+  credits: z.number().nullable(),
+  run: memoryRunSchema,
+});
+export type LastMemoryRun = z.output<typeof lastMemoryRunSchema>;
 export type PulseSessionCost = z.output<typeof pulseSessionCostSchema>;
 
 const ChatSettingsWidget = lazyWidget(() =>
@@ -289,6 +299,11 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: pulseSessionCostSchema.nullable(),
       }),
+      dreamerLastRun: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: lastMemoryRunSchema.nullable(),
+      }),
       autopilotSessionCost: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
@@ -375,6 +390,18 @@ const { GET } = createEndpoint({
         dreamerTaskId: null,
         autopilotTaskId: null,
         dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+        dreamerLastRun: {
+          at: "2026-12-28T02:00:41.000Z",
+          text: "Your appointment is now noted for 11 January, 9:30.",
+          credits: 4.2,
+          run: {
+            changeId: "9e304119-0f41-4ac9-9cd2-bc28e61fb173",
+            messages: 12,
+            files: 1,
+            changed: ["/memories/health/appointments.md"],
+            more: false,
+          },
+        },
         autopilotSessionCost: null,
         webPinnedTools: null,
       },

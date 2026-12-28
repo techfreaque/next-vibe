@@ -32,6 +32,8 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { type JSX, useId, useState } from "react";
 
+import { memoryRunSchema } from "../../../agent/cortex/dream/constants";
+import { MemoryRunReceipt } from "../../../agent/cortex/dream/receipt";
 import { dateSchema } from "../../../core/definition/common.schema";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { Platform } from "../../../platforms/platforms";
@@ -149,9 +151,13 @@ function ExecutionCard({
     new Date(value).toLocaleString(stableIntlLocale(locale), {
       timeZoneName: "short",
     });
-  const nothingNew = execution.result?.outcome === NOTHING_NEW;
+  const memoryRun = memoryRunSchema.safeParse(execution.result?.memoryRun).data;
+  const nothingNew =
+    execution.result?.outcome === NOTHING_NEW ||
+    (memoryRun?.messages === 0 && memoryRun.files === 0);
   const result =
     !nothingNew &&
+    !memoryRun &&
     execution.result &&
     Object.keys(execution.result).length > 0
       ? execution.result
@@ -204,6 +210,14 @@ function ExecutionCard({
         <Span className="text-sm text-muted-foreground">
           {t("widget.nothingNew")}
         </Span>
+      )}
+      {memoryRun && !nothingNew && (
+        <MemoryRunReceipt
+          run={memoryRun}
+          text={execution.result?.text}
+          credits={execution.result?.creditCost}
+          canUndo={isInteractive}
+        />
       )}
       {execution.error && (
         <Span className="text-sm text-destructive [overflow-wrap:anywhere]">

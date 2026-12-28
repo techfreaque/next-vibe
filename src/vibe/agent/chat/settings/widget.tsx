@@ -96,6 +96,7 @@ import {
   getModelCompactTriggerCap,
 } from "../../ai-stream/repository/core/constants";
 import { OutOfCreditsCard } from "../../ai-stream/stream/widget/out-of-credits-card";
+import { MemoryRunReceipt } from "../../cortex/dream/receipt";
 import type { AgentEnvAvailability } from "../../env-availability";
 import { useProviderAvailability } from "../../env-availability-store";
 import { formatContextWindow } from "../../models/context-window";
@@ -118,6 +119,7 @@ import { parseSkillId } from "../slugify";
 import { turnStepLimitSchema } from "./constants";
 import type {
   ChatSettingsUpdateRequestOutput,
+  LastMemoryRun,
   PulseSessionCost,
 } from "./definition";
 import definition from "./definition";
@@ -935,12 +937,15 @@ function PulseSectionDreaming({
   threadCount,
   taskId,
   sessionCost,
+  lastRun,
   onToggle,
   onScheduleChange,
   onFavoriteChange,
   onPromptChange,
   locale,
-}: Omit<PulseSectionProps, "mode">): JSX.Element {
+}: Omit<PulseSectionProps, "mode"> & {
+  lastRun: LastMemoryRun | null;
+}): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useWidgetLogger();
   const user = useWidgetUser();
@@ -1058,6 +1063,17 @@ function PulseSectionDreaming({
         {t("post.dreaming.runNow")}
       </Button>
       {runError && <RunNowFailure failure={runError} locale={locale} />}
+      {lastRun && (
+        <Div className="mt-3">
+          <MemoryRunReceipt
+            run={lastRun.run}
+            text={lastRun.text}
+            credits={lastRun.credits}
+            at={lastRun.at}
+            canUndo
+          />
+        </Div>
+      )}
     </SettingsSection>
   );
 }
@@ -1686,6 +1702,7 @@ export function ChatSettingsWidget({
           threadCount={settings.dreamerThreadCount ?? 0}
           taskId={settings.dreamerTaskId ?? `dream-${user.id.slice(0, 8)}`}
           sessionCost={settings.dreamerSessionCost}
+          lastRun={settings.dreamerLastRun}
           onToggle={(val) => void handleDreamerToggle(val)}
           onScheduleChange={(val) =>
             void handleUpdate({ dreamerSchedule: val })

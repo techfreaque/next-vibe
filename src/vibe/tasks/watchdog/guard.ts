@@ -48,6 +48,7 @@ import {
 } from "./in-flight-model-spend";
 import {
   type BudgetCap,
+  creditsLeft,
   evaluateBudget,
   evaluateRunLimits,
   resolveApplicableCaps,
@@ -325,6 +326,27 @@ export class TaskGuard {
       .from(taskBudgetCaps)
       .where(eq(taskBudgetCaps.enabled, true));
     return rows;
+  }
+
+  /** Credits a run may still spend before one of its caps stops it. */
+  static async creditsLeft(taskId: string, now: Date): Promise<number> {
+    const [task] = await db
+      .select({ tags: cronTasks.tags, runStartedAt: cronTasks.runStartedAt })
+      .from(cronTasks)
+      .where(eq(cronTasks.id, taskId))
+      .limit(1);
+    const goal = task ? goalFromTags(task.tags) : null;
+    const [stats, day, goalSpent, caps] = await Promise.all([
+      TaskGuard.runStats(taskId, task?.runStartedAt ?? utcDayStart(now)),
+      TaskGuard.daySpend(now),
+      goal === null ? null : TaskGuard.goalSpend(goal, now),
+      TaskGuard.loadCaps(),
+    ]);
+    return creditsLeft(resolveApplicableCaps(caps, taskId, goal), {
+      task: stats.spend,
+      day,
+      goal: goalSpent,
+    });
   }
 
   // ─── The check ────────────────────────────────────────────────────────────

@@ -138,6 +138,7 @@ export class ChatSettingsRepositoryClient {
       dreamerTaskId: null,
       autopilotTaskId: null,
       dreamerSessionCost: null,
+      dreamerLastRun: null,
       autopilotSessionCost: null,
     };
   }
@@ -258,6 +259,7 @@ export class ChatSettingsRepositoryClient {
       dreamerTaskId: null,
       autopilotTaskId: null,
       dreamerSessionCost: null,
+      dreamerLastRun: null,
       autopilotSessionCost: null,
     };
   }
@@ -448,6 +450,7 @@ export class ChatSettingsRepositoryClient {
       dreamerTaskId: current.dreamerTaskId,
       autopilotTaskId: current.autopilotTaskId,
       dreamerSessionCost: current.dreamerSessionCost,
+      dreamerLastRun: current.dreamerLastRun,
       autopilotSessionCost: current.autopilotSessionCost,
     };
 

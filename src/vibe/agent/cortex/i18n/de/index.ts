@@ -23,6 +23,29 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "Diese Datei ist angeheftet, aber alle angehefteten Dateien zusammen dürfen höchstens {{totalLimit}} Zeichen füllen, neuere zuerst. Die Zeilen {{from}}-{{to}} fehlen in Gesprächen. Kürze andere angeheftete Dateien oder löse sie.",
   },
+  dream: {
+    receipt: {
+      lastRun: "Letzter Lauf",
+      messages: "Neue Nachrichten gelesen",
+      files: "Geänderte Dateien gelesen",
+      changed: "Dateien aktualisiert",
+      credits: "Credits",
+      more: "Es gibt noch mehr zu lesen. Der nächste Lauf macht hier weiter.",
+      undo: "Alle Änderungen dieses Laufs zurücknehmen",
+    },
+    noRoom:
+      "Für den Gedächtnislauf reicht das Guthaben nicht: Der nächste Teil braucht bis zu {{credits}} Credits. Es wurde nichts berechnet und nichts geht verloren, der nächste Lauf macht dort weiter.",
+    unreadable:
+      "Die Antwort des Modells war keine Liste von Änderungen.",
+    stopped:
+      "Der Gedächtnislauf wurde angehalten. Was fertig war, bleibt, der Rest wartet auf den nächsten Lauf.",
+    chatTitle:
+      "Gedächtnislauf {{day}}",
+    conflict:
+      "{{path}} wurde geändert, nachdem der Gedächtnislauf die Datei gelesen hat. Der neuere Text bleibt, aus diesem Teil wurde nichts gespeichert.",
+    notStored:
+      "Dieser Teil des Gedächtnislaufs konnte nicht gespeichert werden. Keine Datei wurde geändert. Der nächste Lauf holt ihn nach.",
+  },
   refused: {
     needsProposal:
       'Der Nutzer hat {{path}} nicht genannt. So eine Datei zu löschen oder zu verschieben, oder mehr als {{limit}} davon zu ändern, braucht sein OK. Es wurde nichts geändert. Ruf {{tool}} mit {"changes":[{"path":"...","action":"change","what":"..."}]} auf und nenne jede Datei, die du ändern, verschieben oder löschen willst: Der Nutzer sieht die Liste und bestätigt sie. Neue Dateien brauchen kein OK.',

@@ -25,6 +25,29 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "Este arquivo está fixado, mas todos os arquivos fixados juntos carregam até {{totalLimit}} caracteres, os mais recentes primeiro. As linhas {{from}}-{{to}} não chegam às conversas. Encurte ou desafixe outros arquivos.",
   },
+  dream: {
+    receipt: {
+      lastRun: "Última execução",
+      messages: "Mensagens novas lidas",
+      files: "Arquivos alterados lidos",
+      changed: "Arquivos atualizados",
+      credits: "Créditos",
+      more: "Ainda há mais para ler. A próxima execução continua daqui.",
+      undo: "Desfazer todas as alterações desta execução",
+    },
+    noRoom:
+      "Não há créditos suficientes para a revisão da memória: a próxima parte precisa de até {{credits}}. Nada foi cobrado e nada se perde, a próxima revisão continua daqui.",
+    unreadable:
+      "A resposta do modelo não era uma lista de alterações.",
+    stopped:
+      "A revisão da memória foi interrompida. O que ficou pronto permanece, o resto espera a próxima revisão.",
+    chatTitle:
+      "Revisão da memória {{day}}",
+    conflict:
+      "{{path}} foi alterado depois que a revisão da memória o leu. O texto mais recente fica, e nada desta parte foi salvo.",
+    notStored:
+      "Não foi possível salvar esta parte da revisão da memória. Nenhum arquivo mudou. A próxima revisão vai retomá-la.",
+  },
   refused: {
     needsProposal:
       'O usuário não citou {{path}}. Excluir ou mover um arquivo assim, ou alterar mais de {{limit}} deles, precisa do OK dele. Nada foi alterado. Chame {{tool}} com {"changes":[{"path":"...","action":"change","what":"..."}]} e liste cada arquivo que você quer alterar, mover ou excluir: o usuário vê a lista e confirma. Arquivos novos não precisam de OK.',

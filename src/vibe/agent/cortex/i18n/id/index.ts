@@ -25,6 +25,29 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "File ini disematkan, tapi semua file sematan bersama-sama dimuat paling banyak {{totalLimit}} karakter, yang terbaru lebih dulu. Baris {{from}}-{{to}} tidak masuk ke percakapan. Persingkat atau lepas sematan file lain.",
   },
+  dream: {
+    receipt: {
+      lastRun: "Proses terakhir",
+      messages: "Pesan baru yang dibaca",
+      files: "File berubah yang dibaca",
+      changed: "File diperbarui",
+      credits: "Kredit",
+      more: "Masih ada yang perlu dibaca. Proses berikutnya lanjut dari sini.",
+      undo: "Batalkan semua perubahan dari proses ini",
+    },
+    noRoom:
+      "Kredit tidak cukup untuk proses memori: bagian berikutnya butuh hingga {{credits}}. Tidak ada biaya dan tidak ada yang hilang, proses berikutnya lanjut dari sini.",
+    unreadable:
+      "Jawaban model bukan daftar perubahan.",
+    stopped:
+      "Proses memori dihentikan. Yang sudah selesai tetap ada, sisanya menunggu proses berikutnya.",
+    chatTitle:
+      "Proses memori {{day}}",
+    conflict:
+      "{{path}} diubah setelah proses memori membacanya. Teks yang lebih baru tetap dipakai, dan tidak ada yang disimpan dari bagian ini.",
+    notStored:
+      "Bagian proses memori ini tidak bisa disimpan. Tidak ada file yang berubah. Proses berikutnya akan mengerjakannya lagi.",
+  },
   refused: {
     needsProposal:
       'Pengguna tidak menyebut {{path}}. Menghapus atau memindahkan file seperti itu, atau mengubah lebih dari {{limit}} file seperti itu, perlu persetujuannya. Tidak ada yang diubah. Panggil {{tool}} dengan {"changes":[{"path":"...","action":"change","what":"..."}]} dan tulis setiap file yang ingin Anda ubah, pindahkan, atau hapus: pengguna melihat daftarnya dan menyetujuinya. File baru tidak perlu persetujuan.',

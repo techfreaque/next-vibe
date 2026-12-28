@@ -40,9 +40,16 @@ export class AiStreamRunRepository {
       return transport;
     }
 
-    return AiStreamRepository.runAndWait({
-      ...params,
-      toolExecutionContext: transport.data,
-    });
+    const run = { ...params, toolExecutionContext: transport.data };
+    // The Dreamer reads what is new in priced pieces, on schedule or by hand.
+    const { cronTaskId } = transport.data;
+    if (cronTaskId && !user.isPublic && !data.name) {
+      const { isDreamRun } = await import("../../cortex/dream/input");
+      if (isDreamRun(data)) {
+        const { runDream } = await import("../../cortex/dream/run");
+        return runDream({ ...run, user, taskId: cronTaskId });
+      }
+    }
+    return AiStreamRepository.runAndWait(run);
   }
 }

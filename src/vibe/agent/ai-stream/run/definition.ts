@@ -34,6 +34,7 @@ import {
 import { z } from "zod";
 
 import { DefaultFolderId } from "../../../core/execution-context";
+import { memoryRunSchema } from "../../cortex/dream/constants";
 import {
   hasPublicThreadCategory,
   publicThreadPlacementErrorMap,
@@ -483,6 +484,14 @@ const { POST: runPost } = createEndpoint({
             }),
           },
         }),
+      }),
+
+      /** Only a nightly memory run has it: what it read, changed and left. */
+      memoryRun: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "run.post.response.memoryRun",
+        hidden: true,
+        schema: memoryRunSchema.optional(),
       }),
 
       // === BUTTONS ===

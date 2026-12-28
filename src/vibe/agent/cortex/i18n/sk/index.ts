@@ -25,6 +25,29 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "Tento súbor je pripnutý, ale všetky pripnuté súbory spolu môžu mať najviac {{totalLimit}} znakov a novšie majú prednosť. Riadky {{from}}-{{to}} sa do konverzácií nedostanú. Skráť alebo odopni iné súbory.",
   },
+  dream: {
+    receipt: {
+      lastRun: "Posledné spustenie",
+      messages: "Prečítané nové správy",
+      files: "Prečítané zmenené súbory",
+      changed: "Aktualizované súbory",
+      credits: "Kredity",
+      more: "Zostáva ešte čo čítať. Ďalšie spustenie bude pokračovať tu.",
+      undo: "Vrátiť všetky zmeny z tohto spustenia",
+    },
+    noRoom:
+      "Na beh pamäte nezostáva dosť kreditov: ďalšia časť potrebuje najviac {{credits}}. Nič sa neúčtovalo a nič sa nestratí, ďalší beh začne tu.",
+    unreadable:
+      "Odpoveď modelu nebola zoznamom zmien.",
+    stopped:
+      "Beh pamäte bol zastavený. Čo bolo hotové, zostáva, zvyšok počká na ďalší beh.",
+    chatTitle:
+      "Beh pamäte {{day}}",
+    conflict:
+      "Súbor {{path}} sa zmenil po tom, čo ho prečítal beh pamäte. Zostáva novší text a z tejto časti sa nič neuložilo.",
+    notStored:
+      "Túto časť behu pamäte sa nepodarilo uložiť. Žiadny súbor sa nezmenil. Ďalší beh sa k nej vráti.",
+  },
   refused: {
     needsProposal:
       'Používateľ nemenoval {{path}}. Vymazať alebo presunúť taký súbor, alebo ich zmeniť viac ako {{limit}}, treba s jeho súhlasom. Nič sa nezmenilo. Zavolaj {{tool}} s {"changes":[{"path":"...","action":"change","what":"..."}]} a uveď každý súbor, ktorý chceš zmeniť, presunúť alebo vymazať: používateľ uvidí zoznam a potvrdí ho. Nové súbory súhlas nepotrebujú.',

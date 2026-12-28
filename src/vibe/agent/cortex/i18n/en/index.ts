@@ -23,6 +23,29 @@ export const translations = {
     cutByTotal:
       "This file is pinned, but all pinned files together load up to {{totalLimit}} characters and newer ones come first. Lines {{from}}-{{to}} are not loaded into conversations. Shorten or unpin other pinned files.",
   },
+  dream: {
+    receipt: {
+      lastRun: "Last run",
+      messages: "New messages read",
+      files: "Changed files read",
+      changed: "Files updated",
+      credits: "Credits",
+      more: "There is more to read. The next run goes on from here.",
+      undo: "Take back all changes of this run",
+    },
+    noRoom:
+      "Not enough credits left for the memory run: the next part needs up to {{credits}}. Nothing was charged and nothing is lost, the next run starts there.",
+    unreadable:
+      "The model's answer was not a list of changes.",
+    stopped:
+      "The memory run was stopped. What was finished stays, the rest waits for the next run.",
+    chatTitle:
+      "Memory run {{day}}",
+    conflict:
+      "{{path}} was changed after this memory run read it. The newer text stays, and nothing from this part was saved.",
+    notStored:
+      "This part of the memory run could not be saved. No file was changed. The next run picks it up again.",
+  },
   refused: {
     needsProposal:
       'The user has not named {{path}}. Deleting or moving such a file, or changing more than {{limit}} of them, needs the user\'s OK. Nothing was changed. Call {{tool}} with {"changes":[{"path":"...","action":"change","what":"..."}]} and list every file you want to change, move or delete: the user sees the list and confirms it. New files need no OK.',
