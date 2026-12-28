@@ -60,7 +60,7 @@ import {
 import type { MemoryRunDocument, MemoryRunLine } from "./constants";
 import { cortexDreamLines, cortexDreamPieces } from "./db";
 import { updateDocuments } from "./documents";
-import { type Doubt, keepFacts, withoutSecrets } from "./facts";
+import { type Doubt, factOf, keepFacts, withoutSecrets } from "./facts";
 import { dreamFiles } from "./files";
 import {
   answerBefore,
@@ -78,6 +78,7 @@ import {
   OUTSIDE_INSTRUCTIONS,
   weeklyReview,
 } from "./instructions";
+import { withLines } from "./others";
 import { type PaidAnswer, paidAnswers } from "./paid-answer";
 import { DREAM_LOG, FROM_OTHERS } from "./paths";
 import { fitPiece, type PieceBudget, pieceCredits } from "./piece";
@@ -103,7 +104,7 @@ const REVIEW_FILE = new RegExp(
 );
 
 /** The request as the model reads it: the material, then what is ours. */
-export function pieceRequest(
+function pieceRequest(
   title: string,
   mark: string,
   material: string,
@@ -196,17 +197,6 @@ async function reviewDue(
   return (
     since !== undefined && now.getTime() - since.getTime() >= REVIEW_EVERY_MS
   );
-}
-
-/** The file of lines from others, with the new ones. */
-function withLines(
-  before: string | undefined,
-  title: string,
-  lines: readonly { source: string; text: string }[],
-): string {
-  return `${before?.trimEnd() ?? `# ${title}\n`}\n${lines
-    .map(({ source, text }) => `- ${source}: ${text}`)
-    .join("\n")}\n`;
 }
 
 /** The model the person picked for these runs, as the run itself finds it. */
@@ -536,17 +526,12 @@ export async function runDream(
       own = {
         ...own,
         changes: facts.changes,
-        summary: [
-          withoutSecrets(own.summary, said),
-          // It was written before the server looked.
-          ...(doubts.length === 0
-            ? []
-            : [
-                `${t("dream.kept")}\n${doubts.map(({ text }) => `- ${text}`).join("\n")}`,
-              ]),
-        ]
-          .filter((part) => part !== "")
-          .join("\n\n"),
+        // A line the receipt asks about stands there, not here as well.
+        summary: withoutSecrets(own.summary, said)
+          .split("\n")
+          .filter((row) => !doubts.some(({ text }) => text === factOf(row)))
+          .join("\n")
+          .trim(),
       };
       pieceSpent += asked.data.credits;
     }

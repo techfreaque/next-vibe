@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
       id: { label: "Baris" },
       choice: { label: "Mau diapakan" },
     },
-    choices: { fact: "Benar", deleted: "Hapus" },
+    choices: { fact: "Benar", deleted: "Hapus", open: "Urungkan" },
     response: { state: { content: "Keputusan" } },
     states: { fact: "Sudah di catatanmu", deleted: "Dihapus" },
     gone: "Baris ini sudah tidak ada.",

@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
       id: { label: "Wiersz" },
       choice: { label: "Co zrobić" },
     },
-    choices: { fact: "Zgadza się", deleted: "Usuń" },
+    choices: { fact: "Zgadza się", deleted: "Usuń", open: "Cofnij" },
     response: { state: { content: "Decyzja" } },
     states: { fact: "Jest w Twoich notatkach", deleted: "Usunięto" },
     gone: "Tego wiersza już nie ma.",

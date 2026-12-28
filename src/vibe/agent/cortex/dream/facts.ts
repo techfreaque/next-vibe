@@ -3,17 +3,13 @@ import "server-only";
 /**
  * A line of the notes may only lose something when the person's own message
  * names what the line is about. The model says which message that is, the
- * server looks. "No, we do it with friends" once took "Tom helps with the
- * move" out of the notes (2026-12-28): nobody had said anything about Tom.
- *
- * What is not covered stays, and the person is asked. A line kept by mistake
- * costs a tap, one that is gone is never missed.
+ * server looks. What is not covered stays, and the person is asked: a line kept
+ * by mistake costs a tap, one that is gone is never missed.
  */
 import { sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
-import { findReplace } from "../_shared/edit-operations";
-import type { DreamProposal, SeenFiles } from "./proposal";
+import { type DreamProposal, type SeenFiles, textAfter } from "./proposal";
 
 type Changes = DreamProposal["changes"];
 
@@ -116,6 +112,34 @@ function isFact(line: string): boolean {
   return /[\p{L}\p{N}]/u.test(line) && !/^\s*#/.test(line);
 }
 
+/** Line `index` of the old text, behind the line it stood behind. */
+function putBack(now: string[], old: readonly string[], index: number): void {
+  const neighbour = old
+    .slice(0, index)
+    .findLast((other) => other.trim() !== "" && now.includes(other));
+  const place = neighbour
+    ? now.indexOf(neighbour) + 1
+    : now.findLastIndex((other) => other.trim() !== "") + 1;
+  // Not glued to a heading above an empty line.
+  const gap = neighbour?.startsWith("#") && now[place] === "" ? 1 : 0;
+  now.splice(place + gap, 0, old[index] ?? "");
+}
+
+/** The text with one line of its old version back in its place. */
+export function withLineBack(
+  text: string,
+  old: string,
+  isIt: (line: string) => boolean,
+): string {
+  const { header, lines } = split(text);
+  const before = split(old).lines;
+  const index = before.findIndex(isIt);
+  if (index !== -1 && !lines.some(isIt)) {
+    putBack(lines, before, index);
+  }
+  return `${header}${lines.join("\n")}`;
+}
+
 function isArchived(text: string): boolean {
   return /^archived:\s*true\s*$/m.test(split(text).header);
 }
@@ -160,18 +184,9 @@ export async function keepFacts({
       }
       continue;
     }
-    if (change.kind === "write") {
-      after.set(change.path, change.content);
-      continue;
-    }
-    const edited = findReplace(
-      after.get(change.path) ?? "",
-      change.find,
-      change.replace,
-      false,
-    );
-    if (edited.kind === "edited") {
-      after.set(change.path, edited.content);
+    const text = textAfter(change, after.get(change.path));
+    if (text !== null) {
+      after.set(change.path, text);
     }
   }
 
@@ -261,15 +276,7 @@ export async function keepFacts({
       if (left !== -1) {
         now.splice(left, 1, line);
       } else {
-        const neighbour = oldLines
-          .slice(0, index)
-          .findLast((other) => other.trim() !== "" && now.includes(other));
-        const place = neighbour
-          ? now.indexOf(neighbour) + 1
-          : now.findLastIndex((other) => other.trim() !== "") + 1;
-        // Not glued to a heading above an empty line.
-        const gap = neighbour?.startsWith("#") && now[place] === "" ? 1 : 0;
-        now.splice(place + gap, 0, line);
+        putBack(now, oldLines, index);
       }
       doubts.push({ path, text: factOf(line) });
     }

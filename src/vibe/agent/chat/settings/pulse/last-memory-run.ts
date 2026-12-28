@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { cronTaskExecutions } from "next-vibe/tasks/cron/db";
 
@@ -63,8 +63,8 @@ async function unfinishedRun(
   };
 }
 
-/** What others wrote, as it stands now: kept, confirmed or removed. */
-function linesOf(runId: string): Promise<MemoryRunLine[]> {
+/** The lines a run asks about, as they stand now: open, confirmed or removed. */
+function linesOf(run: LastMemoryRun["run"]): Promise<MemoryRunLine[]> {
   return db
     .select({
       id: cortexDreamLines.id,
@@ -76,7 +76,12 @@ function linesOf(runId: string): Promise<MemoryRunLine[]> {
       state: cortexDreamLines.state,
     })
     .from(cortexDreamLines)
-    .where(eq(cortexDreamLines.runId, runId))
+    .where(
+      run.changeId
+        ? eq(cortexDreamLines.runId, run.changeId)
+        : // A run that only asks has changed nothing.
+          inArray(cortexDreamLines.id, run.lines?.map(({ id }) => id) ?? []),
+    )
     .orderBy(asc(cortexDreamLines.createdAt), asc(cortexDreamLines.id));
 }
 
@@ -85,7 +90,7 @@ export async function lastMemoryRun(
   taskId: string | null,
 ): Promise<LastMemoryRun | null> {
   const last = await lastRun(taskId);
-  const lines = last?.run.changeId ? await linesOf(last.run.changeId) : [];
+  const lines = last ? await linesOf(last.run) : [];
   return last && lines.length > 0
     ? { ...last, run: { ...last.run, lines } }
     : last;

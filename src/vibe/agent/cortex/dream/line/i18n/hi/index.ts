@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
       id: { label: "लाइन" },
       choice: { label: "क्या करें" },
     },
-    choices: { fact: "सही है", deleted: "हटाएँ" },
+    choices: { fact: "सही है", deleted: "हटाएँ", open: "वापस लाएँ" },
     response: { state: { content: "फ़ैसला" } },
     states: { fact: "आपके नोट्स में है", deleted: "हटा दी गई" },
     gone: "यह लाइन अब नहीं है।",

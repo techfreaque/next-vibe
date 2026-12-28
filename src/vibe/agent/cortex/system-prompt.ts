@@ -1333,7 +1333,7 @@ interface PinnedThread {
 }
 
 async function loadAgreedLines(userId: string): Promise<string[]> {
-  const { agreedLines } = await import("./dream/agreed");
+  const { agreedLines } = await import("./dream/others");
   return agreedLines(userId);
 }
 

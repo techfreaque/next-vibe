@@ -10,6 +10,7 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Check } from "next-vibe/ui/components/icons/Check";
+import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
 import { X } from "next-vibe/ui/components/icons/X";
 import { Span } from "next-vibe/ui/components/span";
 import {
@@ -99,7 +100,24 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
         </Div>
       )}
       {(state === "fact" || state === "deleted") && (
-        <Span className="text-xs font-medium">{t(`post.states.${state}`)}</Span>
+        <Div className="flex flex-wrap items-center gap-2">
+          <Span className="text-xs font-medium">
+            {t(`post.states.${state}`)}
+          </Span>
+          {state === "deleted" && !user.isPublic && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              disabled={pending}
+              onClick={() => void choose("open")}
+              className="min-h-9 gap-1.5"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              {t("post.choices.open")}
+            </Button>
+          )}
+        </Div>
       )}
       {problem && <Span className="text-xs text-destructive">{problem}</Span>}
     </Div>

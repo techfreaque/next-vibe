@@ -4,7 +4,7 @@ import { z } from "zod";
 export const DREAM_LINE_STATES = ["open", "fact", "deleted"] as const;
 
 /** A line from a mail, a page or an answer, as the receipt shows it. */
-export const memoryRunLineSchema = z.object({
+const memoryRunLineSchema = z.object({
   id: z.uuid(),
   text: z.string(),
   source: z.string(),

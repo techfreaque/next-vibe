@@ -4,12 +4,12 @@
  * change, only for a line that is added with its source.
  */
 
-import { findReplace } from "../_shared/edit-operations";
 import { DREAM_LOG } from "./paths";
 import {
   type DreamProposal,
   dreamProposalSchema,
   type SeenFiles,
+  textAfter,
 } from "./proposal";
 
 type Changes = DreamProposal["changes"];
@@ -58,19 +58,16 @@ function fit(changes: Changes, seen: SeenFiles, all: SeenFiles): boolean {
       }
       return true;
     }
-    if (change.kind === "write") {
-      if (text === undefined && taken.has(change.path)) {
-        return false;
-      }
-      texts.set(change.path, change.content);
-      taken.add(change.path);
-      return true;
-    }
-    const edited = findReplace(text ?? "", change.find, change.replace, false);
-    if (edited.kind !== "edited") {
+    // A file it was not shown may not be replaced.
+    if (text === undefined && taken.has(change.path)) {
       return false;
     }
-    texts.set(change.path, edited.content);
+    const content = textAfter(change, text);
+    if (content === null) {
+      return false;
+    }
+    texts.set(change.path, content);
+    taken.add(change.path);
     return true;
   });
 }

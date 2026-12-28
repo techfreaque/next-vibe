@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -15,7 +15,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
-import { cortexNodes } from "../../db";
+import { cortexNodeRevisions, cortexNodes } from "../../db";
 import { publishCortexListChange } from "../../list-invalidation";
 import { CortexRevisionOperation } from "../../revisions/enum";
 import {
@@ -25,7 +25,8 @@ import {
   type CortexTransaction,
 } from "../../store";
 import { cortexDreamLines } from "../db";
-import { factOf } from "../facts";
+import { factOf, withLineBack } from "../facts";
+import { entryOf } from "../others";
 import { FROM_OTHERS } from "../paths";
 import type {
   CortexDreamLineRequestOutput,
@@ -92,6 +93,44 @@ export class CortexDreamLineRepository {
   }
 }
 
+/** Puts a removed line back where it stood, as the history of its file has it. */
+async function restoreLine(
+  tx: CortexTransaction,
+  store: CortexStore,
+  userId: string,
+  line: typeof cortexDreamLines.$inferSelect,
+): Promise<ResponseType<CortexDreamLineResponseOutput>> {
+  const path = line.doubt ? line.target : FROM_OTHERS;
+  const entry = entryOf(line);
+  const isIt = (row: string): boolean =>
+    line.doubt ? factOf(row) === line.text : row === entry;
+  const has = (text: string): boolean => text.split("\n").some(isIt);
+  const versions = await tx
+    .select({
+      before: cortexNodeRevisions.beforeContent,
+      after: cortexNodeRevisions.afterContent,
+    })
+    .from(cortexNodeRevisions)
+    .where(
+      and(
+        eq(cortexNodeRevisions.userId, userId),
+        eq(cortexNodeRevisions.path, path),
+      ),
+    )
+    .orderBy(desc(cortexNodeRevisions.createdAt))
+    .limit(50);
+  const old =
+    versions.find(({ before, after }) => has(before) && !has(after))?.before ??
+    (line.doubt ? `- ${line.text}` : entry);
+  const restored = await store.put(
+    path,
+    CortexRevisionOperation.EDIT,
+    (current) =>
+      success({ content: withLineBack(current?.content ?? "", old, isIt) }),
+  );
+  return restored.success ? success({ state: "open" }) : restored;
+}
+
 async function decideLine(
   tx: CortexTransaction,
   store: CortexStore,
@@ -113,7 +152,15 @@ async function decideLine(
     });
   }
   // Two taps, or two open pages: the first one counts.
-  if (line.state !== "open") {
+  if (choice === "open" && line.state === "deleted") {
+    const restored = await restoreLine(tx, store, userId, line);
+    if (!restored.success) {
+      return restored;
+    }
+    await tx.update(cortexDreamLines).set({ state: choice }).where(mine);
+    return success({ state: choice });
+  }
+  if (choice === "open" || line.state !== "open") {
     return success({ state: line.state });
   }
   if (line.doubt) {
@@ -159,7 +206,7 @@ async function decideLine(
       return noted;
     }
   }
-  const entry = `- ${line.source}: ${line.text}`;
+  const entry = entryOf(line);
   const [others] = await tx
     .select({ text: cortexNodes.content })
     .from(cortexNodes)

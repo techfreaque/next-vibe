@@ -49,7 +49,7 @@ import {
   CortexRevisionSource,
 } from "../revisions/enum";
 import { CortexSearchRepository } from "../search/repository";
-import { agreedLines } from "./agreed";
+import { agreedLines } from "./others";
 import { cortexDreamPieces } from "./db";
 import { DREAM_INSTRUCTIONS } from "./instructions";
 import { scopedTranslation as lineTranslation } from "./line/i18n";
@@ -451,7 +451,7 @@ describe("a nightly memory run", () => {
   }
   const decide = (
     id: string,
-    choice: "fact" | "deleted",
+    choice: "fact" | "deleted" | "open",
     user = account.user,
   ): ReturnType<typeof CortexDreamLineRepository.decide> =>
     CortexDreamLineRepository.decide({
@@ -502,6 +502,10 @@ describe("a nightly memory run", () => {
     const stranger = { ...account.user, id: crypto.randomUUID() };
     expect((await decide(meters.id, "fact", stranger)).success).toBe(false);
     expect((await decide(blocked.id, "deleted")).success).toBe(true);
+    expect(await note(FROM_OTHERS)).not.toContain("Tom is blocked.");
+    expect((await decide(blocked.id, "open")).success).toBe(true);
+    expect(await note(FROM_OTHERS)).toContain("Tom is blocked.");
+    expect((await decide(blocked.id, "deleted")).success).toBe(true);
     expect((await decide(meters.id, "fact")).success).toBe(true);
     // A second tap changes nothing.
     expect((await decide(meters.id, "deleted")).success).toBe(true);
@@ -523,21 +527,32 @@ describe("a nightly memory run", () => {
     await file(people, lines, CortexRevisionSource.AI);
     await run();
     await said("No, we do it with friends.");
-    answers = [answer([put("people", "- Bob: helps")], "Bob is a friend.")];
+    answers = [
+      answer(
+        [put("people", "- Bob: helps")],
+        "Bob is a friend.\n- Ann: waters the plants",
+      ),
+    ];
     const result = await run();
     if (!result.success) {
       return expect.unreachable(result.message);
     }
     expect(await note(people)).toBe(lines);
-    expect(result.data.text).toBe(
-      "Bob is a friend.\n\nThese lines stayed, because you did not say anything about them yourself:\n- Bob: helps with the move\n- Ann: waters the plants",
-    );
+    // The cards show the lines, the text does not repeat them.
+    expect(result.data.text).toBe("Bob is a friend.");
     const [bob, ann] = result.data.memoryRun?.lines ?? [];
     expect(bob).toMatchObject({ doubt: true, path: people, source: people });
     if (!bob || !ann) {
       return expect.unreachable("two questions");
     }
     expect((await decide(bob.id, "fact")).success).toBe(true);
+    expect(await note(people)).toBe(lines);
+    // Removing is taken back in its place, a confirmed line stays confirmed.
+    expect((await decide(bob.id, "open")).success).toBe(true);
+    expect(await note(people)).toBe(lines);
+    expect((await decide(ann.id, "deleted")).success).toBe(true);
+    const back = await decide(ann.id, "open");
+    expect(back.success && back.data.state).toBe("open");
     expect(await note(people)).toBe(lines);
     expect((await decide(ann.id, "deleted")).success).toBe(true);
     expect(await note(people)).toBe("- Bob: helps with the move");

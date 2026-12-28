@@ -1,9 +1,8 @@
 import "server-only";
 
 /**
- * What the person said yes to in a chat, as a memory run looked it up. The
- * assistant may use it at once, with its source, until the person confirms or
- * removes it.
+ * The file with what others wrote: one line each, its source in front, until
+ * the person confirms or removes it.
  */
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
@@ -14,6 +13,27 @@ import { FROM_OTHERS } from "./paths";
 
 const SHOWN = 20;
 
+type Sourced = Pick<typeof cortexDreamLines.$inferSelect, "source" | "text">;
+
+function sourced({ source, text }: Sourced): string {
+  return `${source}: ${text}`;
+}
+
+/** A line as it stands in the file. */
+export function entryOf(line: Sourced): string {
+  return `- ${sourced(line)}`;
+}
+
+/** The file with new lines. */
+export function withLines(
+  before: string | undefined,
+  title: string,
+  lines: readonly Sourced[],
+): string {
+  return `${before?.trimEnd() ?? `# ${title}\n`}\n${lines.map(entryOf).join("\n")}\n`;
+}
+
+/** What the person said yes to in a chat: the assistant may use it at once. */
 export async function agreedLines(userId: string): Promise<string[]> {
   const rows = await db
     .select({
@@ -41,7 +61,7 @@ export async function agreedLines(userId: string): Promise<string[]> {
     .limit(SHOWN);
   // The person can also remove a line in the file itself.
   return rows
-    .filter(({ source, text, file }) => file?.includes(`${source}: ${text}`))
-    .map(({ source, text }) => `${source}: ${text}`)
+    .filter((line) => line.file?.split("\n").includes(entryOf(line)))
+    .map(sourced)
     .toReversed();
 }

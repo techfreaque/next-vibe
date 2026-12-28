@@ -33,7 +33,7 @@ import { stripThinkTags } from "../../text-to-speech/content-processing";
 import { cortexNodeRevisions, cortexNodes } from "../db";
 import { CortexRevisionSource } from "../revisions/enum";
 import { cortexDreamPieces } from "./db";
-import { DREAM_LOG, FROM_OTHERS } from "./paths";
+import { isRunFile } from "./paths";
 
 /** The Dreamer with its own instructions. With others it is a normal run. */
 export function isDreamRun(
@@ -53,7 +53,7 @@ const PAGE = 400;
 const ITEM_CHARS = 6_000;
 
 /** Up to where everything was read. The id orders what shares a time. */
-export interface DreamProgress {
+interface DreamProgress {
   at: Date;
   id: string;
 }
@@ -77,8 +77,7 @@ export interface DreamItem extends DreamProgress {
 function fromOutside(path: string, source: string | null): boolean {
   return (
     path.startsWith("/documents/") &&
-    path !== FROM_OTHERS &&
-    !path.startsWith(`${DREAM_LOG}/`) &&
+    !isRunFile(path) &&
     (path.startsWith("/documents/inbox/") ||
       source === CortexRevisionSource.USER ||
       source === CortexRevisionSource.SYNC)

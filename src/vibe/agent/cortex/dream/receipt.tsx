@@ -77,13 +77,22 @@ export function MemoryRunReceipt({
         ))}
       </Div>
       {[
-        { title: t("dream.receipt.doubts"), lines: doubts },
-        { title: t("dream.receipt.lines"), lines: others },
+        {
+          title: t("dream.receipt.doubts"),
+          why: t("dream.receipt.doubtsWhy"),
+          lines: doubts,
+        },
+        { title: t("dream.receipt.lines"), why: null, lines: others },
       ].map(
-        ({ title, lines }) =>
+        ({ title, why, lines }) =>
           lines.length > 0 && (
             <Div key={title} className="flex min-w-0 flex-col gap-2">
-              <Span className="text-xs font-medium">{title}</Span>
+              <Div className="flex flex-col gap-0.5">
+                <Span className="text-xs font-medium">{title}</Span>
+                {why && (
+                  <Span className="text-xs text-muted-foreground">{why}</Span>
+                )}
+              </Div>
               {lines.map((line) => (
                 <DreamLine key={line.id} line={line} />
               ))}

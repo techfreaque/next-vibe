@@ -34,190 +34,154 @@ export interface DefaultMemoryDir {
   purpose: string;
 }
 
-// ─── Canonical group/file path keys (English) ────────────────────────────────
+// ─── The files every account has ──────────────────────────────────────────────
 
-/** Canonical memory group path segments */
-const MEMORY_GROUP_PATHS: Record<string, string> = {
-  identity: "identity",
-  expertise: "expertise",
-  context: "context",
-  life: "life",
-};
-
-/** Canonical memory file path segments per group */
-const MEMORY_FILE_PATHS: Record<string, Record<string, string>> = {
-  identity: {
-    name: "name.md",
-    role: "role.md",
-    goals: "goals.md",
-    communication: "communication.md",
+/** Id and stored path (English in every language), by translation key. */
+const MEMORY_FILES = [
+  {
+    key: "templates.memories.identity.name",
+    id: "memory-identity-name",
+    path: "/memories/identity/name.md",
   },
-  expertise: {
-    skills: "skills.md",
-    tools: "tools.md",
-    background: "background.md",
+  {
+    key: "templates.memories.identity.role",
+    id: "memory-identity-role",
+    path: "/memories/identity/role.md",
   },
-  context: {
-    projects: "projects.md",
-    preferences: "preferences.md",
-    constraints: "constraints.md",
+  {
+    key: "templates.memories.identity.goals",
+    id: "memory-identity-goals",
+    path: "/memories/identity/goals.md",
   },
-  life: {
-    career: "career.md",
-    health: "health.md",
-    relationships: "relationships.md",
-    finances: "finances.md",
-    growth: "growth.md",
-    purpose: "purpose.md",
+  {
+    key: "templates.memories.identity.communication",
+    id: "memory-identity-communication",
+    path: "/memories/identity/communication.md",
   },
-};
+  {
+    key: "templates.memories.expertise.skills",
+    id: "memory-expertise-skills",
+    path: "/memories/expertise/skills.md",
+  },
+  {
+    key: "templates.memories.expertise.tools",
+    id: "memory-expertise-tools",
+    path: "/memories/expertise/tools.md",
+  },
+  {
+    key: "templates.memories.expertise.background",
+    id: "memory-expertise-background",
+    path: "/memories/expertise/background.md",
+  },
+  {
+    key: "templates.memories.context.projects",
+    id: "memory-context-projects",
+    path: "/memories/context/projects.md",
+  },
+  {
+    key: "templates.memories.context.preferences",
+    id: "memory-context-preferences",
+    path: "/memories/context/preferences.md",
+  },
+  {
+    key: "templates.memories.context.constraints",
+    id: "memory-context-constraints",
+    path: "/memories/context/constraints.md",
+  },
+  {
+    key: "templates.memories.life.career",
+    id: "memory-life-career",
+    path: "/memories/life/career.md",
+  },
+  {
+    key: "templates.memories.life.health",
+    id: "memory-life-health",
+    path: "/memories/life/health.md",
+  },
+  {
+    key: "templates.memories.life.relationships",
+    id: "memory-life-relationships",
+    path: "/memories/life/relationships.md",
+  },
+  {
+    key: "templates.memories.life.finances",
+    id: "memory-life-finances",
+    path: "/memories/life/finances.md",
+  },
+  {
+    key: "templates.memories.life.growth",
+    id: "memory-life-growth",
+    path: "/memories/life/growth.md",
+  },
+  {
+    key: "templates.memories.life.purpose",
+    id: "memory-life-purpose",
+    path: "/memories/life/purpose.md",
+  },
+] as const;
 
-/** Canonical document subdir path segments */
-const DOCUMENT_DIR_PATHS: Record<string, string> = {
-  inbox: "inbox",
-  projects: "projects",
-  knowledge: "knowledge",
-  journal: "journal",
-  templates: "templates",
-};
+const DOCUMENT_FILES = [
+  {
+    key: "templates.documents.meetingNotes",
+    id: "doc-template-meetingNotes",
+    path: "/documents/templates/meeting-notes.md",
+  },
+  {
+    key: "templates.documents.projectBrief",
+    id: "doc-template-projectBrief",
+    path: "/documents/templates/project-brief.md",
+  },
+  {
+    key: "templates.documents.weeklyReview",
+    id: "doc-template-weeklyReview",
+    path: "/documents/templates/weekly-review.md",
+  },
+  {
+    key: "templates.documents.decisionLog",
+    id: "doc-template-decisionLog",
+    path: "/documents/templates/decision-log.md",
+  },
+  {
+    key: "templates.documents.knowledgeArticle",
+    id: "doc-template-knowledgeArticle",
+    path: "/documents/templates/knowledge-article.md",
+  },
+] as const;
 
-/** Canonical document template file names */
-const DOCUMENT_TEMPLATE_FILES: Record<string, string> = {
-  meetingNotes: "meeting-notes.md",
-  projectBrief: "project-brief.md",
-  weeklyReview: "weekly-review.md",
-  decisionLog: "decision-log.md",
-  knowledgeArticle: "knowledge-article.md",
-};
-
-// ─── Memory Templates ─────────────────────────────────────────────────────────
-
-/**
- * Returns all memory scaffold templates for the given locale.
- * Paths are canonical (/memories/identity/name.md); content is localized.
- */
-export function getMemoryTemplates(locale: CountryLanguage): CortexSeedItem[] {
+/** What a person calls one of these files, in their language. */
+export function templateFileName(
+  path: string,
+  locale: CountryLanguage,
+): string | undefined {
   const { t } = scopedTranslation.scopedT(locale);
-
-  const groups = [
-    {
-      group: "identity",
-      entries: [
-        { key: "name", contentKey: "templates.memories.identity.name.content" },
-        { key: "role", contentKey: "templates.memories.identity.role.content" },
-        {
-          key: "goals",
-          contentKey: "templates.memories.identity.goals.content",
-        },
-        {
-          key: "communication",
-          contentKey: "templates.memories.identity.communication.content",
-        },
-      ],
-    },
-    {
-      group: "expertise",
-      entries: [
-        {
-          key: "skills",
-          contentKey: "templates.memories.expertise.skills.content",
-        },
-        {
-          key: "tools",
-          contentKey: "templates.memories.expertise.tools.content",
-        },
-        {
-          key: "background",
-          contentKey: "templates.memories.expertise.background.content",
-        },
-      ],
-    },
-    {
-      group: "context",
-      entries: [
-        {
-          key: "projects",
-          contentKey: "templates.memories.context.projects.content",
-        },
-        {
-          key: "preferences",
-          contentKey: "templates.memories.context.preferences.content",
-        },
-        {
-          key: "constraints",
-          contentKey: "templates.memories.context.constraints.content",
-        },
-      ],
-    },
-    {
-      group: "life",
-      entries: [
-        { key: "career", contentKey: "templates.memories.life.career.content" },
-        { key: "health", contentKey: "templates.memories.life.health.content" },
-        {
-          key: "relationships",
-          contentKey: "templates.memories.life.relationships.content",
-        },
-        {
-          key: "finances",
-          contentKey: "templates.memories.life.finances.content",
-        },
-        { key: "growth", contentKey: "templates.memories.life.growth.content" },
-        {
-          key: "purpose",
-          contentKey: "templates.memories.life.purpose.content",
-        },
-      ],
-    },
-  ] as const;
-
-  const items: CortexSeedItem[] = [];
-  for (const { group, entries } of groups) {
-    const canonicalGroupPath = MEMORY_GROUP_PATHS[group];
-    for (const { key, contentKey } of entries) {
-      const canonicalFilePath = MEMORY_FILE_PATHS[group]?.[key] ?? `${key}.md`;
-      const content = t(contentKey);
-      items.push({
-        id: `memory-${group}-${key}`,
-        path: `/memories/${canonicalGroupPath}/${canonicalFilePath}`,
-        content,
-        seedOnlyNew: true,
-      });
-    }
-  }
-  return items;
+  const file = [...MEMORY_FILES, ...DOCUMENT_FILES].find(
+    (known) => known.path === path,
+  );
+  return file && t(`${file.key}.name`);
 }
 
-// ─── Document Templates ───────────────────────────────────────────────────────
+/** The empty notes about the person: written once, never overwritten. */
+export function getMemoryTemplates(locale: CountryLanguage): CortexSeedItem[] {
+  const { t } = scopedTranslation.scopedT(locale);
+  return MEMORY_FILES.map(({ key, id, path }) => ({
+    id,
+    path,
+    content: t(`${key}.content`),
+    seedOnlyNew: true,
+  }));
+}
 
-/**
- * Returns all document template files for the given locale.
- * Paths are canonical (/documents/templates/meeting-notes.md); content is localized.
- */
+/** Document templates, updated while the person has not changed them. */
 export function getDocumentTemplates(
   locale: CountryLanguage,
 ): CortexSeedItem[] {
   const { t } = scopedTranslation.scopedT(locale);
-
-  const keys = [
-    "meetingNotes",
-    "projectBrief",
-    "weeklyReview",
-    "decisionLog",
-    "knowledgeArticle",
-  ] as const;
-
-  return keys.map((key) => {
-    const canonicalFilePath =
-      DOCUMENT_TEMPLATE_FILES[key] ?? `${key.toLowerCase()}.md`;
-    const content = t(`templates.documents.${key}.content`);
-    return {
-      id: `doc-template-${key}`,
-      path: `/documents/templates/${canonicalFilePath}`,
-      content,
-      updateIfUnchanged: true,
-    };
-  });
+  return DOCUMENT_FILES.map(({ key, id, path }) => ({
+    id,
+    path,
+    content: t(`${key}.content`),
+    updateIfUnchanged: true,
+  }));
 }
 
 /**
@@ -255,11 +219,10 @@ export function getDefaultDocumentDirs(
   };
 
   return keys.map((key) => {
-    const canonicalDirPath = DOCUMENT_DIR_PATHS[key] ?? key;
     const purpose = t(`scaffold.documents.${key}.purpose`);
     const icon = t(`scaffold.documents.${key}.icon`);
     return {
-      path: `/documents/${canonicalDirPath}`,
+      path: `/documents/${key}`,
       purpose,
       icon,
       viewType: viewTypes[key],
@@ -279,10 +242,9 @@ export function getDefaultMemoryDirs(
   const keys = ["identity", "expertise", "context", "life"] as const;
 
   return keys.map((key) => {
-    const canonicalDirPath = MEMORY_GROUP_PATHS[key] ?? key;
     const purpose = t(`scaffold.memories.${key}.purpose`);
     return {
-      dirPath: `/memories/${canonicalDirPath}`,
+      dirPath: `/memories/${key}`,
       purpose,
     };
   });

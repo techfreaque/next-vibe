@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
       id: { label: "Riadok" },
       choice: { label: "Čo s tým" },
     },
-    choices: { fact: "Je to tak", deleted: "Odstrániť" },
+    choices: { fact: "Je to tak", deleted: "Odstrániť", open: "Vrátiť späť" },
     response: { state: { content: "Rozhodnutie" } },
     states: { fact: "Je v tvojich poznámkach", deleted: "Odstránené" },
     gone: "Tento riadok už neexistuje.",

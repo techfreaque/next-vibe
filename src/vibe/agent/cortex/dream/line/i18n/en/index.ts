@@ -10,7 +10,7 @@ export const translations = {
       id: { label: "Line" },
       choice: { label: "What to do" },
     },
-    choices: { fact: "That's right", deleted: "Remove" },
+    choices: { fact: "That's right", deleted: "Remove", open: "Undo" },
     response: { state: { content: "Decision" } },
     states: { fact: "In your notes", deleted: "Removed" },
     gone: "This line is no longer there.",

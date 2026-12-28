@@ -5,3 +5,8 @@ export const DREAM_LOG = "/documents/dream-log";
  * /memories: there stands what the person said themselves.
  */
 export const FROM_OTHERS = "/documents/from-others.md";
+
+/** Written by the run itself. */
+export function isRunFile(path: string): boolean {
+  return path === FROM_OTHERS || path.startsWith(`${DREAM_LOG}/`);
+}

@@ -27,7 +27,7 @@ import { cortexDreamPieces } from "./db";
 import { type DreamFiles, dreamFiles } from "./files";
 import { isFromOutside } from "./input";
 import { DREAM_CLOSING } from "./instructions";
-import { DREAM_LOG, FROM_OTHERS } from "./paths";
+import { isRunFile } from "./paths";
 import { commitPiece, type DreamProposal, type PieceFile } from "./proposal";
 
 /** Documents changed in one night. What is left waits for the next one. */
@@ -39,7 +39,7 @@ const PART_CHARS = 4_000;
 
 type Changes = DreamProposal["changes"];
 
-export type AskAboutDocument = (question: {
+type AskAboutDocument = (question: {
   part: string;
   ours: string[];
   read: (answer: string) => Changes | null;
@@ -123,8 +123,7 @@ async function documentFor(
         .find(
           (path) =>
             path.startsWith("/documents/") &&
-            path !== FROM_OTHERS &&
-            !path.startsWith(`${DREAM_LOG}/`) &&
+            !isRunFile(path) &&
             !notes.locked(path) &&
             matchingPart(`${path}\n${notes.all.get(path) ?? ""}`, [said]) !==
               null,

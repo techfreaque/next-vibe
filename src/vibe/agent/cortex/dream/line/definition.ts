@@ -79,8 +79,10 @@ const { POST } = createEndpoint({
         options: [
           { value: "fact", label: "post.choices.fact" as const },
           { value: "deleted", label: "post.choices.deleted" as const },
+          { value: "open", label: "post.choices.open" as const },
         ],
-        schema: z.enum(DREAM_LINE_STATES).exclude(["open"]),
+        // Open takes a removal back.
+        schema: z.enum(DREAM_LINE_STATES),
       }),
       state: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

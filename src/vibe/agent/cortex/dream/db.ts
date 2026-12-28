@@ -93,5 +93,3 @@ export const cortexDreamLines = pgTable(
     index("cortex_dream_lines_run_idx").on(table.userId, table.runId),
   ],
 );
-
-export type CortexDreamPiece = typeof cortexDreamPieces.$inferSelect;

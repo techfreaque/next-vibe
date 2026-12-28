@@ -3,7 +3,7 @@ import "server-only";
 import { describe, expect, it } from "bun:test";
 
 import { readOwn } from "./answer";
-import { keepFacts, withoutSecrets } from "./facts";
+import { keepFacts, withLineBack, withoutSecrets } from "./facts";
 
 const PEOPLE = "/memories/life/people.md";
 
@@ -144,6 +144,18 @@ describe("a fact goes only when the person named what it is about", () => {
     );
     expect(merged.note(other)).toBe(away);
   });
+});
+
+it("puts a removed line back in its place", () => {
+  const head = "---\ntags: [a]\n---\n";
+  const old = `${head}# People\n\n- Ann: tall\n- Tom: has a van\n- Eva: new`;
+  const isTom = (line: string): boolean => line === "- Tom: has a van";
+  const back = (text: string): string => withLineBack(text, old, isTom);
+  // The note was changed in the meantime: that stays.
+  expect(back(`${head}# People\n\n- Ann: tall\n- Eva: old\n- Zoe`)).toBe(
+    `${head}# People\n\n- Ann: tall\n- Tom: has a van\n- Eva: old\n- Zoe`,
+  );
+  expect(back(old)).toBe(old);
 });
 
 it("never repeats a password in the text about the night", () => {

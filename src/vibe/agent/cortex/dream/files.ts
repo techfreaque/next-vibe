@@ -15,7 +15,7 @@ import { cortexNodes } from "../db";
 import { CortexNodeType, CortexProtectionMode } from "../enum";
 import { getVirtualTemplateEntries } from "../repository";
 import { atOrUnderPath } from "../workspace-index";
-import { DREAM_LOG, FROM_OTHERS } from "./paths";
+import { isRunFile } from "./paths";
 import type { SeenFiles } from "./proposal";
 
 const ROOTS = ["/memories", "/documents"] as const;
@@ -86,7 +86,7 @@ export async function dreamFiles(
       : [],
   );
   const candidates = notes
-    .filter(({ path }) => !isBelow(path, DREAM_LOG) && path !== FROM_OTHERS)
+    .filter(({ path }) => !isRunFile(path))
     .toSorted(
       (a, b) =>
         b.updatedAt.getTime() - a.updatedAt.getTime() ||
