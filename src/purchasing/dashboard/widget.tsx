@@ -7,6 +7,7 @@ import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { RecordTable } from "next-vibe/ui/components/record-table";
+import { SlotPortal } from "next-vibe/ui/components/slot-portal";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -15,6 +16,7 @@ import {
   formatDocDate,
   formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
+import { LandingSlotContext } from "next-vibe/unified-ui/_shared/landing-slot";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -24,7 +26,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { type JSX, useContext } from "react";
 
 import { billStatusDisplay, formatMoneyTotals } from "../vendor/spend-display";
 import type definition from "./definition";
@@ -44,6 +46,7 @@ export function PurchasingDashboardWidget(): JSX.Element {
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
   const embedded = useWidgetResponseOnly() && interactive;
+  const below = useContext(LandingSlotContext);
   const companyId = useWidgetForm<typeof definition.GET>().watch("companyId");
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
@@ -152,25 +155,8 @@ export function PurchasingDashboardWidget(): JSX.Element {
       navigation.push(mod.default.GET, { urlPathParams: { poId } }),
     );
   };
-  return (
-    <WidgetShell
-      layout={embedded ? "compact" : "page"}
-      padding={embedded ? "none" : "md"}
-    >
-      {!embedded && (
-        <WidgetHeader
-          size="page"
-          title={t("dashboard.get.title")}
-          subtitle={t("dashboard.get.description")}
-          actions={
-            interactive && (
-              <Button type="button" size="sm" onClick={handleNewPo}>
-                {t("dashboard.get.widget.navNewPo")}
-              </Button>
-            )
-          }
-        />
-      )}
+  const spend: JSX.Element = (
+    <Div className="flex min-w-0 flex-col gap-4">
       <MetricGrid
         columns={4}
         className={
@@ -336,6 +322,28 @@ export function PurchasingDashboardWidget(): JSX.Element {
           </Div>
         </Div>
       )}
+    </Div>
+  );
+  return (
+    <WidgetShell
+      layout={embedded ? "compact" : "page"}
+      padding={embedded ? "none" : "md"}
+    >
+      {!embedded && (
+        <WidgetHeader
+          size="page"
+          title={t("dashboard.get.title")}
+          subtitle={t("dashboard.get.description")}
+          actions={
+            interactive && (
+              <Button type="button" size="sm" onClick={handleNewPo}>
+                {t("dashboard.get.widget.navNewPo")}
+              </Button>
+            )
+          }
+        />
+      )}
+      {below ? <SlotPortal target={below}>{spend}</SlotPortal> : spend}
       <MetricGrid
         columns={4}
         className={

@@ -55,4 +55,13 @@ export const translations: typeof enTranslations = {
   recent: "Aktivitas terbaru",
   loading: "Memuat aktivitas AI…",
   failed: "Gagal memuat aktivitas AI.",
+  moderation: "Moderasi",
+  reportedTotal: "Keahlian yang dilaporkan: {{count}}",
+  reviewSkills: "Tinjau keahlian yang dilaporkan",
+  reviewChats: "Buka moderasi chat",
+  conversationActivity: "Aktivitas percakapan",
+  conversationPeriod:
+    "{{from}} hingga {{to}}, dibandingkan dengan periode sebelumnya (UTC)",
+  catalog: "Katalog saat ini",
+  retry: "Coba lagi",
 };

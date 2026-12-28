@@ -28,7 +28,8 @@ export async function aiSummary(
     now.getUTCMonth(),
     now.getUTCDate(),
   );
-  const from = new Date(today - 6 * day);
+  const end = new Date(today);
+  const from = new Date(today - 7 * day);
   const previousFrom = new Date(from.getTime() - 7 * day);
   const models = allModelDefinitions.filter(
     (model) => !model.utilities.includes(ModelUtility.LEGACY),
@@ -52,7 +53,7 @@ export async function aiSummary(
         .select({ total: count() })
         .from(chatThreads)
         .where(
-          and(gte(chatThreads.createdAt, from), lt(chatThreads.createdAt, now)),
+          and(gte(chatThreads.createdAt, from), lt(chatThreads.createdAt, end)),
         ),
       db
         .select({ total: count() })
@@ -60,7 +61,7 @@ export async function aiSummary(
         .where(
           and(
             gte(chatThreads.createdAt, previousFrom),
-            lt(chatThreads.createdAt, new Date(now.getTime() - 7 * day)),
+            lt(chatThreads.createdAt, from),
           ),
         ),
     ]);
@@ -68,7 +69,7 @@ export async function aiSummary(
     return success({
       summary: {
         from: from.toISOString().slice(0, 10),
-        to: now.toISOString().slice(0, 10),
+        to: new Date(today - day).toISOString().slice(0, 10),
         attentionAvailable: true,
         recent: [],
         destinationCounts: [{ alias: "models", count: models.length }],

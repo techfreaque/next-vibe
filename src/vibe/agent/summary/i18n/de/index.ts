@@ -57,4 +57,13 @@ export const translations: typeof enTranslations = {
   recent: "Letzte Aktivität",
   loading: "KI-Aktivität wird geladen…",
   failed: "KI-Aktivität konnte nicht geladen werden.",
+  moderation: "Moderation",
+  reportedTotal: "Gemeldete Skills: {{count}}",
+  reviewSkills: "Gemeldete Skills prüfen",
+  reviewChats: "Chatmoderation öffnen",
+  conversationActivity: "Neue Unterhaltungen",
+  conversationPeriod:
+    "{{from}} bis {{to}} im Vergleich zum vorherigen Zeitraum (UTC)",
+  catalog: "Aktueller Katalog",
+  retry: "Erneut versuchen",
 };

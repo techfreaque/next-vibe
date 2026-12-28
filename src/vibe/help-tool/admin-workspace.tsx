@@ -16,11 +16,14 @@ import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { Search } from "next-vibe/ui/components/icons/Search";
 import { Wrench } from "next-vibe/ui/components/icons/Wrench";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { SlotHost, type SlotTarget } from "next-vibe/ui/components/slot-portal";
 import { Span } from "next-vibe/ui/components/span";
 import { H1, H2, P } from "next-vibe/ui/components/typography";
-import type { JSX, ReactNode } from "react";
+import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
+import { type JSX, type ReactNode, useState } from "react";
 
 import { Platform } from "../platforms/platforms";
+import { LandingSlotContext } from "../unified-ui/_shared/landing-slot";
 import { Icon } from "../unified-ui/widgets/form-fields/icon-field/icon-component";
 import { humanCategoryName } from "./admin-catalog-model";
 import type { AdminTask } from "./admin-task-types";
@@ -316,6 +319,8 @@ export function AdminCatalog({
     ? (localizedLabel(category.labels, locale) ?? category.label)
     : humanCategoryName(activeCategory ?? "");
   const { t: shellT } = shellTranslation.scopedT(locale);
+  const phone = useWindowSize().width < 640;
+  const [belowLinks, setBelowLinks] = useState<SlotTarget | null>(null);
   const heading = searching
     ? t("admin.results")
     : activeSubCategory
@@ -348,7 +353,10 @@ export function AdminCatalog({
       : undefined;
 
   return (
-    <Div className="@container mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-5 px-4 pb-10 pt-5 sm:gap-6 sm:px-8">
+    <Div
+      data-start-page=""
+      className="@container mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-5 px-4 pb-10 pt-5 sm:gap-6 sm:px-8"
+    >
       <Div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
         <Div className="flex min-w-0 items-start gap-3">
           {(subCategory?.icon ?? category?.icon) && (
@@ -443,7 +451,11 @@ export function AdminCatalog({
                   : "flex min-w-0 flex-col gap-4"
               }
             >
-              {overview && <Div className="min-w-0">{overview}</Div>}
+              {overview && (
+                <LandingSlotContext.Provider value={phone ? belowLinks : null}>
+                  <Div className="min-w-0">{overview}</Div>
+                </LandingSlotContext.Provider>
+              )}
               <Div className="flex min-w-0 flex-col gap-3">
                 {destinations.length > 0 && (
                   <Div className="min-w-0 rounded-xl border bg-card">
@@ -506,6 +518,9 @@ export function AdminCatalog({
                       </AccordionItem>
                     )}
                   </Accordion>
+                )}
+                {phone && destinations.length > 0 && (
+                  <SlotHost onTarget={setBelowLinks} />
                 )}
               </Div>
             </Div>

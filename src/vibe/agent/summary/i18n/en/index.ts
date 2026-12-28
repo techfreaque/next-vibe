@@ -53,4 +53,13 @@ export const translations = {
   recent: "Recent activity",
   loading: "Loading AI activity…",
   failed: "Unable to load AI activity.",
+  moderation: "Moderation",
+  reportedTotal: "Reported skills: {{count}}",
+  reviewSkills: "Review reported skills",
+  reviewChats: "Open chat moderation",
+  conversationActivity: "Conversation activity",
+  conversationPeriod:
+    "{{from}} to {{to}}, compared with the previous period (UTC)",
+  catalog: "Current catalog",
+  retry: "Try again",
 };

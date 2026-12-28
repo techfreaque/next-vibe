@@ -56,4 +56,13 @@ export const translations: typeof enTranslations = {
   recent: "Actividad reciente",
   loading: "Cargando la actividad de IA…",
   failed: "No se ha podido cargar la actividad de IA.",
+  moderation: "Moderación",
+  reportedTotal: "Habilidades denunciadas: {{count}}",
+  reviewSkills: "Revisar habilidades denunciadas",
+  reviewChats: "Abrir moderación de chats",
+  conversationActivity: "Actividad de conversaciones",
+  conversationPeriod:
+    "Del {{from}} al {{to}}, en comparación con el periodo anterior (UTC)",
+  catalog: "Catálogo actual",
+  retry: "Volver a intentar",
 };

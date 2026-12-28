@@ -54,4 +54,12 @@ export const translations: typeof enTranslations = {
   recent: "हाल की गतिविधि",
   loading: "AI गतिविधि लोड हो रही है…",
   failed: "AI गतिविधि लोड नहीं हो पाई।",
+  moderation: "मॉडरेशन",
+  reportedTotal: "रिपोर्ट की गई स्किल: {{count}}",
+  reviewSkills: "रिपोर्ट की गई स्किल की समीक्षा करें",
+  reviewChats: "चैट मॉडरेशन खोलें",
+  conversationActivity: "बातचीत की गतिविधि",
+  conversationPeriod: "{{from}} से {{to}}, पिछली अवधि की तुलना में (UTC)",
+  catalog: "मौजूदा कैटलॉग",
+  retry: "फिर कोशिश करें",
 };

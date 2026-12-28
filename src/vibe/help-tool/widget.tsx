@@ -3457,7 +3457,7 @@ export function HelpToolsWidget(): JSX.Element {
       selectedAdminEndpoint &&
       (formPageTitle(selectedAdminEndpoint, locale) ??
         libraryCatalog?.entries.find(({ route }) => route === baseRoute)
-        ?.title ??
+          ?.title ??
         selectedAdminEndpoint.scopedTranslation
           .scopedT(locale)
           .t(selectedAdminEndpoint.titleShort ?? selectedAdminEndpoint.title));
@@ -3631,7 +3631,7 @@ export function HelpToolsWidget(): JSX.Element {
             ? `admin-tool-${endpointToUrlSegment(urlNavStack?.current?.endpoint ?? selectedAdminEndpoint)}`
             : "admin-catalog"
         }
-        className="relative flex min-h-full w-full min-w-0 flex-col [&:has([data-control-panel]:not([data-shell-crumbs]_*))>[data-shell-crumbs]]:hidden"
+        className="relative flex min-h-full w-full min-w-0 flex-col [&:has([data-control-panel]:not([data-shell-crumbs]_*))>[data-shell-crumbs]]:hidden max-sm:[&:has([data-start-page])>[data-shell-crumbs]]:hidden"
       >
         {activeViewAsRole && (
           <P className="border-b bg-muted/50 px-4 py-2 text-xs text-muted-foreground sm:px-8">
@@ -3649,7 +3649,8 @@ export function HelpToolsWidget(): JSX.Element {
         )}
         {showBreadcrumbs && (pageEndpoint ? toolTitle : trailCategoryLabel) && (
           // Pages with their own control panel (collections, records,
-          // actions) hide this row; the rest keep breadcrumbs here.
+          // actions) hide this row; the rest keep breadcrumbs here. On phones
+          // a start page shows its own title only, not the same one twice.
           <Div data-shell-crumbs="">
             <ControlPanel
               locale={locale}

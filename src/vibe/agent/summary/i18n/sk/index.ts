@@ -56,4 +56,13 @@ export const translations: typeof enTranslations = {
   recent: "Posledná aktivita",
   loading: "Načítava sa aktivita umelej inteligencie…",
   failed: "Aktivitu umelej inteligencie sa nepodarilo načítať.",
+  moderation: "Moderovanie",
+  reportedTotal: "Nahlásené zručnosti: {{count}}",
+  reviewSkills: "Skontrolovať nahlásené zručnosti",
+  reviewChats: "Otvoriť moderovanie četov",
+  conversationActivity: "Aktivita v konverzáciách",
+  conversationPeriod:
+    "Od {{from}} do {{to}} v porovnaní s predchádzajúcim obdobím (UTC)",
+  catalog: "Aktuálny katalóg",
+  retry: "Skúsiť znova",
 };
