@@ -66,8 +66,15 @@ jobs:
 
       - name: Install the media and XML tools of the server image
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ffmpeg libxml2-utils
+          # A stalled package mirror once held this step until the job's own limit.
+          for attempt in 1 2 3; do
+            if sudo timeout 120 apt-get update -qq &&
+              sudo timeout 120 apt-get install -y -qq --no-install-recommends ffmpeg libxml2-utils; then
+              exit 0
+            fi
+            echo "Package download failed or stalled (attempt $attempt)"
+          done
+          exit 1
 
       - name: Install Chromium for standalone browser tests
         run: bunx --no-install playwright install --only-shell chromium
