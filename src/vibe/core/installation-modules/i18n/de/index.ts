@@ -25,6 +25,10 @@ export const translations: typeof enTranslations = {
   denied:
     "Das Modul {{module}} ist ausgeschaltet. Ein Administrator kann es unter Einstellungen > Module einschalten.",
   preview: "Änderung prüfen",
+  back: "Zurück",
+  continue: "Weiter",
+  skip: "Vorerst überspringen",
+  retry: "Erneut versuchen",
   modules: {
     invoicing: {
       name: "Kunden und Rechnungen",

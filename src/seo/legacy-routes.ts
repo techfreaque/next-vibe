@@ -13,6 +13,7 @@
 import { isCreateKind } from "next-vibe/agent/media-studio/create-kinds";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { canonicalSeoLocale } from "next-vibe/core/i18n/core/seo-locales";
+import { SETUP_PATH_SEGMENT } from "next-vibe/identity/setup-state";
 
 interface LegacyRoute {
   /** Locale-less target path without a leading slash. */
@@ -49,6 +50,7 @@ const EXACT_ROUTES: Readonly<Record<string, LegacyRoute>> = {
   "story/blog/definition": { target: "story/framework", canonical: true },
   v1: { target: "docs/api", canonical: true },
   login: { target: "user/login", canonical: false },
+  install: { target: SETUP_PATH_SEGMENT, canonical: false },
   signup: { target: "user/signup", canonical: false },
   register: { target: "user/signup", canonical: false },
   "reset-password": { target: "user/reset-password", canonical: false },

@@ -385,12 +385,8 @@ if (Test-Path $InstallDir) {
 }
 }
 
-$StartPage = "setup"
 if ((Test-Path $InstallDir -PathType Container) -and (Test-NextVibeCheckout $InstallDir)) {
   $InstallDir = (Resolve-Path $InstallDir).Path
-  if (Test-Path (Join-Path $InstallDir "src/_pages/install/page.tsx") -PathType Leaf) {
-    $StartPage = "install"
-  }
   $script:RepoReady = $true
 }
 if (Test-WantStep "clone") {
@@ -439,6 +435,21 @@ if (-not (Test-WantStep "server")) {
 Write-Step "5/6" "Starting local next-vibe server"
 $script:StepStatus.server = "in_progress"
 Save-State
+
+$StartPage = "setup"
+$entryPath = Join-Path $InstallDir "src/vibe/env/installer/entry-path.ts"
+if (Test-Path $entryPath -PathType Leaf) {
+  Push-Location $InstallDir
+  try {
+    $StartPage = & bun $entryPath
+    if ($LASTEXITCODE -ne 0) {
+      $script:StepStatus.server = "error"
+      Fail-WithRecovery "Could not read the app entry path." "Check the setup configuration in .env and re-run."
+    }
+  } finally {
+    Pop-Location
+  }
+}
 
 function Test-PortFree([int]$CheckPort) {
   try {
@@ -629,7 +640,7 @@ Save-State
 Write-Ok "Server ready at $($script:AppUrl)"
 
 # ---------------------------------------------------------------------------
-# Step 6: Open browser on local installer UI
+# Step 6: Open the local app in the browser
 # ---------------------------------------------------------------------------
 
 Write-Step "6/6" "Opening next-vibe in your browser"
@@ -646,8 +657,7 @@ if ((-not $NoBrowser) -and (Test-WantStep "open")) {
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Green
 Write-Host "next-vibe is running."
-if ($StartPage -eq "install") { Write-Host "  Installer: $($script:AppUrl)" }
-Write-Host "  Setup:     http://localhost:$($script:ActualPort)/$Locale/setup"
+Write-Host "  Open:      $($script:AppUrl)"
 Write-Host "  Folder:    $InstallDir"
 Write-Host "  State:     $(Join-Path $tmpDir 'installer-state.json')"
 Write-Host "============================================================" -ForegroundColor Green

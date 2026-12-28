@@ -22,6 +22,10 @@ export const translations: typeof enTranslations = {
   denied:
     "Moduł {{module}} jest wyłączony. Administrator może go włączyć w sekcji Ustawienia > Moduły.",
   preview: "Sprawdź zmianę",
+  back: "Wstecz",
+  continue: "Dalej",
+  skip: "Na razie pomiń",
+  retry: "Spróbuj ponownie",
   modules: {
     invoicing: {
       name: "Klienci i faktury",

@@ -44,7 +44,7 @@ import {
   useState,
 } from "react";
 
-import { Logo } from "@/_pages/_components/logo";
+import { Logo } from "@/vibe/ui/branding/logo";
 
 import {
   chatModelDefinitions,

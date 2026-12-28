@@ -12,7 +12,7 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import type { JSX } from "react";
 import React from "react";
 
-import { Logo } from "@/_pages/_components/logo";
+import { Logo } from "@/vibe/ui/branding/logo";
 
 import { getChatModelById } from "../../../../../../ai-stream/models";
 import type { ChatMessage } from "../../../../../db";

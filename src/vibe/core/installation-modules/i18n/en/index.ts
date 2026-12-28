@@ -20,6 +20,10 @@ export const translations = {
   denied:
     "The module {{module}} is switched off. An admin can switch it on under Settings > Modules.",
   preview: "Preview change",
+  back: "Back",
+  continue: "Continue",
+  skip: "Skip for now",
+  retry: "Retry",
   modules: {
     invoicing: {
       name: "Customers and invoices",

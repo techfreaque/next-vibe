@@ -27,6 +27,8 @@ import {
   success,
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
+import type { JwtPayloadType } from "../../identity/auth/types";
+import { UserRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import { SystemSettingsRepository } from "../settings/repository";
 import { SetupStatusRepository } from "../settings/setup-status";
@@ -36,6 +38,7 @@ import type {
   InstallerPostResponseOutput,
   InstallerStepId,
 } from "./definition";
+import { installerEntryPath } from "./entry-path";
 import {
   InstallerAction,
   InstallerCheckoutMode,
@@ -306,12 +309,17 @@ function cleanupExpiredDeviceSession(): void {
 }
 
 export class InstallerRepository {
-  static async isLocalInstallerAllowed(): Promise<boolean> {
-    if (SystemSettingsRepository.isDevMode()) {
-      return true;
-    }
-    const setupStatus = await SetupStatusRepository.getStatus();
-    return setupStatus.writable;
+  static async isLocalInstallerAllowed(
+    user?: Pick<JwtPayloadType, "isPublic" | "roles">,
+  ): Promise<boolean> {
+    const status = await SetupStatusRepository.getStatus();
+    const isDevMode = SystemSettingsRepository.isDevMode();
+    return status.pending
+      ? isDevMode || status.writable
+      : isDevMode &&
+          user !== undefined &&
+          !user.isPublic &&
+          user.roles.some((role) => role === UserRole.ADMIN);
   }
 
   private static async probeSnapshot(
@@ -487,7 +495,9 @@ export class InstallerRepository {
         repoUrl: persisted?.repoUrl ?? UPSTREAM_REPO_URL,
         checkoutMode: persisted?.checkoutMode ?? "unknown",
         port,
-        url: persisted?.url ?? `http://localhost:${port}/en-US/install`,
+        url:
+          persisted?.url ??
+          `http://localhost:${port}/en-US/${installerEntryPath(setupStatus.pending)}`,
         steps: {
           git: gitVersionRes.ok ? "done" : "error",
           bun: bunVersionRes.ok ? "done" : "error",
@@ -568,8 +578,9 @@ export class InstallerRepository {
   static async getStatus(
     logger: EndpointLogger,
     t: InstallerT,
+    user?: Pick<JwtPayloadType, "isPublic" | "roles">,
   ): Promise<ResponseType<InstallerGetResponseOutput>> {
-    const allowed = await InstallerRepository.isLocalInstallerAllowed();
+    const allowed = await InstallerRepository.isLocalInstallerAllowed(user);
     if (!allowed) {
       return fail({
         message: t("errors.localOnly"),
@@ -691,8 +702,9 @@ export class InstallerRepository {
     data: InstallerPostRequestOutput,
     logger: EndpointLogger,
     t: InstallerT,
+    user?: Pick<JwtPayloadType, "isPublic" | "roles">,
   ): Promise<ResponseType<InstallerPostResponseOutput>> {
-    const allowed = await InstallerRepository.isLocalInstallerAllowed();
+    const allowed = await InstallerRepository.isLocalInstallerAllowed(user);
     if (!allowed) {
       return fail({
         message: t("errors.localOnly"),

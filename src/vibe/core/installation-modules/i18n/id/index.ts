@@ -22,6 +22,10 @@ export const translations: typeof enTranslations = {
   denied:
     "Modul {{module}} sedang nonaktif. Admin dapat mengaktifkannya di Pengaturan > Modul.",
   preview: "Tinjau perubahan",
+  back: "Kembali",
+  continue: "Lanjut",
+  skip: "Lewati dulu",
+  retry: "Coba lagi",
   modules: {
     invoicing: {
       name: "Pelanggan dan faktur",

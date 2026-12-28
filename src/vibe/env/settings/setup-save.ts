@@ -8,7 +8,7 @@ type SetupSave =
   | { kind: "settings" | "continue" | "invalid" }
   | { kind: "credentials"; email: string; password: string };
 
-const adminEmailSchema = z.email();
+export const setupAdminEmailSchema = z.email();
 
 export function resolveSetupSave(
   phase: ReturnType<typeof getSetupPhase>,
@@ -24,7 +24,7 @@ export function resolveSetupSave(
   if (phase === "first-run" && requested === SETUP_STATE.IN_PROGRESS) {
     if (
       !email ||
-      !adminEmailSchema.safeParse(email).success ||
+      !setupAdminEmailSchema.safeParse(email).success ||
       !password ||
       password.length < 8 ||
       isDefaultAdminPassword(password)

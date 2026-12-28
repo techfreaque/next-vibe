@@ -20,7 +20,7 @@ import { useWidgetLogger } from "next-vibe/unified-ui/_shared/use-widget-context
 import type { JSX } from "react";
 import { useCallback, useState } from "react";
 
-import { Logo } from "@/_pages/_components/logo";
+import { Logo } from "@/vibe/ui/branding/logo";
 
 export interface DebugSystemPromptParts {
   systemPrompt: string;

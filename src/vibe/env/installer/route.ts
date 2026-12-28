@@ -11,15 +11,20 @@ import endpoints from "./definition";
 export const { GET, POST, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.GET]: {
-    handler: async ({ logger, t }) =>
-      (await import("./repository")).InstallerRepository.getStatus(logger, t),
+    handler: async ({ logger, t, user }) =>
+      (await import("./repository")).InstallerRepository.getStatus(
+        logger,
+        t,
+        user,
+      ),
   },
   [Methods.POST]: {
-    handler: async ({ data, logger, t }) =>
+    handler: async ({ data, logger, t, user }) =>
       (await import("./repository")).InstallerRepository.runAction(
         data,
         logger,
         t,
+        user,
       ),
   },
 });

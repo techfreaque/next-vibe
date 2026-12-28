@@ -223,6 +223,20 @@ describe("locale redirect mapping", () => {
 });
 
 describe("middleware locale redirect", () => {
+  it.each([
+    ["/de-AT/install", 308],
+    ["/install", 307],
+  ])("redirects %s to setup and keeps the query", async (path, status) => {
+    const res = await middleware(
+      request(`${path}?source=installer`, { "accept-language": "de-AT" }),
+      options,
+    );
+    expect(res.status).toBe(status);
+    expect(res.headers.get("location")).toBe(
+      "http://localhost:3000/de-AT/setup?source=installer",
+    );
+  });
+
   it("redirects once and keeps the query string", async () => {
     const res = await middleware(
       request("/nl-NL/user/referral?ref=abc&utm_source=x"),

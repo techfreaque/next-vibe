@@ -82,12 +82,25 @@ describe("legacy route redirects", () => {
       "skill/test-skill-high-vote-published",
       "skill/test-skill-layout-preview-bot",
     ]) {
-      expect(legacyRedirectPath("de-AT", rest, production)).toBe("/de-DE/skills");
+      expect(legacyRedirectPath("de-AT", rest, production)).toBe(
+        "/de-DE/skills",
+      );
       expect(legacyRedirectPath("de-AT", rest, guest)).toBeNull();
     }
     expect(
-      legacyRedirectPath("de-AT", "skill/test-skill-layout-preview-bot-2", production),
+      legacyRedirectPath(
+        "de-AT",
+        "skill/test-skill-layout-preview-bot-2",
+        production,
+      ),
     ).toBeNull();
+  });
+
+  it("sends the retired installer page to setup in the same locale", () => {
+    expect(legacyRedirectPath("de-AT", "install", guest)).toBe("/de-AT/setup");
+    expect(legacyRedirectPath("de-AT", "setup", guest)).toBeNull();
+    expect(legacyRedirectPath("de-AT", "install/child", guest)).toBeNull();
+    expect(isRedirectOnlyPagePath("/de-AT/install")).toBe(true);
   });
 
   it("leaves current pages alone", () => {
@@ -119,7 +132,9 @@ describe("redirect-only page paths", () => {
   it("names localized paths that only redirect", () => {
     expect(isRedirectOnlyPagePath("/en-GLOBAL/chat")).toBe(true);
     expect(isRedirectOnlyPagePath("/de-DE/pricing/")).toBe(true);
-    expect(isRedirectOnlyPagePath("/en-GLOBAL/threads/incognito/new")).toBe(false);
+    expect(isRedirectOnlyPagePath("/en-GLOBAL/threads/incognito/new")).toBe(
+      false,
+    );
     expect(isRedirectOnlyPagePath("/en-GLOBAL")).toBe(false);
     expect(isRedirectOnlyPagePath("/chat")).toBe(false);
   });

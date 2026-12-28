@@ -20,7 +20,7 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import type { JSX } from "react";
 import React, { memo, useCallback, useMemo } from "react";
 
-import { Logo } from "@/_pages/_components/logo";
+import { Logo } from "@/vibe/ui/branding/logo";
 
 import { mayStreamInRoot } from "../../../../../../ai-stream/guest-stream-roots";
 import { getChatModelById } from "../../../../../../ai-stream/models";

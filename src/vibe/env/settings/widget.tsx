@@ -16,7 +16,6 @@ import { Server } from "next-vibe/ui/components/icons/Server";
 import { Settings } from "next-vibe/ui/components/icons/Settings";
 import { ShieldPlus } from "next-vibe/ui/components/icons/ShieldPlus";
 import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
-import { Wand2 } from "next-vibe/ui/components/icons/Wand2";
 import type { InputChangeEvent } from "next-vibe/ui/components/input";
 import { Input } from "next-vibe/ui/components/input";
 import { Link } from "next-vibe/ui/components/link";
@@ -31,11 +30,18 @@ import { Span } from "next-vibe/ui/components/span";
 import { Switch } from "next-vibe/ui/components/switch";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { storage } from "next-vibe/ui/lib/storage";
+import { reloadPage } from "next-vibe/ui/lib/location";
 import type { JSX } from "react";
-import React, { useCallback, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
 
-import { SETUP_PATH_SEGMENT } from "../../identity/setup-state";
+import { isDefaultAdminPassword } from "../../identity/default-admin-password";
+import { SETUP_PATH_SEGMENT, SETUP_STATE } from "../../identity/setup-state";
 import { ServerFramework } from "../../platforms/web/enum";
 import { cn } from "../../unified-ui/_shared/cn";
 import {
@@ -51,19 +57,21 @@ import {
   useWidgetValue,
 } from "../../unified-ui/_shared/use-widget-context";
 import { EndpointsPage } from "../../unified-ui/renderers/web/EndpointsPage";
-import {
-  WIZARD_DISMISSED_STORAGE_KEY,
-  WIZARD_PROGRESS_DONE,
-  WIZARD_PROGRESS_STORAGE_KEY,
-} from "./constants";
 import type endpoints from "./definition";
 import exportEnvEndpoints from "./export-env/definition";
+import { setupAdminEmailSchema } from "./setup-save";
+import {
+  ADMIN_SETUP_KEYS,
+  EXTRA_SETUP_KEYS,
+  S3_REQUIRED_SETUP_KEYS,
+} from "./setup/fields";
+import { scopedTranslation as setupTranslation } from "./setup/i18n";
 
-const SettingsWizard = React.lazy(() =>
-  import("./widget-wizard").then((m) => ({
-    default: m.SettingsWizard,
-  })),
-);
+export const SetupSettingsContext = createContext<{
+  stage: "admin" | "extras";
+  beforeSave: () => Promise<void>;
+  onFailed: () => Promise<void>;
+} | null>(null);
 
 type Module = (typeof endpoints.GET.types.ResponseOutput)["modules"][number];
 type Setting = Module["settings"][number];
@@ -395,6 +403,9 @@ export function SystemSettingsWidget(): JSX.Element {
   const logger = useWidgetLogger();
   const platform = useWidgetPlatform();
   const { endpointMutations } = useWidgetContext();
+  const setup = useContext(SetupSettingsContext);
+  const { t: setupT } = setupTranslation.scopedT(locale);
+  const [confirmPassword, setConfirmPassword] = useState("");
   const isLoading = endpointMutations?.read?.isLoading ?? value === undefined;
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -402,38 +413,28 @@ export function SystemSettingsWidget(): JSX.Element {
   const [pendingRestart, setPendingRestart] = useState(false);
   const [applying, setApplying] = useState(false);
   const [showExport, setShowExport] = useState(false);
-  const [showWizard, setShowWizard] = useState(false);
-
-  // Reopen the wizard after the reload that follows one of its saved steps
-  useEffect(() => {
-    if (!value) {
-      return;
-    }
-    void (async (): Promise<void> => {
-      const dismissed = !!(await storage.getItem(
-        WIZARD_DISMISSED_STORAGE_KEY,
-        logger,
-      ));
-      // A saved wizard step restarts the dev server and reloads the page.
-      // Reopen the wizard where the user was, even though the step just
-      // fixed the onboarding issue that opened it.
-      const progress = await storage.getItem(
-        WIZARD_PROGRESS_STORAGE_KEY,
-        logger,
-      );
-      const inProgress = !!progress && progress !== WIZARD_PROGRESS_DONE;
-      // First-run setup lives on the /setup page (the banner links there);
-      // this wizard only opens by itself to resume a run started here.
-      if (inProgress && !dismissed) {
-        setShowWizard(true);
-      }
-    })();
-  }, [value, logger]);
-
-  const modules = value?.modules ?? [];
+  const allModules = useMemo(() => value?.modules ?? [], [value?.modules]);
+  const keys: readonly string[] =
+    setup?.stage === "admin" ? ADMIN_SETUP_KEYS : EXTRA_SETUP_KEYS;
+  const modules = setup
+    ? allModules
+        .map((module) => {
+          const settings = module.settings.filter((setting) =>
+            keys.includes(setting.key),
+          );
+          return {
+            ...module,
+            settings,
+            totalCount: settings.length,
+            configuredCount: settings.filter((setting) => setting.isConfigured)
+              .length,
+          };
+        })
+        .filter((module) => module.settings.length > 0)
+    : allModules;
   const isWritable = value?.isWritable ?? false;
   const isDevMode = value?.isDevMode ?? false;
-  const needsOnboarding = value?.needsOnboarding ?? false;
+  const needsOnboarding = !setup && (value?.needsOnboarding ?? false);
   const onboardingIssues = value?.onboardingIssues ?? [];
 
   const handleEdit = useCallback((key: string, newValue: string): void => {
@@ -442,40 +443,107 @@ export function SystemSettingsWidget(): JSX.Element {
 
   const hasEdits = Object.keys(edits).length > 0;
 
-  const handleSave = useCallback(async (): Promise<void> => {
-    if (!hasEdits || !user) {
-      return;
-    }
-    setSaving(true);
-    setSaveError(null);
-    try {
-      const filtered: Record<string, string> = {};
-      for (const [key, val] of Object.entries(edits)) {
-        if (val !== "") {
-          filtered[key] = val;
-        }
-      }
-      const { apiClient } = await import("../../unified-ui/hooks/store");
-      const endpointsDef = await import("./definition");
-      const result = await apiClient.mutate(
-        endpointsDef.PATCH,
-        logger,
-        user,
-        filtered,
-        undefined,
-        locale,
-      );
-      if (!result.success) {
-        setSaveError(result.message);
+  const handleSave = useCallback(
+    async (skipExtras = false): Promise<void> => {
+      if ((!hasEdits && setup?.stage !== "extras") || !user) {
         return;
       }
-      setEdits({});
-      setPendingRestart(true);
-      void endpointMutations?.read?.refetch?.();
-    } finally {
-      setSaving(false);
-    }
-  }, [edits, hasEdits, user, logger, locale, endpointMutations]);
+      setSaving(true);
+      setSaveError(null);
+      try {
+        const filtered: Record<string, string> = {};
+        if (!skipExtras) {
+          for (const [key, val] of Object.entries(edits)) {
+            if (val !== "") {
+              filtered[key] = val;
+            }
+          }
+        }
+        if (setup?.stage === "admin") {
+          const email = setupAdminEmailSchema.safeParse(
+            filtered["VIBE_ADMIN_USER_EMAIL"]?.trim(),
+          );
+          if (!email.success) {
+            setSaveError(setupT("admin.errors.email"));
+            return;
+          }
+          filtered["VIBE_ADMIN_USER_EMAIL"] = email.data;
+          const password = filtered["VIBE_ADMIN_USER_PASSWORD"];
+          if (
+            !password ||
+            password.length < 8 ||
+            isDefaultAdminPassword(password)
+          ) {
+            setSaveError(
+              setupT(
+                password && isDefaultAdminPassword(password)
+                  ? "admin.errors.passwordDefault"
+                  : "admin.errors.passwordShort",
+              ),
+            );
+            return;
+          }
+          if (password !== confirmPassword) {
+            setSaveError(setupT("admin.errors.mismatch"));
+            return;
+          }
+          filtered["VIBE_SETUP_STATE"] = SETUP_STATE.IN_PROGRESS;
+        }
+        if (setup?.stage === "extras") {
+          const settings = allModules.flatMap((module) => module.settings);
+          const storageType =
+            filtered["CHAT_STORAGE_TYPE"] ??
+            settings.find((setting) => setting.key === "CHAT_STORAGE_TYPE")
+              ?.value;
+          const missingStorageSetting = S3_REQUIRED_SETUP_KEYS.some(
+            (envKey) =>
+              !filtered[envKey] &&
+              !settings.some(
+                (setting) => setting.key === envKey && setting.isConfigured,
+              ),
+          );
+          if (!skipExtras && storageType === "s3" && missingStorageSetting) {
+            setSaveError(setupT("extras.errors.s3Incomplete"));
+            return;
+          }
+          filtered["VIBE_SETUP_STATE"] = SETUP_STATE.COMPLETE;
+        }
+        await setup?.beforeSave();
+        const { apiClient } = await import("../../unified-ui/hooks/store");
+        const endpointsDef = await import("./definition");
+        const result = await apiClient.mutate(
+          endpointsDef.PATCH,
+          logger,
+          user,
+          filtered,
+          undefined,
+          locale,
+        );
+        if (!result.success) {
+          await setup?.onFailed();
+          setSaveError(result.message);
+          return;
+        }
+        setEdits({});
+        setPendingRestart(true);
+        void endpointMutations?.read?.refetch?.();
+      } finally {
+        setSaving(false);
+      }
+    },
+    [
+      edits,
+      hasEdits,
+      user,
+      logger,
+      locale,
+      endpointMutations,
+      setup,
+      setupT,
+      confirmPassword,
+      allModules,
+    ],
+  );
 
   const handleApplyRestart = useCallback(async (): Promise<void> => {
     if (!user) {
@@ -513,7 +581,7 @@ export function SystemSettingsWidget(): JSX.Element {
           </Div>
         </Div>
         <Div className="flex min-w-0 flex-wrap gap-2">
-          {!showWizard && (
+          {!setup && (
             <Button
               variant="outline"
               size="sm"
@@ -524,29 +592,6 @@ export function SystemSettingsWidget(): JSX.Element {
               {t("widget.exportProd")}
             </Button>
           )}
-          <Button
-            variant={showWizard ? "default" : "outline"}
-            size="sm"
-            className="h-auto min-h-8 max-w-full whitespace-normal text-start"
-            onClick={(): void => {
-              if (showWizard) {
-                void storage.setItem(WIZARD_DISMISSED_STORAGE_KEY, "1", logger);
-                void storage.removeItem(WIZARD_PROGRESS_STORAGE_KEY, logger);
-                setShowWizard(false);
-                setShowExport(false);
-              } else {
-                // Restarting the wizard starts from step one.
-                void storage.removeItem(WIZARD_PROGRESS_STORAGE_KEY, logger);
-                setShowWizard(true);
-                setShowExport(false);
-              }
-            }}
-          >
-            <Wand2 className="mr-1.5 h-3.5 w-3.5 shrink-0" />
-            {showWizard
-              ? t("wizard.viewAllSettings")
-              : t("widget.restartWizard")}
-          </Button>
         </Div>
       </Div>
 
@@ -563,118 +608,150 @@ export function SystemSettingsWidget(): JSX.Element {
         </Div>
       )}
 
-      {/* Setup Wizard (replaces main content when active) */}
-      {showWizard && value && (
-        <React.Suspense fallback={null}>
-          <SettingsWizard
-            data={value}
-            onDone={(): void => setShowWizard(false)}
-          />
-        </React.Suspense>
+      {/* Banners */}
+      {isLoading && (
+        <Div className="flex items-center gap-2 px-4 py-2 bg-muted/50 border-b text-sm text-muted-foreground animate-pulse">
+          {t("widget.loading")}
+        </Div>
+      )}
+      {!isLoading && !isWritable && (
+        <Div className="flex items-center gap-2 px-4 py-2 bg-muted/50 border-b text-sm text-muted-foreground">
+          <Lock className="h-3.5 w-3.5 shrink-0" />
+          {t("widget.readOnlyBanner")}
+        </Div>
       )}
 
-      {!showWizard && (
-        <>
-          {/* Banners */}
-          {isLoading && (
-            <Div className="flex items-center gap-2 px-4 py-2 bg-muted/50 border-b text-sm text-muted-foreground animate-pulse">
-              {t("widget.loading")}
-            </Div>
-          )}
-          {!isLoading && !isWritable && (
-            <Div className="flex items-center gap-2 px-4 py-2 bg-muted/50 border-b text-sm text-muted-foreground">
-              <Lock className="h-3.5 w-3.5 shrink-0" />
-              {t("widget.readOnlyBanner")}
-            </Div>
-          )}
-
-          {needsOnboarding && (
-            <Div className="flex items-center gap-2 px-4 py-2 bg-warning/10 border-b text-sm text-warning">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              <Div className="flex flex-col">
-                <Span>{t("widget.onboardingBanner")}</Span>
-                {onboardingIssues.map((issue) => (
-                  <Span key={issue} className="text-xs opacity-80">
-                    {issue}
-                  </Span>
-                ))}
-              </Div>
-              {isWritable && (
-                <Button variant="outline" size="sm" className="ml-auto" asChild>
-                  <Link href={`/${locale}/${SETUP_PATH_SEGMENT}`}>
-                    {t("widget.openSetup")}
-                  </Link>
-                </Button>
-              )}
-            </Div>
-          )}
-
-          {/* Module cards */}
-          <Div className="flex flex-col gap-2 p-4">
-            {modules.map((module) => (
-              <ModuleCard
-                key={module.name}
-                module={module}
-                isWritable={isWritable}
-                edits={edits}
-                onEdit={handleEdit}
-                t={t}
-              />
+      {needsOnboarding && (
+        <Div className="flex items-center gap-2 px-4 py-2 bg-warning/10 border-b text-sm text-warning">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          <Div className="flex flex-col">
+            <Span>{t("widget.onboardingBanner")}</Span>
+            {onboardingIssues.map((issue) => (
+              <Span key={issue} className="text-xs opacity-80">
+                {issue}
+              </Span>
             ))}
           </Div>
-
-          {/* Restart banner */}
-          {pendingRestart && (
-            <Div className="flex items-center gap-2 px-4 py-3 bg-info/10 border-t text-sm text-info">
-              <RefreshCw className="h-3.5 w-3.5 shrink-0" />
-              <Span className="flex-1">
-                {isDevMode
-                  ? t("widget.devRestartHint")
-                  : t("widget.restartRequired")}
-              </Span>
-              {!isDevMode && (
-                <Button
-                  size="sm"
-                  disabled={applying}
-                  onClick={handleApplyRestart}
-                >
-                  {applying ? t("widget.applying") : t("widget.apply")}
-                </Button>
-              )}
-            </Div>
-          )}
-
-          {/* Save bar - always visible when writable */}
           {isWritable && (
-            <Div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 px-4 py-3 bg-background border-t">
-              {saveError && (
-                <Span className="min-w-0 flex-1 text-sm text-destructive">
-                  {saveError}
-                </Span>
-              )}
-              {hasEdits && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(): void => {
-                    setEdits({});
-                    setSaveError(null);
-                  }}
-                >
-                  {t("widget.cancel")}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                disabled={!hasEdits || saving}
-                onClick={handleSave}
-              >
-                <Save className="h-3.5 w-3.5 mr-1.5" />
-                {saving ? t("widget.saving") : t("widget.save")}
-              </Button>
-            </Div>
+            <Button variant="outline" size="sm" className="ml-auto" asChild>
+              <Link href={`/${locale}/${SETUP_PATH_SEGMENT}`}>
+                {t("widget.openSetup")}
+              </Link>
+            </Button>
           )}
-        </>
+        </Div>
+      )}
+
+      {/* Module cards */}
+      <Div className="flex flex-col gap-2 p-4">
+        {modules.map((module) => (
+          <ModuleCard
+            key={module.name}
+            module={module}
+            isWritable={isWritable}
+            edits={edits}
+            onEdit={handleEdit}
+            t={t}
+          />
+        ))}
+      </Div>
+
+      {setup?.stage === "extras" && (
+        <Div className="px-4 pb-4">
+          <Link
+            href="https://dashboard.stripe.com/apikeys"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {setupT("getKey")}
+          </Link>
+        </Div>
+      )}
+
+      {setup?.stage === "admin" && (
+        <Div className="flex flex-col gap-2 p-4">
+          <Span>{setupT("admin.confirm")}</Span>
+          <Input
+            aria-label={setupT("admin.confirm")}
+            type="password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+          />
+        </Div>
+      )}
+
+      {/* Restart banner */}
+      {pendingRestart && (
+        <Div className="flex items-center gap-2 px-4 py-3 bg-info/10 border-t text-sm text-info">
+          <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+          <Span className="flex-1">
+            {isDevMode
+              ? t("widget.devRestartHint")
+              : t("widget.restartRequired")}
+          </Span>
+          {isDevMode && setup && (
+            <Button variant="outline" size="sm" onClick={reloadPage}>
+              {setupT("restart.reload")}
+            </Button>
+          )}
+          {!isDevMode && (
+            <Button size="sm" disabled={applying} onClick={handleApplyRestart}>
+              {applying ? t("widget.applying") : t("widget.apply")}
+            </Button>
+          )}
+        </Div>
+      )}
+
+      {/* Save bar - always visible when writable */}
+      {isWritable && (
+        <Div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 px-4 py-3 bg-background border-t">
+          {saveError && (
+            <Span className="min-w-0 flex-1 text-sm text-destructive">
+              {saveError}
+            </Span>
+          )}
+          {hasEdits && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={(): void => {
+                setEdits({});
+                setSaveError(null);
+              }}
+            >
+              {t("widget.cancel")}
+            </Button>
+          )}
+          {setup?.stage === "extras" && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={saving || pendingRestart}
+              onClick={() => void handleSave(true)}
+            >
+              {setupT("extras.skipFinish")}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            disabled={
+              (!hasEdits && setup?.stage !== "extras") ||
+              saving ||
+              (Boolean(setup) && pendingRestart)
+            }
+            onClick={() => void handleSave()}
+          >
+            <Save className="h-3.5 w-3.5 mr-1.5" />
+            {saving
+              ? t("widget.saving")
+              : setup
+                ? setupT(
+                    setup.stage === "admin" ? "admin.save" : "extras.finish",
+                  )
+                : t("widget.save")}
+          </Button>
+        </Div>
       )}
     </Div>
   );

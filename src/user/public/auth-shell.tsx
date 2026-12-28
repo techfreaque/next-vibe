@@ -9,7 +9,7 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 import { startTransition, useEffect, useState } from "react";
 
-import { Logo } from "@/_pages/_components/logo";
+import { Logo } from "@/vibe/ui/branding/logo";
 import { SITE_CONTAINER } from "@/_pages/story/constants";
 import { scopedTranslation } from "@/user/public/i18n";
 
