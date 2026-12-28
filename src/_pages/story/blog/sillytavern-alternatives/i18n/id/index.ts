@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Alternatif SillyTavern untuk Roleplay AI Tanpa Sensor",
     description:
-      "Bandingkan aplikasi roleplay AI tanpa sensor yang bisa dibuka di browser HP dengan aplikasi yang dijalankan secara lokal. Lihat cara mulai memakai {{appName}} dan pilihan lainnya.",
+      "Bandingkan aplikasi roleplay AI tanpa sensor di browser HP dengan aplikasi yang dijalankan secara lokal. Lihat cara mulai memakai {{appName}}.",
     category: "Perbandingan",
     imageAlt: "Perbandingan alternatif SillyTavern, hosted dan lokal",
     keywords:

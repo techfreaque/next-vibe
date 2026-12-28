@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "SillyTavern-Alternativen für unzensiertes KI-Rollenspiel",
     description:
-      "Vergleiche Browser-Apps fürs unzensierte KI-Rollenspiel auf dem Handy mit lokal installierbaren Programmen. So unterscheiden sich {{appName}} und die anderen beim Einstieg.",
+      "Vergleiche Browser-Apps fürs unzensierte KI-Rollenspiel auf dem Handy mit lokal installierbaren Programmen. Erfahre, wie du mit {{appName}} startest.",
     category: "Vergleich",
     imageAlt: "SillyTavern Alternativen, gehostet und lokal, im Vergleich",
     keywords:

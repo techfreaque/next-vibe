@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Alternatywy dla SillyTavern do roleplay AI bez cenzury",
     description:
-      "Porównaj aplikacje do roleplay AI bez cenzury w przeglądarce na telefonie z narzędziami uruchamianymi lokalnie. Sprawdź, jak zacząć z {{appName}} i innymi opcjami.",
+      "Porównaj aplikacje do roleplay AI bez cenzury w przeglądarce telefonu z narzędziami uruchamianymi lokalnie. Zobacz, jak zacząć z {{appName}}.",
     category: "Porównanie",
     imageAlt: "Alternatywy dla SillyTavern, hostowane i lokalne, w porównaniu",
     keywords:
