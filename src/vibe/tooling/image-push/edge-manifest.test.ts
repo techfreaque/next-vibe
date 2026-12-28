@@ -54,6 +54,7 @@ describe("edge file list of a release", () => {
       [`${edge}/routing/cleartext-options.caddy`]: "stock",
       [`${edge}/caddy-http-only/cleartext-options.caddy`]: "patched",
       [`${edge}/host-evidence.py`]: "tool",
+      [`${edge}/host-evidence-journal.py`]: "classifier",
       [`${edge}/test-routing.py`]: "test",
       [`${edge}/s1-site.caddy.tmpl`]: "site",
       [`${edge}/docker-compose.s2-edge.yml`]: "labels",
@@ -64,6 +65,7 @@ describe("edge file list of a release", () => {
 
     const manifest = readEdgeManifest(repo, release);
     expect(Object.keys(manifest?.files ?? {}).toSorted()).toEqual([
+      "lib/host-evidence-journal.py",
       "lib/host-evidence.py",
       "lib/witness.py",
       "routing/cleartext-options.caddy",

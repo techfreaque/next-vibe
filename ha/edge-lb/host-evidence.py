@@ -18,13 +18,19 @@ import ssl
 import subprocess
 import sys
 import time
-from urllib.parse import urlsplit
 
-spec = importlib.util.spec_from_file_location(
-    "edge_report", Path(__file__).with_name("edge-503-report.py")
-)
-reporter = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(reporter)
+
+def load_sibling(name, filename):
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(filename))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+reporter = load_sibling("edge_report", "edge-503-report.py")
+caddy_evidence = load_sibling("caddy_evidence", "host-evidence-caddy.py")
+journal_evidence = load_sibling("journal_evidence", "host-evidence-journal.py")
+
 LEVEL = re.compile(r"\b(?:ERROR|WARN(?:ING)?|FATAL|PANIC)\b", re.I)
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 LOG_TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT")
@@ -435,48 +441,7 @@ DNS_HEALTH_REMOVED = re.compile(r"ha-dns-health:\s+node\s+(s[12])\b.*\bREMOVED f
 DNS_HEALTH_NO_ORIGIN = re.compile(r"ha-dns-health:\s+no passing origin;.*origins:\s*(.*)")
 DNS_HEALTH_ORIGIN_STATE = re.compile(r"\b(s[12])=(drained|awaiting-rise|probe-failed)(?=\s|\(|$)")
 DNS_HEALTH_PROBE_FAIL = re.compile(r"ha-dns-health:\s+node\s+(s[12])\s+probe failing:\s*(.*)")
-READINESS_KV = re.compile(r"\b([A-Za-z][A-Za-z0-9_]*)=([^\s]+)")
-READINESS_TOKEN = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}")
-PROBE_STARTED = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z")
-SMOKE_LINE = re.compile(r"\[ha-edge-smoke [^\]]+\]\s+rc=(\d+)\s+result=(\{.*\})")
-SYSTEMD_FAILED_RESULT = re.compile(r"Failed with result '([a-z0-9_-]{1,32})'")
-DOCKER_LEVEL = re.compile(r'\blevel=(error|fatal|panic)\b')
-STEAL_SHED_SWITCH = re.compile(r"^steal shed (ON|OFF): ([a-z0-9-]{1,16}) (.*)vendor=([A-Za-z0-9 ._-]{1,40})$")
-STEAL_SHED_LAST = re.compile(r"\(last ([0-9]{1,3})%\)")
-ROLLOUT_HANDOFF_BLOCKED = re.compile(
-    r"^handoff blocked: target=(s[12]) serving=(s[12]) reason=cpu-steal-shed$"
-)
-DOCKER_MSG = re.compile(r'\bmsg="([^"]{1,160})"')
-DOCKER_API_ROUTE = re.compile(r"\bhandler for ([a-z]{3,7} /[a-z0-9/_{}:.*-]{1,80}) returned error")
-# What the daemon refused, in fixed words. The raw text can carry command lines.
-DOCKER_REASONS = (
-    ("executable file not found in $path", "command-not-in-container"),
-    ("couldn't find pid field in ps output", "top-format-without-pid"),
-    ("is not running", "container-not-running"),
-    ("no such container", "no-such-container"),
-    ("process already finished", "process-already-finished"),
-    ("permission denied", "permission-denied"),
-    ("context canceled", "client-canceled"),
-    ("context deadline exceeded", "deadline-exceeded"),
-    ("reading from a closed fifo", "exec-never-started"),
-)
-DOCKER_EXEC_REF = re.compile(r"\berror running exec ([0-9a-f]{4,64}) in container:")
-DOCKER_EXEC_EXIT = re.compile(rb"([0-9a-f]{64}) ([0-9]{1,3})")
 STDOUT_DIAGNOSTIC_ROLES = frozenset({"redis", "minio", "dns-health", "pdns", "wg-forward"})
-HA_JOURNAL_UNITS = (
-    "ha-failover-watch.service",
-    "ha-edge-smoke.service",
-    "ha-dns-publish.service",
-    "ha-host-fw.service",
-    "ha-icmp-capture.service",
-    "ha-path-trace-dns.service",
-    "ha-edge-503-report.service",
-    "ha-host-evidence.service",
-    "ha-icmp-prune.service",
-    "wg-quick@wg0.service",
-    "docker.service",
-    "ha-steal-shed.service",
-)
 LISTENER_ADDRESS = re.compile(r".*:(\d{1,5})")
 CADDY_SERVER_NAME = re.compile(r"srv\d{1,3}")
 CADDY_LOGGER_NAME = re.compile(r"[a-z][a-z0-9_-]{0,31}(?:\.[a-z0-9_-]{1,32}){0,6}")
@@ -484,232 +449,6 @@ TLS_ERROR_IDENTIFIER = re.compile(
     r"(?:^\[([A-Za-z0-9*._-]+)\]\s+(?:Renew|Obtain):|^([A-Za-z0-9*._-]+):\s+(?:renewing|obtaining)\s+certificate:|\bfor\s+identifier:\s*([A-Za-z0-9*._-]+))"
 )
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
-MEDIA_EXTENSIONS = (".wav", ".mp3", ".mp4", ".webm", ".ogg", ".m4a", ".pcm")
-LOCALE_PREFIX = re.compile(r"^/[a-z]{2}(?:-[A-Za-z]{2,6})?(?=/|$)")
-PAGE_SECTIONS = {
-    "chat": "chat",
-    "threads": "chat",
-    "create": "studio",
-    "media-studio": "studio",
-    "story": "story",
-    "tools": "tools",
-}
-AI_DIAGNOSTIC_PATH = re.compile(
-    r"^/api/[a-z]{2}(?:-[A-Za-z]{2,6})?/vibe/agent/"
-    r"(?:text-to-speech|image-generation|ai-stream/stream)$"
-)
-ACME_ISSUERS = {
-    "acme-v02.api.letsencrypt.org": "letsencrypt",
-    "acme-staging-v02.api.letsencrypt.org": "letsencrypt-staging",
-    "acme.zerossl.com": "zerossl",
-    "dv.acme-v02.api.pki.goog": "google-trust-services",
-}
-ACME_PHASES = {
-    "acct": "account",
-    "authz": "authorization",
-    "cert": "certificate",
-    "chall": "challenge",
-    "finalize": "finalize",
-    "new-acct": "new-account",
-    "new-nonce": "nonce",
-    "new-order": "new-order",
-    "order": "order",
-}
-ACME_HTTP_FAILURES = (
-    ("context canceled", "canceled"),
-    ("deadline exceeded", "timeout"),
-    ("timeout", "timeout"),
-    ("no such host", "dns"),
-    ("connection refused", "connection-refused"),
-    ("connection reset", "connection-reset"),
-    ("x509:", "server-tls"),
-    ("eof", "eof"),
-)
-ACME_OUTCOME_MESSAGES = {
-    "served key authentication": "Caddy served HTTP-01 challenge response",
-    "authorization finalized": "Caddy certificate authorization finalized",
-    # Says which box had an order open when a lookup had no answer.
-    "trying to solve challenge": "Caddy started an HTTP-01 certificate challenge",
-}
-ACME_CHALLENGE_PATH = "/.well-known/acme-challenge/"
-# RFC 8555: a token is base64url with at least 128 bits. Anything else on this
-# path was not made by a certificate issuer.
-ACME_TOKEN = re.compile(r"[A-Za-z0-9_-]{22,128}")
-
-
-ACME_FAILURE_MESSAGES = (
-    "challenge failed",
-    "validating authorization",
-    "could not get certificate from issuer",
-)
-# The names both boxes hold a certificate of their own for.
-ACME_SITE_PREFIXES = {"apex": "", "www": "www."}
-
-
-def acme_site(identifier, domain):
-    if not isinstance(identifier, str) or not domain:
-        return None
-    name = identifier.lower()
-    if name == domain:
-        return "apex"
-    if name == "www." + domain:
-        return "www"
-    if name in ("s1." + domain, "s2." + domain):
-        return "origin"
-    if name.endswith("." + domain):
-        return "subdomain"
-    return None
-
-
-def acme_outcome_receipt(event):
-    message = event.get("msg")
-    if not isinstance(message, str) or message not in ACME_OUTCOME_MESSAGES:
-        return None
-    # CertMagic's HTTP-01 solver logs "challenge". Older receipts used
-    # "challenge_type"; accept both without widening which successes qualify.
-    challenge = event.get("challenge", event.get("challenge_type"))
-    if message == "served key authentication" and challenge == "http-01":
-        details = {"acmeChallenge": "http-01"}
-        if type(event.get("distributed")) is bool:
-            details["acmeDistributed"] = event["distributed"]
-        if event.get("blind") is True:
-            details["acmeBlind"] = True
-        return ACME_OUTCOME_MESSAGES[message], details
-    if message == "trying to solve challenge" and challenge == "http-01":
-        return ACME_OUTCOME_MESSAGES[message], {"acmeChallenge": "http-01"}
-    if message == "authorization finalized" and event.get("authz_status") == "valid":
-        return ACME_OUTCOME_MESSAGES[message], {"acmeAuthorization": "valid"}
-    return None
-
-
-def acme_lookup_details(event, domain):
-    """Who asked for an unknown token, as fixed words. The token and the
-    address stay out."""
-    details = {}
-    error = event.get("error")
-    if isinstance(error, str) and "no information found" in error.lower():
-        details["caddyCause"] = "no-challenge-info"
-    site = acme_site(event.get("identifier"), domain)
-    if site:
-        details["acmeSite"] = site
-    uri = event.get("uri")
-    if isinstance(uri, str):
-        path = uri.partition("?")[0]
-        if not path.startswith(ACME_CHALLENGE_PATH):
-            details["acmeToken"] = "other-path"
-        elif ACME_TOKEN.fullmatch(path.removeprefix(ACME_CHALLENGE_PATH)):
-            details["acmeToken"] = "issuer-format"
-        else:
-            details["acmeToken"] = "not-issuer-format"
-    agent = event.get("user_agent")
-    if isinstance(agent, str):
-        details["acmeCaller"] = (
-            "names-itself-letsencrypt"
-            if "let's encrypt validation server" in agent.lower()
-            else "other"
-        )
-    return details
-
-
-# How a request failed inside Caddy. Its error log puts the raw Go error into
-# "msg" (addresses, URLs), so only these words leave the box.
-CADDY_REQUEST_ERRORS = (
-    ("no upstreams available", "no-upstream-available"),
-    ("connection refused", "connection-refused"),
-    ("connection reset by peer", "connection-reset"),
-    ("broken pipe", "broken-pipe"),
-    ("context canceled", "request-canceled"),
-    ("client disconnected", "request-canceled"),
-    ("no such host", "dns"),
-    ("too many open files", "too-many-open-files"),
-    ("request body too large", "request-body-too-large"),
-    ("context deadline exceeded", "timeout"),
-    ("timeout", "timeout"),
-    ("eof", "eof"),
-)
-# Caddy's own messages are constant words. A dot, digit or slash could be a
-# name, an address or a path.
-CADDY_CONSTANT_MESSAGE = re.compile(r"[A-Za-z][A-Za-z ,;'()-]{3,90}")
-
-
-def caddy_request_error(event, message):
-    """The error log of one failed request (logger http.log.error.*)."""
-    details = {}
-    first = event.get("first_error")
-    first = first if isinstance(first, dict) else {}
-    page_failed = message == "error handling handler error"
-    text = " ".join(
-        value
-        for value in (message, event.get("error"), first.get("msg"))
-        if isinstance(value, str)
-    ).lower()
-    details["requestError"] = next(
-        (label for marker, label in CADDY_REQUEST_ERRORS if marker in text), "other"
-    )
-    status = first.get("status", event.get("status"))
-    if type(status) is int and 100 <= status < 600:
-        details["httpStatus"] = str(status)
-    title = (
-        "could not deliver its own error page"
-        if page_failed
-        else "request failed without an error page"
-    )
-    return title, details
-
-
-def acme_failure_details(event, domain, env):
-    """Why the authority refused a certificate, as fixed words: which name,
-    which answer it got and from which box. Token, order and address stay out."""
-    problem = event.get("problem")
-    problem = problem if isinstance(problem, dict) else {}
-    text = " ".join(
-        value
-        for value in (problem.get("type"), problem.get("detail"), event.get("error"))
-        if isinstance(value, str)
-    )
-    details = {}
-    name = event.get("identifier")
-    if not isinstance(name, str):
-        # CertMagic's retry line names the certificate only as "[name] Renew:".
-        named = re.match(r"\[([^\]\s]+)\]|([^\s:]+): ", text)
-        name = (named[1] or named[2]) if named else None
-    site = acme_site(name, domain)
-    if site:
-        details["acmeSite"] = site
-        if site in ACME_SITE_PREFIXES:
-            details["certificateName"] = ACME_SITE_PREFIXES[site] + domain
-    kind = re.search(r"\burn:ietf:params:acme:error:([A-Za-z]{1,40})\b", text)
-    if kind:
-        details["acmeError"] = kind[1]
-    status = re.search(r"\bHTTP ([1-5]\d\d) urn:", text)
-    if status:
-        details["acmeHttpStatus"] = status[1]
-    if "secondary validation" in text.lower():
-        details["acmeValidation"] = "secondary"
-    refused = re.search(
-        r"([0-9a-fA-F:.]{3,45}): Invalid response from \S+: ([1-5]\d\d)\b", text
-    )
-    if refused:
-        # The box that gave the authority the wrong answer, often not the one
-        # that ordered the certificate.
-        details["acmeAnswerStatus"] = refused[2]
-        details["acmeAnsweredBy"] = {
-            (env or {}).get("HA_SELF_PUBLIC"): "this-node",
-            (env or {}).get("HA_PEER_PUBLIC"): "peer-node",
-        }.get(refused[1], "other-address")
-    where = " ".join(
-        value
-        for value in (event.get("order"), event.get("issuer"), event.get("error"))
-        if isinstance(value, str)
-    )
-    authority = re.search(r"\bacme-(staging-)?v02\.api\.letsencrypt\.org\b", where)
-    if authority:
-        details["acmeAuthority"] = "staging" if authority[1] else "production"
-    for source, target in (("attempt", "acmeAttempt"), ("retrying_in", "acmeRetryInSeconds")):
-        value = event.get(source)
-        if type(value) in (int, float) and 0 <= value <= 2592000:
-            details[target] = str(int(value))
-    return details
 
 
 def certificate_validity(hostname):
@@ -887,173 +626,6 @@ def newly_standing(db, key, problem, now):
         return False
     reporter.save_setting(db, key, {"problem": problem, "at": now})
     return True
-
-
-def acme_http_retry_details(event):
-    details = {"caddyCause": "http-client-retrying"}
-    url = event.get("url")
-    if isinstance(url, str):
-        try:
-            parsed = urlsplit(url)
-            issuer = ACME_ISSUERS.get(parsed.hostname)
-        except ValueError:
-            issuer = None
-        if issuer and parsed.scheme == "https":
-            details["acmeIssuer"] = issuer
-            endpoint = parsed.path.removeprefix("/acme/").partition("/")[0]
-            phase = ACME_PHASES.get(endpoint.removesuffix("-v3"))
-            if phase:
-                details["acmePhase"] = phase
-    error = event.get("error")
-    if isinstance(error, str):
-        lower = error.casefold()
-        for marker, label in ACME_HTTP_FAILURES:
-            if marker in lower:
-                details["httpRetryFailure"] = label
-                break
-    return details
-
-
-def sanitize_edge_path(value):
-    if not isinstance(value, str):
-        return None
-    path = value.split("?", 1)[0]
-    if path in ("/_ha/admit", "/_ha/dispatch", "/_ha/ready") or AI_DIAGNOSTIC_PATH.fullmatch(path):
-        return path
-    return None
-
-
-def classify_upstream_target(upstream):
-    if not isinstance(upstream, str) or not upstream:
-        return None
-    if upstream in ("127.0.0.1:19381", "[::1]:19381"):
-        return "origin-loopback"
-    if upstream in ("127.0.0.1:19382", "[::1]:19382"):
-        return "peer-loopback"
-    # Caddy logs the configured dial placeholder. Fresh admission chooses
-    # between the local and peer loopback listeners, including its shed fallback.
-    if upstream in (
-        "{http.vars.edge_first_lane}",
-        "{http.vars.edge_other_lane}",
-        "{http.vars.edge_shed_lane}",
-    ):
-        return "selected-loopback"
-    if upstream.endswith(":443"):
-        return "peer-edge"
-    if upstream.endswith(":3000"):
-        return "app-origin"
-    if upstream.endswith(":3099"):
-        return "readiness-origin"
-    return "other"
-
-
-def incomplete_response_details(event, error_lower):
-    details = {}
-    if error_lower.startswith("writing:"):
-        details["responsePhase"] = "writing"
-    elif error_lower.startswith("reading:"):
-        details["responsePhase"] = "reading"
-    target = classify_upstream_target(event.get("upstream"))
-    if target:
-        details["targetClass"] = target
-    request = event.get("request")
-    if not isinstance(request, dict):
-        return details
-    protocol = request.get("proto")
-    if protocol in ("HTTP/1.0", "HTTP/1.1", "HTTP/2.0", "HTTP/3.0"):
-        details["httpProtocol"] = protocol
-    method = request.get("method") if isinstance(request.get("method"), str) else ""
-    headers = request.get("headers")
-    hdrs = (
-        {k.lower(): v for k, v in headers.items() if isinstance(k, str)}
-        if isinstance(headers, dict)
-        else {}
-    )
-    remote_ip = request.get("remote_ip")
-    if isinstance(remote_ip, str):
-        try:
-            peer = ipaddress.ip_address(remote_ip)
-        except ValueError:
-            peer = None
-        if isinstance(peer, ipaddress.IPv6Address) and peer.ipv4_mapped:
-            peer = peer.ipv4_mapped
-        if peer is not None:
-            if peer.is_loopback:
-                details["edgeHop"] = "internal-loopback"
-            elif hdrs.get("x-ha-relay") == ["1"]:
-                details["edgeHop"] = "peer-relay-in"
-            else:
-                details["edgeHop"] = "public-edge"
-    raw_uri = request.get("uri")
-    path = raw_uri.split("?", 1)[0] if isinstance(raw_uri, str) else ""
-    dest = next(
-        (v.lower() for v in (hdrs.get("sec-fetch-dest") or []) if isinstance(v, str)),
-        "",
-    )
-    if path in ("/_ha/admit", "/_ha/dispatch", "/_ha/ready"):
-        req_class = "admission-probe"
-    elif hdrs.get("range") and (
-        dest in ("audio", "video") or path.lower().endswith(MEDIA_EXTENSIONS)
-    ):
-        req_class = "media-range"
-    elif hdrs.get("rsc") == ["1"] and (
-        hdrs.get("next-router-prefetch") == ["1"]
-        or hdrs.get("next-router-segment-prefetch")
-    ):
-        req_class = "rsc-prefetch"
-    elif hdrs.get("rsc") == ["1"]:
-        req_class = "rsc-navigation"
-    elif path.startswith("/ws"):
-        req_class = "websocket"
-    elif path.startswith("/_next/"):
-        req_class = "next-asset"
-    elif path.startswith("/api/"):
-        req_class = "api"
-    elif method in ("GET", "HEAD"):
-        req_class = "page"
-    else:
-        req_class = "other"
-    details["requestClass"] = req_class
-    if (
-        method == "GET"
-        and dest == "document"
-        and hdrs.get("sec-fetch-mode") == ["navigate"]
-        and hdrs.get("sec-fetch-user") == ["?1"]
-    ):
-        # This describes the start of the request. The abort can still be a
-        # network failure, so this signal has no effect on severity.
-        details["requestTrigger"] = "user-activated-navigation"
-    agent = next(
-        (v.lower() for v in (hdrs.get("user-agent") or []) if isinstance(v, str)), ""
-    )
-    details["clientClass"] = (
-        "none"
-        if not agent
-        else "automated"
-        if re.search(r"bot|crawl|spider|slurp|curl|wget|python|go-http|java/|okhttp|headless|preview", agent)
-        else "browser"
-        if agent.startswith("mozilla/")
-        else "other"
-    )
-    # Evidence for "old open tabs" vs current clients and for server-attributable
-    # slowness: the client's build (Next deployment id, first 10 hex chars) and a
-    # duration bucket. Bounded values only, so reports still group.
-    deployment = next(
-        (v for v in (hdrs.get("x-deployment-id") or []) if isinstance(v, str)), ""
-    )
-    details["clientBuild"] = (
-        deployment[:10] if re.fullmatch(r"[0-9a-f]{10,64}", deployment) else "none"
-    )
-    duration = event.get("duration")
-    if isinstance(duration, (int, float)) and not isinstance(duration, bool):
-        details["durationBucket"] = (
-            "under-100ms" if duration < 0.1 else "100-500ms" if duration < 0.5 else "over-500ms"
-        )
-    if path and req_class in ("page", "rsc-prefetch", "rsc-navigation"):
-        localized_path = LOCALE_PREFIX.sub("", path, count=1)
-        section = localized_path.removeprefix("/").partition("/")[0]
-        details["pageSection"] = PAGE_SECTIONS.get(section, "other" if section else "home")
-    return details
 
 
 def request_uuid(value):
@@ -1472,7 +1044,7 @@ def dns_probe_failure_fields(reason):
         failure = "other"
     details = {"probeFailure": failure}
     if failure == "http-503":
-        details.update(probe_readiness_fields(dict(READINESS_KV.findall(reason))))
+        details.update(journal_evidence.probe_readiness_fields(dict(journal_evidence.READINESS_KV.findall(reason))))
     return details
 
 
@@ -1746,8 +1318,8 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
         level = event.get("level")
         logger = event.get("logger") if isinstance(event.get("logger"), str) else ""
         if level == "info" and logger.startswith("tls.issuance.acme"):
-            site = acme_site(event.get("identifier"), domain)
-            outcome = acme_outcome_receipt(event) if site else None
+            site = caddy_evidence.acme_site(event.get("identifier"), domain)
+            outcome = caddy_evidence.acme_outcome_receipt(event) if site else None
             if outcome:
                 message, details = outcome
                 return "info", message, {"acmeSite": site, **details}, None
@@ -1821,14 +1393,14 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
             )
             if isinstance(err_class, str) and err_class:
                 details["edgeErrorClass"] = err_class[:64]
-            edge_path = sanitize_edge_path(event.get("edge_path"))
+            edge_path = caddy_evidence.sanitize_edge_path(event.get("edge_path"))
             if edge_path:
                 details["edgePath"] = edge_path
             probe_detail = reporter.readiness_detail(event)
             if probe_detail:
                 details["upstreamReadinessDetail"] = probe_detail
             sample_at = event.get("readiness_sample_at")
-            if isinstance(sample_at, str) and PROBE_STARTED.fullmatch(sample_at):
+            if isinstance(sample_at, str) and journal_evidence.PROBE_STARTED.fullmatch(sample_at):
                 details["readinessSampleAt"] = sample_at
             request_id = reporter.edge_failure_request_id(event)
             if (
@@ -1890,10 +1462,10 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
                         details["streamCloseError"] = label
                         break
         elif message == "looking up info for HTTP challenge":
-            details = acme_lookup_details(event, domain)
+            details = caddy_evidence.acme_lookup_details(event, domain)
         elif message == "HTTP request failed; retrying":
             cause = "certificate authority request retried"
-            details = acme_http_retry_details(event)
+            details = caddy_evidence.acme_http_retry_details(event)
         elif message == "deactivating authorization":
             cause = "certificate authorization cleanup failed"
             details["caddyCause"] = "certificate-authorization-cleanup-failed"
@@ -1905,13 +1477,13 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
             details["caddyCause"] = (
                 "certificate-renewal-retrying" if renewal else "certificate-issuance-retrying"
             )
-            details.update(acme_failure_details(event, domain, env))
-        elif message in ACME_FAILURE_MESSAGES:
-            details.update(acme_failure_details(event, domain, env))
+            details.update(caddy_evidence.acme_failure_details(event, domain, env))
+        elif message in caddy_evidence.ACME_FAILURE_MESSAGES:
+            details.update(caddy_evidence.acme_failure_details(event, domain, env))
         elif (logger == "tls" or logger.startswith("tls.")) and message == "job failed":
             cause = "certificate job failed"
             details["caddyCause"] = "certificate-job-failed"
-            details.update(acme_failure_details(event, domain, env))
+            details.update(caddy_evidence.acme_failure_details(event, domain, env))
         elif message == "aborting with incomplete response":
             error = str(event.get("error", "")).lower()
             detail = next(
@@ -1933,7 +1505,7 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
                 "unspecified",
             )
             cause = f"incomplete response ({detail})"
-            details = incomplete_response_details(event, error)
+            details = caddy_evidence.incomplete_response_details(event, error)
             request_id = incomplete_response_request_id(event)
             if response_writer_peer_closed(logger, details, error):
                 if details.get("edgeHop") == "public-edge":
@@ -1952,7 +1524,7 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
                 details["edgeRequestId"] = request_id
             return level, "Caddy " + cause, details, request_id
         if not cause and logger.startswith("http.log.error"):
-            cause, details = caddy_request_error(event, message)
+            cause, details = caddy_evidence.caddy_request_error(event, message)
         if not cause and not details and CADDY_LOGGER_NAME.fullmatch(logger):
             # An unrecognised message (prod 12-17 20:28 S2: 3 errors + 18 warns
             # with no detail at all). The logger name is a fixed Caddy module
@@ -1961,31 +1533,10 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
             # One row per kind. A shared title once hid a failed certificate
             # renewal among 8,000 lines of an unrelated flood.
             cause = f"message from {logger}"
-            if CADDY_CONSTANT_MESSAGE.fullmatch(message):
+            if caddy_evidence.CADDY_CONSTANT_MESSAGE.fullmatch(message):
                 cause += ": " + message
         return level, "Caddy " + (cause or "message without a known source"), details, None
     return None
-
-
-def docker_refusal(lower, dmsg):
-    """Why the daemon refused and on which API route, both from fixed vocabularies."""
-    found = {}
-    route = DOCKER_API_ROUTE.search(dmsg)
-    if route:
-        found["dockerApi"] = route.group(1)
-    reason = next((name for text, name in DOCKER_REASONS if text in lower), None)
-    if (
-        reason is None
-        and found.get("dockerApi") == "get /containers/{name:.*}/top"
-        and 'error-response="unexpected pid ' in lower
-        and "strconv.atoi:" in lower
-        and "invalid syntax" in lower
-    ):
-        # A multiword ps field before PID shifts the column Docker reads.
-        reason = "top-format-invalid-pid"
-    if reason:
-        found["dockerReason"] = reason
-    return found
 
 
 def operator_query_mistake(line):
@@ -2081,7 +1632,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                 role == "caddy"
                 and (
                     any(logger in line for logger in CLIENT_TRANSPORT_LOGGERS)
-                    or any(message in line for message in ACME_OUTCOME_MESSAGES)
+                    or any(message in line for message in caddy_evidence.ACME_OUTCOME_MESSAGES)
                 )
             )
             or "⚠" in line
@@ -2291,9 +1842,9 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
         if (
             peer_env
             and details.get("caddyCause") == "no-challenge-info"
-            and details.get("acmeSite") in ACME_SITE_PREFIXES
+            and details.get("acmeSite") in caddy_evidence.ACME_SITE_PREFIXES
             and peer_renewed_certificate(
-                peer_env, ACME_SITE_PREFIXES[details["acmeSite"]] + cfg["domain"], first, last
+                peer_env, caddy_evidence.ACME_SITE_PREFIXES[details["acmeSite"]] + cfg["domain"], first, last
             )
         ):
             level = "info"
@@ -2404,393 +1955,6 @@ def monitored_containers(env, cfg):
         seen.add(name)
         ordered.append((role, name, required))
     return ordered
-
-
-def host_incident_evidence(details):
-    # A local pressure signal or a missing peer response identifies a symptom.
-    # The collector cannot exclude local causes or observe the provider boundary.
-    return {**details, "causeAttribution": "unverified"}
-
-
-def probe_readiness_fields(values):
-    details = {
-        target: values[source]
-        for source, target in (
-            ("readiness", "upstreamReadiness"),
-            ("readinessDetail", "upstreamReadinessDetail"),
-        )
-        if READINESS_TOKEN.fullmatch(values.get(source, ""))
-    }
-    if PROBE_STARTED.fullmatch(values.get("readinessSampleAt", "")):
-        details["readinessSampleAt"] = values["readinessSampleAt"]
-    return details
-
-
-def failover_app_probe_fields(message):
-    values = dict(READINESS_KV.findall(message))
-    details = probe_readiness_fields(values)
-    if PROBE_STARTED.fullmatch(values.get("probeStartedAt", "")):
-        details["probeStartedAt"] = values["probeStartedAt"]
-    for key, pattern in (("probeStatus", r"(?:000|[1-5]\d{2})"), ("curlExit", r"\d{1,2}")):
-        if re.fullmatch(pattern, values.get(key, "")):
-            details[key] = int(values[key])
-    if values.get("probePhase") in ("connect", "response-headers", "response-transfer", "http", "body-mismatch"):
-        details["probePhase"] = values["probePhase"]
-    return details
-
-
-def journal_diagnostic_receipt(entry, app_container):
-    """Classify HA host journald entries into bounded, privacy-safe receipts."""
-    raw_msg = entry.get("MESSAGE")
-    if isinstance(raw_msg, list):
-        raw_msg = bytes(raw_msg).decode("utf-8", errors="replace")
-    if not isinstance(raw_msg, str) or not raw_msg.strip():
-        return None
-    msg = raw_msg.strip()
-    lower = msg.lower()
-    transport = entry.get("_TRANSPORT")
-    ident = entry.get("SYSLOG_IDENTIFIER") or ""
-    unit = entry.get("UNIT") or entry.get("_SYSTEMD_UNIT") or ""
-    readiness_unit = f"ha-app-readiness@{app_container}.service"
-
-    if transport == "kernel":
-        if "out of memory: killed process" in lower or "oom-kill:" in lower:
-            return (
-                "error",
-                "Host kernel OOM killer triggered",
-                {"haService": "kernel", "kernelEvent": "oom-kill"},
-                "kernel",
-            )
-        return None
-
-    if ident == "ha-rollout":
-        blocked = ROLLOUT_HANDOFF_BLOCKED.fullmatch(msg)
-        if blocked and blocked[1] != blocked[2]:
-            return (
-                "error",
-                "HA rollout handoff blocked by CPU steal shedding",
-                host_incident_evidence({
-                    "haService": "ha-rollout",
-                    "targetNode": blocked[1],
-                    "servingNode": blocked[2],
-                }),
-                "ha-rollout",
-            )
-        return None
-
-    if unit == "ha-steal-shed.service" and ident != "systemd":
-        # steal-shed.py: one line per switch, vendor from the host's ha.env.
-        shed = STEAL_SHED_SWITCH.match(msg)
-        if not shed:
-            return None
-        state, node = shed.group(1), shed.group(2)
-        steal = STEAL_SHED_LAST.search(msg)
-        details = host_incident_evidence({"haService": "steal-shed", "shedNode": node[:8]})
-        if steal:
-            details["lastStealPct"] = steal.group(1)
-        if state == "ON":
-            return (
-                "warn",
-                "HA steal shed: edge withdrawn from DNS during measured CPU steal",
-                details,
-                "ha-steal-shed.service",
-            )
-        if "host CPU steal below" in msg:
-            # The controller removed its marker after the measured quiet
-            # period. DNS admission still depends on each authority's probe.
-            return (
-                "info",
-                "HA steal shed: DNS withdrawal request cleared after recovery",
-                {**details, "shedEnd": "quiet"},
-                "ha-steal-shed.service",
-            )
-        return (
-            "warn",
-            "HA steal shed: DNS withdrawal marker cleared outside automatic recovery",
-            {**details, "shedEnd": "operator" if "removed by an operator" in msg else "unknown"},
-            "ha-steal-shed.service",
-        )
-
-    if (unit == "ha-failover-watch.service" and ident != "systemd") or ident == "ha-failover":
-        if ident == "ha-path-trace" or "[ha-path-trace " in msg:
-            return None
-        if "app probe ok again" in lower:
-            return None
-        if "wg link is degraded" in lower:
-            return (
-                "warn",
-                "HA failover watch: WireGuard link degraded",
-                host_incident_evidence({
-                    "haService": "ha-failover-watch", "failoverEvent": "wg-link-degraded",
-                    **failover_app_probe_fields(msg),
-                }),
-                "ha-failover-watch.service",
-            )
-        if "app probe paused by host cpu steal" in lower:
-            return (
-                "warn",
-                "HA app readiness: renderer paused by host CPU steal",
-                host_incident_evidence({
-                    "haService": "ha-failover-watch", "failoverEvent": "app-probe-cpu-steal",
-                    **failover_app_probe_fields(msg),
-                }),
-                "ha-failover-watch.service",
-            )
-        if "app probe failing" in lower:
-            return (
-                "error",
-                "HA failover watch: app probe failing",
-                {
-                    "haService": "ha-failover-watch", "failoverEvent": "app-probe-failing",
-                    **failover_app_probe_fields(msg),
-                },
-                "ha-failover-watch.service",
-            )
-        if "probe over wireguard failed" in lower or "peer probe failed" in lower:
-            details = {"haService": "ha-failover-watch", "failoverEvent": "peer-probe-failed"}
-            if "role ssh probe over wireguard failed" in lower:
-                details["peerProbe"] = "wireguard-role-ssh"
-                code = dict(READINESS_KV.findall(msg)).get("peerProbeExit", "")
-                if re.fullmatch(r"[0-9]{1,3}", code) and int(code) <= 255:
-                    details["peerProbeExit"] = int(code)
-            return (
-                "warn",
-                "HA failover watch: peer probe failed",
-                host_incident_evidence(details),
-                "ha-failover-watch.service",
-            )
-        if re.search(r"\bfenc(?:e|ed|ing)\b", lower):
-            return (
-                "error",
-                "HA failover watch: node fenced",
-                {"haService": "ha-failover-watch", "failoverEvent": "fenced"},
-                "ha-failover-watch.service",
-            )
-        if re.search(r"\bpromot(?:e|ed|ing)\b", lower):
-            return (
-                "error",
-                "HA failover watch: standby promoted",
-                {"haService": "ha-failover-watch", "failoverEvent": "promoted"},
-                "ha-failover-watch.service",
-            )
-        if (
-            "not counting towards self-heal" not in lower
-            and ("self-heal" in lower or "restarting app" in lower)
-        ):
-            return (
-                "error",
-                "HA failover watch: self-heal triggered",
-                {
-                    "haService": "ha-failover-watch", "failoverEvent": "self-heal",
-                    **failover_app_probe_fields(msg),
-                },
-                "ha-failover-watch.service",
-            )
-
-    if unit == readiness_unit:
-        # Container recreation during rolling deploys stops the readiness exec
-        # with exit 137 / "container ... is not running"; unexpected crashes are
-        # reported by Docker container state monitoring.
-        if (
-            "is not running" in lower
-            or "status=137/" in lower
-            or "failed with result 'exit-code'" in lower
-            or "main process exited" in lower
-        ):
-            return None
-        kv = dict(READINESS_KV.findall(msg))
-        probe_fields = {}
-        for key in ("dbProbeStartedAt", "rendererProbeStartedAt", "readinessSampleAt"):
-            if PROBE_STARTED.fullmatch(kv.get(key, "")):
-                probe_fields[key] = kv[key]
-        for key in (
-            "previousSampleAgeMs", "probeSampleMs", "staleProbeResponses", "rendererMainThreadCpuPct",
-            "proxyMainThreadCpuPct", "rendererRunQueueMs", "proxyRunQueueMs",
-        ):
-            if re.fullmatch(r"\d{1,9}", kv.get(key, "")):
-                probe_fields[key] = kv[key]
-        if kv.get("rendererProbeBoundary") in ("acquiring-socket", "connect", "response-headers", "http-response"):
-            probe_fields["rendererProbeBoundary"] = kv["rendererProbeBoundary"]
-        if kv.get("db") == "false":
-            details = {"haService": "ha-app-readiness", **probe_fields}
-            for key in ("readiness", "dbPath", "dbProbe", "rendererProbe"):
-                val = kv.get(key, "")
-                if READINESS_TOKEN.fullmatch(val):
-                    details[key] = val
-            for key in ("dbProbePgTopWait", "dbProbePgOldestApp"):
-                val = kv.get(key, "")
-                if re.fullmatch(r"[A-Za-z0-9_.-]{1,48}", val):
-                    details[key] = val
-            for key in (
-                "dbProbeMs",
-                "dbProbeConnectMs",
-                "dbProbeQueryMs",
-                "dbProbeHostCpuStealPct",
-                "dbProbeIoSomeMs",
-                "dbProbeIoFullMs",
-                "dbProbeMemSomeMs",
-                "dbProbeMemFullMs",
-                "dbProbeAllocStalls",
-                "dbProbePgActive",
-                "dbProbePgWaiting",
-                "dbProbePgMaxQueryMs",
-                "rendererProbeMs",
-                "rendererCpuPct",
-                "hostCpuStealPct",
-            ):
-                if re.fullmatch(r"\d{1,9}", kv.get(key, "")):
-                    details[key] = kv[key]
-            return ("error", "HA app readiness: database unavailable", details, readiness_unit)
-        if kv.get("app") == "unavailable":
-            readiness = kv.get("readiness", "")
-            details = {"haService": "ha-app-readiness", **probe_fields}
-            for src, dst in (
-                ("readiness", "readiness"),
-                ("rendererProbe", "rendererProbe"),
-                ("dbPath", "dbPath"),
-                # Busy renderer (~100) vs one waiting on I/O (~0) during a
-                # miss without host steal; numbers stay out of fingerprints.
-                ("rendererProbeMs", "rendererProbeMs"),
-                ("hostCpuStealPct", "hostCpuStealPct"),
-                ("rendererCpuPct", "rendererCpuPct"),
-            ):
-                val = kv.get(src, "")
-                if READINESS_TOKEN.fullmatch(val):
-                    details[dst] = val
-            if readiness == "v1-renderer-cpu-steal":
-                return (
-                    "warn",
-                    "HA app readiness: renderer paused by host CPU steal",
-                    host_incident_evidence(details),
-                    readiness_unit,
-                )
-            return ("error", "HA app readiness: renderer unavailable", details, readiness_unit)
-        return None
-
-    if unit == "ha-edge-smoke.service" or ident == "ha-edge-smoke":
-        smoke = SMOKE_LINE.search(msg)
-        if smoke:
-            rc = int(smoke.group(1))
-            try:
-                payload = json.loads(smoke.group(2))
-            except ValueError:
-                payload = {}
-            status = str(payload.get("last_status", "")).lower()
-            if rc != 0 or status not in ("pass", "held", "skipped"):
-                bounded_status = status if READINESS_TOKEN.fullmatch(status) else "unknown"
-                return (
-                    "error",
-                    "HA cross-node edge smoke failed",
-                    {
-                        "haService": "ha-edge-smoke",
-                        "smokeReturnCode": str(rc),
-                        "smokeStatus": bounded_status,
-                    },
-                    "ha-edge-smoke.service",
-                )
-            return None
-
-    if unit == "docker.service" or ident == "dockerd":
-        lvl = DOCKER_LEVEL.search(msg)
-        if not lvl:
-            return None
-        if f"in container {app_container}:" in msg and "is not running" in lower:
-            return None
-        dmsg_match = DOCKER_MSG.search(msg)
-        dmsg = dmsg_match.group(1).lower() if dmsg_match else lower
-        if "failed to query external dns server" in dmsg:
-            cause = "dns-resolver-timeout" if "i/o timeout" in lower else "dns-resolver-error"
-            return (
-                "warn",
-                "Docker DNS resolver query failed",
-                {"haService": "docker", "dockerCause": cause},
-                "docker.service",
-            )
-        if (
-            "exec attach failed" in dmsg
-            and "/run/docker.sock" in lower
-            and ("broken pipe" in lower or "connection reset by peer" in lower)
-        ):
-            # The attach socket failed while writing output. The daemon's
-            # log does not establish who closed it or how the command ended.
-            exec_ref = DOCKER_EXEC_REF.search(dmsg)
-            return (
-                "error",
-                "Docker exec output delivery failed",
-                {
-                    "haService": "docker",
-                    "dockerCause": "exec-attach-output-failed",
-                    "dockerExecRef": exec_ref.group(1) if exec_ref else None,
-                    "dockerExecTerminalState": "unknown",
-                },
-                "docker.service",
-            )
-        if "copy stream failed" in dmsg:
-            return (
-                "warn",
-                "Docker log stream copy failed",
-                {
-                    "haService": "docker",
-                    "dockerCause": "copy-stream-failed",
-                    **docker_refusal(lower, dmsg),
-                },
-                "docker.service",
-            )
-        if "oom" in lower or "out of memory" in lower:
-            return (
-                "error",
-                "Docker daemon OOM error",
-                {"haService": "docker", "dockerCause": "oom"},
-                "docker.service",
-            )
-        exec_ref = DOCKER_EXEC_REF.search(dmsg)
-        if exec_ref:
-            return (
-                "error",
-                "Docker daemon error",
-                {
-                    "haService": "docker",
-                    "dockerCause": "exec-failed",
-                    **docker_refusal(lower, dmsg),
-                    "dockerExecRef": exec_ref.group(1),
-                    "dockerExecTerminalState": "unknown",
-                },
-                "docker.service",
-            )
-        return (
-            "error",
-            "Docker daemon error",
-            {
-                "haService": "docker",
-                "dockerCause": "daemon-error",
-                **docker_refusal(lower, dmsg),
-            },
-            "docker.service",
-        )
-
-    if unit == "ha-edge-503-report.service" and "spool overflow alert delivery failed" in lower:
-        return (
-            "error",
-            "HA edge report spool overflow alert failed",
-            {"haService": "ha-edge-503-report"},
-            unit,
-        )
-
-    if unit in HA_JOURNAL_UNITS:
-        failed = SYSTEMD_FAILED_RESULT.search(msg)
-        if failed:
-            service_label = unit.removesuffix(".service")
-            return (
-                "error",
-                "HA service failed",
-                {
-                    "haService": service_label,
-                    "systemdEvent": "unit-failed",
-                    "failureResult": failed.group(1),
-                },
-                unit,
-            )
-    return None
 
 
 READINESS_SHUTDOWN_WINDOW_US = 3_000_000
@@ -2945,7 +2109,7 @@ def docker_exec_exit_codes(start, end):
     )
     exits = {}
     for line in raw.splitlines():
-        match = DOCKER_EXEC_EXIT.fullmatch(line)
+        match = journal_evidence.DOCKER_EXEC_EXIT.fullmatch(line)
         if match:
             exits[match[1].decode("ascii")] = int(match[2])
     return exits
@@ -2954,7 +2118,7 @@ def docker_exec_exit_codes(start, end):
 def collect_journald(db, private, env, cfg, start, end):
     """Collect HA systemd unit and kernel OOM diagnostics from host journald."""
     app_container = env["HA_APP_CONTAINER"]
-    units = [*HA_JOURNAL_UNITS, f"ha-app-readiness@{app_container}.service"]
+    units = [*journal_evidence.HA_JOURNAL_UNITS, f"ha-app-readiness@{app_container}.service"]
     base = [
         "journalctl",
         "--output=json",
@@ -2999,7 +2163,7 @@ def collect_journald(db, private, env, cfg, start, end):
             timestamp = reporter.iso(ts_us / 1_000_000)
         else:
             timestamp = reporter.iso(end)
-        receipt = journal_diagnostic_receipt(entry, app_container)
+        receipt = journal_evidence.journal_diagnostic_receipt(entry, app_container)
         if not receipt:
             continue
         level, message, details, source_unit = receipt

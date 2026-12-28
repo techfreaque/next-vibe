@@ -52,7 +52,12 @@ function installedAs(path: string): string | null {
   if (path === PATCHED_OPTIONS) {
     return `routing/${name}`;
   }
-  if (LIB_FILES.includes(path)) {
+  if (
+    LIB_FILES.includes(path) ||
+    (path === `${EDGE}/${name}` &&
+      name.startsWith("host-evidence-") &&
+      name.endsWith(".py"))
+  ) {
     return `lib/${name}`;
   }
   return path.startsWith(`${EDGE}/routing/`) &&

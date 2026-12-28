@@ -10,6 +10,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -20,8 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 STATE_MOD_PATH = HERE / "edge-smoke-state.py"
 RUNNER_PATH = HERE / "ha-edge-smoke.sh"
-INSTALL_PATH = HERE / "install.sh"
-UNINSTALL_PATH = HERE / "uninstall.sh"
+INSTALL_PATH = HERE.parent / "install.sh"
 PINNED_IMAGE = (
     "mcr.microsoft.com/playwright:v1.64.1-noble"
     "@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f"
@@ -457,7 +457,7 @@ sys.exit(2)
             self.assertIn("recipient guard blocked mail", r_blocked.stderr)
             self.assertEqual(len(read_mails()), 2)
 
-    def test_install_and_uninstall_stage_root_s1_and_s2(self):
+    def test_monitoring_install_check_and_uninstall_stage_root(self):
         for node, expected_cal in [("s1", "*:04/15:00"), ("s2", "*:11/15:00")]:
             with self.subTest(node=node), tempfile.TemporaryDirectory() as td:
                 stage = Path(td)
@@ -479,7 +479,7 @@ sys.exit(2)
 
                 # Dry-run writes nothing
                 dr = subprocess.run(
-                    ["bash", str(INSTALL_PATH), "--dry-run"],
+                    ["bash", str(INSTALL_PATH), "install", "--dry-run"],
                     env=env,
                     text=True,
                     capture_output=True,
@@ -491,7 +491,7 @@ sys.exit(2)
 
                 # Real staged install
                 ins = subprocess.run(
-                    ["bash", str(INSTALL_PATH)],
+                    ["bash", str(INSTALL_PATH), "install"],
                     env=env,
                     text=True,
                     capture_output=True,
@@ -511,10 +511,52 @@ sys.exit(2)
                     (stage / "usr/local/lib/next-vibe-ha/edge-smoke/package-lock.json").is_file()
                 )
 
+                self.assertTrue((stage / "usr/local/sbin/ha-icmp-capture").is_file())
+                self.assertTrue((stage / "etc/systemd/system/ha-icmp-prune.timer").is_file())
+                verify = ["bash", str(INSTALL_PATH), "check"]
+                checked = subprocess.run(verify, env=env, text=True, capture_output=True)
+                self.assertEqual(checked.returncode, 0, checked.stderr)
+                timer = stage / "etc/systemd/system/ha-icmp-prune.timer"
+                original = timer.read_bytes()
+                timer.write_text("bad content")
+                checked = subprocess.run(verify, env=env, text=True, capture_output=True)
+                self.assertNotEqual(checked.returncode, 0)
+                self.assertIn("ha-icmp-prune.timer", checked.stderr)
+                timer.write_bytes(original)
+
+                smoke = stage / "usr/local/sbin/ha-edge-smoke"
+                smoke.write_text("# Previous smoke runner\n")
+                fake_bin = stage / "fake-bin"
+                fake_bin.mkdir()
+                real_install = shutil.which("install")
+                self.assertIsNotNone(real_install)
+                self._write_exec(
+                    fake_bin / "install",
+                    '#!/bin/sh\n'
+                    'if [ "$#" -eq 5 ] && [ "${5##*/}" = ha-icmp-prune.timer ]; then\n'
+                    '  : > "$5"\n'
+                    '  exit 73\n'
+                    'fi\n'
+                    f'exec {real_install} "$@"\n',
+                )
+                failed = subprocess.run(
+                    ["bash", str(INSTALL_PATH), "install"],
+                    env={**env, "PATH": f"{fake_bin}:{env['PATH']}"},
+                    text=True,
+                    capture_output=True,
+                )
+                self.assertNotEqual(failed.returncode, 0)
+                self.assertIn("Previous managed files restored", failed.stderr)
+                self.assertEqual(smoke.read_text(), "# Previous smoke runner\n")
+                self.assertEqual(timer.read_bytes(), original)
+
                 # Uninstall preserves state by default and never touches ha-failover
+                deps = stage / "usr/local/lib/next-vibe-ha/edge-smoke/node_modules"
+                deps.mkdir()
+                (deps / "playwright-core").write_text("installed dependency")
                 (stage / "var/lib/ha-edge-smoke/state.json").write_text("{}", encoding="utf-8")
                 un1 = subprocess.run(
-                    ["bash", str(UNINSTALL_PATH)],
+                    ["bash", str(INSTALL_PATH), "uninstall"],
                     env=env,
                     text=True,
                     capture_output=True,
@@ -523,21 +565,11 @@ sys.exit(2)
                 self.assertEqual(un1.returncode, 0, un1.stderr)
                 self.assertFalse((stage / "etc/systemd/system/ha-edge-smoke.timer").exists())
                 self.assertFalse((stage / "usr/local/sbin/ha-edge-smoke").exists())
-                self.assertFalse((stage / "usr/local/lib/next-vibe-ha/edge-smoke").exists())
+                self.assertFalse((stage / "usr/local/lib/next-vibe-ha/edge-smoke/edge-smoke.mjs").exists())
+                self.assertFalse((stage / "usr/local/sbin/ha-icmp-capture").exists())
+                self.assertFalse(deps.exists())
                 self.assertTrue((stage / "var/lib/ha-edge-smoke/state.json").exists())
                 self.assertTrue((stage / "etc/ha-failover/secrets.env").exists())
-
-                # Uninstall --purge-state deletes state dir
-                un2 = subprocess.run(
-                    ["bash", str(UNINSTALL_PATH), "--purge-state"],
-                    env=env,
-                    text=True,
-                    capture_output=True,
-                    check=False,
-                )
-                self.assertEqual(un2.returncode, 0, un2.stderr)
-                self.assertFalse((stage / "var/lib/ha-edge-smoke").exists())
-                self.assertTrue((stage / "etc/ha-failover/ha.env").exists())
 
     def test_install_rejects_unauthorized_recipient(self):
         with tempfile.TemporaryDirectory() as td:
@@ -554,7 +586,7 @@ sys.exit(2)
             env = os.environ.copy()
             env["STAGE_ROOT"] = str(stage)
             res = subprocess.run(
-                ["bash", str(INSTALL_PATH)],
+                ["bash", str(INSTALL_PATH), "install"],
                 env=env,
                 text=True,
                 capture_output=True,
