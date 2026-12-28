@@ -1569,11 +1569,15 @@ describe("handleChunkLoadFailure", () => {
   });
 
   it.each([
-    [2_048, "info", OperationalOutcome.CHUNK_LATER_NAVIGATION],
-    [0, "error", "[chunk] Load failed, page started on a later navigation"],
+    [2_048, 200, "old-build", "info", OperationalOutcome.CHUNK_LATER_NAVIGATION, "navigation-after-reload-loaded-chunk"],
+    [0, 200, "old-build", "error", "[chunk] Load failed, page started on a later navigation", "later-navigation"],
+    // Gone from our servers: a newer build never needs it, the same build does
+    // (prod 6Qw_J0qkOOSMuyuq).
+    [0, 404, "new-build", "info", OperationalOutcome.CHUNK_LATER_NAVIGATION, "navigation-after-reload-newer-build"],
+    [0, 404, "old-build", "error", "[chunk] Load failed, page started on a later navigation", "later-navigation"],
   ] as const)(
-    "counts a navigate document after the reload that loaded the failed chunk (body %d bytes)",
-    async (bodyBytes, level, message) => {
+    "counts a navigate document after the reload that loaded the failed chunk (body %d bytes, HTTP %d, %s)",
+    async (bodyBytes, status, nextBuild, level, message, recoveryEvidence) => {
       const calls: LoggedCall[] = [];
       const logger = createCapturingLogger(calls);
       const original = Object.getOwnPropertyDescriptor(
@@ -1584,7 +1588,7 @@ describe("handleChunkLoadFailure", () => {
       class Sample extends StubResourceTiming {
         override readonly name = `https://unbottled.ai${chunkPath}`;
         override readonly initiatorType = "script";
-        override readonly responseStatus = 200;
+        override readonly responseStatus = status;
         override readonly startTime = 200;
         override readonly requestStart = 210;
         override readonly responseStart = 260;
@@ -1621,6 +1625,7 @@ describe("handleChunkLoadFailure", () => {
         await waitForReload();
         expect(reloads).toBe(1);
         resetChunkReloadForTests();
+        buildId = nextBuild;
         clock.mockReturnValue(Math.floor(performance.timeOrigin) + 3_000);
         observeChunkReloadOutcome(logger);
         await waitForReload();
@@ -1631,10 +1636,7 @@ describe("handleChunkLoadFailure", () => {
             context: {
               chunkId: "4521",
               observedNavigationType: "navigate",
-              recoveryEvidence:
-                bodyBytes > 0
-                  ? "navigation-after-reload-loaded-chunk"
-                  : "later-navigation",
+              recoveryEvidence,
             },
           },
         ]);

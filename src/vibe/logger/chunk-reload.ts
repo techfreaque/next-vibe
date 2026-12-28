@@ -1003,6 +1003,7 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
     // siblings, the "navigate" document started 1.6 s after the reload
     // request, no timing for the chunk). Ask for it once on this document:
     // a body received proves the reload's document can load it.
+    const buildAfter = currentBuildId();
     const probedLazyChunk =
       !reloaded &&
       navigationType === "navigate" &&
@@ -1045,12 +1046,21 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
     // the reload was asked for and downloaded the failed chunk (prod
     // `q-UmDEnyjkzLM87C`, `z4talw_Fcujik1Ao`: 3.5 s / 6.9 s later, chunk
     // body received). Without the asset evidence it stays actionable.
+    // A newer build has its own chunks: that the old one is gone from our
+    // servers proves that this document never needs it (prod
+    // 6Qw_J0qkOOSMuyuq 12-27: a tab 21 h old, chunk timed out after 120 s).
+    const startedOnNewerBuild =
+      previous.buildId !== null &&
+      buildAfter !== null &&
+      previous.buildId !== buildAfter &&
+      retriedAsset.responseStatus === 404;
     const navigatedAfterReload =
       !reloaded &&
       navigationType === "navigate" &&
       previous.reloadRequestedAt !== null &&
       performance.timeOrigin >= previous.reloadRequestedAt &&
-      retriedAsset.resourceFailureKind === "body-received" &&
+      (startedOnNewerBuild ||
+        retriedAsset.resourceFailureKind === "body-received") &&
       (assetMatch === "exact" || assetMatch === "public-asset-path");
     const context = {
       // The stored failure describes the old document. Keep the receipt
@@ -1080,17 +1090,19 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
       chunkReloadAt: previous.at,
       reloadRequestedAt: previous.reloadRequestedAt,
       buildIdBefore: previous.buildId,
-      buildIdAfter: currentBuildId(),
+      buildIdAfter: buildAfter,
       recoveredByReload: reloaded ? true : null,
       recoveryEvidence: reloaded
         ? "page-startup"
-        : navigatedAfterReload
-          ? probedLazyChunk
-            ? "navigation-after-reload-probed-chunk"
-            : "navigation-after-reload-loaded-chunk"
-          : hardNavigationFallback
-            ? "hard-navigation-fallback"
-            : "later-navigation",
+        : navigatedAfterReload && startedOnNewerBuild
+          ? "navigation-after-reload-newer-build"
+          : navigatedAfterReload
+            ? probedLazyChunk
+              ? "navigation-after-reload-probed-chunk"
+              : "navigation-after-reload-loaded-chunk"
+            : hardNavigationFallback
+              ? "hard-navigation-fallback"
+              : "later-navigation",
       observedNavigationType: navigationType,
     };
     if (
