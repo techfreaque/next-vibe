@@ -19,6 +19,8 @@
  * weak, and with a request that failed or an attempt we answered at once whose
  * answer never arrived (prod 3thVegwKB6zS4A8T 12-28: 0.2 Mbps, our answer was
  * on its way for 13 s).
+ * Browsers without link data (Firefox, Safari) give the same proof by the time
+ * an attempt needed to reach us (prod AtUmUIinIZ14q4I0 12-22: 20 s).
  * Server proof: every edge node the page used served other visitors in every
  * minute of the outage window (edge-served.ts), and each attempt the report
  * names either never reached us or was answered at once (request-receipts.ts).
@@ -54,7 +56,10 @@ export const WS_FAST_RECONNECT_EXHAUSTED_MESSAGE =
 /** The new connection stands, its subscribe frames wait for an answer. */
 export const WS_SUBSCRIPTIONS_NOT_RESTORED_MESSAGE =
   "[WS Client] Reconnected socket did not restore subscriptions";
-export const WS_VISITOR_NETWORK_CHECK_MESSAGES: ReadonlySet<string> = new Set([
+export const WS_STILL_DOWN_MESSAGE =
+  "[WS Client] Connection was still down when the page left";
+export const WS_OUTAGE_MESSAGES: ReadonlySet<string> = new Set([
+  WS_STILL_DOWN_MESSAGE,
   WS_OUTAGE_DEADLINE_MESSAGE,
   WS_FAST_RECONNECT_EXHAUSTED_MESSAGE,
   WS_SUBSCRIPTIONS_NOT_RESTORED_MESSAGE,
@@ -67,8 +72,16 @@ export const VISITOR_NETWORK_OUTAGE_MESSAGE =
 const WEAK_RTT_MS = 1_000;
 /** Downlink at or below this is a weak link. */
 const WEAK_DOWNLINK_MBPS = 0.5;
+/**
+ * Chromium's answer when it has measured nothing: its fastest value for each
+ * field (rtt 0, 10 Mbit/s, 4g). Pages with a dead line since their start send
+ * exactly this, and it is no proof of a good one (prod 50-3psKWisNxxylq).
+ */
+const UNMEASURED_DOWNLINK_MBPS = 10;
 /** The hub had its answer ready within this time: the wait was not ours. */
 const ANSWERED_AT_ONCE_MS = 1_000;
+/** An attempt that needed this long to reach us crossed a crawling line. */
+const SLOW_ARRIVAL_MS = 5_000;
 const ANSWERED_OUTCOMES: ReadonlySet<RequestReceiptOutcome> = new Set([
   "event-stream-opened",
   "long-poll-opened",
@@ -167,6 +180,8 @@ function attemptIds(drop: MetaRecord): string[] {
         str(asRecord(drop["httpAfterClose"])?.["lastFailureRequestId"]),
         str(drop["lastFailedHandshakeRequestId"]),
         str(asRecord(drop["firstFailedRetry"])?.["requestId"]),
+        // The one that got through, too late.
+        str(drop["reconnectRequestId"]),
         ...(Array.isArray(retries)
           ? retries.map((retry) => str(asRecord(retry)?.["requestId"]))
           : []),
@@ -174,6 +189,20 @@ function attemptIds(drop: MetaRecord): string[] {
       ].filter((id): id is string => id !== null),
     ),
   ];
+}
+
+/** When the page started each retry, on its own clock. */
+function retryStarts(drop: MetaRecord): Map<string, number> {
+  const retries = drop["retryHandshakes"];
+  const starts = new Map<string, number>();
+  for (const retry of Array.isArray(retries) ? retries : []) {
+    const id = str(asRecord(retry)?.["requestId"]);
+    const startedAt = num(asRecord(retry)?.["startedAtMs"]);
+    if (id !== null && startedAt !== null) {
+      starts.set(id, startedAt);
+    }
+  }
+  return starts;
 }
 
 /** The subscribe frames an HTTP connection posted and got no answer to. */
@@ -211,12 +240,20 @@ function wasAnsweredAtOnce(
  */
 async function arrivedAttempts(
   ids: readonly string[],
-  openedStreamId: string | null,
+  drop: MetaRecord,
+  reportedAt: number,
   receipts?: RequestReceiptStore,
 ): Promise<{
   answeredAtOnce: number;
+  /** The longest time an attempt needed to reach us. */
+  slowestArrivalMs: number;
   unexplained: { requestId: string; outcome: string } | null;
 }> {
+  const openedStreamId = str(drop["requestId"]);
+  const starts = retryStarts(drop);
+  // The page's clock can be off by any amount. The report arrives after it was
+  // written, so this only ever makes an attempt look faster than it was.
+  const pageClockBehindMs = Date.now() - reportedAt;
   const openedStream =
     openedStreamId === null
       ? null
@@ -233,6 +270,11 @@ async function arrivedAttempts(
             requestId,
             outcome: receipt.outcome,
             answeredAtOnce: wasAnsweredAtOnce(receipt, streamOpenedAt),
+            arrivalMs:
+              receipt.at -
+              receipt.elapsedMs -
+              pageClockBehindMs -
+              (starts.get(requestId) ?? Infinity),
           }
         : null;
     }),
@@ -242,6 +284,7 @@ async function arrivedAttempts(
   return {
     answeredAtOnce: arrived.filter(({ answeredAtOnce }) => answeredAtOnce)
       .length,
+    slowestArrivalMs: Math.max(0, ...arrived.map(({ arrivalMs }) => arrivalMs)),
     unexplained: unexplained
       ? { requestId: unexplained.requestId, outcome: unexplained.outcome }
       : null,
@@ -297,8 +340,13 @@ export async function checkVisitorNetworkOutage(
     const rtt = num(ctx?.["connectionRttMs"]);
     const downlink = num(ctx?.["connectionDownlinkMbps"]);
     const effectiveType = str(ctx?.["connectionEffectiveType"]);
+    const unmeasured =
+      rtt === 0 &&
+      downlink === UNMEASURED_DOWNLINK_MBPS &&
+      effectiveType === "4g";
     const reported =
-      rtt !== null || downlink !== null || effectiveType !== null;
+      !unmeasured &&
+      (rtt !== null || downlink !== null || effectiveType !== null);
     const weak =
       (rtt !== null && rtt >= WEAK_RTT_MS) ||
       (downlink !== null && downlink <= WEAK_DOWNLINK_MBPS) ||
@@ -322,18 +370,16 @@ export async function checkVisitorNetworkOutage(
     effectiveType: chosenLink.effectiveType,
   };
   const ids = attemptIds(drop);
-  const { answeredAtOnce, unexplained } = await arrivedAttempts(
-    ids,
-    str(drop["requestId"]),
-    receipts,
-  );
+  const { answeredAtOnce, slowestArrivalMs, unexplained } =
+    await arrivedAttempts(ids, drop, reportedAt, receipts);
+  const crawls = weakLink || slowestArrivalMs >= SLOW_ARRIVAL_MS;
   if (!httpFailed && answeredAtOnce === 0) {
     return kept("no-http-failure-across-close");
   }
-  if (linkReported && !weakLink) {
+  if (linkReported && !crawls) {
     return kept("link-not-weak", { network });
   }
-  if (!weakLink && (edgeAnswered || answeredAtOnce > 0)) {
+  if (!crawls && (edgeAnswered || answeredAtOnce > 0)) {
     return kept("line-worked-and-link-unknown", { edgeAnswered });
   }
   if (unexplained) {
@@ -378,6 +424,7 @@ export async function checkVisitorNetworkOutage(
       edgeServed: served,
       attemptsNotReceived: ids.length - answeredAtOnce,
       attemptsAnsweredAtOnce: answeredAtOnce,
+      slowestArrivalMs,
       edgeAnswered,
     },
   };

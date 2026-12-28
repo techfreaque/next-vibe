@@ -83,6 +83,37 @@ describe("visitor network outage check", () => {
     });
   });
 
+  it("takes Chromium's placeholder for an unmeasured link as unknown, not as a good one", async () => {
+    const link = (rtt: number): { [key: string]: WidgetData } => ({
+      handshakeContext: {
+        connectionRttMs: rtt,
+        connectionDownlinkMbps: 10,
+        connectionEffectiveType: "4g",
+        documentEdgeTimingNode: "s2",
+      },
+    });
+    expect(
+      (await checkVisitorNetworkOutage(report(link(0)), store(null))).verdict,
+    ).toBe("visitor-network");
+    // Unknown is no excuse once the line has worked meanwhile.
+    expect(
+      await checkVisitorNetworkOutage(
+        report({
+          ...link(0),
+          httpAfterClose: {
+            lastFailureRequestId: "8e29bcce-f20f-4247-b928-56668b3afc92",
+            edgeAnsweredSinceClose: true,
+          },
+        }),
+        store(null),
+      ),
+    ).toMatchObject({ evidence: { reason: "line-worked-and-link-unknown" } });
+    // A measured good link stays one.
+    expect(
+      await checkVisitorNetworkOutage(report(link(50)), store(null)),
+    ).toMatchObject({ evidence: { reason: "link-not-weak" } });
+  });
+
   it("keeps the error when our edge had a gap minute in the window", async () => {
     const check = await checkVisitorNetworkOutage(report(), store(1));
     expect(check).toMatchObject({
@@ -396,6 +427,96 @@ describe("visitor network outage check", () => {
           receiptStore,
         ),
       ).toMatchObject({ evidence: { reason: "link-not-weak" } });
+    });
+  });
+
+  describe("a line that shows its speed only by what reached us", () => {
+    const late = "1470caea-42d0-4ae0-985a-e7c7bdd9d85f";
+    const receiptsAt = async (
+      requestId: string,
+      at: number,
+      elapsedMs = 29,
+    ): Promise<RequestReceiptStore> => {
+      const receipts = new Map<string, string>();
+      const receiptStore: RequestReceiptStore = {
+        put: (key, value) => {
+          receipts.set(key, value);
+          return Promise.resolve();
+        },
+        get: (key) => Promise.resolve(receipts.get(key) ?? null),
+      };
+      await recordRequestReceipt(
+        requestId,
+        {
+          outcome: "websocket-retry-upgraded",
+          receivedBytes: null,
+          contentLength: null,
+          elapsedMs,
+          at,
+        },
+        receiptStore,
+        "websocket",
+      );
+      return receiptStore;
+    };
+
+    it("takes 20 s on the way as proof where the browser has no link data (prod AtUmUIinIZ14q4I0)", async () => {
+      // The page's clock is a day behind ours: only its own times compare.
+      const reportedAt = Date.now() - 86_400_000;
+      const firefox = report({
+        closedAtMs: reportedAt - 60_000,
+        reportedAtMs: reportedAt,
+        handshakeContext: { documentEdgeTimingNode: "s1" },
+        retryHandshakes: [
+          { requestId: late, startedAtMs: reportedAt - 20_855 },
+        ],
+      });
+      expect(
+        await checkVisitorNetworkOutage(
+          firefox,
+          store(null),
+          await receiptsAt(late, Date.now() - 896),
+        ),
+      ).toMatchObject({
+        verdict: "visitor-network",
+        evidence: { attemptsAnsweredAtOnce: 1 },
+      });
+      // It was with us within a second: the wait came after that.
+      expect(
+        await checkVisitorNetworkOutage(
+          firefox,
+          store(null),
+          await receiptsAt(late, Date.now() - 20_000),
+        ),
+      ).toMatchObject({ evidence: { reason: "line-worked-and-link-unknown" } });
+    });
+
+    it("counts the attempt that got through after the deadline (prod uFAUD0NKlji0i3rS 12-28)", async () => {
+      const recovered = {
+        reconnectRequestId: late,
+        httpAcrossClose: null,
+        httpAfterClose: {
+          lastFailureRequestId: null,
+          edgeAnsweredSinceClose: true,
+        },
+      };
+      expect(
+        (
+          await checkVisitorNetworkOutage(
+            report(recovered),
+            store(null),
+            await receiptsAt(late, REPORTED_AT - 312, 18),
+          )
+        ).verdict,
+      ).toBe("visitor-network");
+      // Our hub took its time: ours to explain.
+      expect(
+        await checkVisitorNetworkOutage(
+          report(recovered),
+          store(null),
+          await receiptsAt(late, REPORTED_AT - 312, 9_000),
+        ),
+      ).toMatchObject({ verdict: "kept-error" });
     });
   });
 

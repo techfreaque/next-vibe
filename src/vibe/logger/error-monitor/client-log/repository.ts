@@ -56,18 +56,8 @@ import {
 import {
   checkVisitorNetworkOutage,
   VISITOR_NETWORK_OUTAGE_MESSAGE,
-  WS_VISITOR_NETWORK_CHECK_MESSAGES,
+  WS_OUTAGE_MESSAGES,
 } from "./visitor-network-outage";
-
-const WS_PAGE_LEAVE_MESSAGE =
-  "[WS Client] Connection was still down when the page left";
-
-const WEBSOCKET_FAILURE_MESSAGES = new Set([
-  "[WS Client] Connection did not recover by the outage deadline",
-  WS_PAGE_LEAVE_MESSAGE,
-  "[WS Client] Fast reconnect attempts exhausted",
-  "[WS Client] Reconnected socket did not restore subscriptions",
-]);
 
 function extractTabId(
   metadata: ClientLogRequestOutput["metadata"],
@@ -190,13 +180,11 @@ export class ClientLogRepository {
     const attachmentLookupDenial =
       imageReceipt?.["attachmentLookupDenial"] ??
       videoReceipt?.["attachmentLookupDenial"];
-    // A deadline outage or fast-reconnect exhaustion is the visitor's network
+    // A WebSocket outage, however it ended, is the visitor's network
     // only with proof from both the browser and our edge
     // (visitor-network-outage.ts); otherwise the row stays the error and says
     // which proof was missing.
-    const visitorNetworkCheck = WS_VISITOR_NETWORK_CHECK_MESSAGES.has(
-      data.message,
-    )
+    const visitorNetworkCheck = WS_OUTAGE_MESSAGES.has(data.message)
       ? await checkVisitorNetworkOutage(data.metadata)
       : null;
     const visitorNetwork = visitorNetworkCheck?.verdict === "visitor-network";
@@ -230,7 +218,7 @@ export class ClientLogRepository {
         : null;
     // What the app nodes saw of the failed request (upload cut at byte N,
     // browser left before the response, or no abort seen at all).
-    const requestReceipt = WEBSOCKET_FAILURE_MESSAGES.has(data.message)
+    const requestReceipt = WS_OUTAGE_MESSAGES.has(data.message)
       ? await websocketReceiptEvidence(data.metadata)
       : isNetworkFailureReport(data.message) ||
           data.message.startsWith("Endpoint call failed:") ||
