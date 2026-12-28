@@ -20,8 +20,8 @@ export const translations: typeof enTranslations = {
       "Mulai dari tugas yang ingin Anda selesaikan, bukan daftar panjang nama model. Setiap rekomendasi di bawah berasal dari katalog aktif kami dengan harga kredit terkini dan tautan langsung.",
   },
   tip: {
-    title: "Cara mencoba model tanpa boros kredit",
-    body: "Mulai dengan model berbiaya rendah untuk menguji prompt dan komposisi sebelum menjalankan model unggulan yang lebih mahal. Di chat, Anda juga bisa menjelaskan tujuan Anda dan menanyakan model terbaik beserta perkiraan kredit sebelum membuat.",
+    title: "Cara membandingkan model",
+    body: "Chat terkelola dan instalasi mandiri yang terhubung ke penyedia jarak jauh memakai memori milik penyedia. Coba satu tugas yang mewakili kebutuhan Anda pada model yang lebih murah terlebih dahulu. Jika menjalankan model secara lokal, pilih versi yang menyisakan memori untuk konteks, lalu bandingkan kualitas dan kecepatan jawabannya dengan tugas yang sama.",
   },
   roles: {
     budget: "Paling hemat untuk coba",

@@ -20,8 +20,8 @@ export const translations: typeof enTranslations = {
       "Starte bei der Aufgabe, die du erledigen willst, nicht bei einer langen Modellliste. Jede Empfehlung kommt direkt aus unserem aktuellen Katalog mit live Credit-Preisen und Direktlink.",
   },
   tip: {
-    title: "So testest du Modelle, ohne Credits zu verschwenden",
-    body: "Starte mit einem günstigen Modell, um Prompt und Bildausschnitt zu testen, bevor du ein teureres Top-Modell nutzt. Im Chat kannst du dein Ziel auch einfach beschreiben und vorab nach dem passenden Modell samt Credit-Kosten fragen.",
+    title: "So vergleichst du Modelle",
+    body: "Im gehosteten Chat und beim Self-Hosting mit einem externen API-Anbieter laufen die Modelle im Speicher des Anbieters. Teste eine typische Aufgabe zuerst mit einem günstigen Modell. Wenn du Modelle lokal ausführst, lass genug Speicher für den Kontext frei und vergleiche die Antwortqualität und das Tempo anhand derselben Aufgabe.",
   },
   roles: {
     budget: "Am günstigsten zum Testen",

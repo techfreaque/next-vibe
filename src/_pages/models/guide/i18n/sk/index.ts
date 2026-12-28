@@ -20,8 +20,8 @@ export const translations: typeof enTranslations = {
       "Začnite úlohou, ktorú chcete dokončiť, nie dlhým zoznamom názvov. Každé odporúčanie vychádza z nášho živého katalógu s aktuálnou cenou v kreditoch a priamym odkazom.",
   },
   tip: {
-    title: "Ako skúšať modely bez zbytočného míňania kreditov",
-    body: "Začnite lacnejším modelom na overenie promptu a záberu skôr, než spustíte drahší vlajkový model. V chate môžete tiež popísať svoj cieľ a opýtať sa, ktorý model sa hodí najviac a koľko stojí pred generovaním.",
+    title: "Ako porovnávať modely",
+    body: "Hostovaný chat aj vlastná inštalácia napojená na vzdialeného poskytovateľa využívajú pamäť poskytovateľa. Typickú úlohu najprv vyskúšajte s lacnejším modelom. Ak modely spúšťate lokálne, zvoľte verzie, ktoré ponechajú pamäť na kontext, a pri rovnakej úlohe porovnajte kvalitu a rýchlosť odpovedí.",
   },
   roles: {
     budget: "Najlacnejší na skúšku",

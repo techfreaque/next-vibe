@@ -20,8 +20,8 @@ export const translations: typeof enTranslations = {
       "Zacznij od zadania, które chcesz wykonać, a nie od długiej listy nazw. Każda propozycja pochodzi z naszego aktywnego katalogu z bieżącą ceną w kredytach i bezpośrednim linkiem.",
   },
   tip: {
-    title: "Jak testować modele bez marnowania kredytów",
-    body: "Zacznij od tańszego modelu, aby sprawdzić prompt i kadr, zanim uruchomisz droższy model flagowy. Na czacie możesz też opisać swój cel i zapytać asystenta, który model pasuje najlepiej i ile kosztuje przed generowaniem.",
+    title: "Jak porównywać modele",
+    body: "Czat w chmurze i własna instalacja korzystająca ze zdalnego dostawcy używają pamięci dostawcy. Najpierw wykonaj typowe zadanie tańszym modelem. Jeśli uruchamiasz modele lokalnie, wybierz wersje, które zostawiają pamięć na kontekst, i porównaj jakość oraz szybkość odpowiedzi na tym samym zadaniu.",
   },
   roles: {
     budget: "Najtaniej na próbę",

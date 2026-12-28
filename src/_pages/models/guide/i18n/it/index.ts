@@ -20,8 +20,8 @@ export const translations: typeof enTranslations = {
       "Parti dall'attività che vuoi svolgere, non da un elenco infinito di nomi. Ogni scelta qui sotto arriva dal nostro catalogo attivo con i costi in crediti aggiornati e un link diretto.",
   },
   tip: {
-    title: "Come provare i modelli senza sprecare crediti",
-    body: "Inizia con un modello più economico per verificare prompt e inquadratura prima di passare a un modello di fascia alta. In chat puoi anche descrivere il tuo obiettivo e chiedere quale modello è più adatto e quanto costa prima di generare.",
+    title: "Come confrontare i modelli",
+    body: "La chat ospitata e le installazioni autonome collegate a un provider remoto usano la memoria del provider. Prova prima un compito tipico con un modello meno costoso. Se esegui i modelli in locale, scegli versioni che lascino memoria per il contesto e confronta qualità e velocità sullo stesso compito.",
   },
   roles: {
     budget: "Più economico per provare",
