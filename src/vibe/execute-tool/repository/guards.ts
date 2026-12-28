@@ -141,6 +141,7 @@ export class ExecuteToolGuards {
       success(
         ExecuteToolGuards.parkForConfirmation({
           toolName,
+          input,
           toolExecutionContext,
           logger,
         }),
@@ -551,15 +552,18 @@ export class ExecuteToolGuards {
   static async applyConfirmationGate(params: {
     toolName: string;
     data: { callbackMode?: string | null };
+    /** The checked arguments. Unset: the card keeps what the model wrote. */
+    input?: Record<string, WidgetData>;
     toolExecutionContext: ToolExecutionContext;
     logger: EndpointLogger;
   }): Promise<{ status: string; toolName: string } | null> {
-    const { toolName, toolExecutionContext, logger } = params;
+    const { toolName, input, toolExecutionContext, logger } = params;
     if (!(await ExecuteToolGuards.isConfirmationRequired(params))) {
       return null;
     }
     return ExecuteToolGuards.parkForConfirmation({
       toolName,
+      input,
       toolExecutionContext,
       logger,
     });
@@ -569,13 +573,18 @@ export class ExecuteToolGuards {
    * Make this call wait for the user: the tool result handler builds the final
    * tool call from the pending entry, so the entry has to say it waits. The
    * stream stops at the end of this step, before the model answers.
+   *
+   * The entry also takes the arguments that were checked. A tool the model
+   * calls by name keeps its own words there, like the bare name of a picture:
+   * the person confirmed, and only then the call failed on it.
    */
   static parkForConfirmation(params: {
     toolName: string;
+    input?: Record<string, WidgetData>;
     toolExecutionContext: ToolExecutionContext;
     logger: EndpointLogger;
   }): { status: string; toolName: string } {
-    const { toolName, toolExecutionContext, logger } = params;
+    const { toolName, input, toolExecutionContext, logger } = params;
     logger.debug("[RouteExecute] Parking tool call for confirmation", {
       toolName,
     });
@@ -584,8 +593,16 @@ export class ExecuteToolGuards {
       const pending =
         toolExecutionContext.pendingToolMessages.get(callerToolCallId);
       if (pending?.toolCallData) {
+        const call = pending.toolCallData.toolCall;
         pending.toolCallData.toolCall = {
-          ...pending.toolCallData.toolCall,
+          ...call,
+          ...(input &&
+            call &&
+            call.toolName !== EXECUTE_TOOL_ALIAS &&
+            JSON.stringify(input) !== JSON.stringify(call.args) && {
+              args: input,
+              rawArgs: call.rawArgs ?? call.args,
+            }),
           requiresConfirmation: true,
           waitingForConfirmation: true,
           isConfirmed: false,
@@ -917,7 +934,10 @@ export class ExecuteToolGuards {
           return invalid;
         }
       }
-      const gate = await ExecuteToolGuards.applyConfirmationGate(gateParams);
+      const gate = await ExecuteToolGuards.applyConfirmationGate({
+        ...gateParams,
+        input,
+      });
       if (gate) {
         return success(gate);
       }

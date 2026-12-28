@@ -22,6 +22,7 @@ import {
 import type { WidgetData } from "next-vibe/core/utils/json";
 import executeToolDefinition from "next-vibe/execute-tool/definition";
 import { RouteExecuteRepository } from "next-vibe/execute-tool/repository";
+import { ExecuteToolGuards } from "next-vibe/execute-tool/repository/guards";
 import { toolCancelledResult } from "next-vibe/execute-tool/tool-cancel";
 import * as accountAccess from "next-vibe/identity/auth/account-access";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
@@ -1725,6 +1726,39 @@ it("validates a discovered tool before showing its confirmation", async () => {
   expect(rejected?.error?.message).toContain("name");
   expect(rejected?.error?.message).not.toContain("subject");
   expect(stored.mock.calls[1]?.[0].toolCall.waitingForConfirmation).toBe(true);
+  // The turn ends at the card instead of going on without the answer.
+  expect(loop.p.ctx.stepHasToolsAwaitingConfirmation).toBe(true);
+});
+
+it("parks a call with the arguments that were checked, and keeps the model's words", () => {
+  const { loop } = makeToolLoop({ creditBalance: 100_000 });
+  const toolCallId = "fixture-park";
+  const said = { prompt: "a red sky", inputMediaUrl: "amber-robin.png" };
+  const checked = { ...said, inputMediaUrl: "/api/files/one/two.png" };
+  const pending = {
+    messageId: crypto.randomUUID(),
+    toolCallData: {
+      parentId: null,
+      toolCall: { toolCallId, toolName: "generate_image", args: said },
+    },
+  };
+  const context = {
+    ...loop.p.toolExecutionContext,
+    callerToolCallId: toolCallId,
+    pendingToolMessages: new Map([[toolCallId, pending]]),
+  };
+  ExecuteToolGuards.parkForConfirmation({
+    toolName: "generate_image",
+    input: checked,
+    toolExecutionContext: context,
+    logger: loop.p.logger,
+  });
+  expect(pending.toolCallData.toolCall).toMatchObject({
+    args: checked,
+    rawArgs: said,
+    waitingForConfirmation: true,
+  });
+  expect(context.stepHasToolsAwaitingConfirmation).toBe(true);
 });
 
 it("stores the validated destination and fields when a nested call waits for approval", async () => {
@@ -2246,6 +2280,35 @@ it("reports malformed wrapped JSON without storing its contents", async () => {
     },
   });
   expect(JSON.stringify(warning)).not.toContain("private text");
+});
+
+it("logs which search scope and which callback mode a refused call sent, never its text", async () => {
+  const { loop, warnings } = makeRenameReplay([
+    {
+      answer: "Hello!",
+      args: {
+        toolName: "web-search",
+        input: { query: "private words", scope: "news" },
+      },
+    },
+    { args: { ...rename, callbackMode: "private mode" } },
+    { args: rename },
+  ]);
+  await loop.run();
+  const evidence = warnings.mock.calls
+    .filter(([message]) => message === "[AI Stream] Invalid model tool arguments")
+    .map(([, metadata]) => metadata);
+  expect(evidence).toEqual([
+    expect.objectContaining({
+      occurrenceEvidence: expect.objectContaining({ searchScope: "news" }),
+    }),
+    expect.objectContaining({
+      occurrenceEvidence: expect.objectContaining({
+        callbackModeSent: "other-string",
+      }),
+    }),
+  ]);
+  expect(JSON.stringify(evidence)).not.toContain("private");
 });
 
 it("asks for both the target and an object when the dispatcher input is broken JSON", async () => {

@@ -46,9 +46,7 @@ import {
   chatMediaNames,
   inheritChatMediaNames,
 } from "../../../chat/storage/chat-media-names";
-import {
-  withMediaMarkdownLink,
-} from "../../../chat/storage/storage-url";
+import { withMediaMarkdownLink } from "../../../chat/storage/storage-url";
 import {
   FETCH_URL_ALIAS,
   FETCH_URL_SHORT_ALIAS,
@@ -64,6 +62,7 @@ import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { ApiProvider } from "../../../models/models";
 import { imageBackgroundStringFormat } from "../../../shared/image-format";
 import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
+import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import { parseNativeToolName } from "../../providers/native-agent/tool-name";
 import { takeToolCallWireEvidence } from "../../providers/shared/tool-call-delta-buffer";
 import { createFixtureFetch } from "../../testing/fetch-cache";
@@ -98,13 +97,13 @@ import {
   normalizeWaitingExecuteToolCall,
 } from "./execute-tool-args";
 import { isValidToolResult, sortObjectKeys } from "./helpers";
+import { mediaReferenceFormat } from "./media-reference-format";
 import type { StreamLoopState } from "./state";
 import {
   toolValidationNote,
   truncatedCallTarget,
   truncatedToolCallNote,
 } from "./truncated-tool-calls";
-import { mediaReferenceFormat } from "./media-reference-format";
 
 function isPlainRecord(
   v: WidgetData | undefined,
@@ -384,6 +383,20 @@ export function toolValidationCause(
     : "refused";
 }
 
+/** Values models may put in the `scope` field web-search does not have. */
+const SEARCH_SCOPE_WORDS = [
+  "web",
+  "news",
+  "images",
+  "videos",
+  "academic",
+  "social",
+  "all",
+  "general",
+  "global",
+  "local",
+] as const;
+
 async function logValidationFailure(
   state: StreamLoopState,
   call: ToolCall,
@@ -508,6 +521,18 @@ async function logValidationFailure(
     typeof targetInput["url"] === "string"
       ? (fetchUrlRejection(targetInput["url"]) ?? undefined)
       : undefined;
+  const callbackModeSent =
+    isPlainRecord(raw) && raw["callbackMode"] !== undefined
+      ? describeCallbackMode(raw["callbackMode"])
+      : undefined;
+  // Which kind of search was meant, never its text (prod I0cQevpi).
+  const searchScope =
+    schemaTarget === WEB_SEARCH_ALIAS &&
+    isPlainRecord(targetInput) &&
+    targetInput["scope"] !== undefined
+      ? (SEARCH_SCOPE_WORDS.find((word) => word === targetInput["scope"]) ??
+        `other-${describeToolArgShape(targetInput["scope"])}`)
+      : undefined;
   const wrappedTargetOffered = target
     ? Object.hasOwn(state.p.tools ?? {}, target)
     : null;
@@ -544,6 +569,8 @@ async function logValidationFailure(
       unknownFieldCount: targetFields?.unrecognizedFieldCount,
       unknownFields: targetFields?.unrecognizedFields,
       fetchUrlProblem,
+      searchScope,
+      callbackModeSent,
       missingRequiredCount: targetFields?.missingRequiredFields.length,
       jsonFailure,
     },
@@ -598,10 +625,7 @@ async function logValidationFailure(
       ...(isExecuteWrapper ? describeNestedExecuteToolArgs(input) : {}),
       // The arguments are redacted, so this alone tells a mode this chat does
       // not offer from an invented one (prod 9F7vgmv3).
-      callbackModeSent:
-        isPlainRecord(raw) && raw["callbackMode"] !== undefined
-          ? describeCallbackMode(raw["callbackMode"])
-          : undefined,
+      callbackModeSent,
       ...describeWrappedJsonFailure(input, wrapperInputEncoding),
       ...(!isExecuteWrapper &&
         isPlainRecord(raw) &&
@@ -1595,6 +1619,28 @@ export async function onToolError(
         repairedConfirmationArgs = repaired;
         input = repaired;
       }
+      if (!invalidConfirmation && part.toolName !== EXECUTE_TOOL_ALIAS) {
+        // The card runs what it stores: fill in the chat's files here too.
+        const { completeNamedTargetInput } =
+          await import("next-vibe/platforms/ai/tools-loader");
+        const completed = await completeNamedTargetInput(part.toolName, input, {
+          user,
+          logger,
+          toolExecutionContext,
+        });
+        if (completed.issues.length > 0) {
+          invalidConfirmation = await discoveredToolInputError(
+            state,
+            part.toolName,
+            input,
+            false,
+            completed.issues,
+          );
+        } else if (completed.input !== input) {
+          repairedConfirmationArgs = completed.input;
+          input = completed.input;
+        }
+      }
     }
     invalidConfirmation ??= input
       ? await validateBeforeConfirmation({
@@ -1657,6 +1703,7 @@ export async function onToolError(
       skipSseEmit: false,
     });
 
+    state.p.ctx.stepHasToolsAwaitingConfirmation = true;
     return {
       currentParentId: toolMessageId,
     };

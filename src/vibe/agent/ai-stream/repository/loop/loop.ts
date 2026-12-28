@@ -3052,6 +3052,11 @@ export class StreamLoop implements StreamLoopState {
           // Release stopWhen for a call that kept the SDK's own error.
           this.fallbackToolOutputs.settle(part.toolCallId, null);
         });
+        // A tool called by name runs in here and can wait for the person like
+        // any other: the turn ends at its card, not as an empty answer.
+        if (toolExecutionContext.stepHasToolsAwaitingConfirmation) {
+          ctx.stepHasToolsAwaitingConfirmation = true;
+        }
         endPersistence?.();
         if (result) {
           // Same tip-rewind guard as tool-result below: a matched pending

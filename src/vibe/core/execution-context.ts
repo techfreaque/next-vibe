@@ -323,6 +323,11 @@ export interface ToolExecutionContext {
           toolCallData?: {
             parentId: string | null;
             toolCall?: {
+              toolName?: string;
+              /** What a confirmed call runs with. */
+              args?: WidgetData;
+              /** The model's own words, when `args` differ from them. */
+              rawArgs?: WidgetData;
               requiresConfirmation?: boolean;
               waitingForConfirmation?: boolean;
               isConfirmed?: boolean;
