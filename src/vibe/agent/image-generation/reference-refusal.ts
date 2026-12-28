@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { formatMediaRefusalCredits } from "../models/media-refusal";
 import {
+  deduplicateCheapestPerModel,
   getModelPrice,
   isLegacyModel,
   isModelOptionImageBased,
@@ -19,7 +20,9 @@ export function imageReferenceRefusal(
   t: ImageGenerationT,
 ): ReturnType<ImageGenerationT> {
   const refusedId = z.enum(ImageGenModelId).safeParse(model).data;
-  const editors = models.filter(
+  // The admin catalog lists every supplier, but the edit call picks a model
+  // ID. Quote its first available route, which is the one the call uses.
+  const editors = deduplicateCheapestPerModel([...models], false).filter(
     (option) =>
       option.id !== refusedId &&
       option.inputs.includes("image") &&
